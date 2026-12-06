@@ -208,6 +208,9 @@
     finalBestEl.textContent = fmt(S.best);
     newRecordEl.classList.toggle('hidden', !isRecord);
     overScr.classList.remove('hidden');
+    /* Guard against the last fast tap landing on "다시 하기" and skipping the score. */
+    overScr.style.pointerEvents = 'none';
+    setTimeout(function () { overScr.style.pointerEvents = ''; }, 700);
     updateHud();
     if (window.Sfx) { Sfx.over(); }
     S.shake = 8;

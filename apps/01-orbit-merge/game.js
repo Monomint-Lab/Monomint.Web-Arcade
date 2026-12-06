@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.2.0
+ * Orbit Merge — game.js — v1.3.0
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets, no network calls.
  * MIT License — see /LEGAL.md
@@ -14,8 +14,12 @@
   var ROWS = 8;
   var MAX_LEVEL = 6;
 
-  var FALL_MS = 140;
   var POP_MS = 230;
+  var FALL_MIN_MS = 88;     // gravity fall: a short hop is quick…
+  var FALL_CELL_MS = 22;    // …and every extra cell of travel adds this much
+  var FALL_MAX_MS = 300;
+  var SQUASH_MS = 300;      // landing squash settles in this window
+  var TRAIL_STEPS = 2;      // faint after-images right behind the falling core
   var LAUNCH_ROWS = 0.95;   // height of the launcher band, in cells
   var PAD_X = 10;
   var PAD_Y = 8;
@@ -136,6 +140,7 @@
     holdLocked: false,   // the current core was already swapped once
     dangerOn: false,     // ceiling warning already shown on this climb
     aim: 2,
+    fall: null,          // { col, lvl, row, t0, dur } while a core is in the air
     chain: 0,
     chainAt: -9999,
     feverGauge: 0,
@@ -184,6 +189,14 @@
 
   function fmt(n) {
     return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  /* '#a6f7ff' + alpha → 'rgba(…)' so additive glows can fade smoothly. */
+  function hexA(hex, a) {
+    var h = String(hex || '#ffffff').replace('#', '');
+    if (h.length === 3) { h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; }
+    var n = parseInt(h, 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
   }
 
   /* ------------------------------------------------------------------ *
@@ -498,6 +511,7 @@
     S.run = { bestChain: 0, bursts: 0 };
     S.current = rollLevel();
     S.queue = [rollLevel(), rollLevel()];
+    S.fall = null;
     S.hold = null;
     S.holdLeft = HOLD_CHARGES;
     S.holdLocked = false;
@@ -639,10 +653,12 @@
       var playing = S.mode === 'playing';
       var locked = playing && S.holdLocked;
       var out = S.holdLeft <= 0;
-      holdBtn.disabled = !playing || out || locked;
-      holdBtn.classList.toggle('is-locked', locked && !out);
+      var air = !!S.fall;
+      holdBtn.disabled = !playing || out || locked || air;
+      holdBtn.classList.toggle('is-locked', (locked || air) && !out);
       var label = '\ucf54\uc5b4 \ubcf4\ub958';
       if (out) { label += ' \u2014 \ub0a8\uc740 \ud69f\uc218 \uc5c6\uc74c'; }
+      else if (air) { label += ' \u2014 \ub099\ud558 \uc911'; }
       else if (locked) { label += ' \u2014 \uc774\ubc88 \ucf54\uc5b4\ub294 \uc774\ubbf8 \ubcf4\ub958\ud588\uc2b5\ub2c8\ub2e4'; }
       else if (playing) { label += ' \u2014 ' + S.holdLeft + '\ud68c \ub0a8\uc74c'; }
       holdBtn.setAttribute('aria-label', label);
@@ -705,7 +721,7 @@
       var bonus = 600 * mult;
       S.score += bonus;
       S.lastMerge = { x: tx, y: ty };
-      addFloat(tx, ty, '+' + fmt(bonus), '#ffe9a8', 22);
+      addFloat(tx, ty - G.cell * 0.5, '+' + fmt(bonus), '#ffffff', 24, false, '#ffe9a8');
       addRing(tx, ty, '#ffe9a8', G.cell * 2.1, 3.2);
       burst(tx, ty, LEVELS[MAX_LEVEL].g, 42);
       S.shake = Math.max(S.shake, 13);
@@ -717,12 +733,12 @@
     var newLvl = lvl + 1;
     var target = S.cols[t.c];
     var at = Math.min(t.i, target.length);
-    target.splice(at, 0, { lvl: newLvl, t0: S.t, fromRow: null, pop: true });
+    target.splice(at, 0, { lvl: newLvl, t0: S.t, pop: true });
 
     var pts = Math.round(10 * Math.pow(1.55, lvl - 1)) * mult;
     S.score += pts;
     S.lastMerge = { x: colX(t.c), y: rowY(at) };
-    addFloat(colX(t.c), rowY(at), '+' + fmt(pts), LEVELS[newLvl].a, 16 + lvl);
+    addFloat(colX(t.c), rowY(at) - G.cell * 0.62, '+' + fmt(pts), '#ffffff', 19 + lvl, false, LEVELS[newLvl].g);
     addRing(colX(t.c), rowY(at), LEVELS[newLvl].g, G.cell * (0.95 + lvl * 0.09), 1.4 + newLvl * 0.3);
     burst(colX(t.c), rowY(at), LEVELS[newLvl].g, 10 + lvl * 3);
     S.shake = Math.max(S.shake, 1.5 + lvl);
@@ -760,8 +776,12 @@
     return chain;
   }
 
+  /* A drop is a real fall now: the core leaves the launcher, accelerates down
+     under a gravity curve with a light trail, and only lands — squash, impact,
+     merges, score — when it reaches the stack. The grid is not touched until
+     then, so the board never shows a core that is still in the air. */
   function drop() {
-    if (S.mode !== 'playing') { return; }
+    if (S.mode !== 'playing' || S.fall) { return; }
     var c = S.aim;
     if (S.cols[c].length >= ROWS) {
       S.shake = Math.max(S.shake, 6);
@@ -770,9 +790,51 @@
       return;
     }
 
-    S.cols[c].push({ lvl: S.current, t0: S.t, fromRow: -1.15, pop: false });
+    var row = S.cols[c].length;
+    /* Travel is measured in cells so a tall stack falls just a little and an
+       empty board falls the whole board height. Motion settings skip the
+       flight entirely (the core is simply placed). */
+    var dur = 0;
+    if (!calm()) {
+      dur = Math.round(clamp(FALL_MIN_MS + (ROWS - row) * FALL_CELL_MS, FALL_MIN_MS, FALL_MAX_MS));
+    }
+
+    S.fall = { col: c, lvl: S.current, row: row, t0: S.t, dur: dur };
     S.holdLocked = false;
     if (window.Sfx) { Sfx.drop(); }
+
+    /* The launcher and NEXT tray move on right away so the player can line up
+       the next drop while this one is still falling. */
+    S.current = S.queue.shift();
+    S.queue.push(rollLevel());
+    updateHud();
+
+    if (dur <= 0) { land(); }
+  }
+
+  /* Commit the in-flight core to the column and let the board react. */
+  function land() {
+    var f = S.fall;
+    if (!f) { return; }
+    S.fall = null;
+    if (S.mode !== 'playing') { return; }
+    var col = S.cols[f.col];
+    if (!col || col.length >= ROWS) { return; }
+
+    var core = { lvl: f.lvl, t0: S.t, pop: false };
+    if (!calm()) {
+      /* Squash amount grows a little with the height of the fall. */
+      core.sq = { t0: S.t, amt: 0.19 + Math.min(0.13, (ROWS - f.row) * 0.017) };
+    }
+    col.push(core);
+
+    var lx = colX(f.col);
+    var ly = rowY(f.row);
+    addRing(lx, ly + G.cell * 0.28, LEVELS[f.lvl].g, G.cell * 0.78, 1.5);
+    burst(lx, ly + G.cell * 0.3, LEVELS[f.lvl].g, 7);
+    S.shake = Math.max(S.shake, 1.4 + Math.min(3, (ROWS - f.row) * 0.24));
+    vibrate(6);
+    if (window.Sfx && Sfx.land) { Sfx.land(ROWS - 1 - f.row); }
 
     resolveDrop();
 
@@ -785,14 +847,12 @@
       if (window.Sfx) { Sfx.phase(); }
     }
 
-    S.current = S.queue.shift();
-    S.queue.push(rollLevel());
+    updateHud();
 
     var full = true;
     for (var i = 0; i < COLS; i++) {
       if (S.cols[i].length < ROWS) { full = false; break; }
     }
-    updateHud();
     if (full) { gameOver(); }
   }
 
@@ -801,7 +861,7 @@
      row — the same once-per-piece rule Tetris uses, so an unwanted draw is
      deferred by a decision instead of rerolled for free. */
   function useHold() {
-    if (S.mode !== 'playing') { return; }
+    if (S.mode !== 'playing' || S.fall) { return; }
     if (S.holdLeft <= 0 || S.holdLocked) {
       if (window.Sfx) { Sfx.blocked(); }
       return;
@@ -889,6 +949,9 @@
   function landingInfo(c) {
     var col = S.cols[c] || [];
     var row = col.length;
+    /* A core already falling into this column will land first, so the next one
+       would come to rest one row higher. */
+    if (S.fall && S.fall.col === c) { row += 1; }
     if (row >= ROWS) { return { blocked: true, row: ROWS - 1, merges: [] }; }
     var merges = [];
     if (row > 0 && col[row - 1] && col[row - 1].lvl === S.current) { merges.push('below'); }
@@ -954,8 +1017,13 @@
     }
   }
 
-  function addFloat(x, y, text, color, size, pill) {
-    S.floats.push({ x: x, y: y, text: text, color: color, size: size || 15, life: 1.0, max: 1.0, pill: !!pill });
+  function addFloat(x, y, text, color, size, pill, glow) {
+    S.floats.push({
+      x: x, y: y, text: text, color: color, size: size || 15,
+      life: 1.15, max: 1.15, pill: !!pill, glow: glow || null,
+      drift: calm() ? 0 : rand(-9, 9),
+      rise: calm() ? 0 : rand(26, 42)
+    });
   }
 
   function addRing(x, y, color, size, width) {
@@ -989,6 +1057,10 @@
   function update(dt) {
     S.shake = Math.max(0, S.shake - dt * 26);
     S.flash = Math.max(0, S.flash - dt * 2.2);
+
+    /* The fall advances on the same clock as everything else, so a hidden tab
+       or a long frame cannot leave a core hanging in the air. */
+    if (S.mode === 'playing' && S.fall && S.t - S.fall.t0 >= S.fall.dur) { land(); }
 
     if (S.mode === 'playing') {
       aimFeedback();
@@ -1117,14 +1189,25 @@
       : 'rgba(90,220,255,' + (S.feverActive ? 0.10 : 0.055) + ')';
     ctx.fill();
 
+    /* Soft vertical guide: the whole column from launcher to floor glows a
+       little brighter, so the eye reads the lane before the core falls. */
+    var beamTop = G.launchY;
+    var beamBot = G.gy + G.gridH;
+    var beam = ctx.createLinearGradient(0, beamTop, 0, beamBot);
+    beam.addColorStop(0, 'rgba(120,230,255,0)');
+    beam.addColorStop(0.45, 'rgba(120,230,255,.035)');
+    beam.addColorStop(1, 'rgba(140,235,255,.10)');
+    ctx.fillStyle = full ? 'rgba(255,90,110,.035)' : beam;
+    ctx.fillRect(x + G.cell * 0.3, beamTop, G.cell * 0.4, beamBot - beamTop);
+
     ctx.save();
     ctx.setLineDash([4, 7]);
     ctx.lineDashOffset = calm() ? 0 : -(S.t / 55) % 11;
     ctx.beginPath();
     ctx.moveTo(x + G.cell / 2, G.launchY + G.cell * 0.34);
     ctx.lineTo(x + G.cell / 2, G.gy + G.gridH);
-    ctx.strokeStyle = full ? 'rgba(255,110,130,.45)' : 'rgba(120,230,255,.33)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = full ? 'rgba(255,110,130,.45)' : 'rgba(120,230,255,.24)';
+    ctx.lineWidth = 1.1;
     ctx.stroke();
     ctx.restore();
 
@@ -1171,7 +1254,9 @@
       var m = info.merges[k];
       var mc = m === 'below' ? S.aim : (m === 'left' ? S.aim - 1 : S.aim + 1);
       var mx = colX(mc);
-      var my = rowY(info.row);
+      /* The core below the landing row sits one row lower — the halo belongs
+         on the core that will merge, not on the empty landing cell. */
+      var my = rowY(m === 'below' ? info.row - 1 : info.row);
       ctx.save();
       ctx.beginPath();
       ctx.arc(mx, my, G.cell * 0.38, 0, Math.PI * 2);
@@ -1257,26 +1342,119 @@
         var core = col[i];
         var y = rowY(i);
         var scale = 1;
+        var sx = 1;
+        var sy = 1;
         var age = S.t - core.t0;
 
-        if (core.fromRow != null && age < FALL_MS) {
-          var k = easeOut(clamp(age / FALL_MS, 0, 1));
-          var from = rowY(core.fromRow);
-          y = from + (y - from) * k;
-          scale = 0.88 + 0.12 * k;
-        } else if (core.pop && age < POP_MS) {
-          scale = 0.55 + 0.45 * easeOutBack(clamp(age / POP_MS, 0, 1));
+        if (core.pop && age < POP_MS) {
+          /* New merged core: springs out of the merge point with a small hop. */
+          var k = clamp(age / POP_MS, 0, 1);
+          scale = 0.55 + 0.45 * easeOutBack(k);
+          if (!calm()) { y -= G.cell * 0.13 * Math.sin(Math.PI * k); }
         }
 
-        drawCore(colX(c), y, G.cell * 0.38 * scale, core.lvl, 1, S.feverActive ? 0.5 : 0);
+        /* Landing squash: damped oscillation — flat on contact, a small
+           counter-bulge, then rest. The number squashes with the core, which
+           is what sells the weight of the hit. */
+        if (core.sq && !calm()) {
+          var q = (S.t - core.sq.t0) / SQUASH_MS;
+          if (q >= 0 && q < 1) {
+            var wave = Math.exp(-4.2 * q) * Math.cos(q * Math.PI * 3.1);
+            sy = 1 - core.sq.amt * wave;
+            sx = 1 + core.sq.amt * 0.82 * wave;
+          }
+        }
+
+        if (sx !== 1 || sy !== 1) {
+          ctx.save();
+          ctx.translate(colX(c), y);
+          ctx.scale(sx, sy);
+          drawCore(0, 0, G.cell * 0.38 * scale, core.lvl, 1, S.feverActive ? 0.5 : 0);
+          ctx.restore();
+        } else {
+          drawCore(colX(c), y, G.cell * 0.38 * scale, core.lvl, 1, S.feverActive ? 0.5 : 0);
+        }
       }
     }
+  }
+
+  function drawFall() {
+    var f = S.fall;
+    if (!f || S.mode !== 'playing') { return; }
+    var p = clamp((S.t - f.t0) / Math.max(1, f.dur), 0, 1);
+    var from = G.launchY;
+    var to = rowY(f.row);
+    var x = colX(f.col);
+    var y = from + (to - from) * (p * p);       // gravity: slow start, fast hit
+    var L = LEVELS[f.lvl] || LEVELS[1];
+
+    /* The landing lane lights up while the core drops through it. */
+    var beamTop = from - G.cell * 0.3;
+    var beamH = to - beamTop + G.cell * 0.28;
+    var beam = ctx.createLinearGradient(0, beamTop, 0, beamTop + beamH);
+    beam.addColorStop(0, 'rgba(120,230,255,.015)');
+    beam.addColorStop(0.6, 'rgba(120,230,255,.06)');
+    beam.addColorStop(1, 'rgba(150,240,255,.15)');
+    ctx.fillStyle = beam;
+    ctx.fillRect(x - G.cell * 0.3, beamTop, G.cell * 0.6, beamH);
+
+    if (!calm()) {
+      /* Comet tail: the same gravity curve sampled a little behind the core,
+         drawn as a ribbon that narrows and fades toward its tail. Additive
+         blending makes it read as light rather than a solid shape. */
+      var span = 0.24;
+      var steps = 9;
+      var halfW = G.cell * 0.29;
+      var j, q, py, w;
+      var tailQ = Math.max(0, p - span);
+      var tailY = from + (to - from) * (tailQ * tailQ);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.beginPath();
+      for (j = 0; j <= steps; j++) {
+        q = Math.max(0, p - span * (1 - j / steps));
+        py = from + (to - from) * (q * q);
+        w = halfW * (0.08 + 0.92 * Math.pow(j / steps, 1.6));
+        if (j === 0) { ctx.moveTo(x - w, py); } else { ctx.lineTo(x - w, py); }
+      }
+      for (j = steps; j >= 0; j--) {
+        q = Math.max(0, p - span * (1 - j / steps));
+        py = from + (to - from) * (q * q);
+        w = halfW * (0.08 + 0.92 * Math.pow(j / steps, 1.6));
+        ctx.lineTo(x + w, py);
+      }
+      ctx.closePath();
+      var tail = ctx.createLinearGradient(0, tailY, 0, y);
+      tail.addColorStop(0, hexA(L.g, 0));
+      tail.addColorStop(0.55, hexA(L.g, 0.05 + p * 0.07));
+      tail.addColorStop(1, hexA(L.g, 0.13 + p * 0.13));
+      ctx.fillStyle = tail;
+      ctx.fill();
+
+      /* Two faint after-images right behind the core keep the motion readable. */
+      for (var i = TRAIL_STEPS; i >= 1; i--) {
+        var pp = p - i * 0.045;
+        if (pp <= 0.04) { continue; }
+        var gh = from + (to - from) * (pp * pp);
+        drawCore(x, gh, G.cell * (0.3 - i * 0.014), f.lvl, 0.05 * (0.6 + p * 0.4), 0.2);
+      }
+      ctx.restore();
+    }
+
+    /* Stretch a little as it speeds up, so contact can squash it back. */
+    var st = calm() ? 0 : p * p * 0.13;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1 - st * 0.6, 1 + st);
+    drawCore(0, 0, G.cell * 0.37, f.lvl, 1, 0.35 + p * 0.55);
+    ctx.restore();
   }
 
   function drawLauncher() {
     if (S.mode !== 'playing') { return; }
     var x = colX(S.aim);
-    var bob = calm() ? 0 : Math.sin(S.t / 380) * G.cell * 0.02;
+    var busy = !!S.fall;
+    var bob = (calm() || busy) ? 0 : Math.sin(S.t / 380) * G.cell * 0.02;
     var full = S.cols[S.aim] && S.cols[S.aim].length >= ROWS;
 
     ctx.beginPath();
@@ -1284,7 +1462,7 @@
     ctx.fillStyle = full ? 'rgba(255,110,130,.10)' : 'rgba(120,230,255,.07)';
     ctx.fill();
 
-    drawCore(x, G.launchY + bob, G.cell * 0.36, S.current, 1, S.feverActive ? 0.7 : 0);
+    drawCore(x, G.launchY + bob, G.cell * 0.36, S.current, busy ? 0.55 : 1, S.feverActive ? 0.7 : 0);
   }
 
   function drawFx() {
@@ -1317,24 +1495,43 @@
     for (i = 0; i < S.floats.length; i++) {
       f = S.floats[i];
       k = Math.max(0, f.life / f.max);
-      ctx.globalAlpha = k;
+      /* Score text pops in slightly oversized, drifts up and fades. Motion
+         settings keep it still at its spot and skip the scale-in. */
+      var born = f.max - f.life;
+      var popS = calm() ? 1 : 0.78 + 0.22 * easeOutBack(clamp(born / 0.14, 0, 1));
+      ctx.save();
+      /* Stays solid through the first half of its life, then fades, so a score
+         left hanging while the next core falls is still readable. */
+      var fade = Math.min(1, k * 1.75);
+      ctx.globalAlpha = fade;
       ctx.fillStyle = f.color;
       ctx.font = '800 ' + Math.round(f.size) + 'px ui-sans-serif, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       var tw = ctx.measureText(f.text).width;
-      var fx = clamp(f.x, tw / 2 + 6, G.w - tw / 2 - 6);
-      var fy = calm() ? f.y : f.y - (1 - k) * 28;
+      var fx = clamp(f.x, tw / 2 + 8, G.w - tw / 2 - 8);
+      var fy = f.y - (1 - k) * f.rise;
+      ctx.translate(fx + f.drift * (1 - k) * 0.45, fy);
+      ctx.scale(popS, popS);
       if (f.pill) {
-        var ph2 = f.size * 0.62;
-        rr(fx - tw / 2 - 8, fy - ph2 / 2, tw + 16, ph2, ph2 / 2);
-        ctx.globalAlpha = k * 0.62;
-        ctx.fillStyle = 'rgba(4,6,14,.92)';
+        var ph2 = f.size * 0.92;
+        rr(-tw / 2 - 9, -ph2 / 2, tw + 18, ph2, ph2 / 2);
+        ctx.globalAlpha = fade * 0.78;
+        ctx.fillStyle = 'rgba(4,6,14,.94)';
         ctx.fill();
-        ctx.globalAlpha = k;
+        ctx.globalAlpha = fade;
         ctx.fillStyle = f.color;
+      } else {
+        ctx.shadowColor = f.glow || f.color;
+        ctx.shadowBlur = Math.round(f.size * 0.5);
+        ctx.strokeStyle = 'rgba(3,7,14,.94)';
+        ctx.lineWidth = Math.max(2, f.size * 0.15);
+        ctx.lineJoin = 'round';
+        ctx.strokeText(f.text, 0, 0);
+        ctx.shadowBlur = 0;
       }
-      ctx.fillText(f.text, fx, fy);
+      ctx.fillText(f.text, 0, 0);
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
@@ -1354,6 +1551,7 @@
     drawAim();
     drawCores();
     drawMergeHint();
+    drawFall();
     drawLauncher();
     drawFx();
     ctx.restore();
@@ -1709,6 +1907,31 @@
   window.addEventListener('orientationchange', function () {
     setTimeout(resize, 120);
   });
+
+  /* Read-only snapshot for automated smoke tests. It exposes only what is
+     already visible on the board (mode, score, column heights, the in-flight
+     core) and has no setter. */
+  window.orbitSnapshot = function () {
+    return {
+      version: '1.3.0',
+      mode: S.mode,
+      score: S.score,
+      aim: S.aim,
+      heights: S.cols.map(function (col) { return col.length; }),
+      levels: S.cols.map(function (col) { return col.map(function (core) { return core.lvl; }); }),
+      falling: S.fall ? { col: S.fall.col, row: S.fall.row, dur: S.fall.dur, age: Math.round(S.t - S.fall.t0) } : null,
+      floats: S.floats.length,
+      floatDump: S.floats.map(function (fl) {
+        return { text: fl.text, pill: fl.pill, size: fl.size, y: Math.round(fl.y), life: +fl.life.toFixed(2), rise: Math.round(fl.rise), drift: Math.round(fl.drift) };
+      }),
+      rings: S.rings.length,
+      particles: S.particles.length,
+      holdLeft: S.holdLeft,
+      holdLocked: S.holdLocked,
+      queue: S.queue.slice(),
+      current: S.current
+    };
+  };
 
   requestAnimationFrame(frame);
 })();

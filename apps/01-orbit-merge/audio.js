@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — audio.js — v1.2.0
+ * Orbit Merge — audio.js — v1.3.0
  * All sound is synthesised at runtime with the Web Audio API.
  * No audio files, no samples, no network requests.
  * MIT License — see /LEGAL.md
@@ -105,6 +105,14 @@
 
     drop: function () {
       note({ freq: 420, to: 210, dur: 0.11, type: 'sine', gain: 0.18 });
+    },
+
+    /* The core meeting the stack: a short woody thump whose weight follows how
+       far it fell. Kept quiet so the merge tones stay on top. */
+    land: function (dropCells) {
+      var d = Math.min(Math.max(dropCells == null ? 4 : dropCells, 0), 8);
+      note({ freq: 168 + d * 5, to: 84, dur: 0.09, type: 'sine', gain: 0.14 });
+      note({ freq: 300 + d * 10, to: 170, dur: 0.045, type: 'triangle', gain: 0.045, delay: 0.004 });
     },
 
     blocked: function () {

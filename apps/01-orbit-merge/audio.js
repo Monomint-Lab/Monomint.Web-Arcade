@@ -126,6 +126,12 @@
       note({ freq: 700, to: 1400, dur: 0.35, type: 'sine', gain: 0.12, delay: 0.04 });
     },
 
+    /* Difficulty phase up: two rising notes, distinct from fever. */
+    phase: function () {
+      note({ freq: 520, to: 780, dur: 0.14, type: 'triangle', gain: 0.14 });
+      note({ freq: 780, to: 1170, dur: 0.18, type: 'sine', gain: 0.10, delay: 0.09 });
+    },
+
     fever: function () {
       [0, 0.08, 0.16, 0.24].forEach(function (d, i) {
         note({ freq: 440 * Math.pow(1.26, i), dur: 0.16, type: 'triangle', gain: 0.16, delay: d });

@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.0.0
+/* Orbit Merge — v1.0.1
    Original stylesheet. No external fonts, images or frameworks. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -84,6 +84,17 @@ body {
   transform: translateY(-1px);
 }
 .chain.is-on { opacity: 1; }
+
+/* HUD combo pulse, re-triggered on each chain. */
+.chain.is-pop { animation: chainPop .4s cubic-bezier(.2, .9, .3, 1); }
+@keyframes chainPop {
+  0%   { transform: translateY(-1px) scale(1); }
+  35%  { transform: translateY(-1px) scale(1.32); text-shadow: 0 0 14px rgba(124, 232, 255, .85); }
+  100% { transform: translateY(-1px) scale(1); text-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chain.is-pop { animation: none; }
+}
 
 .fever {
   margin-top: 6px;

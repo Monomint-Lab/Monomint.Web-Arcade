@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.0.0
+ * Orbit Merge — game.js — v1.0.1
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets, no network calls.
  * MIT License — see /LEGAL.md
@@ -25,6 +25,22 @@
   var CHAIN_SHOW_MS = 1500;
 
   var KEY_BEST = 'orbitmerge.best';
+
+  /* Score-anchored difficulty curve: spawn odds for levels 1-4 at each anchor.
+     The odds blend linearly between anchors, so the ramp rises smoothly.
+     Anchors roughly: opening (0-800), cruise (2-4k), pressure (7k), late (11k+). */
+  var CURVE = [
+    { at: 0,     w: [0.62, 0.30, 0.08, 0.00] },
+    { at: 800,   w: [0.53, 0.31, 0.12, 0.04] },
+    { at: 2000,  w: [0.45, 0.31, 0.16, 0.08] },
+    { at: 4000,  w: [0.37, 0.30, 0.21, 0.12] },
+    { at: 7000,  w: [0.31, 0.28, 0.24, 0.17] },
+    { at: 11000, w: [0.26, 0.26, 0.26, 0.22] }
+  ];
+  /* Rescue bias: when the tallest column is one cell from the top, the mix
+     leans back toward small cores so a nearly lost run still has an out. */
+  var RESCUE_W = [0.66, 0.30, 0.04, 0.00];
+  var RESCUE_MIX = 0.35;
 
   /* level → palette. Original neon set, no brand colours. */
   var LEVELS = [null,
@@ -77,6 +93,9 @@
     feverUntil: 0,
     particles: [],
     floats: [],
+    rings: [],
+    phase: 0,
+    lastMerge: null,
     shake: 0,
     flash: 0,
     t: 0
@@ -157,17 +176,43 @@
   /* ------------------------------------------------------------------ *
    * Game flow
    * ------------------------------------------------------------------ */
+  function tallest() {
+    var h = 0;
+    for (var c = 0; c < COLS; c++) {
+      if (S.cols[c].length > h) { h = S.cols[c].length; }
+    }
+    return h;
+  }
+
+  /* Index of the last curve anchor the score has passed. */
+  function phaseOf(score) {
+    var i = 0;
+    while (i + 1 < CURVE.length && score >= CURVE[i + 1].at) { i++; }
+    return i;
+  }
+
+  function spawnWeights() {
+    var i = phaseOf(S.score);
+    var a = CURVE[i];
+    var b = CURVE[Math.min(i + 1, CURVE.length - 1)];
+    var t = (b === a) ? 0 : clamp((S.score - a.at) / (b.at - a.at), 0, 1);
+    var w = [];
+    var k;
+    for (k = 0; k < 4; k++) { w.push(a.w[k] + (b.w[k] - a.w[k]) * t); }
+    if (tallest() >= ROWS - 1) {
+      for (k = 0; k < 4; k++) { w[k] = w[k] * (1 - RESCUE_MIX) + RESCUE_W[k] * RESCUE_MIX; }
+    }
+    return w;
+  }
+
   function rollLevel() {
-    var t = clamp(S.score / 6000, 0, 1);      // gentle ramp
-    var w1 = 0.50 - 0.14 * t;
-    var w2 = 0.30;
-    var w3 = 0.13 + 0.06 * t;
-    var w4 = 0.07 + 0.08 * t;
+    var w = spawnWeights();
     var r = Math.random();
-    if (r < w1) { return 1; }
-    if (r < w1 + w2) { return 2; }
-    if (r < w1 + w2 + w3) { return 3; }
-    if (r < w1 + w2 + w3 + w4) { return 4; }
+    var acc = 0;
+    for (var k = 0; k < 4; k++) {
+      acc += w[k];
+      if (r < acc) { return k + 1; }
+    }
     return 4;
   }
 
@@ -182,6 +227,9 @@
     S.feverUntil = 0;
     S.particles.length = 0;
     S.floats.length = 0;
+    S.rings.length = 0;
+    S.phase = 0;
+    S.lastMerge = null;
     S.shake = 0;
     S.flash = 0;
     S.aim = Math.floor(COLS / 2);
@@ -234,7 +282,7 @@
     S.feverUntil = S.t + FEVER_MS;
     S.feverGauge = 1;
     feverEl.classList.add('is-full');
-    addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.42, 'FEVER', '#ffe08a', 26);
+    addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.42, 'FEVER', '#ffe08a', 26, true);
     S.flash = 0.4;
     if (window.Sfx) { Sfx.fever(); }
   }
@@ -283,7 +331,9 @@
     if (lvl >= MAX_LEVEL) {
       var bonus = 600 * mult;
       S.score += bonus;
+      S.lastMerge = { x: tx, y: ty };
       addFloat(tx, ty, '+' + fmt(bonus), '#ffe9a8', 22);
+      addRing(tx, ty, '#ffe9a8', G.cell * 2.1, 3.2);
       burst(tx, ty, LEVELS[MAX_LEVEL].g, 42);
       S.shake = Math.max(S.shake, 13);
       S.flash = 0.55;
@@ -298,7 +348,9 @@
 
     var pts = Math.round(10 * Math.pow(1.55, lvl - 1)) * mult;
     S.score += pts;
+    S.lastMerge = { x: colX(t.c), y: rowY(at) };
     addFloat(colX(t.c), rowY(at), '+' + fmt(pts), LEVELS[newLvl].a, 16 + lvl);
+    addRing(colX(t.c), rowY(at), LEVELS[newLvl].g, G.cell * (0.95 + lvl * 0.09), 1.4 + newLvl * 0.3);
     burst(colX(t.c), rowY(at), LEVELS[newLvl].g, 10 + lvl * 3);
     S.shake = Math.max(S.shake, 1.5 + lvl);
     if (window.Sfx) { Sfx.merge(lvl, chain); }
@@ -319,6 +371,15 @@
       S.chainAt = S.t;
       S.feverGauge = clamp(S.feverGauge + chain * FEVER_PER_MERGE, 0, 1);
       if (S.feverGauge >= 1 && !S.feverActive) { startFever(); }
+      if (chain >= 2) {
+        popChainHud();
+        if (chain >= 3 && S.lastMerge) {
+          var step = Math.min(chain, 9);
+          addFloat(S.lastMerge.x, S.lastMerge.y - G.cell * 0.64, '\u00d7' + step + ' COMBO', '#9be8ff', 14 + step * 1.4, true);
+          addRing(S.lastMerge.x, S.lastMerge.y, '#9be8ff', G.cell * (2.0 + step * 0.12), 2.2);
+          S.shake = Math.max(S.shake, 2 + step * 0.8);
+        }
+      }
     }
     return chain;
   }
@@ -337,6 +398,15 @@
     if (window.Sfx) { Sfx.drop(); }
 
     resolveDrop();
+
+    /* A new difficulty phase is worth feeling: name it on the board. */
+    var ph = phaseOf(S.score);
+    if (ph > S.phase) {
+      S.phase = ph;
+      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.34, 'PHASE ' + (ph + 1), '#a9c0ff', 22, true);
+      S.flash = Math.max(S.flash, 0.3);
+      if (window.Sfx) { Sfx.phase(); }
+    }
 
     S.current = S.next;
     S.next = rollLevel();
@@ -369,8 +439,32 @@
     }
   }
 
-  function addFloat(x, y, text, color, size) {
-    S.floats.push({ x: x, y: y, text: text, color: color, size: size || 15, life: 1.0, max: 1.0 });
+  function addFloat(x, y, text, color, size, pill) {
+    S.floats.push({ x: x, y: y, text: text, color: color, size: size || 15, life: 1.0, max: 1.0, pill: !!pill });
+  }
+
+  function addRing(x, y, color, size, width) {
+    if (S.rings.length > 24) { S.rings.splice(0, S.rings.length - 24); }
+    S.rings.push({
+      x: x, y: y,
+      r0: size * 0.16,
+      r1: size,
+      width: width || 2,
+      color: color,
+      life: 0.42,
+      max: 0.42
+    });
+  }
+
+  /* Re-triggers the HUD chain pulse on every chain, even back to back. */
+  function popChainHud() {
+    chainEl.classList.remove('is-pop');
+    void chainEl.offsetWidth;
+    chainEl.classList.add('is-pop');
+    clearTimeout(popChainHud.timer);
+    popChainHud.timer = setTimeout(function () {
+      chainEl.classList.remove('is-pop');
+    }, 430);
   }
 
   /* ------------------------------------------------------------------ *
@@ -393,6 +487,10 @@
       var f = S.floats[j];
       f.life -= dt;
       if (f.life <= 0) { S.floats.splice(j, 1); }
+    }
+    for (var m = S.rings.length - 1; m >= 0; m--) {
+      S.rings[m].life -= dt;
+      if (S.rings[m].life <= 0) { S.rings.splice(m, 1); }
     }
 
     if (S.feverActive) {
@@ -569,7 +667,21 @@
   }
 
   function drawFx() {
-    var i, p, f, k;
+    var i, p, f, k, g;
+
+    /* Merge shock rings: quick expanding outline at the merge point. */
+    for (i = 0; i < S.rings.length; i++) {
+      g = S.rings[i];
+      k = 1 - Math.max(0, g.life / g.max);
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, g.r0 + (g.r1 - g.r0) * easeOut(k), 0, Math.PI * 2);
+      ctx.strokeStyle = g.color;
+      ctx.globalAlpha = (1 - k) * 0.7;
+      ctx.lineWidth = g.width * (1 - k * 0.55);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
     for (i = 0; i < S.particles.length; i++) {
       p = S.particles[i];
       k = Math.max(0, p.life / p.max);
@@ -589,7 +701,19 @@
       ctx.font = '800 ' + Math.round(f.size) + 'px ui-sans-serif, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(f.text, f.x, f.y - (1 - k) * 28);
+      var tw = ctx.measureText(f.text).width;
+      var fx = clamp(f.x, tw / 2 + 6, G.w - tw / 2 - 6);
+      var fy = f.y - (1 - k) * 28;
+      if (f.pill) {
+        var ph2 = f.size * 0.62;
+        rr(fx - tw / 2 - 8, fy - ph2 / 2, tw + 16, ph2, ph2 / 2);
+        ctx.globalAlpha = k * 0.62;
+        ctx.fillStyle = 'rgba(4,6,14,.92)';
+        ctx.fill();
+        ctx.globalAlpha = k;
+        ctx.fillStyle = f.color;
+      }
+      ctx.fillText(f.text, fx, fy);
     }
     ctx.globalAlpha = 1;
   }
@@ -731,6 +855,7 @@
    * ------------------------------------------------------------------ */
   S.best = loadBest();
   reset();
+  S.phase = 0;
   S.current = 1;
   S.next = 1;
   resize();

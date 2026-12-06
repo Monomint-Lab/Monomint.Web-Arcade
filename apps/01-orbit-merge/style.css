@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.1.0
+/* Orbit Merge — v1.2.0
    Original stylesheet. No external fonts, images or frameworks. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -579,6 +579,85 @@ body.a11y-reduce *::after {
   transition-duration: .001ms !important;
 }
 
+/* ---------- core tray (hold slot + two-deep next preview) ---------- */
+.tray {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 2px 0;
+}
+
+.tray-k {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  color: #7f8cab;
+}
+
+.hold {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px 3px 7px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .04);
+  color: #c7d6f2;
+  font: inherit;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, opacity .18s ease;
+}
+.hold:active { background: rgba(255, 255, 255, .1); }
+.hold:disabled { opacity: .42; cursor: default; }
+.hold:not(:disabled) { border-color: rgba(120, 230, 255, .3); }
+.hold:not(:disabled) .tray-k { color: #9be8ff; }
+.hold:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.hold.is-locked { border-color: rgba(255, 255, 255, .18); }
+.hold.is-locked .tray-k { color: #5f6c87; }
+
+.chip {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(160deg, var(--ca, #a6f7ff), var(--cb, #0b566e));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), 0 0 10px -3px var(--cg, #39d9ff);
+}
+.chip b {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1;
+  color: #05101d;
+  font-variant-numeric: tabular-nums;
+}
+.chip--sm { width: 22px; height: 22px; }
+.chip--sm b { font-size: 11px; }
+.chip.is-empty {
+  background: rgba(255, 255, 255, .05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16);
+}
+.chip.is-empty b { color: #7f8cab; }
+
+.tray-n {
+  min-width: 20px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  text-align: right;
+  color: #9be8ff;
+  font-variant-numeric: tabular-nums;
+}
+.hold:disabled .tray-n { color: #6a7694; }
+
+.nexts { display: inline-flex; align-items: center; gap: 6px; }
+.nexts .tray-k { margin-right: 1px; }
+
+body.a11y-contrast .chip { box-shadow: inset 0 0 0 2px #ffffff, 0 0 10px -3px var(--cg, #39d9ff); }
+body.a11y-contrast .tray-k { color: #c9d6ee; }
+
 /* ---------- footer ---------- */
 .foot {
   display: flex;
@@ -592,15 +671,6 @@ body.a11y-reduce *::after {
   color: #5f6c87;
 }
 .foot .dot { opacity: .5; }
-.next { display: inline-flex; align-items: center; gap: 4px; color: #8b9ab8; }
-.next i {
-  width: 8px; height: 8px;
-  border-radius: 3px;
-  background: #a6f7ff;
-  box-shadow: 0 0 6px currentColor;
-  display: inline-block;
-}
-.next b { color: #dce8fb; font-weight: 800; }
 
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
@@ -610,6 +680,22 @@ body.a11y-reduce *::after {
   .tagline { display: none; }
   .logo svg { width: 44px; height: 44px; }
   .final-score { font-size: 44px; }
+  .tray { padding-top: 5px; }
+  .chip { width: 23px; height: 23px; }
+  .chip--sm { width: 20px; height: 20px; }
+}
+
+/* Short landscape (e.g. 844x390): keep the start button reachable without a
+   long scroll by trimming the decorative header and the newest rule line. */
+@media (max-height: 480px) {
+  .logo { display: none; }
+  .title { font-size: 19px; letter-spacing: .1em; }
+  .title span { display: inline; }
+  .fine { display: none; }
+  .rules { margin-top: 10px; font-size: 10.5px; gap: 4px; padding: 9px 10px; }
+  .rules li:nth-child(5) { display: none; }
+  .btn { margin-top: 10px; padding: 10px 14px; font-size: 14px; }
+  .fine { margin-top: 8px; font-size: 9.5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

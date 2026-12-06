@@ -73,6 +73,7 @@
           <li>같은 숫자가 맞닿으면 <b>한 단계 위</b>로 합쳐짐</li>
           <li>연쇄 합성은 <b>콤보 배수</b>와 <b>FEVER</b>로 이어짐</li>
           <li>6 두 개가 만나면 <b>코어 폭발</b></li>
+          <li>코어가 안 맞으면 <b>보류</b> — 판당 3회</li>
         </ul>
         <button class="btn btn--primary" id="startBtn" type="button">시작하기</button>
         <button class="btn btn--ghost btn--daily" id="dailyBtn" type="button">
@@ -167,12 +168,25 @@
     <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
   </main>
 
+  <div class="tray">
+    <button class="hold" id="holdBtn" type="button" aria-label="코어 보류 — 3회 남음" title="H · 코어 보류">
+      <span class="tray-k">HOLD</span>
+      <span class="chip chip--hold is-empty" id="holdChip"><b id="holdLv">–</b></span>
+      <span class="tray-n" id="holdUses">3회</span>
+    </button>
+    <div class="nexts" aria-label="다음에 떨어질 코어">
+      <span class="tray-k">NEXT</span>
+      <span class="chip chip--sm" id="nx1"><b id="nextLv1">1</b></span>
+      <span class="chip chip--sm" id="nx2"><b id="nextLv2">1</b></span>
+    </div>
+  </div>
+
   <footer class="foot">
-    <span>ORBIT MERGE v1.1.0</span>
+    <span>ORBIT MERGE v1.2.0</span>
     <span class="dot">·</span>
     <span>끌어서 놓기 / ← → Space</span>
     <span class="dot">·</span>
-    <span class="next">NEXT <i id="nextDot"></i><b id="nextLv">1</b></span>
+    <span>H 보류</span>
   </footer>
 
 </div>

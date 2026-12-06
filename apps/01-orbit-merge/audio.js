@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — audio.js — v1.1.0
+ * Orbit Merge — audio.js — v1.2.0
  * All sound is synthesised at runtime with the Web Audio API.
  * No audio files, no samples, no network requests.
  * MIT License — see /LEGAL.md
@@ -109,6 +109,18 @@
 
     blocked: function () {
       note({ freq: 150, to: 96, dur: 0.13, type: 'square', gain: 0.10 });
+    },
+
+    /* Core swapped into (or out of) the hold slot: a quick two-step slide. */
+    hold: function () {
+      note({ freq: 470, to: 700, dur: 0.08, type: 'triangle', gain: 0.13 });
+      note({ freq: 700, to: 560, dur: 0.1, type: 'sine', gain: 0.09, delay: 0.05 });
+    },
+
+    /* Ceiling danger: two low steps, distinct from the game-over fall. */
+    warn: function () {
+      note({ freq: 196, to: 174, dur: 0.16, type: 'triangle', gain: 0.14 });
+      note({ freq: 165, to: 147, dur: 0.2, type: 'sine', gain: 0.11, delay: 0.15 });
     },
 
     /* Pitch rises with the level and with the combo step. */

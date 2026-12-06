@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.1.0
+ * Orbit Merge — game.js — v1.2.0
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets, no network calls.
  * MIT License — see /LEGAL.md
@@ -23,6 +23,8 @@
   var FEVER_MS = 7000;
   var FEVER_PER_MERGE = 0.13;
   var CHAIN_SHOW_MS = 1500;
+  var HOLD_CHARGES = 3;         // core holds per run: a bad draw becomes a choice
+  var DANGER_ROWS = ROWS - 1;   // a column this tall is one drop from full
 
   var KEY_BEST = 'orbitmerge.best';
   var KEY_DAILY = 'orbitmerge.daily';      // [{ date, clear }] — most recent first
@@ -74,8 +76,14 @@
   var chainEl = document.getElementById('chain');
   var feverEl = document.getElementById('fever');
   var soundBtn = document.getElementById('sound');
-  var nextLvEl = document.getElementById('nextLv');
-  var nextDotEl = document.getElementById('nextDot');
+  var holdBtn = document.getElementById('holdBtn');
+  var holdChip = document.getElementById('holdChip');
+  var holdLvEl = document.getElementById('holdLv');
+  var holdUsesEl = document.getElementById('holdUses');
+  var nx1El = document.getElementById('nx1');
+  var nx2El = document.getElementById('nx2');
+  var nextLv1El = document.getElementById('nextLv1');
+  var nextLv2El = document.getElementById('nextLv2');
 
   var startScr = document.getElementById('oscr');
   var overScr = document.getElementById('oscrOver');
@@ -122,7 +130,11 @@
     run: { bestChain: 0, bursts: 0 },  // totals collected for the current run
     rng: null,           // seeded PRNG for the daily challenge, null = Math.random
     current: 1,
-    next: 1,
+    queue: [1, 1],       // the next two cores; index 0 drops first
+    hold: null,          // core parked in the hold slot
+    holdLeft: HOLD_CHARGES,
+    holdLocked: false,   // the current core was already swapped once
+    dangerOn: false,     // ceiling warning already shown on this climb
     aim: 2,
     chain: 0,
     chainAt: -9999,
@@ -485,7 +497,11 @@
     S.aim = Math.floor(COLS / 2);
     S.run = { bestChain: 0, bursts: 0 };
     S.current = rollLevel();
-    S.next = rollLevel();
+    S.queue = [rollLevel(), rollLevel()];
+    S.hold = null;
+    S.holdLeft = HOLD_CHARGES;
+    S.holdLocked = false;
+    S.dangerOn = false;
   }
 
   function startGame(daily) {
@@ -590,10 +606,47 @@
     chainEl.classList.toggle('is-on', S.chain >= 2);
     feverEl.style.width = Math.round(S.feverGauge * 100) + '%';
     feverEl.classList.toggle('is-full', S.feverActive);
-    var lv = LEVELS[S.next] || LEVELS[1];
-    nextLvEl.textContent = String(S.next);
-    nextDotEl.style.background = lv.a;
-    nextDotEl.style.color = lv.g;
+    updateTray();
+  }
+
+  /* Hold slot + two-deep next preview in the core tray under the board. */
+  function paintChip(el, lvl, empty) {
+    if (!el) { return; }
+    if (empty || !lvl) {
+      el.classList.add('is-empty');
+      el.style.removeProperty('--ca');
+      el.style.removeProperty('--cb');
+      el.style.removeProperty('--cg');
+      return;
+    }
+    var L = LEVELS[lvl] || LEVELS[1];
+    el.classList.remove('is-empty');
+    el.style.setProperty('--ca', L.a);
+    el.style.setProperty('--cb', L.b);
+    el.style.setProperty('--cg', L.g);
+  }
+
+  function updateTray() {
+    var q = S.queue || [1, 1];
+    if (nextLv1El) { nextLv1El.textContent = String(q[0]); }
+    if (nextLv2El) { nextLv2El.textContent = String(q[1]); }
+    paintChip(nx1El, q[0], false);
+    paintChip(nx2El, q[1], false);
+    if (holdLvEl) { holdLvEl.textContent = S.hold ? String(S.hold) : '\u2013'; }
+    paintChip(holdChip, S.hold, !S.hold);
+    if (holdUsesEl) { holdUsesEl.textContent = S.holdLeft + '\ud68c'; }
+    if (holdBtn) {
+      var playing = S.mode === 'playing';
+      var locked = playing && S.holdLocked;
+      var out = S.holdLeft <= 0;
+      holdBtn.disabled = !playing || out || locked;
+      holdBtn.classList.toggle('is-locked', locked && !out);
+      var label = '\ucf54\uc5b4 \ubcf4\ub958';
+      if (out) { label += ' \u2014 \ub0a8\uc740 \ud69f\uc218 \uc5c6\uc74c'; }
+      else if (locked) { label += ' \u2014 \uc774\ubc88 \ucf54\uc5b4\ub294 \uc774\ubbf8 \ubcf4\ub958\ud588\uc2b5\ub2c8\ub2e4'; }
+      else if (playing) { label += ' \u2014 ' + S.holdLeft + '\ud68c \ub0a8\uc74c'; }
+      holdBtn.setAttribute('aria-label', label);
+    }
   }
 
   function startFever() {
@@ -718,6 +771,7 @@
     }
 
     S.cols[c].push({ lvl: S.current, t0: S.t, fromRow: -1.15, pop: false });
+    S.holdLocked = false;
     if (window.Sfx) { Sfx.drop(); }
 
     resolveDrop();
@@ -731,8 +785,8 @@
       if (window.Sfx) { Sfx.phase(); }
     }
 
-    S.current = S.next;
-    S.next = rollLevel();
+    S.current = S.queue.shift();
+    S.queue.push(rollLevel());
 
     var full = true;
     for (var i = 0; i < COLS; i++) {
@@ -740,6 +794,90 @@
     }
     updateHud();
     if (full) { gameOver(); }
+  }
+
+  /* Park the falling core in the hold slot, or take the parked one back.
+     A run gets HOLD_CHARGES swaps and one core cannot be swapped twice in a
+     row — the same once-per-piece rule Tetris uses, so an unwanted draw is
+     deferred by a decision instead of rerolled for free. */
+  function useHold() {
+    if (S.mode !== 'playing') { return; }
+    if (S.holdLeft <= 0 || S.holdLocked) {
+      if (window.Sfx) { Sfx.blocked(); }
+      return;
+    }
+    var outgoing = S.current;
+    if (S.hold == null) {
+      S.hold = outgoing;
+      S.current = S.queue.shift();
+      S.queue.push(rollLevel());
+    } else {
+      S.current = S.hold;
+      S.hold = outgoing;
+    }
+    S.holdLeft -= 1;
+    S.holdLocked = true;
+    AIM_FB.sig = '';
+    addFloat(colX(S.aim), G.launchY - G.cell * 0.08, 'HOLD', '#9be8ff', 14, true);
+    vibrate(8);
+    if (window.Sfx && Sfx.hold) { Sfx.hold(); }
+    updateHud();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Ceiling danger (columns one drop from full)
+   * ------------------------------------------------------------------ */
+
+  /* 0 = room to breathe, 1 = one drop from full, 2 = full. */
+  function columnDanger(c) {
+    var h = S.cols[c] ? S.cols[c].length : 0;
+    if (h >= ROWS) { return 2; }
+    if (h >= DANGER_ROWS) { return 1; }
+    return 0;
+  }
+
+  /* A red ceiling band over columns that are about to top out, so the space a
+     loss would take is readable before it is gone. The band pulses, and a
+     '!' marks the cell the next core would fill, so the warning is never
+     carried by colour alone. */
+  function drawDanger() {
+    if (S.mode !== 'playing') { return; }
+    var pulse = calm() ? 0.6 : 0.5 + 0.5 * Math.sin(S.t / 180);
+    for (var c = 0; c < COLS; c++) {
+      var d = columnDanger(c);
+      if (!d) { continue; }
+      var full = d === 2;
+      var x = G.gx + c * G.cell;
+      var a = full ? 0.46 + pulse * 0.3 : 0.22 + pulse * 0.24;
+
+      var glow = ctx.createLinearGradient(0, G.gy, 0, G.gy + G.cell * 1.7);
+      glow.addColorStop(0, 'rgba(255,74,100,' + (a * 0.6) + ')');
+      glow.addColorStop(1, 'rgba(255,74,100,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(x + G.cell * 0.05, G.gy, G.cell * 0.9, G.cell * 1.7);
+
+      rr(x + G.cell * 0.07, G.gy + G.cell * 0.07, G.cell * 0.86, G.cell * 0.86, G.cell * 0.2);
+      ctx.save();
+      ctx.setLineDash([G.cell * 0.12, G.cell * 0.1]);
+      ctx.strokeStyle = 'rgba(255,96,120,' + (0.4 + pulse * 0.4) + ')';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = 'rgba(255,88,112,' + a + ')';
+      ctx.fillRect(x + G.cell * 0.17, G.gy + 1.5, G.cell * 0.66, Math.max(2, G.cell * 0.06));
+
+      /* Aim already shows its own ghost in that cell. */
+      if (!full && c !== S.aim) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,196,206,' + (0.7 + pulse * 0.3) + ')';
+        ctx.font = '800 ' + Math.round(G.cell * 0.32) + 'px ui-sans-serif, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', x + G.cell / 2, G.gy + G.cell * 0.52);
+        ctx.restore();
+      }
+    }
   }
 
   /* ------------------------------------------------------------------ *
@@ -854,6 +992,17 @@
 
     if (S.mode === 'playing') {
       aimFeedback();
+      var topNow = tallest();
+      if (topNow >= DANGER_ROWS) {
+        if (!S.dangerOn) {
+          S.dangerOn = true;
+          addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.16, 'DANGER \u00b7 \ucc9c\uc7a5 \uadfc\uc811', '#ff8b98', 17, true);
+          vibrate(18);
+          if (window.Sfx && Sfx.warn) { Sfx.warn(); }
+        }
+      } else if (topNow <= ROWS - 3) {
+        S.dangerOn = false;
+      }
       if (S.bestStart > 0 && !S.newBest && S.score > S.bestStart) {
         S.newBest = true;
         onNewBest();
@@ -1201,6 +1350,7 @@
       ctx.translate(rand(-S.shake, S.shake), rand(-S.shake, S.shake));
     }
     drawGrid();
+    drawDanger();
     drawAim();
     drawCores();
     drawMergeHint();
@@ -1242,6 +1392,7 @@
 
   canvas.addEventListener('pointerdown', function (e) {
     if (window.Sfx) { Sfx.unlock(); }
+    if (holdBtn && document.activeElement === holdBtn) { holdBtn.blur(); }
     if (S.mode !== 'playing') { return; }
     pointerDown = true;
     if (canvas.setPointerCapture) {
@@ -1286,6 +1437,9 @@
       }
       return;
     }
+    /* A focused button turns Space/Enter into its own click, so let the button
+       have the key instead of dropping a core as well. */
+    if ((k === ' ' || k === 'Enter') && e.target && e.target.tagName === 'BUTTON') { return; }
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') {
       S.aim = clamp(S.aim - 1, 0, COLS - 1);
       e.preventDefault();
@@ -1296,6 +1450,9 @@
       if (S.mode === 'playing') { drop(); e.preventDefault(); }
     } else if (k === 'm' || k === 'M') {
       toggleSound();
+      e.preventDefault();
+    } else if (k === 'h' || k === 'H') {
+      useHold();
       e.preventDefault();
     } else if (k === 'r' || k === 'R') {
       if (S.mode !== 'idle') { startGame(!!S.dailyRun); }
@@ -1485,6 +1642,14 @@
     });
   }
 
+  if (holdBtn) {
+    holdBtn.addEventListener('click', function (e) {
+      useHold();
+      /* Pointer users keep Space for dropping; keyboard users keep the button. */
+      if (e.detail > 0) { holdBtn.blur(); }
+    });
+  }
+
   againBtn.addEventListener('click', function () {
     startGame(!!S.dailyRun);
   });
@@ -1528,7 +1693,7 @@
   reset();
   S.phase = 0;
   S.current = 1;
-  S.next = 1;
+  S.queue = [1, 1];
   resize();
   updateHud();
   syncSoundBtn();

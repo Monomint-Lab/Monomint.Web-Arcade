@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.4.0
+/* Orbit Merge — v1.5.0
    Original stylesheet. No external fonts, images or frameworks. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -159,6 +159,41 @@ body {
   height: 100%;
   touch-action: none;
 }
+
+/* FEVER: the stage frame itself turns into a gold-neon aura for 7 seconds,
+   so the boost is felt at the edge of vision as well as on the board. */
+.stage.is-fever {
+  border-color: rgba(255, 214, 122, .55);
+  box-shadow:
+    0 24px 60px -30px rgba(60, 170, 255, .35),
+    0 0 0 1px rgba(255, 214, 122, .35),
+    0 0 38px -8px rgba(255, 196, 64, .5),
+    0 0 74px -22px rgba(167, 101, 255, .5),
+    inset 0 1px 0 rgba(255, 255, 255, .06);
+  animation: feverAura 1.35s ease-in-out infinite;
+}
+@keyframes feverAura {
+  0%, 100% {
+    box-shadow:
+      0 24px 60px -30px rgba(60, 170, 255, .35),
+      0 0 0 1px rgba(255, 214, 122, .3),
+      0 0 32px -10px rgba(255, 196, 64, .42),
+      0 0 60px -24px rgba(167, 101, 255, .4),
+      inset 0 1px 0 rgba(255, 255, 255, .06);
+  }
+  50% {
+    box-shadow:
+      0 24px 60px -30px rgba(60, 170, 255, .35),
+      0 0 0 1px rgba(255, 226, 150, .62),
+      0 0 56px -6px rgba(255, 201, 60, .62),
+      0 0 96px -26px rgba(167, 101, 255, .6),
+      inset 0 1px 0 rgba(255, 255, 255, .09);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage.is-fever { animation: none; }
+}
+body.a11y-reduce .stage.is-fever { animation: none; }
 
 /* ---------- overlays ---------- */
 .overlay {

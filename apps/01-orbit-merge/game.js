@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.4.0
+ * Orbit Merge — game.js — v1.5.0
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets, no network calls.
  * MIT License — see /LEGAL.md
@@ -15,12 +15,16 @@
   var MAX_LEVEL = 6;
 
   var POP_MS = 230;
-  var FALL_MIN_MS = 210;    // gravity fall: a short hop still reads…
-  var FALL_CELL_MS = 38;    // …and every extra cell of travel adds this much
-  var FALL_MAX_MS = 520;    // empty board ≈ 514ms, a tall stack ≈ 248ms
+  var FALL_MIN_MS = 400;    // gravity fall: a short hop still reads…
+  var FALL_CELL_MS = 45;    // …and every extra cell of travel adds this much
+  var FALL_MAX_MS = 720;    // empty board 720ms, a 7-high stack ≈ 445ms
   var SLAM_MS = 90;         // a second tap finishes the rest of the flight
+  var SLAM_GUARD_MS = 120;  // the drop tap's own stray events cannot slam
+  var SPARK_MS = 20;        // one fall spark every ~20ms behind the core
   var SQUASH_MS = 340;      // landing squash settles in this window
   var TRAIL_STEPS = 3;      // faint after-images right behind the falling core
+  var CODEX_MIN_H = 22;     // reserved strip for the merge ladder
+  var CODEX_MAX_H = 28;
   var LAUNCH_ROWS = 0.95;   // height of the launcher band, in cells
   var PAD_X = 10;
   var PAD_Y = 8;
@@ -56,6 +60,20 @@
      leans back toward small cores so a nearly lost run still has an out. */
   var RESCUE_W = [0.66, 0.30, 0.04, 0.00];
   var RESCUE_MIX = 0.35;
+
+  /* Fixed orbit of fever starlight streaks (visual only, seeded at load). */
+  var FEVER_STARS = [];
+  (function () {
+    for (var i = 0; i < 22; i++) {
+      FEVER_STARS.push({
+        a: Math.random() * Math.PI * 2,
+        r: 0.55 + Math.random() * 1.05,
+        len: 0.45 + Math.random() * 0.9,
+        dir: Math.random() < 0.5 ? -1 : 1,
+        w: 0.7 + Math.random() * 0.9
+      });
+    }
+  })();
 
   /* level → palette. Original neon set, no brand colours. */
   var LEVELS = [null,
@@ -145,6 +163,7 @@
     fall: null,          // { col, lvl, row, t0, dur, slam, p0, slamT0 } while a core is in the air
     lastMulti: null,     // { kind, neighbours, pts, lvl, at } — last multi merge
     multis: 0,           // multi merges this run (diagnostics)
+    maxLvl: 1,           // highest core level reached this run (merge ladder)
     chain: 0,
     chainAt: -9999,
     feverGauge: 0,
@@ -160,7 +179,8 @@
     t: 0
   };
 
-  var G = { w: 0, h: 0, dpr: 1, cell: 40, gx: 0, gy: 0, gridW: 0, gridH: 0, launchY: 0 };
+  var G = { w: 0, h: 0, dpr: 1, cell: 40, gx: 0, gy: 0, gridW: 0, gridH: 0, launchY: 0,
+            codexH: 0, codex: null };
 
   /* ------------------------------------------------------------------ *
    * Small helpers
@@ -436,16 +456,39 @@
     canvas.style.width = G.w + 'px';
     canvas.style.height = G.h + 'px';
 
+    /* A thin merge ladder lives in a reserved strip at the top of the board,
+       so it can never sit on a grid cell at any viewport size. */
+    G.codexH = Math.round(clamp(G.h * 0.036, CODEX_MIN_H, CODEX_MAX_H));
+    var top = G.codexH + 4;
+
     var cellW = (G.w - PAD_X * 2) / COLS;
-    var cellH = (G.h - PAD_Y * 2) / (ROWS + LAUNCH_ROWS);
+    var cellH = (G.h - top - PAD_Y) / (ROWS + LAUNCH_ROWS);
     G.cell = Math.max(18, Math.min(cellW, cellH));
 
     G.gridW = G.cell * COLS;
     G.gridH = G.cell * ROWS;
     var totalH = G.gridH + G.cell * LAUNCH_ROWS;
     G.gx = (G.w - G.gridW) / 2;
-    G.gy = (G.h - totalH) / 2 + G.cell * LAUNCH_ROWS;
+    G.gy = top + (G.h - top - totalH) / 2 + G.cell * LAUNCH_ROWS;
     G.launchY = G.gy - G.cell * LAUNCH_ROWS * 0.5;
+    layoutCodex();
+  }
+
+  /* Geometry of the merge ladder: six level chips in palette order, then the
+     burst mark. Kept in G so the renderer and the diagnostics agree. */
+  function layoutCodex() {
+    var d = clamp(G.codexH * 0.6, 12, 17);
+    var gap = d * 0.62;
+    var burstD = d * 1.04;
+    var w = MAX_LEVEL * (d + gap) + burstD;
+    var left = (G.w - w) / 2;
+    var cy = G.codexH * 0.5 + 2;
+    var chips = [];
+    for (var l = 1; l <= MAX_LEVEL; l++) {
+      chips.push({ lvl: l, x: left + (l - 1) * (d + gap) + d / 2, y: cy, r: d / 2, burst: false });
+    }
+    chips.push({ lvl: MAX_LEVEL, x: left + MAX_LEVEL * (d + gap) + burstD / 2, y: cy, r: burstD / 2, burst: true });
+    G.codex = { h: G.codexH, y: cy, d: d, w: w, left: left, chips: chips };
   }
 
   /* ------------------------------------------------------------------ *
@@ -504,6 +547,8 @@
     S.feverGauge = 0;
     S.feverActive = false;
     S.feverUntil = 0;
+    feverEl.style.width = '0%';
+    feverEl.classList.remove('is-full');
     S.particles.length = 0;
     S.floats.length = 0;
     S.rings.length = 0;
@@ -518,6 +563,8 @@
     S.fall = null;
     S.lastMulti = null;
     S.multis = 0;
+    S.maxLvl = 1;
+    stage.classList.remove('is-fever');
     S.hold = null;
     S.holdLeft = HOLD_CHARGES;
     S.holdLocked = false;
@@ -556,6 +603,13 @@
     if (S.mode !== 'playing') { return; }
     S.mode = 'over';
     disarmRestart();
+    /* The run is over: the FEVER aura belongs to the play screen, not the
+       result panel. */
+    S.feverActive = false;
+    S.feverUntil = 0;
+    S.feverGauge = 0;
+    feverEl.classList.remove('is-full');
+    stage.classList.remove('is-fever');
     var isRecord = S.score > S.best;
     if (isRecord) { S.best = S.score; saveBest(S.best); }
     finalScoreEl.textContent = fmt(S.score);
@@ -682,6 +736,7 @@
     S.feverUntil = S.t + FEVER_MS;
     S.feverGauge = 1;
     feverEl.classList.add('is-full');
+    stage.classList.add('is-fever');
     addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.42, 'FEVER', '#ffe08a', 26, true);
     S.flash = 0.4;
     if (window.Sfx) { Sfx.fever(); }
@@ -746,6 +801,7 @@
     var target = S.cols[t.c];
     var at = Math.min(t.i, target.length);
     target.splice(at, 0, { lvl: newLvl, t0: S.t, pop: true });
+    if (newLvl > S.maxLvl) { S.maxLvl = newLvl; }
 
     var pts = Math.round(10 * Math.pow(1.55, lvl - 1)) * mult;
     S.score += pts;
@@ -789,6 +845,7 @@
     var newLvl = lvl + 1;
     var at = Math.min(below ? row - 1 : row, S.cols[col].length);
     S.cols[col].splice(at, 0, { lvl: newLvl, t0: S.t, pop: true });
+    if (newLvl > S.maxLvl) { S.maxLvl = newLvl; }
 
     var n = group.length - 1;                       // neighbours merged at once
     var kind = n >= 3 ? 'triple' : 'double';
@@ -901,10 +958,13 @@
     return clamp((S.t - f.t0) / Math.max(1, f.dur), 0, 1);
   }
 
-  /* Second input while the core is in the air: finish the drop right away. */
+  /* Second input while the core is in the air: finish the drop right away.
+     The drop tap itself, and any stray event it leaves behind, must not read as
+     a slam — only an input at least SLAM_GUARD_MS after the drop leaves does. */
   function slam() {
     var f = S.fall;
     if (!f || f.slam) { return; }
+    if (S.t - f.t0 < SLAM_GUARD_MS) { return; }
     var p = fallProgress(f);
     if (p > 0.94) { return; }
     f.p0 = p;
@@ -930,6 +990,7 @@
       core.sq = { t0: S.t, amt: 0.25 + Math.min(0.15, (ROWS - f.row) * 0.021) };
     }
     col.push(core);
+    if (f.lvl > S.maxLvl) { S.maxLvl = f.lvl; }
 
     var lx = colX(f.col);
     var ly = rowY(f.row);
@@ -1124,6 +1185,33 @@
     }
   }
 
+  /* A falling core sheds a few tiny sparks behind it. They are fired at the
+     core's current point with a small random drift; because the core outruns
+     them, they stay in the air above it as a glittering tail. */
+  function emitFallSparks(dt) {
+    var f = S.fall;
+    if (!f) { return; }
+    var p = fallProgress(f);
+    if (p >= 0.985) { return; }
+    f.sparkT = (f.sparkT || 0) + dt * 1000;
+    if (f.sparkT < SPARK_MS) { return; }
+    f.sparkT = 0;
+    var y = G.launchY + (rowY(f.row) - G.launchY) * (p * p);
+    var x = colX(f.col);
+    var L = LEVELS[f.lvl] || LEVELS[1];
+    if (S.particles.length > 320) { S.particles.splice(0, S.particles.length - 320); }
+    S.particles.push({
+      x: x + rand(-G.cell * 0.24, G.cell * 0.24),
+      y: y + rand(-G.cell * 0.05, G.cell * 0.2),
+      vx: rand(-30, 30),
+      vy: rand(-46, 6),
+      life: rand(0.18, 0.36),
+      max: 0.36,
+      size: rand(1.1, 2.7),
+      color: Math.random() < 0.34 ? '#ffffff' : L.a
+    });
+  }
+
   function addFloat(x, y, text, color, size, pill, glow) {
     S.floats.push({
       x: x, y: y, text: text, color: color, size: size || 15,
@@ -1168,6 +1256,10 @@
     /* The fall advances on the same clock as everything else, so a hidden tab
        or a long frame cannot leave a core hanging in the air. */
     if (S.mode === 'playing' && S.fall && fallProgress(S.fall) >= 1) { land(); }
+
+    /* Fine sparks peel off the core while it falls, so the drop reads even in
+       a still frame: a bright speck trail above the core. */
+    if (S.mode === 'playing' && S.fall && !calm()) { emitFallSparks(dt); }
 
     if (S.mode === 'playing') {
       aimFeedback();
@@ -1219,6 +1311,7 @@
       if (S.feverGauge <= 0) {
         S.feverActive = false;
         feverEl.classList.remove('is-full');
+        stage.classList.remove('is-fever');
       }
     }
 
@@ -1234,8 +1327,8 @@
     var calmMode = calm();
     var bg = ctx.createRadialGradient(G.w / 2, G.h * 0.32, 8, G.w / 2, G.h * 0.58, Math.max(G.w, G.h) * 0.9);
     if (S.feverActive) {
-      bg.addColorStop(0, '#2c1150');
-      bg.addColorStop(0.55, '#0d0a1e');
+      bg.addColorStop(0, '#3a1330');
+      bg.addColorStop(0.55, '#140a20');
       bg.addColorStop(1, '#04060e');
     } else {
       bg.addColorStop(0, '#0e1c37');
@@ -1248,16 +1341,182 @@
     ctx.save();
     ctx.translate(G.w / 2, G.gy + G.gridH * 0.5);
     var spin = calmMode ? 0 : S.t / 24000;
+    var arcCol = S.feverActive ? '255,206,120' : '92,182,255';
     for (var k = 0; k < 3; k++) {
       var dir = (k % 2) ? -1 : 1;
       var r = G.cell * (2.3 + k * 1.7);
       var start = spin * dir + k * 1.1;
       ctx.beginPath();
       ctx.arc(0, 0, r, start, start + 1.9);
-      ctx.strokeStyle = 'rgba(92,182,255,' + (0.055 - k * 0.012) + ')';
+      ctx.strokeStyle = 'rgba(' + arcCol + ',' + (0.055 - k * 0.012) + ')';
       ctx.lineWidth = 1.2;
       ctx.stroke();
     }
+    ctx.restore();
+
+    if (S.feverActive) { drawFeverAura(); }
+  }
+
+  /* FEVER 7s: a warm gold-neon aura behind the board and starlight sweeping
+     around it. The sweep speeds up as the gauge runs down, so the last second
+     of FEVER feels like a rush rather than a countdown. */
+  function drawFeverAura() {
+    var gauge = clamp(S.feverGauge, 0, 1);
+    var pulse = calm() ? 0.55 : 0.5 + 0.5 * Math.sin(S.t / 150);
+    var rush = 1 + (1 - gauge) * 2.2;
+    var cx = G.gx + G.gridW / 2;
+    var cy = G.gy + G.gridH / 2;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    var rg = ctx.createRadialGradient(cx, cy, G.cell * 0.3, cx, cy, Math.max(G.gridW, G.gridH) * 0.8);
+    rg.addColorStop(0, 'rgba(255,214,120,' + (0.11 + pulse * 0.05) + ')');
+    rg.addColorStop(0.5, 'rgba(255,150,70,.055)');
+    rg.addColorStop(0.82, 'rgba(167,101,255,.035)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(G.gx - G.cell * 1.3, G.gy - G.cell * 1.3,
+                 G.gridW + G.cell * 2.6, G.gridH + G.cell * 2.6);
+
+    /* Two cheap strokes per star instead of a per-star gradient: the wide dim
+       pass is the glow, the thin bright pass is the head of the streak. */
+    ctx.lineCap = 'round';
+    var warm = 0.10 + pulse * 0.14;
+    for (var pass = 0; pass < 2; pass++) {
+      ctx.strokeStyle = pass
+        ? 'rgba(255,250,235,' + (warm + 0.07) + ')'
+        : 'rgba(255,222,150,' + (warm * 0.8) + ')';
+      ctx.beginPath();
+      for (var i = 0; i < FEVER_STARS.length; i++) {
+        var st = FEVER_STARS[i];
+        var a = st.a + (calm() ? 0 : S.t * 0.00024 * st.dir * rush);
+        var rad = G.cell * st.r * 2.6;
+        var x = cx + Math.cos(a) * rad;
+        var y = cy + Math.sin(a) * rad * 0.9;
+        if (x < 4 || x > G.w - 4 || y < 4 || y > G.h - 4) { continue; }
+        var len = G.cell * st.len * 0.42 * rush;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - Math.sin(a) * len * st.dir, y + Math.cos(a) * len * st.dir * 0.9);
+      }
+      ctx.lineWidth = pass ? 0.7 : 2.2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* A gold-violet neon frame hugging the grid while FEVER burns. */
+  function drawFeverFrame() {
+    if (!S.feverActive) { return; }
+    var gauge = clamp(S.feverGauge, 0, 1);
+    var pulse = calm() ? 0.55 : 0.5 + 0.5 * Math.sin(S.t / 150);
+    var x = G.gx, y = G.gy, w = G.gridW, h = G.gridH;
+
+    ctx.save();
+    var g = ctx.createLinearGradient(x, y, x + w, y + h);
+    g.addColorStop(0, 'rgba(255,224,138,' + (0.55 + pulse * 0.3) + ')');
+    g.addColorStop(0.5, 'rgba(255,170,80,' + (0.40 + pulse * 0.25) + ')');
+    g.addColorStop(1, 'rgba(167,101,255,' + (0.55 + pulse * 0.3) + ')');
+    /* Bloom as a wide translucent stroke plus the crisp frame on top: cheaper
+       than a live shadowBlur on a big rounded rect at 60fps. */
+    rr(x - 5, y - 5, w + 10, h + 10, G.cell * 0.17);
+    ctx.strokeStyle = 'rgba(255,196,80,' + (0.06 + pulse * 0.07 + (1 - gauge) * 0.03) + ')';
+    ctx.lineWidth = 9;
+    ctx.stroke();
+
+    rr(x - 2, y - 2, w + 4, h + 4, G.cell * 0.13);
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 2 + pulse * 1.2;
+    ctx.stroke();
+
+    rr(x + 2.5, y + 2.5, w - 5, h - 5, G.cell * 0.11);
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.09 + pulse * 0.11) + ')';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* The merge ladder: 1 → 2 → 3 → 4 → 5 → 6 → burst, in core palette order,
+     drawn in the strip reserved above the board. Levels this run has reached
+     glow; levels still ahead stay visible but dim, so the whole ladder can be
+     planned from the first drop. */
+  function drawCodex() {
+    var C = G.codex;
+    if (!C) { return; }
+    var chips = C.chips;
+    var i;
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(150,170,205,.5)';
+    ctx.lineWidth = 1.15;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    for (i = 0; i < chips.length - 1; i++) {
+      var ax = (chips[i].x + chips[i + 1].x) / 2;
+      var ay = chips[i].y;
+      ctx.beginPath();
+      var ch = Math.max(2.2, C.d * 0.2);
+      ctx.moveTo(ax - ch * 0.8, ay - ch);
+      ctx.lineTo(ax + ch * 0.7, ay);
+      ctx.lineTo(ax - ch * 0.8, ay + ch);
+      ctx.stroke();
+    }
+
+    for (i = 0; i < chips.length; i++) {
+      var it = chips[i];
+      if (it.burst) { drawBurstMark(it); continue; }
+      var L = LEVELS[it.lvl];
+      var reached = it.lvl <= S.maxLvl;
+      ctx.save();
+      ctx.globalAlpha = reached ? 1 : 0.42;
+      var grd = ctx.createLinearGradient(it.x - it.r, it.y - it.r, it.x + it.r, it.y + it.r);
+      grd.addColorStop(0, L.a);
+      grd.addColorStop(1, L.b);
+      if (reached) { ctx.shadowColor = L.g; ctx.shadowBlur = 8; }
+      ctx.beginPath();
+      ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
+      ctx.fillStyle = grd;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(255,255,255,' + (A11Y.contrast ? 0.95 : 0.72) + ')';
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(4,10,20,.9)';
+      ctx.font = '800 ' + Math.round(it.r * 1.18) + 'px ui-sans-serif, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(it.lvl), it.x, it.y + 0.5);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /* 6 + 6 → burst, as a gold star so the ladder ends on the biggest reward. */
+  function drawBurstMark(it) {
+    var reached = S.maxLvl >= MAX_LEVEL;
+    var spikes = 8, step = Math.PI / spikes, rot = -Math.PI / 2;
+    ctx.save();
+    ctx.globalAlpha = reached ? 1 : 0.42;
+    if (reached) { ctx.shadowColor = '#ffd76a'; ctx.shadowBlur = 10; }
+    ctx.beginPath();
+    for (var k = 0; k < spikes * 2; k++) {
+      var rad = k % 2 ? it.r * 0.46 : it.r;
+      var a = rot + k * step;
+      var px = it.x + Math.cos(a) * rad;
+      var py = it.y + Math.sin(a) * rad;
+      if (k === 0) { ctx.moveTo(px, py); } else { ctx.lineTo(px, py); }
+    }
+    ctx.closePath();
+    var grd = ctx.createRadialGradient(it.x, it.y, it.r * 0.1, it.x, it.y, it.r);
+    grd.addColorStop(0, '#fff6d8');
+    grd.addColorStop(0.55, '#ffd76a');
+    grd.addColorStop(1, '#ff8a4c');
+    ctx.fillStyle = grd;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,.8)';
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -1510,7 +1769,7 @@
          drawn as a ribbon that narrows and fades toward its tail. A dark
          under-ribbon keeps it readable over bright cores, then the additive
          light pass on top makes it read as light rather than a solid shape. */
-      var span = 0.31;
+      var span = 0.36;
       var steps = 11;
       var halfW = G.cell * 0.335;
       var j, q, py, w;
@@ -1682,6 +1941,7 @@
     ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
     ctx.clearRect(0, 0, G.w, G.h);
     drawBackdrop();
+    drawCodex();
 
     var calmMode = calm();
     ctx.save();
@@ -1689,6 +1949,7 @@
       ctx.translate(rand(-S.shake, S.shake), rand(-S.shake, S.shake));
     }
     drawGrid();
+    drawFeverFrame();
     drawDanger();
     drawAim();
     drawCores();
@@ -2097,7 +2358,7 @@
      core) and has no setter. */
   window.orbitSnapshot = function () {
     return {
-      version: '1.4.0',
+      version: '1.5.0',
       mode: S.mode,
       score: S.score,
       aim: S.aim,
@@ -2120,6 +2381,21 @@
         age: Math.round(S.t - S.lastMulti.at)
       } : null,
       restartArmed: restartArmed,
+      fever: {
+        active: S.feverActive,
+        gauge: +S.feverGauge.toFixed(3),
+        left: Math.max(0, Math.round(S.feverUntil - S.t))
+      },
+      maxLvl: S.maxLvl,
+      slamGuardMs: SLAM_GUARD_MS,
+      codex: G.codex ? {
+        h: G.codex.h,
+        y: G.codex.y,
+        w: +G.codex.w.toFixed(1),
+        chips: G.codex.chips.map(function (it) {
+          return { lvl: it.lvl, burst: !!it.burst, x: +it.x.toFixed(1), y: +it.y.toFixed(1), r: +it.r.toFixed(1) };
+        })
+      } : null,
       floats: S.floats.length,
       floatDump: S.floats.map(function (fl) {
         return { text: fl.text, pill: fl.pill, size: fl.size, y: Math.round(fl.y), life: +fl.life.toFixed(2), rise: Math.round(fl.rise), drift: Math.round(fl.drift) };

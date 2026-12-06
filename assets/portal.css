@@ -294,6 +294,11 @@ body {
   background: #ffd76a;
   box-shadow: 0 0 8px rgba(255, 215, 106, .8);
 }
+#omWeek.is-full {
+  border-color: rgba(255, 215, 106, .34);
+  background: rgba(255, 215, 106, .07);
+}
+#omWeek.is-full b { color: #ffd76a; }
 .cta i { font-style: normal; transition: transform .18s ease; }
 .card--live:hover .cta i { transform: translateX(4px); }
 
@@ -305,6 +310,18 @@ body {
   border-style: dashed;
   border-color: rgba(255, 255, 255, .12);
   background: rgba(255, 255, 255, .018);
+  cursor: pointer;
+}
+.card--soon:hover { border-color: rgba(255, 255, 255, .24); }
+.card--soon:active { transform: scale(.995); }
+.card--soon:focus-visible {
+  outline: 2px solid rgba(79, 227, 255, .65);
+  outline-offset: 2px;
+}
+.card--soon.is-open {
+  border-style: solid;
+  border-color: rgba(79, 227, 255, .3);
+  background: rgba(79, 227, 255, .045);
 }
 
 .soon-num {
@@ -331,6 +348,74 @@ body {
   border-radius: 999px;
   color: #8e9bb8;
   border: 1px solid rgba(255, 255, 255, .1);
+}
+.soon-badge.is-date {
+  color: #ffd76a;
+  border-color: rgba(255, 215, 106, .34);
+  background: rgba(255, 215, 106, .08);
+}
+
+.soon-info {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(79, 227, 255, .18);
+  background: rgba(79, 227, 255, .05);
+  animation: soon-in .22s ease both;
+}
+.soon-info[hidden] { display: none; }
+.soon-name {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #dce8fb;
+}
+.soon-date {
+  margin: 4px 0 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: #7fe6ff;
+}
+.soon-date b {
+  font-weight: 800;
+  color: #c9f4ff;
+}
+
+@keyframes soon-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* toast for the queued-game cards — pinned to the top so it never covers
+   the card whose details it is announcing */
+.toast {
+  position: fixed;
+  left: 50%;
+  top: calc(14px + env(safe-area-inset-top));
+  width: max-content;
+  max-width: min(92vw, 460px);
+  padding: 11px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(79, 227, 255, .28);
+  background: #0b1222;
+  box-shadow: 0 18px 50px -22px rgba(0, 0, 0, .95);
+  color: #dbe9ff;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -8px);
+  transition: opacity .18s ease, transform .18s ease, visibility .18s;
+  pointer-events: none;
+  z-index: 20;
+}
+.toast.is-on {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
 }
 
 /* ---------- footer ---------- */

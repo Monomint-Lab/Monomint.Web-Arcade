@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.5.2
+ * Orbit Merge — game.js — v1.5.3
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets, no network calls.
  * MIT License — see /LEGAL.md
@@ -2512,7 +2512,7 @@
      core) and has no setter. */
   window.orbitSnapshot = function () {
     return {
-      version: '1.5.2',
+      version: '1.5.3',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

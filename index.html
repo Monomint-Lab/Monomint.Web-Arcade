@@ -17,7 +17,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="assets/portal.css?v=1.5.2">
+<link rel="stylesheet" href="assets/portal.css?v=1.5.3">
 </head>
 <body>
 
@@ -37,7 +37,7 @@
         <i>by @woong0327</i>
       </span>
     </a>
-    <span class="pill">v1.5.2</span>
+    <span class="pill">v1.5.3</span>
   </header>
 
   <section class="hero">
@@ -70,24 +70,40 @@
             <span class="state-mk" aria-hidden="true"></span>
             <span id="omDailyTxt">오늘 미완료</span>
           </span>
+          <span class="state" id="omWeek">
+            <span class="state-k">이번 주</span>
+            <b id="omWeekTxt">0/7</b>
+          </span>
         </div>
         <span class="cta">지금 플레이 <i aria-hidden="true">→</i></span>
       </div>
     </a>
 
-    <div class="card card--soon">
-      <div class="soon-num">02</div>
+    <div class="card card--soon" id="soon02" role="button" tabindex="0"
+         aria-expanded="false" aria-controls="soon02info"
+         aria-label="02번 신작 구독료 새는 돈 검거 영수증, 12월 9일 공개 예정">
+      <div class="soon-num" aria-hidden="true">02</div>
       <p class="kicker">NEXT WEEK</p>
       <h2>다음 게임</h2>
       <p class="desc">매주 한 개, 같은 규칙으로. 광고·결제·설치 없음.</p>
+      <div class="soon-info" id="soon02info" hidden>
+        <p class="soon-name">구독료 새는 돈 검거 영수증</p>
+        <p class="soon-date"><b>12/9</b> 공개 예정</p>
+      </div>
       <span class="soon-badge">준비 중</span>
     </div>
 
-    <div class="card card--soon">
-      <div class="soon-num">03</div>
+    <div class="card card--soon" id="soon03" role="button" tabindex="0"
+         aria-expanded="false" aria-controls="soon03info"
+         aria-label="03번 신작 스카이 스택, 12월 11일 공개 예정">
+      <div class="soon-num" aria-hidden="true">03</div>
       <p class="kicker">QUEUE</p>
       <h2>그 다음</h2>
       <p class="desc">아이디어는 계속 쌓이는 중.</p>
+      <div class="soon-info" id="soon03info" hidden>
+        <p class="soon-name">스카이 스택</p>
+        <p class="soon-date"><b>12/11</b> 공개 예정</p>
+      </div>
       <span class="soon-badge">대기</span>
     </div>
 
@@ -109,6 +125,8 @@
 
 </main>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
 /* Today's daily-challenge status, read from the same-device localStorage the
    game writes. Nothing is sent anywhere; if storage is empty the card simply
@@ -123,6 +141,8 @@
   var bestEl = document.getElementById('omBest');
   var dailyEl = document.getElementById('omDaily');
   var txtEl = document.getElementById('omDailyTxt');
+  var weekEl = document.getElementById('omWeek');
+  var weekTxtEl = document.getElementById('omWeekTxt');
 
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
   function dayKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
@@ -156,6 +176,28 @@
     return !!(raw && raw.date === k && raw.clear);
   }
 
+  /* Clears over the last seven local days, the same window the game's own
+     daily bar counts, so the portal and the game never disagree. */
+  function weekClears() {
+    var raw = read(KEY_DAILY);
+    var done = {};
+    if (Array.isArray(raw)) {
+      for (var i = 0; i < raw.length; i++) {
+        var r = raw[i];
+        if (r && typeof r.date === 'string' && r.clear) { done[r.date] = true; }
+      }
+    } else if (raw && typeof raw.date === 'string' && raw.clear) {
+      done[raw.date] = true;
+    }
+    var now = new Date();
+    var n = 0;
+    for (var d = 6; d >= 0; d--) {
+      var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - d);
+      if (done[dayKey(day)]) { n++; }
+    }
+    return n;
+  }
+
   function streakNow() {
     var st = read(KEY_STREAK);
     if (!st || !st.count) { return 0; }
@@ -169,6 +211,14 @@
     var best = 0;
     try { best = num(localStorage.getItem(KEY_BEST)); } catch (e) { best = 0; }
     if (bestEl) { bestEl.textContent = best > 0 ? fmt(best) : '—'; }
+
+    var week = weekClears();
+    if (weekEl && weekTxtEl) {
+      weekTxtEl.textContent = week + '/7';
+      weekEl.classList.toggle('is-full', week >= 7);
+      weekEl.setAttribute('title', '최근 7일 중 일일 챌린지 클리어 ' + week + '일');
+    }
+
     if (!dailyEl || !txtEl) { return; }
 
     var today = dayKey(new Date());
@@ -193,6 +243,57 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) { render(); }
   });
+})();
+
+/* The two queued-game cards still have nothing to open, so pressing one shows
+   what is coming instead of doing nothing. */
+(function () {
+  'use strict';
+  var cards = [].slice.call(document.querySelectorAll('.card--soon[role="button"]'));
+  var toastEl = document.getElementById('toast');
+  var toastTimer = 0;
+
+  function showToast(msg) {
+    if (!toastEl) { return; }
+    toastEl.textContent = msg;
+    toastEl.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('is-on'); }, 3600);
+  }
+
+  function openCard(card) {
+    var info = card.querySelector('.soon-info');
+    var badge = card.querySelector('.soon-badge');
+    var numEl = card.querySelector('.soon-num');
+    var nameEl = card.querySelector('.soon-name');
+    var dateEl = card.querySelector('.soon-date');
+    var chipEl = card.querySelector('.soon-date b');
+    var num = numEl ? numEl.textContent.trim() : '';
+    var name = nameEl ? nameEl.textContent.trim() : '';
+    var date = dateEl ? dateEl.textContent.trim() : '';
+    var chip = chipEl ? chipEl.textContent.trim() : '';
+
+    if (info) { info.hidden = false; }
+    card.classList.add('is-open');
+    card.setAttribute('aria-expanded', 'true');
+    if (badge && chip) {
+      badge.textContent = chip + ' 공개';
+      badge.classList.add('is-date');
+    }
+    showToast([num, name, date].filter(Boolean).join(' · '));
+  }
+
+  for (var i = 0; i < cards.length; i++) {
+    (function (card) {
+      card.addEventListener('click', function () { openCard(card); });
+      card.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+          e.preventDefault();
+          openCard(card);
+        }
+      });
+    })(cards[i]);
+  }
 })();
 </script>
 </body>

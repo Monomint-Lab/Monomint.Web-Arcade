@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#04060e">
+<meta name="description" content="Orbit Merge — 같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 설치·회원가입·광고 없음.">
+<title>Orbit Merge · Web Arcade</title>
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><radialGradient id='g' cx='35%25' cy='30%25'><stop offset='0' stop-color='%23a6f7ff'/><stop offset='1' stop-color='%230b566e'/></radialGradient></defs><rect width='64' height='64' rx='14' fill='%23070b16'/><circle cx='32' cy='33' r='14' fill='url(%23g)'/><circle cx='32' cy='33' r='21' fill='none' stroke='%2339d9ff' stroke-opacity='.55' stroke-width='2'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="hud">
+    <div class="hud-block">
+      <span class="hud-label">SCORE</span>
+      <span class="hud-value" id="score">0</span>
+    </div>
+    <div class="hud-center">
+      <div class="chain" id="chain">CHAIN ×0</div>
+      <div class="fever" aria-hidden="true"><div class="fever-fill" id="fever"></div></div>
+    </div>
+    <div class="hud-block hud-block--right">
+      <div class="best">
+        <span class="hud-label">BEST</span>
+        <span class="hud-value hud-value--sm" id="best">0</span>
+      </div>
+      <button class="icon-btn" id="sound" type="button" aria-pressed="true" aria-label="소리 끄기">
+        <svg class="icon icon-on" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
+          <path d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8M18.2 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <svg class="icon icon-off" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
+          <path d="M16 9.6l4.4 4.8M20.4 9.6L16 14.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <canvas id="board" role="img" aria-label="오빗 머지 게임 보드. 좌우로 끌어 칸을 고르고 손을 떼면 코어가 떨어집니다."></canvas>
+
+    <section class="overlay" id="oscr">
+      <div class="panel">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64">
+            <defs>
+              <radialGradient id="lg" cx="35%" cy="30%">
+                <stop offset="0" stop-color="#a6f7ff"/>
+                <stop offset="1" stop-color="#0b566e"/>
+              </radialGradient>
+            </defs>
+            <circle cx="32" cy="32" r="24" fill="none" stroke="#39d9ff" stroke-opacity=".28" stroke-width="1.5"/>
+            <circle cx="32" cy="32" r="16.5" fill="none" stroke="#a765ff" stroke-opacity=".45" stroke-width="1.5"/>
+            <circle cx="32" cy="32" r="10" fill="url(#lg)"/>
+            <circle cx="32" cy="32" r="6.4" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.2"/>
+          </svg>
+        </div>
+        <h1 class="title">ORBIT <span>MERGE</span></h1>
+        <p class="tagline">같은 등급 코어를 붙여 합성하라.<br>한 손, 한 번의 탭.</p>
+        <ul class="rules">
+          <li><b>끌어서</b> 칸을 고르고 <b>놓으면</b> 코어가 낙하</li>
+          <li>같은 숫자가 맞닿으면 <b>한 단계 위</b>로 합쳐짐</li>
+          <li>연쇄 합성은 <b>콤보 배수</b>와 <b>FEVER</b>로 이어짐</li>
+          <li>6 두 개가 만나면 <b>코어 폭발</b></li>
+        </ul>
+        <button class="btn btn--primary" id="startBtn" type="button">시작하기</button>
+        <p class="fine">서버 전송 · 회원가입 · 광고 없음<br>최고 기록은 이 기기에만 저장됩니다</p>
+      </div>
+    </section>
+
+    <section class="overlay overlay--over hidden" id="oscrOver">
+      <div class="panel">
+        <p class="eyebrow">GAME OVER</p>
+        <div class="final">
+          <div class="final-score" id="finalScore">0</div>
+          <div class="final-meta">BEST <span id="finalBest">0</span><span class="badge hidden" id="newRecord">NEW</span></div>
+        </div>
+        <button class="btn btn--primary" id="againBtn" type="button">다시 하기</button>
+        <a class="btn btn--ghost" href="../../">아케이드로 돌아가기</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>ORBIT MERGE v1.0.0</span>
+    <span class="dot">·</span>
+    <span>끌어서 놓기 / ← → Space</span>
+    <span class="dot">·</span>
+    <span class="next">NEXT <i id="nextDot"></i><b id="nextLv">1</b></span>
+  </footer>
+
+</div>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

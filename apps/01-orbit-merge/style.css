@@ -166,7 +166,7 @@ body {
   inset: 0;
   z-index: 2;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   padding: 18px;
   background: radial-gradient(85% 60% at 50% 32%, rgba(10, 18, 36, .74), rgba(4, 6, 14, .94));
@@ -177,7 +177,7 @@ body {
 }
 .overlay.hidden { display: none; }
 
-.panel { width: 100%; max-width: 330px; text-align: center; }
+.panel { width: 100%; max-width: 330px; text-align: center; margin: auto 0; }
 
 .logo svg { width: 56px; height: 56px; display: inline-block; }
 
@@ -332,7 +332,7 @@ body {
   inset: 0;
   z-index: 4;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   padding: 16px;
   background: radial-gradient(80% 60% at 50% 28%, rgba(8, 14, 28, .82), rgba(3, 5, 12, .96));
@@ -346,6 +346,7 @@ body {
 .sheet-panel {
   width: 100%;
   max-width: 330px;
+  margin: auto 0;
   padding: 15px 16px 14px;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, .13);

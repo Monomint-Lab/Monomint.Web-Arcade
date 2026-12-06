@@ -1833,6 +1833,9 @@
     if (!restartBtn || S.mode !== 'playing') { return; }
     if (restartArmed) {
       disarmRestart();
+      /* A keyboard restart would otherwise leave the button focused and swallow
+         the next Space, so hand the keyboard back to the board. */
+      if (document.activeElement === restartBtn) { restartBtn.blur(); }
       startGame(!!S.dailyRun);
       return;
     }

@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.5.1
+ * Orbit Merge — game.js — v1.5.2
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets, no network calls.
  * MIT License — see /LEGAL.md
@@ -145,6 +145,7 @@
   var S = {
     mode: 'idle',        // idle | playing | over
     cols: [],            // cols[c] = array of cores, index 0 = bottom row
+    boardRev: 0,         // bumped whenever the board changes (chain preview cache key)
     score: 0,
     best: 0,
     bestStart: 0,        // best when this run began
@@ -537,6 +538,7 @@
   function reset() {
     S.cols = [];
     for (var c = 0; c < COLS; c++) { S.cols.push([]); }
+    S.boardRev += 1;
     S.score = 0;
     S.newBest = false;
     S.dailyHit = false;
@@ -1021,6 +1023,7 @@
     for (var i = 0; i < COLS; i++) {
       if (S.cols[i].length < ROWS) { full = false; break; }
     }
+    S.boardRev += 1;
     if (full) { gameOver(); }
   }
 
@@ -1128,6 +1131,113 @@
     var right = S.cols[c + 1];
     if (right && right[row] && right[row].lvl === S.current) { merges.push('right'); }
     return { blocked: false, row: row, merges: merges };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Chain preview — how far the combo runs if the held core drops here
+   * ------------------------------------------------------------------ */
+
+  /* Pure simulation on a level-copy of the board: drop `lvl` at (col, row),
+     resolve one multi merge and then the findPair chain exactly the way
+     resolveDrop does, so the answer is the chain the board will really run.
+     Returns the chain length (0 = no merge), the highest grade the chain
+     leaves on the board, and whether it ends in a 6 burst. It never touches
+     S, so it is safe to call from a preview. */
+  function chainSim(levels, col, row, lvl) {
+    var sim = levels.map(function (c) { return c.slice(); });
+    var here = sim[col];
+    if (!here) { return { chain: 0, top: 0, burst: false }; }
+    here.splice(Math.min(row, here.length), 0, lvl);
+
+    var chain = 0;
+    var top = 0;
+    var burst = false;
+    var guard = 0;
+
+    /* The landing core wedged between two or more equal neighbours collapses
+       with all of them first — that is the first link of the chain. */
+    if (lvl < MAX_LEVEL) {
+      var group = [{ c: col, i: row }];
+      var below = row > 0 && here[row - 1] === lvl;
+      if (below) { group.push({ c: col, i: row - 1 }); }
+      if (here[row + 1] === lvl) { group.push({ c: col, i: row + 1 }); }
+      var Lc = sim[col - 1];
+      var Rc = sim[col + 1];
+      if (Lc && Lc[row] === lvl) { group.push({ c: col - 1, i: row }); }
+      if (Rc && Rc[row] === lvl) { group.push({ c: col + 1, i: row }); }
+      if (group.length >= 3) {
+        var order = group.sort(function (a, b) { return a.c - b.c || b.i - a.i; });
+        for (var k = 0; k < order.length; k++) { sim[order[k].c].splice(order[k].i, 1); }
+        var nl = lvl + 1;
+        sim[col].splice(Math.min(below ? row - 1 : row, sim[col].length), 0, nl);
+        chain = 1;
+        if (nl > top) { top = nl; }
+      }
+    }
+
+    /* Then the same board scan resolveDrop runs: first equal adjacent pair,
+       left to right, bottom up, one merge per pass. */
+    while (guard++ < 128) {
+      var pair = null;
+      for (var c = 0; c < COLS && !pair; c++) {
+        var cc = sim[c];
+        for (var i = 0; i < cc.length; i++) {
+          if (i + 1 < cc.length && cc[i + 1] === cc[i]) {
+            pair = { ac: c, ai: i, bc: c, bi: i + 1 };
+            break;
+          }
+          var right = sim[c + 1];
+          if (right && right[i] != null && right[i] === cc[i]) {
+            pair = { ac: c, ai: i, bc: c + 1, bi: i };
+            break;
+          }
+        }
+      }
+      if (!pair) { break; }
+      chain++;
+
+      var mlvl = sim[pair.ac][pair.ai];
+      var t = (pair.ai < pair.bi || (pair.ai === pair.bi && pair.ac <= pair.bc))
+        ? { c: pair.ac, i: pair.ai } : { c: pair.bc, i: pair.bi };
+      var ord = [[pair.ac, pair.ai], [pair.bc, pair.bi]].sort(function (p, q) {
+        return p[0] - q[0] || q[1] - p[1];
+      });
+      for (var m = 0; m < 2; m++) { sim[ord[m][0]].splice(ord[m][1], 1); }
+
+      if (mlvl >= MAX_LEVEL) { burst = true; continue; }
+      var upLvl = mlvl + 1;
+      sim[t.c].splice(Math.min(t.i, sim[t.c].length), 0, upLvl);
+      if (upLvl > top) { top = upLvl; }
+    }
+
+    return { chain: chain, top: top, burst: burst };
+  }
+
+  /* Cached chain preview for the aim column. The board copy is only rebuilt
+     when the aim column, the held core, the in-flight core or the board
+     itself changes — never once per frame. */
+  var CHAIN_PREVIEW = { sig: '', chain: 0, top: 0, burst: false };
+  function chainPreview(col) {
+    var info = landingInfo(col);
+    if (info.blocked) { return { chain: 0, top: 0, burst: false }; }
+    var f = S.fall;
+    var sig = col + ':' + S.current + ':' + S.boardRev +
+      (f ? ':' + f.col + '/' + f.row + '/' + f.lvl : '');
+    if (sig === CHAIN_PREVIEW.sig) { return CHAIN_PREVIEW; }
+
+    var levels = S.cols.map(function (c) {
+      return c.map(function (core) { return core.lvl; });
+    });
+    /* A core already in the air lands before this one, so it belongs in the
+       virtual board. */
+    if (f && levels[f.col]) { levels[f.col].push(f.lvl); }
+
+    var res = chainSim(levels, col, info.row, S.current);
+    CHAIN_PREVIEW.sig = sig;
+    CHAIN_PREVIEW.chain = res.chain;
+    CHAIN_PREVIEW.top = res.top;
+    CHAIN_PREVIEW.burst = res.burst;
+    return CHAIN_PREVIEW;
   }
 
   function vibrate(ms) {
@@ -1637,6 +1747,49 @@
     }
   }
 
+  /* A small gold pill on the aim cell when the drop chains twice or more:
+     ×2, ×3 … reads the angle before the tap. A plain one-merge stays the
+     existing gold ghost and halo. */
+  function drawChainBadge() {
+    if (S.mode !== 'playing') { return; }
+    var pv = chainPreview(S.aim);
+    if (pv.chain < 2) { return; }
+    var info = landingInfo(S.aim);
+    if (info.blocked) { return; }
+
+    var label = '\u00d7' + Math.min(pv.chain, 9);
+    var fs = Math.max(9, Math.round(G.cell * 0.24));
+    var cx = colX(S.aim);
+    var cy = rowY(info.row);
+
+    ctx.save();
+    ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var pw = Math.round(ctx.measureText(label).width + fs * 0.95);
+    var ph = Math.round(fs * 1.45);
+    var bx = cx + G.cell * 0.12;
+    var by = cy - G.cell * 0.3 - ph / 2;
+    if (bx + pw > G.gx + G.gridW - 2) { bx = cx - G.cell * 0.12 - pw; }
+    if (bx < G.gx + 2) { bx = G.gx + 2; }
+    if (by < G.gy + 2) { by = G.gy + 2; }
+    if (by + ph > G.gy + G.gridH - 2) { by = G.gy + G.gridH - 2 - ph; }
+
+    var pulse = calm() ? 0.75 : 0.7 + 0.3 * Math.sin(S.t / 190);
+    ctx.shadowColor = 'rgba(255,214,120,' + (0.5 + pulse * 0.4).toFixed(3) + ')';
+    ctx.shadowBlur = 8 + 6 * pulse;
+    rr(bx, by, pw, ph, ph / 2);
+    ctx.fillStyle = 'rgba(255,226,146,' + (0.8 + pulse * 0.18).toFixed(3) + ')';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(86,56,8,.6)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#33220a';
+    ctx.fillText(label, bx + pw / 2, by + ph / 2 + 0.5);
+    ctx.restore();
+  }
+
   function drawCore(cx, cy, r, level, alpha, boost) {
     var L = LEVELS[level] || LEVELS[1];
     ctx.save();
@@ -1954,6 +2107,7 @@
     drawAim();
     drawCores();
     drawMergeHint();
+    drawChainBadge();
     drawFall();
     drawLauncher();
     drawFx();
@@ -2358,10 +2512,23 @@
      core) and has no setter. */
   window.orbitSnapshot = function () {
     return {
-      version: '1.5.1',
+      version: '1.5.2',
       mode: S.mode,
       score: S.score,
       aim: S.aim,
+      preview: (function () {
+        var info = landingInfo(S.aim);
+        var pv = chainPreview(S.aim);
+        return {
+          col: S.aim,
+          blocked: !!info.blocked,
+          row: info.blocked ? -1 : info.row,
+          merges: info.merges.slice(),
+          chain: pv.chain,
+          top: pv.top,
+          burst: pv.burst
+        };
+      })(),
       heights: S.cols.map(function (col) { return col.length; }),
       levels: S.cols.map(function (col) { return col.map(function (core) { return core.lvl; }); }),
       falling: S.fall ? {
@@ -2373,6 +2540,7 @@
         p: +fallProgress(S.fall).toFixed(3)
       } : null,
       multis: S.multis,
+      chain: S.chain,
       lastMulti: S.lastMulti ? {
         kind: S.lastMulti.kind,
         neighbours: S.lastMulti.neighbours,

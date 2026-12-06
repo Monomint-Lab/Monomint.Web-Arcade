@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — audio.js — v1.3.0
+ * Orbit Merge — audio.js — v1.4.0
  * All sound is synthesised at runtime with the Web Audio API.
  * No audio files, no samples, no network requests.
  * MIT License — see /LEGAL.md
@@ -113,6 +113,29 @@
       var d = Math.min(Math.max(dropCells == null ? 4 : dropCells, 0), 8);
       note({ freq: 168 + d * 5, to: 84, dur: 0.09, type: 'sine', gain: 0.14 });
       note({ freq: 300 + d * 10, to: 170, dur: 0.045, type: 'triangle', gain: 0.045, delay: 0.004 });
+    },
+
+    /* Slam drop: the falling core pressed down the rest of the way — a quick
+       downward sweep under the landing thump. */
+    slam: function () {
+      note({ freq: 620, to: 240, dur: 0.1, type: 'triangle', gain: 0.1 });
+    },
+
+    /* Two or more cores merged in one landing: an open chord above the normal
+       merge tone, a step brighter when three neighbours joined in. */
+    multi: function (n) {
+      var lift = (n >= 3) ? 1.5 : 1.0;
+      var ratios = [1, 1.25, 1.5, 2];
+      var gains = [0.15, 0.1, 0.08, 0.055];
+      for (var i = 0; i < ratios.length; i++) {
+        note({
+          freq: 392 * lift * ratios[i],
+          dur: 0.24 + i * 0.012,
+          type: i === 0 ? 'triangle' : 'sine',
+          gain: gains[i],
+          delay: i * 0.028
+        });
+      }
     },
 
     blocked: function () {

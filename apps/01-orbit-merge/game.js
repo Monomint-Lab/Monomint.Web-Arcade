@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.3.0
+ * Orbit Merge — game.js — v1.4.0
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets, no network calls.
  * MIT License — see /LEGAL.md
@@ -15,11 +15,12 @@
   var MAX_LEVEL = 6;
 
   var POP_MS = 230;
-  var FALL_MIN_MS = 88;     // gravity fall: a short hop is quick…
-  var FALL_CELL_MS = 22;    // …and every extra cell of travel adds this much
-  var FALL_MAX_MS = 300;
-  var SQUASH_MS = 300;      // landing squash settles in this window
-  var TRAIL_STEPS = 2;      // faint after-images right behind the falling core
+  var FALL_MIN_MS = 210;    // gravity fall: a short hop still reads…
+  var FALL_CELL_MS = 38;    // …and every extra cell of travel adds this much
+  var FALL_MAX_MS = 520;    // empty board ≈ 514ms, a tall stack ≈ 248ms
+  var SLAM_MS = 90;         // a second tap finishes the rest of the flight
+  var SQUASH_MS = 340;      // landing squash settles in this window
+  var TRAIL_STEPS = 3;      // faint after-images right behind the falling core
   var LAUNCH_ROWS = 0.95;   // height of the launcher band, in cells
   var PAD_X = 10;
   var PAD_Y = 8;
@@ -88,6 +89,7 @@
   var nx2El = document.getElementById('nx2');
   var nextLv1El = document.getElementById('nextLv1');
   var nextLv2El = document.getElementById('nextLv2');
+  var restartBtn = document.getElementById('restartBtn');
 
   var startScr = document.getElementById('oscr');
   var overScr = document.getElementById('oscrOver');
@@ -140,7 +142,9 @@
     holdLocked: false,   // the current core was already swapped once
     dangerOn: false,     // ceiling warning already shown on this climb
     aim: 2,
-    fall: null,          // { col, lvl, row, t0, dur } while a core is in the air
+    fall: null,          // { col, lvl, row, t0, dur, slam, p0, slamT0 } while a core is in the air
+    lastMulti: null,     // { kind, neighbours, pts, lvl, at } — last multi merge
+    multis: 0,           // multi merges this run (diagnostics)
     chain: 0,
     chainAt: -9999,
     feverGauge: 0,
@@ -512,6 +516,8 @@
     S.current = rollLevel();
     S.queue = [rollLevel(), rollLevel()];
     S.fall = null;
+    S.lastMulti = null;
+    S.multis = 0;
     S.hold = null;
     S.holdLeft = HOLD_CHARGES;
     S.holdLocked = false;
@@ -527,6 +533,7 @@
     reset();
     S.mode = 'playing';
     S.bestStart = S.best;
+    disarmRestart();
     STATS.games += 1;
     saveStats();
     startScr.classList.add('hidden');
@@ -548,6 +555,7 @@
   function gameOver() {
     if (S.mode !== 'playing') { return; }
     S.mode = 'over';
+    disarmRestart();
     var isRecord = S.score > S.best;
     if (isRecord) { S.best = S.score; saveBest(S.best); }
     finalScoreEl.textContent = fmt(S.score);
@@ -620,6 +628,10 @@
     chainEl.classList.toggle('is-on', S.chain >= 2);
     feverEl.style.width = Math.round(S.feverGauge * 100) + '%';
     feverEl.classList.toggle('is-full', S.feverActive);
+    if (restartBtn) {
+      restartBtn.hidden = S.mode !== 'playing';
+      restartBtn.classList.toggle('is-armed', restartArmed && S.mode === 'playing');
+    }
     updateTray();
   }
 
@@ -746,8 +758,67 @@
     return pts;
   }
 
-  function resolveDrop() {
-    var chain = 0;
+  /* Multi merge: a core that lands touching two or more cores of its own level
+     at once (below / above / left / right) collapses with all of them into one
+     core a level higher, and the drop pays a bonus on top of the usual points —
+     DOUBLE MERGE (+50%) for two neighbours, TRIPLE MERGE (×2) for three.
+     Wedging a core into a notch between equal neighbours is now the strongest
+     single move on the board. A 6 landing next to 6s stays a plain burst.
+     Returns null when the landing is an ordinary one-neighbour merge. */
+  function tryMultiMerge(col, row) {
+    var core = S.cols[col] && S.cols[col][row];
+    if (!core) { return null; }
+    var lvl = core.lvl;
+    if (lvl >= MAX_LEVEL) { return null; }
+
+    var group = [{ c: col, i: row }];
+    var below = row > 0 && S.cols[col][row - 1] && S.cols[col][row - 1].lvl === lvl;
+    if (below) { group.push({ c: col, i: row - 1 }); }
+    if (S.cols[col][row + 1] && S.cols[col][row + 1].lvl === lvl) { group.push({ c: col, i: row + 1 }); }
+    var left = S.cols[col - 1];
+    if (left && left[row] && left[row].lvl === lvl) { group.push({ c: col - 1, i: row }); }
+    var right = S.cols[col + 1];
+    if (right && right[row] && right[row].lvl === lvl) { group.push({ c: col + 1, i: row }); }
+    if (group.length < 3) { return null; }
+
+    /* Remove the group highest-index-first per column so the lower indices in
+       that column stay valid while the rest are spliced away. */
+    var order = group.slice().sort(function (a, b) { return a.c - b.c || b.i - a.i; });
+    for (var k = 0; k < order.length; k++) { S.cols[order[k].c].splice(order[k].i, 1); }
+
+    var newLvl = lvl + 1;
+    var at = Math.min(below ? row - 1 : row, S.cols[col].length);
+    S.cols[col].splice(at, 0, { lvl: newLvl, t0: S.t, pop: true });
+
+    var n = group.length - 1;                       // neighbours merged at once
+    var kind = n >= 3 ? 'triple' : 'double';
+    var factor = kind === 'triple' ? 2 : 1.5;
+    var mult = S.feverActive ? 2 : 1;
+    var pts = Math.round(10 * Math.pow(1.55, lvl - 1) * mult * factor);
+    S.score += pts;
+    S.multis += 1;
+
+    var tx = colX(col);
+    var ty = rowY(at);
+    S.lastMerge = { x: tx, y: ty };
+    S.lastMulti = { kind: kind, neighbours: n, pts: pts, lvl: newLvl, at: S.t };
+    addFloat(tx, ty - G.cell * 0.6, '+' + fmt(pts), '#ffffff', 20 + lvl, false, LEVELS[newLvl].g);
+    addFloat(
+      tx, ty - G.cell * 1.06,
+      kind === 'triple' ? 'TRIPLE MERGE \u00d72' : 'DOUBLE MERGE +50%',
+      '#ffe08a', 16, true
+    );
+    addRing(tx, ty, '#ffe08a', G.cell * (1.15 + n * 0.28), 2.4);
+    burst(tx, ty, LEVELS[newLvl].g, 16 + n * 8);
+    S.shake = Math.max(S.shake, 4 + n * 1.8);
+    S.flash = Math.max(S.flash, 0.18 + n * 0.07);
+    if (window.Sfx && Sfx.multi) { Sfx.multi(n); }
+    return { kind: kind, neighbours: n, pts: pts, lvl: newLvl, row: at };
+  }
+
+  function resolveDrop(multi) {
+    /* A multi merge is the first link of this drop's chain. */
+    var chain = multi ? 1 : 0;
     var guard = 0;
     while (guard++ < 128) {
       var pair = findPair();
@@ -776,12 +847,16 @@
     return chain;
   }
 
-  /* A drop is a real fall now: the core leaves the launcher, accelerates down
+  /* A drop is a real fall: the core leaves the launcher, accelerates down
      under a gravity curve with a light trail, and only lands — squash, impact,
      merges, score — when it reaches the stack. The grid is not touched until
-     then, so the board never shows a core that is still in the air. */
+     then, so the board never shows a core that is still in the air.
+
+     A second tap (or Space/Enter) while the core is in the air slams it down:
+     the effect can be watched, or skipped when the player is in a hurry. */
   function drop() {
-    if (S.mode !== 'playing' || S.fall) { return; }
+    if (S.mode !== 'playing') { return; }
+    if (S.fall) { slam(); return; }
     var c = S.aim;
     if (S.cols[c].length >= ROWS) {
       S.shake = Math.max(S.shake, 6);
@@ -789,6 +864,8 @@
       if (window.Sfx) { Sfx.blocked(); }
       return;
     }
+
+    disarmRestart();
 
     var row = S.cols[c].length;
     /* Travel is measured in cells so a tall stack falls just a little and an
@@ -799,7 +876,7 @@
       dur = Math.round(clamp(FALL_MIN_MS + (ROWS - row) * FALL_CELL_MS, FALL_MIN_MS, FALL_MAX_MS));
     }
 
-    S.fall = { col: c, lvl: S.current, row: row, t0: S.t, dur: dur };
+    S.fall = { col: c, lvl: S.current, row: row, t0: S.t, dur: dur, slam: false, p0: 0, slamT0: 0 };
     S.holdLocked = false;
     if (window.Sfx) { Sfx.drop(); }
 
@@ -810,6 +887,32 @@
     updateHud();
 
     if (dur <= 0) { land(); }
+  }
+
+  /* How far the in-flight core has travelled, 0 (at the launcher) to 1 (landed).
+     A slam keeps the same curve but runs the remaining distance in SLAM_MS, so
+     the core visibly covers the rest of the lane instead of teleporting. */
+  function fallProgress(f) {
+    if (!f) { return 1; }
+    if (f.slam) {
+      var q = clamp((S.t - f.slamT0) / SLAM_MS, 0, 1);
+      return f.p0 + (1 - f.p0) * (q * q);
+    }
+    return clamp((S.t - f.t0) / Math.max(1, f.dur), 0, 1);
+  }
+
+  /* Second input while the core is in the air: finish the drop right away. */
+  function slam() {
+    var f = S.fall;
+    if (!f || f.slam) { return; }
+    var p = fallProgress(f);
+    if (p > 0.94) { return; }
+    f.p0 = p;
+    f.slamT0 = S.t;
+    f.slam = true;
+    S.shake = Math.max(S.shake, 1.3);
+    vibrate(4);
+    if (window.Sfx && Sfx.slam) { Sfx.slam(); }
   }
 
   /* Commit the in-flight core to the column and let the board react. */
@@ -824,19 +927,23 @@
     var core = { lvl: f.lvl, t0: S.t, pop: false };
     if (!calm()) {
       /* Squash amount grows a little with the height of the fall. */
-      core.sq = { t0: S.t, amt: 0.19 + Math.min(0.13, (ROWS - f.row) * 0.017) };
+      core.sq = { t0: S.t, amt: 0.25 + Math.min(0.15, (ROWS - f.row) * 0.021) };
     }
     col.push(core);
 
     var lx = colX(f.col);
     var ly = rowY(f.row);
-    addRing(lx, ly + G.cell * 0.28, LEVELS[f.lvl].g, G.cell * 0.78, 1.5);
-    burst(lx, ly + G.cell * 0.3, LEVELS[f.lvl].g, 7);
-    S.shake = Math.max(S.shake, 1.4 + Math.min(3, (ROWS - f.row) * 0.24));
-    vibrate(6);
+    var hard = !!f.slam;
+    addRing(lx, ly + G.cell * 0.28, LEVELS[f.lvl].g, G.cell * (hard ? 0.98 : 0.84), hard ? 2.2 : 1.6);
+    burst(lx, ly + G.cell * 0.3, LEVELS[f.lvl].g, hard ? 11 : 8);
+    S.shake = Math.max(S.shake, (hard ? 2.2 : 1.5) + Math.min(3.4, (ROWS - f.row) * 0.26));
+    vibrate(hard ? 9 : 6);
     if (window.Sfx && Sfx.land) { Sfx.land(ROWS - 1 - f.row); }
 
-    resolveDrop();
+    /* A landing core wedged between two same-level neighbours merges them all
+       at once (DOUBLE / TRIPLE MERGE) before the usual chain resolution. */
+    var multi = tryMultiMerge(f.col, f.row);
+    resolveDrop(multi);
 
     /* A new difficulty phase is worth feeling: name it on the board. */
     var ph = phaseOf(S.score);
@@ -1060,7 +1167,7 @@
 
     /* The fall advances on the same clock as everything else, so a hidden tab
        or a long frame cannot leave a core hanging in the air. */
-    if (S.mode === 'playing' && S.fall && S.t - S.fall.t0 >= S.fall.dur) { land(); }
+    if (S.mode === 'playing' && S.fall && fallProgress(S.fall) >= 1) { land(); }
 
     if (S.mode === 'playing') {
       aimFeedback();
@@ -1349,8 +1456,8 @@
         if (core.pop && age < POP_MS) {
           /* New merged core: springs out of the merge point with a small hop. */
           var k = clamp(age / POP_MS, 0, 1);
-          scale = 0.55 + 0.45 * easeOutBack(k);
-          if (!calm()) { y -= G.cell * 0.13 * Math.sin(Math.PI * k); }
+          scale = 0.5 + 0.5 * easeOutBack(k);
+          if (!calm()) { y -= G.cell * 0.19 * Math.sin(Math.PI * k); }
         }
 
         /* Landing squash: damped oscillation — flat on contact, a small
@@ -1361,7 +1468,7 @@
           if (q >= 0 && q < 1) {
             var wave = Math.exp(-4.2 * q) * Math.cos(q * Math.PI * 3.1);
             sy = 1 - core.sq.amt * wave;
-            sx = 1 + core.sq.amt * 0.82 * wave;
+            sx = 1 + core.sq.amt * 0.85 * wave;
           }
         }
 
@@ -1381,7 +1488,7 @@
   function drawFall() {
     var f = S.fall;
     if (!f || S.mode !== 'playing') { return; }
-    var p = clamp((S.t - f.t0) / Math.max(1, f.dur), 0, 1);
+    var p = fallProgress(f);
     var from = G.launchY;
     var to = rowY(f.row);
     var x = colX(f.col);
@@ -1392,61 +1499,96 @@
     var beamTop = from - G.cell * 0.3;
     var beamH = to - beamTop + G.cell * 0.28;
     var beam = ctx.createLinearGradient(0, beamTop, 0, beamTop + beamH);
-    beam.addColorStop(0, 'rgba(120,230,255,.015)');
-    beam.addColorStop(0.6, 'rgba(120,230,255,.06)');
-    beam.addColorStop(1, 'rgba(150,240,255,.15)');
+    beam.addColorStop(0, 'rgba(120,230,255,.02)');
+    beam.addColorStop(0.6, 'rgba(120,230,255,.085)');
+    beam.addColorStop(1, 'rgba(150,240,255,.19)');
     ctx.fillStyle = beam;
-    ctx.fillRect(x - G.cell * 0.3, beamTop, G.cell * 0.6, beamH);
+    ctx.fillRect(x - G.cell * 0.32, beamTop, G.cell * 0.64, beamH);
 
     if (!calm()) {
       /* Comet tail: the same gravity curve sampled a little behind the core,
-         drawn as a ribbon that narrows and fades toward its tail. Additive
-         blending makes it read as light rather than a solid shape. */
-      var span = 0.24;
-      var steps = 9;
-      var halfW = G.cell * 0.29;
+         drawn as a ribbon that narrows and fades toward its tail. A dark
+         under-ribbon keeps it readable over bright cores, then the additive
+         light pass on top makes it read as light rather than a solid shape. */
+      var span = 0.31;
+      var steps = 11;
+      var halfW = G.cell * 0.335;
       var j, q, py, w;
       var tailQ = Math.max(0, p - span);
       var tailY = from + (to - from) * (tailQ * tailQ);
+
+      var ribbonWidth = function (j2) {
+        return halfW * (0.06 + 0.94 * Math.pow(j2 / steps, 1.55));
+      };
+      var ribbonY = function (j2) {
+        var qq = Math.max(0, p - span * (1 - j2 / steps));
+        return from + (to - from) * (qq * qq);
+      };
+
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
       ctx.beginPath();
       for (j = 0; j <= steps; j++) {
-        q = Math.max(0, p - span * (1 - j / steps));
-        py = from + (to - from) * (q * q);
-        w = halfW * (0.08 + 0.92 * Math.pow(j / steps, 1.6));
+        py = ribbonY(j);
+        w = ribbonWidth(j) * 1.16;
         if (j === 0) { ctx.moveTo(x - w, py); } else { ctx.lineTo(x - w, py); }
       }
       for (j = steps; j >= 0; j--) {
-        q = Math.max(0, p - span * (1 - j / steps));
-        py = from + (to - from) * (q * q);
-        w = halfW * (0.08 + 0.92 * Math.pow(j / steps, 1.6));
+        py = ribbonY(j);
+        w = ribbonWidth(j) * 1.16;
+        ctx.lineTo(x + w, py);
+      }
+      ctx.closePath();
+      var under = ctx.createLinearGradient(0, tailY, 0, y);
+      under.addColorStop(0, 'rgba(3,7,14,0)');
+      under.addColorStop(0.6, 'rgba(3,7,14,' + (0.16 + p * 0.1) + ')');
+      under.addColorStop(1, 'rgba(3,7,14,' + (0.3 + p * 0.16) + ')');
+      ctx.fillStyle = under;
+      ctx.fill();
+
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.beginPath();
+      for (j = 0; j <= steps; j++) {
+        py = ribbonY(j);
+        w = ribbonWidth(j);
+        if (j === 0) { ctx.moveTo(x - w, py); } else { ctx.lineTo(x - w, py); }
+      }
+      for (j = steps; j >= 0; j--) {
+        py = ribbonY(j);
+        w = ribbonWidth(j);
         ctx.lineTo(x + w, py);
       }
       ctx.closePath();
       var tail = ctx.createLinearGradient(0, tailY, 0, y);
       tail.addColorStop(0, hexA(L.g, 0));
-      tail.addColorStop(0.55, hexA(L.g, 0.05 + p * 0.07));
-      tail.addColorStop(1, hexA(L.g, 0.13 + p * 0.13));
+      tail.addColorStop(0.5, hexA(L.g, 0.07 + p * 0.1));
+      tail.addColorStop(1, hexA(L.g, 0.24 + p * 0.2));
       ctx.fillStyle = tail;
       ctx.fill();
 
-      /* Two faint after-images right behind the core keep the motion readable. */
+      /* A hot inner streak down the middle of the tail. */
+      var streak = ctx.createLinearGradient(0, tailY, 0, y);
+      streak.addColorStop(0, hexA('#ffffff', 0));
+      streak.addColorStop(0.55, hexA('#ffffff', 0.05 + p * 0.08));
+      streak.addColorStop(1, hexA('#ffffff', 0.16 + p * 0.16));
+      ctx.fillStyle = streak;
+      ctx.fillRect(x - G.cell * 0.07, tailY, G.cell * 0.14, Math.max(0, y - tailY));
+
+      /* Faint after-images right behind the core keep the motion readable. */
       for (var i = TRAIL_STEPS; i >= 1; i--) {
-        var pp = p - i * 0.045;
-        if (pp <= 0.04) { continue; }
+        var pp = p - i * 0.042;
+        if (pp <= 0.03) { continue; }
         var gh = from + (to - from) * (pp * pp);
-        drawCore(x, gh, G.cell * (0.3 - i * 0.014), f.lvl, 0.05 * (0.6 + p * 0.4), 0.2);
+        drawCore(x, gh, G.cell * (0.31 - i * 0.012), f.lvl, (0.085 + p * 0.04) * (1 - i * 0.16), 0.28);
       }
       ctx.restore();
     }
 
     /* Stretch a little as it speeds up, so contact can squash it back. */
-    var st = calm() ? 0 : p * p * 0.13;
+    var st = calm() ? 0 : p * p * (f.slam ? 0.2 : 0.16);
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(1 - st * 0.6, 1 + st);
-    drawCore(0, 0, G.cell * 0.37, f.lvl, 1, 0.35 + p * 0.55);
+    drawCore(0, 0, G.cell * 0.37, f.lvl, 1, 0.35 + p * 0.75);
     ctx.restore();
   }
 
@@ -1672,6 +1814,38 @@
     }, 2200);
   }
 
+  /* In-run restart: one tap arms the button, a second tap within a couple of
+     seconds restarts the run, so a stray touch never wipes a live board. */
+  var restartArmed = false;
+  var restartTimer = 0;
+
+  function disarmRestart() {
+    restartArmed = false;
+    clearTimeout(restartTimer);
+    if (restartBtn) {
+      restartBtn.classList.remove('is-armed');
+      restartBtn.setAttribute('aria-label', '다시 시작');
+      restartBtn.setAttribute('title', '다시 시작 (R)');
+    }
+  }
+
+  function armRestart() {
+    if (!restartBtn || S.mode !== 'playing') { return; }
+    if (restartArmed) {
+      disarmRestart();
+      startGame(!!S.dailyRun);
+      return;
+    }
+    restartArmed = true;
+    restartBtn.classList.add('is-armed');
+    restartBtn.setAttribute('aria-label', '다시 시작 \u2014 \ud55c \ubc88 \ub354 \ub204\ub974\uba74 \ud310\uc744 \uc0c8\ub85c \uc5fd\ub2c8\ub2e4');
+    restartBtn.setAttribute('title', '\ud55c \ubc88 \ub354 \ub204\ub974\uba74 \ub2e4\uc2dc \uc2dc\uc791');
+    toast('\ud55c \ubc88 \ub354 \ub204\ub974\uba74 \ub2e4\uc2dc \uc2dc\uc791');
+    if (window.Sfx) { Sfx.tap(); }
+    clearTimeout(restartTimer);
+    restartTimer = setTimeout(disarmRestart, 2800);
+  }
+
   function renderStats() {
     if (!statsSheet) { return; }
     var list = dailyList();
@@ -1848,6 +2022,13 @@
     });
   }
 
+  if (restartBtn) {
+    restartBtn.addEventListener('click', function (e) {
+      armRestart();
+      if (e.detail > 0) { restartBtn.blur(); }
+    });
+  }
+
   againBtn.addEventListener('click', function () {
     startGame(!!S.dailyRun);
   });
@@ -1913,13 +2094,29 @@
      core) and has no setter. */
   window.orbitSnapshot = function () {
     return {
-      version: '1.3.0',
+      version: '1.4.0',
       mode: S.mode,
       score: S.score,
       aim: S.aim,
       heights: S.cols.map(function (col) { return col.length; }),
       levels: S.cols.map(function (col) { return col.map(function (core) { return core.lvl; }); }),
-      falling: S.fall ? { col: S.fall.col, row: S.fall.row, dur: S.fall.dur, age: Math.round(S.t - S.fall.t0) } : null,
+      falling: S.fall ? {
+        col: S.fall.col,
+        row: S.fall.row,
+        dur: S.fall.dur,
+        age: Math.round(S.t - S.fall.t0),
+        slam: !!S.fall.slam,
+        p: +fallProgress(S.fall).toFixed(3)
+      } : null,
+      multis: S.multis,
+      lastMulti: S.lastMulti ? {
+        kind: S.lastMulti.kind,
+        neighbours: S.lastMulti.neighbours,
+        pts: S.lastMulti.pts,
+        lvl: S.lastMulti.lvl,
+        age: Math.round(S.t - S.lastMulti.at)
+      } : null,
+      restartArmed: restartArmed,
       floats: S.floats.length,
       floatDump: S.floats.map(function (fl) {
         return { text: fl.text, pill: fl.pill, size: fl.size, y: Math.round(fl.y), life: +fl.life.toFixed(2), rise: Math.round(fl.rise), drift: Math.round(fl.drift) };

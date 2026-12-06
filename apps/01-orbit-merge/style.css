@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.3.0
+/* Orbit Merge — v1.4.0
    Original stylesheet. No external fonts, images or frameworks. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -38,7 +38,7 @@ body {
   padding:
     calc(8px + env(safe-area-inset-top))
     calc(10px + env(safe-area-inset-right))
-    calc(6px + env(safe-area-inset-bottom))
+    calc(8px + env(safe-area-inset-bottom))
     calc(10px + env(safe-area-inset-left));
 }
 
@@ -579,8 +579,9 @@ body.a11y-reduce *::after {
   transition-duration: .001ms !important;
 }
 
-/* ---------- core tray (hold slot + two-deep next preview) ---------- */
+/* ---------- core tray (hold slot + two-deep next preview + restart) ---------- */
 .tray {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -654,19 +655,55 @@ body.a11y-reduce *::after {
 
 .nexts { display: inline-flex; align-items: center; gap: 6px; }
 .nexts .tray-k { margin-right: 1px; }
+.tray-tail { display: inline-flex; align-items: center; gap: 8px; }
 
 body.a11y-contrast .chip { box-shadow: inset 0 0 0 2px #ffffff, 0 0 10px -3px var(--cg, #39d9ff); }
 body.a11y-contrast .tray-k { color: #c9d6ee; }
 
+/* In-run restart: icon button at the end of the tray. The first tap arms it
+   (amber ring), the second tap starts a fresh run. */
+.restart {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin-left: 2px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .04);
+  color: #9fb2d4;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+}
+.restart svg { width: 16px; height: 16px; }
+.restart:hover { color: #d7e6ff; }
+.restart:active { transform: scale(.94); }
+.restart[hidden] { display: none; }
+.restart:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.restart.is-armed {
+  color: #ffd76a;
+  border-color: rgba(255, 215, 106, .7);
+  background: rgba(255, 215, 106, .12);
+  animation: restartPulse .9s ease-in-out infinite;
+}
+@keyframes restartPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 215, 106, .34); }
+  50%      { box-shadow: 0 0 0 5px rgba(255, 215, 106, 0); }
+}
+
 /* ---------- footer ---------- */
 .foot {
+  flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 6px;
-  padding-top: 7px;
+  gap: 3px 6px;
+  padding: 4px 4px 3px;
   font-size: 9.5px;
+  line-height: 1.4;
   letter-spacing: .09em;
   color: #5f6c87;
 }
@@ -685,6 +722,24 @@ body.a11y-contrast .tray-k { color: #c9d6ee; }
   .chip--sm { width: 20px; height: 20px; }
 }
 
+/* Mid-height screens (a laptop window with browser chrome, a small tablet):
+   the start panel used to run a few pixels past the stage's bottom border, so
+   its footer line sat on the border. Dropping the crest and the storage note
+   keeps the panel clear of the border; both come back on taller screens. */
+@media (max-height: 700px) {
+  /* A phone in portrait or a short desktop window: the tagline is the first
+     thing to go, so the whole start panel stays clear of the stage border. */
+  .tagline { display: none; }
+  .rules { margin-top: 14px; }
+}
+
+@media (max-height: 600px) {
+  .logo { display: none; }
+  .fine { display: none; }
+  .rules { margin-top: 10px; }
+  .panel { max-width: 320px; }
+}
+
 /* Short landscape (e.g. 844x390): keep the start button reachable without a
    long scroll by trimming the decorative header and the newest rule line. */
 @media (max-height: 480px) {
@@ -692,10 +747,17 @@ body.a11y-contrast .tray-k { color: #c9d6ee; }
   .title { font-size: 19px; letter-spacing: .1em; }
   .title span { display: inline; }
   .fine { display: none; }
-  .rules { margin-top: 10px; font-size: 10.5px; gap: 4px; padding: 9px 10px; }
+  .rules { margin-top: 8px; font-size: 10px; gap: 3px; padding: 7px 9px; }
+  .rules li:nth-child(2) { display: none; }
   .rules li:nth-child(5) { display: none; }
-  .btn { margin-top: 10px; padding: 10px 14px; font-size: 14px; }
+  .btn { margin-top: 8px; padding: 8px 14px; font-size: 13.5px; }
   .fine { margin-top: 8px; font-size: 9.5px; }
+}
+
+/* Very short landscape strips (360-380px tall): the rule list goes away and
+   only the title and the two entry buttons stay, so neither is ever cut. */
+@media (max-height: 380px) {
+  .rules { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

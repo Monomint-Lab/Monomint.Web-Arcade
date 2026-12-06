@@ -691,7 +691,7 @@
       S.chainAt = S.t;
       if (S.run && chain > S.run.bestChain) { S.run.bestChain = chain; }
       /* One rising triad per drop: the higher the chain, the higher the chord. */
-      if (window.Sfx) { Sfx.chain(chain); }
+      if (window.Sfx && Sfx.chain) { Sfx.chain(chain); }
       S.feverGauge = clamp(S.feverGauge + chain * FEVER_PER_MERGE, 0, 1);
       if (S.feverGauge >= 1 && !S.feverActive) { startFever(); }
       if (chain >= 2) {

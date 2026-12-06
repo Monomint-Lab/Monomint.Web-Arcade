@@ -3,6 +3,28 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## [1.5.1] — 2026-12-07
+
+### Added
+- **홈 화면에 추가 (PWA 설치)**
+  - 포털과 Orbit Merge 모두 이제 **웹 앱 매니페스트**를 가집니다. 휴대폰 브라우저 메뉴에서 `홈 화면에 추가`(Chrome은 `앱 설치`)를 누르면 주소창·브라우저 UI 없는 **전체 화면 앱**으로 열리고, 홈 화면에 궤도 아이콘이 생깁니다.
+  - 포털 매니페스트: 이름·짧은 이름 `Web Arcade`, 시작 `./`, `display: standalone`, 배경/테마 `#090b16`.
+    게임 매니페스트: 이름·짧은 이름 `Orbit Merge`, 시작 `./`, `display: standalone`, 세로 화면 고정, 같은 색과 아이콘.
+  - 앱 아이콘은 **직접 그린 SVG 한 장**(`assets/icon.svg` — 어두운 우주 배경 + 교차하는 궤도 고리 + 빛나는 코어)에서 192·512 PNG와 안드로이드 마스크용 PNG를 만들었습니다. 외부 이미지·아이콘팩 없음.
+  - 각 페이지 `<head>`에 `manifest`, `theme-color #090b16`, `mobile-web-app-capable`, SVG/PNG `icon`, iOS용 `apple-touch-icon`·`apple-mobile-web-app-*`를 넣었습니다.
+  - 포털 footer에 `휴대폰 브라우저 메뉴에서 홈 화면에 추가를 누르면 앱처럼 전체 화면으로 열립니다.` 한 줄을 더해 설치 방법을 화면에서 바로 알 수 있게 했습니다.
+
+### Changed
+- 버전을 `v1.5.1`로 올리고 포털 pill·게임 footer·JS/CSS 헤더·`orbitSnapshot().version`과 캐시 쿼리(`?v=1.5.1`)를 함께 맞췄습니다.
+- 테마 색을 `#04060e` → `#090b16`으로 통일했습니다(매니페스트 `background_color`·`theme_color`와 같은 값).
+
+### Technical
+- **Service Worker는 넣지 않았습니다.** GitHub Pages의 10분 캐시와 옛 파일이 겹쳐 "개선이 안 보이는" 문제를 만들지 않도록, 설치·전체 화면만 매니페스트로 얻고 파일은 항상 네트워크에서 받습니다(첫 로드 후 외부 요청 0이라 체감 차이 없음).
+- 새 `localStorage` 키 없음(기존 6개 그대로). 매니페스트·아이콘도 정적 파일이라 개인정보 수집 0.
+- 검증(headless Chromium, 로컬 `python3 -m http.server`): 포털·게임 모두 매니페스트 `application/manifest+json` 200, 아이콘 4종 200(SVG 2.9KB · PNG 23~176KB),
+  필수 필드(name/short_name/start_url/display/색/아이콘 경로) 일치, `?v=1.5.1` CSS·JS 실제 로드, 콘솔·페이지 에러 0·실패 요청 0,
+  드롭→낙하(720ms)→착지→연쇄 합체(등급 3, 26점) 스모크 확인. 390×844·1280×800 렌더 확인.
+
 ## [1.5.0] — 2026-12-07
 
 ### Added

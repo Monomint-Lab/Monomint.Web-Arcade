@@ -8,7 +8,7 @@
 
 ---
 
-## 1. 게임: Orbit Merge (v1.5.0)
+## 1. 게임: Orbit Merge (v1.5.1)
 
 5칸 × 8줄 그리드에 코어를 떨어뜨려, **같은 숫자가 맞닿으면 한 단계 위 코어로 합성**되는 아케이드 퍼즐입니다.
 
@@ -57,6 +57,16 @@
 - FEVER 7초 동안 보드 테두리가 금빛→바이올렛 네온으로 빛나고, 스테이지 테두리와 배경도 따뜻한 금빛으로 물듭니다.
 - 보드 둘레로 별빛 줄기가 돌며, 게이지가 줄수록 더 빨라집니다. "지금이 두 배 구간"이라는 걸 화면 가장자리에서도 느낄 수 있습니다.
 - 모션 줄이기에서는 깜빡임 없이 고정된 오라로 보입니다.
+
+### 홈 화면에 추가 (PWA, v1.5.1)
+- 포털과 게임 모두 **웹 앱 매니페스트**를 가집니다. 휴대폰 브라우저 메뉴의 `홈 화면에 추가`(Chrome: `앱 설치`)를 누르면
+  주소창 없는 **전체 화면 앱**으로 열리고, 홈 화면에 궤도 아이콘이 생깁니다(설치 파일·스토어·회원가입 없음).
+- 포털은 `manifest.webmanifest`(이름 `Web Arcade`, 시작 `./`), 게임은 `apps/01-orbit-merge/manifest.webmanifest`
+  (이름 `Orbit Merge`, 시작 `./`, 세로 고정)를 씁니다. 색은 둘 다 배경/테마 `#090b16`.
+- 아이콘은 자체 제작 SVG(`assets/icon.svg`) 하나에서 192·512 PNG와 마스크용 PNG를 뽑았습니다. 외부 이미지·아이콘팩 없음.
+- **Service Worker는 넣지 않았습니다.** GitHub Pages 캐시(`max-age=600`)와 예전 파일이 겹쳐 오히려 "업데이트가 안 보이는" 문제를 만드는 것을 피하려고,
+  설치·전체 화면만 매니페스트로 얻고 파일은 항상 네트워크에서 받습니다(현재 게임은 첫 로드 후 외부 요청이 0이라 속도 차이도 없음).
+- 이미 홈 화면에 추가했다면, 그대로 열어도 새 버전이 반영됩니다(네트워크 우선).
 
 ### 조준 미리보기 (v1.0.2)
 - 조준한 칸에 지금 코어가 **어느 줄에 떨어질지** 반투명 고스트 코어 + 점선 착지 링으로 미리 보여줍니다.
@@ -138,9 +148,15 @@
 ```
 web-arcade/
 ├─ index.html                     포털(런처) — 게임 카드 목록
+├─ manifest.webmanifest           포털 PWA 매니페스트(홈 화면 설치)
 ├─ assets/portal.css              포털 스타일
+├─ assets/icon.svg                앱 아이콘 원본(SVG, 자체 제작)
+├─ assets/icon-192.png            앱 아이콘 192×192
+├─ assets/icon-512.png            앱 아이콘 512×512
+├─ assets/icon-maskable-512.png   마스크(안드로이드 원형/스퀴클)용 512×512
 ├─ apps/01-orbit-merge/
 │   ├─ index.html                 게임 마크업 · HUD · 오버레이
+│   ├─ manifest.webmanifest       게임 PWA 매니페스트
 │   ├─ style.css                  화면 스타일(세이프 에어리어·반응형)
 │   ├─ game.js                    게임 로직 · 렌더링 (Canvas 2D)
 │   └─ audio.js                   Web Audio API 합성 효과음
@@ -202,7 +218,7 @@ python3 -m http.server 8000
 (`file://`로 열어도 동작하지만, 브라우저 정책상 로컬 서버 사용을 권장합니다.)
 
 ### 캐시 무효화
-- `style.css`·`audio.js`·`game.js`와 포털 `assets/portal.css` 링크에 `?v=1.5.0` 같은 버전 쿼리를 붙입니다.
+- `style.css`·`audio.js`·`game.js`와 포털 `assets/portal.css` 링크에 `?v=1.5.1` 같은 버전 쿼리를 붙입니다.
 - GitHub Pages가 CSS/JS를 10분간 캐시(`max-age=600`)하기 때문에, 버전을 올릴 때 이 쿼리도 같이 올리지 않으면
   사용자 기기에 예전 파일이 남아 새 효과가 보이지 않을 수 있습니다. 버전을 올릴 때는 아래를 함께 바꿉니다:
   게임 `index.html`의 세 링크 + 포털 `index.html`의 `portal.css` 링크, 그리고 footer·pill·README·CHANGELOG 표기.

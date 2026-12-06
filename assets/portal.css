@@ -340,6 +340,8 @@ body {
   text-align: center;
 }
 .foot-line { margin: 0; font-size: 11px; color: #6f7d9b; letter-spacing: .02em; }
+.foot-install { margin: 8px 0 0; font-size: 11px; color: #55637f; letter-spacing: .02em; }
+.foot-install b { color: #8b9ab8; font-weight: 600; }
 .foot-links {
   margin: 10px 0 0;
   display: flex;

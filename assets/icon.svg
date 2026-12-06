@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Web Arcade — 궤도와 코어">
+  <title>Web Arcade</title>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="78%">
+      <stop offset="0" stop-color="#1a2344"/>
+      <stop offset=".48" stop-color="#0c1224"/>
+      <stop offset="1" stop-color="#05070f"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#39d9ff" stop-opacity=".42"/>
+      <stop offset=".52" stop-color="#7a5cff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#7a5cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="core" cx="36%" cy="30%" r="72%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".26" stop-color="#cdfcff"/>
+      <stop offset=".6" stop-color="#4fe3ff"/>
+      <stop offset="1" stop-color="#0b566e"/>
+    </radialGradient>
+    <linearGradient id="ringA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#39d9ff" stop-opacity=".95"/>
+      <stop offset=".52" stop-color="#a765ff" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#39d9ff" stop-opacity=".18"/>
+    </linearGradient>
+    <linearGradient id="ringB" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a765ff" stop-opacity=".85"/>
+      <stop offset=".5" stop-color="#39d9ff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#a765ff" stop-opacity=".12"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <g fill="#cfeaff">
+    <circle cx="96" cy="112" r="3.2" opacity=".7"/>
+    <circle cx="414" cy="96" r="2.4" opacity=".5"/>
+    <circle cx="432" cy="330" r="3.6" opacity=".55"/>
+    <circle cx="120" cy="398" r="2.6" opacity=".45"/>
+    <circle cx="332" cy="70" r="2" opacity=".4"/>
+    <circle cx="70" cy="266" r="2.2" opacity=".35"/>
+    <circle cx="452" cy="196" r="2" opacity=".35"/>
+  </g>
+
+  <circle cx="256" cy="256" r="206" fill="url(#halo)"/>
+
+  <g fill="none" stroke-linecap="round">
+    <ellipse cx="256" cy="256" rx="168" ry="64" transform="rotate(-26 256 256)"
+             stroke="url(#ringA)" stroke-width="11"/>
+    <ellipse cx="256" cy="256" rx="150" ry="56" transform="rotate(40 256 256)"
+             stroke="url(#ringB)" stroke-width="8" opacity=".9"/>
+  </g>
+
+  <circle cx="256" cy="256" r="74" fill="url(#core)" filter="url(#glow)"/>
+  <circle cx="256" cy="256" r="34" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="5"/>
+
+  <g fill="#eafcff">
+    <circle cx="118" cy="332" r="9" opacity=".95"/>
+    <circle cx="380" cy="166" r="6.5" opacity=".85"/>
+  </g>
+</svg>

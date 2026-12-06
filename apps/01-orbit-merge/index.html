@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="theme-color" content="#04060e">
-<meta name="description" content="Orbit Merge — 같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 설치·회원가입·광고 없음.">
+<meta name="description" content="Orbit Merge — 같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 설치·회원가입·광고 없음.">
 <title>Orbit Merge · Web Arcade</title>
 <link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><radialGradient id='g' cx='35%25' cy='30%25'><stop offset='0' stop-color='%23a6f7ff'/><stop offset='1' stop-color='%230b566e'/></radialGradient></defs><rect width='64' height='64' rx='14' fill='%23070b16'/><circle cx='32' cy='33' r='14' fill='url(%23g)'/><circle cx='32' cy='33' r='21' fill='none' stroke='%2339d9ff' stroke-opacity='.55' stroke-width='2'/></svg>">
 <link rel="stylesheet" href="style.css">
@@ -14,7 +14,7 @@
 
   <header class="hud">
     <div class="hud-block">
-      <span class="hud-label">SCORE</span>
+      <span class="hud-label" id="scoreLabel">SCORE</span>
       <span class="hud-value" id="score">0</span>
     </div>
     <div class="hud-center">
@@ -67,6 +67,10 @@
           <li>6 두 개가 만나면 <b>코어 폭발</b></li>
         </ul>
         <button class="btn btn--primary" id="startBtn" type="button">시작하기</button>
+        <button class="btn btn--ghost btn--daily" id="dailyBtn" type="button">
+          <span>오늘의 챌린지</span>
+          <span class="daily-sub" id="dailySub">목표 3,200</span>
+        </button>
         <p class="fine">서버 전송 · 회원가입 · 광고 없음<br>최고 기록은 이 기기에만 저장됩니다</p>
       </div>
     </section>
@@ -78,6 +82,7 @@
           <div class="final-score" id="finalScore">0</div>
           <div class="final-meta">BEST <span id="finalBest">0</span><span class="badge hidden" id="newRecord">NEW</span></div>
         </div>
+        <p class="daily-result hidden" id="dailyResult"></p>
         <button class="btn btn--primary" id="againBtn" type="button">다시 하기</button>
         <a class="btn btn--ghost" href="../../">아케이드로 돌아가기</a>
       </div>
@@ -85,7 +90,7 @@
   </main>
 
   <footer class="foot">
-    <span>ORBIT MERGE v1.0.1</span>
+    <span>ORBIT MERGE v1.0.2</span>
     <span class="dot">·</span>
     <span>끌어서 놓기 / ← → Space</span>
     <span class="dot">·</span>

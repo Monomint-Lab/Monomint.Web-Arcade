@@ -138,6 +138,20 @@
       });
     },
 
+    /* Live record break: short bright arpeggio, distinct from FEVER. */
+    newBest: function () {
+      [0, 0.075, 0.15, 0.24].forEach(function (d, i) {
+        note({ freq: 523.25 * Math.pow(1.26, i), dur: 0.19, type: 'triangle', gain: 0.17, delay: d });
+      });
+      note({ freq: 1046.5, to: 1568, dur: 0.3, type: 'sine', gain: 0.09, delay: 0.25 });
+    },
+
+    /* Daily target reached. */
+    goal: function () {
+      note({ freq: 659.25, to: 987.77, dur: 0.16, type: 'triangle', gain: 0.14 });
+      note({ freq: 987.77, dur: 0.22, type: 'sine', gain: 0.10, delay: 0.11 });
+    },
+
     start: function () {
       [0, 0.09, 0.18].forEach(function (d, i) {
         note({ freq: 392 * Math.pow(1.26, i), dur: 0.18, type: 'sine', gain: 0.15, delay: d });

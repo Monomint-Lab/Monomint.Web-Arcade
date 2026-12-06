@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.0.1
+ * Orbit Merge — game.js — v1.0.2
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets, no network calls.
  * MIT License — see /LEGAL.md
@@ -25,6 +25,9 @@
   var CHAIN_SHOW_MS = 1500;
 
   var KEY_BEST = 'orbitmerge.best';
+  var KEY_DAILY = 'orbitmerge.daily';      // { date, clear }
+  var KEY_STREAK = 'orbitmerge.streak';    // { last, count }
+  var DAILY_TARGETS = [2600, 2800, 3000, 3200, 3400, 3600];
 
   /* Score-anchored difficulty curve: spawn odds for levels 1-4 at each anchor.
      The odds blend linearly between anchors, so the ramp rises smoothly.
@@ -60,7 +63,9 @@
   var ctx = canvas.getContext('2d');
 
   var scoreEl = document.getElementById('score');
+  var scoreLabelEl = document.getElementById('scoreLabel');
   var bestEl = document.getElementById('best');
+  var bestWrap = bestEl.parentNode;
   var chainEl = document.getElementById('chain');
   var feverEl = document.getElementById('fever');
   var soundBtn = document.getElementById('sound');
@@ -70,6 +75,9 @@
   var startScr = document.getElementById('oscr');
   var overScr = document.getElementById('oscrOver');
   var startBtn = document.getElementById('startBtn');
+  var dailyBtn = document.getElementById('dailyBtn');
+  var dailySubEl = document.getElementById('dailySub');
+  var dailyResultEl = document.getElementById('dailyResult');
   var againBtn = document.getElementById('againBtn');
   var finalScoreEl = document.getElementById('finalScore');
   var finalBestEl = document.getElementById('finalBest');
@@ -83,6 +91,11 @@
     cols: [],            // cols[c] = array of cores, index 0 = bottom row
     score: 0,
     best: 0,
+    bestStart: 0,        // best when this run began
+    newBest: false,      // NEW BEST banner already fired this run
+    dailyRun: null,      // { date, target } while a daily challenge is running
+    dailyHit: false,     // target reached this run
+    rng: null,           // seeded PRNG for the daily challenge, null = Math.random
     current: 1,
     next: 1,
     aim: 2,
@@ -108,6 +121,7 @@
    * ------------------------------------------------------------------ */
   function rand(a, b) { return a + Math.random() * (b - a); }
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function rnd() { return S.rng ? S.rng() : Math.random(); }
   function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
   function easeOutBack(t) {
     var c1 = 1.70158, c3 = c1 + 1;
@@ -144,6 +158,65 @@
   }
   function saveBest(v) {
     try { localStorage.setItem(KEY_BEST, String(v)); } catch (e) { /* ignore */ }
+  }
+  function loadJSON(key) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
+  }
+  function saveJSON(key, v) {
+    try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* ignore */ }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Daily challenge seed (local date only — nothing leaves the device)
+   * ------------------------------------------------------------------ */
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  function dateKey(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function yesterdayKey() {
+    var d = new Date();
+    d.setDate(d.getDate() - 1);
+    return dateKey(d);
+  }
+  function hashSeed(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function dailyTarget(key) {
+    return DAILY_TARGETS[hashSeed(key) % DAILY_TARGETS.length];
+  }
+  function currentStreak() {
+    var st = loadJSON(KEY_STREAK);
+    if (!st || !st.count) { return 0; }
+    if (st.last === dateKey() || st.last === yesterdayKey()) { return st.count; }
+    return 0;
+  }
+  function todayCleared() {
+    var rec = loadJSON(KEY_DAILY);
+    return !!(rec && rec.date === dateKey() && rec.clear);
+  }
+  function refreshDailySub() {
+    if (!dailyBtn || !dailySubEl) { return; }
+    var key = dateKey();
+    var cleared = todayCleared();
+    var streak = currentStreak();
+    var txt = cleared ? '\u2713 \uc624\ub298 \ud074\ub9ac\uc5b4' : '\ubaa9\ud45c ' + fmt(dailyTarget(key));
+    if (streak >= 2) { txt += ' \u00b7 ' + streak + '\uc77c \uc5f0\uc18d'; }
+    dailySubEl.textContent = txt;
+    dailyBtn.classList.toggle('is-clear', cleared);
   }
 
   /* ------------------------------------------------------------------ *
@@ -207,7 +280,7 @@
 
   function rollLevel() {
     var w = spawnWeights();
-    var r = Math.random();
+    var r = rnd();
     var acc = 0;
     for (var k = 0; k < 4; k++) {
       acc += w[k];
@@ -220,6 +293,10 @@
     S.cols = [];
     for (var c = 0; c < COLS; c++) { S.cols.push([]); }
     S.score = 0;
+    S.newBest = false;
+    S.dailyHit = false;
+    bestWrap.classList.remove('is-record');
+    scoreEl.classList.remove('is-goal');
     S.chain = 0;
     S.chainAt = -9999;
     S.feverGauge = 0;
@@ -237,9 +314,14 @@
     S.next = rollLevel();
   }
 
-  function startGame() {
+  function startGame(daily) {
+    var key = dateKey();
+    S.dailyRun = daily ? { date: key, target: dailyTarget(key) } : null;
+    S.rng = daily ? mulberry32(hashSeed('orbit-' + key)) : null;
+    if (dailyResultEl) { dailyResultEl.classList.add('hidden'); }
     reset();
     S.mode = 'playing';
+    S.bestStart = S.best;
     startScr.classList.add('hidden');
     overScr.classList.add('hidden');
     if (window.Sfx) { Sfx.unlock(); Sfx.start(); }
@@ -255,6 +337,8 @@
     finalScoreEl.textContent = fmt(S.score);
     finalBestEl.textContent = fmt(S.best);
     newRecordEl.classList.toggle('hidden', !isRecord);
+    if (S.dailyRun) { finishDaily(); }
+    else if (dailyResultEl) { dailyResultEl.classList.add('hidden'); }
     overScr.classList.remove('hidden');
     /* Guard against the last fast tap landing on "다시 하기" and skipping the score. */
     overScr.style.pointerEvents = 'none';
@@ -264,8 +348,45 @@
     S.shake = 8;
   }
 
+  /* Records today's daily result and advances the streak. */
+  function finishDaily() {
+    var run = S.dailyRun;
+    if (!run) { return; }
+    var cleared = S.score >= run.target;
+    var rec = loadJSON(KEY_DAILY);
+    if (!rec || rec.date !== run.date) { rec = { date: run.date, clear: false }; }
+    if (cleared) { rec.clear = true; }
+    saveJSON(KEY_DAILY, rec);
+
+    var streak = currentStreak();
+    if (cleared) {
+      var st = loadJSON(KEY_STREAK) || { last: '', count: 0 };
+      if (st.last === run.date) { streak = Math.max(1, st.count || 0); }
+      else if (st.last === yesterdayKey()) { streak = (st.count || 0) + 1; }
+      else { streak = 1; }
+      saveJSON(KEY_STREAK, { last: run.date, count: streak });
+    }
+
+    if (!dailyResultEl) { return; }
+    var msg;
+    if (cleared) {
+      msg = '\uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \ud074\ub9ac\uc5b4';
+      if (streak >= 2) { msg += ' \u00b7 ' + streak + '\uc77c \uc5f0\uc18d'; }
+    } else {
+      msg = '\ubaa9\ud45c ' + fmt(run.target) + ' \u00b7 ' + fmt(Math.max(0, run.target - S.score)) + '\uc810 \ubd80\uc871';
+    }
+    dailyResultEl.textContent = msg;
+    dailyResultEl.classList.toggle('is-clear', cleared);
+    dailyResultEl.classList.remove('hidden');
+    refreshDailySub();
+  }
+
   function updateHud() {
     scoreEl.textContent = fmt(S.score);
+    if (scoreLabelEl) {
+      scoreLabelEl.textContent = S.dailyRun ? 'SCORE / ' + fmt(S.dailyRun.target) : 'SCORE';
+    }
+    scoreEl.classList.toggle('is-goal', !!(S.dailyRun && S.score >= S.dailyRun.target));
     bestEl.textContent = fmt(Math.max(S.best, S.score));
     chainEl.textContent = 'CHAIN \u00d7' + (S.chain >= 2 ? Math.min(S.chain, 9) : 0);
     chainEl.classList.toggle('is-on', S.chain >= 2);
@@ -420,6 +541,59 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * Landing preview (ghost core + haptics)
+   * ------------------------------------------------------------------ */
+
+  /* Where the held core would come to rest, and which neighbours it would
+     merge with on contact. Row 0 is the bottom row. */
+  function landingInfo(c) {
+    var col = S.cols[c] || [];
+    var row = col.length;
+    if (row >= ROWS) { return { blocked: true, row: ROWS - 1, merges: [] }; }
+    var merges = [];
+    if (row > 0 && col[row - 1] && col[row - 1].lvl === S.current) { merges.push('below'); }
+    var left = S.cols[c - 1];
+    if (left && left[row] && left[row].lvl === S.current) { merges.push('left'); }
+    var right = S.cols[c + 1];
+    if (right && right[row] && right[row].lvl === S.current) { merges.push('right'); }
+    return { blocked: false, row: row, merges: merges };
+  }
+
+  function vibrate(ms) {
+    try {
+      if (navigator.vibrate) { navigator.vibrate(ms); }
+    } catch (e) { /* unsupported or blocked */ }
+  }
+
+  /* Short haptic tick when the aim lands on a merge, only when the aim or the
+     held core changes — never on every frame. */
+  var AIM_FB = { sig: '' };
+  function aimFeedback() {
+    if (S.mode !== 'playing') { AIM_FB.sig = ''; return; }
+    var info = landingInfo(S.aim);
+    var sig = S.aim + ':' + S.current;
+    if (sig !== AIM_FB.sig) {
+      AIM_FB.sig = sig;
+      if (!info.blocked && info.merges.length > 0) { vibrate(12); }
+    }
+  }
+
+  /* First score of a run that passes the stored record. */
+  function onNewBest() {
+    var cx = G.gx + G.gridW / 2;
+    var cy = G.gy + G.gridH * 0.28;
+    bestWrap.classList.add('is-record');
+    addFloat(cx, cy, 'NEW BEST!', '#ffe08a', 24, true);
+    addRing(cx, cy, '#ffe08a', G.cell * 1.9, 2.2);
+    burst(cx, cy + G.cell * 0.35, '#ffe08a', 26);
+    burst(cx - G.cell * 0.9, cy + G.cell * 0.7, '#fff3c4', 10);
+    burst(cx + G.cell * 0.9, cy + G.cell * 0.7, '#fff3c4', 10);
+    S.flash = Math.max(S.flash, 0.3);
+    S.shake = Math.max(S.shake, 3);
+    if (window.Sfx) { Sfx.newBest(); }
+  }
+
+  /* ------------------------------------------------------------------ *
    * Effects
    * ------------------------------------------------------------------ */
   function burst(x, y, color, n) {
@@ -473,6 +647,20 @@
   function update(dt) {
     S.shake = Math.max(0, S.shake - dt * 26);
     S.flash = Math.max(0, S.flash - dt * 2.2);
+
+    if (S.mode === 'playing') {
+      aimFeedback();
+      if (S.bestStart > 0 && !S.newBest && S.score > S.bestStart) {
+        S.newBest = true;
+        onNewBest();
+      }
+      if (S.dailyRun && !S.dailyHit && S.score >= S.dailyRun.target) {
+        S.dailyHit = true;
+        addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.2, '\ubaa9\ud45c \ub2ec\uc131!', '#ffe08a', 20, true);
+        addRing(G.gx + G.gridW / 2, G.gy + G.gridH * 0.2, '#ffe08a', G.cell * 2.4, 2.2);
+        if (window.Sfx) { Sfx.goal(); }
+      }
+    }
 
     for (var i = S.particles.length - 1; i >= 0; i--) {
       var p = S.particles[i];
@@ -565,7 +753,9 @@
     if (S.mode !== 'playing') { return; }
     var c = S.aim;
     var x = G.gx + c * G.cell;
-    var full = S.cols[c] && S.cols[c].length >= ROWS;
+    var info = landingInfo(c);
+    var full = info.blocked;
+    var merge = !full && info.merges.length > 0;
 
     rr(x + 1.5, G.gy, G.cell - 3, G.gridH, G.cell * 0.16);
     ctx.fillStyle = full
@@ -583,6 +773,62 @@
     ctx.lineWidth = 1.2;
     ctx.stroke();
     ctx.restore();
+
+    if (full) { return; }
+
+    /* Landing preview: tinted cell, spinning landing ring and a ghost of the
+       held core exactly where it will stop. */
+    var cx = colX(c);
+    var cy = rowY(info.row);
+    var pulse = 0.5 + 0.5 * Math.sin(S.t / 260);
+    var gold = 'rgba(255,224,138,';
+    var cellX = x + G.cell * 0.07;
+    var cellY = G.gy + (ROWS - 1 - info.row) * G.cell + G.cell * 0.07;
+    var cs = G.cell * 0.86;
+    rr(cellX, cellY, cs, cs, G.cell * 0.2);
+    ctx.fillStyle = merge ? gold + (0.10 + pulse * 0.05) + ')' : 'rgba(120,230,255,.045)';
+    ctx.fill();
+    ctx.strokeStyle = merge ? gold + (0.36 + pulse * 0.22) + ')' : 'rgba(150,235,255,.14)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(S.t / 1100);
+    ctx.setLineDash([G.cell * 0.1, G.cell * 0.13]);
+    ctx.beginPath();
+    ctx.arc(0, 0, G.cell * 0.44, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(170,240,255,' + (0.34 + pulse * 0.2) + ')';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    ctx.restore();
+
+    drawCore(cx, cy, G.cell * 0.37, S.current, merge ? 0.34 : 0.24, 0);
+  }
+
+  /* Soft halo on the cores the held core would merge with on contact. */
+  function drawMergeHint() {
+    if (S.mode !== 'playing') { return; }
+    var info = landingInfo(S.aim);
+    if (info.blocked || !info.merges.length) { return; }
+    var pulse = 0.5 + 0.5 * Math.sin(S.t / 190);
+    for (var k = 0; k < info.merges.length; k++) {
+      var m = info.merges[k];
+      var mc = m === 'below' ? S.aim : (m === 'left' ? S.aim - 1 : S.aim + 1);
+      var mx = colX(mc);
+      var my = rowY(info.row);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(mx, my, G.cell * 0.38, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,224,138,' + (0.05 + pulse * 0.07) + ')';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(mx, my, G.cell * (0.435 + pulse * 0.03), 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,224,138,' + (0.26 + pulse * 0.34) + ')';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   function drawCore(cx, cy, r, level, alpha, boost) {
@@ -730,6 +976,7 @@
     drawGrid();
     drawAim();
     drawCores();
+    drawMergeHint();
     drawLauncher();
     drawFx();
     ctx.restore();
@@ -811,7 +1058,7 @@
       toggleSound();
       e.preventDefault();
     } else if (k === 'r' || k === 'R') {
-      if (S.mode !== 'idle') { startGame(); }
+      if (S.mode !== 'idle') { startGame(!!S.dailyRun); }
       e.preventDefault();
     }
   });
@@ -838,11 +1085,17 @@
   });
 
   startBtn.addEventListener('click', function () {
-    startGame();
+    startGame(false);
   });
 
+  if (dailyBtn) {
+    dailyBtn.addEventListener('click', function () {
+      startGame(true);
+    });
+  }
+
   againBtn.addEventListener('click', function () {
-    startGame();
+    startGame(!!S.dailyRun);
   });
 
   /* Pause the rAF clock reference when the tab is hidden. */
@@ -861,6 +1114,7 @@
   resize();
   updateHud();
   syncSoundBtn();
+  refreshDailySub();
 
   if (window.ResizeObserver) {
     new ResizeObserver(function () { resize(); }).observe(stage);

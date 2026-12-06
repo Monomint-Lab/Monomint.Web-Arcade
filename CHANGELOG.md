@@ -12,7 +12,7 @@
     게임 매니페스트: 이름·짧은 이름 `Orbit Merge`, 시작 `./`, `display: standalone`, 세로 화면 고정, 같은 색과 아이콘.
   - 앱 아이콘은 **직접 그린 SVG 한 장**(`assets/icon.svg` — 어두운 우주 배경 + 교차하는 궤도 고리 + 빛나는 코어)에서 192·512 PNG와 안드로이드 마스크용 PNG를 만들었습니다. 외부 이미지·아이콘팩 없음.
   - 각 페이지 `<head>`에 `manifest`, `theme-color #090b16`, `mobile-web-app-capable`, SVG/PNG `icon`, iOS용 `apple-touch-icon`·`apple-mobile-web-app-*`를 넣었습니다.
-  - 포털 footer에 `휴대폰 브라우저 메뉴에서 홈 화면에 추가를 누르면 앱처럼 전체 화면으로 열립니다.` 한 줄을 더해 설치 방법을 화면에서 바로 알 수 있게 했습니다.
+  - 포털 footer에 `브라우저 메뉴에서 홈 화면에 추가를 누르면 앱처럼 전체 화면으로 열립니다.`를 두 줄로 나누어 넣어(최대 폭 300px, 가운데 정렬) 작은 폰에서도 화면 끝에 붙지 않고 설치 방법을 바로 알 수 있게 했습니다.
 
 ### Changed
 - 버전을 `v1.5.1`로 올리고 포털 pill·게임 footer·JS/CSS 헤더·`orbitSnapshot().version`과 캐시 쿼리(`?v=1.5.1`)를 함께 맞췄습니다.

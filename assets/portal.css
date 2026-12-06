@@ -255,6 +255,45 @@ body {
   align-items: center;
   gap: 7px;
 }
+
+/* live per-game state read from localStorage (best score, today's challenge) */
+.card-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: 13px 0 0;
+  font-size: 10.5px;
+  color: #93a3c2;
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .03);
+  color: #a9b8d6;
+  white-space: nowrap;
+}
+.state-k { font-size: 9px; letter-spacing: .1em; color: #7d8bab; }
+.state b { color: #dbe6f7; font-weight: 700; font-variant-numeric: tabular-nums; }
+.state-mk {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #5f6c87;
+}
+#omDaily.is-clear {
+  border-color: rgba(255, 215, 106, .34);
+  background: rgba(255, 215, 106, .07);
+  color: #ffd76a;
+}
+#omDaily.is-clear .state-mk {
+  background: #ffd76a;
+  box-shadow: 0 0 8px rgba(255, 215, 106, .8);
+}
 .cta i { font-style: normal; transition: transform .18s ease; }
 .card--live:hover .cta i { transform: translateX(4px); }
 

@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — audio.js
+ * Orbit Merge — audio.js — v1.1.0
  * All sound is synthesised at runtime with the Web Audio API.
  * No audio files, no samples, no network requests.
  * MIT License — see /LEGAL.md
@@ -120,10 +120,46 @@
       note({ freq: base * 2 * lift, to: base * 2.6 * lift, dur: 0.10, type: 'sine', gain: 0.10, delay: 0.045 });
     },
 
+    /* 6 + 6 core explosion: heavy sub-bass thump plus a bright sparkle tail.
+       Nothing sampled — the weight comes from a fast pitch drop and a low
+       triangle, the sparkle from four short high sines. */
     burst: function () {
-      noise(0.5, 0.35, 1800);
-      note({ freq: 180, to: 60, dur: 0.5, type: 'sawtooth', gain: 0.16 });
-      note({ freq: 700, to: 1400, dur: 0.35, type: 'sine', gain: 0.12, delay: 0.04 });
+      noise(0.55, 0.34, 1700);
+      note({ freq: 150, to: 44, dur: 0.62, type: 'sine', gain: 0.30 });
+      note({ freq: 96, to: 40, dur: 0.46, type: 'triangle', gain: 0.17, delay: 0.012 });
+      note({ freq: 180, to: 60, dur: 0.5, type: 'sawtooth', gain: 0.13 });
+      [1046.5, 1318.5, 1568.0, 2093.0].forEach(function (f, i) {
+        note({ freq: f, to: f * 1.01, dur: 0.17, type: 'sine', gain: 0.055, delay: 0.05 + i * 0.045 });
+      });
+    },
+
+    /* Chain chord: one triad per drop, rising a step for every extra link in
+       the chain (×1 → ×5+). Root notes climb a major scale so the reward is
+       audible even when the cores themselves are small. */
+    chain: function (step) {
+      var s = Math.min(Math.max(step || 1, 1), 5);
+      var roots = [392.00, 440.00, 493.88, 587.33, 659.25];
+      var root = roots[s - 1];
+      var ratios = [1, 1.25, 1.5];
+      var gains = [0.15, 0.10, 0.075];
+      for (var i = 0; i < 3; i++) {
+        note({
+          freq: root * ratios[i],
+          dur: 0.2 + s * 0.012,
+          type: i === 0 ? 'triangle' : 'sine',
+          gain: gains[i],
+          delay: i * 0.032
+        });
+      }
+      if (s >= 3) {
+        note({ freq: root * 2, to: root * 2.2, dur: 0.18, type: 'sine', gain: 0.06, delay: 0.06 });
+      }
+    },
+
+    /* Small confirm chime for copying a result. */
+    chime: function () {
+      note({ freq: 880, to: 1174.7, dur: 0.13, type: 'sine', gain: 0.12 });
+      note({ freq: 1318.5, dur: 0.16, type: 'sine', gain: 0.07, delay: 0.08 });
     },
 
     /* Difficulty phase up: two rising notes, distinct from fever. */

@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.0.2
+ * Orbit Merge — game.js — v1.1.0
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets, no network calls.
  * MIT License — see /LEGAL.md
@@ -25,9 +25,14 @@
   var CHAIN_SHOW_MS = 1500;
 
   var KEY_BEST = 'orbitmerge.best';
-  var KEY_DAILY = 'orbitmerge.daily';      // { date, clear }
+  var KEY_DAILY = 'orbitmerge.daily';      // [{ date, clear }] — most recent first
   var KEY_STREAK = 'orbitmerge.streak';    // { last, count }
+  var KEY_STATS = 'orbitmerge.stats';      // { games, bestChain, bursts, bestBursts, dailyClears }
+  var KEY_A11Y = 'orbitmerge.a11y';        // { contrast, motion }
   var DAILY_TARGETS = [2600, 2800, 3000, 3200, 3400, 3600];
+  var DAILY_KEEP = 21;                     // daily results kept on the device
+  var LIVE_URL = 'https://woong0327-debug.github.io/web-arcade/apps/01-orbit-merge/';
+  var WEEKDAYS = ['\uc77c', '\uc6d4', '\ud654', '\uc218', '\ubaa9', '\uae08', '\ud1a0'];
 
   /* Score-anchored difficulty curve: spawn odds for levels 1-4 at each anchor.
      The odds blend linearly between anchors, so the ramp rises smoothly.
@@ -82,6 +87,25 @@
   var finalScoreEl = document.getElementById('finalScore');
   var finalBestEl = document.getElementById('finalBest');
   var newRecordEl = document.getElementById('newRecord');
+  var shareBtn = document.getElementById('shareBtn');
+  var shareOutEl = document.getElementById('shareOut');
+
+  var statsBtn = document.getElementById('statsBtn');
+  var statsSheet = document.getElementById('statsSheet');
+  var statsClose = document.getElementById('statsClose');
+  var stGamesEl = document.getElementById('stGames');
+  var stBestEl = document.getElementById('stBest');
+  var stChainEl = document.getElementById('stChain');
+  var stBurstEl = document.getElementById('stBurst');
+  var stBurstSubEl = document.getElementById('stBurstSub');
+  var stDailyEl = document.getElementById('stDaily');
+  var stWeekEl = document.getElementById('stWeek');
+  var stStreakEl = document.getElementById('stStreak');
+  var weekStripEl = document.getElementById('weekStrip');
+  var optContrast = document.getElementById('optContrast');
+  var optMotion = document.getElementById('optMotion');
+  var optMotionNote = document.getElementById('optMotionNote');
+  var toastEl = document.getElementById('toast');
 
   /* ------------------------------------------------------------------ *
    * State
@@ -95,6 +119,7 @@
     newBest: false,      // NEW BEST banner already fired this run
     dailyRun: null,      // { date, target } while a daily challenge is running
     dailyHit: false,     // target reached this run
+    run: { bestChain: 0, bursts: 0 },  // totals collected for the current run
     rng: null,           // seeded PRNG for the daily challenge, null = Math.random
     current: 1,
     next: 1,
@@ -167,6 +192,104 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * Lifetime stats (local only — nothing leaves the device)
+   * ------------------------------------------------------------------ */
+  var STATS = { games: 0, bestChain: 0, bursts: 0, bestBursts: 0, dailyClears: 0 };
+
+  function toInt(v) {
+    v = parseInt(v, 10);
+    return isFinite(v) && v > 0 ? v : 0;
+  }
+
+  function loadStats() {
+    var s = loadJSON(KEY_STATS);
+    if (!s || typeof s !== 'object') {
+      /* First run on v1.1.0: seed the all-time daily clear count from whatever
+         days are already stored, so an existing streak is not shown as zero. */
+      var list = dailyList();
+      var n = 0;
+      for (var i = 0; i < list.length; i++) { if (list[i].clear) { n++; } }
+      STATS.dailyClears = n;
+      if (n > 0) { saveStats(); }
+      return;
+    }
+    STATS.games = toInt(s.games);
+    STATS.bestChain = toInt(s.bestChain);
+    STATS.bursts = toInt(s.bursts);
+    STATS.bestBursts = toInt(s.bestBursts);
+    STATS.dailyClears = toInt(s.dailyClears);
+  }
+
+  function saveStats() {
+    saveJSON(KEY_STATS, {
+      games: STATS.games,
+      bestChain: STATS.bestChain,
+      bursts: STATS.bursts,
+      bestBursts: STATS.bestBursts,
+      dailyClears: STATS.dailyClears
+    });
+  }
+
+  /* Fold the finished run into the lifetime totals. */
+  function commitRunStats() {
+    var run = S.run;
+    if (!run) { return; }
+    var changed = false;
+    if (run.bestChain > STATS.bestChain) { STATS.bestChain = run.bestChain; changed = true; }
+    if (run.bursts > STATS.bestBursts) { STATS.bestBursts = run.bursts; changed = true; }
+    if (run.bursts > 0) { STATS.bursts += run.bursts; changed = true; }
+    if (changed) { saveStats(); }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Accessibility preferences (colour-blind contrast, reduced motion)
+   * ------------------------------------------------------------------ */
+  var A11Y = { contrast: false, motion: false };
+  var SYS_REDUCE = false;
+
+  function loadA11y() {
+    var a = loadJSON(KEY_A11Y);
+    if (a && typeof a === 'object') {
+      A11Y.contrast = !!a.contrast;
+      A11Y.motion = !!a.motion;
+    }
+    try {
+      if (window.matchMedia) {
+        var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+        SYS_REDUCE = !!mq.matches;
+        if (mq.addEventListener) {
+          mq.addEventListener('change', function (ev) {
+            SYS_REDUCE = !!ev.matches;
+            applyA11y();
+          });
+        }
+      }
+    } catch (e) { /* matchMedia unavailable */ }
+  }
+
+  function saveA11y() {
+    saveJSON(KEY_A11Y, { contrast: A11Y.contrast, motion: A11Y.motion });
+  }
+
+  /* True while motion should be kept to a minimum (system setting or toggle). */
+  function calm() { return A11Y.motion || SYS_REDUCE; }
+
+  function applyA11y() {
+    var b = document.body;
+    if (b) {
+      b.classList.toggle('a11y-contrast', A11Y.contrast);
+      b.classList.toggle('a11y-reduce', calm());
+    }
+    if (optContrast) { optContrast.checked = A11Y.contrast; }
+    if (optMotion) { optMotion.checked = A11Y.motion; optMotion.disabled = SYS_REDUCE; }
+    if (optMotionNote) {
+      optMotionNote.textContent = SYS_REDUCE
+        ? '기기 설정이 이미 모션을 줄입니다'
+        : '화면 흔들림과 폭발 효과를 줄입니다';
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
    * Daily challenge seed (local date only — nothing leaves the device)
    * ------------------------------------------------------------------ */
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
@@ -204,9 +327,59 @@
     if (st.last === dateKey() || st.last === yesterdayKey()) { return st.count; }
     return 0;
   }
+
+  /* Daily results live as a short list of { date, clear } records, newest
+     first. v1.0.2 stored a single object, which still reads fine here. */
+  function dailyList() {
+    var raw = loadJSON(KEY_DAILY);
+    var out = [];
+    if (Array.isArray(raw)) {
+      for (var i = 0; i < raw.length; i++) {
+        var r = raw[i];
+        if (r && typeof r.date === 'string') { out.push({ date: r.date, clear: !!r.clear }); }
+      }
+    } else if (raw && typeof raw.date === 'string') {
+      out.push({ date: raw.date, clear: !!raw.clear });
+    }
+    return out;
+  }
+
+  function dailyRecord(list, key) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].date === key) { return list[i]; }
+    }
+    return null;
+  }
+
+  function saveDailyList(list) {
+    list.sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
+    saveJSON(KEY_DAILY, list.slice(0, DAILY_KEEP));
+  }
+
   function todayCleared() {
-    var rec = loadJSON(KEY_DAILY);
-    return !!(rec && rec.date === dateKey() && rec.clear);
+    var rec = dailyRecord(dailyList(), dateKey());
+    return !!(rec && rec.clear);
+  }
+
+  /* The last seven local days, oldest first, with their weekday letter. */
+  function last7() {
+    var out = [];
+    var now = new Date();
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      out.push({ key: dateKey(d), wd: WEEKDAYS[d.getDay()], today: i === 0 });
+    }
+    return out;
+  }
+
+  function weekClears(list) {
+    var days = last7();
+    var n = 0;
+    for (var i = 0; i < days.length; i++) {
+      var rec = dailyRecord(list, days[i].key);
+      if (rec && rec.clear) { n++; }
+    }
+    return n;
   }
   function refreshDailySub() {
     if (!dailyBtn || !dailySubEl) { return; }
@@ -310,6 +483,7 @@
     S.shake = 0;
     S.flash = 0;
     S.aim = Math.floor(COLS / 2);
+    S.run = { bestChain: 0, bursts: 0 };
     S.current = rollLevel();
     S.next = rollLevel();
   }
@@ -319,14 +493,26 @@
     S.dailyRun = daily ? { date: key, target: dailyTarget(key) } : null;
     S.rng = daily ? mulberry32(hashSeed('orbit-' + key)) : null;
     if (dailyResultEl) { dailyResultEl.classList.add('hidden'); }
+    if (shareOutEl) { shareOutEl.classList.add('hidden'); shareOutEl.value = ''; }
     reset();
     S.mode = 'playing';
     S.bestStart = S.best;
+    STATS.games += 1;
+    saveStats();
     startScr.classList.add('hidden');
     overScr.classList.add('hidden');
+    setTools(false);
+    closeStats();
     if (window.Sfx) { Sfx.unlock(); Sfx.start(); }
     updateHud();
-    S.flash = 0.25;
+    S.flash = calm() ? 0 : 0.25;
+  }
+
+  /* The records button only exists on the start and game-over screens, so the
+     board stays clean while a run is in progress. */
+  function setTools(on) {
+    if (!stage) { return; }
+    stage.classList.toggle('tools-on', !!on);
   }
 
   function gameOver() {
@@ -337,15 +523,18 @@
     finalScoreEl.textContent = fmt(S.score);
     finalBestEl.textContent = fmt(S.best);
     newRecordEl.classList.toggle('hidden', !isRecord);
+    commitRunStats();
     if (S.dailyRun) { finishDaily(); }
     else if (dailyResultEl) { dailyResultEl.classList.add('hidden'); }
     overScr.classList.remove('hidden');
+    setTools(true);
+    if (shareOutEl) { shareOutEl.classList.add('hidden'); shareOutEl.value = ''; }
     /* Guard against the last fast tap landing on "다시 하기" and skipping the score. */
     overScr.style.pointerEvents = 'none';
     setTimeout(function () { overScr.style.pointerEvents = ''; }, 700);
     updateHud();
     if (window.Sfx) { Sfx.over(); }
-    S.shake = 8;
+    S.shake = calm() ? 0 : 8;
   }
 
   /* Records today's daily result and advances the streak. */
@@ -353,10 +542,18 @@
     var run = S.dailyRun;
     if (!run) { return; }
     var cleared = S.score >= run.target;
-    var rec = loadJSON(KEY_DAILY);
-    if (!rec || rec.date !== run.date) { rec = { date: run.date, clear: false }; }
+
+    var list = dailyList();
+    var rec = dailyRecord(list, run.date);
+    var firstClear = cleared && !(rec && rec.clear);
+    if (!rec) { rec = { date: run.date, clear: false }; list.push(rec); }
     if (cleared) { rec.clear = true; }
-    saveJSON(KEY_DAILY, rec);
+    saveDailyList(list);
+    if (firstClear) {
+      STATS.dailyClears += 1;
+      saveStats();
+    }
+    var week = weekClears(dailyList());
 
     var streak = currentStreak();
     if (cleared) {
@@ -372,6 +569,7 @@
     if (cleared) {
       msg = '\uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \ud074\ub9ac\uc5b4';
       if (streak >= 2) { msg += ' \u00b7 ' + streak + '\uc77c \uc5f0\uc18d'; }
+      msg += ' \u00b7 \uc774\ubc88 \uc8fc ' + week + '/7';
     } else {
       msg = '\ubaa9\ud45c ' + fmt(run.target) + ' \u00b7 ' + fmt(Math.max(0, run.target - S.score)) + '\uc810 \ubd80\uc871';
     }
@@ -450,6 +648,7 @@
     var mult = Math.min(chain, 5) * (S.feverActive ? 2 : 1);
 
     if (lvl >= MAX_LEVEL) {
+      if (S.run) { S.run.bursts += 1; }
       var bonus = 600 * mult;
       S.score += bonus;
       S.lastMerge = { x: tx, y: ty };
@@ -490,6 +689,9 @@
     S.chain = chain;
     if (chain > 0) {
       S.chainAt = S.t;
+      if (S.run && chain > S.run.bestChain) { S.run.bestChain = chain; }
+      /* One rising triad per drop: the higher the chain, the higher the chord. */
+      if (window.Sfx) { Sfx.chain(chain); }
       S.feverGauge = clamp(S.feverGauge + chain * FEVER_PER_MERGE, 0, 1);
       if (S.feverGauge >= 1 && !S.feverActive) { startFever(); }
       if (chain >= 2) {
@@ -597,6 +799,7 @@
    * Effects
    * ------------------------------------------------------------------ */
   function burst(x, y, color, n) {
+    if (calm()) { return; }
     if (S.particles.length > 320) { S.particles.splice(0, S.particles.length - 320); }
     for (var i = 0; i < n; i++) {
       var a = Math.random() * Math.PI * 2;
@@ -618,6 +821,7 @@
   }
 
   function addRing(x, y, color, size, width) {
+    if (calm()) { return; }
     if (S.rings.length > 24) { S.rings.splice(0, S.rings.length - 24); }
     S.rings.push({
       x: x, y: y,
@@ -699,6 +903,7 @@
    * Render
    * ------------------------------------------------------------------ */
   function drawBackdrop() {
+    var calmMode = calm();
     var bg = ctx.createRadialGradient(G.w / 2, G.h * 0.32, 8, G.w / 2, G.h * 0.58, Math.max(G.w, G.h) * 0.9);
     if (S.feverActive) {
       bg.addColorStop(0, '#2c1150');
@@ -714,7 +919,7 @@
 
     ctx.save();
     ctx.translate(G.w / 2, G.gy + G.gridH * 0.5);
-    var spin = S.t / 24000;
+    var spin = calmMode ? 0 : S.t / 24000;
     for (var k = 0; k < 3; k++) {
       var dir = (k % 2) ? -1 : 1;
       var r = G.cell * (2.3 + k * 1.7);
@@ -765,7 +970,7 @@
 
     ctx.save();
     ctx.setLineDash([4, 7]);
-    ctx.lineDashOffset = -(S.t / 55) % 11;
+    ctx.lineDashOffset = calm() ? 0 : -(S.t / 55) % 11;
     ctx.beginPath();
     ctx.moveTo(x + G.cell / 2, G.launchY + G.cell * 0.34);
     ctx.lineTo(x + G.cell / 2, G.gy + G.gridH);
@@ -780,7 +985,8 @@
        held core exactly where it will stop. */
     var cx = colX(c);
     var cy = rowY(info.row);
-    var pulse = 0.5 + 0.5 * Math.sin(S.t / 260);
+    var calmMode = calm();
+    var pulse = calmMode ? 0.5 : 0.5 + 0.5 * Math.sin(S.t / 260);
     var gold = 'rgba(255,224,138,';
     var cellX = x + G.cell * 0.07;
     var cellY = G.gy + (ROWS - 1 - info.row) * G.cell + G.cell * 0.07;
@@ -794,7 +1000,7 @@
 
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(S.t / 1100);
+    ctx.rotate(calmMode ? 0.4 : S.t / 1100);
     ctx.setLineDash([G.cell * 0.1, G.cell * 0.13]);
     ctx.beginPath();
     ctx.arc(0, 0, G.cell * 0.44, 0, Math.PI * 2);
@@ -811,7 +1017,7 @@
     if (S.mode !== 'playing') { return; }
     var info = landingInfo(S.aim);
     if (info.blocked || !info.merges.length) { return; }
-    var pulse = 0.5 + 0.5 * Math.sin(S.t / 190);
+    var pulse = calm() ? 0.6 : 0.5 + 0.5 * Math.sin(S.t / 190);
     for (var k = 0; k < info.merges.length; k++) {
       var m = info.merges[k];
       var mc = m === 'below' ? S.aim : (m === 'left' ? S.aim - 1 : S.aim + 1);
@@ -856,22 +1062,42 @@
     ctx.fillStyle = grd;
     ctx.fill();
 
+    /* Colour-blind contrast: thicker white outline, white-outlined number and
+       a row of dots repeating the level so hue is never the only cue. */
+    var hi = A11Y.contrast;
     ctx.shadowBlur = 0;
-    ctx.lineWidth = Math.max(1, r * 0.07);
-    ctx.strokeStyle = 'rgba(255,255,255,.6)';
+    ctx.lineWidth = Math.max(1, r * (hi ? 0.12 : 0.07));
+    ctx.strokeStyle = hi ? 'rgba(255,255,255,.94)' : 'rgba(255,255,255,.6)';
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,255,255,.22)';
+    ctx.strokeStyle = hi ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.22)';
     ctx.lineWidth = Math.max(1, r * 0.05);
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(5,13,24,.84)';
-    ctx.font = '800 ' + Math.round(r * 0.88) + 'px ui-sans-serif, system-ui, sans-serif';
+    ctx.font = '800 ' + Math.round(r * (hi ? 0.82 : 0.88)) + 'px ui-sans-serif, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(level), cx, cy + r * 0.05);
+    if (hi) {
+      var ty = cy - r * 0.04;
+      ctx.lineWidth = Math.max(2, r * 0.15);
+      ctx.strokeStyle = 'rgba(3,8,16,.95)';
+      ctx.strokeText(String(level), cx, ty);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(String(level), cx, ty);
+      var step = r * 0.26;
+      var left = cx - (level - 1) * step / 2;
+      for (var p = 0; p < level; p++) {
+        ctx.beginPath();
+        ctx.arc(left + p * step, cy + r * 0.6, Math.max(1.1, r * 0.075), 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = 'rgba(5,13,24,.84)';
+      ctx.fillText(String(level), cx, cy + r * 0.05);
+    }
     ctx.restore();
   }
 
@@ -901,7 +1127,7 @@
   function drawLauncher() {
     if (S.mode !== 'playing') { return; }
     var x = colX(S.aim);
-    var bob = Math.sin(S.t / 380) * G.cell * 0.02;
+    var bob = calm() ? 0 : Math.sin(S.t / 380) * G.cell * 0.02;
     var full = S.cols[S.aim] && S.cols[S.aim].length >= ROWS;
 
     ctx.beginPath();
@@ -949,7 +1175,7 @@
       ctx.textBaseline = 'middle';
       var tw = ctx.measureText(f.text).width;
       var fx = clamp(f.x, tw / 2 + 6, G.w - tw / 2 - 6);
-      var fy = f.y - (1 - k) * 28;
+      var fy = calm() ? f.y : f.y - (1 - k) * 28;
       if (f.pill) {
         var ph2 = f.size * 0.62;
         rr(fx - tw / 2 - 8, fy - ph2 / 2, tw + 16, ph2, ph2 / 2);
@@ -969,8 +1195,9 @@
     ctx.clearRect(0, 0, G.w, G.h);
     drawBackdrop();
 
+    var calmMode = calm();
     ctx.save();
-    if (S.shake > 0.05) {
+    if (S.shake > 0.05 && !calmMode) {
       ctx.translate(rand(-S.shake, S.shake), rand(-S.shake, S.shake));
     }
     drawGrid();
@@ -981,7 +1208,7 @@
     drawFx();
     ctx.restore();
 
-    if (S.flash > 0.01) {
+    if (S.flash > 0.01 && !calmMode) {
       ctx.fillStyle = 'rgba(255,242,205,' + (S.flash * 0.45) + ')';
       ctx.fillRect(0, 0, G.w, G.h);
     }
@@ -1046,6 +1273,19 @@
   document.addEventListener('keydown', function (e) {
     if (e.repeat) { return; }
     var k = e.key;
+    if (statsSheet && !statsSheet.classList.contains('hidden')) {
+      if (k === 'Escape') { closeStats(); e.preventDefault(); }
+      else if (k === 'Tab') {
+        var f = statsSheet.querySelectorAll('button, input');
+        if (f.length) {
+          var first = f[0];
+          var last = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === first) { last.focus(); e.preventDefault(); }
+          else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+        }
+      }
+      return;
+    }
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') {
       S.aim = clamp(S.aim - 1, 0, COLS - 1);
       e.preventDefault();
@@ -1062,6 +1302,157 @@
       e.preventDefault();
     }
   });
+
+  /* ------------------------------------------------------------------ *
+   * Records sheet (stats + accessibility) and result sharing
+   * ------------------------------------------------------------------ */
+  var toastTimer = 0;
+  function toast(msg) {
+    if (!toastEl) { return; }
+    toastEl.textContent = msg;
+    toastEl.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toastEl.classList.add('hidden');
+    }, 2200);
+  }
+
+  function renderStats() {
+    if (!statsSheet) { return; }
+    var list = dailyList();
+    var streak = currentStreak();
+    var days = last7();
+    var wk = 0;
+    if (stGamesEl) { stGamesEl.textContent = fmt(STATS.games); }
+    if (stBestEl) { stBestEl.textContent = fmt(Math.max(S.best, S.score || 0)); }
+    if (stChainEl) { stChainEl.textContent = '\u00d7' + (STATS.bestChain || 0); }
+    if (stBurstEl) { stBurstEl.textContent = fmt(STATS.bursts || 0); }
+    if (stBurstSubEl) {
+      stBurstSubEl.textContent = STATS.bestBursts > 0
+        ? ('\ud55c \ud310 \ucd5c\ub2e4 ' + STATS.bestBursts + '\ud68c')
+        : '6+6 \ud3ed\ubc1c';
+    }
+    if (stDailyEl) { stDailyEl.textContent = fmt(STATS.dailyClears || 0); }
+
+    if (weekStripEl) {
+      weekStripEl.innerHTML = '';
+      for (var i = 0; i < days.length; i++) {
+        var rec = dailyRecord(list, days[i].key);
+        var cleared = !!(rec && rec.clear);
+        var miss = !!(rec && !rec.clear);
+        if (cleared) { wk++; }
+        var li = document.createElement('li');
+        li.className = 'wk' + (cleared ? ' is-clear' : (miss ? ' is-miss' : '')) + (days[i].today ? ' is-today' : '');
+        li.setAttribute('title', days[i].key + (cleared ? ' \u00b7 \ud074\ub9ac\uc5b4' : (miss ? ' \u00b7 \ubbf8\ub2ec' : ' \u00b7 \uae30\ub85d \uc5c6\uc74c')));
+        var wd = document.createElement('b');
+        wd.textContent = days[i].wd;
+        var mk = document.createElement('span');
+        mk.className = 'mk';
+        mk.textContent = cleared ? '\u2713' : (miss ? '\u00b7' : '');
+        li.appendChild(wd);
+        li.appendChild(mk);
+        weekStripEl.appendChild(li);
+      }
+    }
+    if (stWeekEl) { stWeekEl.textContent = wk + '/7'; }
+    if (stStreakEl) {
+      stStreakEl.textContent = streak >= 1
+        ? ('\uc5f0\uc18d ' + streak + '\uc77c\uc9f8')
+        : '\uc5f0\uc18d \uae30\ub85d \uc5c6\uc74c';
+    }
+  }
+
+  function openStats() {
+    if (!statsSheet) { return; }
+    renderStats();
+    statsSheet.classList.remove('hidden');
+    if (window.Sfx) { Sfx.tap(); }
+    if (statsClose) { statsClose.focus(); }
+  }
+
+  function closeStats() {
+    if (!statsSheet || statsSheet.classList.contains('hidden')) { return; }
+    statsSheet.classList.add('hidden');
+    if (stage && stage.classList.contains('tools-on') && statsBtn) { statsBtn.focus(); }
+  }
+
+  function sharePayload() {
+    var lines = [];
+    lines.push((S.dailyRun ? 'Orbit Merge \u00b7 \uc77c\uc77c \ucc4c\ub9b0\uc9c0' : 'Orbit Merge') + ' \u2014 ' + fmt(S.score) + '\uc810');
+    var bits = [];
+    if (S.run && S.run.bestChain >= 2) { bits.push('\ucd5c\uace0 \ucf64\ubcf4 \u00d7' + S.run.bestChain); }
+    if (S.run && S.run.bursts > 0) { bits.push('\ucf54\uc5b4 \ud3ed\ubc1c ' + S.run.bursts + '\ud68c'); }
+    if (bits.length) { lines.push(bits.join(' \u00b7 ')); }
+    if (S.dailyRun) {
+      lines.push(S.score >= S.dailyRun.target
+        ? ('\u2713 \uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \ud074\ub9ac\uc5b4 (\ubaa9\ud45c ' + fmt(S.dailyRun.target) + ')')
+        : ('\uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \ubaa9\ud45c ' + fmt(S.dailyRun.target) + ' \u00b7 ' + fmt(Math.max(0, S.dailyRun.target - S.score)) + '\uc810 \ubd80\uc871'));
+    }
+    lines.push(LIVE_URL);
+    return lines.join('\n');
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+
+  function showShareFallback(text) {
+    if (!shareOutEl) { return; }
+    shareOutEl.value = text;
+    shareOutEl.classList.remove('hidden');
+    shareOutEl.focus();
+    shareOutEl.select();
+  }
+
+  function copyResult(text) {
+    function done(ok) {
+      if (ok) {
+        toast('\uacb0\uacfc\ub97c \ubcf5\uc0ac\ud588\uc5b4\uc694');
+        if (window.Sfx) { Sfx.chime(); }
+      } else {
+        showShareFallback(text);
+        toast('\uc544\ub798 \uae00\uc744 \uae38\uac8c \ub20c\ub7ec \ubcf5\uc0ac\ud574 \uc8fc\uc138\uc694');
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(legacyCopy(text)); });
+    } else {
+      done(legacyCopy(text));
+    }
+  }
+
+  function shareResult() {
+    var text = sharePayload();
+    if (navigator.share) {
+      var p = null;
+      try {
+        p = navigator.share({ title: 'Orbit Merge \u2014 ' + fmt(S.score) + '\uc810', text: text });
+      } catch (e) { p = null; }
+      if (p && p.then) {
+        p.then(function () { toast('\uacf5\uc720 \ucc3d\uc744 \uc5f4\uc5c8\uc5b4\uc694'); }, function (err) {
+          if (err && err.name === 'AbortError') { return; }
+          copyResult(text);
+        });
+      } else {
+        copyResult(text);
+      }
+      return;
+    }
+    copyResult(text);
+  }
 
   /* ------------------------------------------------------------------ *
    * Buttons
@@ -1098,6 +1489,31 @@
     startGame(!!S.dailyRun);
   });
 
+  if (statsBtn) { statsBtn.addEventListener('click', openStats); }
+  if (statsClose) { statsClose.addEventListener('click', function () { closeStats(); }); }
+  if (statsSheet) {
+    statsSheet.addEventListener('click', function (e) {
+      if (e.target === statsSheet) { closeStats(); }
+    });
+  }
+  if (shareBtn) { shareBtn.addEventListener('click', shareResult); }
+
+  if (optContrast) {
+    optContrast.addEventListener('change', function () {
+      A11Y.contrast = !!optContrast.checked;
+      saveA11y();
+      applyA11y();
+      if (window.Sfx) { Sfx.tap(); }
+    });
+  }
+  if (optMotion) {
+    optMotion.addEventListener('change', function () {
+      A11Y.motion = !!optMotion.checked;
+      saveA11y();
+      applyA11y();
+    });
+  }
+
   /* Pause the rAF clock reference when the tab is hidden. */
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) { lastTs = 0; }
@@ -1107,6 +1523,8 @@
    * Boot
    * ------------------------------------------------------------------ */
   S.best = loadBest();
+  loadStats();
+  loadA11y();
   reset();
   S.phase = 0;
   S.current = 1;
@@ -1114,6 +1532,8 @@
   resize();
   updateHud();
   syncSoundBtn();
+  applyA11y();
+  setTools(true);
   refreshDailySub();
 
   if (window.ResizeObserver) {

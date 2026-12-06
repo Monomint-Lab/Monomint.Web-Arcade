@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="theme-color" content="#04060e">
-<meta name="description" content="Orbit Merge — 같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 설치·회원가입·광고 없음.">
+<meta name="description" content="Orbit Merge — 같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 기기 안 기록, 설치·회원가입·광고 없음.">
 <title>Orbit Merge · Web Arcade</title>
 <link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><radialGradient id='g' cx='35%25' cy='30%25'><stop offset='0' stop-color='%23a6f7ff'/><stop offset='1' stop-color='%230b566e'/></radialGradient></defs><rect width='64' height='64' rx='14' fill='%23070b16'/><circle cx='32' cy='33' r='14' fill='url(%23g)'/><circle cx='32' cy='33' r='21' fill='none' stroke='%2339d9ff' stroke-opacity='.55' stroke-width='2'/></svg>">
 <link rel="stylesheet" href="style.css">
@@ -42,6 +42,14 @@
   <main class="stage" id="stage">
     <canvas id="board" role="img" aria-label="오빗 머지 게임 보드. 좌우로 끌어 칸을 고르고 손을 떼면 코어가 떨어집니다."></canvas>
 
+    <div class="stage-tools" id="stageTools">
+      <button class="icon-btn tool-btn" id="statsBtn" type="button" aria-label="기록과 설정" aria-haspopup="dialog" aria-controls="statsSheet" title="기록 · 설정">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 19.5V11M10 19.5V5.5M15 19.5v-6M20 19.5V8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
     <section class="overlay" id="oscr">
       <div class="panel">
         <div class="logo" aria-hidden="true">
@@ -71,7 +79,7 @@
           <span>오늘의 챌린지</span>
           <span class="daily-sub" id="dailySub">목표 3,200</span>
         </button>
-        <p class="fine">서버 전송 · 회원가입 · 광고 없음<br>최고 기록은 이 기기에만 저장됩니다</p>
+        <p class="fine">서버 전송 · 회원가입 · 광고 없음<br>기록은 이 기기에만 저장됩니다</p>
       </div>
     </section>
 
@@ -84,13 +92,83 @@
         </div>
         <p class="daily-result hidden" id="dailyResult"></p>
         <button class="btn btn--primary" id="againBtn" type="button">다시 하기</button>
-        <a class="btn btn--ghost" href="../../">아케이드로 돌아가기</a>
+        <div class="over-row">
+          <button class="btn btn--ghost" id="shareBtn" type="button">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 15.5V4.5M8.4 8.1L12 4.5l3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M5.5 13.5v4.2c0 .9.7 1.6 1.6 1.6h9.8c.9 0 1.6-.7 1.6-1.6v-4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            결과 공유
+          </button>
+          <a class="btn btn--ghost" href="../../">아케이드</a>
+        </div>
+        <textarea class="share-out hidden" id="shareOut" readonly rows="4" aria-label="공유할 결과 텍스트"></textarea>
       </div>
     </section>
+
+    <section class="sheet hidden" id="statsSheet" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+      <div class="sheet-panel">
+        <div class="sheet-head">
+          <div class="sheet-title-wrap">
+            <p class="eyebrow eyebrow--tight">MY RECORDS</p>
+            <h2 class="sheet-title" id="statsTitle">기록</h2>
+          </div>
+          <button class="icon-btn" id="statsClose" type="button" aria-label="기록 닫기">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat">
+            <span class="stat-k">총 플레이</span>
+            <span class="stat-v"><b id="stGames">0</b><i>판</i></span>
+          </div>
+          <div class="stat">
+            <span class="stat-k">최고 점수</span>
+            <span class="stat-v"><b id="stBest">0</b></span>
+          </div>
+          <div class="stat">
+            <span class="stat-k">최고 콤보</span>
+            <span class="stat-v"><b id="stChain">×0</b></span>
+          </div>
+          <div class="stat">
+            <span class="stat-k">코어 폭발</span>
+            <span class="stat-v"><b id="stBurst">0</b><i id="stBurstSub">6+6</i></span>
+          </div>
+        </div>
+
+        <div class="week">
+          <div class="week-head">
+            <span>일일 챌린지</span>
+            <span class="week-sum"><b id="stDaily">0</b>일 클리어 · 이번 주 <b id="stWeek">0/7</b></span>
+          </div>
+          <ol class="week-strip" id="weekStrip" aria-label="최근 7일 일일 챌린지 기록"></ol>
+          <p class="week-streak" id="stStreak">연속 기록 없음</p>
+        </div>
+
+        <section class="a11y" aria-label="접근성 설정">
+          <p class="a11y-title">접근성</p>
+          <label class="opt">
+            <span class="opt-txt"><b>색약 대비 강화</b><i>번호 대비와 등급 패턴 표시를 더합니다</i></span>
+            <input type="checkbox" id="optContrast">
+            <span class="opt-sw" aria-hidden="true"></span>
+          </label>
+          <label class="opt">
+            <span class="opt-txt"><b>모션 줄이기</b><i id="optMotionNote">화면 흔들림과 폭발 효과를 줄입니다</i></span>
+            <input type="checkbox" id="optMotion">
+            <span class="opt-sw" aria-hidden="true"></span>
+          </label>
+        </section>
+      </div>
+    </section>
+
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
   </main>
 
   <footer class="foot">
-    <span>ORBIT MERGE v1.0.2</span>
+    <span>ORBIT MERGE v1.1.0</span>
     <span class="dot">·</span>
     <span>끌어서 놓기 / ← → Space</span>
     <span class="dot">·</span>

@@ -1421,7 +1421,7 @@
     function done(ok) {
       if (ok) {
         toast('\uacb0\uacfc\ub97c \ubcf5\uc0ac\ud588\uc5b4\uc694');
-        if (window.Sfx) { Sfx.chime(); }
+        if (window.Sfx && Sfx.chime) { Sfx.chime(); }
       } else {
         showShareFallback(text);
         toast('\uc544\ub798 \uae00\uc744 \uae38\uac8c \ub20c\ub7ec \ubcf5\uc0ac\ud574 \uc8fc\uc138\uc694');

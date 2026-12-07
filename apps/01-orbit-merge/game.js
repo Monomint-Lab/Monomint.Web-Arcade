@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.6.2
+ * Orbit Merge — game.js — v1.6.3
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -167,6 +167,7 @@
   var optContrast = document.getElementById('optContrast');
   var optMotion = document.getElementById('optMotion');
   var optMotionNote = document.getElementById('optMotionNote');
+  var optBgm = document.getElementById('optBgm');
   var toastEl = document.getElementById('toast');
 
   /* ------------------------------------------------------------------ *
@@ -660,7 +661,13 @@
     overScr.classList.add('hidden');
     setTools(false);
     closeStats();
-    if (window.Sfx) { Sfx.unlock(); Sfx.start(); }
+    if (window.Sfx) {
+      /* Unlock first (real gesture), then the start jingle, then the loop. */
+      Sfx.unlock();
+      Sfx.start();
+      if (Sfx.setBgmFever) { Sfx.setBgmFever(false); }
+      if (Sfx.startBgm) { Sfx.startBgm(); }
+    }
     updateHud();
     S.flash = calm() ? 0 : 0.25;
   }
@@ -709,7 +716,13 @@
     overScr.style.pointerEvents = 'none';
     setTimeout(function () { overScr.style.pointerEvents = ''; }, 700);
     updateHud();
-    if (window.Sfx) { Sfx.over(); }
+    if (window.Sfx) {
+      /* The music leaves the result screen immediately; the game-over jingle
+         then rings out on its own. */
+      if (Sfx.setBgmFever) { Sfx.setBgmFever(false); }
+      if (Sfx.stopBgm) { Sfx.stopBgm(); }
+      Sfx.over();
+    }
     S.shake = calm() ? 0 : 8;
   }
 
@@ -849,7 +862,10 @@
     stage.classList.add('is-fever');
     addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.42, 'FEVER', '#ffe08a', 26, true);
     S.flash = 0.4;
-    if (window.Sfx) { Sfx.fever(); }
+    if (window.Sfx) {
+      Sfx.fever();
+      if (Sfx.setBgmFever) { Sfx.setBgmFever(true); }
+    }
   }
 
   /* ------------------------------------------------------------------ *
@@ -1598,6 +1614,7 @@
         S.feverActive = false;
         feverEl.classList.remove('is-full');
         stage.classList.remove('is-fever');
+        if (window.Sfx && Sfx.setBgmFever) { Sfx.setBgmFever(false); }
       }
     }
 
@@ -2882,6 +2899,7 @@
   function openStats() {
     if (!statsSheet) { return; }
     renderStats();
+    syncBgmOpt();
     statsSheet.classList.remove('hidden');
     if (window.Sfx) { Sfx.tap(); }
     if (statsClose) { statsClose.focus(); }
@@ -2999,6 +3017,13 @@
     soundBtn.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
   }
 
+  /* The music switch lives in the records sheet; it reads the same preference
+     audio.js keeps in localStorage ('orbitmerge.bgm', default on). */
+  function syncBgmOpt() {
+    if (!optBgm) { return; }
+    optBgm.checked = (window.Sfx && Sfx.isBgmEnabled) ? !!Sfx.isBgmEnabled() : true;
+  }
+
   function toggleSound() {
     if (!window.Sfx) { return; }
     Sfx.toggle();
@@ -3063,10 +3088,30 @@
       applyA11y();
     });
   }
+  if (optBgm) {
+    optBgm.addEventListener('change', function () {
+      if (!window.Sfx || !Sfx.setBgmEnabled) { return; }
+      Sfx.setBgmEnabled(!!optBgm.checked);
+      /* A short tick confirms the switch itself; effects stay untouched. */
+      if (Sfx.isEnabled()) { Sfx.tap(); }
+    });
+  }
 
-  /* Pause the rAF clock reference when the tab is hidden. */
+  /* Pause the rAF clock reference when the tab is hidden, and keep the music
+     out of a hidden tab: it stops at once and comes back only if a run is
+     still going when the page is shown again. */
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) { lastTs = 0; }
+    if (document.hidden) {
+      if (window.Sfx && Sfx.stopBgm) { Sfx.stopBgm(); }
+      return;
+    }
+    lastTs = 0;
+    if (window.Sfx && Sfx.startBgm && S.mode === 'playing') { Sfx.startBgm(); }
+  });
+
+  /* Closing or bfcaching the page: nothing should keep playing. */
+  window.addEventListener('pagehide', function () {
+    if (window.Sfx && Sfx.stopBgm) { Sfx.stopBgm(); }
   });
 
   /* ------------------------------------------------------------------ *
@@ -3082,6 +3127,7 @@
   resize();
   updateHud();
   syncSoundBtn();
+  syncBgmOpt();
   applyA11y();
   setTools(true);
   refreshDailySub();
@@ -3099,8 +3145,9 @@
      already visible on the board (mode, score, column heights, the in-flight
      core) and has no setter. */
   window.orbitSnapshot = function () {
+    var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.6.2',
+      version: '1.6.3',
       mode: S.mode,
       score: S.score,
       aim: S.aim,
@@ -3155,6 +3202,10 @@
         left: Math.max(0, Math.round(S.feverUntil - S.t))
       },
       maxLvl: S.maxLvl,
+      bgmEnabled: bgmState ? !!bgmState.enabled : false,
+      bgmPlaying: bgmState ? !!bgmState.playing : false,
+      bgmFever: bgmState ? !!bgmState.fever : false,
+      bgmBpm: bgmState ? bgmState.bpm : 0,
       slamGuardMs: SLAM_GUARD_MS,
       codex: G.codex ? {
         h: G.codex.h,

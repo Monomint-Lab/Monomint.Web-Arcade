@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.6.2
+/* Orbit Merge — v1.6.3
    Original stylesheet. No external fonts, images or frameworks. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -559,6 +559,10 @@ body.a11y-reduce .stage.is-fever { animation: none; }
   border-top: 1px solid rgba(255, 255, 255, .08);
 }
 .a11y-title { margin: 0; font-size: 9px; font-weight: 700; letter-spacing: .16em; color: #7f8cab; }
+/* Sound settings sit above the accessibility list: same rows, tighter lead so
+   both switches stay reachable in the 390x844 sheet without extra scrolling. */
+.a11y.snd { margin-top: 12px; padding-top: 10px; }
+.a11y.snd .opt { padding-top: 8px; }
 .opt {
   position: relative;
   display: flex;

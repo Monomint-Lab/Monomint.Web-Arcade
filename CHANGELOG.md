@@ -3,6 +3,26 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## [1.6.3] — 2026-12-07
+
+### Added
+- **8비트 아케이드 BGM** — 게임 내내 흐르는 오리지널 칩튠 루프를 `audio.js`에 추가했습니다. 외부 음원 파일·샘플·네트워크 요청 0으로 Web Audio API가 그 자리에서 합성합니다. `square` 리드 멜로디(A 단조 · F · G) + `triangle` 통통 튀는 베이스(근음·5도·옥타브) + 아주 옅은 하이패스 노이즈 칩 펄스로 이루어진 **32스텝(4마디)** 루프를 **A·B 두 변주**로 번갈아 반복합니다.
+- **BGM 전용 서브 게인** `bgmGain`(master 0.30 아래 **0.16**) — 효과음은 master에 직접 붙어 있어 탭·낙하·착지·합체·연쇄·폭발 소리가 항상 음악 위로 올라옵니다. 개별 노트는 8ms 어택·짧은 플럭 엔벨로프로 작게 유지합니다.
+- **FEVER 연동** `Sfx.setBgmFever(true/false)` — FEVER 동안 템포가 **124 → 138 BPM**으로 빨라지고 현재 마디 근음 기준 **옥타브 아르페지오**가 더해지며, FEVER가 끝나면 원래 템포로 돌아옵니다. 다음 스케줄 스텝부터 적용되어 재생 중인 음을 끊지 않습니다.
+- **BGM API** — `Sfx.startBgm()` · `Sfx.stopBgm()` · `Sfx.isBgmEnabled()` · `Sfx.setBgmEnabled(v)` · `Sfx.isBgmPlaying()` · `Sfx.setBgmFever(v)` · `Sfx.bgmState()`. 룩어헤드 스케줄러(`setInterval` 25ms, 0.18초 선예약)로 오디오 시계에 노트를 미리 걸어 타이머가 밀려도 루프가 끊기지 않습니다.
+- **배경음악 개별 토글** — 기록·설정 시트 `사운드` 영역에 `배경음악 (8비트 BGM)` 스위치(`#optBgm`). 효과음은 켜 둔 채 음악만 끄고 켤 수 있고, 설정은 `localStorage` `orbitmerge.bgm`(`'1'`/`'0'`, 기본 ON)에 저장됩니다.
+- `orbitSnapshot()`에 `bgmEnabled`·`bgmPlaying`·`bgmFever`·`bgmBpm`을 추가했습니다.
+
+### Changed
+- **생명주기** — `startGame()`에서 `Sfx.startBgm()`, `gameOver()`에서 즉시 `Sfx.stopBgm()`(게임오버 징글은 음악 없이), FEVER 진입/종료에서 `Sfx.setBgmFever()`, `visibilitychange`·`pagehide`에서 정지하고 다시 보일 때 `S.mode === 'playing'`이면 재개합니다.
+- **자동재생 정책** — 음소거 상태가 아니면 첫 사용자 제스처(`Sfx.unlock()`) 이후에만 스케줄러가 가동됩니다. 잠김 상태에서 요청되면 `unlock()` 시점에 시작합니다.
+- **전체 음소거(M·소리 버튼)** — `Sfx.setEnabled(false)`가 BGM도 즉시 멈추고(0.04초 페이드), 해제하면 플레이 중일 때 이어집니다. 음악만 끄려면 시트의 토글을 씁니다.
+- 가이드 `04`에 `사운드` 절(토글·자동 정지·FEVER 템포·저장 키)과 `M` 키 설명(전체 음소거)을 추가하고, 포털 Orbit Merge 태그에 `8비트 BGM`을 넣었습니다. README에 `8비트 아케이드 BGM (v1.6.3)` 절과 `orbitmerge.bgm` 저장 키를 추가했습니다.
+
+### Technical
+- 버전·캐시 쿼리를 `v1.6.3`으로 동기화했습니다(포털 pill·`portal.css?v=1.6.3`, 게임 footer·`style.css`/`audio.js`/`game.js?v=1.6.3`, `orbitSnapshot().version` 1.6.3, guide pill·문서 표기). 새 `localStorage` 키는 `orbitmerge.bgm` 하나입니다.
+- 검증(headless Chromium, 로컬 `python3 -m http.server`, 390×844 터치·320×568·844×390 가로·1280×800) **84항목 전부 통과**: 재생 전 `AudioContext` 0개(제스처 전 무음), 시작 시 `bgmPlaying: true`·BPM 124, 실제 그래프 출력 RMS 0.0108·피크 0.0415, `bgmGain` 0.16·master 0.30 확인, 스텝 전진, `setBgmFever(true)` → BPM 138·1,046Hz 이상 아르페지오, 게임 내 FEVER 진입/7초 만료 복귀, 병합 효과음이 음악 위에서도 발생, `M` 음소거 시 무음(RMS 0)·해제 시 재개, BGM 토글 OFF 즉시 정지·ON 재개·새로고침 유지, 게임오버 즉시 정지, `visibilitychange`·`pagehide` 정지·복귀 재개, 설정 시트 레이아웃(390×844·844×390·320×568에서 가로 스크롤 0, 토글 도달 가능), 콘솔·페이지 에러 0건, 실패 요청·4xx/5xx 0건.
+
 ## [1.6.2] — 2026-12-07
 
 ### Added

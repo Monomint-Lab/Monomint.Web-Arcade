@@ -1,7 +1,9 @@
 /*!
- * Orbit Merge — audio.js — v1.6.2
+ * Orbit Merge — audio.js — v1.6.3
  * All sound is synthesised at runtime with the Web Audio API.
  * No audio files, no samples, no network requests.
+ * v1.6.3 adds an original 8-bit arcade BGM loop (square lead, triangle bass,
+ * chip pulse) on its own sub-gain, so the effects always stay on top.
  * MIT License — see /LEGAL.md
  */
 (function () {
@@ -14,6 +16,17 @@
   var enabled = true;
 
   try { enabled = localStorage.getItem(KEY) !== '1'; } catch (e) { /* storage blocked */ }
+
+  /* Background music has its own preference and its own sub-gain, so turning
+     the music off (records sheet) is separate from the whole-app mute (M). */
+  var BGM_KEY = 'orbitmerge.bgm';
+  var BGM_LEVEL = 0.16;        /* sub-gain under the 0.30 master */
+  var BGM_BPM = 124;
+  var BGM_BPM_FEVER = 138;
+  var BGM_STEPS = 32;          /* eighth notes: four 4/4 bars per phrase */
+  var bgmOn = true;
+
+  try { bgmOn = localStorage.getItem(BGM_KEY) !== '0'; } catch (e) { /* storage blocked */ }
 
   function ensure() {
     if (ctx) {
@@ -58,16 +71,24 @@
     osc.stop(t0 + dur + 0.03);
   }
 
-  function noise(dur, gain, filterHz) {
-    if (!enabled) { return; }
+  /* One shared noise buffer for the effects and the BGM hi-hat ticks. */
+  function getNoise() {
     var c = ensure();
-    if (!c) { return; }
+    if (!c) { return null; }
     if (!noiseBuf) {
       var len = Math.floor(c.sampleRate * 0.8);
       noiseBuf = c.createBuffer(1, len, c.sampleRate);
       var d = noiseBuf.getChannelData(0);
       for (var i = 0; i < len; i++) { d[i] = Math.random() * 2 - 1; }
     }
+    return noiseBuf;
+  }
+
+  function noise(dur, gain, filterHz) {
+    if (!enabled) { return; }
+    var c = ensure();
+    if (!c) { return; }
+    if (!getNoise()) { return; }
     var t0 = c.currentTime;
     var src = c.createBufferSource();
     src.buffer = noiseBuf;
@@ -85,15 +106,207 @@
     src.stop(t0 + dur + 0.02);
   }
 
+  /* ------------------------------------------------------------------ *
+   * 8-bit arcade BGM (v1.6.3)
+   *
+   * An original four-bar loop, played twice per cycle in two variations:
+   *   · square lead   — the hook, A minor / F / G, 32 eighth-note steps
+   *   · triangle bass — root/fifth/octave bounce under every bar
+   *   · chip pulse    — a very light high-passed noise tick on the beat
+   *   · FEVER         — a high octave arpeggio on top, 124 → 138 BPM
+   * Everything is scheduled ahead of time on the audio clock and mixed into
+   * bgmGain, a 0.16 sub-gain under master, so effects cut straight through.
+   * ------------------------------------------------------------------ */
+  var bgmGain = null;
+  var bgm = {
+    wanted: false,   /* a run asked for music (startBgm .. stopBgm) */
+    playing: false,  /* the scheduler is running */
+    timer: 0,
+    step: 0,
+    next: 0,
+    phrase: 0,
+    fever: false
+  };
+
+  var SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+  function freqOf(name) {
+    var m = /^([A-G])(#?)(\d)$/.exec(name);
+    if (!m) { return 0; }
+    var midi = SEMITONE[m[1]] + (m[2] ? 1 : 0) + (parseInt(m[3], 10) + 1) * 12;
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function steps(str) { return str.replace(/\s+/g, ' ').trim().split(' '); }
+
+  /* Phrase A — the main hook (Am | Am | F | G). */
+  var PHRASE_A = {
+    lead: steps('E5 - E5 - A5 - G5 E5 ' +
+                'C5 - E5 - D5 C5 A4 - ' +
+                'F5 - F5 E5 D5 - C5 - ' +
+                'D5 - B4 - G4 - A4 -'),
+    bass: steps('A2 - A2 E3 A3 - E3 - ' +
+                'A2 - A2 E3 A3 - E3 - ' +
+                'F2 - F2 C3 F3 - C3 - ' +
+                'G2 - G2 D3 G3 - D3 -'),
+    root: ['A2', 'A2', 'F2', 'G2']
+  };
+
+  /* Phrase B — the answer phrase (F | G | Am | Am), a step higher at the top. */
+  var PHRASE_B = {
+    lead: steps('A4 C5 E5 A5 - G5 E5 - ' +
+                'F5 E5 D5 - C5 - B4 - ' +
+                'A4 C5 E5 G5 A5 - E5 - ' +
+                'D5 C5 B4 - A4 - - -'),
+    bass: steps('F2 - F2 C3 F3 - C3 - ' +
+                'G2 - G2 D3 G3 - D3 - ' +
+                'A2 - A2 E3 A3 - E3 - ' +
+                'A2 - E3 - A3 - - -'),
+    root: ['F2', 'G2', 'A2', 'A2']
+  };
+
+  /* The BGM bus. Created on the first start so a page that never plays music
+     (or has it turned off) never builds the node. */
+  function bgmBus() {
+    var c = ensure();
+    if (!c) { return null; }
+    if (!bgmGain) {
+      bgmGain = c.createGain();
+      bgmGain.gain.value = BGM_LEVEL;
+      bgmGain.connect(master);
+    }
+    return bgmGain;
+  }
+
+  function bgmBlip(t, freq, dur, type, gain) {
+    if (freq <= 0) { return; }
+    var osc = ctx.createOscillator();
+    var g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(30, freq), t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.001, gain), t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(bgmGain);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function bgmTick(t, gain) {
+    var buf = getNoise();
+    if (!buf) { return; }
+    var src = ctx.createBufferSource();
+    src.buffer = buf;
+    var hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(6200, t);
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(bgmGain);
+    src.start(t);
+    src.stop(t + 0.06);
+  }
+
+  function bgmStepDur() { return 60 / (bgm.fever ? BGM_BPM_FEVER : BGM_BPM) / 2; }
+
+  function bgmPlayStep(step, t) {
+    var ph = bgm.phrase ? PHRASE_B : PHRASE_A;
+    var sd = bgmStepDur();
+    var lead = ph.lead[step];
+    if (lead && lead !== '-') {
+      bgmBlip(t, freqOf(lead), Math.min(0.16, sd * 0.70), 'square', 0.46);
+    }
+    var bass = ph.bass[step];
+    if (bass && bass !== '-') {
+      bgmBlip(t, freqOf(bass), Math.min(0.2, sd * 0.82), 'triangle', 0.50);
+    }
+    /* A very light chip pulse keeps time without touching the effects. */
+    if (step % 2 === 0) {
+      bgmTick(t, step % 8 === 0 ? 0.12 : (step % 4 === 0 ? 0.085 : 0.055));
+    }
+    /* FEVER: a sparkling high octave arpeggio over the normal loop. */
+    if (bgm.fever && step % 2 === 0) {
+      var root = ph.root[Math.floor(step / 8)];
+      var hi = freqOf(root) * (step % 4 === 0 ? 12 : 8);
+      bgmBlip(t, hi, 0.09, 'square', 0.09);
+    }
+  }
+
+  /* Look-ahead scheduler: notes are queued on the audio clock ~180ms ahead,
+     so a throttled timer can never make the loop stutter. */
+  function bgmPump() {
+    if (!bgm.playing || !ctx || !bgmGain) { return; }
+    var horizon = ctx.currentTime + 0.18;
+    var guard = 0;
+    while (bgm.next < horizon && guard < 48) {
+      guard += 1;
+      bgmPlayStep(bgm.step, bgm.next);
+      bgm.next += bgmStepDur();
+      bgm.step += 1;
+      if (bgm.step >= BGM_STEPS) {
+        bgm.step = 0;
+        bgm.phrase = bgm.phrase ? 0 : 1;
+      }
+    }
+  }
+
+  function bgmStart() {
+    if (bgm.playing) { return false; }
+    var c = ensure();
+    if (!c || !bgmBus()) { return false; }
+    if (c.state === 'suspended' && c.resume) { c.resume(); }
+    var t = c.currentTime;
+    var gv = bgmGain.gain;
+    gv.cancelScheduledValues(t);
+    gv.setValueAtTime(0.0001, t);
+    gv.exponentialRampToValueAtTime(BGM_LEVEL, t + 0.18);
+    bgm.playing = true;
+    bgm.step = 0;
+    bgm.next = t + 0.08;
+    bgm.timer = setInterval(bgmPump, 25);
+    bgmPump();
+    return true;
+  }
+
+  function bgmHalt(fade) {
+    if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = 0; }
+    bgm.playing = false;
+    if (!bgmGain || !ctx) { return; }
+    var t = ctx.currentTime;
+    var gv = bgmGain.gain;
+    var now = Math.max(0.0001, Math.min(1, gv.value || 0.0001));
+    gv.cancelScheduledValues(t);
+    gv.setValueAtTime(now, t);
+    gv.exponentialRampToValueAtTime(0.0001, t + (fade || 0.05));
+  }
+
   var Sfx = {
-    unlock: function () { ensure(); },
+    /* Call from a real user gesture. Starts music that was requested while the
+       context was still locked (autoplay policy). */
+    unlock: function () {
+      var c = ensure();
+      if (c && c.state === 'suspended' && c.resume) { c.resume(); }
+      if (bgm.wanted && bgmOn && enabled && c && !bgm.playing) { bgmStart(); }
+    },
 
     isEnabled: function () { return enabled; },
 
     setEnabled: function (v) {
       enabled = !!v;
       try { localStorage.setItem(KEY, enabled ? '0' : '1'); } catch (e) { /* ignore */ }
-      if (enabled) { ensure(); note({ freq: 520, to: 760, dur: 0.1, type: 'triangle', gain: 0.14 }); }
+      if (!enabled) {
+        /* Whole-app mute: the music stops with everything else, but stays
+           "wanted" so unmuting brings it back mid-run. */
+        bgmHalt(0.04);
+      } else {
+        ensure();
+        note({ freq: 520, to: 760, dur: 0.1, type: 'triangle', gain: 0.14 });
+        if (bgm.wanted && bgmOn) { bgmStart(); }
+      }
       return enabled;
     },
 
@@ -250,6 +463,55 @@
       note({ freq: 330, to: 165, dur: 0.55, type: 'triangle', gain: 0.20 });
       note({ freq: 220, to: 110, dur: 0.7, type: 'sine', gain: 0.16, delay: 0.12 });
       noise(0.6, 0.14, 700);
+    },
+
+    /* ---- 8-bit arcade BGM (v1.6.3) ---- */
+
+    /* A run starts: ask for the loop. Silent when music is off or the whole
+       app is muted, and it starts on the next unlock() if the context is
+       still locked by the autoplay policy. */
+    startBgm: function () {
+      bgm.wanted = true;
+      if (!bgmOn || !enabled) { return false; }
+      return bgmStart();
+    },
+
+    stopBgm: function () {
+      bgm.wanted = false;
+      bgmHalt(0.06);
+      return false;
+    },
+
+    isBgmEnabled: function () { return bgmOn; },
+
+    setBgmEnabled: function (v) {
+      bgmOn = !!v;
+      try { localStorage.setItem(BGM_KEY, bgmOn ? '1' : '0'); } catch (e) { /* ignore */ }
+      if (!bgmOn) {
+        bgmHalt(0.05);
+      } else if (bgm.wanted && enabled) {
+        bgmStart();
+      }
+      return bgmOn;
+    },
+
+    /* FEVER: tempo 124 → 138 plus a high octave arpeggio. Takes effect on the
+       next scheduled step, so the switch never cuts a note. */
+    setBgmFever: function (on) { bgm.fever = !!on; },
+
+    isBgmPlaying: function () { return bgm.playing; },
+
+    /* Read-only state for the smoke tests (no setter). */
+    bgmState: function () {
+      return {
+        enabled: bgmOn,
+        playing: bgm.playing,
+        fever: bgm.fever,
+        bpm: bgm.fever ? BGM_BPM_FEVER : BGM_BPM,
+        level: BGM_LEVEL,
+        phrase: bgm.phrase,
+        step: bgm.step
+      };
     }
   };
 

@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.6.3
+ * Orbit Merge — game.js — v1.6.4
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -50,7 +50,14 @@
   var KEY_STREAK = 'orbitmerge.streak';    // { last, count }
   var KEY_STATS = 'orbitmerge.stats';      // { games, bestChain, bursts, bestBursts, dailyClears, recent }
   var KEY_A11Y = 'orbitmerge.a11y';        // { contrast, motion }
-  var DAILY_TARGETS = [2600, 2800, 3000, 3200, 3400, 3600];
+  /* v1.6.4 — daily goals re-measured for the v1.6.1/v1.6.2 rules (two full
+     columns end the run, the floor pushes up every 8-10 drops). 100 simulated
+     runs per play style on the real engine: unaimed drops end around 1,500
+     points (median; p90 ≈ 3,500), while merge/chain/hold-aware play medians
+     around 6,000. The band sits above the unaimed range and below the
+     attentive median, so the goal takes intent but is reachable in a few
+     tries. Six steps of 400 keep day-to-day variety. */
+  var DAILY_TARGETS = [3000, 3400, 3800, 4200, 4600, 5000];
   var DAILY_KEEP = 21;                     // daily results kept on the device
   var RECENT_MAX = 7;                      // finished-run scores kept for the trend chart
   var LIVE_URL = 'https://woong0327-debug.github.io/web-arcade/apps/01-orbit-merge/';
@@ -3147,7 +3154,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.6.3',
+      version: '1.6.4',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

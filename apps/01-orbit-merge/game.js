@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.5.6
+ * Orbit Merge — game.js — v1.5.7
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -39,10 +39,11 @@
   var KEY_BEST = 'orbitmerge.best';
   var KEY_DAILY = 'orbitmerge.daily';      // [{ date, clear }] — most recent first
   var KEY_STREAK = 'orbitmerge.streak';    // { last, count }
-  var KEY_STATS = 'orbitmerge.stats';      // { games, bestChain, bursts, bestBursts, dailyClears }
+  var KEY_STATS = 'orbitmerge.stats';      // { games, bestChain, bursts, bestBursts, dailyClears, recent }
   var KEY_A11Y = 'orbitmerge.a11y';        // { contrast, motion }
   var DAILY_TARGETS = [2600, 2800, 3000, 3200, 3400, 3600];
   var DAILY_KEEP = 21;                     // daily results kept on the device
+  var RECENT_MAX = 7;                      // finished-run scores kept for the trend chart
   var LIVE_URL = 'https://woong0327-debug.github.io/web-arcade/apps/01-orbit-merge/';
   var WEEKDAYS = ['\uc77c', '\uc6d4', '\ud654', '\uc218', '\ubaa9', '\uae08', '\ud1a0'];
 
@@ -151,6 +152,9 @@
   var stWeekEl = document.getElementById('stWeek');
   var stStreakEl = document.getElementById('stStreak');
   var weekStripEl = document.getElementById('weekStrip');
+  var recentChartEl = document.getElementById('recentChart');
+  var recentEmptyEl = document.getElementById('recentEmpty');
+  var stRecentAvgEl = document.getElementById('stRecentAvg');
   var optContrast = document.getElementById('optContrast');
   var optMotion = document.getElementById('optMotion');
   var optMotionNote = document.getElementById('optMotionNote');
@@ -261,11 +265,24 @@
   /* ------------------------------------------------------------------ *
    * Lifetime stats (local only — nothing leaves the device)
    * ------------------------------------------------------------------ */
-  var STATS = { games: 0, bestChain: 0, bursts: 0, bestBursts: 0, dailyClears: 0 };
+  var STATS = { games: 0, bestChain: 0, bursts: 0, bestBursts: 0, dailyClears: 0, recent: [] };
 
   function toInt(v) {
     v = parseInt(v, 10);
     return isFinite(v) && v > 0 ? v : 0;
+  }
+
+  /* The last few finished-run scores, oldest first. Saved data from before
+     v1.5.7 has no `recent`, and anything malformed is dropped, so an old or
+     hand-edited entry can never break the records sheet. */
+  function recentList(v) {
+    if (!Array.isArray(v)) { return []; }
+    var out = [];
+    for (var i = 0; i < v.length; i++) {
+      var n = parseInt(v[i], 10);
+      if (isFinite(n) && n >= 0) { out.push(n); }
+    }
+    return out.length > RECENT_MAX ? out.slice(-RECENT_MAX) : out;
   }
 
   function loadStats() {
@@ -285,6 +302,7 @@
     STATS.bursts = toInt(s.bursts);
     STATS.bestBursts = toInt(s.bestBursts);
     STATS.dailyClears = toInt(s.dailyClears);
+    STATS.recent = recentList(s.recent);
   }
 
   function saveStats() {
@@ -293,8 +311,20 @@
       bestChain: STATS.bestChain,
       bursts: STATS.bursts,
       bestBursts: STATS.bestBursts,
-      dailyClears: STATS.dailyClears
+      dailyClears: STATS.dailyClears,
+      recent: recentList(STATS.recent)
     });
+  }
+
+  /* Keep the finished run's score for the trend chart (oldest first, newest at
+     the end). The same orbitmerge.stats key carries it — no new storage key. */
+  function recordRecentScore(score) {
+    var n = parseInt(score, 10);
+    if (!isFinite(n) || n < 0) { return; }
+    STATS.recent = recentList(STATS.recent);
+    STATS.recent.push(n);
+    if (STATS.recent.length > RECENT_MAX) { STATS.recent = STATS.recent.slice(-RECENT_MAX); }
+    saveStats();
   }
 
   /* Fold the finished run into the lifetime totals. */
@@ -636,6 +666,7 @@
     finalBestEl.textContent = fmt(S.best);
     newRecordEl.classList.toggle('hidden', !isRecord);
     commitRunStats();
+    recordRecentScore(S.score);
     if (S.dailyRun) { finishDaily(); }
     else if (dailyResultEl) { dailyResultEl.classList.add('hidden'); }
     /* One game_over per run: mode, score and the run's own totals only. */
@@ -2394,6 +2425,57 @@
     restartTimer = setTimeout(disarmRestart, 2800);
   }
 
+  /* 최근 판 점수 추이 — plain DOM + CSS bars, no canvas and no library. The
+     bar height is the score's share of the window's best run, the latest run
+     is highlighted, and the average is printed in the section head. */
+  function renderRecent() {
+    if (!recentChartEl) { return; }
+    var list = recentList(STATS.recent);
+    recentChartEl.innerHTML = '';
+    var has = list.length > 0;
+    recentChartEl.classList.toggle('is-empty', !has);
+    if (recentEmptyEl) { recentEmptyEl.classList.toggle('hidden', has); }
+
+    var max = 0;
+    var sum = 0;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] > max) { max = list[i]; }
+      sum += list[i];
+    }
+    if (stRecentAvgEl) {
+      stRecentAvgEl.textContent = has ? fmt(Math.round(sum / list.length)) : '\u2013';
+    }
+    if (!has) {
+      recentChartEl.removeAttribute('aria-label');
+      return;
+    }
+
+    var spoken = [];
+    for (var j = 0; j < list.length; j++) {
+      var last = j === list.length - 1;
+      var ratio = max > 0 ? (list[j] / max) : 0;
+      var pct = Math.max(ratio * 100, 4);
+      var col = document.createElement('div');
+      col.className = 'rc' + (last ? ' is-latest' : '');
+      col.setAttribute('title', (last
+        ? '\ucd5c\uadfc\ud310'
+        : (list.length - 1 - j) + '\ud310 \uc804') + ' \u00b7 ' + fmt(list[j]) + '\uc810');
+      var bar = document.createElement('span');
+      bar.className = 'rc-bar';
+      bar.style.height = pct.toFixed(1) + '%';
+      var val = document.createElement('span');
+      val.className = 'rc-v';
+      val.textContent = fmt(list[j]);
+      val.style.bottom = 'calc(' + pct.toFixed(1) + '% + 3px)';
+      col.appendChild(bar);
+      col.appendChild(val);
+      recentChartEl.appendChild(col);
+      spoken.push(fmt(list[j]));
+    }
+    recentChartEl.setAttribute('aria-label',
+      '\ucd5c\uadfc ' + list.length + '\ud310 \uc810\uc218 \uc624\ub798\ub41c \uc21c: ' + spoken.join(', ') + '\uc810');
+  }
+
   function renderStats() {
     if (!statsSheet) { return; }
     var list = dailyList();
@@ -2410,6 +2492,7 @@
         : '6+6 \ud3ed\ubc1c';
     }
     if (stDailyEl) { stDailyEl.textContent = fmt(STATS.dailyClears || 0); }
+    renderRecent();
 
     if (weekStripEl) {
       weekStripEl.innerHTML = '';
@@ -2660,7 +2743,7 @@
      core) and has no setter. */
   window.orbitSnapshot = function () {
     return {
-      version: '1.5.6',
+      version: '1.5.7',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

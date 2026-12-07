@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.5.3
+ * Orbit Merge — game.js — v1.5.4
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets, no network calls.
  * MIT License — see /LEGAL.md
@@ -1720,6 +1720,107 @@
     drawCore(cx, cy, G.cell * 0.37, S.current, merge ? 0.34 : 0.24, 0);
   }
 
+  /* Merge Link (v1.5.4): the held core's landing spot and every core it will
+     merge with are joined by a gold dashed thread, so "which cores does this
+     drop touch" is readable before the drop — one link for a single merge,
+     one per neighbour for a simultaneous double/triple merge.
+     Returns the link geometry or null when the aim has nothing to merge. */
+  function mergeLink() {
+    if (S.mode !== 'playing') { return null; }
+    var info = landingInfo(S.aim);
+    if (info.blocked || !info.merges.length) { return null; }
+    var from = { x: colX(S.aim), y: rowY(info.row) };
+    var targets = [];
+    for (var k = 0; k < info.merges.length; k++) {
+      var m = info.merges[k];
+      var mc = m === 'below' ? S.aim : (m === 'left' ? S.aim - 1 : S.aim + 1);
+      targets.push({
+        dir: m,
+        x: colX(mc),
+        /* The core below the landing row sits one row lower — the link ends on
+           the core that will merge, not on the empty landing cell. */
+        y: rowY(m === 'below' ? info.row - 1 : info.row)
+      });
+    }
+    return { x: from.x, y: from.y, row: info.row, targets: targets };
+  }
+
+  /* The thread itself. Drawn under drawCores() and below the ×N badge so core
+     bodies and the badge always stay on top: the line leaves the ghost's rim,
+     runs under the target core and shows through the gap between them, with a
+     gold bead in that gap so the connection reads even between a dash gap. */
+  function drawMergeLink() {
+    var link = mergeLink();
+    if (!link) { return; }
+    var calmMode = calm();
+    var pulse = calmMode ? 0.6 : 0.5 + 0.5 * Math.sin(S.t / 190);
+    var dashOn = G.cell * 0.085;
+    var dashOff = G.cell * 0.062;
+    var period = dashOn + dashOff;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.setLineDash([dashOn, dashOff]);
+    /* Flowing dashes: the offset walks the dashes toward the target. Motion
+       reduce keeps them still. */
+    ctx.lineDashOffset = calmMode ? 0 : -((S.t / 46) % period);
+
+    for (var k = 0; k < link.targets.length; k++) {
+      var t = link.targets[k];
+      var dx = t.x - link.x;
+      var dy = t.y - link.y;
+      var len = Math.sqrt(dx * dx + dy * dy) || 1;
+      var ux = dx / len;
+      var uy = dy / len;
+      /* Start at the ghost's rim (ghost core radius ≈ .37 cell). */
+      var x1 = link.x + ux * G.cell * 0.40;
+      var y1 = link.y + uy * G.cell * 0.40;
+      var x2 = t.x;
+      var y2 = t.y;
+
+      var grd = ctx.createLinearGradient(x1, y1, x2, y2);
+      grd.addColorStop(0, 'rgba(255,244,196,' + (0.66 + pulse * 0.26).toFixed(3) + ')');
+      grd.addColorStop(1, 'rgba(255,198,86,' + (0.56 + pulse * 0.3).toFixed(3) + ')');
+
+      /* Soft gold glow pass, then the thin bright thread on top of it. */
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = 'rgba(255,206,96,' + (0.14 + pulse * 0.1).toFixed(3) + ')';
+      ctx.lineWidth = G.cell * 0.2;
+      ctx.shadowColor = 'rgba(255,198,84,' + (0.38 + pulse * 0.28).toFixed(3) + ')';
+      ctx.shadowBlur = 9 + pulse * 6;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = grd;
+      ctx.lineWidth = Math.max(1.8, G.cell * 0.06);
+      ctx.stroke();
+
+      /* A gold node in the seam between the two rims: even when a dash gap
+         falls in the short span, the link stays readable. */
+      var bx = link.x + ux * G.cell * 0.5;
+      var by = link.y + uy * G.cell * 0.5;
+      var br = Math.max(2.2, G.cell * 0.075);
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,240,182,' + (0.8 + pulse * 0.2).toFixed(3) + ')';
+      ctx.shadowColor = 'rgba(255,200,86,.9)';
+      ctx.shadowBlur = 9 + pulse * 5;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(bx, by, br * 1.75, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,214,120,' + (0.2 + pulse * 0.2).toFixed(3) + ')';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   /* Soft halo on the cores the held core would merge with on contact. */
   function drawMergeHint() {
     if (S.mode !== 'playing') { return; }
@@ -2105,6 +2206,7 @@
     drawFeverFrame();
     drawDanger();
     drawAim();
+    drawMergeLink();
     drawCores();
     drawMergeHint();
     drawChainBadge();
@@ -2512,7 +2614,7 @@
      core) and has no setter. */
   window.orbitSnapshot = function () {
     return {
-      version: '1.5.3',
+      version: '1.5.4',
       mode: S.mode,
       score: S.score,
       aim: S.aim,
@@ -2524,11 +2626,19 @@
           blocked: !!info.blocked,
           row: info.blocked ? -1 : info.row,
           merges: info.merges.slice(),
+          links: (function () {
+            var lk = info.blocked ? null : mergeLink();
+            if (!lk) { return []; }
+            return lk.targets.map(function (t) {
+              return { dir: t.dir, x: +t.x.toFixed(1), y: +t.y.toFixed(1) };
+            }).concat([{ dir: 'from', x: +lk.x.toFixed(1), y: +lk.y.toFixed(1) }]);
+          })(),
           chain: pv.chain,
           top: pv.top,
           burst: pv.burst
         };
       })(),
+      board: { gx: +G.gx.toFixed(1), gy: +G.gy.toFixed(1), cell: +G.cell.toFixed(2), w: +G.w.toFixed(1), h: +G.h.toFixed(1), dpr: G.dpr },
       heights: S.cols.map(function (col) { return col.length; }),
       levels: S.cols.map(function (col) { return col.map(function (core) { return core.lvl; }); }),
       falling: S.fall ? {

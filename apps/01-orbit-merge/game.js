@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.6.9
+ * Orbit Merge — game.js — v1.7.0
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -859,7 +859,8 @@
   function updateBoardLabel() {
     var top = tallest();
     var fullN = fullCols();
-    var sig = S.mode + '|' + S.aim + '|' + S.current + '|' + top + '|' + S.score + '|' + fullN + '|' + S.riseIn;
+    var dangerN = dangerCols();
+    var sig = S.mode + '|' + S.aim + '|' + S.current + '|' + top + '|' + S.score + '|' + fullN + '|' + dangerN + '|' + S.riseIn;
     if (sig === boardLabelSig) { return; }
     boardLabelSig = sig;
     var label = boardBaseLabel;
@@ -868,6 +869,12 @@
         '\ub4f1\uae09, \uac00\uc7a5 \ub192\uc740 \uc5f4 ' + top + '\uce78.';
       if (fullN > 0) {
         label += ' \uaf49 \ucc2c \uc5f4 ' + fullN + '/' + MAX_FULL_COLS + '.';
+      }
+      /* v1.7.0 — the same ceiling state the canvas shows: how many columns are
+         one drop from full, and whether that drop now ends the run. */
+      if (dangerN > 0) {
+        label += ' \uc704\ud5d8 \uc5f4 ' + dangerN + '\uac1c.';
+        if (fullN > 0) { label += ' \ub9e4\uce58\ud3ec\uc778\ud2b8.'; }
       }
       label += ' \ubc14\ub2e5 \uc0c1\uc2b9\uae4c\uc9c0 ' + Math.max(0, S.riseIn) + '\uc218.';
     } else if (S.mode === 'over') {
@@ -1322,45 +1329,104 @@
     return 0;
   }
 
-  /* A red ceiling band over columns that are about to top out, so the space a
-     loss would take is readable before it is gone. The band pulses, and a
-     '!' marks the cell the next core would fill, so the warning is never
-     carried by colour alone. */
+  /* How many columns are one drop from the ceiling (7 cells). */
+  function dangerCols() {
+    var n = 0;
+    for (var c = 0; c < COLS; c++) { if (columnDanger(c) === 1) { n++; } }
+    return n;
+  }
+
+  /* v1.7.0 — the ceiling read, in three states that must never be confused:
+       7칸 열 + 꽉 찬 열 0개  = 경고 (호박색, 느린 펄스, '!' 하나)
+       7칸 열 + 꽉 찬 열 1개+ = 매치포인트 (빨강, 빠른 펄스, '!!', 이중 테두리)
+       8칸 열                 = 닫힘 (정지한 마감선 + 옅은 적색 틴트, 펄스 없음)
+     The state is carried by more than colour: the warning frame is dashed and
+     pulses, the full cap is a still solid line, and the mark inside the empty
+     top cell doubles at match point. 줄이기 모션 keeps every frame but stops
+     the pulse; 색약 대비 thickens the lines and lifts the opacity. */
   function drawDanger() {
     if (S.mode !== 'playing') { return; }
-    var pulse = calm() ? 0.6 : 0.5 + 0.5 * Math.sin(S.t / 180);
+    var hi = A11Y.contrast;
+    var still = calm();
+    var fullN = fullCols();
     for (var c = 0; c < COLS; c++) {
       var d = columnDanger(c);
       if (!d) { continue; }
-      var full = d === 2;
       var x = G.gx + c * G.cell;
-      var a = full ? 0.46 + pulse * 0.3 : 0.22 + pulse * 0.24;
+      var top = G.gy;
 
-      var glow = ctx.createLinearGradient(0, G.gy, 0, G.gy + G.cell * 1.7);
-      glow.addColorStop(0, 'rgba(255,74,100,' + (a * 0.6) + ')');
-      glow.addColorStop(1, 'rgba(255,74,100,0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(x + G.cell * 0.05, G.gy, G.cell * 0.9, G.cell * 1.7);
+      /* ---- 8칸: already full — a closed door, not a warning ---------- */
+      if (d === 2) {
+        var tint = ctx.createLinearGradient(0, top, 0, top + G.cell);
+        tint.addColorStop(0, 'rgba(255,70,96,' + (hi ? 0.30 : 0.19) + ')');
+        tint.addColorStop(1, 'rgba(255,70,96,0)');
+        ctx.fillStyle = tint;
+        ctx.fillRect(x + 1, top, G.cell - 2, G.cell);
 
-      rr(x + G.cell * 0.07, G.gy + G.cell * 0.07, G.cell * 0.86, G.cell * 0.86, G.cell * 0.2);
-      ctx.save();
-      ctx.setLineDash([G.cell * 0.12, G.cell * 0.1]);
-      ctx.strokeStyle = 'rgba(255,96,120,' + (0.4 + pulse * 0.4) + ')';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.fillStyle = 'rgba(255,88,112,' + a + ')';
-      ctx.fillRect(x + G.cell * 0.17, G.gy + 1.5, G.cell * 0.66, Math.max(2, G.cell * 0.06));
-
-      /* Aim already shows its own ghost in that cell. */
-      if (!full && c !== S.aim) {
         ctx.save();
-        ctx.fillStyle = 'rgba(255,196,206,' + (0.7 + pulse * 0.3) + ')';
-        ctx.font = '800 ' + Math.round(G.cell * 0.32) + 'px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(255,178,192,' + (hi ? 1 : 0.86) + ')';
+        ctx.fillRect(x + 1, top + 1, G.cell - 2, hi ? 3.4 : 2.8);
+        ctx.fillStyle = 'rgba(122,18,34,' + (hi ? 0.92 : 0.7) + ')';
+        ctx.fillRect(x + 1, top + (hi ? 4.6 : 4), G.cell - 2, 1);
+        ctx.restore();
+        continue;
+      }
+
+      /* ---- 7칸: one drop from the ceiling ---------------------------- */
+      var match = fullN >= 1;
+      var hue = match ? '255,66,92' : '255,166,66';
+      var pulse = still ? 0.72 : 0.5 + 0.5 * Math.sin(S.t / (match ? 132 : 260));
+      var a = (match ? 0.20 : 0.13) + pulse * (match ? 0.26 : 0.18);
+      if (hi) { a = Math.min(0.9, a * 1.35 + 0.18); }
+
+      /* Glow inside the empty top cell — the space a loss would take. */
+      var glow = ctx.createLinearGradient(0, top, 0, top + G.cell * 1.5);
+      glow.addColorStop(0, 'rgba(' + hue + ',' + a.toFixed(3) + ')');
+      glow.addColorStop(1, 'rgba(' + hue + ',0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(x + 1.5, top, G.cell - 3, G.cell * 1.5);
+
+      /* The ceiling line of this column changes colour and weight. */
+      ctx.fillStyle = 'rgba(' + hue + ',' + Math.min(1, 0.55 + pulse * 0.4).toFixed(3) + ')';
+      ctx.fillRect(x + 1, top, G.cell - 2, hi ? 3.2 : (match ? 2.6 : 2));
+
+      /* Dashed frame on the one empty cell left. The aim column draws its own
+         solid target frame in drawAim, so the two never sit on top of each
+         other. */
+      if (c !== S.aim) {
+        ctx.save();
+        var dash = [G.cell * 0.13, G.cell * 0.085];
+        ctx.setLineDash(dash);
+        if (!still) { ctx.lineDashOffset = -((S.t / (match ? 90 : 150)) % (dash[0] + dash[1])); }
+        rr(x + G.cell * 0.06, top + G.cell * 0.06, G.cell * 0.88, G.cell * 0.88, G.cell * 0.2);
+        ctx.strokeStyle = 'rgba(' + hue + ',' + (0.42 + pulse * 0.42).toFixed(3) + ')';
+        ctx.lineWidth = hi ? (match ? 3 : 2.6) : (match ? 2 : 1.5);
+        ctx.stroke();
+        ctx.restore();
+
+        /* Match point gets a second still frame inside the dashed one: a shape
+           cue that survives a screen where amber and red look alike. */
+        if (match) {
+          ctx.save();
+          rr(x + G.cell * 0.16, top + G.cell * 0.16, G.cell * 0.68, G.cell * 0.68, G.cell * 0.15);
+          ctx.strokeStyle = 'rgba(255,150,168,' + (0.26 + pulse * 0.3).toFixed(3) + ')';
+          ctx.lineWidth = hi ? 2 : 1.2;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        /* The mark inside the cell the next core would fill. */
+        var mark = match ? '!!' : '!';
+        var mfs = Math.round(G.cell * 0.32);
+        ctx.save();
+        ctx.font = '900 ' + mfs + 'px ui-sans-serif, system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('!', x + G.cell / 2, G.gy + G.cell * 0.52);
+        ctx.lineWidth = Math.max(2, mfs * 0.2);
+        ctx.strokeStyle = 'rgba(26,8,12,.72)';
+        ctx.strokeText(mark, x + G.cell / 2, top + G.cell * 0.54);
+        ctx.fillStyle = match ? 'rgba(255,196,206,.98)' : 'rgba(255,226,186,.98)';
+        ctx.fillText(mark, x + G.cell / 2, top + G.cell * 0.54);
         ctx.restore();
       }
     }
@@ -2093,11 +2159,30 @@
        lane, heavier cell outline and a stronger ghost, so the drop spot reads
        on very bright or very dark screens without relying on hue. */
     var hi = A11Y.contrast;
+    var still = calm();
+
+    /* v1.7.0 — the lane wears its column's ceiling state, so "if I drop here,
+       is that the last cell?" is answered before the drop. 7칸 = amber, red at
+       match point (another column already full). A merge with the core under
+       the landing spot is the way out of that cell, so that drop keeps the
+       gold merge read instead of the warning hue. */
+    var hazard = columnDanger(c);
+    var match = hazard === 1 && fullCols() >= 1;
+    var escape = hazard === 1 && merge;
+    var warn = hazard === 1 && !escape;
+    var warnHue = match ? '255,66,92' : '255,166,66';
+    var warnPulse = still ? 0.7 : 0.5 + 0.5 * Math.sin(S.t / (match ? 132 : 240));
 
     rr(x + 1.5, G.gy, G.cell - 3, G.gridH, G.cell * 0.16);
-    ctx.fillStyle = full
-      ? (hi ? 'rgba(255,90,110,.22)' : 'rgba(255,90,110,.10)')
-      : 'rgba(90,220,255,' + (hi ? 0.18 : (S.feverActive ? 0.10 : 0.055)) + ')';
+    if (full) {
+      ctx.fillStyle = hi ? 'rgba(255,90,110,.22)' : 'rgba(255,90,110,.10)';
+    } else if (warn) {
+      ctx.fillStyle = 'rgba(' + warnHue + ',' + (hi ? 0.24 : 0.09 + warnPulse * 0.04).toFixed(3) + ')';
+    } else if (escape) {
+      ctx.fillStyle = 'rgba(255,224,138,' + (hi ? 0.20 : 0.09) + ')';
+    } else {
+      ctx.fillStyle = 'rgba(90,220,255,' + (hi ? 0.18 : (S.feverActive ? 0.10 : 0.055)) + ')';
+    }
     ctx.fill();
 
     /* Soft vertical guide: the whole column from launcher to floor glows a
@@ -2105,7 +2190,19 @@
     var beamTop = G.launchY;
     var beamBot = G.gy + G.gridH;
     var beam = ctx.createLinearGradient(0, beamTop, 0, beamBot);
-    if (hi) {
+    if (full) {
+      beam.addColorStop(0, 'rgba(255,90,110,0)');
+      beam.addColorStop(0.5, hi ? 'rgba(255,90,110,.10)' : 'rgba(255,90,110,.03)');
+      beam.addColorStop(1, hi ? 'rgba(255,120,140,.20)' : 'rgba(255,90,110,.07)');
+    } else if (warn) {
+      beam.addColorStop(0, 'rgba(' + warnHue + ',0)');
+      beam.addColorStop(0.45, 'rgba(' + warnHue + ',' + (hi ? 0.16 : 0.05 + warnPulse * 0.03).toFixed(3) + ')');
+      beam.addColorStop(1, 'rgba(' + warnHue + ',' + (hi ? 0.30 : 0.11 + warnPulse * 0.05).toFixed(3) + ')');
+    } else if (escape) {
+      beam.addColorStop(0, 'rgba(255,224,138,0)');
+      beam.addColorStop(0.45, 'rgba(255,224,138,.05)');
+      beam.addColorStop(1, 'rgba(255,228,150,' + (hi ? 0.24 : 0.11) + ')');
+    } else if (hi) {
       beam.addColorStop(0, 'rgba(120,230,255,0)');
       beam.addColorStop(0.45, 'rgba(120,230,255,.10)');
       beam.addColorStop(1, 'rgba(160,240,255,.24)');
@@ -2114,7 +2211,7 @@
       beam.addColorStop(0.45, 'rgba(120,230,255,.035)');
       beam.addColorStop(1, 'rgba(140,235,255,.10)');
     }
-    ctx.fillStyle = full ? (hi ? 'rgba(255,90,110,.12)' : 'rgba(255,90,110,.035)') : beam;
+    ctx.fillStyle = beam;
     ctx.fillRect(x + G.cell * 0.3, beamTop, G.cell * 0.4, beamBot - beamTop);
 
     ctx.save();
@@ -2123,33 +2220,84 @@
     ctx.beginPath();
     ctx.moveTo(x + G.cell / 2, G.launchY + G.cell * 0.34);
     ctx.lineTo(x + G.cell / 2, G.gy + G.gridH);
-    ctx.strokeStyle = full ? (hi ? 'rgba(255,140,160,.85)' : 'rgba(255,110,130,.45)') : (hi ? 'rgba(160,245,255,.62)' : 'rgba(120,230,255,.24)');
-    ctx.lineWidth = hi ? 1.9 : 1.1;
+    ctx.strokeStyle = full
+      ? (hi ? 'rgba(255,150,168,.9)' : 'rgba(255,110,130,.5)')
+      : warn
+        ? 'rgba(' + warnHue + ',' + (hi ? 0.9 : 0.42 + warnPulse * 0.2).toFixed(3) + ')'
+        : escape
+          ? (hi ? 'rgba(255,232,160,.7)' : 'rgba(255,224,138,.3)')
+          : (hi ? 'rgba(160,245,255,.62)' : 'rgba(120,230,255,.24)');
+    ctx.lineWidth = hi ? 1.9 : (warn ? 1.5 : 1.1);
     ctx.stroke();
     ctx.restore();
 
-    if (full) { return; }
+    if (full) {
+      /* Nothing can land here until a merge opens the column. */
+      ctx.save();
+      ctx.setLineDash([G.cell * 0.11, G.cell * 0.075]);
+      rr(x + 1.5, G.gy, G.cell - 3, G.gridH, G.cell * 0.16);
+      ctx.strokeStyle = hi ? 'rgba(255,182,196,.95)' : 'rgba(255,120,142,.6)';
+      ctx.lineWidth = hi ? 2.6 : 1.6;
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
 
     /* Landing preview: tinted cell, spinning landing ring and a ghost of the
        held core exactly where it will stop. */
     var cx = colX(c);
     var cy = rowY(info.row);
-    var calmMode = calm();
+    var calmMode = still;
     var pulse = calmMode ? 0.5 : 0.5 + 0.5 * Math.sin(S.t / 260);
     var gold = 'rgba(255,224,138,';
     var cellX = x + G.cell * 0.07;
     var cellY = G.gy + (ROWS - 1 - info.row) * G.cell + G.cell * 0.07;
     var cs = G.cell * 0.86;
     rr(cellX, cellY, cs, cs, G.cell * 0.2);
-    ctx.fillStyle = merge
-      ? gold + (hi ? 0.30 : 0.10 + pulse * 0.05) + ')'
-      : (hi ? 'rgba(120,230,255,.20)' : 'rgba(120,230,255,.045)');
+    if (merge) {
+      ctx.fillStyle = gold + (hi ? 0.30 : 0.10 + pulse * 0.05) + ')';
+    } else if (warn) {
+      ctx.fillStyle = 'rgba(' + warnHue + ',' + (hi ? 0.24 : 0.08 + pulse * 0.04).toFixed(3) + ')';
+    } else {
+      ctx.fillStyle = hi ? 'rgba(120,230,255,.20)' : 'rgba(120,230,255,.045)';
+    }
     ctx.fill();
-    ctx.strokeStyle = merge
-      ? gold + (hi ? 0.95 : 0.36 + pulse * 0.22) + ')'
-      : (hi ? 'rgba(190,245,255,.72)' : 'rgba(150,235,255,.14)');
-    ctx.lineWidth = hi ? 2.2 : 1;
-    ctx.stroke();
+    if (warn) {
+      /* v1.7.0 — the aim cell reads as a danger zone with a diagonal hatch and
+         a solid warning frame, never with the dashed badge the other 7칸
+         columns wear. Match point doubles the frame. */
+      ctx.save();
+      rr(cellX, cellY, cs, cs, G.cell * 0.2);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(' + warnHue + ',' + (hi ? 0.34 : 0.20 + pulse * 0.06).toFixed(3) + ')';
+      ctx.lineWidth = hi ? 2.2 : 1.3;
+      var step = G.cell * 0.17;
+      for (var hx = -cs; hx < cs * 2; hx += step) {
+        ctx.beginPath();
+        ctx.moveTo(cellX + hx, cellY);
+        ctx.lineTo(cellX + hx + cs, cellY + cs);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      rr(cellX, cellY, cs, cs, G.cell * 0.2);
+      ctx.strokeStyle = 'rgba(' + warnHue + ',' + (hi ? 0.98 : 0.52 + pulse * 0.3).toFixed(3) + ')';
+      ctx.lineWidth = hi ? 3 : (match ? 2.6 : 2);
+      ctx.stroke();
+      if (match) {
+        rr(cellX + G.cell * 0.1, cellY + G.cell * 0.1, cs - G.cell * 0.2, cs - G.cell * 0.2, G.cell * 0.16);
+        ctx.lineWidth = hi ? 2.2 : 1.5;
+        ctx.stroke();
+      }
+    } else if (merge) {
+      ctx.strokeStyle = gold + (hi ? 0.95 : 0.36 + pulse * 0.22) + ')';
+      ctx.lineWidth = hi ? 2.2 : 1;
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = hi ? 'rgba(190,245,255,.72)' : 'rgba(150,235,255,.14)';
+      ctx.lineWidth = hi ? 2.2 : 1;
+      ctx.stroke();
+    }
 
     ctx.save();
     ctx.translate(cx, cy);
@@ -2159,8 +2307,10 @@
     ctx.arc(0, 0, G.cell * 0.44, 0, Math.PI * 2);
     ctx.strokeStyle = hi
       ? 'rgba(205,250,255,' + (0.72 + pulse * 0.24) + ')'
-      : 'rgba(170,240,255,' + (0.34 + pulse * 0.2) + ')';
-    ctx.lineWidth = hi ? 2.4 : 1.3;
+      : (warn
+        ? 'rgba(' + warnHue + ',' + (0.45 + pulse * 0.3).toFixed(3) + ')'
+        : 'rgba(170,240,255,' + (0.34 + pulse * 0.2) + ')');
+    ctx.lineWidth = hi ? 2.4 : (warn ? 1.7 : 1.3);
     ctx.stroke();
     ctx.restore();
 
@@ -3273,7 +3423,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.6.9',
+      version: '1.7.0',
       mode: S.mode,
       score: S.score,
       aim: S.aim,
@@ -3300,6 +3450,7 @@
       board: { gx: +G.gx.toFixed(1), gy: +G.gy.toFixed(1), cell: +G.cell.toFixed(2), w: +G.w.toFixed(1), h: +G.h.toFixed(1), dpr: G.dpr },
       heights: S.cols.map(function (col) { return col.length; }),
       fullCols: fullCols(),
+      dangerCols: dangerCols(),
       maxFullCols: MAX_FULL_COLS,
       riseIn: S.riseIn,
       risePeriod: risePeriod(),

@@ -122,7 +122,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png">
 <style>
-  /* Orbit Merge guide — v1.6.9
+  /* Orbit Merge guide — v1.7.0
      Original stylesheet, no external fonts, images or frameworks. */
   *, *::before, *::after { box-sizing: border-box; }
 
@@ -611,7 +611,7 @@
       </span>
     </a>
     <div class="bar-right">
-      <span class="pill">v1.6.9</span>
+      <span class="pill">v1.7.0</span>
       <a class="bar-play" href="./">바로 플레이</a>
     </div>
   </div>
@@ -822,8 +822,9 @@
 
     <h3>⑥ 천장 DANGER 대처 <span class="tag">7칸</span></h3>
     <p>
-      한 열이 <b>7칸</b>까지 차면 그 열 위에 붉은 경고 띠와 <code>!</code> 표시가 뜨고, 화면 중앙에 <b>DANGER · 천장 근접</b>이 나타납니다.
-      8칸을 채운 열에는 더 이상 코어를 놓을 수 없고 <code>FULL</code>이 뜹니다.
+      한 열이 <b>7칸</b>까지 차면 그 열 천장에 <b>호박색 경고 테두리</b>와 <code>!</code> 표시가 뜨고, 조준 중인 열이라면 그 열 레인과 착지 칸이 같은 경고색으로 바뀌고 착지 칸에 사선 빗금과 굵은 테두리가 붙으며, 화면 중앙에 <b>DANGER · 천장 근접</b>이 나타납니다.
+      이미 꽉 찬 열이 하나 있다면 그 한 수가 곧 게임오버이므로 같은 7칸 열이 <b>빨간 매치포인트</b> 경고(<code>!!</code>와 이중 테두리)로 격상되고,
+      8칸을 채운 열은 경고가 아니라 닫힌 열이라 펄스 없이 <b>마감선</b>과 옅은 적색 틴트로만 표시되며 코어를 놓을 수 없습니다.
       <b>꽉 찬 열이 두 개가 되는 순간 그 판이 끝나므로</b>, 첫 열이 가득 차면 남은 여유는 한 열뿐입니다.
       화면 위 배지(<code>꽉 찬 열 1/2</code>)가 지금 몇 열이 꽉 찼는지 알려 주니, 경고가 뜬 열은 다음 수부터 피해서 쓰세요.
     </p>
@@ -896,7 +897,7 @@
     <ul>
       <li><b>색약 대비 강화</b> — 등급 문양의 알파와 선 두께가 올라가고, 조준 열 안내광·점선 가이드·착지 칸 테두리·고스트 코어가 훨씬 또렷해집니다. 등급별 점 표시도 함께 나옵니다.</li>
       <li><b>모션 줄이기</b> — 화면 흔들림·플래시·파티클·회전과 CSS 애니메이션을 끕니다. 기기의 OS 설정과 무관하게 앱 안 토글 하나로만 동작하고, 설정은 기기에 기억됩니다.</li>
-      <li><b>스크린리더 보드 요약</b> — 보드의 읽기 설명에 지금 조준한 열, 내려오는 코어 등급, 가장 높은 열의 높이, 바닥 상승까지 남은 수(<code>바닥 상승까지 3수</code>), 꽉 찬 열이 있을 때는 <code>꽉 찬 열 1/2</code>가 담깁니다. 게임이 끝나면 점수와 최고 점수를 덧붙입니다.</li>
+      <li><b>스크린리더 보드 요약</b> — 보드의 읽기 설명에 지금 조준한 열, 내려오는 코어 등급, 가장 높은 열의 높이, 바닥 상승까지 남은 수(<code>바닥 상승까지 3수</code>), 꽉 찬 열이 있을 때는 <code>꽉 찬 열 1/2</code>, 한 수만 더 놓으면 꽉 차는 7칸 열이 있을 때는 <code>위험 열 1개</code>(꽉 찬 열이 함께 있으면 <code>매치포인트</code>)가 담깁니다. 게임이 끝나면 점수와 최고 점수를 덧붙입니다.</li>
       <li><b>키보드만으로 플레이</b> — 1~5, 화살표, Space/Enter, H, M, R로 모든 조작이 가능합니다.</li>
     </ul>
 
@@ -949,7 +950,7 @@
   </section>
 
   <p class="note" style="margin-top:22px;text-align:center">
-    이 가이드는 <b>Orbit Merge v1.6.9</b> 기준입니다. 게임이 업데이트되면 이 페이지도 함께 갱신됩니다.
+    이 가이드는 <b>Orbit Merge v1.7.0</b> 기준입니다. 게임이 업데이트되면 이 페이지도 함께 갱신됩니다.
   </p>
 
 </main>
@@ -965,7 +966,7 @@
     <span>·</span>
     <a href="https://github.com/woong0327-debug/web-arcade/blob/main/LEGAL.md" target="_blank" rel="noopener">LEGAL</a>
   </p>
-  <small>ORBIT MERGE GUIDE v1.6.9 · 100% 오리지널 코드 · 외부 라이브러리 0<br>이 페이지는 기기에 아무것도 저장하지 않습니다.</small>
+  <small>ORBIT MERGE GUIDE v1.7.0 · 100% 오리지널 코드 · 외부 라이브러리 0<br>이 페이지는 기기에 아무것도 저장하지 않습니다.</small>
 </footer>
 
 </body>

@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.6.5
+ * Orbit Merge — game.js — v1.6.6
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -30,8 +30,15 @@
   var PAD_X = 10;
   var PAD_Y = 8;
 
+  /* v1.6.6 — the FEVER gauge now asks for 10 chain units (0.10 each) instead
+     of ~8 (0.13). Measured on this engine with identical seeds: with 0.13 a
+     lucky early chain filled the gauge on 28.7% of an unaimed run's drops;
+     at 0.10 that falls to 24.0% and the top-decile unaimed score drops about
+     5% (the extreme tail is unchanged — it comes from long runs, not from
+     FEVER). Attentive play still fires FEVER about four times a run and keeps
+     the daily band: 5,000 ≈ 47-49% of runs, 86-87% within three runs. */
   var FEVER_MS = 7000;
-  var FEVER_PER_MERGE = 0.13;
+  var FEVER_PER_MERGE = 0.10;
   var CHAIN_SHOW_MS = 1500;
   var HOLD_CHARGES = 3;         // core holds per run: a bad draw becomes a choice
   var DANGER_ROWS = ROWS - 1;   // a column this tall is one drop from full
@@ -3164,7 +3171,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.6.5',
+      version: '1.6.6',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

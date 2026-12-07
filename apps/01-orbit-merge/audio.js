@@ -1,11 +1,12 @@
 /*!
- * Orbit Merge — audio.js — v1.6.5
+ * Orbit Merge — audio.js — v1.6.6
  * All sound is synthesised at runtime with the Web Audio API.
  * No audio files, no samples, no network requests.
  * v1.6.3 adds an original 8-bit arcade BGM loop (square lead, triangle bass,
  * chip pulse) on its own sub-gain, so the effects always stay on top.
- * (v1.6.4 retuned the daily goals, v1.6.5 retunes the opening spawn odds
- * and the rescue mix in game.js; this file is unchanged by both.)
+ * (v1.6.4 retuned the daily goals, v1.6.5 retuned the opening spawn odds
+ * and the rescue mix, v1.6.6 the FEVER gauge, all in game.js; this file is
+ * unchanged by all three.)
  * MIT License — see /LEGAL.md
  */
 (function () {

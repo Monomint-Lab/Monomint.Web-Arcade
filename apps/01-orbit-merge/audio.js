@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — audio.js — v1.6.1
+ * Orbit Merge — audio.js — v1.6.2
  * All sound is synthesised at runtime with the Web Audio API.
  * No audio files, no samples, no network requests.
  * MIT License — see /LEGAL.md
@@ -152,6 +152,15 @@
     warn: function () {
       note({ freq: 196, to: 174, dur: 0.16, type: 'triangle', gain: 0.14 });
       note({ freq: 165, to: 147, dur: 0.2, type: 'sine', gain: 0.11, delay: 0.15 });
+    },
+
+    /* Rising floor: a short upward grind under a low thump, so the push reads
+       as the board itself moving rather than a core landing. */
+    rise: function () {
+      note({ freq: 118, to: 236, dur: 0.2, type: 'sawtooth', gain: 0.055 });
+      note({ freq: 168, to: 120, dur: 0.14, type: 'triangle', gain: 0.12, delay: 0.02 });
+      note({ freq: 72, to: 48, dur: 0.26, type: 'sine', gain: 0.2, delay: 0.03 });
+      noise(0.2, 0.08, 560);
     },
 
     /* Pitch rises with the level and with the combo step. */

@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.6.1
+ * Orbit Merge — game.js — v1.6.2
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -36,6 +36,14 @@
   var HOLD_CHARGES = 3;         // core holds per run: a bad draw becomes a choice
   var DANGER_ROWS = ROWS - 1;   // a column this tall is one drop from full
   var MAX_FULL_COLS = 2;        // this many columns full to the ceiling end the run
+
+  /* v1.6.2 — rising floor. Every so often the whole floor pushes up one row:
+     a new core appears under each column and the stack above it climbs. The
+     countdown starts at RISE_BASE drops and tightens with the score phase down
+     to RISE_MIN, so a long run cannot camp on a tall pile forever. */
+  var RISE_BASE = 10;
+  var RISE_MIN = 8;
+  var RISE_FX_MS = 320;         // bottom sweep + shake of one floor push
 
   var KEY_BEST = 'orbitmerge.best';
   var KEY_DAILY = 'orbitmerge.daily';      // [{ date, clear }] — most recent first
@@ -197,6 +205,8 @@
     floats: [],
     rings: [],
     phase: 0,
+    riseIn: RISE_BASE,   // drops left before the floor pushes up one row
+    riseAt: -9999,       // timestamp of the last floor push (for its sweep fx)
     lastMerge: null,
     shake: 0,
     flash: 0,
@@ -560,6 +570,13 @@
     return i;
   }
 
+  /* Drops between floor pushes: 10 at the opening, 9 from the cruise phase and
+     8 from the pressure phase on, never less than RISE_MIN. Read fresh each
+     time, so a run that jumps a phase tightens the next countdown. */
+  function risePeriod() {
+    return Math.max(RISE_MIN, RISE_BASE - Math.floor(phaseOf(S.score) / 2));
+  }
+
   function spawnWeights() {
     var i = phaseOf(S.score);
     var a = CURVE[i];
@@ -622,6 +639,8 @@
     S.holdLocked = false;
     S.dangerOn = false;
     S.fullCols = 0;
+    S.riseIn = risePeriod();
+    S.riseAt = -9999;
   }
 
   function startGame(daily) {
@@ -763,7 +782,7 @@
   function updateBoardLabel() {
     var top = tallest();
     var fullN = fullCols();
-    var sig = S.mode + '|' + S.aim + '|' + S.current + '|' + top + '|' + S.score + '|' + fullN;
+    var sig = S.mode + '|' + S.aim + '|' + S.current + '|' + top + '|' + S.score + '|' + fullN + '|' + S.riseIn;
     if (sig === boardLabelSig) { return; }
     boardLabelSig = sig;
     var label = boardBaseLabel;
@@ -773,6 +792,7 @@
       if (fullN > 0) {
         label += ' \uaf49 \ucc2c \uc5f4 ' + fullN + '/' + MAX_FULL_COLS + '.';
       }
+      label += ' \ubc14\ub2e5 \uc0c1\uc2b9\uae4c\uc9c0 ' + Math.max(0, S.riseIn) + '\uc218.';
     } else if (S.mode === 'over') {
       label += ' \uac8c\uc784 \ub05d. \uc810\uc218 ' + fmt(S.score) + '\uc810, \ucd5c\uace0 ' + fmt(S.best) + '\uc810.';
     }
@@ -994,6 +1014,60 @@
     return chain;
   }
 
+  /* ------------------------------------------------------------------ *
+   * Rising floor (v1.6.2)
+   * ------------------------------------------------------------------ */
+
+  /* Level for a core pushed in from below. Picking it against the core that
+     will sit directly above and against the bottom of the column to its left
+     keeps the push from paying out a free automatic merge (and a chain) the
+     player never made. Drawn from S.rng, so the daily challenge stays exactly
+     reproducible. */
+  function riseLevel(above, left) {
+    var pool = [];
+    for (var l = 1; l <= 4; l++) {
+      if (l !== above && l !== left) { pool.push(l); }
+    }
+    if (!pool.length) { pool = [1, 2, 3, 4]; }
+    return pool[Math.floor(rnd() * pool.length)];
+  }
+
+  /* One floor push: a new core under each of the five columns, the stack above
+     it moving up a row. A column already at the ceiling has no cell left for a
+     sixth-row push, so it stays where it is; the full-column count is taken
+     again afterwards and ends the run at MAX_FULL_COLS like any landing. */
+  function riseFloor() {
+    if (S.mode !== 'playing') { return; }
+    for (var c = 0; c < COLS; c++) {
+      var col = S.cols[c];
+      if (!col || col.length >= ROWS) { continue; }
+      var above = col[0] ? col[0].lvl : 0;
+      var leftCol = c > 0 ? S.cols[c - 1] : null;
+      var left = (leftCol && leftCol[0]) ? leftCol[0].lvl : 0;
+      col.unshift({ lvl: riseLevel(above, left), t0: S.t, pop: true });
+    }
+    S.riseIn = risePeriod();
+    S.riseAt = S.t;
+    S.boardRev += 1;
+    S.shake = Math.max(S.shake, calm() ? 2.5 : 11);
+    if (!calm()) { S.flash = Math.max(S.flash, 0.2); }
+    addFloat(G.gx + G.gridW / 2, G.gy + G.gridH - G.cell * 0.55, 'RISE! +1\uc990', '#ff9aa8', 21, true, '#ffc2ca');
+    vibrate(16);
+    if (window.Sfx && Sfx.rise) { Sfx.rise(); }
+
+    var fullNow = fullCols();
+    S.fullCols = fullNow;
+    if (fullNow >= MAX_FULL_COLS) { gameOver(); }
+  }
+
+  /* One drop spent against the countdown. Called at the end of land(), once
+     the landing chain has fully settled and only while the run is alive. */
+  function tickRise() {
+    if (S.mode !== 'playing') { return; }
+    S.riseIn -= 1;
+    if (S.riseIn <= 0) { riseFloor(); }
+  }
+
   /* A drop is a real fall: the core leaves the launcher, accelerates down
      under a gravity curve with a light trail, and only lands — squash, impact,
      merges, score — when it reaches the stack. The grid is not touched until
@@ -1120,7 +1194,12 @@
     }
     S.fullCols = fullNow;
     S.boardRev += 1;
-    if (fullNow >= MAX_FULL_COLS) { gameOver(); }
+    if (fullNow >= MAX_FULL_COLS) { gameOver(); return; }
+
+    /* v1.6.2 — the floor pushes up every few drops. The countdown is spent
+       once the landing, the multi merge and the whole chain have settled, and
+       never on the drop that just ended the run. */
+    tickRise();
   }
 
   /* Park the falling core in the hold slot, or take the parked one back.
@@ -1753,7 +1832,8 @@
     var bx = G.w - 5 - pw;
     if (bx < C.left + C.w + 5) {
       bx = C.left - 5 - pw;
-      if (bx < 3) { bx = Math.max(3, Math.round((G.w - pw) / 2)); }
+      /* Never sit on the floor countdown pill at the left end (v1.6.2). */
+      if (bx < 4 + riseBadgeWidth() + 3) { bx = Math.max(3, Math.round((G.w - pw) / 2)); }
     }
     var by = clamp(C.y - ph / 2, 2, Math.max(2, G.codexH - ph - 1));
 
@@ -1767,6 +1847,137 @@
     ctx.fillStyle = 'rgba(255,200,208,.92)';
     ctx.fillText(label, bx + (pw - tw) / 2, by + ph / 2 + 0.5);
     ctx.restore();
+  }
+
+  /* Width of the floor countdown pill, measured the same way drawRiseBadge
+     draws it so the full-columns badge can keep clear of it. */
+  function riseBadgeWidth() {
+    var C = G.codex;
+    if (!C) { return 0; }
+    var fs = Math.round(clamp(C.h * 0.4, 8, 10));
+    ctx.save();
+    ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
+    var w = ctx.measureText('\uc0c1\uc2b9 10\uc218').width + fs * 1.35;
+    ctx.restore();
+    return Math.round(w);
+  }
+
+  /* v1.6.2 — a small countdown pill at the left end of the same strip:
+     `상승 3수` means the floor pushes up after three more drops. It stays quiet
+     in slate, turns amber with two drops left and red-pink on the last one, so
+     the countdown is carried by brightness and colour together. */
+  function drawRiseBadge() {
+    if (S.mode !== 'playing') { return; }
+    var C = G.codex;
+    if (!C) { return; }
+
+    var n = Math.max(0, S.riseIn);
+    var hot = n <= 2;
+    var last = n <= 1;
+    var fs = Math.round(clamp(C.h * 0.4, 8, 10));
+    var label = '\uc0c1\uc2b9 ' + n + '\uc218';
+    var pw;
+    var tw;
+    ctx.save();
+    ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
+    tw = ctx.measureText(label).width;
+    pw = Math.round(tw + fs * 1.35);
+    /* A very narrow strip: step the type down rather than run into the ladder. */
+    if (4 + pw > C.left - 2 && fs > 7) {
+      fs = 7;
+      ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
+      tw = ctx.measureText(label).width;
+      pw = Math.round(tw + fs * 1.35);
+    }
+    var ph = Math.round(Math.min(fs * 1.9, Math.max(10, C.h - 4)));
+    var bx = 4;
+    var by = clamp(C.y - ph / 2, 2, Math.max(2, G.codexH - ph - 1));
+
+    var pulse = calm() ? 0 : 0.5 + 0.5 * Math.sin(S.t / (last ? 190 : 360));
+    var fill = last
+      ? 'rgba(52,10,18,' + (0.78 + pulse * 0.1).toFixed(3) + ')'
+      : (hot ? 'rgba(40,24,8,' + (0.7 + pulse * 0.08).toFixed(3) + ')' : 'rgba(12,20,34,.62)');
+    var line = last
+      ? 'rgba(255,110,132,' + (0.6 + pulse * 0.34).toFixed(3) + ')'
+      : (hot ? 'rgba(255,176,92,' + (0.5 + pulse * 0.3).toFixed(3) + ')' : 'rgba(150,172,208,.32)');
+    var ink = last
+      ? 'rgba(255,208,214,.98)'
+      : (hot ? 'rgba(255,214,170,.96)' : 'rgba(178,196,224,.8)');
+
+    rr(bx, by, pw, ph, ph / 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, bx + (pw - tw) / 2, by + ph / 2 + 0.5);
+    ctx.restore();
+  }
+
+  /* The last drop before a push: a red dashed line and a soft ember glow along
+     the floor, so the row that is about to appear under the stack is visible
+     before it arrives. Static under 줄이기 모션. */
+  function drawRiseWarn() {
+    if (S.mode !== 'playing' || S.riseIn > 1) { return; }
+    var y = G.gy + G.gridH;
+    var pulse = calm() ? 0.75 : 0.5 + 0.5 * Math.sin(S.t / 170);
+
+    var glow = ctx.createLinearGradient(0, y - G.cell * 1.15, 0, y);
+    glow.addColorStop(0, 'rgba(255,72,98,0)');
+    glow.addColorStop(1, 'rgba(255,72,98,' + (0.13 + pulse * 0.15).toFixed(3) + ')');
+    ctx.fillStyle = glow;
+    ctx.fillRect(G.gx, y - G.cell * 1.15, G.gridW, G.cell * 1.15);
+
+    ctx.save();
+    ctx.setLineDash([G.cell * 0.16, G.cell * 0.1]);
+    ctx.lineDashOffset = calm() ? 0 : -((S.t / 46) % (G.cell * 0.26));
+    ctx.strokeStyle = 'rgba(255,96,120,' + (0.5 + pulse * 0.42).toFixed(3) + ')';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(G.gx + 2, y - 1.5);
+    ctx.lineTo(G.gx + G.gridW - 2, y - 1.5);
+    ctx.stroke();
+    ctx.restore();
+
+    /* One small upward chevron pair per column: the whole floor is about to
+       rise, not just the lane the player happens to aim at. */
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,150,168,' + (0.3 + pulse * 0.3).toFixed(3) + ')';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    var lift = calm() ? 0 : Math.sin(S.t / 190) * 2;
+    var cw = G.cell * 0.085;
+    for (var c = 0; c < COLS; c++) {
+      var cx = colX(c);
+      for (var k = 0; k < 2; k++) {
+        var ay = y - 4 - k * (G.cell * 0.13) + lift;
+        ctx.beginPath();
+        ctx.moveTo(cx - cw, ay);
+        ctx.lineTo(cx, ay - cw * 0.85);
+        ctx.lineTo(cx + cw, ay);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  /* The push itself: a red line sweeping up through the board for a beat as
+     the new bottom row lands, so the eye follows the floor instead of finding
+     a stack that jumped. */
+  function drawRiseSweep() {
+    if (S.mode !== 'playing') { return; }
+    var age = S.t - S.riseAt;
+    if (age < 0 || age > RISE_FX_MS) { return; }
+    var k = age / RISE_FX_MS;
+    var y = G.gy + G.gridH - k * G.gridH * 0.55;
+    var a = (1 - k) * 0.5;
+    ctx.fillStyle = 'rgba(255,86,112,' + (a * 0.32).toFixed(3) + ')';
+    ctx.fillRect(G.gx, y, G.gridW, G.gridH - (y - G.gy));
+    ctx.fillStyle = 'rgba(255,150,168,' + a.toFixed(3) + ')';
+    ctx.fillRect(G.gx, y - 1.4, G.gridW, 2.8);
   }
 
   function drawGrid() {
@@ -2381,6 +2592,7 @@
     drawBackdrop();
     drawCodex();
     drawFullColsBadge();
+    drawRiseBadge();
 
     var calmMode = calm();
     ctx.save();
@@ -2388,8 +2600,10 @@
       ctx.translate(rand(-S.shake, S.shake), rand(-S.shake, S.shake));
     }
     drawGrid();
+    drawRiseSweep();
     drawFeverFrame();
     drawDanger();
+    drawRiseWarn();
     drawAim();
     drawMergeLink();
     drawCores();
@@ -2886,7 +3100,7 @@
      core) and has no setter. */
   window.orbitSnapshot = function () {
     return {
-      version: '1.6.1',
+      version: '1.6.2',
       mode: S.mode,
       score: S.score,
       aim: S.aim,
@@ -2914,6 +3128,8 @@
       heights: S.cols.map(function (col) { return col.length; }),
       fullCols: fullCols(),
       maxFullCols: MAX_FULL_COLS,
+      riseIn: S.riseIn,
+      risePeriod: risePeriod(),
       levels: S.cols.map(function (col) { return col.map(function (core) { return core.lvl; }); }),
       falling: S.fall ? {
         col: S.fall.col,

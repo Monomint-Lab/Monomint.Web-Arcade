@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.6.1
+/* Orbit Merge — v1.6.2
    Original stylesheet. No external fonts, images or frameworks. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -856,7 +856,9 @@ body.a11y-contrast .tray-k { color: #c9d6ee; }
 }
 
 /* Short landscape (e.g. 844x390): keep the start button reachable without a
-   long scroll by trimming the decorative header and the newest rule line. */
+   long scroll by trimming the decorative header and two of the longer rule
+   lines. v1.6.2 adds the floor push as an eighth rule, so the chain line joins
+   them here to keep the two entry buttons above the stage border. */
 @media (max-height: 480px) {
   .logo { display: none; }
   .title { font-size: 19px; letter-spacing: .1em; }
@@ -864,6 +866,7 @@ body.a11y-contrast .tray-k { color: #c9d6ee; }
   .fine { display: none; }
   .rules { margin-top: 8px; font-size: 10px; gap: 3px; padding: 7px 9px; }
   .rules li:nth-child(2) { display: none; }
+  .rules li:nth-child(3) { display: none; }
   .rules li:nth-child(5) { display: none; }
   .btn { margin-top: 8px; padding: 8px 14px; font-size: 13.5px; }
   .fine { margin-top: 8px; font-size: 9.5px; }

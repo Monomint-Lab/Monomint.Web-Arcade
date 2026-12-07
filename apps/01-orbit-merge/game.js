@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.5.5
+ * Orbit Merge — game.js — v1.5.6
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -2453,6 +2453,26 @@
     if (stage && stage.classList.contains('tools-on') && statsBtn) { statsBtn.focus(); }
   }
 
+  /* One line for today's challenge: in a daily run it is this run against the
+     target, otherwise it is the record this device already holds. The streak
+     is read from the same key the records sheet uses, so the shared text and
+     the screen can't disagree. */
+  function shareChallengeLine() {
+    var target = S.dailyRun ? S.dailyRun.target : dailyTarget(dateKey());
+    var cleared = todayCleared();
+    var streak = currentStreak();
+    var line;
+    if (cleared) {
+      line = '\u2713 \uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \ud074\ub9ac\uc5b4 \u00b7 \ubaa9\ud45c ' + fmt(target);
+    } else if (S.dailyRun) {
+      line = '\uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \ubaa9\ud45c ' + fmt(target) + ' \u00b7 ' + fmt(Math.max(0, target - S.score)) + '\uc810 \ubd80\uc871';
+    } else {
+      line = '\uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \ubaa9\ud45c ' + fmt(target) + ' \u00b7 \ubbf8\uc644\ub8cc';
+    }
+    if (cleared && streak >= 2) { line += ' \u00b7 ' + streak + '\uc77c \uc5f0\uc18d'; }
+    return line;
+  }
+
   function sharePayload() {
     var lines = [];
     lines.push((S.dailyRun ? 'Orbit Merge \u00b7 \uc77c\uc77c \ucc4c\ub9b0\uc9c0' : 'Orbit Merge') + ' \u2014 ' + fmt(S.score) + '\uc810');
@@ -2460,12 +2480,9 @@
     if (S.run && S.run.bestChain >= 2) { bits.push('\ucd5c\uace0 \ucf64\ubcf4 \u00d7' + S.run.bestChain); }
     if (S.run && S.run.bursts > 0) { bits.push('\ucf54\uc5b4 \ud3ed\ubc1c ' + S.run.bursts + '\ud68c'); }
     if (bits.length) { lines.push(bits.join(' \u00b7 ')); }
-    if (S.dailyRun) {
-      lines.push(S.score >= S.dailyRun.target
-        ? ('\u2713 \uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \ud074\ub9ac\uc5b4 (\ubaa9\ud45c ' + fmt(S.dailyRun.target) + ')')
-        : ('\uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \ubaa9\ud45c ' + fmt(S.dailyRun.target) + ' \u00b7 ' + fmt(Math.max(0, S.dailyRun.target - S.score)) + '\uc810 \ubd80\uc871'));
-    }
-    lines.push(LIVE_URL);
+    lines.push(shareChallengeLine());
+    lines.push('\uc774\ubc88 \uc8fc ' + weekClears(dailyList()) + '/7');
+    lines.push('\uc9c0\uae08 \ud50c\ub808\uc774: ' + LIVE_URL);
     return lines.join('\n');
   }
 
@@ -2643,7 +2660,7 @@
      core) and has no setter. */
   window.orbitSnapshot = function () {
     return {
-      version: '1.5.5',
+      version: '1.5.6',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

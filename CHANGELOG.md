@@ -3,6 +3,23 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## [1.5.6] — 2026-12-07
+
+### Added
+- **SNS 공유 미리보기 (Open Graph / Twitter Card)**
+  - 포털(`index.html`)과 게임(`apps/01-orbit-merge/index.html`)에 `og:type`(`website`), `og:site_name`, `og:locale`, `og:title`, `og:description`, `og:url`, `og:image`, 그리고 `twitter:card`(`summary`)·`twitter:title`·`twitter:description`·`twitter:image`를 넣었습니다.
+  - 링크를 카카오톡·X·슬랙 등에 붙이면 제목·설명·아이콘이 뜨고, `og:url`은 각 페이지의 실제 GitHub Pages 주소, `og:image`는 기존 PWA 아이콘(`https://woong0327-debug.github.io/web-arcade/assets/icon-512.png`)입니다.
+- **결과 공유 문구 확장** — `shareResult()`의 문구에 오늘의 챌린지 상태와 이번 주 진행, 라이브 플레이 링크를 담습니다.
+  - 오늘의 챌린지: `✓ 오늘의 챌린지 클리어 · 목표 3,600`(클리어 후 2일 이상이면 `· 3일 연속`), 일일 모드 실패는 `오늘의 챌린지 목표 3,600 · 350점 부족`, 아직이면 `오늘의 챌린지 목표 3,600 · 미완료`.
+  - `이번 주 N/7` — 기록 시트·포털과 같은 최근 7일 창.
+  - 마지막 줄 `지금 플레이: https://woong0327-debug.github.io/web-arcade/apps/01-orbit-merge/`.
+
+### Technical
+- 버전·캐시 쿼리를 `v1.5.6`으로 동기화했습니다(포털 pill·`portal.css`, 게임 footer·`style.css`·`audio.js`·`game.js`, 스냅샷 `version`, README·CHANGELOG). 게임 로직·난이도는 그대로입니다.
+- 공유 문구는 기존 `orbitmerge.daily`·`orbitmerge.streak`를 읽어 만들며 **새 `localStorage` 키나 외부 의존성을 추가하지 않았습니다**. `share_result` GA4 이벤트와 `navigator.share` → 클립보드 → 선택 가능한 textarea 폴백 동작은 그대로입니다.
+- GA4(`G-5F50D54827`) 태그와 PWA 메타태그는 건드리지 않았습니다.
+- 검증(headless Chromium, 로컬 `python3 -m http.server`, 390×844 터치 + 1280×800): 두 페이지의 OG·Twitter 메타 값, `og:image` 512 아이콘 200 응답, 일반·일일 모드의 `sharePayload()` 문구와 공유 시트/클립보드 전달, 게임 플레이·콘솔 에러 0건.
+
 ## [1.5.5] — 2026-12-07
 
 ### Added

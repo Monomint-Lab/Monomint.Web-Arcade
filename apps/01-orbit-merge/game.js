@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.5.8
+ * Orbit Merge — game.js — v1.5.9
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -741,6 +741,27 @@
     updateTray();
   }
 
+  /* v1.5.9 — one-line board summary for screen readers. The canvas is a
+     role="img", so the label is rewritten only when the aim column, the held
+     core, the stack height, the score or the mode actually changes: no live
+     region and no per-frame DOM writes. */
+  var boardBaseLabel = canvas.getAttribute('aria-label') || '';
+  var boardLabelSig = '';
+  function updateBoardLabel() {
+    var top = tallest();
+    var sig = S.mode + '|' + S.aim + '|' + S.current + '|' + top + '|' + S.score;
+    if (sig === boardLabelSig) { return; }
+    boardLabelSig = sig;
+    var label = boardBaseLabel;
+    if (S.mode === 'playing') {
+      label += ' \uc870\uc900 ' + (S.aim + 1) + '\ubc88\uc9f8 \uc5f4, \ub0b4\ub9ac\ub294 \ucf54\uc5b4 ' + S.current +
+        '\ub4f1\uae09, \uac00\uc7a5 \ub192\uc740 \uc5f4 ' + top + '\uce78.';
+    } else if (S.mode === 'over') {
+      label += ' \uac8c\uc784 \ub05d. \uc810\uc218 ' + fmt(S.score) + '\uc810, \ucd5c\uace0 ' + fmt(S.best) + '\uc810.';
+    }
+    canvas.setAttribute('aria-label', label);
+  }
+
   /* Hold slot + two-deep next preview in the core tray under the board. */
   function paintChip(el, lvl, empty) {
     if (!el) { return; }
@@ -1412,6 +1433,7 @@
   function update(dt) {
     S.shake = Math.max(0, S.shake - dt * 26);
     S.flash = Math.max(0, S.flash - dt * 2.2);
+    updateBoardLabel();
 
     /* The fall advances on the same clock as everything else, so a hidden tab
        or a long frame cannot leave a core hanging in the air. */
@@ -1708,11 +1730,15 @@
     var info = landingInfo(c);
     var full = info.blocked;
     var merge = !full && info.merges.length > 0;
+    /* v1.5.9 — colour-blind contrast lifts the whole landing preview: brighter
+       lane, heavier cell outline and a stronger ghost, so the drop spot reads
+       on very bright or very dark screens without relying on hue. */
+    var hi = A11Y.contrast;
 
     rr(x + 1.5, G.gy, G.cell - 3, G.gridH, G.cell * 0.16);
     ctx.fillStyle = full
-      ? 'rgba(255,90,110,.10)'
-      : 'rgba(90,220,255,' + (S.feverActive ? 0.10 : 0.055) + ')';
+      ? (hi ? 'rgba(255,90,110,.22)' : 'rgba(255,90,110,.10)')
+      : 'rgba(90,220,255,' + (hi ? 0.18 : (S.feverActive ? 0.10 : 0.055)) + ')';
     ctx.fill();
 
     /* Soft vertical guide: the whole column from launcher to floor glows a
@@ -1720,10 +1746,16 @@
     var beamTop = G.launchY;
     var beamBot = G.gy + G.gridH;
     var beam = ctx.createLinearGradient(0, beamTop, 0, beamBot);
-    beam.addColorStop(0, 'rgba(120,230,255,0)');
-    beam.addColorStop(0.45, 'rgba(120,230,255,.035)');
-    beam.addColorStop(1, 'rgba(140,235,255,.10)');
-    ctx.fillStyle = full ? 'rgba(255,90,110,.035)' : beam;
+    if (hi) {
+      beam.addColorStop(0, 'rgba(120,230,255,0)');
+      beam.addColorStop(0.45, 'rgba(120,230,255,.10)');
+      beam.addColorStop(1, 'rgba(160,240,255,.24)');
+    } else {
+      beam.addColorStop(0, 'rgba(120,230,255,0)');
+      beam.addColorStop(0.45, 'rgba(120,230,255,.035)');
+      beam.addColorStop(1, 'rgba(140,235,255,.10)');
+    }
+    ctx.fillStyle = full ? (hi ? 'rgba(255,90,110,.12)' : 'rgba(255,90,110,.035)') : beam;
     ctx.fillRect(x + G.cell * 0.3, beamTop, G.cell * 0.4, beamBot - beamTop);
 
     ctx.save();
@@ -1732,8 +1764,8 @@
     ctx.beginPath();
     ctx.moveTo(x + G.cell / 2, G.launchY + G.cell * 0.34);
     ctx.lineTo(x + G.cell / 2, G.gy + G.gridH);
-    ctx.strokeStyle = full ? 'rgba(255,110,130,.45)' : 'rgba(120,230,255,.24)';
-    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = full ? (hi ? 'rgba(255,140,160,.85)' : 'rgba(255,110,130,.45)') : (hi ? 'rgba(160,245,255,.62)' : 'rgba(120,230,255,.24)');
+    ctx.lineWidth = hi ? 1.9 : 1.1;
     ctx.stroke();
     ctx.restore();
 
@@ -1750,10 +1782,14 @@
     var cellY = G.gy + (ROWS - 1 - info.row) * G.cell + G.cell * 0.07;
     var cs = G.cell * 0.86;
     rr(cellX, cellY, cs, cs, G.cell * 0.2);
-    ctx.fillStyle = merge ? gold + (0.10 + pulse * 0.05) + ')' : 'rgba(120,230,255,.045)';
+    ctx.fillStyle = merge
+      ? gold + (hi ? 0.30 : 0.10 + pulse * 0.05) + ')'
+      : (hi ? 'rgba(120,230,255,.20)' : 'rgba(120,230,255,.045)');
     ctx.fill();
-    ctx.strokeStyle = merge ? gold + (0.36 + pulse * 0.22) + ')' : 'rgba(150,235,255,.14)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = merge
+      ? gold + (hi ? 0.95 : 0.36 + pulse * 0.22) + ')'
+      : (hi ? 'rgba(190,245,255,.72)' : 'rgba(150,235,255,.14)');
+    ctx.lineWidth = hi ? 2.2 : 1;
     ctx.stroke();
 
     ctx.save();
@@ -1762,12 +1798,16 @@
     ctx.setLineDash([G.cell * 0.1, G.cell * 0.13]);
     ctx.beginPath();
     ctx.arc(0, 0, G.cell * 0.44, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(170,240,255,' + (0.34 + pulse * 0.2) + ')';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = hi
+      ? 'rgba(205,250,255,' + (0.72 + pulse * 0.24) + ')'
+      : 'rgba(170,240,255,' + (0.34 + pulse * 0.2) + ')';
+    ctx.lineWidth = hi ? 2.4 : 1.3;
     ctx.stroke();
     ctx.restore();
 
-    drawCore(cx, cy, G.cell * 0.37, S.current, merge ? 0.34 : 0.24, 0);
+    drawCore(cx, cy, G.cell * 0.37, S.current, merge
+      ? (hi ? 0.56 : 0.34)
+      : (hi ? 0.46 : 0.24), 0);
   }
 
   /* Merge Link (v1.5.4): the held core's landing spot and every core it will
@@ -1941,6 +1981,37 @@
     ctx.restore();
   }
 
+  /* v1.5.9 — level emblem. A shape-only cue (the digit and the hue are the
+     other two) drawn faintly inside the core, behind the digit, so two cores
+     read apart without colour and the neon look still holds.
+     1 single ring · 2 double ring · 3 triangle · 4 diamond · 5 pentagon ·
+     6 hexagon. Contrast mode raises the alpha and the stroke weight. */
+  function drawLevelEmblem(cx, cy, r, level) {
+    var hi = A11Y.contrast;
+    var k, a, px, py;
+    ctx.strokeStyle = 'rgba(255,255,255,' + (hi ? 0.55 : 0.22) + ')';
+    ctx.lineWidth = Math.max(1, r * (hi ? 0.085 : 0.05));
+    if (level <= 2) {
+      var rings = level === 2 ? [0.78, 0.52] : [0.68];
+      for (k = 0; k < rings.length; k++) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * rings[k], 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      return;
+    }
+    var sides = Math.min(6, level);
+    ctx.beginPath();
+    for (k = 0; k < sides; k++) {
+      a = -Math.PI / 2 + (k * Math.PI * 2) / sides;
+      px = cx + Math.cos(a) * r * 0.76;
+      py = cy + Math.sin(a) * r * 0.76;
+      if (k === 0) { ctx.moveTo(px, py); } else { ctx.lineTo(px, py); }
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+
   function drawCore(cx, cy, r, level, alpha, boost) {
     var L = LEVELS[level] || LEVELS[1];
     ctx.save();
@@ -1974,11 +2045,7 @@
     ctx.strokeStyle = hi ? 'rgba(255,255,255,.94)' : 'rgba(255,255,255,.6)';
     ctx.stroke();
 
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2);
-    ctx.strokeStyle = hi ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.22)';
-    ctx.lineWidth = Math.max(1, r * 0.05);
-    ctx.stroke();
+    drawLevelEmblem(cx, cy, r, level);
 
     ctx.font = '800 ' + Math.round(r * (hi ? 0.82 : 0.88)) + 'px ui-sans-serif, system-ui, sans-serif';
     ctx.textAlign = 'center';
@@ -2748,7 +2815,7 @@
      core) and has no setter. */
   window.orbitSnapshot = function () {
     return {
-      version: '1.5.8',
+      version: '1.5.9',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.6.4
+ * Orbit Merge — game.js — v1.6.5
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -81,9 +81,15 @@
 
   /* Score-anchored difficulty curve: spawn odds for levels 1-4 at each anchor.
      The odds blend linearly between anchors, so the ramp rises smoothly.
-     Anchors roughly: opening (0-800), cruise (2-4k), pressure (7k), late (11k+). */
+     Anchors roughly: opening (0-800), cruise (2-4k), pressure (7k), late (11k+).
+     v1.6.5 — the opening anchor halves its high-core odds: the level-3 weight
+     goes 0.08 → 0.04 (and 4, which never spawned at the opening, stays 0).
+     The 0.04 taken out of the 3-slot is paid back to levels 1-2 in their 2:1
+     ratio, so the anchor still sums to 1.00: writing 0.04 alone would leave a
+     0.96 sum, and rollLevel's leftover branch would turn the missing 4% into
+     level-4 cores — a bigger free gift than the 3s we meant to remove. */
   var CURVE = [
-    { at: 0,     w: [0.62, 0.30, 0.08, 0.00] },
+    { at: 0,     w: [0.64, 0.32, 0.04, 0.00] },
     { at: 800,   w: [0.53, 0.31, 0.12, 0.04] },
     { at: 2000,  w: [0.45, 0.31, 0.16, 0.08] },
     { at: 4000,  w: [0.37, 0.30, 0.21, 0.12] },
@@ -91,9 +97,13 @@
     { at: 11000, w: [0.26, 0.26, 0.26, 0.22] }
   ];
   /* Rescue bias: when the tallest column is one cell from the top, the mix
-     leans back toward small cores so a nearly lost run still has an out. */
+     leans back toward small cores so a nearly lost run still has an out.
+     v1.6.5 — the blend weight drops 0.35 → 0.25: a rescue used to be a big
+     free swing toward level 1-2, which also let a barely-surviving tap-fest
+     coast into high scores. A quarter-mix still leans away from a new top
+     core, but survival now costs a little board management. */
   var RESCUE_W = [0.66, 0.30, 0.04, 0.00];
-  var RESCUE_MIX = 0.35;
+  var RESCUE_MIX = 0.25;
 
   /* Fixed orbit of fever starlight streaks (visual only, seeded at load). */
   var FEVER_STARS = [];
@@ -3154,7 +3164,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.6.4',
+      version: '1.6.5',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

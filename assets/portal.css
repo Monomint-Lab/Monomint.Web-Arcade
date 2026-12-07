@@ -302,6 +302,44 @@ body {
 .cta i { font-style: normal; transition: transform .18s ease; }
 .card--live:hover .cta i { transform: translateX(4px); }
 
+/* The live card is a container, not a link: the whole card opens the game and a
+   separate bottom bar opens the guide, so no <a> is ever nested in another. */
+.card-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+.card-main:focus-visible { outline: 2px solid rgba(79, 227, 255, .65); outline-offset: -3px; }
+
+.card-aux {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 9px 16px 10px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  background: rgba(255, 255, 255, .022);
+}
+.card-guide {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(79, 227, 255, .22);
+  background: rgba(79, 227, 255, .06);
+  color: #a9e7f7;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.card-guide svg { width: 13px; height: 13px; flex: 0 0 auto; }
+.card-guide:hover { color: #e6fbff; border-color: rgba(79, 227, 255, .5); background: rgba(79, 227, 255, .11); }
+.card-guide:focus-visible { outline: 2px solid rgba(79, 227, 255, .65); outline-offset: 2px; }
+
 /* coming soon */
 .card--soon {
   justify-content: flex-end;

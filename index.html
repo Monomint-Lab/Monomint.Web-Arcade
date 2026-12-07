@@ -34,7 +34,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="assets/portal.css?v=1.5.9">
+<link rel="stylesheet" href="assets/portal.css?v=1.6.0">
 </head>
 <body>
 
@@ -54,7 +54,7 @@
         <i>by @woong0327</i>
       </span>
     </a>
-    <span class="pill">v1.5.9</span>
+    <span class="pill">v1.6.0</span>
   </header>
 
   <section class="hero">
@@ -67,34 +67,44 @@
 
   <section class="grid" aria-label="게임 목록">
 
-    <a class="card card--live" href="apps/01-orbit-merge/" data-app-id="01-orbit-merge">
-      <div class="card-art" aria-hidden="true">
-        <span class="orb orb--1"></span>
-        <span class="orb orb--2"></span>
-        <span class="orb orb--3"></span>
-        <span class="ring"></span>
-      </div>
-      <div class="card-body">
-        <p class="kicker"><span class="dot"></span>NO.01 · PLAYABLE</p>
-        <h2>Orbit Merge</h2>
-        <p class="desc">같은 등급 코어를 붙여 한 단계 위로. 중력 낙하와 슬램 착지, 양쪽에 끼워 한 번에 합치는 더블·트리플 합체, 코어 보류와 두 수 미리보기, 천장 경고, 콤보와 FEVER, 매일 바뀌는 일일 챌린지가 있는 5×8 합성 아케이드.</p>
-        <div class="tags">
-          <span>합성 퍼즐</span><span>동시 합체</span><span>코어 보류</span><span>매일 챌린지</span><span>기록·공유</span>
+    <div class="card card--live">
+      <a class="card-main" href="apps/01-orbit-merge/" data-app-id="01-orbit-merge">
+        <div class="card-art" aria-hidden="true">
+          <span class="orb orb--1"></span>
+          <span class="orb orb--2"></span>
+          <span class="orb orb--3"></span>
+          <span class="ring"></span>
         </div>
-        <div class="card-state" aria-live="polite">
-          <span class="state"><span class="state-k">최고</span><b id="omBest">—</b></span>
-          <span class="state" id="omDaily">
-            <span class="state-mk" aria-hidden="true"></span>
-            <span id="omDailyTxt">오늘 미완료</span>
-          </span>
-          <span class="state" id="omWeek">
-            <span class="state-k">이번 주</span>
-            <b id="omWeekTxt">0/7</b>
-          </span>
+        <div class="card-body">
+          <p class="kicker"><span class="dot"></span>NO.01 · PLAYABLE</p>
+          <h2>Orbit Merge</h2>
+          <p class="desc">같은 등급 코어를 붙여 한 단계 위로. 중력 낙하와 슬램 착지, 양쪽에 끼워 한 번에 합치는 더블·트리플 합체, 코어 보류와 두 수 미리보기, 천장 경고, 콤보와 FEVER, 매일 바뀌는 일일 챌린지가 있는 5×8 합성 아케이드.</p>
+          <div class="tags">
+            <span>합성 퍼즐</span><span>동시 합체</span><span>코어 보류</span><span>매일 챌린지</span><span>기록·공유</span>
+          </div>
+          <div class="card-state" aria-live="polite">
+            <span class="state"><span class="state-k">최고</span><b id="omBest">—</b></span>
+            <span class="state" id="omDaily">
+              <span class="state-mk" aria-hidden="true"></span>
+              <span id="omDailyTxt">오늘 미완료</span>
+            </span>
+            <span class="state" id="omWeek">
+              <span class="state-k">이번 주</span>
+              <b id="omWeekTxt">0/7</b>
+            </span>
+          </div>
+          <span class="cta">지금 플레이 <i aria-hidden="true">→</i></span>
         </div>
-        <span class="cta">지금 플레이 <i aria-hidden="true">→</i></span>
+      </a>
+      <div class="card-aux">
+        <a class="card-guide" href="apps/01-orbit-merge/guide.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          가이드·공략
+        </a>
       </div>
-    </a>
+    </div>
 
     <div class="card card--soon" id="soon02" role="button" tabindex="0"
          aria-expanded="false" aria-controls="soon02info"
@@ -271,7 +281,7 @@
       if (typeof window.gtag === 'function') { window.gtag('event', name, params); }
     } catch (_) {}
   }
-  var cards = document.querySelectorAll('a.card--live[data-app-id]');
+  var cards = document.querySelectorAll('a.card-main[data-app-id]');
   for (var i = 0; i < cards.length; i++) {
     (function (card) {
       card.addEventListener('click', function () {

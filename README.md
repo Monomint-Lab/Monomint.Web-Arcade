@@ -5,10 +5,11 @@
 
 - 라이브(포털): https://woong0327-debug.github.io/web-arcade/
 - 1호 게임: **Orbit Merge** — https://woong0327-debug.github.io/web-arcade/apps/01-orbit-merge/
+- 가이드·공략: https://woong0327-debug.github.io/web-arcade/apps/01-orbit-merge/guide.html
 
 ---
 
-## 1. 게임: Orbit Merge (v1.5.9)
+## 1. 게임: Orbit Merge (v1.6.0)
 
 5칸 × 8줄 그리드에 코어를 떨어뜨려, **같은 숫자가 맞닿으면 한 단계 위 코어로 합성**되는 아케이드 퍼즐입니다.
 
@@ -17,8 +18,9 @@
 | --- | --- |
 | 손가락으로 끌기 → 떼기 (모바일) | 칸을 고르고 코어 낙하 |
 | 마우스로 끌기 → 클릭 해제 (데스크톱) | 같음 |
+| `1` ~ `5` | 1~5번째 열로 바로 조준 |
 | `←` `→` / `A` `D` | 조준 칸 이동 |
-| `Space` `Enter` `↓` | 코어 낙하 |
+| `Space` `Enter` `↓` `S` | 코어 낙하 |
 | `Space` `Enter` 한 번 더 (낙하 중) | 떨어지는 코어를 바로 착지(슬램) |
 | `H` | 코어 보류(판당 3회) |
 | `M` | 소리 켜기/끄기 |
@@ -171,6 +173,12 @@
 - `og:type` `website`, `og:title`, `og:description`, `og:url`, `og:image`(512 아이콘), `twitter:card` `summary`와 `twitter:title`·`twitter:description`·`twitter:image`.
 - 미리보기 카드가 작은 정사각 아이콘과 짧은 글만 보여 주는 `summary` 형식이라, 1200×630 배너 이미지를 따로 만들지 않고 이미 있는 PWA 아이콘(`assets/icon-512.png`)을 그대로 씁니다.
 
+### 가이드·공략 페이지 (v1.6.0)
+- `apps/01-orbit-merge/guide.html` — 검색 유입과 처음 온 사람을 위한 한 페이지 가이드입니다. 게임 소개와 터치·키보드 조작, 코어 1~6등급 표(문양·색·기본 점수), 6+6 폭발, 동시 합체(더블·트리플) 도식, 연쇄·보류·NEXT·FEVER·천장 DANGER 공략, 일일 챌린지·기록·접근성, FAQ 6문항, 점수 공식 요약을 담았습니다.
+- 포털의 Orbit Merge 카드 아래 `가이드·공략` 바와 게임 푸터의 `가이드·공략` 링크로 들어가며, 가이드 상단·하단의 `Orbit Merge 바로 플레이`(상대 `./`)와 `Web Arcade 홈`(상대 `../../`)로 돌아옵니다.
+- 포털 카드는 `<a>` 중첩을 피하려고 링크(`a.card-main`)와 가이드 바(`.card-aux`)를 형제로 나눈 구조입니다. 카드 전체를 누르면 게임이 열리고, 오른쪽 아래 가이드 바만 가이드로 갑니다.
+- 가이드 페이지도 게임과 같은 규칙을 따릅니다: 100% 바닐라 HTML/CSS, 외부 이미지·폰트·라이브러리 0, GA4(`G-5F50D54827`) 페이지뷰만, 이 페이지 자체는 `localStorage`를 쓰지 않습니다. OG/Twitter 카드는 `og:type` `article`, `og:url`은 이 페이지 주소입니다.
+
 ### 규칙
 - 조준한 칸의 맨 위에서 코어가 떨어지고, 바닥부터 쌓입니다.
 - 같은 숫자가 **상하 또는 좌우로 맞닿으면** 즉시 1단계 위 코어로 합쳐집니다.
@@ -209,6 +217,7 @@ web-arcade/
 ├─ assets/icon-maskable-512.png   마스크(안드로이드 원형/스퀴클)용 512×512
 ├─ apps/01-orbit-merge/
 │   ├─ index.html                 게임 마크업 · HUD · 오버레이
+│   ├─ guide.html                 가이드·공략 페이지(조작·등급·공략·FAQ)
 │   ├─ manifest.webmanifest       게임 PWA 매니페스트
 │   ├─ style.css                  화면 스타일(세이프 에어리어·반응형)
 │   ├─ game.js                    게임 로직 · 렌더링 (Canvas 2D)

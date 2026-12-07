@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.5.9
+ * Orbit Merge — game.js — v1.6.0
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -2434,6 +2434,9 @@
     } else if (k === 'ArrowRight' || k === 'd' || k === 'D') {
       S.aim = clamp(S.aim + 1, 0, COLS - 1);
       e.preventDefault();
+    } else if (k >= '1' && k <= '5') {
+      S.aim = parseInt(k, 10) - 1;
+      e.preventDefault();
     } else if (k === ' ' || k === 'Spacebar' || k === 'Enter' || k === 'ArrowDown' || k === 's' || k === 'S') {
       if (S.mode === 'playing') { drop(); e.preventDefault(); }
     } else if (k === 'm' || k === 'M') {
@@ -2815,7 +2818,7 @@
      core) and has no setter. */
   window.orbitSnapshot = function () {
     return {
-      version: '1.5.9',
+      version: '1.6.0',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

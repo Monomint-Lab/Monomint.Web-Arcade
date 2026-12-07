@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.5.7
+/* Orbit Merge — v1.5.8
    Original stylesheet. No external fonts, images or frameworks. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -103,9 +103,11 @@ body {
   35%  { transform: translateY(-1px) scale(1.32); text-shadow: 0 0 14px rgba(124, 232, 255, .85); }
   100% { transform: translateY(-1px) scale(1); text-shadow: none; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .chain.is-pop { animation: none; }
-}
+/* The in-game "모션 줄이기" toggle (body.a11y-reduce) is the only thing that
+   calms CSS motion. The OS `prefers-reduced-motion` flag is not consulted any
+   more: Android reports it for many players who never chose it, and it used to
+   cancel the HUD pulses and every transition along with the canvas effects. */
+body.a11y-reduce .chain.is-pop { animation: none; }
 
 .fever {
   margin-top: 6px;
@@ -189,9 +191,6 @@ body {
       0 0 96px -26px rgba(167, 101, 255, .6),
       inset 0 1px 0 rgba(255, 255, 255, .09);
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stage.is-fever { animation: none; }
 }
 body.a11y-reduce .stage.is-fever { animation: none; }
 
@@ -860,6 +859,4 @@ body.a11y-contrast .tray-k { color: #c9d6ee; }
   .rules { display: none; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
-}
+body.a11y-reduce * { animation-duration: .001ms !important; transition-duration: .001ms !important; }

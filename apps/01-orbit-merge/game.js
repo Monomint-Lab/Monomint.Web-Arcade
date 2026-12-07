@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.5.7
+ * Orbit Merge — game.js — v1.5.8
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -340,9 +340,16 @@
 
   /* ------------------------------------------------------------------ *
    * Accessibility preferences (colour-blind contrast, reduced motion)
+   *
+   * The OS `prefers-reduced-motion` flag is deliberately NOT consulted here.
+   * Android (One UI's "remove animations", power saving, accessibility
+   * defaults) reports `reduce` for plenty of players who never asked for it,
+   * and that flag used to switch the fall, trail, sparks, merge particles,
+   * shock rings, squash and shake all off at once — the board looked dead.
+   * The in-game `모션 줄이기` toggle is the one and only control now, it is
+   * always switchable, and it is remembered per device.
    * ------------------------------------------------------------------ */
   var A11Y = { contrast: false, motion: false };
-  var SYS_REDUCE = false;
 
   function loadA11y() {
     var a = loadJSON(KEY_A11Y);
@@ -350,26 +357,14 @@
       A11Y.contrast = !!a.contrast;
       A11Y.motion = !!a.motion;
     }
-    try {
-      if (window.matchMedia) {
-        var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-        SYS_REDUCE = !!mq.matches;
-        if (mq.addEventListener) {
-          mq.addEventListener('change', function (ev) {
-            SYS_REDUCE = !!ev.matches;
-            applyA11y();
-          });
-        }
-      }
-    } catch (e) { /* matchMedia unavailable */ }
   }
 
   function saveA11y() {
     saveJSON(KEY_A11Y, { contrast: A11Y.contrast, motion: A11Y.motion });
   }
 
-  /* True while motion should be kept to a minimum (system setting or toggle). */
-  function calm() { return A11Y.motion || SYS_REDUCE; }
+  /* True only while the player has switched "모션 줄이기" on themselves. */
+  function calm() { return A11Y.motion; }
 
   function applyA11y() {
     var b = document.body;
@@ -378,12 +373,8 @@
       b.classList.toggle('a11y-reduce', calm());
     }
     if (optContrast) { optContrast.checked = A11Y.contrast; }
-    if (optMotion) { optMotion.checked = A11Y.motion; optMotion.disabled = SYS_REDUCE; }
-    if (optMotionNote) {
-      optMotionNote.textContent = SYS_REDUCE
-        ? '기기 설정이 이미 모션을 줄입니다'
-        : '화면 흔들림과 폭발 효과를 줄입니다';
-    }
+    if (optMotion) { optMotion.checked = A11Y.motion; optMotion.disabled = false; }
+    if (optMotionNote) { optMotionNote.textContent = '화면 흔들림과 폭발 효과를 줄입니다'; }
   }
 
   /* ------------------------------------------------------------------ *
@@ -1348,7 +1339,7 @@
         vy: Math.sin(a) * sp - 40,
         life: rand(0.25, 0.7),
         max: 0.7,
-        size: rand(1.2, 3.4),
+        size: rand(1.5, 4.2),
         color: color
       });
     }
@@ -1376,7 +1367,7 @@
       vy: rand(-46, 6),
       life: rand(0.18, 0.36),
       max: 0.36,
-      size: rand(1.1, 2.7),
+      size: rand(1.35, 3.3),
       color: Math.random() < 0.34 ? '#ffffff' : L.a
     });
   }
@@ -2071,9 +2062,9 @@
     var beamTop = from - G.cell * 0.3;
     var beamH = to - beamTop + G.cell * 0.28;
     var beam = ctx.createLinearGradient(0, beamTop, 0, beamTop + beamH);
-    beam.addColorStop(0, 'rgba(120,230,255,.02)');
-    beam.addColorStop(0.6, 'rgba(120,230,255,.085)');
-    beam.addColorStop(1, 'rgba(150,240,255,.19)');
+    beam.addColorStop(0, 'rgba(120,230,255,.026)');
+    beam.addColorStop(0.6, 'rgba(120,230,255,.11)');
+    beam.addColorStop(1, 'rgba(150,240,255,.24)');
     ctx.fillStyle = beam;
     ctx.fillRect(x - G.cell * 0.32, beamTop, G.cell * 0.64, beamH);
 
@@ -2112,8 +2103,8 @@
       ctx.closePath();
       var under = ctx.createLinearGradient(0, tailY, 0, y);
       under.addColorStop(0, 'rgba(3,7,14,0)');
-      under.addColorStop(0.6, 'rgba(3,7,14,' + (0.16 + p * 0.1) + ')');
-      under.addColorStop(1, 'rgba(3,7,14,' + (0.3 + p * 0.16) + ')');
+      under.addColorStop(0.6, 'rgba(3,7,14,' + (0.2 + p * 0.13) + ')');
+      under.addColorStop(1, 'rgba(3,7,14,' + (0.38 + p * 0.2) + ')');
       ctx.fillStyle = under;
       ctx.fill();
 
@@ -2132,25 +2123,25 @@
       ctx.closePath();
       var tail = ctx.createLinearGradient(0, tailY, 0, y);
       tail.addColorStop(0, hexA(L.g, 0));
-      tail.addColorStop(0.5, hexA(L.g, 0.07 + p * 0.1));
-      tail.addColorStop(1, hexA(L.g, 0.24 + p * 0.2));
+      tail.addColorStop(0.5, hexA(L.g, 0.09 + p * 0.13));
+      tail.addColorStop(1, hexA(L.g, 0.3 + p * 0.26));
       ctx.fillStyle = tail;
       ctx.fill();
 
       /* A hot inner streak down the middle of the tail. */
       var streak = ctx.createLinearGradient(0, tailY, 0, y);
       streak.addColorStop(0, hexA('#ffffff', 0));
-      streak.addColorStop(0.55, hexA('#ffffff', 0.05 + p * 0.08));
-      streak.addColorStop(1, hexA('#ffffff', 0.16 + p * 0.16));
+      streak.addColorStop(0.55, hexA('#ffffff', 0.07 + p * 0.1));
+      streak.addColorStop(1, hexA('#ffffff', 0.21 + p * 0.21));
       ctx.fillStyle = streak;
-      ctx.fillRect(x - G.cell * 0.07, tailY, G.cell * 0.14, Math.max(0, y - tailY));
+      ctx.fillRect(x - G.cell * 0.075, tailY, G.cell * 0.15, Math.max(0, y - tailY));
 
       /* Faint after-images right behind the core keep the motion readable. */
       for (var i = TRAIL_STEPS; i >= 1; i--) {
         var pp = p - i * 0.042;
         if (pp <= 0.03) { continue; }
         var gh = from + (to - from) * (pp * pp);
-        drawCore(x, gh, G.cell * (0.31 - i * 0.012), f.lvl, (0.085 + p * 0.04) * (1 - i * 0.16), 0.28);
+        drawCore(x, gh, G.cell * (0.31 - i * 0.012), f.lvl, (0.11 + p * 0.05) * (1 - i * 0.15), 0.28);
       }
       ctx.restore();
     }
@@ -2189,8 +2180,8 @@
       ctx.beginPath();
       ctx.arc(g.x, g.y, g.r0 + (g.r1 - g.r0) * easeOut(k), 0, Math.PI * 2);
       ctx.strokeStyle = g.color;
-      ctx.globalAlpha = (1 - k) * 0.7;
-      ctx.lineWidth = g.width * (1 - k * 0.55);
+      ctx.globalAlpha = (1 - k) * 0.85;
+      ctx.lineWidth = g.width * (1 - k * 0.55) * 1.1;
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -2198,10 +2189,10 @@
     for (i = 0; i < S.particles.length; i++) {
       p = S.particles[i];
       k = Math.max(0, p.life / p.max);
-      ctx.globalAlpha = k * 0.9;
+      ctx.globalAlpha = Math.min(1, k * 1.05);
       ctx.fillStyle = p.color;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * (0.4 + k), 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, p.size * (0.5 + k * 1.05), 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -2299,6 +2290,13 @@
    * Input
    * ------------------------------------------------------------------ */
   var pointerDown = false;
+  /* One finger owns the board at a time. Android hands out touch pointer ids
+     again after a gesture, and a second finger (or a late `pointerup` left
+     behind by one) used to read as a fresh drop and slam the core that was
+     still falling — which skipped exactly the effects the player wanted to
+     see. Only the pointer that started the gesture can move the aim, drop,
+     cancel, or release it. */
+  var activePointerId = null;
 
   function laneFromClientX(clientX) {
     var rect = canvas.getBoundingClientRect();
@@ -2310,6 +2308,8 @@
     if (window.Sfx) { Sfx.unlock(); }
     if (holdBtn && document.activeElement === holdBtn) { holdBtn.blur(); }
     if (S.mode !== 'playing') { return; }
+    if (activePointerId !== null) { e.preventDefault(); return; }
+    activePointerId = e.pointerId;
     pointerDown = true;
     if (canvas.setPointerCapture) {
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -2320,14 +2320,15 @@
   }, { passive: false });
 
   canvas.addEventListener('pointermove', function (e) {
-    if (!pointerDown || S.mode !== 'playing') { return; }
+    if (!pointerDown || e.pointerId !== activePointerId || S.mode !== 'playing') { return; }
     var lane = laneFromClientX(e.clientX);
     if (lane !== S.aim) { S.aim = lane; }
     e.preventDefault();
   }, { passive: false });
 
   canvas.addEventListener('pointerup', function (e) {
-    if (!pointerDown) { return; }
+    if (!pointerDown || e.pointerId !== activePointerId) { return; }
+    activePointerId = null;
     pointerDown = false;
     if (S.mode !== 'playing') { return; }
     S.aim = laneFromClientX(e.clientX);
@@ -2335,7 +2336,11 @@
     e.preventDefault();
   }, { passive: false });
 
-  canvas.addEventListener('pointercancel', function () { pointerDown = false; });
+  canvas.addEventListener('pointercancel', function (e) {
+    if (e && e.pointerId !== undefined && e.pointerId !== activePointerId) { return; }
+    activePointerId = null;
+    pointerDown = false;
+  });
 
   document.addEventListener('keydown', function (e) {
     if (e.repeat) { return; }
@@ -2743,7 +2748,7 @@
      core) and has no setter. */
   window.orbitSnapshot = function () {
     return {
-      version: '1.5.7',
+      version: '1.5.8',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

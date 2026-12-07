@@ -3,6 +3,31 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## [1.5.5] — 2026-12-07
+
+### Added
+- **GA4 접속 통계 (`G-5F50D54827`)**
+  - 포털(`index.html`)과 게임(`apps/01-orbit-merge/index.html`)의 `<head>`에 표준 GA4 태그를 넣었습니다. 페이지 조회와 아래 네 이벤트만 집계합니다.
+  - `select_app` — 포털 앱 카드 클릭 (`app_id: '01-orbit-merge'`)
+  - `game_start` — 한 판 시작 (`app_id`, `mode`: `normal`/`daily`)
+  - `game_over` — 한 판 종료 (`app_id`, `mode`, `score`, `best_chain`, `bursts`, 일일 모드면 `daily_clear`)
+  - `share_result` — 결과 공유 버튼 (`app_id`, `mode`)
+  - 모든 계기는 `try { if (typeof window.gtag === 'function') window.gtag('event', name, params); } catch (_) {}` 래퍼를 거쳐, 광고 차단기·추적 방지 설정으로 `gtag.js`가 막혀도 게임은 아무 오류 없이 동작합니다.
+
+### Changed
+- **개인정보 고지 정리** — 실제 동작과 어긋나지 않도록 문구를 맞췄습니다.
+  - 포털 footer `데이터 수집 없음` → `개인정보 수집 없음`, 게임 시작 화면 `서버 전송 · 회원가입 · 광고 없음` → `회원가입 · 광고 · 개인정보 없음`.
+  - `LEGAL.md` 3절에 GA4 익명 통계(이벤트 항목·전송 값·사용자 ID 없음·IP 미저장·`_ga` 쿠키)를 명시하고, `README.md`·`LEGAL.md`의 "분석 도구·외부 요청 없음" 문구를 사실에 맞게 고쳤습니다.
+
+### Technical
+- 버전·캐시 쿼리를 `v1.5.5`로 동기화했습니다(포털 pill·`portal.css`, 게임 footer·`style.css`·`audio.js`·`game.js`, 스냅샷 `version`, README·CHANGELOG). 게임 로직·난이도·저장 키는 그대로입니다(새 `localStorage` 키 없음).
+- 개인 식별 정보는 보내지 않습니다: 사용자 ID 없음, 이름·전화·이메일·위치·기기 식별자 없음. 게임 기록은 계속 기기 안에만 저장됩니다.
+- 검증(headless Chromium, 로컬 `python3 -m http.server`, 390×844 터치 + 1280×800, 55항목 전부 통과):
+  두 페이지 모두 `window.dataLayer`에 `config`(`G-5F50D54827`)가 적재되고 `gtag.js`가 실제 로드(`tid=G-5F50D54827` 수집 요청 수신),
+  카드 클릭 `select_app`, `game_start`(`mode: normal`·`daily`), `game_over`(일반 모드 `score`·`best_chain`·`bursts`, 일일 모드 `daily_clear`), `share_result`가 순서대로 적재·전송됨,
+  게임 오버까지 실제 플레이(일반 138회·일일 143회 낙하) 후 이벤트 확인, `gtag` 요청을 차단한 컨텍스트에서도 `dataLayer`에 이벤트가 쌓이고 게임·낙하 정상,
+  콘솔·페이지 JS 에러 0(차단 시에는 차단된 리소스 안내만), 가로 스크롤 0(390·1280).
+
 ## [1.5.4] — 2026-12-07
 
 ### Added

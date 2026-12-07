@@ -6,6 +6,15 @@
 <meta name="theme-color" content="#090b16">
 <meta name="description" content="Orbit Merge — 같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 기기 안 기록, 설치·회원가입·광고 없음.">
 <title>Orbit Merge · Web Arcade</title>
+<!-- Google Analytics 4 (G-5F50D54827): anonymous page views plus game_start,
+     game_over and share_result events. No user id, no personal data. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-5F50D54827"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-5F50D54827');
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +23,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png">
-<link rel="stylesheet" href="style.css?v=1.5.4">
+<link rel="stylesheet" href="style.css?v=1.5.5">
 </head>
 <body>
 <div class="app">
@@ -88,7 +97,7 @@
           <span>오늘의 챌린지</span>
           <span class="daily-sub" id="dailySub">목표 3,200</span>
         </button>
-        <p class="fine">서버 전송 · 회원가입 · 광고 없음<br>기록은 이 기기에만 저장됩니다</p>
+        <p class="fine">회원가입 · 광고 · 개인정보 없음<br>기록은 이 기기에만 저장됩니다</p>
       </div>
     </section>
 
@@ -198,7 +207,7 @@
   </div>
 
   <footer class="foot">
-    <span>ORBIT MERGE v1.5.4</span>
+    <span>ORBIT MERGE v1.5.5</span>
     <span class="dot">·</span>
     <span>끌어서 놓기 / ← → Space</span>
     <span class="dot">·</span>
@@ -206,7 +215,7 @@
   </footer>
 
 </div>
-<script src="audio.js?v=1.5.4"></script>
-<script src="game.js?v=1.5.4"></script>
+<script src="audio.js?v=1.5.5"></script>
+<script src="game.js?v=1.5.5"></script>
 </body>
 </html>

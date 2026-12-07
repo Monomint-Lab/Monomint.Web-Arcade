@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — audio.js — v1.5.4
+ * Orbit Merge — audio.js — v1.5.5
  * All sound is synthesised at runtime with the Web Audio API.
  * No audio files, no samples, no network requests.
  * MIT License — see /LEGAL.md

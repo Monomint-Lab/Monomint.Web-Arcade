@@ -9,6 +9,15 @@
 <meta property="og:description" content="오리지널 HTML5 미니 아케이드. 설치·회원가입·광고 없음.">
 <meta property="og:type" content="website">
 <title>WEB ARCADE</title>
+<!-- Google Analytics 4 (G-5F50D54827): anonymous page views and the app-card
+     click event only. No user id, no personal data. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-5F50D54827"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-5F50D54827');
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +26,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="assets/portal.css?v=1.5.4">
+<link rel="stylesheet" href="assets/portal.css?v=1.5.5">
 </head>
 <body>
 
@@ -37,7 +46,7 @@
         <i>by @woong0327</i>
       </span>
     </a>
-    <span class="pill">v1.5.4</span>
+    <span class="pill">v1.5.5</span>
   </header>
 
   <section class="hero">
@@ -50,7 +59,7 @@
 
   <section class="grid" aria-label="게임 목록">
 
-    <a class="card card--live" href="apps/01-orbit-merge/">
+    <a class="card card--live" href="apps/01-orbit-merge/" data-app-id="01-orbit-merge">
       <div class="card-art" aria-hidden="true">
         <span class="orb orb--1"></span>
         <span class="orb orb--2"></span>
@@ -111,7 +120,7 @@
 
   <footer class="foot">
     <p class="foot-line">
-      100% 오리지널 코드 · 외부 라이브러리 0 · 데이터 수집 없음
+      100% 오리지널 코드 · 외부 라이브러리 0 · 개인정보 수집 없음
     </p>
     <p class="foot-install">브라우저 메뉴에서 <b>홈 화면에 추가</b>를<br>누르면 앱처럼 전체 화면으로 열립니다.</p>
     <p class="foot-links">
@@ -243,6 +252,25 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) { render(); }
   });
+})();
+
+/* App-card clicks → GA4 'select_app'. Wrapped so an ad blocker or a blocked
+   gtag can never stop the link from opening the game. */
+(function () {
+  'use strict';
+  function track(name, params) {
+    try {
+      if (typeof window.gtag === 'function') { window.gtag('event', name, params); }
+    } catch (_) {}
+  }
+  var cards = document.querySelectorAll('a.card--live[data-app-id]');
+  for (var i = 0; i < cards.length; i++) {
+    (function (card) {
+      card.addEventListener('click', function () {
+        track('select_app', { app_id: card.getAttribute('data-app-id') });
+      });
+    })(cards[i]);
+  }
 })();
 
 /* The two queued-game cards still have nothing to open, so pressing one shows

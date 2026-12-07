@@ -1,7 +1,8 @@
 /*!
- * Orbit Merge — game.js — v1.5.4
+ * Orbit Merge — game.js — v1.5.5
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
- * no libraries, no external assets, no network calls.
+ * no libraries, no external assets. (The page loads one GA4 tag; this
+ * file itself never talks to a server.)
  * MIT License — see /LEGAL.md
  */
 (function () {
@@ -44,6 +45,22 @@
   var DAILY_KEEP = 21;                     // daily results kept on the device
   var LIVE_URL = 'https://woong0327-debug.github.io/web-arcade/apps/01-orbit-merge/';
   var WEEKDAYS = ['\uc77c', '\uc6d4', '\ud654', '\uc218', '\ubaa9', '\uae08', '\ud1a0'];
+
+  /* ------------------------------------------------------------------ *
+   * Analytics (GA4 G-5F50D54827) — aggregate events only
+   * No user id, no personal data. The wrapper swallows every failure so an
+   * ad blocker or a blocked gtag can never break the game.
+   * ------------------------------------------------------------------ */
+  var APP_ID = '01-orbit-merge';
+
+  function track(name, params) {
+    try {
+      if (typeof window.gtag === 'function') { window.gtag('event', name, params); }
+    } catch (_) {}
+  }
+
+  /* The player's chosen run type, not the UI state (S.mode). */
+  function trackMode() { return S.dailyRun ? 'daily' : 'normal'; }
 
   /* Score-anchored difficulty curve: spawn odds for levels 1-4 at each anchor.
      The odds blend linearly between anchors, so the ramp rises smoothly.
@@ -585,6 +602,7 @@
     disarmRestart();
     STATS.games += 1;
     saveStats();
+    track('game_start', { app_id: APP_ID, mode: trackMode() });
     startScr.classList.add('hidden');
     overScr.classList.add('hidden');
     setTools(false);
@@ -620,6 +638,16 @@
     commitRunStats();
     if (S.dailyRun) { finishDaily(); }
     else if (dailyResultEl) { dailyResultEl.classList.add('hidden'); }
+    /* One game_over per run: mode, score and the run's own totals only. */
+    var overParams = {
+      app_id: APP_ID,
+      mode: trackMode(),
+      score: S.score,
+      best_chain: S.run ? S.run.bestChain : 0,
+      bursts: S.run ? S.run.bursts : 0
+    };
+    if (S.dailyRun) { overParams.daily_clear = S.score >= S.dailyRun.target; }
+    track('game_over', overParams);
     overScr.classList.remove('hidden');
     setTools(true);
     if (shareOutEl) { shareOutEl.classList.add('hidden'); shareOutEl.value = ''; }
@@ -2484,6 +2512,7 @@
   }
 
   function shareResult() {
+    track('share_result', { app_id: APP_ID, mode: trackMode() });
     var text = sharePayload();
     if (navigator.share) {
       var p = null;
@@ -2614,7 +2643,7 @@
      core) and has no setter. */
   window.orbitSnapshot = function () {
     return {
-      version: '1.5.4',
+      version: '1.5.5',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

@@ -9,7 +9,7 @@
 
 ---
 
-## 1. 게임: Orbit Merge (v1.6.7)
+## 1. 게임: Orbit Merge (v1.6.8)
 
 5칸 × 8줄 그리드에 코어를 떨어뜨려, **같은 숫자가 맞닿으면 한 단계 위 코어로 합성**되는 아케이드 퍼즐입니다.
 
@@ -41,7 +41,7 @@
 - 이미 8칸인 열은 더 밀리지 않고 제자리에 머뭅니다(칸을 넘기지 않음). 상승 뒤 다시 꽉 찬 열 수를 세어 **2열 이상이면 즉시 게임 오버**합니다. 즉 7칸 열은 상승 한 번에 꽉 찬 열이 됩니다.
 - 화면 위 도감 바 왼쪽에 **`상승 N수`** 카운터가 떠 다음 상승까지 남은 낙하 수를 알려 줍니다. 2수 이하에서 주황, 마지막 1수에서 붉게 강조되고, 1수일 때는 보드 바닥에 붉은 점선 예고선과 화살표가 뜹니다.
 - 실제 상승 순간에는 바닥을 훑고 올라가는 붉은 선, 보드 흔들림, `RISE! +1줄` 표시, 짧은 상승음(`Sfx.rise()`)이 함께 나옵니다. **모션 줄이기**에서는 흔들림·플래시·흐름 효과 없이 정적인 예고선만 남습니다.
-- 스크린리더 보드 요약에 `바닥 상승까지 N수`가 들어갑니다. `orbitSnapshot()`에 `riseIn`·`risePeriod`가 추가되었고, `version`은 이때 `1.6.2`였습니다(지금은 `1.6.7`).
+- 스크린리더 보드 요약에 `바닥 상승까지 N수`가 들어갑니다. `orbitSnapshot()`에 `riseIn`·`risePeriod`가 추가되었고, `version`은 이때 `1.6.2`였습니다(지금은 `1.6.8`).
 - 상승 코어는 `localStorage`에 저장되지 않고, 새 키도 생기지 않습니다.
 
 ### FEVER 게이지 요구량 튜닝 (v1.6.6)
@@ -74,7 +74,7 @@
 - **자동재생 정책** — 음소거 상태가 아닌 한, `Sfx.unlock()`(게임 시작 버튼·첫 탭의 실제 제스처) 이후에만 스케줄러가 가동됩니다. 잠김 상태에서 요청되면 `unlock()` 시점에 시작합니다.
 - **생명주기** — `gameOver()` 즉시 정지, `document.hidden`·`pagehide`에서 정지, 다시 보이고 `S.mode === 'playing'`일 때만 재개. 상단 소리 버튼(`M`, `orbitmerge.muted`)은 **전체 음소거**로 BGM도 함께 멈추고, 해제하면 플레이 중일 때 이어집니다.
 - **개별 토글** — 기록·설정 시트의 `사운드` 영역에 `배경음악 (8비트 BGM)` 스위치(`#optBgm`). 효과음은 켜 둔 채 BGM만 끌 수 있고, 설정은 `localStorage` `orbitmerge.bgm`(`'1'`/`'0'`, 기본 ON)에 저장됩니다.
-- `orbitSnapshot()`에 `bgmEnabled`·`bgmPlaying`·`bgmFever`·`bgmBpm`이 추가되고 `version`은 `1.6.3`이었습니다(지금은 `1.6.7`).
+- `orbitSnapshot()`에 `bgmEnabled`·`bgmPlaying`·`bgmFever`·`bgmBpm`이 추가되고 `version`은 `1.6.3`이었습니다(지금은 `1.6.8`).
 
 ### 낙하 · 착지 손맛 (v1.3.0 → v1.5.0에서 체감 강화)
 - 코어를 놓으면 **중력 곡선**으로 떨어집니다. 처음엔 천천히, 끝으로 갈수록 빠르게 가속하며, 떨어질 높이가 낮을수록 오래(**약 0.40~0.72초**) 낙하합니다.
@@ -131,6 +131,14 @@
   - `02 · 구독료 새는 돈 검거 영수증 · 12/9 공개 예정`
   - `03 · 스카이 스택 · 12/11 공개 예정`
 - 카드에는 배지(`준비 중`/`대기`)가 날짜 배지로 바뀌고, 키보드 포커스 링·`aria-expanded`로 현재 상태를 함께 전달합니다.
+
+### 검색 색인·SEO 구조화 (v1.6.8)
+- **`robots.txt`** — 저장소 루트에 추가했습니다. `User-agent: *` / `Allow: /`로 전체를 열고 `Sitemap: https://woong0327-debug.github.io/web-arcade/sitemap.xml` 한 줄로 사이트맵을 알립니다.
+- **`sitemap.xml`** — 포털(`/`), Orbit Merge(`/apps/01-orbit-merge/`), 가이드(`/apps/01-orbit-merge/guide.html`) 세 URL을 `lastmod 2026-12-08`·`changefreq`(포털·게임 `weekly`, 가이드 `monthly`)·`priority`(1.0 / 0.9 / 0.8)와 함께 등록했습니다. `urlset` 이름공간은 표준 sitemaps.org 스키마입니다.
+- **`<link rel="canonical">`** — 세 페이지 모두 자기 주소를 절대 URL로 가리킵니다(포털 `/`, 게임 `/apps/01-orbit-merge/`, 가이드 `.../guide.html`). GitHub Pages가 `index.html` 유무·쿼리 문자열로 같은 문서를 여러 주소로 서빙해도 대표 주소가 하나로 모입니다.
+- **가이드 JSON-LD** — `guide.html` `<head>`에 `application/ld+json` 하나로 `@graph`를 넣어 `VideoGame`(이름·주소·설명·`applicationCategory` `GameApplication`·`genre` `Puzzle`·`gamePlatform` `Web browser`·`inLanguage` `ko`·`isAccessibleForFree` `true`·`publisher` Web Arcade)과 `FAQPage`(본문 FAQ 7문항과 **글자까지 같은** 질문·답변)를 선언했습니다. 화면 내용과 구조화 데이터가 어긋나지 않도록 답변은 본문에서 그대로 옮겼습니다.
+- **도메인 이전 대비** — canonical·`og:url`·`og:image`·`robots.txt`의 Sitemap·`sitemap.xml`의 `loc`이 모두 `https://woong0327-debug.github.io/web-arcade/...` 한 형태라, 개인 도메인으로 옮길 때 이 접두사만 일괄 치환하면 됩니다. 내부 링크·에셋·매니페스트는 계속 상대 경로입니다.
+- 새 파일 두 개(`robots.txt`, `sitemap.xml`) 외에 런타임 코드·`localStorage` 키 변화는 없습니다.
 
 ### 포털 카드 기록 배지 확장 (v1.6.7)
 - Orbit Merge 카드의 상태 칩을 다섯 개까지 늘렸습니다: **`최고`** · **`오늘 상태`** · **`연속일`** · **`이번 주 N/7`** · **`총 N판`**.
@@ -231,7 +239,7 @@
 - 미리보기 카드가 작은 정사각 아이콘과 짧은 글만 보여 주는 `summary` 형식이라, 1200×630 배너 이미지를 따로 만들지 않고 이미 있는 PWA 아이콘(`assets/icon-512.png`)을 그대로 씁니다.
 
 ### 가이드·공략 페이지 (v1.6.0 → v1.6.2 갱신)
-- `apps/01-orbit-merge/guide.html` — 검색 유입과 처음 온 사람을 위한 한 페이지 가이드입니다. 게임 소개와 터치·키보드 조작, 코어 1~6등급 표(문양·색·기본 점수), 6+6 폭발, 동시 합체(더블·트리플) 도식, 연쇄·보류·NEXT·FEVER·천장 DANGER 공략, 일일 챌린지·기록·접근성, FAQ 6문항, 점수 공식 요약을 담았습니다.
+- `apps/01-orbit-merge/guide.html` — 검색 유입과 처음 온 사람을 위한 한 페이지 가이드입니다. 게임 소개와 터치·키보드 조작, 코어 1~6등급 표(문양·색·기본 점수), 6+6 폭발, 동시 합체(더블·트리플) 도식, 연쇄·보류·NEXT·FEVER·천장 DANGER 공략, 일일 챌린지·기록·접근성, FAQ 7문항, 점수 공식 요약을 담았습니다.
 - 포털의 Orbit Merge 카드 아래 `가이드·공략` 바와 게임 푸터의 `가이드·공략` 링크로 들어가며, 가이드 상단·하단의 `Orbit Merge 바로 플레이`(상대 `./`)와 `Web Arcade 홈`(상대 `../../`)로 돌아옵니다.
 - 포털 카드는 `<a>` 중첩을 피하려고 링크(`a.card-main`)와 가이드 바(`.card-aux`)를 형제로 나눈 구조입니다. 카드 전체를 누르면 게임이 열리고, 오른쪽 아래 가이드 바만 가이드로 갑니다.
 - 가이드 페이지도 게임과 같은 규칙을 따릅니다: 100% 바닐라 HTML/CSS, 외부 이미지·폰트·라이브러리 0, GA4(`G-5F50D54827`) 페이지뷰만, 이 페이지 자체는 `localStorage`를 쓰지 않습니다. OG/Twitter 카드는 `og:type` `article`, `og:url`은 이 페이지 주소입니다.
@@ -270,6 +278,8 @@
 web-arcade/
 ├─ index.html                     포털(런처) — 게임 카드 목록
 ├─ manifest.webmanifest           포털 PWA 매니페스트(홈 화면 설치)
+├─ robots.txt                     검색 로봇 안내 (v1.6.8)
+├─ sitemap.xml                    색인용 URL 3개 (v1.6.8)
 ├─ assets/portal.css              포털 스타일
 ├─ assets/icon.svg                앱 아이콘 원본(SVG, 자체 제작)
 ├─ assets/icon-192.png            앱 아이콘 192×192

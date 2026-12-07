@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://woong0327-debug.github.io/web-arcade/sitemap.xml

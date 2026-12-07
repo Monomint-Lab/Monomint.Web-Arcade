@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.6.7
+ * Orbit Merge — game.js — v1.6.8
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -3174,7 +3174,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.6.7',
+      version: '1.6.8',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

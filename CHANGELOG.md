@@ -3,6 +3,23 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## [1.6.8] — 2026-12-08
+
+### Added
+- **`robots.txt`** — `User-agent: *` / `Allow: /`로 전체를 열고 `Sitemap: https://woong0327-debug.github.io/web-arcade/sitemap.xml`을 알립니다.
+- **`sitemap.xml`** — 포털(`/`), Orbit Merge(`/apps/01-orbit-merge/`), 가이드(`/apps/01-orbit-merge/guide.html`) 세 URL을 `lastmod 2026-12-08`, `changefreq`(weekly·weekly·monthly), `priority`(1.0·0.9·0.8)와 함께 `urlset`으로 등록했습니다.
+- **`<link rel="canonical">`** — 포털·게임·가이드 세 페이지 모두 자기 주소를 절대 URL로 가리킵니다(`https://woong0327-debug.github.io/web-arcade/`, `.../apps/01-orbit-merge/`, `.../apps/01-orbit-merge/guide.html`).
+- **가이드 JSON-LD** — `guide.html` `<head>`에 `application/ld+json` 블록 하나로 `@graph`를 넣었습니다. `VideoGame`(이름·URL·설명, `applicationCategory` `GameApplication`, `genre` `Puzzle`, `gamePlatform` `Web browser`, `inLanguage` `ko`, `isAccessibleForFree` `true`, `publisher` Web Arcade)과 `FAQPage`(본문 05절의 FAQ 7문항과 같은 질문·답변)입니다.
+
+### Changed
+- **가이드 FAQ는 7문항입니다** — JSON-LD를 만들면서 확인해 보니 기존 문서(README·CHANGELOG)의 “FAQ 6문항” 표기는 v1.6.0 당시 개수이고, 지금 화면에는 “6등급보다 위가 있나요?”를 포함해 7문항이 있습니다. README의 현재 설명을 7문항으로 고쳤습니다(과거 CHANGELOG 항목은 그대로 둠).
+
+### Technical
+- **도메인 이전 대비** — canonical·`og:url`·`og:image`·`robots.txt`의 Sitemap·`sitemap.xml`의 `loc`이 모두 `https://woong0327-debug.github.io/web-arcade/...` 한 접두사라, 개인 도메인으로 옮길 때 이 문자열만 일괄 치환하면 됩니다. 내부 링크·에셋·매니페스트는 계속 상대 경로(`./`, `../../`)입니다.
+- **버전·캐시 쿼리를 `v1.6.8`로 동기화**했습니다(포털 pill·`portal.css?v=1.6.8`, 게임 footer·`style.css`/`audio.js`/`game.js?v=1.6.8`, `game.js`/`style.css`/`audio.js` 헤더, `orbitSnapshot().version` 1.6.8, guide pill·본문·푸터, README·CHANGELOG).
+- 새 런타임 코드·새 `localStorage` 키는 없습니다. 가이드 페이지는 여전히 아무것도 저장하지 않습니다.
+- 검증(headless Chromium, 로컬 `python3 -m http.server`, 390×844 터치·1280×800) **116항목 전부 통과** — 세 페이지 콘솔 에러 0·페이지 에러 0·실패 요청 0·4xx/5xx 0, 가로 스크롤 0, canonical href 일치, `robots.txt` 200과 세 줄, `sitemap.xml` `xml.etree.ElementTree` 파싱·3 URL·`lastmod`/`changefreq`/`priority`·각 `loc` 200, JSON-LD `JSON.parse`와 `VideoGame`/`FAQPage` 노드, FAQ 7문항 질문·답변이 화면 본문과 공백 정규화 후 완전 일치, 게임 6드롭 정상 진행·스냅샷 `1.6.8`.
+
 ## [1.6.7] — 2026-12-08
 
 ### Added

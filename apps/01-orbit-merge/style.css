@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.6.0
+/* Orbit Merge — v1.6.1
    Original stylesheet. No external fonts, images or frameworks. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -246,8 +246,18 @@ body.a11y-reduce .stage.is-fever { animation: none; }
   border-radius: 14px;
   background: rgba(255, 255, 255, .025);
 }
-.rules li { display: flex; gap: 8px; align-items: baseline; }
-.rules li::before { content: "▸"; color: var(--cyan); font-size: 9px; }
+/* A hanging indent instead of a flex row: the bold spans inside a rule used to
+   become their own flex items, so on a narrow screen a rule broke between the
+   bold words and read like scattered columns ("한 단계 위 / 로 합쳐짐"). */
+.rules li { display: block; position: relative; padding-left: 17px; }
+.rules li::before {
+  content: "▸";
+  position: absolute;
+  left: 1px;
+  top: .22em;
+  color: var(--cyan);
+  font-size: 9px;
+}
 .rules b { color: #eaf3ff; font-weight: 700; }
 
 .btn {
@@ -840,7 +850,8 @@ body.a11y-contrast .tray-k { color: #c9d6ee; }
 @media (max-height: 600px) {
   .logo { display: none; }
   .fine { display: none; }
-  .rules { margin-top: 10px; }
+  /* Seven one-line rules have to fit a 568px-tall phone without scrolling. */
+  .rules { margin-top: 10px; font-size: 11px; gap: 5px; padding: 10px 11px; }
   .panel { max-width: 320px; }
 }
 

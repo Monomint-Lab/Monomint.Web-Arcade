@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.6.0
+ * Orbit Merge — game.js — v1.6.1
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -35,6 +35,7 @@
   var CHAIN_SHOW_MS = 1500;
   var HOLD_CHARGES = 3;         // core holds per run: a bad draw becomes a choice
   var DANGER_ROWS = ROWS - 1;   // a column this tall is one drop from full
+  var MAX_FULL_COLS = 2;        // this many columns full to the ceiling end the run
 
   var KEY_BEST = 'orbitmerge.best';
   var KEY_DAILY = 'orbitmerge.daily';      // [{ date, clear }] — most recent first
@@ -168,6 +169,7 @@
     cols: [],            // cols[c] = array of cores, index 0 = bottom row
     boardRev: 0,         // bumped whenever the board changes (chain preview cache key)
     score: 0,
+    fullCols: 0,         // columns full to the ceiling as of the last landing
     best: 0,
     bestStart: 0,        // best when this run began
     newBest: false,      // NEW BEST banner already fired this run
@@ -541,6 +543,16 @@
     return h;
   }
 
+  /* How many columns are stacked all the way to the ceiling. A merge that
+     empties cells lowers the count again, so this is read fresh every time. */
+  function fullCols() {
+    var n = 0;
+    for (var c = 0; c < COLS; c++) {
+      if (S.cols[c] && S.cols[c].length >= ROWS) { n++; }
+    }
+    return n;
+  }
+
   /* Index of the last curve anchor the score has passed. */
   function phaseOf(score) {
     var i = 0;
@@ -609,6 +621,7 @@
     S.holdLeft = HOLD_CHARGES;
     S.holdLocked = false;
     S.dangerOn = false;
+    S.fullCols = 0;
   }
 
   function startGame(daily) {
@@ -749,13 +762,17 @@
   var boardLabelSig = '';
   function updateBoardLabel() {
     var top = tallest();
-    var sig = S.mode + '|' + S.aim + '|' + S.current + '|' + top + '|' + S.score;
+    var fullN = fullCols();
+    var sig = S.mode + '|' + S.aim + '|' + S.current + '|' + top + '|' + S.score + '|' + fullN;
     if (sig === boardLabelSig) { return; }
     boardLabelSig = sig;
     var label = boardBaseLabel;
     if (S.mode === 'playing') {
       label += ' \uc870\uc900 ' + (S.aim + 1) + '\ubc88\uc9f8 \uc5f4, \ub0b4\ub9ac\ub294 \ucf54\uc5b4 ' + S.current +
         '\ub4f1\uae09, \uac00\uc7a5 \ub192\uc740 \uc5f4 ' + top + '\uce78.';
+      if (fullN > 0) {
+        label += ' \uaf49 \ucc2c \uc5f4 ' + fullN + '/' + MAX_FULL_COLS + '.';
+      }
     } else if (S.mode === 'over') {
       label += ' \uac8c\uc784 \ub05d. \uc810\uc218 ' + fmt(S.score) + '\uc810, \ucd5c\uace0 ' + fmt(S.best) + '\uc810.';
     }
@@ -1090,12 +1107,20 @@
 
     updateHud();
 
-    var full = true;
-    for (var i = 0; i < COLS; i++) {
-      if (S.cols[i].length < ROWS) { full = false; break; }
+    /* The run ends when enough columns have reached the ceiling (v1.6.1: two).
+       One full column is still playable — the rest of the board is open — but
+       the next full column closes the run. The count is taken after the whole
+       landing chain has settled, so a drop that merges its column back down
+       below the ceiling keeps the run alive. */
+    var fullNow = fullCols();
+    if (fullNow > S.fullCols) {
+      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.2,
+        '\uaf49 \ucc2c \uc5f4 ' + fullNow + '/' + MAX_FULL_COLS, '#ffc0c9', 16, true);
+      if (window.Sfx && Sfx.warn) { Sfx.warn(); }
     }
+    S.fullCols = fullNow;
     S.boardRev += 1;
-    if (full) { gameOver(); }
+    if (fullNow >= MAX_FULL_COLS) { gameOver(); }
   }
 
   /* Park the falling core in the hold slot, or take the parked one back.
@@ -1699,6 +1724,48 @@
     ctx.lineWidth = 1;
     ctx.strokeStyle = 'rgba(255,255,255,.8)';
     ctx.stroke();
+    ctx.restore();
+  }
+
+  /* v1.6.1 — how close the ceiling is to ending the run: a small pill in the
+     strip above the board that reads `꽉 찬 열 1/2`. It appears only once a
+     column has reached the top (0 full columns keeps the everyday screen
+     clean) and sits beside the merge ladder, never on a grid cell. */
+  function drawFullColsBadge() {
+    if (S.mode !== 'playing') { return; }
+    var n = fullCols();
+    if (n < 1) { return; }
+    var C = G.codex;
+    if (!C) { return; }
+
+    var fs = Math.round(clamp(C.h * 0.42, 8, 10));
+    var label = '\uaf49 \ucc2c \uc5f4 ' + n + '/' + MAX_FULL_COLS;
+    ctx.save();
+    ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    var tw = ctx.measureText(label).width;
+    var pw = Math.round(tw + fs * 1.45);
+    var ph = Math.round(Math.min(fs * 1.9, Math.max(10, C.h - 4)));
+
+    /* Right end of the strip, beside the ladder; the left end or the centre
+       only when a very narrow screen leaves no room on the right. */
+    var bx = G.w - 5 - pw;
+    if (bx < C.left + C.w + 5) {
+      bx = C.left - 5 - pw;
+      if (bx < 3) { bx = Math.max(3, Math.round((G.w - pw) / 2)); }
+    }
+    var by = clamp(C.y - ph / 2, 2, Math.max(2, G.codexH - ph - 1));
+
+    var pulse = calm() ? 0 : 0.5 + 0.5 * Math.sin(S.t / 420);
+    rr(bx, by, pw, ph, ph / 2);
+    ctx.fillStyle = 'rgba(48,10,18,' + (0.72 + pulse * 0.08).toFixed(3) + ')';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,120,142,' + (0.42 + pulse * 0.2).toFixed(3) + ')';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,200,208,.92)';
+    ctx.fillText(label, bx + (pw - tw) / 2, by + ph / 2 + 0.5);
     ctx.restore();
   }
 
@@ -2313,6 +2380,7 @@
     ctx.clearRect(0, 0, G.w, G.h);
     drawBackdrop();
     drawCodex();
+    drawFullColsBadge();
 
     var calmMode = calm();
     ctx.save();
@@ -2818,7 +2886,7 @@
      core) and has no setter. */
   window.orbitSnapshot = function () {
     return {
-      version: '1.6.0',
+      version: '1.6.1',
       mode: S.mode,
       score: S.score,
       aim: S.aim,
@@ -2844,6 +2912,8 @@
       })(),
       board: { gx: +G.gx.toFixed(1), gy: +G.gy.toFixed(1), cell: +G.cell.toFixed(2), w: +G.w.toFixed(1), h: +G.h.toFixed(1), dpr: G.dpr },
       heights: S.cols.map(function (col) { return col.length; }),
+      fullCols: fullCols(),
+      maxFullCols: MAX_FULL_COLS,
       levels: S.cols.map(function (col) { return col.map(function (core) { return core.lvl; }); }),
       falling: S.fall ? {
         col: S.fall.col,

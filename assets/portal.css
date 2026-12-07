@@ -279,11 +279,25 @@ body {
 }
 .state-k { font-size: 9px; letter-spacing: .1em; color: #7d8bab; }
 .state b { color: #dbe6f7; font-weight: 700; font-variant-numeric: tabular-nums; }
+.state-u { font-size: 9px; color: #7d8bab; margin-left: -3px; }
+/* a hidden chip must not be forced back to inline-flex by .state */
+.state[hidden] { display: none; }
 .state-mk {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: #5f6c87;
+}
+/* streak chip — violet so it never competes with the gold "cleared" chip /
+   the gold weekly full state */
+.state--streak {
+  border-color: rgba(167, 101, 255, .34);
+  background: rgba(167, 101, 255, .08);
+  color: #d8c6ff;
+}
+.state--streak .state-mk {
+  background: #b98cff;
+  box-shadow: 0 0 8px rgba(185, 140, 255, .8);
 }
 #omDaily.is-clear {
   border-color: rgba(255, 215, 106, .34);

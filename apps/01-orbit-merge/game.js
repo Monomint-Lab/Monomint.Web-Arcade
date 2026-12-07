@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.6.6
+ * Orbit Merge — game.js — v1.6.7
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -784,7 +784,10 @@
       if (streak >= 2) { msg += ' \u00b7 ' + streak + '\uc77c \uc5f0\uc18d'; }
       msg += ' \u00b7 \uc774\ubc88 \uc8fc ' + week + '/7';
     } else {
-      msg = '\ubaa9\ud45c ' + fmt(run.target) + ' \u00b7 ' + fmt(Math.max(0, run.target - S.score)) + '\uc810 \ubd80\uc871';
+      /* v1.6.7 — lead with what is still missing ("목표까지 N점") so the
+         next run has a number to chase; the day's target follows it. */
+      msg = '\ubaa9\ud45c\uae4c\uc9c0 ' + fmt(Math.max(0, run.target - S.score)) + '\uc810 \ubd80\uc871'
+        + ' \u00b7 \uc624\ub298 \ubaa9\ud45c ' + fmt(run.target);
     }
     dailyResultEl.textContent = msg;
     dailyResultEl.classList.toggle('is-clear', cleared);
@@ -3171,7 +3174,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.6.6',
+      version: '1.6.7',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

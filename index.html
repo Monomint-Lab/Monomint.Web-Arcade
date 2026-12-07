@@ -34,7 +34,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="assets/portal.css?v=1.6.6">
+<link rel="stylesheet" href="assets/portal.css?v=1.6.7">
 </head>
 <body>
 
@@ -54,7 +54,7 @@
         <i>by @woong0327</i>
       </span>
     </a>
-    <span class="pill">v1.6.6</span>
+    <span class="pill">v1.6.7</span>
   </header>
 
   <section class="hero">
@@ -88,9 +88,18 @@
               <span class="state-mk" aria-hidden="true"></span>
               <span id="omDailyTxt">오늘 미완료</span>
             </span>
+            <span class="state state--streak" id="omStreak" hidden>
+              <span class="state-mk" aria-hidden="true"></span>
+              <span id="omStreakTxt">0일 연속</span>
+            </span>
             <span class="state" id="omWeek">
               <span class="state-k">이번 주</span>
               <b id="omWeekTxt">0/7</b>
+            </span>
+            <span class="state" id="omGames" hidden>
+              <span class="state-k">총</span>
+              <b id="omGamesTxt">0</b>
+              <span class="state-u">판</span>
             </span>
           </div>
           <span class="cta">지금 플레이 <i aria-hidden="true">→</i></span>
@@ -157,19 +166,26 @@
 <script>
 /* Today's daily-challenge status, read from the same-device localStorage the
    game writes. Nothing is sent anywhere; if storage is empty the card simply
-   shows the unfinished state. */
+   shows the unfinished state. The streak badge stays visible while the day
+   is still open (yesterday's streak), so a returning player sees the run they
+   are keeping alive before they tap in. */
 (function () {
   'use strict';
   var KEY_DAILY = 'orbitmerge.daily';
   var KEY_STREAK = 'orbitmerge.streak';
   var KEY_BEST = 'orbitmerge.best';
+  var KEY_STATS = 'orbitmerge.stats';
   var TARGETS = [3000, 3400, 3800, 4200, 4600, 5000];
 
   var bestEl = document.getElementById('omBest');
   var dailyEl = document.getElementById('omDaily');
   var txtEl = document.getElementById('omDailyTxt');
+  var streakEl = document.getElementById('omStreak');
+  var streakTxtEl = document.getElementById('omStreakTxt');
   var weekEl = document.getElementById('omWeek');
   var weekTxtEl = document.getElementById('omWeekTxt');
+  var gamesEl = document.getElementById('omGames');
+  var gamesTxtEl = document.getElementById('omGamesTxt');
 
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
   function dayKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
@@ -246,6 +262,18 @@
       weekEl.setAttribute('title', '최근 7일 중 일일 챌린지 클리어 ' + week + '일');
     }
 
+    /* Lifetime run count from the same stats key the records sheet reads —
+       no new storage key. Hidden until the device has finished a run. */
+    var stats = read(KEY_STATS);
+    var games = (stats && typeof stats === 'object') ? num(stats.games) : 0;
+    if (gamesEl && gamesTxtEl) {
+      gamesEl.hidden = games < 1;
+      if (games > 0) {
+        gamesTxtEl.textContent = fmt(games);
+        gamesEl.setAttribute('title', '이 기기에서 시작한 총 ' + fmt(games) + '판');
+      }
+    }
+
     if (!dailyEl || !txtEl) { return; }
 
     var today = dayKey(new Date());
@@ -254,13 +282,26 @@
     var target = targetFor(today);
 
     if (cleared) {
-      txtEl.textContent = '✓ 오늘 클리어' + (streak >= 2 ? ' · ' + streak + '일 연속' : '');
+      txtEl.textContent = '✓ 오늘 클리어';
       dailyEl.classList.add('is-clear');
       dailyEl.setAttribute('title', '오늘의 목표 ' + fmt(target) + '점 · 클리어');
     } else {
       txtEl.textContent = '오늘 미완료 · 목표 ' + fmt(target);
       dailyEl.classList.remove('is-clear');
       dailyEl.setAttribute('title', '오늘의 일일 챌린지 목표 ' + fmt(target) + '점');
+    }
+
+    /* The streak badge lives in its own chip so it reads the same whether or
+       not today is already done: '3일 연속' when today is in, '3일 연속 중'
+       while today is still open. No duplicate streak text on the daily chip. */
+    if (streakEl && streakTxtEl) {
+      streakEl.hidden = streak < 1;
+      if (streak >= 1) {
+        streakTxtEl.textContent = cleared ? streak + '일 연속' : streak + '일 연속 중';
+        streakEl.setAttribute('title', cleared
+          ? '오늘까지 ' + streak + '일 연속 클리어'
+          : '어제까지 ' + streak + '일 연속 · 오늘 클리어하면 ' + (streak + 1) + '일');
+      }
     }
   }
 

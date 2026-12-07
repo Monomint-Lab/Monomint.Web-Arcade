@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.6.8
+/* Orbit Merge — v1.6.9
    Original stylesheet. No external fonts, images or frameworks. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -378,7 +378,7 @@ body.a11y-reduce .stage.is-fever { animation: none; }
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 16px;
+  padding: 12px 16px;
   background: radial-gradient(80% 60% at 50% 28%, rgba(8, 14, 28, .82), rgba(3, 5, 12, .96));
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
@@ -391,7 +391,7 @@ body.a11y-reduce .stage.is-fever { animation: none; }
   width: 100%;
   max-width: 330px;
   margin: auto 0;
-  padding: 15px 16px 14px;
+  padding: 13px 16px 12px;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, .13);
   background: linear-gradient(170deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02)), #080d18;
@@ -405,10 +405,10 @@ body.a11y-reduce .stage.is-fever { animation: none; }
   gap: 10px;
 }
 .sheet-title-wrap { min-width: 0; }
-.eyebrow--tight { margin: 0 0 4px; font-size: 9px; letter-spacing: .2em; }
+.eyebrow--tight { margin: 0 0 3px; font-size: 9px; letter-spacing: .2em; }
 .sheet-title {
   margin: 0;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 800;
   letter-spacing: .01em;
 }
@@ -419,13 +419,13 @@ body.a11y-reduce .stage.is-fever { animation: none; }
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 .stat {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 9px 10px 8px;
+  padding: 8px 10px 7px;
   border-radius: 11px;
   border: 1px solid rgba(255, 255, 255, .08);
   background: rgba(255, 255, 255, .028);
@@ -436,8 +436,8 @@ body.a11y-reduce .stage.is-fever { animation: none; }
 .stat-v i { font-style: normal; font-size: 9px; color: #7f8cab; }
 
 .week {
-  margin-top: 13px;
-  padding-top: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px solid rgba(255, 255, 255, .08);
 }
 .week-head {
@@ -457,15 +457,15 @@ body.a11y-reduce .stage.is-fever { animation: none; }
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 4px;
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   padding: 0;
 }
 .week-strip li {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 6px 0 5px;
+  gap: 3px;
+  padding: 4px 0 3px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, .07);
   background: rgba(255, 255, 255, .02);
@@ -493,8 +493,8 @@ body.a11y-reduce .stage.is-fever { animation: none; }
 
 /* ---------- last-7-runs score trend ---------- */
 .recent {
-  margin-top: 13px;
-  padding-top: 12px;
+  margin-top: 10px;
+  padding-top: 9px;
   border-top: 1px solid rgba(255, 255, 255, .08);
 }
 .recent-head {
@@ -514,8 +514,8 @@ body.a11y-reduce .stage.is-fever { animation: none; }
   display: flex;
   align-items: flex-end;
   gap: 5px;
-  height: 58px;
-  margin: 14px 0 1px;
+  height: 46px;
+  margin: 10px 0 1px;
 }
 .recent-chart.is-empty { display: none; }
 .rc { position: relative; flex: 1 1 0; min-width: 0; height: 100%; }
@@ -553,22 +553,101 @@ body.a11y-reduce .stage.is-fever { animation: none; }
 .recent-empty { margin: 9px 0 0; font-size: 10px; line-height: 1.45; color: #7f8cab; }
 .recent-empty.hidden { display: none; }
 
+/* ---------- lifetime score distribution (v1.6.9) ---------- */
+.dist {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+}
+.dist-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+  color: #a9b8d6;
+  letter-spacing: .02em;
+}
+.dist-sum { font-size: 9.5px; color: #7f8cab; font-variant-numeric: tabular-nums; }
+.dist-sum b { color: #dbe6f7; font-weight: 700; }
+
+.dist-chart {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+}
+.dist-chart.is-empty { display: none; }
+.dq {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.dq-v {
+  font-size: 8.5px;
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #dbe6f7;
+}
+.dq-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 24px;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .09);
+}
+.dq-bar {
+  width: 78%;
+  max-width: 26px;
+  height: 0;
+  border-radius: 4px 4px 1px 1px;
+  background: linear-gradient(180deg, rgba(79, 227, 255, .9), rgba(30, 105, 136, .8));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26);
+  transition: height .3s ease;
+}
+.dq-k {
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: .01em;
+  font-variant-numeric: tabular-nums;
+  color: #7f8cab;
+}
+/* A band with even one run keeps a visible stub on short screens. */
+.dq:not(.is-zero) .dq-bar { min-height: 2px; }
+.dq.is-zero .dq-v { color: #5f6c87; font-weight: 600; }
+.dist-empty { margin: 8px 0 0; font-size: 10px; line-height: 1.45; color: #7f8cab; }
+.dist-empty.hidden { display: none; }
+
+/* Colour is never the only cue on the histogram (counts + band labels carry
+   it), but the contrast mode adds a solid outline and brighter labels so the
+   bars still separate on a washed-out or low-vision screen. */
+body.a11y-contrast .dq-bar {
+  box-shadow: inset 0 0 0 1.5px #ffffff, 0 0 8px -3px rgba(79, 227, 255, .8);
+}
+body.a11y-contrast .dq-track { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .3); }
+body.a11y-contrast .dq-k { color: #c9d6ee; }
+body.a11y-contrast .dq.is-zero .dq-v { color: #9fb2d4; }
+
 .a11y {
-  margin-top: 13px;
-  padding-top: 11px;
+  margin-top: 10px;
+  padding-top: 9px;
   border-top: 1px solid rgba(255, 255, 255, .08);
 }
 .a11y-title { margin: 0; font-size: 9px; font-weight: 700; letter-spacing: .16em; color: #7f8cab; }
 /* Sound settings sit above the accessibility list: same rows, tighter lead so
    both switches stay reachable in the 390x844 sheet without extra scrolling. */
-.a11y.snd { margin-top: 12px; padding-top: 10px; }
-.a11y.snd .opt { padding-top: 8px; }
+.a11y.snd { margin-top: 9px; padding-top: 8px; }
+.a11y.snd .opt { padding-top: 7px; }
 .opt {
   position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-top: 9px;
+  padding-top: 8px;
   cursor: pointer;
 }
 .opt-txt { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
@@ -844,6 +923,18 @@ body.a11y-contrast .tray-k { color: #c9d6ee; }
    the start panel used to run a few pixels past the stage's bottom border, so
    its footer line sat on the border. Dropping the crest and the storage note
    keeps the panel clear of the border; both come back on taller screens. */
+/* A 1280x800 laptop window leaves roughly 660px of stage, which the records
+   sheet only just fills: the two score charts give back a few pixels so the
+   panel still ends at the stage border. Phones at 390x844 keep the taller
+   bars (the sheet fits there without this). */
+@media (max-height: 820px) {
+  .recent-chart { height: 36px; margin-top: 14px; }
+  .dq-track { height: 16px; }
+  .dist { margin-top: 6px; padding-top: 6px; }
+  .recent { padding-top: 8px; }
+  .week-strip li { padding: 4px 0 3px; }
+}
+
 @media (max-height: 700px) {
   /* A phone in portrait or a short desktop window: the tagline is the first
      thing to go, so the whole start panel stays clear of the stage border. */
@@ -876,7 +967,10 @@ body.a11y-contrast .tray-k { color: #c9d6ee; }
   .fine { margin-top: 8px; font-size: 9.5px; }
   /* Short landscape: the records sheet must still show the trend without
      pushing the toggles out of reach, so the chart is a little shorter. */
-  .recent-chart { height: 46px; margin-top: 12px; }
+  .recent-chart { height: 38px; margin-top: 8px; }
+  /* The histogram keeps its five bands but loses some bar height so the
+     records sheet still ends above the stage border. */
+  .dq-track { height: 18px; }
 }
 
 /* Very short landscape strips (360-380px tall): the rule list goes away and

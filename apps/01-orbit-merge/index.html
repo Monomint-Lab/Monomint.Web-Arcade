@@ -35,7 +35,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png">
-<link rel="stylesheet" href="style.css?v=1.6.8">
+<link rel="stylesheet" href="style.css?v=1.6.9">
 </head>
 <body>
 <div class="app">
@@ -180,6 +180,15 @@
           <p class="recent-empty" id="recentEmpty">아직 기록이 없습니다. 한 판 끝내면 여기에 쌓입니다.</p>
         </div>
 
+        <div class="dist">
+          <div class="dist-head">
+            <span>점수 분포</span>
+            <span class="dist-sum">누적 <b id="stDistTotal">0</b>판</span>
+          </div>
+          <div class="dist-chart" id="distChart" role="img" aria-label="점수 구간별 누적 판수 막대 차트"></div>
+          <p class="dist-empty" id="distEmpty">아직 기록이 없습니다. 한 판 끝내면 점수 구간에 쌓입니다.</p>
+        </div>
+
         <div class="week">
           <div class="week-head">
             <span>일일 챌린지</span>
@@ -239,7 +248,7 @@
   </div>
 
   <footer class="foot">
-    <span>ORBIT MERGE v1.6.8</span>
+    <span>ORBIT MERGE v1.6.9</span>
     <span class="dot">·</span>
     <span>끌어서 놓기 / ← → Space</span>
     <span class="dot">·</span>
@@ -249,7 +258,7 @@
   </footer>
 
 </div>
-<script src="audio.js?v=1.6.8"></script>
-<script src="game.js?v=1.6.8"></script>
+<script src="audio.js?v=1.6.9"></script>
+<script src="game.js?v=1.6.9"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.6.8
+ * Orbit Merge — game.js — v1.6.9
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -55,7 +55,7 @@
   var KEY_BEST = 'orbitmerge.best';
   var KEY_DAILY = 'orbitmerge.daily';      // [{ date, clear }] — most recent first
   var KEY_STREAK = 'orbitmerge.streak';    // { last, count }
-  var KEY_STATS = 'orbitmerge.stats';      // { games, bestChain, bursts, bestBursts, dailyClears, recent }
+  var KEY_STATS = 'orbitmerge.stats';      // { games, bestChain, bursts, bestBursts, dailyClears, recent, bins }
   var KEY_A11Y = 'orbitmerge.a11y';        // { contrast, motion }
   /* v1.6.4 — daily goals re-measured for the v1.6.1/v1.6.2 rules (two full
      columns end the run, the floor pushes up every 8-10 drops). 100 simulated
@@ -67,6 +67,8 @@
   var DAILY_TARGETS = [3000, 3400, 3800, 4200, 4600, 5000];
   var DAILY_KEEP = 21;                     // daily results kept on the device
   var RECENT_MAX = 7;                      // finished-run scores kept for the trend chart
+  var DIST_BINS = 5;                       // lifetime score bands for the histogram
+  var DIST_TOP = [999, 2999, 4999, 7999];  // upper edge of bins 0-3; bin 4 is 8,000+
   var LIVE_URL = 'https://woong0327-debug.github.io/web-arcade/apps/01-orbit-merge/';
   var WEEKDAYS = ['\uc77c', '\uc6d4', '\ud654', '\uc218', '\ubaa9', '\uae08', '\ud1a0'];
 
@@ -188,6 +190,9 @@
   var recentChartEl = document.getElementById('recentChart');
   var recentEmptyEl = document.getElementById('recentEmpty');
   var stRecentAvgEl = document.getElementById('stRecentAvg');
+  var distChartEl = document.getElementById('distChart');
+  var distEmptyEl = document.getElementById('distEmpty');
+  var stDistTotalEl = document.getElementById('stDistTotal');
   var optContrast = document.getElementById('optContrast');
   var optMotion = document.getElementById('optMotion');
   var optMotionNote = document.getElementById('optMotionNote');
@@ -302,7 +307,7 @@
   /* ------------------------------------------------------------------ *
    * Lifetime stats (local only — nothing leaves the device)
    * ------------------------------------------------------------------ */
-  var STATS = { games: 0, bestChain: 0, bursts: 0, bestBursts: 0, dailyClears: 0, recent: [] };
+  var STATS = { games: 0, bestChain: 0, bursts: 0, bestBursts: 0, dailyClears: 0, recent: [], bins: [0, 0, 0, 0, 0] };
 
   function toInt(v) {
     v = parseInt(v, 10);
@@ -322,6 +327,31 @@
     return out.length > RECENT_MAX ? out.slice(-RECENT_MAX) : out;
   }
 
+  /* Lifetime score distribution: 5 counted bands (~999 / 1k~ / 3k~ / 5k~ /
+     8k+). Saved data from before v1.6.9 has no `bins`, so a missing, short,
+     long or malformed array becomes five zeroes instead of breaking the sheet.
+     The game only ever adds to it — the 7-run `recent` list keeps its own
+     window, so the histogram outlives it. */
+  function distBins(v) {
+    var out = [];
+    for (var i = 0; i < DIST_BINS; i++) { out.push(0); }
+    if (!Array.isArray(v)) { return out; }
+    for (var j = 0; j < DIST_BINS && j < v.length; j++) {
+      var n = parseInt(v[j], 10);
+      out[j] = (isFinite(n) && n > 0) ? n : 0;
+    }
+    return out;
+  }
+
+  function distIndex(score) {
+    var n = parseInt(score, 10);
+    if (!isFinite(n) || n < 0) { return 0; }
+    for (var i = 0; i < DIST_TOP.length; i++) {
+      if (n <= DIST_TOP[i]) { return i; }
+    }
+    return DIST_BINS - 1;
+  }
+
   function loadStats() {
     var s = loadJSON(KEY_STATS);
     if (!s || typeof s !== 'object') {
@@ -331,6 +361,7 @@
       var n = 0;
       for (var i = 0; i < list.length; i++) { if (list[i].clear) { n++; } }
       STATS.dailyClears = n;
+      STATS.bins = distBins(null);
       if (n > 0) { saveStats(); }
       return;
     }
@@ -340,6 +371,7 @@
     STATS.bestBursts = toInt(s.bestBursts);
     STATS.dailyClears = toInt(s.dailyClears);
     STATS.recent = recentList(s.recent);
+    STATS.bins = distBins(s.bins);
   }
 
   function saveStats() {
@@ -349,7 +381,8 @@
       bursts: STATS.bursts,
       bestBursts: STATS.bestBursts,
       dailyClears: STATS.dailyClears,
-      recent: recentList(STATS.recent)
+      recent: recentList(STATS.recent),
+      bins: distBins(STATS.bins)
     });
   }
 
@@ -361,6 +394,10 @@
     STATS.recent = recentList(STATS.recent);
     STATS.recent.push(n);
     if (STATS.recent.length > RECENT_MAX) { STATS.recent = STATS.recent.slice(-RECENT_MAX); }
+    /* Same run, same save: the histogram band counts every finished run,
+       while `recent` keeps only the last seven. */
+    STATS.bins = distBins(STATS.bins);
+    STATS.bins[distIndex(n)] += 1;
     saveStats();
   }
 
@@ -2877,6 +2914,67 @@
       '\ucd5c\uadfc ' + list.length + '\ud310 \uc810\uc218 \uc624\ub798\ub41c \uc21c: ' + spoken.join(', ') + '\uc810');
   }
 
+  /* Lifetime score distribution — how many finished runs landed in each of
+     the five bands. The bar height is the band's share of the busiest band,
+     the exact count sits above the bar and the band name below it, so the
+     shape reads at a glance and colour is never the only cue. */
+  var DIST_LABELS = ['~999', '1k~', '3k~', '5k~', '8k+'];
+  var DIST_TITLES = [
+    '0 ~ 999\uc810',
+    '1,000 ~ 2,999\uc810',
+    '3,000 ~ 4,999\uc810',
+    '5,000 ~ 7,999\uc810',
+    '8,000\uc810 \uc774\uc0c1'
+  ];
+
+  function renderDist() {
+    if (!distChartEl) { return; }
+    var bins = distBins(STATS.bins);
+    var max = 0;
+    var total = 0;
+    for (var i = 0; i < bins.length; i++) {
+      if (bins[i] > max) { max = bins[i]; }
+      total += bins[i];
+    }
+    var has = total > 0;
+    distChartEl.innerHTML = '';
+    distChartEl.classList.toggle('is-empty', !has);
+    if (distEmptyEl) { distEmptyEl.classList.toggle('hidden', has); }
+    if (stDistTotalEl) { stDistTotalEl.textContent = fmt(total); }
+    if (!has) {
+      distChartEl.removeAttribute('aria-label');
+      return;
+    }
+
+    var spoken = [];
+    for (var j = 0; j < DIST_BINS; j++) {
+      var n = bins[j];
+      var ratio = max > 0 ? (n / max) : 0;
+      var col = document.createElement('div');
+      col.className = 'dq' + (n > 0 ? '' : ' is-zero');
+      col.setAttribute('title', DIST_TITLES[j] + ' \u00b7 ' + fmt(n) + '\ud310');
+      var val = document.createElement('span');
+      val.className = 'dq-v';
+      val.textContent = n > 0 ? fmt(n) : '0';
+      var track = document.createElement('span');
+      track.className = 'dq-track';
+      var bar = document.createElement('span');
+      bar.className = 'dq-bar';
+      bar.style.height = (n > 0 ? Math.max(ratio * 100, 8) : 0) + '%';
+      track.appendChild(bar);
+      var key = document.createElement('span');
+      key.className = 'dq-k';
+      key.textContent = DIST_LABELS[j];
+      col.appendChild(val);
+      col.appendChild(track);
+      col.appendChild(key);
+      distChartEl.appendChild(col);
+      spoken.push(DIST_TITLES[j] + ' ' + fmt(n) + '\ud310');
+    }
+    distChartEl.setAttribute('aria-label',
+      '\ub204\uc801 ' + fmt(total) + '\ud310 \uc810\uc218 \ubd84\ud3ec: ' + spoken.join(', '));
+  }
+
   function renderStats() {
     if (!statsSheet) { return; }
     var list = dailyList();
@@ -2894,6 +2992,7 @@
     }
     if (stDailyEl) { stDailyEl.textContent = fmt(STATS.dailyClears || 0); }
     renderRecent();
+    renderDist();
 
     if (weekStripEl) {
       weekStripEl.innerHTML = '';
@@ -3174,7 +3273,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.6.8',
+      version: '1.6.9',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

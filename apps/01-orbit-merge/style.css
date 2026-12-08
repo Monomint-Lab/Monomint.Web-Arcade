@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.7.3
+/* Orbit Merge — v1.7.4
    Original stylesheet. No external fonts, images or frameworks. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -793,6 +793,24 @@ body.a11y-contrast .dq.is-zero .dq-v { color: #9fb2d4; }
 .opt input:disabled + .opt-sw { opacity: .5; }
 
 /* ---------- game over actions ---------- */
+/* v1.7.4 — the result panel can switch modes in one tap. The primary action and
+   the mode switch share one wrapper, so the same markup is a stack of two
+   full-width buttons on a phone and a two-column row on a short landscape
+   screen (see the 480px tier below). The wrapper adds no height of its own:
+   the buttons keep the margins they already had. */
+.over-primary { display: flex; flex-direction: column; }
+.over-primary > .btn { width: 100%; }
+.btn--switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #d7e3f7;
+}
+/* The same gold tone the start screen's daily button uses once the day is
+   cleared, so "✓ 클리어" reads the same on both screens. */
+.btn--switch.is-clear { border-color: rgba(255, 224, 138, .32); color: #ffd76a; }
+
 .over-row { display: flex; gap: 8px; }
 .over-row > .btn {
   flex: 1 1 0;
@@ -1085,6 +1103,17 @@ body.a11y-contrast .tray-k { color: #c9d6ee; }
   .eyebrow { margin-bottom: 5px; }
   .final-score { font-size: 38px; }
   .over-row > .btn { margin-top: 6px; padding: 9px 8px; }
+  /* v1.7.4 — the mode switch row would add ~45px of inner scroll on a 375px-tall
+     landscape stage (the daily-result line is on screen there too), so the two
+     primary buttons sit side by side and the panel gets a little wider and
+     tighter: the whole panel (score · chips · daily line · 다시 하기 + 모드 전환 ·
+     결과 공유 · 아케이드) stays visible without scrolling. */
+  #oscrOver.overlay { padding: 10px 14px; }
+  #oscrOver .panel { max-width: 460px; }
+  .over-primary { flex-direction: row; gap: 8px; }
+  .over-primary > .btn { flex: 1 1 0; width: auto; margin-top: 6px; padding: 8px 8px; font-size: 12px; }
+  .daily-result { margin-top: 7px; font-size: 10.5px; }
+  .final-score { font-size: 32px; }
   /* The histogram keeps its five bands but loses some bar height so the
      records sheet still ends above the stage border. */
   .dq-track { height: 18px; }

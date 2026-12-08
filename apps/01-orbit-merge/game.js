@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.7.3
+ * Orbit Merge — game.js — v1.7.4
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -178,6 +178,7 @@
   var dailySubEl = document.getElementById('dailySub');
   var dailyResultEl = document.getElementById('dailyResult');
   var againBtn = document.getElementById('againBtn');
+  var overSwitchBtn = document.getElementById('overSwitchBtn');
   var finalScoreEl = document.getElementById('finalScore');
   var overChainEl = document.getElementById('overChain');
   var overBurstEl = document.getElementById('overBurst');
@@ -818,6 +819,27 @@
     if (overDropsChip) { overDropsChip.classList.toggle('is-zero', drops === 0); }
   }
 
+  /* v1.7.4 — one tap switches the mode from the result panel. A normal run
+     offers today's challenge (with the day's target, or a check once the day is
+     already cleared); a daily run offers a normal run. The label and the clear
+     tone are rebuilt at every game over from the same day/daily records the
+     start screen reads (#dailySub), so the two screens can never disagree. */
+  function paintOverSwitch() {
+    if (!overSwitchBtn) { return; }
+    var daily = !!S.dailyRun;
+    var cleared = todayCleared();
+    var label;
+    if (daily) {
+      label = '\uc77c\ubc18 \ubaa8\ub4dc\ub85c \ud50c\ub808\uc774';
+    } else if (cleared) {
+      label = '\uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \u00b7 \u2713 \ud074\ub9ac\uc5b4';
+    } else {
+      label = '\uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \u00b7 \ubaa9\ud45c ' + dailyTarget(dateKey()).toLocaleString();
+    }
+    overSwitchBtn.textContent = label;
+    overSwitchBtn.classList.toggle('is-clear', !daily && cleared);
+  }
+
   function gameOver() {
     if (S.mode !== 'playing') { return; }
     S.mode = 'over';
@@ -839,6 +861,7 @@
     recordRecentScore(S.score);
     if (S.dailyRun) { finishDaily(); }
     else if (dailyResultEl) { dailyResultEl.classList.add('hidden'); }
+    paintOverSwitch();
     /* One game_over per run: mode, score and the run's own totals only. */
     var overParams = {
       app_id: APP_ID,
@@ -3397,6 +3420,12 @@
     startGame(!!S.dailyRun);
   });
 
+  if (overSwitchBtn) {
+    overSwitchBtn.addEventListener('click', function () {
+      startGame(!S.dailyRun);
+    });
+  }
+
   if (statsBtn) { statsBtn.addEventListener('click', openStats); }
   if (statsClose) { statsClose.addEventListener('click', function () { closeStats(); }); }
   if (statsSheet) {
@@ -3464,6 +3493,7 @@
   applyA11y();
   setTools(true);
   refreshDailySub();
+  paintOverSwitch();
 
   if (window.ResizeObserver) {
     new ResizeObserver(function () { resize(); }).observe(stage);
@@ -3480,7 +3510,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.7.3',
+      version: '1.7.4',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

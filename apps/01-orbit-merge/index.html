@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<meta name="theme-color" content="#090b16">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060809">
 <meta name="description" content="Orbit Merge — 같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 기기 안 기록, 설치·회원가입·광고 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
@@ -35,7 +35,8 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png">
-<link rel="stylesheet" href="style.css?v=1.7.8">
+<link rel="stylesheet" href="style.css?v=1.8.0">
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.0">
 <script>
   /* v1.7.5 — ?mode=daily opens today's challenge directly. Tagging <html>
      here (before the body paints) keeps the start overlay from flashing while
@@ -90,19 +91,18 @@
 
     <section class="overlay" id="oscr">
       <div class="panel">
-        <div class="logo" aria-hidden="true">
-          <svg viewBox="0 0 64 64">
-            <defs>
-              <radialGradient id="lg" cx="35%" cy="30%">
-                <stop offset="0" stop-color="#a6f7ff"/>
-                <stop offset="1" stop-color="#0b566e"/>
-              </radialGradient>
-            </defs>
-            <circle cx="32" cy="32" r="24" fill="none" stroke="#39d9ff" stroke-opacity=".28" stroke-width="1.5"/>
-            <circle cx="32" cy="32" r="16.5" fill="none" stroke="#a765ff" stroke-opacity=".45" stroke-width="1.5"/>
-            <circle cx="32" cy="32" r="10" fill="url(#lg)"/>
-            <circle cx="32" cy="32" r="6.4" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.2"/>
-          </svg>
+        <div class="st-top">
+          <a class="st-brand" href="../../" aria-label="MonoMint 포털로 이동">
+            <svg class="st-mark" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M10.5 38.5V9.5L24 26 37.5 9.5v29" fill="none" stroke="#38f2c7"
+                    stroke-width="5.2" stroke-linejoin="round"/>
+            </svg>
+            <span class="st-brand-txt">
+              <b>Mono<span>Mint</span></b>
+              <i>NO.01 · ORBIT MERGE</i>
+            </span>
+          </a>
+          <span class="st-ver">v1.8.0</span>
         </div>
         <h1 class="title">ORBIT <span>MERGE</span></h1>
         <p class="tagline">같은 등급 코어를 붙여 합성하라.<br>한 손, 한 번의 탭.</p>
@@ -274,18 +274,17 @@
     </div>
   </div>
 
-  <footer class="foot">
-    <span>ORBIT MERGE v1.7.8</span>
-    <span class="dot foot-kb">·</span>
-    <span class="foot-kb">끌어서 놓기 / ← → Space</span>
-    <span class="dot foot-kb">·</span>
-    <span class="foot-kb">Space ×2 착지</span>
-    <span class="dot">·</span>
-    <a class="foot-link" href="guide.html">가이드·공략</a>
+  <footer class="mm-foot mm-foot--compact foot">
+    <p class="mm-foot-links">
+      <a href="../../">← MonoMint</a>
+      <span aria-hidden="true">·</span>
+      <a href="guide.html">가이드·공략</a>
+      <span class="mm-foot-kb" aria-hidden="true">· 끌어서 놓기 / ← → Space · Space ×2 착지</span>
+    </p>
   </footer>
 
 </div>
-<script src="audio.js?v=1.7.8"></script>
-<script src="game.js?v=1.7.8"></script>
+<script src="audio.js?v=1.8.0"></script>
+<script src="game.js?v=1.8.0"></script>
 </body>
 </html>

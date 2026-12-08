@@ -38,32 +38,37 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="assets/portal.css?v=1.8.0">
+<link rel="stylesheet" href="assets/portal.css?v=1.9.0">
+<link rel="stylesheet" href="assets/brand.css?v=1.9.0">
 </head>
 <body>
 
 <div class="glow" aria-hidden="true"></div>
 
-<main class="wrap">
-
-  <header class="top">
-    <a class="brand" href="./">
-      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+<header class="mm-top">
+  <div class="mm-top-in">
+    <a class="mm-brand" href="./">
+      <svg class="mm-mark" viewBox="0 0 48 48" aria-hidden="true">
         <path d="M10.5 38.5V9.5L24 26 37.5 9.5v29" fill="none" stroke="#38f2c7"
               stroke-width="5.2" stroke-linejoin="round"/>
       </svg>
-      <span class="brand-txt">
+      <span class="mm-brand-txt">
         <b>Mono<span>Mint</span></b>
         <i>by @woong0327</i>
       </span>
     </a>
-    <span class="pill">v1.8.0</span>
-  </header>
+    <div class="mm-top-right">
+      <span class="mm-pill">v1.9.0</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
 
   <section class="hero">
-    <p class="eyebrow">MONOMINT · ORIGINAL MINI ARCADE</p>
-    <h1>한 손으로,<br><em>매주 한 판.</em></h1>
-    <p class="lede">
+    <p class="eyebrow mm-cap mm-cap--tint">MONOMINT · ORIGINAL MINI ARCADE</p>
+    <h1 class="mm-h1">한 손으로,<br><em>매주 한 판.</em></h1>
+    <p class="lede mm-body">
       설치도 회원가입도 없이 링크만 열면 바로 시작. 새 게임과 도구가 매주 이 자리에 하나씩 추가됩니다.
     </p>
   </section>
@@ -109,7 +114,7 @@
         </div>
       </a>
       <div class="card-aux">
-        <a class="card-guide" href="apps/01-orbit-merge/guide.html">
+        <a class="card-guide mm-btn mm-btn--ghost mm-btn--chip" href="apps/01-orbit-merge/guide.html">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
           </svg>
@@ -143,7 +148,7 @@
         </div>
       </a>
       <div class="card-aux">
-        <a class="card-guide" href="apps/02-salary-2027/guide.html">
+        <a class="card-guide mm-btn mm-btn--ghost mm-btn--chip" href="apps/02-salary-2027/guide.html">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
           </svg>
@@ -171,19 +176,14 @@
 
   </section>
 
-  <footer class="foot">
-    <p class="foot-line">
-      <b>MonoMint</b> — 100% 오리지널 코드
-    </p>
-    <p class="foot-line foot-line--sub">
-      외부 라이브러리 0 · 개인정보 수집 없음
-    </p>
-    <p class="foot-install">브라우저 메뉴에서 <b>홈 화면에 추가</b>를<br>누르면 앱처럼 전체 화면으로 열립니다.</p>
-    <p class="foot-links">
+  <footer class="mm-foot">
+    <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
+    <p class="mm-foot-note">브라우저 메뉴에서 <b>홈 화면에 추가</b>를 누르면 앱처럼 전체 화면으로 열립니다.</p>
+    <p class="mm-foot-links">
       <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/LEGAL.md" target="_blank" rel="noopener">LEGAL</a>
-      <span>·</span>
+      <span aria-hidden="true">·</span>
       <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG</a>
-      <span>·</span>
+      <span aria-hidden="true">·</span>
       <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade" target="_blank" rel="noopener">GitHub</a>
     </p>
   </footer>

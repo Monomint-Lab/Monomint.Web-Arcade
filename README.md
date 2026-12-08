@@ -26,7 +26,63 @@
 
 ---
 
-## 1. 앱 02: 2026 vs 2027 연봉 실수령 비교기 (v1.0.0)
+## 1. 디자인 시스템: `assets/brand.css` (v1.9.0)
+
+포털 · 게임 · 계산기 · 가이드 두 장, **다섯 페이지가 같은 옷을 입도록 만든 공유 스타일시트**입니다. 로드 순서는 `페이지 CSS → brand.css`이고, 그래서 brand.css가 마지막에 이깁니다(같은 선택자면 나중 파일). 페이지 파일에는 그 페이지만의 레이아웃만 남깁니다.
+
+### 색 토큰
+
+| 토큰 | 값 | 쓰임 |
+| --- | --- | --- |
+| `--mm-bg` | `#060809` | 바탕 (딥 차콜) |
+| `--mm-bg-2` | `#0b0f10` | 패널·시트 바탕 |
+| `--mm-ink` | `#f0f4f2` | 본문 글자 |
+| `--mm-dim` / `--mm-soft` | `#7f8a87` / `#b6c1be` | 보조 글자 |
+| `--mm-mint` / `--mm-mint-deep` / `--mm-mint-dim` | `#38f2c7` / `#2ee6b8` / `#1fcfa6` | 유일한 포인트색 |
+| `--mm-coral` / `--mm-coral-ink` | `#ff7a6b` / `#ff9b8e` | 줄었다·경고 |
+| `--mm-line` / `--mm-line-2` | `rgba(255,255,255,.085)` / `.15` | 테두리 |
+
+색은 **하나만** 씁니다: 민트 = 브랜드·주 액션·"해냈다", 코랄 = 감소·경고. 게임 안에서만 금색이 남습니다 — 코어 폭발 · FEVER · NEW BEST 같은 **게임 기능 연출색**이고, 코어 1~6등급 팔레트도 같은 이유로 그대로 둡니다(등급이 한눈에 갈리는 것이 브랜드 통일보다 우선).
+
+### 타이포 5단 (본문 16px 기준)
+
+| 단 | 토큰 · 클래스 | 크기 |
+| --- | --- | --- |
+| h1 | `--mm-fs-h1` · `.mm-h1` | `clamp(30px, 8vw, 48px)` |
+| h2 | `--mm-fs-h2` · `.mm-h2` | `clamp(18px, 4.6vw, 23px)` |
+| h3 | `--mm-fs-h3` · `.mm-h3` | `clamp(14.5px, 3.6vw, 16.5px)` |
+| 본문 | `--mm-fs-body` · `.mm-body` | `clamp(14px, 3.7vw, 15.5px)` |
+| 캡션 | `--mm-fs-cap` · `.mm-cap` | `11.5px` |
+
+`body`에서 `word-break: keep-all` · `overflow-wrap: break-word` · `overflow-x: clip`을 한 번만 겁니다(`clip`이라야 sticky 상단 바가 살아 있습니다).
+
+### 셸 클래스
+
+| 클래스 | 쓰임 |
+| --- | --- |
+| `.mm-top` / `.mm-top-in` | 문서형 페이지 상단 바. `sticky; top:0`, `env(safe-area-inset-top)`, 스크롤 시 `blur(12px)`. 안쪽 높이 56px, 좌우 18px(≤380px는 14px) |
+| `.mm-brand` / `.mm-mark` / `.mm-brand-txt` | 마크(24px) + `MonoMint` + 부제(`NO.0X · NAME`). 통째로 포털 링크, 탭 영역 44px |
+| `.mm-pill` / `.mm-navlink` | 버전 pill(24px) / 보조 링크(44px) |
+| `.mm-btn` / `.mm-btn--ghost` / `.mm-btn--chip` | 민트 채움 주 버튼 / 고스트 / 카드 하단 칩. 모두 44px 이상 |
+| `.mm-card` | 카드 테두리·라운드(20px)·배경 |
+| `.mm-foot` / `.mm-foot--compact` | 푸터. 문구·순서 고정: `MonoMint — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음` + `LEGAL · CHANGELOG · GitHub · 포털`. 게임은 `--compact` 한 줄(`← MonoMint · 가이드·공략`) |
+| `.mm-dock` | **한 손 도크** — `sticky; bottom:0`인 44px CTA 줄. 페이지 끝에서는 흐름 자리로 돌아가 푸터를 가리지 않음 |
+
+### 버전 규칙 (중요)
+
+- **포털 pill = 사이트 버전** (`v1.9.0`). `assets/portal.css`·`assets/brand.css`의 `?v=`도 사이트 버전.
+- **앱·가이드 pill = 그 앱의 버전** (게임 `v1.8.0`, 02 앱 `v1.1.0`). 그 페이지의 `style.css`·`app.js`/`game.js` 쿼리도 같은 값.
+- `brand.css`는 다섯 페이지가 함께 쓰므로 **항상 사이트 버전**(`brand.css?v=1.9.0`)으로 부릅니다.
+
+### 한 손 규격
+
+- 모든 링크·버튼 탭 영역 **최소 44×44px**. 게임 HUD처럼 그림을 키울 수 없는 곳은 `::after`로 탭 영역만 넓혀 레이아웃을 건드리지 않습니다.
+- 주요 CTA는 엄지 위치에: 02 계산기 `내 결과 복사`, 가이드 `지금 플레이`·`계산하기`는 `.mm-dock`, 게임은 시작/다시 하기 버튼이 패널 하단.
+- `env(safe-area-inset-top/right/bottom/left)`를 상단 바·도크·본문 패딩에 일관 적용.
+
+---
+
+## 2. 앱 02: 2026 vs 2027 연봉 실수령 비교기 (v1.1.0)
 
 `apps/02-salary-2027/` — 연봉과 가족 조건만 넣으면 **2027년 예상 월 실수령액**을 2026년과 나란히 계산합니다. 게임이 아닌 첫 실용 앱이고, 게임과 같은 규칙(무의존성·무광고·무회원·기기 안 저장)을 따릅니다.
 
@@ -63,7 +119,7 @@
 
 ---
 
-## 2. 게임: Orbit Merge (v1.7.7)
+## 3. 게임: Orbit Merge (v1.8.0)
 
 5칸 × 8줄 그리드에 코어를 떨어뜨려, **같은 숫자가 맞닿으면 한 단계 위 코어로 합성**되는 아케이드 퍼즐입니다.
 
@@ -394,7 +450,7 @@
 
 ---
 
-## 3. 저장소 구조
+## 4. 저장소 구조
 
 ```
 Monomint.Web-Arcade/
@@ -402,7 +458,8 @@ Monomint.Web-Arcade/
 ├─ manifest.webmanifest           포털 PWA 매니페스트(홈 화면 설치)
 ├─ robots.txt                     검색 로봇 안내 (v1.6.8)
 ├─ sitemap.xml                    색인용 URL 5개 (v1.8.0)
-├─ assets/portal.css              포털 스타일
+├─ assets/brand.css               사이트 공통 디자인 시스템 (v1.9.0)
+├─ assets/portal.css              포털 스타일(레이아웃만)
 ├─ assets/icon.svg                앱 아이콘 원본(SVG, 자체 제작)
 ├─ assets/icon-192.png            앱 아이콘 192×192
 ├─ assets/icon-512.png            앱 아이콘 512×512
@@ -432,7 +489,7 @@ Monomint.Web-Arcade/
 
 ---
 
-## 4. 새 앱 추가 방법 (다음 날 작업용)
+## 5. 새 앱 추가 방법 (다음 날 작업용)
 
 1. `apps/03-my-app/` 폴더 생성 → `index.html`, `style.css`, `app.js`를 새로 작성(게임이면 01의 세 파일을 복사해 수정).
 2. 포털 `index.html`의 `.grid` 안에 `card--soon` 카드 한 장을 라이브 카드(`card--live`)로 바꿔 채웁니다(`href` 변경, NO.03 표기). 남은 `card--soon` 카드는 번호·신작 이름·공개 예정일을 갱신합니다.
@@ -440,7 +497,7 @@ Monomint.Web-Arcade/
 
 ---
 
-## 5. 배포
+## 6. 배포
 
 ### GitHub Pages (현재 활성화)
 `Monomint-Lab/Monomint.Web-Arcade`의 `main` 브랜치 루트를 그대로 서빙합니다. `.nojekyll`이 있어 Jekyll 처리 없이 정적 파일만 올라갑니다.
@@ -466,7 +523,7 @@ Monomint.Web-Arcade/
 
 ---
 
-## 6. 개발 메모
+## 7. 개발 메모
 
 - **의존성 0**: npm 패키지, CDN, 외부 폰트/이미지/사운드 파일을 쓰지 않습니다. 예외는 익명 통계용 GA4 태그 한 줄뿐입니다.
 - **오프라인 동작**: 게임 로직은 첫 로드 이후 네트워크 요청이 없습니다(익명 통계 태그 제외).
@@ -484,14 +541,14 @@ python3 -m http.server 8000
 (`file://`로 열어도 동작하지만, 브라우저 정책상 로컬 서버 사용을 권장합니다.)
 
 ### 캐시 무효화
-- `style.css`·`audio.js`·`game.js`와 포털 `assets/portal.css` 링크에 `?v=1.8.0` 같은 버전 쿼리를 붙입니다. 02 계산기는 `style.css`·`app.js`에 자기 앱 버전(`?v=1.0.0`)을 씁니다.
+- `style.css`·`audio.js`·`game.js`와 포털 `assets/portal.css` 링크에 `?v=` 버전 쿼리를 붙입니다. 02 계산기는 `style.css`·`app.js`에 자기 앱 버전(`?v=1.1.0`)을 씁니다. **`assets/brand.css`는 다섯 페이지 공통이라 항상 사이트 버전**(`?v=1.9.0`)으로 부릅니다.
 - GitHub Pages가 CSS/JS를 10분간 캐시(`max-age=600`)하기 때문에, 버전을 올릴 때 이 쿼리도 같이 올리지 않으면
   사용자 기기에 예전 파일이 남아 새 효과가 보이지 않을 수 있습니다. 버전을 올릴 때는 아래를 함께 바꿉니다:
-  게임 `index.html`의 세 링크 + 포털 `index.html`의 `portal.css` 링크 + 02 `index.html`의 `style.css`·`app.js` 링크, 그리고 footer·pill·README·CHANGELOG 표기.
+  게임 `index.html`의 세 링크 + 포털 `index.html`의 `portal.css` 링크 + 02 `index.html`의 `style.css`·`app.js` 링크 + 다섯 페이지의 `brand.css` 링크, 그리고 footer·pill·README·CHANGELOG 표기.
 
 ---
 
-## 7. 개인정보
+## 8. 개인정보
 
 회원가입·로그인·광고는 **없습니다**. 게임 기록과 계산기 입력값은 `localStorage`에만 저장되며 기기 밖으로 나가지 않습니다.
 
@@ -514,6 +571,6 @@ GA4는 IP를 저장하지 않고, 통계용 쿠키(`_ga`)를 설정할 수 있�
 
 자세한 내용은 [LEGAL.md](LEGAL.md).
 
-## 8. 라이선스
+## 9. 라이선스
 
 MIT — [LICENSE](LICENSE). 코드·그래픽·사운드는 모두 이 저장소에서 새로 작성한 오리지널 결과물입니다.

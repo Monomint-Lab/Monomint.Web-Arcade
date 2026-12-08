@@ -8,9 +8,12 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#090b16",
-  "theme_color": "#090b16",
-  "categories": ["games", "entertainment"],
+  "background_color": "#060809",
+  "theme_color": "#060809",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
   "icons": [
     {
       "src": "../../assets/icon.svg",

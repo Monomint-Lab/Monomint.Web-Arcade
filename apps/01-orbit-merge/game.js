@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.7.8
+ * Orbit Merge — game.js — v1.8.0
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -1211,8 +1211,8 @@
         popChainHud();
         if (chain >= 3 && S.lastMerge) {
           var step = Math.min(chain, 9);
-          addFloat(S.lastMerge.x, S.lastMerge.y - G.cell * 0.64, '\u00d7' + step + ' COMBO', '#9be8ff', 14 + step * 1.4, true);
-          addRing(S.lastMerge.x, S.lastMerge.y, '#9be8ff', G.cell * (2.0 + step * 0.12), 2.2);
+          addFloat(S.lastMerge.x, S.lastMerge.y - G.cell * 0.64, '\u00d7' + step + ' COMBO', '#9dfbe6', 14 + step * 1.4, true);
+          addRing(S.lastMerge.x, S.lastMerge.y, '#9dfbe6', G.cell * (2.0 + step * 0.12), 2.2);
           S.shake = Math.max(S.shake, 2 + step * 0.8);
         }
       }
@@ -1381,7 +1381,7 @@
     var ph = phaseOf(S.score);
     if (ph > S.phase) {
       S.phase = ph;
-      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.34, 'PHASE ' + (ph + 1), '#a9c0ff', 22, true);
+      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.34, 'PHASE ' + (ph + 1), '#9dfbe6', 22, true);
       S.flash = Math.max(S.flash, 0.3);
       if (window.Sfx) { Sfx.phase(); }
     }
@@ -1431,7 +1431,7 @@
     S.holdLeft -= 1;
     S.holdLocked = true;
     AIM_FB.sig = '';
-    addFloat(colX(S.aim), G.launchY - G.cell * 0.08, 'HOLD', '#9be8ff', 14, true);
+    addFloat(colX(S.aim), G.launchY - G.cell * 0.08, 'HOLD', '#9dfbe6', 14, true);
     vibrate(8);
     if (window.Sfx && Sfx.hold) { Sfx.hold(); }
     updateHud();
@@ -1897,12 +1897,12 @@
     var bg = ctx.createRadialGradient(G.w / 2, G.h * 0.32, 8, G.w / 2, G.h * 0.58, Math.max(G.w, G.h) * 0.9);
     if (S.feverActive) {
       bg.addColorStop(0, '#3a1330');
-      bg.addColorStop(0.55, '#140a20');
-      bg.addColorStop(1, '#04060e');
+      bg.addColorStop(0.55, '#170c16');
+      bg.addColorStop(1, '#060809');
     } else {
-      bg.addColorStop(0, '#0e1c37');
-      bg.addColorStop(0.55, '#070c18');
-      bg.addColorStop(1, '#04060e');
+      bg.addColorStop(0, '#0d1a18');
+      bg.addColorStop(0.55, '#080c0b');
+      bg.addColorStop(1, '#060809');
     }
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, G.w, G.h);
@@ -1910,7 +1910,7 @@
     ctx.save();
     ctx.translate(G.w / 2, G.gy + G.gridH * 0.5);
     var spin = calmMode ? 0 : S.t / 24000;
-    var arcCol = S.feverActive ? '255,206,120' : '92,182,255';
+    var arcCol = S.feverActive ? '255,206,120' : '56,242,199';
     for (var k = 0; k < 3; k++) {
       var dir = (k % 2) ? -1 : 1;
       var r = G.cell * (2.3 + k * 1.7);
@@ -2016,7 +2016,7 @@
     var i;
 
     ctx.save();
-    ctx.strokeStyle = 'rgba(150,170,205,.5)';
+    ctx.strokeStyle = 'rgba(150,178,170,.5)';
     ctx.lineWidth = 1.15;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -2256,7 +2256,7 @@
       }
     }
     rr(G.gx, G.gy, G.gridW, G.gridH, G.cell * 0.12);
-    ctx.strokeStyle = 'rgba(120,200,255,.12)';
+    ctx.strokeStyle = 'rgba(56,242,199,.16)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
   }
@@ -3562,7 +3562,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.7.8',
+      version: '1.8.0',
       mode: S.mode,
       score: S.score,
       /* v1.7.5 — which challenge this run is played on (null for a normal

@@ -122,20 +122,20 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png">
 <style>
-  /* Orbit Merge guide — v1.7.8
-     Original stylesheet, no external fonts, images or frameworks. */
+  /* Orbit Merge guide — v1.8.0
+     Layout only; colour, type and the shell come from assets/brand.css. */
   *, *::before, *::after { box-sizing: border-box; }
 
   :root {
-    --bg: #05070f;
-    --ink: #e9f3ff;
-    --dim: #93a3c2;
-    --soft: #b9c6e0;
-    --cyan: #4fe3ff;
-    --violet: #a765ff;
+    --bg: var(--mm-bg);
+    --ink: var(--mm-ink);
+    --dim: var(--mm-dim);
+    --soft: var(--mm-soft);
+    --cyan: var(--mm-mint);
+    --violet: var(--mm-mint-deep);
     --gold: #ffd76a;
-    --line: rgba(255, 255, 255, .10);
-    --card: rgba(255, 255, 255, .035);
+    --line: var(--mm-line);
+    --card: var(--mm-card);
   }
 
   html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
@@ -143,105 +143,33 @@
   body {
     margin: 0;
     min-height: 100dvh;
-    background:
-      radial-gradient(120% 70% at 50% -12%, #16233f 0%, #080d1a 42%, #05070f 100%);
+    background: var(--bg);
     color: var(--ink);
     font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue",
       Arial, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
-    overflow-x: hidden;
     line-height: 1.7;
   }
 
-  a { color: #9fe9ff; }
+  a { color: #9fe9d9; }
 
   .skip {
     position: absolute;
     left: -9999px;
     top: 0;
-    padding: 10px 14px;
-    background: #0b1222;
-    color: #dff7ff;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--mm-tap);
+    padding: 0 14px;
+    background: var(--mm-mint);
+    color: var(--mm-mint-ink);
+    font-weight: 700;
     border-radius: 0 0 10px 0;
     z-index: 50;
   }
   .skip:focus { left: 0; }
 
-  /* ---------- top bar ---------- */
-  .bar {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    background: rgba(5, 7, 15, .84);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--line);
-  }
-  .bar-in {
-    max-width: 880px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding:
-      calc(10px + env(safe-area-inset-top))
-      calc(18px + env(safe-area-inset-right))
-      10px
-      calc(18px + env(safe-area-inset-left));
-  }
-  .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    text-decoration: none;
-    color: inherit;
-    min-width: 0;
-  }
-  .brand svg { width: 26px; height: 26px; flex: 0 0 auto; }
-  .brand b {
-    font-size: 14px;
-    letter-spacing: .005em;
-    font-weight: 800;
-    white-space: nowrap;
-  }
-  .brand b span { color: #38f2c7; }
-  .brand i {
-    font-style: normal;
-    font-size: 9.5px;
-    letter-spacing: .05em;
-    color: var(--dim);
-    display: block;
-    font-weight: 500;
-  }
-  .bar-right { display: flex; align-items: center; gap: 8px; }
-  .pill {
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: .12em;
-    color: #b9c7e4;
-    padding: 4px 9px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, .04);
-    white-space: nowrap;
-  }
-  .bar-play {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 11.5px;
-    font-weight: 700;
-    text-decoration: none;
-    color: #04101c;
-    background: linear-gradient(95deg, #37d6ff, #8f5bff);
-    border-radius: 999px;
-    padding: 7px 13px;
-    min-height: 36px;
-    white-space: nowrap;
-  }
-  .bar-play:active { transform: scale(.97); }
 
   /* ---------- layout ---------- */
   .wrap {
@@ -271,7 +199,7 @@
   }
   h1 span {
     display: block;
-    background: linear-gradient(95deg, #4fe3ff 0%, #a765ff 55%, #ff9ad6 100%);
+    background: linear-gradient(95deg, #a9fff0 0%, #38f2c7 48%, #1fcfa6 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -308,9 +236,9 @@
   }
   .btn--primary {
     border-color: transparent;
-    background: linear-gradient(95deg, #37d6ff, #8f5bff);
-    color: #04101c;
-    box-shadow: 0 14px 34px -16px #37d6ff;
+    background: var(--mm-mint);
+    color: var(--mm-mint-ink);
+    box-shadow: 0 14px 34px -20px rgba(56, 242, 199, .85);
   }
   .btn:active { transform: scale(.985); }
 
@@ -326,18 +254,18 @@
   .toc a {
     display: inline-flex;
     align-items: center;
-    min-height: 34px;
+    min-height: var(--mm-tap);
     padding: 6px 12px;
     border-radius: 999px;
-    border: 1px solid rgba(79, 227, 255, .18);
-    background: rgba(79, 227, 255, .05);
-    color: #bfe9f5;
+    border: 1px solid rgba(56, 242, 199, .2);
+    background: rgba(56, 242, 199, .055);
+    color: #c6f5ea;
     font-size: 11.5px;
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
   }
-  .toc a:hover { border-color: rgba(79, 227, 255, .45); color: #eafcff; }
+  .toc a:hover { border-color: rgba(56, 242, 199, .5); color: #eafff9; }
 
   section.card {
     margin: 26px 0 0;
@@ -387,21 +315,21 @@
     padding: 2px 7px;
     vertical-align: 2px;
   }
-  p { margin: 8px 0 0; font-size: 13.5px; color: #c3d1ea; }
+  p { margin: 8px 0 0; font-size: 14px; color: #c2ccca; }
   /* comfortable measure on wide screens; the cards stay full width */
   .card > p, .card > ul, .card > .callout { max-width: 68ch; }
   p.note { font-size: 12.5px; color: var(--dim); }
   ul { margin: 8px 0 0; padding-left: 18px; }
-  li { margin: 5px 0; font-size: 13.5px; color: #c3d1ea; }
+  li { margin: 5px 0; font-size: 14px; color: #c2ccca; }
   li::marker { color: var(--cyan); }
-  b, strong { color: #f2f8ff; font-weight: 700; }
+  b, strong { color: #f4f9f7; font-weight: 700; }
   code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: .92em;
     padding: 1px 5px;
     border-radius: 5px;
     background: rgba(255, 255, 255, .08);
-    color: #d8f3ff;
+    color: #c9f6ea;
   }
 
   /* ---------- tables ---------- */
@@ -422,12 +350,12 @@
     font-size: 10px;
     letter-spacing: .1em;
     text-transform: uppercase;
-    color: #8695b4;
+    color: #8b9693;
     font-weight: 700;
     background: rgba(255, 255, 255, .03);
     white-space: nowrap;
   }
-  td:first-child { white-space: nowrap; color: #e6f1ff; font-weight: 700; }
+  td:first-child { white-space: nowrap; color: #eaf3f0; font-weight: 700; }
   tbody tr:last-child td { border-bottom: 0; }
   td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
@@ -450,7 +378,7 @@
     border: 1px solid var(--line);
     background: rgba(255, 255, 255, .03);
     font-size: 11.5px;
-    color: #c8d6ee;
+    color: #c8d2cf;
   }
   .core {
     width: 28px;
@@ -475,7 +403,7 @@
     font-style: normal;
     font-size: 9px;
     letter-spacing: .06em;
-    color: #dbe9ff;
+    color: #d3dedb;
     font-weight: 600;
   }
 
@@ -509,7 +437,7 @@
   }
   .mini .c2 { background: linear-gradient(145deg, #b7cbff, #17387f); color: #f0f5ff; }
   .mini .c3 { background: linear-gradient(145deg, #d9b3ff, #41197a); color: #fbf3ff; }
-  .mini .drop { outline: 2px dashed rgba(79, 227, 255, .65); outline-offset: -2px; }
+  .mini .drop { outline: 2px dashed rgba(56, 242, 199, .7); outline-offset: -2px; }
   .mini .gap { background: transparent; }
   figcaption {
     margin: 7px 0 0;
@@ -518,18 +446,18 @@
     color: var(--dim);
     text-align: center;
   }
-  figcaption b { color: #cfe6ff; }
+  figcaption b { color: #d6e6e1; }
 
   /* ---------- callout ---------- */
   .callout {
     margin: 14px 0 0;
     padding: 12px 14px;
     border-radius: 12px;
-    border: 1px solid rgba(79, 227, 255, .2);
-    background: rgba(79, 227, 255, .05);
+    border: 1px solid rgba(56, 242, 199, .22);
+    background: rgba(56, 242, 199, .055);
     font-size: 12.5px;
     line-height: 1.65;
-    color: #cfe9f5;
+    color: #cdeee6;
   }
   .callout--gold {
     border-color: rgba(255, 215, 106, .26);
@@ -546,16 +474,17 @@
     border: 1px solid var(--line);
     background: rgba(255, 255, 255, .028);
   }
-  details[open] { border-color: rgba(79, 227, 255, .26); background: rgba(79, 227, 255, .04); }
+  details[open] { border-color: rgba(56, 242, 199, .28); background: rgba(56, 242, 199, .045); }
   summary {
     cursor: pointer;
     font-size: 13px;
     font-weight: 700;
-    color: #e6f1ff;
+    color: #eaf3f0;
     list-style: none;
     display: flex;
     gap: 8px;
-    align-items: baseline;
+    align-items: center;
+    min-height: var(--mm-tap);
   }
   summary::-webkit-details-marker { display: none; }
   summary::before { content: "Q"; color: var(--cyan); font-size: 11px; font-weight: 800; }
@@ -563,56 +492,47 @@
   details[open] summary::after { content: "−"; color: var(--cyan); }
   details p { margin: 8px 0 0 18px; font-size: 13px; }
 
-  /* ---------- footer ---------- */
-  .foot {
+  /* ---------- footer ----------
+     The footer itself is the shared .mm-foot (assets/brand.css); only the
+     distance from the article to it is this page's own. */
+  /* the footer sits outside .wrap on this page, so it carries the shell's own
+     side padding (footer.mm-foot outranks the shared .mm-foot) */
+  footer.mm-foot {
     max-width: 880px;
     margin: 0 auto;
     padding:
-      18px
-      calc(18px + env(safe-area-inset-right))
-      calc(30px + env(safe-area-inset-bottom) + 10px)
-      calc(18px + env(safe-area-inset-left));
-    border-top: 1px solid rgba(255, 255, 255, .07);
-    text-align: center;
-    color: #6f7d9b;
-    font-size: 11.5px;
+      16px
+      calc(var(--mm-shell-pad) + env(safe-area-inset-right))
+      calc(18px + env(safe-area-inset-bottom))
+      calc(var(--mm-shell-pad) + env(safe-area-inset-left));
   }
-  .foot-links {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px 12px;
-    margin: 0;
-  }
-  .foot-links a { color: #9fb0ce; text-decoration: none; }
-  .foot-links a:hover { color: #dff3ff; }
-  .foot small { display: block; margin-top: 8px; font-size: 10.5px; color: #55637f; line-height: 1.6; }
 
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     * { transition-duration: .001ms !important; animation-duration: .001ms !important; }
   }
 </style>
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.0">
 </head>
 <body>
 
 <a class="skip" href="#main">본문으로</a>
 
-<header class="bar">
-  <div class="bar-in">
-    <a class="brand" href="../../">
-      <svg viewBox="0 0 48 48" aria-hidden="true">
+<header class="mm-top">
+  <div class="mm-top-in">
+    <a class="mm-brand" href="../../">
+      <svg class="mm-mark" viewBox="0 0 48 48" aria-hidden="true">
         <path d="M10.5 38.5V9.5L24 26 37.5 9.5v29" fill="none" stroke="#38f2c7"
               stroke-width="5.2" stroke-linejoin="round"/>
       </svg>
-      <span>
+      <span class="mm-brand-txt">
         <b>Mono<span>Mint</span></b>
-        <i>NO.01 · Orbit Merge</i>
+        <i>NO.01 · ORBIT MERGE</i>
       </span>
     </a>
-    <div class="bar-right">
-      <span class="pill">v1.7.8</span>
-      <a class="bar-play" href="./">바로 플레이</a>
+    <div class="mm-top-right">
+      <span class="mm-pill">v1.8.0</span>
+      <a class="mm-navlink mm-navlink--mint" href="./">플레이</a>
     </div>
   </div>
 </header>
@@ -620,17 +540,17 @@
 <div class="wrap">
 <main id="main">
 
-  <p class="eyebrow">GUIDE · ORBIT MERGE</p>
-  <h1>Orbit Merge <span>가이드 &amp; 공략</span></h1>
-  <p class="lede">
+  <p class="eyebrow mm-cap mm-cap--tint">GUIDE · ORBIT MERGE</p>
+  <h1 class="mm-h1">Orbit Merge <span>가이드 &amp; 공략</span></h1>
+  <p class="lede mm-body">
     5칸 × 8줄 보드에 코어를 떨어뜨려 같은 등급끼리 합치는 게임입니다.
     이 페이지 한 장이면 조작법부터 동시 합체·연쇄·FEVER 공략, 일일 챌린지, 기록·사운드·접근성까지 전부 확인할 수 있습니다.
     설치도 회원가입도 필요 없고, 점수 기록은 이 기기 안에만 남습니다.
   </p>
 
   <div class="cta-row">
-    <a class="btn btn--primary" href="./">▶ Orbit Merge 바로 플레이</a>
-    <a class="btn" href="../../">MonoMint 홈</a>
+    <a class="btn btn--primary mm-btn" href="./">▶ Orbit Merge 바로 플레이</a>
+    <a class="btn mm-btn mm-btn--ghost" href="../../">MonoMint 홈</a>
   </div>
 
   <nav aria-label="목차">
@@ -644,8 +564,8 @@
   </nav>
 
   <!-- ============ 01 ============ -->
-  <section class="card" id="play">
-    <h2><span class="num">01</span>게임 소개와 조작법</h2>
+  <section class="card mm-card" id="play">
+    <h2 class="mm-h2"><span class="num">01</span>게임 소개와 조작법</h2>
     <p>
       보드는 가로 5칸, 세로 8줄입니다. 위에서 코어가 한 개씩 내려오고, 놓은 자리에서 <b>같은 등급의 코어가 위·아래·좌·우로 맞닿으면</b>
       둘이 합쳐져 한 단계 위 등급의 코어 하나가 됩니다. 합쳐진 코어는 옆에 있는 같은 등급 코어와 다시 합쳐질 수 있어,
@@ -659,7 +579,7 @@
       아래에서 새로 들어오는 코어는 <b>바로 위 코어·왼쪽 열의 맨 아래 코어</b>와 등급이 겹치지 않게 골라지므로, 저절로 합쳐져 점수가 새지 않습니다.
     </p>
 
-    <h3>터치 조작 <span class="tag">모바일</span></h3>
+    <h3 class="mm-h3">터치 조작 <span class="tag">모바일</span></h3>
     <ul>
       <li><b>끌어서 조준</b> — 보드를 좌우로 끌면 조준 열이 손끝을 따라옵니다. 끌고 있는 동안 착지 칸과 합체될 코어가 미리 표시됩니다.</li>
       <li><b>손을 떼면 낙하</b> — 조준한 열에 코어가 떨어집니다.</li>
@@ -667,7 +587,7 @@
     </ul>
     <p class="note">드롭 직후 아주 짧은 순간(약 0.12초)의 입력은 손이 미끄러진 것으로 보고 무시합니다. 그래서 낙하 버튼을 세게 눌러도 코어가 곧바로 꽂히지 않습니다.</p>
 
-    <h3>키보드 조작 <span class="tag">데스크톱</span></h3>
+    <h3 class="mm-h3">키보드 조작 <span class="tag">데스크톱</span></h3>
     <div class="scroll-x">
       <table>
         <thead>
@@ -685,7 +605,7 @@
       </table>
     </div>
 
-    <h3>한 판의 흐름</h3>
+    <h3 class="mm-h3">한 판의 흐름</h3>
     <ul>
       <li><b>시작하기</b> — 일반 모드. 최고 점수와 최근 기록이 함께 갱신됩니다.</li>
       <li><b>오늘의 챌린지</b> — 목표 점수가 정해진 일일 모드. 아래 4장에서 자세히 설명합니다.</li>
@@ -694,8 +614,8 @@
   </section>
 
   <!-- ============ 02 ============ -->
-  <section class="card" id="cores">
-    <h2><span class="num">02</span>코어 1~6등급과 6+6 폭발</h2>
+  <section class="card mm-card" id="cores">
+    <h2 class="mm-h2"><span class="num">02</span>코어 1~6등급과 6+6 폭발</h2>
     <p>
       코어는 1등급부터 6등급까지 여섯 종류입니다. 등급마다 <b>색</b>과 <b>문양</b>이 다르고, 코어 안쪽에 숫자와 함께
       고유 문양(원·이중 원·삼각형·다이아몬드·오각형·육각형)이 그려집니다. 색이 잘 구분되지 않는 환경에서도 모양만으로 등급을 읽을 수 있습니다.
@@ -730,7 +650,7 @@
       같은 합체라도 어디에 끼워 넣느냐에 따라 점수가 크게 달라집니다. 등급이 높을수록 기본 점수도 가파르게 올라갑니다.
     </p>
 
-    <h3>6+6 코어 폭발 <span class="tag">최고 등급</span></h3>
+    <h3 class="mm-h3">6+6 코어 폭발 <span class="tag">최고 등급</span></h3>
     <p>
       6등급은 최고 등급이라 더 합쳐지지 않습니다. 대신 <b>6 두 개가 맞닿으면 새 코어가 생기지 않고 둘이 함께 사라지며</b>
       600점(연쇄 배수 적용)이 들어옵니다. 화면에는 금빛 충격파와 파편이 크게 터집니다.
@@ -743,14 +663,14 @@
   </section>
 
   <!-- ============ 03 ============ -->
-  <section class="card" id="score">
-    <h2><span class="num">03</span>고득점 공략</h2>
+  <section class="card mm-card" id="score">
+    <h2 class="mm-h2"><span class="num">03</span>고득점 공략</h2>
     <p>
       점수를 가르는 것은 크게 네 가지입니다. <b>동시 합체</b>로 한 번에 여러 개를 흡수하고,
       <b>연쇄</b>로 배수를 쌓고, <b>FEVER</b>로 7초 동안 두 배를 받고, <b>천장</b>을 넘기지 않고 판을 오래 유지하는 것.
     </p>
 
-    <h3>① 끼워 넣어 동시 합체 <span class="tag">DOUBLE · TRIPLE</span></h3>
+    <h3 class="mm-h3">① 끼워 넣어 동시 합체 <span class="tag">DOUBLE · TRIPLE</span></h3>
     <p>
       떨어뜨린 코어가 착지한 자리에서 <b>같은 등급 코어 두 개 이상과 동시에 닿으면</b>, 그 코어들을 한꺼번에 흡수해
       한 등급 위 코어 하나로 합쳐집니다. 이때 보통 점수 위에 보너스가 붙습니다.
@@ -782,7 +702,7 @@
     </div>
     <p class="note">그림은 이해를 돕기 위한 도식입니다. 실제로는 위에서 코어가 떨어져 착지한 자리를 기준으로 위·아래·좌·우 네 방향의 같은 등급을 확인합니다.</p>
 
-    <h3>② 연쇄 콤보와 예상 배지 <span class="tag">CHAIN</span></h3>
+    <h3 class="mm-h3">② 연쇄 콤보와 예상 배지 <span class="tag">CHAIN</span></h3>
     <p>
       한 번의 낙하로 이어지는 합체 수가 곧 연쇄입니다. 2연쇄는 ×2, 3연쇄는 ×3처럼 <b>최대 ×5</b>까지 배수가 붙고,
       화면 위 CHAIN 표시와 코어 위의 <code>×N COMBO</code> 문구로 확인할 수 있습니다.
@@ -790,7 +710,7 @@
       합체될 코어로 <b>금빛 점선 연결선</b>이 그려집니다. 배지가 높은 열부터 고르는 것이 가장 확실한 점수 상향입니다.
     </p>
 
-    <h3>③ 코어 보류 3회 <span class="tag">HOLD</span></h3>
+    <h3 class="mm-h3">③ 코어 보류 3회 <span class="tag">HOLD</span></h3>
     <p>
       마음에 들지 않는 코어가 나왔을 때 트레이 왼쪽 <b>HOLD</b>를 누르면 다음 코어로 바꿀 수 있습니다. 판당 <b>3회</b>입니다.
       보류 칸이 비어 있으면 지금 코어를 맡기고 다음 코어를 받고, 이미 코어가 있으면 둘을 맞바꿉니다.
@@ -802,13 +722,13 @@
       <li>다음 코어로 연쇄를 만들 수 있는 자리가 보일 때.</li>
     </ul>
 
-    <h3>④ 두 수 미리보기 <span class="tag">NEXT</span></h3>
+    <h3 class="mm-h3">④ 두 수 미리보기 <span class="tag">NEXT</span></h3>
     <p>
       트레이 오른쪽에는 <b>다음에 떨어질 코어 두 개</b>가 항상 보입니다. 지금 코어까지 세 개를 한 묶음으로 보고,
       같은 등급이 연달아 오면 세로로 쌓아 2연쇄·3연쇄를 만드는 식으로 미리 자리를 비워 두세요.
     </p>
 
-    <h3>⑤ FEVER 게이지 <span class="tag">×2 · 7초</span></h3>
+    <h3 class="mm-h3">⑤ FEVER 게이지 <span class="tag">×2 · 7초</span></h3>
     <p>
       연쇄가 일어날 때마다 게이지가 찹니다(연쇄 1단계당 10%, 게이지 10단계). 게이지가 가득 차면 <b>7초 동안 FEVER</b>가 켜지고,
       그동안 모든 합체 점수가 <b>×2</b>가 됩니다. 연쇄 배수와도 곱해지므로 5연쇄 + FEVER는 최대 ×10까지 붙습니다.
@@ -820,7 +740,7 @@
       낮은 등급 코어를 쌓아 두었다가 한 번에 터뜨리는 판을 만드는 편이 꾸준히 한 개씩 합치는 것보다 훨씬 이득입니다.
     </div>
 
-    <h3>⑥ 천장 DANGER 대처 <span class="tag">7칸</span></h3>
+    <h3 class="mm-h3">⑥ 천장 DANGER 대처 <span class="tag">7칸</span></h3>
     <p>
       한 열이 <b>7칸</b>까지 차면 그 열 천장에 <b>호박색 경고 테두리</b>와 <code>!</code> 표시가 뜨고, 조준 중인 열이라면 그 열 레인과 착지 칸이 같은 경고색으로 바뀌고 착지 칸에 사선 빗금과 굵은 테두리가 붙으며, 화면 중앙에 <b>DANGER · 천장 근접</b>이 나타납니다.
       이미 꽉 찬 열이 하나 있다면 그 한 수가 곧 게임오버이므로 같은 7칸 열이 <b>빨간 매치포인트</b> 경고(<code>!!</code>와 이중 테두리)로 격상되고,
@@ -834,7 +754,7 @@
       <li>보류(HOLD)로 상황을 한 수 미루고, 다른 열에서 연쇄를 만들어 경고 열을 정리할 시간을 벌 수 있습니다.</li>
     </ul>
 
-    <h3>⑦ 바닥 상승 타이밍 <span class="tag">8~10수</span></h3>
+    <h3 class="mm-h3">⑦ 바닥 상승 타이밍 <span class="tag">8~10수</span></h3>
     <p>
       바닥은 처음 <b>10수</b>마다, 점수가 오르면 <b>9수·8수</b>마다 한 줄씩 솟아오릅니다(최소 8수). 보드 위 왼쪽의 <b>상승 N수</b>가 다음 상승까지 남은 낙하 수입니다.
       <b>2수</b> 이하로 줄면 주황빛으로 바뀌고, 마지막 <b>1수</b>에는 보드 바닥에 붉은 점선과 위쪽 화살표가 떠서 한 줄이 곧 깔릴 자리를 보여 줍니다.
@@ -855,10 +775,10 @@
   </section>
 
   <!-- ============ 04 ============ -->
-  <section class="card" id="daily">
-    <h2><span class="num">04</span>일일 챌린지 · 기록 · 사운드 · 접근성</h2>
+  <section class="card mm-card" id="daily">
+    <h2 class="mm-h2"><span class="num">04</span>일일 챌린지 · 기록 · 사운드 · 접근성</h2>
 
-    <h3>오늘의 챌린지</h3>
+    <h3 class="mm-h3">오늘의 챌린지</h3>
     <p>
       시작 화면의 <b>오늘의 챌린지</b>는 매일 자정(기기 시간 기준)에 새로 열립니다. 날짜에서 뽑은 시드로 코어 순서가 정해져
       <b>같은 날에는 누구나 같은 순서로 플레이</b>하고, 목표 점수도 날짜에 따라 <b>3,000 · 3,400 · 3,800 · 4,200 · 4,600 · 5,000점</b> 중 하나로 정해집니다.
@@ -878,7 +798,7 @@
       <li><b>오늘의 챌린지로 바로 들어오는 링크</b>가 있습니다(v1.7.5). 주소 끝에 <code>?mode=daily</code>를 붙인 <code>apps/01-orbit-merge/?mode=daily</code>로 열면 시작 화면 없이 <b>오늘의 챌린지 판이 바로 시작</b>되고, 포털의 Orbit Merge 카드 아래 <b>오늘의 챌린지</b> 버튼이 그 링크입니다(오늘 클리어했으면 <code>✓ 오늘 챌린지</code>). 일일 챌린지 판에서 <b>결과 공유</b>를 하면 공유 링크에도 <code>?mode=daily</code>가 붙어, 받은 사람이 링크를 열면 같은 날의 챌린지로 바로 들어갑니다. 일반 판 공유는 기존 주소 그대로입니다.</li>
     </ul>
 
-    <h3>기록 시트</h3>
+    <h3 class="mm-h3">기록 시트</h3>
     <p>
       보드 오른쪽 위 버튼(또는 기록 시트)에서 <b>총 플레이 판수, 최고 점수, 최고 콤보, 코어 폭발 횟수</b>를 볼 수 있고,
       그 아래에 <b>최근 7판 점수 추이 막대 그래프와 평균</b>이 표시됩니다. 가장 최근 판은 금빛으로 강조되며,
@@ -894,14 +814,14 @@
       바뀌어 사운드·접근성 토글까지 스크롤 없이 들어오고, 그보다 더 짧은 화면(가로 모드 포함)에서는 패널이 화면 안에 머물고 내용만 안쪽에서 스크롤됩니다.
     </p>
 
-    <h3>사운드</h3>
+    <h3 class="mm-h3">사운드</h3>
     <ul>
       <li><b>배경음악 (8비트 BGM)</b> — 기록·설정 시트의 <b>사운드</b> 영역에서 켜고 끕니다(기본 켜짐). 게임을 시작하면 자동으로 흘러나오고, 게임오버·탭 숨김·화면 잠금에서 바로 멈춥니다. 설정은 이 기기에만 저장됩니다(<code>orbitmerge.bgm</code>).</li>
       <li>배경음악은 <b>런타임에 직접 합성한 오리지널 칩튠</b>입니다. 4마디 루프를 두 가지 변주로 번갈아 반복하고, <b>FEVER</b> 동안에는 템포가 124 → 138 BPM으로 빨라지며 옥타브 아르페지오가 더해집니다. 음원 파일·네트워크 요청은 없습니다.</li>
       <li><b>소리 버튼(M)</b>은 효과음과 배경음악을 <b>한 번에</b> 끄는 전체 음소거입니다. 배경음악만 끄려면 위 토글을 쓰세요.</li>
     </ul>
 
-    <h3>접근성</h3>
+    <h3 class="mm-h3">접근성</h3>
     <ul>
       <li><b>색약 대비 강화</b> — 등급 문양의 알파와 선 두께가 올라가고, 조준 열 안내광·점선 가이드·착지 칸 테두리·고스트 코어가 훨씬 또렷해집니다. 등급별 점 표시도 함께 나옵니다.</li>
       <li><b>모션 줄이기</b> — 화면 흔들림·플래시·파티클·회전과 CSS 애니메이션을 끕니다. 기기의 OS 설정과 무관하게 앱 안 토글 하나로만 동작하고, 설정은 기기에 기억됩니다.</li>
@@ -909,7 +829,7 @@
       <li><b>키보드만으로 플레이</b> — 1~5, 화살표, Space/Enter, H, M, R로 모든 조작이 가능합니다.</li>
     </ul>
 
-    <h3>저장되는 것</h3>
+    <h3 class="mm-h3">저장되는 것</h3>
     <p>
       점수·기록·설정은 브라우저의 <code>localStorage</code>에만 저장됩니다. 여기에는 효과음 음소거(<code>orbitmerge.muted</code>),
       배경음악 토글(<code>orbitmerge.bgm</code>), 접근성 설정(<code>orbitmerge.a11y</code>)이 포함됩니다. 서버로 보내는 개인정보는 없고,
@@ -918,8 +838,8 @@
   </section>
 
   <!-- ============ 05 ============ -->
-  <section class="card" id="faq">
-    <h2><span class="num">05</span>자주 묻는 질문</h2>
+  <section class="card mm-card" id="faq">
+    <h2 class="mm-h2"><span class="num">05</span>자주 묻는 질문</h2>
 
     <details>
       <summary>점수가 잘 안 올라요.</summary>
@@ -958,23 +878,28 @@
   </section>
 
   <p class="note" style="margin-top:22px;text-align:center">
-    이 가이드는 <b>Orbit Merge v1.7.8</b> 기준입니다. 게임이 업데이트되면 이 페이지도 함께 갱신됩니다.
+    이 가이드는 <b>Orbit Merge v1.8.0</b> 기준입니다. 게임이 업데이트되면 이 페이지도 함께 갱신됩니다.
   </p>
+
+  <div class="mm-dock">
+    <a class="mm-btn" href="./">▶ 지금 플레이</a>
+  </div>
 
 </main>
 </div>
 
-<footer class="foot">
-  <p class="foot-links">
-    <a href="./">Orbit Merge 플레이</a>
-    <span>·</span>
-    <a href="../../">MonoMint 홈</a>
-    <span>·</span>
-    <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG</a>
-    <span>·</span>
+<footer class="mm-foot">
+  <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
+  <p class="mm-foot-note">ORBIT MERGE GUIDE v1.8.0 · 외부 라이브러리 0 · 이 페이지는 기기에 아무것도 저장하지 않습니다.</p>
+  <p class="mm-foot-links">
     <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/LEGAL.md" target="_blank" rel="noopener">LEGAL</a>
+    <span aria-hidden="true">·</span>
+    <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG</a>
+    <span aria-hidden="true">·</span>
+    <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade" target="_blank" rel="noopener">GitHub</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../">포털</a>
   </p>
-  <small>ORBIT MERGE GUIDE v1.7.8 · 100% 오리지널 코드 · 외부 라이브러리 0<br>이 페이지는 기기에 아무것도 저장하지 않습니다.</small>
 </footer>
 
 </body>

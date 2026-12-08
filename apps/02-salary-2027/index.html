@@ -59,35 +59,38 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png">
-<link rel="stylesheet" href="style.css?v=1.0.0">
+<link rel="stylesheet" href="style.css?v=1.1.0">
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.0">
 </head>
 <body>
 
 <div class="glow" aria-hidden="true"></div>
 
-<div class="wrap">
-
-  <header class="top">
-    <a class="brand" href="../../index.html">
-      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+<header class="mm-top">
+  <div class="mm-top-in">
+    <a class="mm-brand" href="../../">
+      <svg class="mm-mark" viewBox="0 0 48 48" aria-hidden="true">
         <path d="M10.5 38.5V9.5L24 26 37.5 9.5v29" fill="none" stroke="#38f2c7"
               stroke-width="5.2" stroke-linejoin="round"/>
       </svg>
-      <span class="brand-txt">
+      <span class="mm-brand-txt">
         <b>Mono<span>Mint</span></b>
         <i>NO.02 · SALARY 2027</i>
       </span>
     </a>
-    <div class="top-right">
-      <span class="pill">v1.0.0</span>
-      <a class="top-link" href="./guide.html">가이드</a>
+    <div class="mm-top-right">
+      <span class="mm-pill">v1.1.0</span>
+      <a class="mm-navlink" href="./guide.html">가이드</a>
     </div>
-  </header>
+  </div>
+</header>
+
+<div class="wrap">
 
   <section class="hero">
-    <p class="eyebrow">2026 → 2027 · 연봉 실수령 비교</p>
-    <h1>내 월급,<br><em>내년엔 얼마?</em></h1>
-    <p class="lede">
+    <p class="eyebrow mm-cap mm-cap--tint">2026 → 2027 · 연봉 실수령 비교</p>
+    <h1 class="mm-h1">내 월급,<br><em>내년엔 얼마?</em></h1>
+    <p class="lede mm-body">
       국민연금 5.0%, 장기요양 13.90% 인상까지 반영한 <b>2027년 예상 월 실수령액</b>을
       2026년과 나란히 계산합니다. 연봉과 가족 수만 넣으면 항목별 차액과 연간 차액이 바로 나옵니다.
     </p>
@@ -280,16 +283,7 @@
       </p>
     </aside>
 
-    <div class="share-row">
-      <button class="btn btn--primary" id="copyBtn" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9V5.5A1.5 1.5 0 0 1 10.5 4h8A1.5 1.5 0 0 1 20 5.5v8a1.5 1.5 0 0 1-1.5 1.5H15" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="9" width="11" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
-        내 결과 복사
-      </button>
-      <button class="btn" id="shareBtn" type="button" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V4M12 4 8.2 7.8M12 4l3.8 3.8M5 13.5v5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        공유하기
-      </button>
-    </div>
+
 
     <section class="panel basis" aria-labelledby="basisTitle">
       <h2 id="basisTitle">계산 기준</h2>
@@ -308,18 +302,31 @@
       </p>
     </section>
 
+    <div class="share-row mm-dock" role="group" aria-label="결과 내보내기">
+      <button class="btn btn--primary mm-btn" id="copyBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9V5.5A1.5 1.5 0 0 1 10.5 4h8A1.5 1.5 0 0 1 20 5.5v8a1.5 1.5 0 0 1-1.5 1.5H15" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="9" width="11" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+        내 결과 복사
+      </button>
+      <button class="btn mm-btn mm-btn--ghost" id="shareBtn" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V4M12 4 8.2 7.8M12 4l3.8 3.8M5 13.5v5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        공유하기
+      </button>
+    </div>
+
   </main>
 
-  <footer class="foot">
-    <p class="foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 개인정보 수집 없음</p>
-    <p class="foot-links">
-      <a href="../../index.html">MonoMint 홈</a>
-      <span>·</span>
-      <a href="./guide.html">가이드</a>
-      <span>·</span>
+  <footer class="mm-foot">
+    <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 계산값 수집 없음</p>
+    <p class="mm-foot-note">입력값은 이 기기의 브라우저에만 저장됩니다.</p>
+    <p class="mm-foot-links">
+      <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/LEGAL.md" target="_blank" rel="noopener">LEGAL</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG</a>
+      <span aria-hidden="true">·</span>
       <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade" target="_blank" rel="noopener">GitHub</a>
+      <span aria-hidden="true">·</span>
+      <a href="../../">포털</a>
     </p>
-    <p class="foot-note">입력값은 이 기기의 브라우저에만 저장됩니다.</p>
   </footer>
 
 </div>
@@ -331,6 +338,6 @@
   <p class="noscript">이 계산기는 브라우저에서 바로 계산합니다. JavaScript를 켜면 결과가 표시됩니다.</p>
 </noscript>
 
-<script src="app.js?v=1.0.0"></script>
+<script src="app.js?v=1.1.0"></script>
 </body>
 </html>

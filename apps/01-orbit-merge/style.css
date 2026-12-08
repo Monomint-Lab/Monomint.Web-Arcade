@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.7.2
+/* Orbit Merge — v1.7.3
    Original stylesheet. No external fonts, images or frameworks. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -169,6 +169,12 @@ body.a11y-reduce .chain.is-pop { animation: none; }
   .week { margin-top: 8px; padding-top: 8px; }
   .a11y { margin-top: 8px; padding-top: 7px; }
   .a11y.snd { margin-top: 7px; padding-top: 7px; }
+  /* v1.7.3 — the result chips give back a few pixels so the game-over panel
+     keeps its whole self (chips, daily line, both buttons) above the border. */
+  .over-stats { gap: 5px; margin-top: 11px; }
+  .over-stat { padding: 7px 3px 6px; border-radius: 10px; }
+  .over-k { font-size: 9px; }
+  .over-v { font-size: 16px; }
 }
 
 /* Labels and numbers never break mid-word on a narrow screen; the strip above
@@ -366,6 +372,56 @@ body.a11y-reduce .stage.is-fever { animation: none; }
   color: transparent;
 }
 .final-meta { margin-top: 10px; font-size: 11.5px; letter-spacing: .08em; color: #9fb0ce; }
+
+/* v1.7.3 — the game-over panel's own run summary: three equal chips under the
+   score (best combo · core bursts · drops survived). The panel is the only
+   thing on screen, so the chips stay quiet: a hairline box, a small label and
+   one number each, in the same neon palette as the board. A zero stays
+   readable but steps back, so "I had no combo this run" reads at a glance
+   instead of looking like a broken counter. */
+.over-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 14px;
+}
+.over-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .035);
+}
+.over-k {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  line-height: 1.2;
+  color: #8fa2c4;
+  white-space: nowrap;
+}
+.over-v {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: .01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.over-stat--chain .over-v { color: #7fe6ff; }
+.over-stat--burst .over-v { color: #ffd76a; }
+.over-stat--drops .over-v { color: #cfdcf4; }
+.over-stat.is-zero .over-v { color: #6f7d9b; }
+
+/* The game-over panel grew by one row in v1.7.3. It still has to end above the
+   stage border on every screen (320x640 is the tightest), so the panel is
+   capped to the overlay and scrolls inside itself if a very short window ever
+   cannot hold it — the same guard the records sheet uses. */
+#oscrOver .panel { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
 
 .badge {
   display: inline-block;
@@ -959,6 +1015,11 @@ body.a11y-contrast .tray-k { color: #c9d6ee; }
   .tagline { display: none; }
   .logo svg { width: 44px; height: 44px; }
   .final-score { font-size: 44px; }
+  /* v1.7.3 — a 640px-tall phone is the tightest fit for the game-over panel. */
+  .over-stats { margin-top: 10px; }
+  .over-stat { padding: 6px 3px 5px; }
+  .over-k { font-size: 8.5px; }
+  .over-v { font-size: 15px; }
   .tray { padding-top: 5px; }
   .chip { width: 23px; height: 23px; }
   .chip--sm { width: 20px; height: 20px; }
@@ -1013,6 +1074,17 @@ body.a11y-contrast .tray-k { color: #c9d6ee; }
   /* Short landscape: the records sheet must still show the trend without
      pushing the toggles out of reach, so the chart is a little shorter. */
   .recent-chart { height: 38px; margin-top: 8px; }
+  /* v1.7.3 — the result panel's three chips would add ~18px of inner scroll on
+     a 390px-tall landscape stage; a tighter chip row keeps the whole panel
+     (chips · 다시 하기 · 결과 공유 · 아케이드) visible without scrolling. */
+  .over-stats { gap: 4px; margin-top: 6px; }
+  .over-stat { gap: 2px; padding: 4px 3px 3px; border-radius: 9px; }
+  .over-k { font-size: 8px; }
+  .over-v { font-size: 13px; }
+  .final-meta { margin-top: 6px; }
+  .eyebrow { margin-bottom: 5px; }
+  .final-score { font-size: 38px; }
+  .over-row > .btn { margin-top: 6px; padding: 9px 8px; }
   /* The histogram keeps its five bands but loses some bar height so the
      records sheet still ends above the stage border. */
   .dq-track { height: 18px; }

@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.7.2
+ * Orbit Merge — game.js — v1.7.3
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -179,6 +179,12 @@
   var dailyResultEl = document.getElementById('dailyResult');
   var againBtn = document.getElementById('againBtn');
   var finalScoreEl = document.getElementById('finalScore');
+  var overChainEl = document.getElementById('overChain');
+  var overBurstEl = document.getElementById('overBurst');
+  var overDropsEl = document.getElementById('overDrops');
+  var overChainChip = document.getElementById('overChainChip');
+  var overBurstChip = document.getElementById('overBurstChip');
+  var overDropsChip = document.getElementById('overDropsChip');
   var finalBestEl = document.getElementById('finalBest');
   var newRecordEl = document.getElementById('newRecord');
   var shareBtn = document.getElementById('shareBtn');
@@ -223,6 +229,7 @@
     dailyRun: null,      // { date, target } while a daily challenge is running
     dailyHit: false,     // target reached this run
     run: { bestChain: 0, bursts: 0 },  // totals collected for the current run
+    drops: 0,            // cores landed this run (the result panel's 생존 수)
     rng: null,           // seeded PRNG for the daily challenge, null = Math.random
     current: 1,
     queue: [1, 1],       // the next two cores; index 0 drops first
@@ -741,6 +748,7 @@
     S.flash = 0;
     S.aim = Math.floor(COLS / 2);
     S.run = { bestChain: 0, bursts: 0 };
+    S.drops = 0;
     S.current = rollLevel();
     S.queue = [rollLevel(), rollLevel()];
     S.fall = null;
@@ -792,6 +800,24 @@
     stage.classList.toggle('tools-on', !!on);
   }
 
+  /* v1.7.3 — the result panel names the run that just ended: its best combo,
+     how many cores burst, and how many drops the player survived. The numbers
+     come from the run's own totals (S.run / S.drops) and follow the same rules
+     as the share line — a combo counts from two links up, like the HUD's
+     CHAIN ×N — so the panel, the share text and the HUD never disagree. They
+     live in memory only; nothing new is saved. */
+  function paintRunSummary() {
+    var combo = (S.run && S.run.bestChain >= 2) ? S.run.bestChain : 0;
+    var bursts = S.run ? S.run.bursts : 0;
+    var drops = S.drops || 0;
+    if (overChainEl) { overChainEl.textContent = '\u00d7' + combo; }
+    if (overBurstEl) { overBurstEl.textContent = bursts + '\ud68c'; }
+    if (overDropsEl) { overDropsEl.textContent = drops + '\uc218'; }
+    if (overChainChip) { overChainChip.classList.toggle('is-zero', combo === 0); }
+    if (overBurstChip) { overBurstChip.classList.toggle('is-zero', bursts === 0); }
+    if (overDropsChip) { overDropsChip.classList.toggle('is-zero', drops === 0); }
+  }
+
   function gameOver() {
     if (S.mode !== 'playing') { return; }
     S.mode = 'over';
@@ -808,6 +834,7 @@
     finalScoreEl.textContent = fmt(S.score);
     finalBestEl.textContent = fmt(S.best);
     newRecordEl.classList.toggle('hidden', !isRecord);
+    paintRunSummary();
     commitRunStats();
     recordRecentScore(S.score);
     if (S.dailyRun) { finishDaily(); }
@@ -1293,6 +1320,7 @@
       core.sq = { t0: S.t, amt: 0.25 + Math.min(0.15, (ROWS - f.row) * 0.021) };
     }
     col.push(core);
+    S.drops += 1;
     if (f.lvl > S.maxLvl) { S.maxLvl = f.lvl; }
 
     var lx = colX(f.col);
@@ -3452,7 +3480,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.7.2',
+      version: '1.7.3',
       mode: S.mode,
       score: S.score,
       aim: S.aim,
@@ -3508,6 +3536,12 @@
         left: Math.max(0, Math.round(S.feverUntil - S.t))
       },
       maxLvl: S.maxLvl,
+      /* v1.7.3 — the run the result panel summarises (read-only). */
+      run: {
+        bestChain: S.run ? S.run.bestChain : 0,
+        bursts: S.run ? S.run.bursts : 0,
+        drops: S.drops || 0
+      },
       bgmEnabled: bgmState ? !!bgmState.enabled : false,
       bgmPlaying: bgmState ? !!bgmState.playing : false,
       bgmFever: bgmState ? !!bgmState.fever : false,

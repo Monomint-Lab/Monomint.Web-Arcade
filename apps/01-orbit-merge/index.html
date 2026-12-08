@@ -35,7 +35,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png">
-<link rel="stylesheet" href="style.css?v=1.7.2">
+<link rel="stylesheet" href="style.css?v=1.7.3">
 </head>
 <body>
 <div class="app">
@@ -121,6 +121,20 @@
         <div class="final">
           <div class="final-score" id="finalScore">0</div>
           <div class="final-meta">BEST <span id="finalBest">0</span><span class="badge hidden" id="newRecord">NEW</span></div>
+        </div>
+        <div class="over-stats" id="overStats" aria-label="이번 판 요약">
+          <div class="over-stat over-stat--chain" id="overChainChip">
+            <span class="over-k">최고 콤보</span>
+            <b class="over-v" id="overChain">×0</b>
+          </div>
+          <div class="over-stat over-stat--burst" id="overBurstChip">
+            <span class="over-k">코어 폭발</span>
+            <b class="over-v" id="overBurst">0회</b>
+          </div>
+          <div class="over-stat over-stat--drops" id="overDropsChip">
+            <span class="over-k">생존</span>
+            <b class="over-v" id="overDrops">0수</b>
+          </div>
         </div>
         <p class="daily-result hidden" id="dailyResult"></p>
         <button class="btn btn--primary" id="againBtn" type="button">다시 하기</button>
@@ -248,7 +262,7 @@
   </div>
 
   <footer class="foot">
-    <span>ORBIT MERGE v1.7.2</span>
+    <span>ORBIT MERGE v1.7.3</span>
     <span class="dot foot-kb">·</span>
     <span class="foot-kb">끌어서 놓기 / ← → Space</span>
     <span class="dot foot-kb">·</span>
@@ -258,7 +272,7 @@
   </footer>
 
 </div>
-<script src="audio.js?v=1.7.2"></script>
-<script src="game.js?v=1.7.2"></script>
+<script src="audio.js?v=1.7.3"></script>
+<script src="game.js?v=1.7.3"></script>
 </body>
 </html>

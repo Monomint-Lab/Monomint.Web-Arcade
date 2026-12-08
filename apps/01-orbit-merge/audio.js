@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — audio.js — v1.7.2
+ * Orbit Merge — audio.js — v1.7.3
  * All sound is synthesised at runtime with the Web Audio API.
  * No audio files, no samples, no network requests.
  * v1.6.3 adds an original 8-bit arcade BGM loop (square lead, triangle bass,
@@ -11,7 +11,9 @@
  * lifetime score histogram in game.js/style.css/index.html, and v1.7.0
  * the ceiling warning/aim redraw in game.js, and v1.7.1 the strip layout
  * above the board in game.js/style.css, and v1.7.2 the small-screen records
- * sheet in style.css. This file is unchanged by all of them.)
+ * sheet in style.css, and v1.7.3 the run summary (best combo · bursts ·
+ * drops) on the result panel in game.js/style.css/index.html. This file is
+ * unchanged by all of them.)
  * MIT License — see /LEGAL.md
  */
 (function () {

@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.7.0
+ * Orbit Merge — game.js — v1.7.1
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -26,6 +26,15 @@
   var TRAIL_STEPS = 3;      // faint after-images right behind the falling core
   var CODEX_MIN_H = 22;     // reserved strip for the merge ladder
   var CODEX_MAX_H = 28;
+  /* v1.7.1 — the strip above the board carries three things in one row: the
+     floor countdown pill (`상승 N수`), the merge ladder, and the full-column
+     badge (`꽉 찬 열 N/2`). Their widths are measured once per resize and both
+     pills reserve their widest text, so a 320-360px phone keeps all three
+     apart instead of stacking the right badge on the ladder. The strip height
+     never changes, so the board is never pushed down. */
+  var STRIP_PAD = 4;        // gap from the stage edge to a pill
+  var STRIP_GAP = 7;        // minimum gap between the ladder and either pill
+  var CODEX_MIN_D = 11;     // the ladder chip diameter never drops below this
   var LAUNCH_ROWS = 0.95;   // height of the launcher band, in cells
   var PAD_X = 10;
   var PAD_Y = 8;
@@ -587,21 +596,64 @@
     layoutCodex();
   }
 
+  /* Width of a strip label in the weight the strip draws it with. */
+  function stripTextWidth(text, fs) {
+    ctx.save();
+    ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
+    var w = ctx.measureText(text).width;
+    ctx.restore();
+    return w;
+  }
+
   /* Geometry of the merge ladder: six level chips in palette order, then the
-     burst mark. Kept in G so the renderer and the diagnostics agree. */
+     burst mark, plus the measured boxes of the two pills that share the strip.
+     Kept in G so the renderer and the diagnostics agree. */
   function layoutCodex() {
-    var d = clamp(G.codexH * 0.6, 12, 17);
+    /* Both pills are measured against their widest text (`상승 10수`,
+       `꽉 찬 열 2/2`) so ticking the countdown or filling a column never moves
+       them. The ladder then takes whatever width is left, stepping its chip
+       diameter down instead of letting either end collide with it. */
+    var fsR = Math.round(clamp(G.codexH * 0.4, 8, 10));
+    var fsF = Math.round(clamp(G.codexH * 0.42, 8, 10));
+    var riseW = Math.round(stripTextWidth('\uc0c1\uc2b9 10\uc218', fsR) + fsR * 1.35);
+    var fullLabel = '\uaf49 \ucc2c \uc5f4 2/2';
+    var fullW = Math.round(stripTextWidth(fullLabel, fsF) + fsF * 1.45);
+
+    var perD = MAX_LEVEL * 1.62 + 1.04;   // ladder width = d * perD
+    var room = G.w - STRIP_PAD * 2 - riseW - fullW - STRIP_GAP * 2;
+
+    /* A very narrow viewport (280-300px with large system text): shorten the
+       full-column label and step its type down a notch before the ladder is
+       allowed to shrink below a readable chip. */
+    var compact = false;
+    if (room / perD < CODEX_MIN_D) {
+      compact = true;
+      fullLabel = '\uaf49\ucc2c 2/2';
+      fsF = Math.max(8, fsF - 1);
+      fullW = Math.round(stripTextWidth(fullLabel, fsF) + fsF * 1.35);
+      room = G.w - STRIP_PAD * 2 - riseW - fullW - STRIP_GAP * 2;
+    }
+
+    var d = Math.max(CODEX_MIN_D, Math.min(clamp(G.codexH * 0.6, 12, 17), room / perD));
     var gap = d * 0.62;
     var burstD = d * 1.04;
     var w = MAX_LEVEL * (d + gap) + burstD;
-    var left = (G.w - w) / 2;
+    /* Centre the ladder in the band the two pills leave, not on the stage: a
+       wider right badge then costs the left gap nothing and both ends keep
+       their minimum gap. */
+    var bandL = STRIP_PAD + riseW + STRIP_GAP;
+    var bandR = G.w - STRIP_PAD - fullW - STRIP_GAP;
+    var left = bandL + Math.max(0, (bandR - bandL - w) / 2);
     var cy = G.codexH * 0.5 + 2;
     var chips = [];
     for (var l = 1; l <= MAX_LEVEL; l++) {
       chips.push({ lvl: l, x: left + (l - 1) * (d + gap) + d / 2, y: cy, r: d / 2, burst: false });
     }
     chips.push({ lvl: MAX_LEVEL, x: left + MAX_LEVEL * (d + gap) + burstD / 2, y: cy, r: burstD / 2, burst: true });
-    G.codex = { h: G.codexH, y: cy, d: d, w: w, left: left, chips: chips };
+    G.codex = {
+      h: G.codexH, y: cy, d: d, w: w, left: left, chips: chips,
+      riseW: riseW, fullW: fullW, fsR: fsR, fsF: fsF, fullCompact: compact
+    };
   }
 
   /* ------------------------------------------------------------------ *
@@ -1956,7 +2008,9 @@
   /* v1.6.1 — how close the ceiling is to ending the run: a small pill in the
      strip above the board that reads `꽉 찬 열 1/2`. It appears only once a
      column has reached the top (0 full columns keeps the everyday screen
-     clean) and sits beside the merge ladder, never on a grid cell. */
+     clean) and sits beside the merge ladder, never on a grid cell. v1.7.1
+     draws it in the box `layoutCodex` reserved at the right end of the strip,
+     measured against the ladder, so the two can never overlap. */
   function drawFullColsBadge() {
     if (S.mode !== 'playing') { return; }
     var n = fullCols();
@@ -1964,24 +2018,18 @@
     var C = G.codex;
     if (!C) { return; }
 
-    var fs = Math.round(clamp(C.h * 0.42, 8, 10));
-    var label = '\uaf49 \ucc2c \uc5f4 ' + n + '/' + MAX_FULL_COLS;
+    var fs = C.fsF;
+    var label = (C.fullCompact ? '\uaf49\ucc2c ' : '\uaf49 \ucc2c \uc5f4 ') + n + '/' + MAX_FULL_COLS;
     ctx.save();
     ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     var tw = ctx.measureText(label).width;
-    var pw = Math.round(tw + fs * 1.45);
+    var pw = C.fullW;
     var ph = Math.round(Math.min(fs * 1.9, Math.max(10, C.h - 4)));
 
-    /* Right end of the strip, beside the ladder; the left end or the centre
-       only when a very narrow screen leaves no room on the right. */
-    var bx = G.w - 5 - pw;
-    if (bx < C.left + C.w + 5) {
-      bx = C.left - 5 - pw;
-      /* Never sit on the floor countdown pill at the left end (v1.6.2). */
-      if (bx < 4 + riseBadgeWidth() + 3) { bx = Math.max(3, Math.round((G.w - pw) / 2)); }
-    }
+    /* Right end of the strip, clear of the ladder by construction. */
+    var bx = G.w - STRIP_PAD - pw;
     var by = clamp(C.y - ph / 2, 2, Math.max(2, G.codexH - ph - 1));
 
     var pulse = calm() ? 0 : 0.5 + 0.5 * Math.sin(S.t / 420);
@@ -1996,23 +2044,12 @@
     ctx.restore();
   }
 
-  /* Width of the floor countdown pill, measured the same way drawRiseBadge
-     draws it so the full-columns badge can keep clear of it. */
-  function riseBadgeWidth() {
-    var C = G.codex;
-    if (!C) { return 0; }
-    var fs = Math.round(clamp(C.h * 0.4, 8, 10));
-    ctx.save();
-    ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
-    var w = ctx.measureText('\uc0c1\uc2b9 10\uc218').width + fs * 1.35;
-    ctx.restore();
-    return Math.round(w);
-  }
-
   /* v1.6.2 — a small countdown pill at the left end of the same strip:
      `상승 3수` means the floor pushes up after three more drops. It stays quiet
      in slate, turns amber with two drops left and red-pink on the last one, so
-     the countdown is carried by brightness and colour together. */
+     the countdown is carried by brightness and colour together. v1.7.1 fixes
+     its width to the widest count (`상승 10수`) so the digits tick inside a
+     still pill and the ladder never has to make room for a growing label. */
   function drawRiseBadge() {
     if (S.mode !== 'playing') { return; }
     var C = G.codex;
@@ -2021,23 +2058,15 @@
     var n = Math.max(0, S.riseIn);
     var hot = n <= 2;
     var last = n <= 1;
-    var fs = Math.round(clamp(C.h * 0.4, 8, 10));
+    var fs = C.fsR;
     var label = '\uc0c1\uc2b9 ' + n + '\uc218';
-    var pw;
+    var pw = C.riseW;
     var tw;
     ctx.save();
     ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
     tw = ctx.measureText(label).width;
-    pw = Math.round(tw + fs * 1.35);
-    /* A very narrow strip: step the type down rather than run into the ladder. */
-    if (4 + pw > C.left - 2 && fs > 7) {
-      fs = 7;
-      ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
-      tw = ctx.measureText(label).width;
-      pw = Math.round(tw + fs * 1.35);
-    }
     var ph = Math.round(Math.min(fs * 1.9, Math.max(10, C.h - 4)));
-    var bx = 4;
+    var bx = STRIP_PAD;
     var by = clamp(C.y - ph / 2, 2, Math.max(2, G.codexH - ph - 1));
 
     var pulse = calm() ? 0 : 0.5 + 0.5 * Math.sin(S.t / (last ? 190 : 360));
@@ -3423,7 +3452,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.7.0',
+      version: '1.7.1',
       mode: S.mode,
       score: S.score,
       aim: S.aim,
@@ -3488,9 +3517,19 @@
         h: G.codex.h,
         y: G.codex.y,
         w: +G.codex.w.toFixed(1),
+        d: +G.codex.d.toFixed(2),
         chips: G.codex.chips.map(function (it) {
           return { lvl: it.lvl, burst: !!it.burst, x: +it.x.toFixed(1), y: +it.y.toFixed(1), r: +it.r.toFixed(1) };
-        })
+        }),
+        /* v1.7.1 — the measured strip boxes, so the countdown pill, the ladder
+           and the full-column badge can be checked for overlap from outside. */
+        strip: {
+          rise: { x: STRIP_PAD, w: G.codex.riseW, fs: G.codex.fsR },
+          ladder: { x: +G.codex.left.toFixed(1), w: +G.codex.w.toFixed(1) },
+          full: { x: +(G.w - STRIP_PAD - G.codex.fullW).toFixed(1), w: G.codex.fullW,
+                  fs: G.codex.fsF, compact: !!G.codex.fullCompact },
+          gap: STRIP_GAP
+        }
       } : null,
       floats: S.floats.length,
       floatDump: S.floats.map(function (fl) {

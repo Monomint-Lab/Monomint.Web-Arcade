@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.7.0
+/* Orbit Merge — v1.7.1
    Original stylesheet. No external fonts, images or frameworks. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -142,6 +142,27 @@ body.a11y-reduce .chain.is-pop { animation: none; }
 .icon-btn.is-off { color: #6a7694; }
 .icon-btn.is-off .icon-on { display: none; }
 .icon-btn.is-off .icon-off { display: block; }
+
+/* v1.7.1 — narrow phones (360px and below, e.g. a Galaxy A-series at 360
+   CSS px with large system text): the HUD keeps its one-row shape by giving
+   the centre gauge a few pixels back and tightening the gaps, so SCORE / the
+   chain gauge / BEST + sound never wrap and take height away from the board.
+   Nothing here changes the desktop layout. */
+@media (max-width: 375px) {
+  .hud { gap: 6px; padding-bottom: 7px; }
+  .hud-center { width: 108px; }
+  .hud-block--right { gap: 8px; }
+  .hud-value { font-size: 23px; }
+  .chain { font-size: 9.5px; letter-spacing: .12em; }
+  /* A touch phone has no keyboard to hint at, and dropping the two key
+     hints keeps the footer on one line so it never takes height from the
+     board. */
+  .foot-kb { display: none; }
+}
+
+/* Labels and numbers never break mid-word on a narrow screen; the strip above
+   the board is canvas-drawn, so these are the only text lines that could. */
+.hud-value, .chain, .tray-k, .tray-n, .foot span { white-space: nowrap; }
 
 /* ---------- stage ---------- */
 .stage {

@@ -983,6 +983,9 @@ body.a11y-reduce *::after {
 }
 
 .hold {
+  /* the drawn pill keeps its 34/31px height; ::after grows the tap area to
+     44px without moving a single pixel of the tray (same trick as .icon-btn) */
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -994,6 +997,19 @@ body.a11y-reduce *::after {
   font: inherit;
   cursor: pointer;
   transition: background .18s ease, border-color .18s ease, opacity .18s ease;
+}
+/* 44px tall, anchored to the pill's top so nothing reaches up into the board;
+   the few pixels it adds below sit in the footer bar's empty space, and the
+   footer links are lifted above it so they keep every one of their taps. */
+.hold::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 44px;
+  border-radius: inherit;
+  pointer-events: auto;
 }
 .hold:active { background: rgba(255, 255, 255, .1); }
 .hold:disabled { opacity: .42; cursor: default; }
@@ -1084,6 +1100,7 @@ body.a11y-contrast .tray-k { color: #d3dedb; }
    game only places it in its own column. The two keyboard hints ride along on
    devices that actually have a keyboard, so a phone keeps the bar at spec. */
 .foot { flex: 0 0 auto; display: flex; justify-content: center; padding: 0 2px; }
+.foot .mm-foot-links a { position: relative; }
 .mm-foot-kb { display: none; color: #7f8a87; }
 @media (hover: hover) and (min-width: 760px) {
   .mm-foot--compact .mm-foot-links { flex-wrap: nowrap; }

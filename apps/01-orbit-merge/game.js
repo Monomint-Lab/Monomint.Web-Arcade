@@ -3533,6 +3533,9 @@
       version: '1.7.5',
       mode: S.mode,
       score: S.score,
+      /* v1.7.5 — which challenge this run is played on (null for a normal
+         run), so the ?mode=daily deep link can be checked from outside. */
+      daily: S.dailyRun ? { date: S.dailyRun.date, target: S.dailyRun.target } : null,
       aim: S.aim,
       preview: (function () {
         var info = landingInfo(S.aim);

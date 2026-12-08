@@ -6,7 +6,7 @@
 ## [1.7.5] — 2026-12-08
 
 ### Added
-- **오늘의 챌린지 딥링크(`?mode=daily`)** — `apps/01-orbit-merge/?mode=daily`로 열면 시작 화면(`#oscr`)을 띄우지 않고 **오늘의 챌린지 판이 바로 시작**됩니다. 부팅 때 `new URLSearchParams(window.location.search).get('mode')`를 한 번 읽어 `'daily'`일 때만 `startGame(true)`를 호출하므로, 판 초기화·시드·HUD(`SCORE / 목표`)·GA4 `game_start(mode:'daily')`가 시작 화면 버튼과 같은 경로입니다. 다른 값·쿼리 없음이면 기존 시작 화면 그대로.
+- **오늘의 챌린지 딥링크(`?mode=daily`)** — `apps/01-orbit-merge/?mode=daily`로 열면 시작 화면(`#oscr`)을 띄우지 않고 **오늘의 챌린지 판이 바로 시작**됩니다. 부팅 때 `new URLSearchParams(window.location.search).get('mode')`를 한 번 읽어 `'daily'`일 때만 `startGame(true)`를 호출하므로, 판 초기화·시드·HUD(`SCORE / 목표`)·GA4 `game_start(mode:'daily')`가 시작 화면 버튼과 같은 경로입니다. 다른 값·쿼리 없음이면 기존 시작 화면 그대로. `orbitSnapshot().daily`(`{date, target}` 또는 `null`)로 어느 판인지 밖에서 확인할 수 있습니다(v1.7.4까지는 노출되지 않던 값).
 - **포털 카드의 `오늘의 챌린지 →` 바로가기** — Orbit Merge 카드 하단 `가이드·공략` 줄(`.card-aux`)에 같은 딥링크 버튼이 붙어 한 번에 일일 판으로 들어갑니다. 오늘 클리어했으면 `✓ 오늘 챌린지`(금색 `.is-clear`)로 바뀌고, 카드 위 `오늘` 칩과 **같은 `orbitmerge.daily` 기록**을 읽습니다. 탭은 GA4 `select_app`에 `mode: 'daily'`를 함께 보냅니다.
 
 ### Changed

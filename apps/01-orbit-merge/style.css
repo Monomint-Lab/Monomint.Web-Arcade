@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.7.5
+/* Orbit Merge — v1.7.6
    Original stylesheet. No external fonts, images or frameworks. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -71,6 +71,10 @@ body {
 
 .hud-value--sm { font-size: 15px; color: #a9b8d6; }
 .hud-value.is-goal { color: #ffd76a; text-shadow: 0 0 14px rgba(255, 215, 106, .4); }
+/* v1.7.6 — the score label carries the daily target, so it tightens its
+   tracking to stay on one line at 320px and turns mint once the run clears. */
+.hud-label.is-tight { letter-spacing: .1em; }
+.hud-label.is-clear { color: #38f2c7; }
 .best { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 
 /* Live record break: the BEST block turns gold and pops once. */

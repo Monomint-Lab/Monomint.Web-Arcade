@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — audio.js — v1.7.5
+ * Orbit Merge — audio.js — v1.7.6
  * All sound is synthesised at runtime with the Web Audio API.
  * No audio files, no samples, no network requests.
  * v1.6.3 adds an original 8-bit arcade BGM loop (square lead, triangle bass,
@@ -15,7 +15,8 @@
  * drops) on the result panel in game.js/style.css/index.html, and v1.7.4 the
  * result panel's one-tap mode switch in game.js/style.css/index.html, and
  * v1.7.5 the ?mode=daily deep link plus the portal shortcut in
- * game.js/index.html/portal. This file is unchanged by all of them.)
+ * game.js/index.html/portal, and v1.7.6 the live DAILY CLEAR banner in
+ * game.js/style.css/index.html — plus this file's Sfx.dailyClear fanfare.)
  * MIT License — see /LEGAL.md
  */
 (function () {
@@ -459,10 +460,13 @@
       note({ freq: 1046.5, to: 1568, dur: 0.3, type: 'sine', gain: 0.09, delay: 0.25 });
     },
 
-    /* Daily target reached. */
-    goal: function () {
-      note({ freq: 659.25, to: 987.77, dur: 0.16, type: 'triangle', gain: 0.14 });
-      note({ freq: 987.77, dur: 0.22, type: 'sine', gain: 0.10, delay: 0.11 });
+    /* v1.7.6 — today's target reached mid-run: a four-note fanfare climbing an
+       octave, louder and more final than the record arpeggio. */
+    dailyClear: function () {
+      [0, 0.085, 0.17, 0.27].forEach(function (d, i) {
+        note({ freq: 659.25 * Math.pow(1.335, i), dur: 0.2, type: 'triangle', gain: 0.17, delay: d });
+      });
+      note({ freq: 1318.5, to: 1760, dur: 0.34, type: 'sine', gain: 0.09, delay: 0.27 });
     },
 
     start: function () {

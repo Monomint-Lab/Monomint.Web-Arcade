@@ -3,6 +3,19 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## [1.7.6] — 2026-12-08
+
+### Added
+- **일일 챌린지 목표 달성 연출(`DAILY CLEAR!`)** — 오늘의 챌린지 판에서 `S.score >= S.dailyRun.target`이 되는 순간 판을 끝내지 않고 바로 알립니다. `S.dailyCleared`(판당 1회, `reset()`에서 `false`)를 세우고 `onDailyClear(justNewBest)`가 민트(`#38f2c7`) 배너·링·파티클을 터뜨린 뒤 `Sfx.dailyClear()` 4음 팡파레를 울립니다. 판이 도는 중에 달성 사실을 알 수 없던 v1.7.5까지의 동작을 채우는 변경입니다.
+- 배너 위치는 `NEW BEST!`(`gridH × 0.28`)와 겹치지 않게 잡았습니다 — 같은 점수 갱신에서 둘 다 터지면 `gridH × 0.40`, 따로 터지면 `gridH × 0.30`. `calm()`(모션 줄이기)이면 링·파티클 없이 제자리 배너로만 보이고, 효과음은 그대로 납니다.
+- **HUD 클리어 표시** — 일일 판의 점수 라벨이 달성 전 `SCORE / 목표`에서 달성 후 **`✓ CLEAR / 목표`**로 바뀌고 민트색(`.hud-label.is-clear`)으로 물듭니다. 320px에서도 한 줄에 들어가도록 일일 판에서 자간을 좁혔습니다(`.hud-label.is-tight`).
+- `orbitSnapshot().dailyCleared`(불리언)를 추가해 밖에서 달성 여부를 읽을 수 있습니다. **새 `localStorage` 키 0**.
+
+### Changed
+- `Sfx.goal`(오늘 목표 도달음)을 `Sfx.dailyClear`(4음 팡파레)로 확장했습니다. 이 함수를 부르던 곳은 `onDailyClear()` 한 곳뿐입니다.
+- 가이드 `04 일일 챌린지` 절에 실시간 클리어 안내 한 줄을 보강했습니다.
+- 버전 동기화: 포털 pill·`portal.css?v=1.7.6`, 게임 footer·세 자산 `?v=1.7.6`, `game.js`/`style.css`/`audio.js` 헤더, `orbitSnapshot().version` 1.7.6, 가이드 pill·본문·푸터, `?v=1.7.5` 잔여 0.
+
 ## [1.7.5] — 2026-12-08
 
 ### Added

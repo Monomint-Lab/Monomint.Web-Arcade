@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.7.5
+ * Orbit Merge — game.js — v1.7.6
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -237,7 +237,7 @@
     bestStart: 0,        // best when this run began
     newBest: false,      // NEW BEST banner already fired this run
     dailyRun: null,      // { date, target } while a daily challenge is running
-    dailyHit: false,     // target reached this run
+    dailyCleared: false, // today's target reached this run (v1.7.6)
     run: { bestChain: 0, bursts: 0 },  // totals collected for the current run
     drops: 0,            // cores landed this run (the result panel's 생존 수)
     rng: null,           // seeded PRNG for the daily challenge, null = Math.random
@@ -739,7 +739,7 @@
     S.boardRev += 1;
     S.score = 0;
     S.newBest = false;
-    S.dailyHit = false;
+    S.dailyCleared = false;
     bestWrap.classList.remove('is-record');
     scoreEl.classList.remove('is-goal');
     S.chain = 0;
@@ -946,7 +946,15 @@
   function updateHud() {
     scoreEl.textContent = fmt(S.score);
     if (scoreLabelEl) {
-      scoreLabelEl.textContent = S.dailyRun ? 'SCORE / ' + fmt(S.dailyRun.target) : 'SCORE';
+      /* v1.7.6 — once the target is crossed the label itself says so, so the
+         clear is legible from the HUD and not only from the number colour. */
+      var cleared = !!(S.dailyRun && S.score >= S.dailyRun.target);
+      scoreLabelEl.textContent = S.dailyRun
+        ? (cleared ? '\u2713 CLEAR / ' + fmt(S.dailyRun.target)
+                   : 'SCORE / ' + fmt(S.dailyRun.target))
+        : 'SCORE';
+      scoreLabelEl.classList.toggle('is-clear', cleared);
+      scoreLabelEl.classList.toggle('is-tight', !!S.dailyRun);
     }
     scoreEl.classList.toggle('is-goal', !!(S.dailyRun && S.score >= S.dailyRun.target));
     bestEl.textContent = fmt(Math.max(S.best, S.score));
@@ -1707,6 +1715,22 @@
     if (window.Sfx) { Sfx.newBest(); }
   }
 
+  /* v1.7.6 — the daily target is crossed while the board is still live, so the
+     clear reads like a live record break: banner, ring and a short fanfare.
+     When the record and the goal fall on the same drop both fire in one frame,
+     so the clear banner sits one step lower than NEW BEST and the two never
+     stack on top of each other. */
+  function onDailyClear(justNewBest) {
+    var cx = G.gx + G.gridW / 2;
+    var cy = G.gy + G.gridH * (justNewBest ? 0.4 : 0.3);
+    addFloat(cx, cy, 'DAILY CLEAR!', '#38f2c7', 23, true);
+    addRing(cx, cy, '#38f2c7', G.cell * 2.1, 2.2);
+    burst(cx - G.cell * 0.85, cy + G.cell * 0.55, '#38f2c7', 12);
+    burst(cx + G.cell * 0.85, cy + G.cell * 0.55, '#9dfbe6', 12);
+    S.flash = Math.max(S.flash, 0.28);
+    if (window.Sfx && Sfx.dailyClear) { Sfx.dailyClear(); }
+  }
+
   /* ------------------------------------------------------------------ *
    * Effects
    * ------------------------------------------------------------------ */
@@ -1818,15 +1842,15 @@
       } else if (topNow <= ROWS - 3) {
         S.dangerOn = false;
       }
+      var justNewBest = false;
       if (S.bestStart > 0 && !S.newBest && S.score > S.bestStart) {
         S.newBest = true;
+        justNewBest = true;
         onNewBest();
       }
-      if (S.dailyRun && !S.dailyHit && S.score >= S.dailyRun.target) {
-        S.dailyHit = true;
-        addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.2, '\ubaa9\ud45c \ub2ec\uc131!', '#ffe08a', 20, true);
-        addRing(G.gx + G.gridW / 2, G.gy + G.gridH * 0.2, '#ffe08a', G.cell * 2.4, 2.2);
-        if (window.Sfx) { Sfx.goal(); }
+      if (S.dailyRun && !S.dailyCleared && S.score >= S.dailyRun.target) {
+        S.dailyCleared = true;
+        onDailyClear(justNewBest);
       }
     }
 
@@ -3535,12 +3559,14 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.7.5',
+      version: '1.7.6',
       mode: S.mode,
       score: S.score,
       /* v1.7.5 — which challenge this run is played on (null for a normal
          run), so the ?mode=daily deep link can be checked from outside. */
       daily: S.dailyRun ? { date: S.dailyRun.date, target: S.dailyRun.target } : null,
+      /* v1.7.6 — whether this run has crossed its daily target (read-only). */
+      dailyCleared: !!S.dailyCleared,
       aim: S.aim,
       preview: (function () {
         var info = landingInfo(S.aim);

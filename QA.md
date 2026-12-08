@@ -1,0 +1,200 @@
+# MonoMint QA 기준표 (v1.0)
+
+`DESIGN.md`가 "어떻게 보여야 하는가"를 정하면, 이 문서는 **"무엇을 통과해야 올리는가"**를 정한다. 판정은 추측이 아니라 라이브에서 잰 값으로 한다. 대상은 다섯 페이지 — 포털 `/` · 01 게임 · 01 가이드 · 02 계산기 · 02 가이드이고, 재는 곳은 `https://monomint-lab.github.io/Monomint.Web-Arcade/`(로컬 파일 아님)다.
+
+- "느낌상 괜찮다"는 통과가 아니다. 아래 표에 걸리는 것이 하나도 없어야 통과다.
+- 이 문서는 운영 자동화의 기준표(`action.md`)와 항상 같은 내용이어야 한다. 한쪽을 고치면 같은 날짜로 다른 쪽도 고친다.
+
+## 1. 등급표
+
+| 등급 | 기준 | 처리 |
+| --- | --- | --- |
+| **P0 차단** | 라이브 404·5xx / 콘솔·페이지 에러 / 계산 결과 오류 / 게임 진입·조작 불가 / 딥링크(`?mode=daily`) 실패 / 가로 스크롤 / 320px 레이아웃 깨짐 / 개인정보·결제 사고 | **배포 금지.** 그 자리에서 고치고 재검증, 두 번 실패하면 되돌린다 |
+| **P1 당일** | 탭 44px 미만 / 버전 pill·`?v=` 불일치 / 가이드와 실제 동작 불일치 / 본문 대비 4.5:1 미만 / canonical·og 누락 / 광고·제휴로 인한 레이아웃 밀림(CLS) | 같은 회차 안에 고친다 |
+| **P2 백로그** | 여백·문구 다듬기, 미세 애니메이션, 추가 편의 기능 | `notes.md` 백로그로 |
+
+- 한 항목이 두 등급에 걸리면 **높은 등급**으로 판정한다. 재현되지 않는 결함은 P2로 내리고 재현 조건을 적는다(못 적으면 판정하지 않는다).
+- P0·P1은 "고칠 수 있는가"가 아니라 **"올려도 되는가"**의 문제다. 못 고치면 되돌린다.
+
+### 항목별 통과/실패
+
+| 항목 | 통과 | 실패 |
+| --- | --- | --- |
+| 페이지 응답 | 다섯 페이지 모두 200 | 404·5xx·빈 화면 |
+| 콘솔 | `error` 0건, `pageerror` 0건 | TypeError 등 1건 이상 |
+| 게임 | 시작 → 낙하 → 합체 → 보류 → 게임오버 → 다시 하기 | 시작 버튼 무반응, 판이 안 끝남 |
+| 딥링크 | `?mode=daily`로 오늘의 챌린지가 바로 시작 | 시작 화면이 뜸 |
+| 레이아웃 | `scrollWidth === clientWidth` (320px에서 표는 줄바꿈으로 풀림) | 1px이라도 넘침, 카드 안 가로 스크롤 |
+| 계산·버전 | §2 회귀값 일치, §4 표와 일치 | 값이 다름, pill·`?v=`·CHANGELOG 제목 어긋남 |
+
+## 2. 회귀값 — 02 계산기
+
+| 조건 | 2026 | 2027 | 차액 |
+| --- | --- | --- | --- |
+| 월급 300만 · 비과세 0 · 부양가족 1(본인) · 자녀 0 · 고용보험 0.9% | **2,611,530원** | **2,604,590원** | 월 −6,940원 · 연 −83,280원 |
+| 기본 화면: 연봉 4,500만 · 비과세 20만 · 부양가족 1 | 3,239,780원 | 3,231,550원 | 월 −8,230원 · 연 −98,760원 |
+
+- 입력 순서: `월급` 탭 → 300 → 비과세 식대 슬라이더 맨 왼쪽(0) → 부양가족 1명 그대로. 2026-12-09 라이브 실측값이다.
+- **이 값이 바뀌면 P0.** 요율·공제 로직을 건드리지 않은 회차에서 값이 변했다면 그것은 버그다. 의도한 변경(요율 개정 등)이면 근거를 `CHANGELOG.md`에 적고 이 표를 **같은 커밋에서** 갱신한다.
+
+## 3. 해상도 매트릭스
+
+| 페이지 | 390×844 | 320×640 | 1280×900 |
+| --- | --- | --- | --- |
+| 포털 `/` | 필수 | 필수 | 배포 전 1회 |
+| 01 게임 | 필수 | 필수 | 배포 전 1회 |
+| 01 가이드 | 필수 | 필수 | 배포 전 1회 |
+| 02 계산기 | 필수 | 필수 | 배포 전 1회 |
+| 02 가이드 | 필수 | 필수 | 배포 전 1회 |
+
+- **손댄 페이지는 세 칸 모두** 잰다. 손대지 않은 페이지는 390×844 한 칸만(깨졌는지) 본다. 320×640은 "제일 작은 폰"이라 여기서 통과하면 그 위는 통과이고 반대는 성립하지 않는다. 1280×900은 중앙 정렬과 최대 폭(문서 880 · 게임 560 · 계산기 720)만 본다.
+
+## 4. 버전 규칙
+
+| 위치 | 지금 값 | 무엇을 따르나 |
+| --- | --- | --- |
+| 포털 pill `.mm-pill` | `v1.9.0` | 사이트 버전 |
+| `assets/brand.css?v=` (다섯 페이지 공통) | `1.9.0` | 사이트 버전 |
+| `assets/portal.css?v=` (포털) | `1.9.0` | 사이트 버전 |
+| 01 게임·01 가이드 pill | `v1.8.0` | 01 앱 버전 |
+| 01 `style.css?v=` · `game.js?v=` · `audio.js?v=` | `1.8.0` | 01 앱 버전 |
+| 02 앱·02 가이드 pill | `v1.1.0` | 02 앱 버전 |
+| 02 `style.css?v=` · `app.js?v=` | `1.1.0` | 02 앱 버전 |
+
+- **포털 pill = 사이트 버전, 앱·가이드 pill = 그 앱의 버전, `brand.css?v=` = 사이트 버전.**
+- 앱을 고치면 그 앱 버전과 `CHANGELOG.md` 절 제목을 함께 올리고, 사이트 공통(포털·`brand.css`)을 고치면 사이트 버전을 올린다.
+- `?v=`는 GitHub Pages의 10분 캐시를 뚫는 장치다. 올리지 않으면 폰이 예전 화면을 본다 — 이것도 P1. 화면 pill과 `CHANGELOG.md` 절 제목이 다르면 P1.
+
+## 5. 기준 개정 절차
+
+기준을 통과했는데 사용자에게 결함이 보였다면, 그 기준이 틀렸다는 뜻이다. 다음 회차의 **첫 일**로 아래를 한다.
+
+1. **원인 한 줄** — 어떤 결함이 어떤 기준을 빠져나갔는지.
+2. **기준 한 줄 추가·수정** — 판정할 수 있는 문장으로. 숫자나 확인 방법이 들어가야 하고, "더 신경 쓴다"는 기준이 아니다.
+3. **같은 날짜로 양쪽 반영** — 이 문서와 운영 기준표(`action.md`). 한쪽만 고치면 다음 회차가 다른 기준으로 검증한다.
+4. **기록** — 아래 `## 변경 이력`에 `날짜 · 바뀐 기준 · 이유`.
+
+- 기준을 **낮추는** 변경은 금지. 통과선을 완화해야 한다면 그것은 기준 문제가 아니라 제품 결정이므로 `CHANGELOG.md`에 근거를 남긴다. 새 결함 유형이 나오면 등급표에 줄을 추가하고, 기존 줄은 지우지 않는다.
+
+## 6. 검사 명령
+
+`python3` + `playwright`(chromium). 실행 환경에서 chromium이 `libnspr4.so`를 못 찾으면 `LD_LIBRARY_PATH`에 로컬 lib 디렉터리를 걸고 다시 실행한다.
+
+### 6.1 다섯 페이지가 200인가
+
+```bash
+for p in "" apps/01-orbit-merge/ apps/01-orbit-merge/guide.html \
+         apps/02-salary-2027/ apps/02-salary-2027/guide.html; do
+  printf "%-34s " "/$p"
+  curl -s -o /dev/null -w "%{http_code}\n" "https://monomint-lab.github.io/Monomint.Web-Arcade/$p"
+done
+```
+
+### 6.2 콘솔 에러·가로 스크롤 (해상도 매트릭스)
+
+```python
+from playwright.sync_api import sync_playwright
+
+BASE = "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+PAGES = ["", "apps/01-orbit-merge/", "apps/01-orbit-merge/guide.html",
+         "apps/02-salary-2027/", "apps/02-salary-2027/guide.html"]
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    for w, h in [(390, 844), (320, 640)]:
+        ctx = browser.new_context(viewport={"width": w, "height": h})
+        for path in PAGES:
+            page = ctx.new_page()
+            errs = []
+            page.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: errs.append(str(e)))
+            page.goto(BASE + path, wait_until="load")
+            page.wait_for_timeout(1200)
+            sw, cw = page.evaluate(
+                "[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+            print(f"{w}x{h} /{path:<32} scroll {sw}/{cw}  errs={len(errs)} {errs[:2]}")
+    browser.close()
+```
+
+`scroll`의 두 숫자가 다르면 가로 스크롤 → P0. `errs`가 1 이상이면 콘솔 에러 → P0.
+
+### 6.3 탭 영역 44px 미만 목록
+
+```python
+from playwright.sync_api import sync_playwright
+
+BASE = "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+PAGES = ["", "apps/01-orbit-merge/", "apps/01-orbit-merge/guide.html",
+         "apps/02-salary-2027/", "apps/02-salary-2027/guide.html"]
+JS = """() => [...document.querySelectorAll('a,button,input,select,[role=button],[role=switch]')]
+  .map(el => [el, el.getBoundingClientRect()])
+  .filter(([el, r]) => r.width > 0 && r.height > 0 && (r.width < 44 || r.height < 44))
+  .map(([el, r]) => [(el.id || el.className || el.tagName), +r.width.toFixed(1),
+                     +r.height.toFixed(1), getComputedStyle(el, '::after').width])"""
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    for w, h in [(390, 844), (320, 640)]:
+        ctx = browser.new_context(viewport={"width": w, "height": h})
+        for path in PAGES:
+            page = ctx.new_page()
+            page.goto(BASE + path, wait_until="load")
+            page.wait_for_timeout(800)
+            for row in page.evaluate(JS):
+                print(f"{w}px /{path or ''}  {row}")
+    browser.close()
+```
+
+이 목록은 **후보다. 목록에 떴다고 전부 P1이 아니다.** 판정은 이렇게 한다.
+
+| 후보 | 판정 |
+| --- | --- |
+| 버튼·링크·HUD의 히트 영역 높이 < 44px (아이콘 버튼은 폭도) | **P1** |
+| `::after`가 44px 이상을 덮음 (예: 게임 HUD `#sound` 34px·`#statsBtn` 32px → `::after` 44px) | 통과 |
+| 본문 문장 속 인라인 링크 (예: 가이드 문단 안 30×11) | 제외 |
+| 글자 길이가 폭을 정하는 텍스트 링크·칩 (높이 ≥ 44) | 통과 |
+| 소수점 차이(43.9 ≈ 44) | 반올림하지 말고 실제 rect로 판정 |
+
+### 6.4 회귀값 (§2)
+
+```python
+from playwright.sync_api import sync_playwright
+
+BASE = "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_context(viewport={"width": 390, "height": 844}).new_page()
+    page.goto(BASE + "apps/02-salary-2027/", wait_until="load")
+    page.get_by_role("button", name="월급", exact=True).click()
+    amount = page.locator("#amount")
+    amount.click(); amount.press("Control+a"); amount.type("300")
+    page.locator("#nontax").focus(); page.keyboard.press("Home")   # 비과세 0
+    page.wait_for_timeout(300)
+    print(page.locator("#net2026").inner_text(), page.locator("#net2027").inner_text(),
+          page.locator("#netDiffMonth").inner_text(), page.locator("#netDiffYear").inner_text())
+    browser.close()
+```
+
+기대: `2,611,530 2,604,590 -6,940원 / 월 -83,280원 / 년`
+
+## 7. 배포 전 체크리스트
+
+- [ ] 5페이지 200 (§6.1)
+- [ ] 손댄 페이지 390·320에서 콘솔 0·가로 스크롤 0 (§6.2)
+- [ ] 탭 44px 위반 0 (§6.3)
+- [ ] 버전 pill·`?v=`·`CHANGELOG.md` 제목 일치 (§4)
+- [ ] 회귀값 일치 (§6.4)
+- [ ] `canonical`·`og:url`·`og:image` 있음, 절대 주소가 `monomint-lab.github.io` 형태
+- [ ] 가이드 문구 = 실제 동작, `?mode=daily` 딥링크로 오늘의 챌린지 진입
+- [ ] 푸시 후 라이브에서 한 번 더 (손댄 페이지만)
+
+## 변경 이력
+
+| 날짜 | 바뀐 기준 | 이유 |
+| --- | --- | --- |
+| 2026-12-09 | 최초 작성(v1.0) | 사이트 통일(v1.9.0) 이후 기준을 문서로 고정 |
+
+---
+
+이 문서는 `DESIGN.md`·`CHANGELOG.md`와 함께 갱신한다.

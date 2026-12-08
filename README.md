@@ -1,7 +1,7 @@
 # MonoMint · 모노민트 — 오리지널 미니 아케이드
 
 설치도 회원가입도 없이 링크만 열면 바로 시작하는 **오리지널 HTML5 미니 아케이드**입니다.
-매주 게임이나 도구 한 개씩, 같은 규칙(무의존성·무광고·무회원)으로 추가됩니다. 접속 통계는 익명 집계만 Google Analytics 4로 받습니다.
+이틀에 하나씩 게임이나 도구 한 개, 같은 규칙(무의존성·무광고·무회원)으로 추가됩니다. 접속 통계는 익명 집계만 Google Analytics 4로 받습니다.
 
 - 브랜드: **MonoMint**(모노민트) — 1인 스튜디오, `monomint.lab@gmail.com`
 - 저장소: https://github.com/Monomint-Lab/Monomint.Web-Arcade (2026-12-08 `woong0327-debug/web-arcade`에서 이전)

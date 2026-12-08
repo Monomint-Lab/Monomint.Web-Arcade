@@ -249,7 +249,7 @@ main { display: block; }
   margin-top: -2px;
   font-size: 9.5px;
   letter-spacing: .04em;
-  color: #5c6663;
+  color: #7f8a87;
   font-variant-numeric: tabular-nums;
 }
 
@@ -326,7 +326,7 @@ main { display: block; }
   font-style: normal;
   font-size: 9px;
   font-weight: 600;
-  color: #616c69;
+  color: #7f8a87;
   margin-left: 3px;
 }
 .stepper-ctrl {
@@ -620,7 +620,7 @@ table.compare th[scope="row"] i {
 table.compare td.num { text-align: right; color: #dfe7e4; white-space: nowrap; }
 table.compare td.num.is-cost { color: var(--coral-ink); }
 table.compare td.num.is-gain { color: var(--mint); }
-table.compare td.num.is-none { color: #5c6663; }
+table.compare td.num.is-none { color: #7f8a87; }
 table.compare .row-net th,
 table.compare .row-net td { border-bottom: 0; }
 table.compare .row-net { background: rgba(56, 242, 199, .055); }

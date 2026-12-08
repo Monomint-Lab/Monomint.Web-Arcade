@@ -338,7 +338,9 @@
     width: 100%;
     border-collapse: collapse;
     font-size: 12.5px;
-    min-width: 300px;
+    /* a 320px phone gives the card ~246px: let the cells wrap instead of
+       forcing a 300px table into a sideways scroll (v1.9.0) */
+    min-width: 0;
   }
   th, td {
     padding: 8px 9px;
@@ -358,6 +360,14 @@
   td:first-child { white-space: nowrap; color: #eaf3f0; font-weight: 700; }
   tbody tr:last-child td { border-bottom: 0; }
   td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* 320px: four-column tables (등급·문양·코어 색·점수) only fit if the cells
+     may wrap — no sideways scroll inside a card on a phone (v1.9.0). */
+  @media (max-width: 400px) {
+    th, td:first-child, td.num { white-space: normal; }
+    th, td { padding: 7px 6px; }
+    table { font-size: 11.5px; }
+  }
 
   /* ---------- core chips ---------- */
   .ladder {

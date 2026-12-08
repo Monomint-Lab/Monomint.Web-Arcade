@@ -1,15 +1,29 @@
-# 웹 아케이드 · Web Arcade
+# MonoMint · 모노민트 — 오리지널 미니 아케이드
 
 설치도 회원가입도 없이 링크만 열면 바로 시작하는 **오리지널 HTML5 미니 아케이드**입니다.
 매주 게임이나 도구 한 개씩, 같은 규칙(무의존성·무광고·무회원)으로 추가됩니다. 접속 통계는 익명 집계만 Google Analytics 4로 받습니다.
 
+- 브랜드: **MonoMint**(모노민트) — 1인 스튜디오, `monomint.lab@gmail.com`
 - 라이브(포털): https://woong0327-debug.github.io/web-arcade/
 - 1호 게임: **Orbit Merge** — https://woong0327-debug.github.io/web-arcade/apps/01-orbit-merge/
 - 가이드·공략: https://woong0327-debug.github.io/web-arcade/apps/01-orbit-merge/guide.html
 
 ---
 
-## 1. 게임: Orbit Merge (v1.7.6)
+## 0. 브랜드: MonoMint (v1.7.7)
+
+포털의 간판을 `WEB ARCADE`에서 스튜디오 브랜드 **MonoMint**로 바꿨습니다. **저장소 이름·주소(`/web-arcade/`)·`localStorage` 키는 그대로**라서, 이미 저장해 둔 기록과 홈 화면에 추가한 앱이 하나도 깨지지 않습니다.
+
+- **모노 + 민트**: 배경은 딥 차콜(`#060809`), 글자는 오프화이트(`#f0f4f2`), 포인트는 단 하나 민트(`#38f2c7` / `#2ee6b8`). 기존 시안(`#4fe3ff`)·바이올렛(`#a765ff`) 그라데이션과 상태 칩의 금색(`#ffd76a`)은 포털에서 전부 폐기했습니다.
+- **상태 칩의 색 규칙**: 지난 기록은 무채색, 오늘 클리어·이번 주 7/7은 **민트 반전 칩**(민트 바탕 + `#04120e` 글자). 색이 하나뿐이라 “칠해졌다 = 오늘 했다”가 바로 읽힙니다.
+- **로고**: `assets/icon.svg` 하나를 다시 그렸습니다 — 딥 차콜 바탕에 민트 모노그램 `M`(두 기둥 + 깊은 V). 192·512 PNG와 마스크용 PNG도 이 SVG에서 뽑았습니다(마스크용은 안전 영역을 위해 88%로 줄임).
+- **매니페스트**: 이름·짧은 이름 `MonoMint`, 배경/테마 `#060809`.
+- **문서·게임**: 포털·게임·가이드의 `<title>`·`og:*`·`twitter:*`, 게임오버의 `아케이드` 복귀 버튼(`MonoMint`), 공유 문구의 서명 줄, 가이드의 `MonoMint 홈` 링크까지 같은 이름으로 맞췄습니다.
+- **SNS 에셋**: `downloads/monomint-profile.png` — 1024×1024 정사각 PNG(같은 모노그램, 원형 크롭 안전 여백). 인스타·스레드(`monomint.lab`)·페이스북 페이지(`MonoMint`) 프사용.
+
+---
+
+## 1. 게임: Orbit Merge (v1.7.7)
 
 5칸 × 8줄 그리드에 코어를 떨어뜨려, **같은 숫자가 맞닿으면 한 단계 위 코어로 합성**되는 아케이드 퍼즐입니다.
 
@@ -41,7 +55,7 @@
 - 이미 8칸인 열은 더 밀리지 않고 제자리에 머뭅니다(칸을 넘기지 않음). 상승 뒤 다시 꽉 찬 열 수를 세어 **2열 이상이면 즉시 게임 오버**합니다. 즉 7칸 열은 상승 한 번에 꽉 찬 열이 됩니다.
 - 화면 위 도감 바 왼쪽에 **`상승 N수`** 카운터가 떠 다음 상승까지 남은 낙하 수를 알려 줍니다. 2수 이하에서 주황, 마지막 1수에서 붉게 강조되고, 1수일 때는 보드 바닥에 붉은 점선 예고선과 화살표가 뜹니다.
 - 실제 상승 순간에는 바닥을 훑고 올라가는 붉은 선, 보드 흔들림, `RISE! +1줄` 표시, 짧은 상승음(`Sfx.rise()`)이 함께 나옵니다. **모션 줄이기**에서는 흔들림·플래시·흐름 효과 없이 정적인 예고선만 남습니다.
-- 스크린리더 보드 요약에 `바닥 상승까지 N수`가 들어갑니다. `orbitSnapshot()`에 `riseIn`·`risePeriod`가 추가되었고, `version`은 이때 `1.6.2`였습니다(지금은 `1.7.6`).
+- 스크린리더 보드 요약에 `바닥 상승까지 N수`가 들어갑니다. `orbitSnapshot()`에 `riseIn`·`risePeriod`가 추가되었고, `version`은 이때 `1.6.2`였습니다(지금은 `1.7.7`).
 - 상승 코어는 `localStorage`에 저장되지 않고, 새 키도 생기지 않습니다.
 
 ### FEVER 게이지 요구량 튜닝 (v1.6.6)
@@ -126,8 +140,8 @@
 ### 홈 화면에 추가 (PWA, v1.5.1)
 - 포털과 게임 모두 **웹 앱 매니페스트**를 가집니다. 휴대폰 브라우저 메뉴의 `홈 화면에 추가`(Chrome: `앱 설치`)를 누르면
   주소창 없는 **전체 화면 앱**으로 열리고, 홈 화면에 궤도 아이콘이 생깁니다(설치 파일·스토어·회원가입 없음).
-- 포털은 `manifest.webmanifest`(이름 `Web Arcade`, 시작 `./`), 게임은 `apps/01-orbit-merge/manifest.webmanifest`
-  (이름 `Orbit Merge`, 시작 `./`, 세로 고정)를 씁니다. 색은 둘 다 배경/테마 `#090b16`.
+- 포털은 `manifest.webmanifest`(이름 `MonoMint`, 시작 `./`), 게임은 `apps/01-orbit-merge/manifest.webmanifest`
+  (이름 `Orbit Merge`, 시작 `./`, 세로 고정)를 씁니다. 색은 포털 배경/테마 `#060809`, 게임 `#090b16`.
 - 아이콘은 자체 제작 SVG(`assets/icon.svg`) 하나에서 192·512 PNG와 마스크용 PNG를 뽑았습니다. 외부 이미지·아이콘팩 없음.
 - **Service Worker는 넣지 않았습니다.** GitHub Pages 캐시(`max-age=600`)와 예전 파일이 겹쳐 오히려 "업데이트가 안 보이는" 문제를 만드는 것을 피하려고,
   설치·전체 화면만 매니페스트로 얻고 파일은 항상 네트워크에서 받습니다(게임·스타일 파일은 첫 로드 후 추가 요청이 없어 속도 차이도 없음).
@@ -151,7 +165,7 @@
 - **`robots.txt`** — 저장소 루트에 추가했습니다. `User-agent: *` / `Allow: /`로 전체를 열고 `Sitemap: https://woong0327-debug.github.io/web-arcade/sitemap.xml` 한 줄로 사이트맵을 알립니다.
 - **`sitemap.xml`** — 포털(`/`), Orbit Merge(`/apps/01-orbit-merge/`), 가이드(`/apps/01-orbit-merge/guide.html`) 세 URL을 `lastmod 2026-12-08`·`changefreq`(포털·게임 `weekly`, 가이드 `monthly`)·`priority`(1.0 / 0.9 / 0.8)와 함께 등록했습니다. `urlset` 이름공간은 표준 sitemaps.org 스키마입니다.
 - **`<link rel="canonical">`** — 세 페이지 모두 자기 주소를 절대 URL로 가리킵니다(포털 `/`, 게임 `/apps/01-orbit-merge/`, 가이드 `.../guide.html`). GitHub Pages가 `index.html` 유무·쿼리 문자열로 같은 문서를 여러 주소로 서빙해도 대표 주소가 하나로 모입니다.
-- **가이드 JSON-LD** — `guide.html` `<head>`에 `application/ld+json` 하나로 `@graph`를 넣어 `VideoGame`(이름·주소·설명·`applicationCategory` `GameApplication`·`genre` `Puzzle`·`gamePlatform` `Web browser`·`inLanguage` `ko`·`isAccessibleForFree` `true`·`publisher` Web Arcade)과 `FAQPage`(본문 FAQ 7문항과 **글자까지 같은** 질문·답변)를 선언했습니다. 화면 내용과 구조화 데이터가 어긋나지 않도록 답변은 본문에서 그대로 옮겼습니다.
+- **가이드 JSON-LD** — `guide.html` `<head>`에 `application/ld+json` 하나로 `@graph`를 넣어 `VideoGame`(이름·주소·설명·`applicationCategory` `GameApplication`·`genre` `Puzzle`·`gamePlatform` `Web browser`·`inLanguage` `ko`·`isAccessibleForFree` `true`·`publisher` MonoMint)과 `FAQPage`(본문 FAQ 7문항과 **글자까지 같은** 질문·답변)를 선언했습니다. 화면 내용과 구조화 데이터가 어긋나지 않도록 답변은 본문에서 그대로 옮겼습니다.
 - **도메인 이전 대비** — canonical·`og:url`·`og:image`·`robots.txt`의 Sitemap·`sitemap.xml`의 `loc`이 모두 `https://woong0327-debug.github.io/web-arcade/...` 한 형태라, 개인 도메인으로 옮길 때 이 접두사만 일괄 치환하면 됩니다. 내부 링크·에셋·매니페스트는 계속 상대 경로입니다.
 - 새 파일 두 개(`robots.txt`, `sitemap.xml`) 외에 런타임 코드·`localStorage` 키 변화는 없습니다.
 
@@ -216,7 +230,7 @@
   착지 칸에서 **합체가 가능하면**(탈출 가능) 경고색 대신 금색 합체 프레임과 합체 연결선을 그대로 쓰므로, 한 수로 빠져나갈 수 있는지가 색과 모양으로 같이 읽힙니다.
   8칸 열을 조준하면 코어를 놓을 수 없다는 뜻으로 열 전체에 정지한 점선 테두리가 그려집니다.
 - **모션 줄이기**: 펄스·점선 흐름·회전을 멈추고 점선 테두리와 고정 선으로만 같은 상태를 보여 줍니다. **색약 대비 강화**: 선 두께(1.5→2.6~3px)와 불투명도를 올리고 `!`에 어두운 외곽선을 넣어 밝은 화면에서도 읽힙니다.
-- 스크린리더 보드 요약에 7칸 열이 있으면 `위험 열 N개`, 꽉 찬 열도 같이 있으면 `매치포인트`가 불습니다. `orbitSnapshot()`에 `dangerCols`가 추가되었고, `version`은 지금 `1.7.6`입니다.
+- 스크린리더 보드 요약에 7칸 열이 있으면 `위험 열 N개`, 꽉 찬 열도 같이 있으면 `매치포인트`가 불습니다. `orbitSnapshot()`에 `dangerCols`가 추가되었고, `version`은 지금 `1.7.7`입니다.
 - 새 `localStorage` 키·새 파일·새 이미지 없음 — 모두 캔버스 그리기입니다.
 
 ### 일일 챌린지 (v1.0.2 · v1.1.0 확장 · v1.6.4 목표 재조정)
@@ -298,6 +312,7 @@
   - 셋째 줄: 오늘의 챌린지 상태 — `✓ 오늘의 챌린지 클리어 · 목표 4,200`, 일일 모드 실패면 `오늘의 챌린지 목표 4,200 · 350점 부족`, 아직이면 `오늘의 챌린지 목표 4,200 · 미완료`. 클리어 후 2일 이상이면 `· 3일 연속`이 붙습니다.
   - 넷째 줄: `이번 주 4/7` — 기록 시트·포털과 같은 최근 7일 창입니다.
   - 마지막 줄: `지금 플레이: https://woong0327-debug.github.io/web-arcade/apps/01-orbit-merge/` (일일 챌린지 판이면 끝에 `?mode=daily`가 붙어, 받은 사람이 열면 같은 날의 챌린지로 바로 들어갑니다 — v1.7.5)
+  - v1.7.7부터 링크 바로 위에 `MonoMint · 오리지널 미니 아케이드` 서명 줄이 붙습니다.
 - 모든 숫자는 기기에 저장된 기록(`orbitmerge.daily`·`orbitmerge.streak`)에서 읽어, 공유 문구와 화면이 어긋나지 않습니다. 새 `localStorage` 키는 없습니다.
 
 ### 소셜 공유 미리보기 (v1.5.6)
@@ -307,7 +322,7 @@
 
 ### 가이드·공략 페이지 (v1.6.0 → v1.6.2 갱신)
 - `apps/01-orbit-merge/guide.html` — 검색 유입과 처음 온 사람을 위한 한 페이지 가이드입니다. 게임 소개와 터치·키보드 조작, 코어 1~6등급 표(문양·색·기본 점수), 6+6 폭발, 동시 합체(더블·트리플) 도식, 연쇄·보류·NEXT·FEVER·천장 DANGER 공략, 일일 챌린지·기록·접근성, FAQ 7문항, 점수 공식 요약을 담았습니다.
-- 포털의 Orbit Merge 카드 아래 `가이드·공략` 바와 게임 푸터의 `가이드·공략` 링크로 들어가며, 가이드 상단·하단의 `Orbit Merge 바로 플레이`(상대 `./`)와 `Web Arcade 홈`(상대 `../../`)로 돌아옵니다.
+- 포털의 Orbit Merge 카드 아래 `가이드·공략` 바와 게임 푸터의 `가이드·공략` 링크로 들어가며, 가이드 상단·하단의 `Orbit Merge 바로 플레이`(상대 `./`)와 `MonoMint 홈`(상대 `../../`)로 돌아옵니다.
 - 포털 카드는 `<a>` 중첩을 피하려고 링크(`a.card-main`)와 가이드 바(`.card-aux`)를 형제로 나눈 구조입니다. 카드 전체를 누르면 게임이 열리고, 오른쪽 아래 가이드 바만 가이드로 갑니다.
 - 가이드 페이지도 게임과 같은 규칙을 따릅니다: 100% 바닐라 HTML/CSS, 외부 이미지·폰트·라이브러리 0, GA4(`G-5F50D54827`) 페이지뷰만, 이 페이지 자체는 `localStorage`를 쓰지 않습니다. OG/Twitter 카드는 `og:type` `article`, `og:url`은 이 페이지 주소입니다.
 

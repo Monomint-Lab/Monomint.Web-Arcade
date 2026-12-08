@@ -1,15 +1,15 @@
 {
-  "name": "Web Arcade",
-  "short_name": "Web Arcade",
-  "description": "설치도 회원가입도 없이 바로 켜지는 오리지널 웹 아케이드. 매주 새 게임이 한 개씩 추가됩니다.",
+  "name": "MonoMint — 오리지널 미니 아케이드",
+  "short_name": "MonoMint",
+  "description": "설치도 회원가입도 없이 바로 켜지는 MonoMint의 오리지널 미니 아케이드. 매주 새 게임이 한 개씩 추가됩니다.",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#090b16",
-  "theme_color": "#090b16",
+  "background_color": "#060809",
+  "theme_color": "#060809",
   "categories": ["games", "entertainment"],
   "icons": [
     {

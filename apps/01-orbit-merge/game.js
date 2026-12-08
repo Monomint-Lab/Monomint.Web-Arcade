@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.7.6
+ * Orbit Merge — game.js — v1.7.7
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -3329,6 +3329,9 @@
     if (bits.length) { lines.push(bits.join(' \u00b7 ')); }
     lines.push(shareChallengeLine());
     lines.push('\uc774\ubc88 \uc8fc ' + weekClears(dailyList()) + '/7');
+    /* v1.7.7 — the studio signature under the score card, so a shared result
+       carries MonoMint anywhere it lands. Still no extra key, no server. */
+    lines.push('MonoMint \u00b7 \uc624\ub9ac\uc9c0\ub110 \ubbf8\ub2c8 \uc544\ucf00\uc774\ub4dc');
     /* v1.7.5 — a shared daily run opens the same challenge for the friend who
        taps it; a normal run keeps the plain game URL. Both are built from the
        one LIVE_URL prefix, so a future domain move stays a single replace. */
@@ -3559,7 +3562,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.7.6',
+      version: '1.7.7',
       mode: S.mode,
       score: S.score,
       /* v1.7.5 — which challenge this run is played on (null for a normal

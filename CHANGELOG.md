@@ -3,6 +3,23 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## [1.7.7] — 2026-12-08
+
+### Changed
+- **포털 간판 `WEB ARCADE` → `MonoMint`** — 1인 스튜디오 브랜드 확정(`monomint.lab@gmail.com`)에 맞춰 포털의 브랜드 표기·메타·매니페스트·푸터를 한 이름으로 맞췄습니다. 상단은 `MonoMint`(`Mint`만 민트) + `by @woong0327`, 히어로 눈썹줄은 `MONOMINT · ORIGINAL MINI ARCADE`, `<title>`은 `MonoMint — 오리지널 미니 아케이드`입니다. **저장소 주소(`/web-arcade/`)와 `localStorage` 키(`orbitmerge.*`)는 그대로**입니다.
+- **컬러 팔레트 “모노 + 민트”** — `assets/portal.css`를 다시 썼습니다. 배경 딥 차콜 `#060809`, 글자 오프화이트 `#f0f4f2`, 포인트는 민트 `#38f2c7`/`#2ee6b8` 하나뿐입니다. 기존 시안(`#4fe3ff`)·바이올렛(`#a765ff`) 그라데이션과 금색(`#ffd76a`)은 포털에서 모두 제거하고, 오늘 클리어·이번 주 7/7 같은 “해냈다” 상태는 **민트 반전 칩**(민트 바탕 + `#04120e` 글자)으로 바꿨습니다. 연속일 칩은 무채색으로 물러나 색이 하나만 남습니다. 카드 아트(궤도 오브)도 민트 코어 + 무채색 위성으로 다시 칠했습니다.
+- **로고·아이콘 재작성** — `assets/icon.svg`를 딥 차콜 바탕 + 민트 모노그램 `M`(두 기둥 + 깊은 V)으로 새로 그렸습니다. `icon-192.png`·`icon-512.png`·`icon-maskable-512.png`도 이 SVG에서 다시 뽑았고(마스크용은 안전 영역을 위해 88% 축소), 헤더·가이드의 인라인 브랜드 마크도 같은 `M`으로 교체했습니다.
+- **매니페스트** — 포털 `name`/`short_name` `MonoMint`, 설명·`background_color`/`theme_color` `#060809`. 게임 매니페스트는 이름 `Orbit Merge` 그대로 두었습니다.
+- **Orbit Merge 쪽 동기화** — `<title>`·`og:title`·`og:site_name`·`twitter:title`이 `Orbit Merge · MonoMint`, 게임오버의 복귀 버튼이 `아케이드` → `MonoMint`, 결과 공유 문구에 `MonoMint · 오리지널 미니 아케이드` 서명 줄 추가(링크 바로 위).
+- **가이드** — 상단 브랜드 `MonoMint`(+ 민트 `M` 마크), `MonoMint 홈` 링크 두 곳, JSON-LD `publisher.name` `MonoMint`, `<title>` `Orbit Merge 가이드·공략 · MonoMint`.
+- 버전 동기화: 포털 pill·`portal.css?v=1.7.7`, 게임 footer·세 자산 `?v=1.7.7`, `game.js`/`style.css`/`audio.js` 헤더, `orbitSnapshot().version` 1.7.7, 가이드 pill·본문·푸터, README, `?v=1.7.6` 잔여 0.
+
+### Added
+- **SNS 프로필 에셋** — `downloads/monomint-profile.png`(1024×1024, 저장소 밖). 포털 아이콘과 같은 모노그램을 더 큰 여백으로 앉혀 원형 크롭에서도 잘리지 않게 했습니다.
+
+### Notes
+- 새 `localStorage` 키 0, 런타임 로직 변화 0(공유 문구 한 줄 제외). 게임 화면의 색(오비트의 시안·바이올렛)은 게임 고유 아이덴티티로 남겨 두었습니다.
+
 ## [1.7.6] — 2026-12-08
 
 ### Added

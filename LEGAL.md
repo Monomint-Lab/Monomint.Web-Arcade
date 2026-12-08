@@ -54,4 +54,4 @@ MIT License. 전문은 저장소 루트의 [LICENSE](LICENSE)를 참고하세요
 
 ## 5. 문의
 
-GitHub Issues: https://github.com/woong0327-debug/web-arcade/issues
+GitHub Issues: https://github.com/Monomint-Lab/Monomint.Web-Arcade/issues

@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — audio.js — v1.7.7
+ * Orbit Merge — audio.js — v1.7.8
  * All sound is synthesised at runtime with the Web Audio API.
  * No audio files, no samples, no network requests.
  * v1.6.3 adds an original 8-bit arcade BGM loop (square lead, triangle bass,

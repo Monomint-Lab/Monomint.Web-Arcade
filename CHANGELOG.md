@@ -3,6 +3,18 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## [1.7.8] — 2026-12-08
+
+### Changed
+- **저장소 이전에 따른 주소 일괄 교체** — 저장소가 `woong0327-debug/web-arcade`에서 `Monomint-Lab/Monomint.Web-Arcade`로 옮겨지고 GitHub Pages 주소가 `https://monomint-lab.github.io/Monomint.Web-Arcade/`가 되었습니다. 저장소 안의 절대 주소를 모두 새 주소로 바꿨습니다.
+- 포털·게임·가이드의 `og:url`·`og:image`·`twitter:image`·`canonical`, 가이드 JSON-LD `@id`·`url`·`isPartOf`, `robots.txt`의 `Sitemap`, `sitemap.xml`의 `loc` 3개가 새 주소입니다.
+- 게임 `game.js`의 `LIVE_URL`도 새 주소라서, 결과 공유 문구의 ‘지금 플레이’ 링크와 `?mode=daily` 딥링크가 새 사이트로 열립니다. 푸터·LEGAL·README의 GitHub 링크(LEGAL·CHANGELOG·저장소)도 `Monomint-Lab/Monomint.Web-Arcade`로 바꿨습니다.
+- 버전 동기화: 포털 pill·`portal.css?v=1.7.8`, 게임 footer·세 자산 `?v=1.7.8`, `game.js`/`style.css`/`audio.js` 헤더, `orbitSnapshot().version` 1.7.8, 가이드 pill·본문·푸터, README.
+
+### Notes
+- **`localStorage` 키(`orbitmerge.*`)·저장 데이터·게임 로직 변화 0.** 주소가 바뀌어도 기존 기록·연속일·설정은 그대로 남습니다. 다만 옛 주소(`https://woong0327-debug.github.io/web-arcade/`)는 404가 되므로, 예전에 공유한 링크와 홈 화면 바로가기는 새 주소로 바꿔야 합니다.
+- 제작자 표기 `by @woong0327`(포털 상단)와 LEGAL·LICENSE의 저작자 핸들 `@woong0327-debug`는 브랜드·저작자 표기라서 유지합니다.
+
 ## [1.7.7] — 2026-12-08
 
 ### Changed

@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.7.7
+ * Orbit Merge — game.js — v1.7.8
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -78,7 +78,7 @@
   var RECENT_MAX = 7;                      // finished-run scores kept for the trend chart
   var DIST_BINS = 5;                       // lifetime score bands for the histogram
   var DIST_TOP = [999, 2999, 4999, 7999];  // upper edge of bins 0-3; bin 4 is 8,000+
-  var LIVE_URL = 'https://woong0327-debug.github.io/web-arcade/apps/01-orbit-merge/';
+  var LIVE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/';
   /* v1.7.5 — a deep link opens today's challenge straight away:
      apps/01-orbit-merge/?mode=daily skips the start overlay and deals the
      seeded daily board in the same tick. Any other value (or a query string
@@ -3562,7 +3562,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.7.7',
+      version: '1.7.8',
       mode: S.mode,
       score: S.score,
       /* v1.7.5 — which challenge this run is played on (null for a normal

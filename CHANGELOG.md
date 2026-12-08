@@ -9,6 +9,9 @@
 - **오늘의 챌린지 딥링크(`?mode=daily`)** — `apps/01-orbit-merge/?mode=daily`로 열면 시작 화면(`#oscr`)을 띄우지 않고 **오늘의 챌린지 판이 바로 시작**됩니다. 부팅 때 `new URLSearchParams(window.location.search).get('mode')`를 한 번 읽어 `'daily'`일 때만 `startGame(true)`를 호출하므로, 판 초기화·시드·HUD(`SCORE / 목표`)·GA4 `game_start(mode:'daily')`가 시작 화면 버튼과 같은 경로입니다. 다른 값·쿼리 없음이면 기존 시작 화면 그대로. `orbitSnapshot().daily`(`{date, target}` 또는 `null`)로 어느 판인지 밖에서 확인할 수 있습니다(v1.7.4까지는 노출되지 않던 값).
 - **포털 카드의 `오늘의 챌린지 →` 바로가기** — Orbit Merge 카드 하단 `가이드·공략` 줄(`.card-aux`)에 같은 딥링크 버튼이 붙어 한 번에 일일 판으로 들어갑니다. 오늘 클리어했으면 `✓ 오늘 챌린지`(금색 `.is-clear`)로 바뀌고, 카드 위 `오늘` 칩과 **같은 `orbitmerge.daily` 기록**을 읽습니다. 탭은 GA4 `select_app`에 `mode: 'daily'`를 함께 보냅니다.
 
+### Fixed
+- **딥링크 진입 때 시작 화면이 깜빡이지 않습니다** — 게임 `index.html`의 `<head>`에 있는 한 줄짜리 인라인 스크립트가 `?mode=daily`일 때 `<html data-boot="daily">`를 먼저 달고, `style.css`의 `html[data-boot="daily"] #oscr { display: none; }`가 본문이 그려지기 전에 시작 오버레이를 숨깁니다. `game.js`는 일일 판을 깔기 직전에 태그를 지우므로, 스크립트가 늦게 도착하거나 실패하면 평소 시작 화면으로 돌아갑니다(스크립트 없이도 화면이 비어 보이지 않음).
+
 ### Changed
 - **공유 링크가 모드에 따라 갈립니다** — 일일 챌린지 판의 `결과 공유`는 링크 끝에 `?mode=daily`를 붙여, 받은 사람이 열면 같은 날의 챌린지로 바로 들어갑니다. 일반 판 공유는 기존 URL 그대로이고, 두 주소 모두 `LIVE_URL` 한 접두사에서 만들어 도메인 이전 대비 일관성을 유지합니다.
 - 포털 `.card-aux`를 `space-between`으로 바꿔 좌측 `가이드·공략`·우측 `오늘의 챌린지 →`로 배치하고, 320px에서도 두 칩이 한 줄에 들어가도록 패딩·글자를 맞췄습니다.

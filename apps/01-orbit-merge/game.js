@@ -3512,7 +3512,12 @@
      the untouched v1.7.4 flow, because startGame() is the same entry point the
      start-screen button uses. */
   if (BOOT_MODE === 'daily') {
+    /* Drop the pre-paint tag in the same tick, so a failure here would fall
+       back to the ordinary start screen instead of a blank stage. */
+    document.documentElement.removeAttribute('data-boot');
     startGame(true);
+  } else if (document.documentElement.hasAttribute('data-boot')) {
+    document.documentElement.removeAttribute('data-boot');
   }
 
   if (window.ResizeObserver) {

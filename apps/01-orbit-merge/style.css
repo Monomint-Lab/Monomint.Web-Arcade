@@ -249,6 +249,12 @@ body.a11y-reduce .stage.is-fever { animation: none; }
 }
 .overlay.hidden { display: none; }
 
+/* v1.7.5 — a ?mode=daily deep link starts on the board, so the start overlay
+   must never paint first: the inline <head> script tags <html data-boot> and
+   game.js drops the tag in the same tick it deals the daily run. Without JS the
+   overlay is simply never hidden, so nothing is lost. */
+html[data-boot="daily"] #oscr { display: none; }
+
 .panel { width: 100%; max-width: 330px; text-align: center; margin: auto 0; }
 
 .logo svg { width: 56px; height: 56px; display: inline-block; }

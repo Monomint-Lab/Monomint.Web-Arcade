@@ -36,6 +36,16 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png">
 <link rel="stylesheet" href="style.css?v=1.7.5">
+<script>
+  /* v1.7.5 — ?mode=daily opens today's challenge directly. Tagging <html>
+     here (before the body paints) keeps the start overlay from flashing while
+     game.js is still downloading; game.js removes the tag as it deals the run. */
+  try {
+    if (new URLSearchParams(window.location.search).get('mode') === 'daily') {
+      document.documentElement.setAttribute('data-boot', 'daily');
+    }
+  } catch (e) { /* no URLSearchParams: the normal start screen is fine */ }
+</script>
 </head>
 <body>
 <div class="app">

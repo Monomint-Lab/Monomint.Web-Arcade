@@ -8,12 +8,14 @@
 - 라이브(포털): https://monomint-lab.github.io/Monomint.Web-Arcade/
 - 1호 게임: **Orbit Merge** — https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/
 - 가이드·공략: https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/guide.html
+- 2호 앱: **2026 vs 2027 연봉 실수령 비교기** — https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/
+- 2호 가이드(2027 요율): https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/guide.html
 
 ---
 
 ## 0. 브랜드: MonoMint (v1.7.7)
 
-포털의 간판을 `WEB ARCADE`에서 스튜디오 브랜드 **MonoMint**로 바꿨습니다. **`localStorage` 키(`orbitmerge.*`)는 그대로**라서 이미 저장해 둔 기록은 하나도 깨지지 않습니다. 저장소 주소는 v1.7.8에서 `Monomint-Lab/Monomint.Web-Arcade`로 옮겼습니다(아래 4절 ‘저장소 이전’).
+포털의 간판을 `WEB ARCADE`에서 스튜디오 브랜드 **MonoMint**로 바꿨습니다. **`localStorage` 키(`orbitmerge.*`)는 그대로**라서 이미 저장해 둔 기록은 하나도 깨지지 않습니다. 저장소 주소는 v1.7.8에서 `Monomint-Lab/Monomint.Web-Arcade`로 옮겼습니다(아래 5절 ‘저장소 이전’).
 
 - **모노 + 민트**: 배경은 딥 차콜(`#060809`), 글자는 오프화이트(`#f0f4f2`), 포인트는 단 하나 민트(`#38f2c7` / `#2ee6b8`). 기존 시안(`#4fe3ff`)·바이올렛(`#a765ff`) 그라데이션과 상태 칩의 금색(`#ffd76a`)은 포털에서 전부 폐기했습니다.
 - **상태 칩의 색 규칙**: 지난 기록은 무채색, 오늘 클리어·이번 주 7/7은 **민트 반전 칩**(민트 바탕 + `#04120e` 글자). 색이 하나뿐이라 “칠해졌다 = 오늘 했다”가 바로 읽힙니다.
@@ -24,7 +26,44 @@
 
 ---
 
-## 1. 게임: Orbit Merge (v1.7.7)
+## 1. 앱 02: 2026 vs 2027 연봉 실수령 비교기 (v1.0.0)
+
+`apps/02-salary-2027/` — 연봉과 가족 조건만 넣으면 **2027년 예상 월 실수령액**을 2026년과 나란히 계산합니다. 게임이 아닌 첫 실용 앱이고, 게임과 같은 규칙(무의존성·무광고·무회원·기기 안 저장)을 따릅니다.
+
+- 라이브: https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/
+- 가이드(요율·구간별 예시·FAQ): https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/guide.html
+
+### 입력
+| 항목 | 범위 · 기본값 |
+| --- | --- |
+| 연봉 / 월급 탭 | 연봉 1,200만~3억(기본 4,500만) / 월급 100만~2,500만. 탭을 바꾸면 금액을 12로 나누거나 곱해 유지 |
+| 빠른 프리셋 | 3,500만 · 4,500만 · 6,000만 · 8,000만 · 1억 |
+| 비과세 식대 | 0~50만 원/월 (기본 20만) |
+| 부양가족 | 1~7명, 본인 포함 (기본 1) |
+| 자녀 (8~20세) | 0~4명, 부양가족−1까지만 (기본 0) |
+| 2027 고용보험 1.0% 정부안 | 기본 OFF(현행 0.9%). 입법예고 미확정 라벨 |
+
+### 계산 기준 (2026년 12월)
+
+| 항목 | 2026 | 2027 |
+| --- | --- | --- |
+| 국민연금(근로자) | 4.75% | 5.00% (국민연금법 부칙) |
+| 건강보험(근로자) | 3.595% | 3.595% (7.19% 동결) |
+| 장기요양(건보료×) | 13.14% | 13.90% |
+| 고용보험(근로자) | 0.9% | 0.9% (1.0%는 입법예고) |
+| 소득세 | 기본세율 6~45% | 동일 + 부양가족 공제 요건 완화 |
+
+- 국민연금 기준소득월액은 천 원 미만 절사 후 41만~659만 원으로 제한하고, 모든 보험료·세금은 10원 미만 절사합니다.
+- 소득세는 연간 총급여 → 근로소득공제 → 인적공제(150만 원 × 부양가족) → 국민연금·보험료 공제 → 산출세액 → 자녀세액공제·근로소득세액공제 → ÷12 → 지방소득세 10% 순서입니다.
+- 성과급·상여, 80%/100%/120% 원천징수 선택, 표준세액공제와 세부 특별공제는 반영하지 않은 **모의계산**이라 실제 급여명세서와 수백 원~수천 원 차이가 날 수 있습니다.
+
+### 설계 메모
+- 계산은 `app.js`의 순수 함수(`compute`·`yearResult`)에만 있고, UI는 그 결과를 그리기만 합니다. `window.salaryCalc({mode,amount,nontax,family,children,ei1})`로 임의 조건을, `window.salarySnapshot()`으로 현재 화면 결과를 밖에서 확인할 수 있습니다.
+- 포털 카드는 `monomint.salary2027.v1`을 **읽기만** 해 마지막 계산 연봉을 `최근 계산` 칩으로 보여 줍니다.
+
+---
+
+## 2. 게임: Orbit Merge (v1.7.7)
 
 5칸 × 8줄 그리드에 코어를 떨어뜨려, **같은 숫자가 맞닿으면 한 단계 위 코어로 합성**되는 아케이드 퍼즐입니다.
 
@@ -355,14 +394,14 @@
 
 ---
 
-## 2. 저장소 구조
+## 3. 저장소 구조
 
 ```
 Monomint.Web-Arcade/
 ├─ index.html                     포털(런처) — 게임 카드 목록
 ├─ manifest.webmanifest           포털 PWA 매니페스트(홈 화면 설치)
 ├─ robots.txt                     검색 로봇 안내 (v1.6.8)
-├─ sitemap.xml                    색인용 URL 3개 (v1.6.8)
+├─ sitemap.xml                    색인용 URL 5개 (v1.8.0)
 ├─ assets/portal.css              포털 스타일
 ├─ assets/icon.svg                앱 아이콘 원본(SVG, 자체 제작)
 ├─ assets/icon-192.png            앱 아이콘 192×192
@@ -375,6 +414,12 @@ Monomint.Web-Arcade/
 │   ├─ style.css                  화면 스타일(세이프 에어리어·반응형)
 │   ├─ game.js                    게임 로직 · 렌더링 (Canvas 2D)
 │   └─ audio.js                   Web Audio API 합성 효과음
+├─ apps/02-salary-2027/
+│   ├─ index.html                 계산기 마크업(입력·결과·비교표)
+│   ├─ guide.html                 요율 변화·연봉별 예시·FAQ 가이드
+│   ├─ manifest.webmanifest       앱 PWA 매니페스트
+│   ├─ style.css                  화면 스타일
+│   └─ app.js                     계산 엔진 · UI
 ├─ LEGAL.md                       저작권·개인정보·라이선스 고지
 ├─ CHANGELOG.md                   버전별 변경 내역
 ├─ LICENSE                        MIT
@@ -387,15 +432,15 @@ Monomint.Web-Arcade/
 
 ---
 
-## 3. 새 앱(Games) 추가 방법 (다음 날 작업용)
+## 4. 새 앱 추가 방법 (다음 날 작업용)
 
-1. `apps/02-my-game/` 폴더 생성 → `index.html`, `style.css`, `game.js`, `audio.js` 복사 후 수정.
-2. 포털 `index.html`의 `.grid` 안에 `card--soon` 카드 한 장을 라이브 카드(`card--live`)로 바꿔 채웁니다(`href` 변경, NO.02 표기). 남은 `card--soon` 카드는 번호·신작 이름·공개 예정일을 갱신합니다.
-3. `CHANGELOG.md`에 버전과 변경 내역 추가 → `git commit` → `push`.
+1. `apps/03-my-app/` 폴더 생성 → `index.html`, `style.css`, `app.js`를 새로 작성(게임이면 01의 세 파일을 복사해 수정).
+2. 포털 `index.html`의 `.grid` 안에 `card--soon` 카드 한 장을 라이브 카드(`card--live`)로 바꿔 채웁니다(`href` 변경, NO.03 표기). 남은 `card--soon` 카드는 번호·신작 이름·공개 예정일을 갱신합니다.
+3. `sitemap.xml`에 앱·가이드 URL을 추가하고, `CHANGELOG.md`·`README.md`·로드맵 노트를 갱신 → `git commit` → `push`.
 
 ---
 
-## 4. 배포
+## 5. 배포
 
 ### GitHub Pages (현재 활성화)
 `Monomint-Lab/Monomint.Web-Arcade`의 `main` 브랜치 루트를 그대로 서빙합니다. `.nojekyll`이 있어 Jekyll 처리 없이 정적 파일만 올라갑니다.
@@ -421,7 +466,7 @@ Monomint.Web-Arcade/
 
 ---
 
-## 5. 개발 메모
+## 6. 개발 메모
 
 - **의존성 0**: npm 패키지, CDN, 외부 폰트/이미지/사운드 파일을 쓰지 않습니다. 예외는 익명 통계용 GA4 태그 한 줄뿐입니다.
 - **오프라인 동작**: 게임 로직은 첫 로드 이후 네트워크 요청이 없습니다(익명 통계 태그 제외).
@@ -439,19 +484,20 @@ python3 -m http.server 8000
 (`file://`로 열어도 동작하지만, 브라우저 정책상 로컬 서버 사용을 권장합니다.)
 
 ### 캐시 무효화
-- `style.css`·`audio.js`·`game.js`와 포털 `assets/portal.css` 링크에 `?v=1.5.8` 같은 버전 쿼리를 붙입니다.
+- `style.css`·`audio.js`·`game.js`와 포털 `assets/portal.css` 링크에 `?v=1.8.0` 같은 버전 쿼리를 붙입니다. 02 계산기는 `style.css`·`app.js`에 자기 앱 버전(`?v=1.0.0`)을 씁니다.
 - GitHub Pages가 CSS/JS를 10분간 캐시(`max-age=600`)하기 때문에, 버전을 올릴 때 이 쿼리도 같이 올리지 않으면
   사용자 기기에 예전 파일이 남아 새 효과가 보이지 않을 수 있습니다. 버전을 올릴 때는 아래를 함께 바꿉니다:
-  게임 `index.html`의 세 링크 + 포털 `index.html`의 `portal.css` 링크, 그리고 footer·pill·README·CHANGELOG 표기.
+  게임 `index.html`의 세 링크 + 포털 `index.html`의 `portal.css` 링크 + 02 `index.html`의 `style.css`·`app.js` 링크, 그리고 footer·pill·README·CHANGELOG 표기.
 
 ---
 
-## 6. 개인정보
+## 7. 개인정보
 
-회원가입·로그인·광고는 **없습니다**. 게임 기록은 `localStorage`에만 저장되며 기기 밖으로 나가지 않습니다.
+회원가입·로그인·광고는 **없습니다**. 게임 기록과 계산기 입력값은 `localStorage`에만 저장되며 기기 밖으로 나가지 않습니다.
 
 접속 통계는 **익명 집계만** GA4(`G-5F50D54827`)로 보냅니다 — 페이지 조회, `select_app`, `game_start`,
-`game_over`, `share_result` 이벤트에 앱 ID·모드·점수·최고 콤보·폭발 횟수만 담기며, 사용자 ID나 개인 식별 정보는 없습니다.
+`game_over`, `share_result`와 계산기의 `app_start`·`calc_compare` 이벤트에 앱 ID·모드·점수·최고 콤보·폭발 횟수만 담기며,
+사용자 ID나 개인 식별 정보는 없습니다. **계산기의 `calc_compare`는 연봉 금액을 보내지 않고 구간(`salary_bucket`)·부양가족 수·자녀 수·토글 여부만 담습니다.**
 GA4는 IP를 저장하지 않고, 통계용 쿠키(`_ga`)를 설정할 수 있습니다. 차단해도 게임은 정상 동작합니다.
 `localStorage`에는 아래 값만 저장되며 모두 이 기기 안에만 남습니다.
 
@@ -464,9 +510,10 @@ GA4는 IP를 저장하지 않고, 통계용 쿠키(`_ga`)를 설정할 수 있�
 | `orbitmerge.streak` | 일일 챌린지 연속 달성일 |
 | `orbitmerge.stats` | 총 플레이·최고 콤보·폭발 횟수·누적 클리어 일수·최근 7판 점수·점수 분포 5구간(`bins`) |
 | `orbitmerge.a11y` | 색약 대비·모션 줄이기 설정 |
+| `monomint.salary2027.v1` | 실수령 계산기 마지막 입력값 (연봉/월급·비과세 식대·부양가족·자녀·고용보험 토글) |
 
 자세한 내용은 [LEGAL.md](LEGAL.md).
 
-## 7. 라이선스
+## 8. 라이선스
 
 MIT — [LICENSE](LICENSE). 코드·그래픽·사운드는 모두 이 저장소에서 새로 작성한 오리지널 결과물입니다.

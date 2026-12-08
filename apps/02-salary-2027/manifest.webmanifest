@@ -1,0 +1,20 @@
+{
+  "name": "2026 vs 2027 연봉 실수령 비교 · MonoMint",
+  "short_name": "실수령 비교",
+  "description": "2026년과 2027년의 4대보험·소득세를 반영해 월 실수령액과 차액을 비교하는 계산기.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#060809",
+  "theme_color": "#060809",
+  "categories": ["finance", "utilities"],
+  "icons": [
+    { "src": "../../assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "../../assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../../assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

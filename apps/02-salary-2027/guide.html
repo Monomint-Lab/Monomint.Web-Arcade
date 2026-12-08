@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060809">
+<meta name="description" content="2027년 4대보험 요율 변화 가이드 — 국민연금 5.0% 확정, 건강보험 7.19% 동결, 장기요양 13.90% 인상, 고용보험 1.0% 정부안(입법예고)을 표로 정리하고, 연봉 3,000만·4,500만·6,000만·8,000만·1억 구간별 2026 vs 2027 월 실수령 변화 예시와 부양가족 공제 완화 포인트, 자주 묻는 질문을 담았습니다.">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="2027년 4대보험 요율 변화와 실수령액 — 2026 vs 2027 가이드">
+<meta property="og:description" content="국민연금 5.0% 확정, 장기요양 13.90% 인상, 건강보험 동결. 연봉 구간별 2026 vs 2027 월 실수령 변화 예시와 부양가족 공제 완화 포인트.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/guide.html">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="2027년 4대보험 요율 변화와 실수령액 — 2026 vs 2027 가이드">
+<meta name="twitter:description" content="국민연금 5.0% 확정, 장기요양 13.90% 인상, 건강보험 동결. 연봉 구간별 실수령 변화 예시와 부양가족 공제 완화 포인트.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>2027년 4대보험 요율 변화 · 실수령 가이드 · MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/guide.html">
+<!-- Structured data: the calculator plus the FAQ section below. Every question
+     and answer here is the same text as the visible FAQ in section 05. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/#app",
+      "name": "2026 vs 2027 연봉 실수령 비교기",
+      "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/",
+      "description": "2026년과 2027년의 4대보험 요율·근로소득세를 반영해 월 실수령액과 항목별 차액을 비교하는 무료 계산기. 국민연금 4.75%→5.00%, 장기요양 13.14%→13.90%, 고용보험 1.0% 정부안 토글을 지원합니다.",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "Any web browser (mobile or desktop)",
+      "inLanguage": "ko",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+      "publisher": {
+        "@type": "Organization",
+        "name": "MonoMint",
+        "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/guide.html#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "왜 2027년 실수령액이 줄어드나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "국민연금 근로자 부담률이 4.75%에서 5.00%로 오르고, 장기요양보험료율이 건강보험료의 13.14%에서 13.90%로 인상되기 때문입니다. 국민연금 공제액이 늘어난 만큼 과세표준이 조금 줄어 소득세는 소폭 내려가지만, 보험료 증가분을 모두 상쇄하지는 못합니다. 월 급여 300만 원(비과세 0) 기준으로 2026년 2,611,530원에서 2027년 2,604,590원으로 월 6,940원, 연 83,280원 줄어듭니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "국민연금 5.0%는 확정된 건가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. 국민연금법 부칙에 따라 2027년 근로자 부담률은 5.00%(사업주 포함 전체 10.0%)로 확정되어 있습니다. 2026년은 4.75%(전체 9.5%)입니다. 이 계산기는 확정된 부칙 요율을 그대로 적용합니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "고용보험 1.0%는 언제부터 적용되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아직 확정되지 않았습니다. 2027년 고용보험료율 1.0%는 정부안으로 입법예고 단계이므로, 이 계산기의 기본값은 현행 시행령 기준인 0.9%입니다. 계산기 위의 '2027 고용보험 1.0% 정부안 반영' 토글을 켜면 1.0%를 적용한 결과를 바로 비교할 수 있습니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "건강보험료는 왜 그대로인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "2026년과 2027년 건강보험료율이 7.19%(근로자 3.595%)로 동결된 것으로 반영했기 때문입니다. 다만 장기요양보험료는 건강보험료에 곱하는 비율이 13.14%에서 13.90%로 올라, 건강보험료가 같아도 장기요양보험료는 늘어납니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "회사 급여명세서와 금액이 달라요.",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "이 계산기는 월 급여가 매달 같고, 공제가 본인·부양가족 기본공제와 4대보험료, 자녀세액공제·근로소득세액공제만 있다고 가정한 모의계산입니다. 성과급·상여, 80%·100%·120% 원천징수 선택, 표준세액공제, 의료비·연금계좌 등 세부 공제에 따라 실제 명세서와 수백 원에서 수천 원 차이가 날 수 있습니다."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<!-- Google Analytics 4 (G-5F50D54827): anonymous page views only. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-5F50D54827"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-5F50D54827');
+</script>
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<style>
+  /* 02-salary-2027 guide — v1.0.0
+     Original stylesheet, no external fonts, images or frameworks. */
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --bg: #060809;
+    --ink: #f0f4f2;
+    --dim: #7f8a87;
+    --soft: #b6c1be;
+    --mint: #38f2c7;
+    --mint-dim: #1fcfa6;
+    --coral: #ff9b8e;
+    --line: rgba(255, 255, 255, .09);
+    --card: linear-gradient(172deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, .008));
+  }
+
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+      "Helvetica Neue", Arial, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.7;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    overflow-x: hidden;
+  }
+
+  .glow {
+    position: fixed;
+    inset: -20% -30% auto -30%;
+    height: 52vh;
+    background: radial-gradient(46% 54% at 50% 18%, rgba(56, 242, 199, .09), transparent 74%);
+    filter: blur(34px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  a { color: var(--mint); }
+
+  .skip {
+    position: absolute;
+    left: -999px;
+    top: 0;
+    padding: 8px 12px;
+    background: var(--mint);
+    color: #04120e;
+    font-weight: 700;
+    border-radius: 0 0 8px 0;
+    z-index: 10;
+  }
+  .skip:focus { left: 0; }
+
+  /* ---------- bar ---------- */
+  .bar {
+    position: relative;
+    z-index: 2;
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+    background: rgba(6, 8, 9, .82);
+    backdrop-filter: blur(10px);
+  }
+  .bar-in {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    max-width: 760px;
+    margin: 0 auto;
+    padding:
+      calc(11px + env(safe-area-inset-top))
+      calc(18px + env(safe-area-inset-right))
+      11px
+      calc(18px + env(safe-area-inset-left));
+  }
+  .brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; color: inherit; }
+  .brand svg { width: 23px; height: 23px; flex: 0 0 auto; }
+  .brand span { display: flex; flex-direction: column; line-height: 1.28; }
+  .brand b { font-size: 14px; font-weight: 800; letter-spacing: -.01em; }
+  .brand b i { font-style: normal; color: var(--mint); }
+  .brand em {
+    font-style: normal;
+    font-size: 8.5px;
+    letter-spacing: .14em;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+  .bar-right { display: flex; align-items: center; gap: 7px; }
+  .pill {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    color: #c3cdca;
+    padding: 3px 7px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar-play {
+    font-size: 11px;
+    font-weight: 800;
+    color: #04120e;
+    background: var(--mint);
+    border-radius: 999px;
+    padding: 6px 12px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .bar-play:hover { background: #58f8d1; }
+
+  /* ---------- layout ---------- */
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding:
+      calc(28px + env(safe-area-inset-top) * 0)
+      calc(18px + env(safe-area-inset-right))
+      calc(38px + env(safe-area-inset-bottom))
+      calc(18px + env(safe-area-inset-left));
+  }
+
+  .eyebrow {
+    margin: 0 0 10px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: .22em;
+    color: var(--mint);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(26px, 6.8vw, 38px);
+    line-height: 1.2;
+    letter-spacing: -.03em;
+    font-weight: 800;
+  }
+  h1 span { color: var(--mint); }
+  .lede { margin: 13px 0 0; font-size: 13px; line-height: 1.8; color: #98a3a0; max-width: 62ch; }
+  .lede b { color: #d9e4e0; }
+
+  .cta-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 15px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    background: rgba(255, 255, 255, .04);
+    color: #dfe7e4;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+  }
+  .btn:hover { color: #fff; border-color: rgba(255, 255, 255, .32); }
+  .btn--primary { background: var(--mint); border-color: var(--mint); color: #04120e; }
+  .btn--primary:hover { background: #58f8d1; color: #04120e; }
+
+  .toc { margin: 20px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+  .toc a {
+    display: inline-block;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #aab5b2;
+    text-decoration: none;
+    background: rgba(255, 255, 255, .025);
+  }
+  .toc a:hover { color: var(--mint); border-color: rgba(56, 242, 199, .4); }
+
+  /* ---------- cards ---------- */
+  .card {
+    margin: 16px 0 0;
+    padding: 18px 17px 19px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  h2 {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -.015em;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  h2 .num {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    color: var(--mint);
+    border: 1px solid rgba(56, 242, 199, .3);
+    border-radius: 999px;
+    padding: 2px 7px;
+    flex: 0 0 auto;
+  }
+  h3 { margin: 16px 0 0; font-size: 13px; font-weight: 800; color: #e6f0ed; }
+  p { margin: 8px 0 0; font-size: 12.5px; color: #b3bebb; }
+  .card > p { max-width: 66ch; }
+  p.note { font-size: 11px; color: var(--dim); }
+  ul { margin: 8px 0 0; padding-left: 16px; }
+  li { margin: 5px 0; font-size: 12.5px; color: #b3bebb; }
+  li::marker { color: rgba(56, 242, 199, .6); }
+  b, strong { color: #eaf3f0; font-weight: 700; }
+
+  /* ---------- tables ---------- */
+  .scroll-x { margin: 10px 0 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; min-width: 280px; }
+  th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, .065); vertical-align: top; }
+  thead th {
+    font-size: 9px;
+    letter-spacing: .1em;
+    color: #77827f;
+    font-weight: 700;
+    background: rgba(255, 255, 255, .028);
+    white-space: nowrap;
+  }
+  td:first-child, th[scope="row"] { white-space: nowrap; color: #e6f0ed; font-weight: 700; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .up { color: var(--coral); font-weight: 700; }
+  .flat { color: #7f8a87; }
+  .down { color: var(--mint); font-weight: 700; }
+  tr.total td, tr.total th { background: rgba(56, 242, 199, .05); font-weight: 800; }
+
+  /* ---------- callout ---------- */
+  .callout {
+    margin: 12px 0 0;
+    padding: 11px 13px;
+    border-radius: 12px;
+    border: 1px solid rgba(56, 242, 199, .2);
+    border-left: 3px solid rgba(56, 242, 199, .55);
+    background: rgba(56, 242, 199, .045);
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: #bfd3ce;
+  }
+  .callout b { color: #e6fffa; }
+  .callout--warn {
+    border-color: rgba(201, 168, 106, .28);
+    border-left-color: rgba(201, 168, 106, .7);
+    background: rgba(201, 168, 106, .06);
+    color: #d9c9a8;
+  }
+  .callout--warn b { color: #f4e6c0; }
+
+  /* ---------- steps ---------- */
+  .steps { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: s; }
+  .steps li {
+    position: relative;
+    margin: 0;
+    padding: 6px 0 6px 26px;
+    font-size: 12px;
+    counter-increment: s;
+  }
+  .steps li::before {
+    content: counter(s);
+    position: absolute;
+    left: 0;
+    top: 6px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    border: 1px solid rgba(56, 242, 199, .4);
+    color: var(--mint);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 16px;
+    text-align: center;
+  }
+
+  /* ---------- faq ---------- */
+  details {
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .025);
+  }
+  details[open] { border-color: rgba(56, 242, 199, .28); background: rgba(56, 242, 199, .035); }
+  summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #e6f0ed;
+    list-style: none;
+    display: flex;
+    gap: 7px;
+    align-items: baseline;
+    line-height: 1.5;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "Q"; color: var(--mint); font-size: 10px; font-weight: 800; flex: 0 0 auto; }
+  summary::after { content: "+"; margin-left: auto; color: var(--dim); font-weight: 800; }
+  details[open] summary::after { content: "−"; color: var(--mint); }
+  details p { margin: 7px 0 0 16px; font-size: 12px; }
+
+  /* ---------- foot ---------- */
+  .foot {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, .07);
+    text-align: center;
+    color: #6f7a77;
+    font-size: 10.5px;
+  }
+  .foot p { margin: 0; color: inherit; font-size: inherit; }
+  .foot-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; margin-top: 8px; }
+  .foot-links a { color: #9aa5a2; text-decoration: none; }
+  .foot-links a:hover { color: var(--mint); }
+  .foot small { display: block; margin-top: 8px; font-size: 9.5px; color: #55605d; line-height: 1.7; }
+
+  @media (max-width: 359px) {
+    table { font-size: 10px; min-width: 0; }
+    th, td { padding: 6px 3px; }
+    td:first-child, th[scope="row"] { white-space: normal; }
+    .card { padding: 16px 14px 17px; }
+  }
+
+  @media (min-width: 700px) {
+    table { font-size: 12.5px; }
+    .card { padding: 21px 22px 22px; }
+    p, li { font-size: 13px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition-duration: .001ms !important; animation-duration: .001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<a class="skip" href="#main">본문으로</a>
+<div class="glow" aria-hidden="true"></div>
+
+<header class="bar">
+  <div class="bar-in">
+    <a class="brand" href="../../">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M10.5 38.5V9.5L24 26 37.5 9.5v29" fill="none" stroke="#38f2c7"
+              stroke-width="5.2" stroke-linejoin="round"/>
+      </svg>
+      <span>
+        <b>Mono<i>Mint</i></b>
+        <em>NO.02 · 실수령 비교</em>
+      </span>
+    </a>
+    <div class="bar-right">
+      <span class="pill">v1.0.0</span>
+      <a class="bar-play" href="./">바로 계산</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<main id="main">
+
+  <p class="eyebrow">GUIDE · SALARY 2027</p>
+  <h1>2027년 내 월급,<br><span>무엇이 달라지나</span></h1>
+  <p class="lede">
+    2027년에는 국민연금 근로자 부담률이 <b>4.75% → 5.00%</b>로 오르고, 장기요양보험료율이
+    <b>13.14% → 13.90%</b>로 인상됩니다. 건강보험료율은 7.19%로 동결되고, 고용보험 1.0%는 아직
+    입법예고 단계입니다. 이 페이지는 2026년 12월 기준 공표 자료로 요율 변화와 연봉 구간별
+    실수령액 차이를 정리한 것입니다.
+  </p>
+
+  <div class="cta-row">
+    <a class="btn btn--primary" href="./">내 실수령액 계산하기 →</a>
+    <a class="btn" href="../../">MonoMint 홈</a>
+  </div>
+
+  <nav aria-label="목차">
+    <ul class="toc">
+      <li><a href="#rates">요율 변화</a></li>
+      <li><a href="#example">연봉별 예시</a></li>
+      <li><a href="#tax">소득세·부양가족</a></li>
+      <li><a href="#how">계산 방법</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+  </nav>
+
+  <!-- ============ 01 ============ -->
+  <section class="card" id="rates">
+    <h2><span class="num">01</span>2027년 4대보험 요율, 무엇이 바뀌나</h2>
+    <p>
+      근로자가 부담하는 4대보험은 급여에서 가장 큰 공제 항목입니다. 2027년에는 국민연금과
+      장기요양 두 가지가 오르고, 건강보험은 그대로이며, 고용보험은 정부안이 확정되지 않았습니다.
+    </p>
+
+    <div class="scroll-x">
+      <table>
+        <caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">2026년과 2027년 근로자 부담 4대보험 요율 비교</caption>
+        <thead>
+          <tr>
+            <th scope="col">항목</th>
+            <th scope="col" class="num">2026</th>
+            <th scope="col" class="num">2027</th>
+            <th scope="col">변화</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">국민연금</th>
+            <td class="num">4.75%</td>
+            <td class="num">5.00%</td>
+            <td><span class="up">+0.25%p</span></td>
+          </tr>
+          <tr>
+            <th scope="row">건강보험</th>
+            <td class="num">3.595%</td>
+            <td class="num">3.595%</td>
+            <td><span class="flat">동결</span></td>
+          </tr>
+          <tr>
+            <th scope="row">장기요양<sup>1</sup></th>
+            <td class="num">13.14%</td>
+            <td class="num">13.90%</td>
+            <td><span class="up">+0.76%p</span></td>
+          </tr>
+          <tr>
+            <th scope="row">고용보험<sup>2</sup></th>
+            <td class="num">0.9%</td>
+            <td class="num">0.9%</td>
+            <td><span class="flat">현행</span></td>
+          </tr>
+          <tr>
+            <th scope="row">소득세</th>
+            <td class="num">기본세율</td>
+            <td class="num">기본세율</td>
+            <td><span class="flat">변동 없음</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      <sup>1</sup> 장기요양은 소득이 아니라 <b>건강보험료에 곱하는 비율</b>입니다(소득 대비 0.9448% → 0.9994%).
+      <sup>2</sup> 고용보험 1.0%는 정부안으로 입법예고 단계이며, 표의 0.9%는 현행 시행령 기준입니다.
+      국민연금 5.00%는 국민연금법 부칙으로 확정된 요율(사업주 포함 전체 9.5% → 10.0%)입니다.
+      모든 보험료는 과세급여(비과세 식대 제외)에서 계산하고 10원 미만을 절사합니다. 국민연금만 기준소득월액(천 원 미만 절사, 하한 41만 원 ~ 상한 659만 원)을 씁니다.
+    </p>
+
+    <h3>월 급여 300만 원이면 얼마나 달라지나</h3>
+    <p>
+      비과세 식대가 없고 부양가족이 본인 1명인 경우를 예로 들면, 2027년에는 국민연금이
+      <b>7,500원</b>, 장기요양이 <b>820원</b> 더 빠지고, 국민연금 공제가 늘어난 덕에 소득세·지방세는
+      <b>1,380원</b> 줄어듭니다. 합치면 월 <b>6,940원</b>, 연 <b>83,280원</b>이 줄어드는 셈입니다.
+    </p>
+
+    <div class="scroll-x">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">항목 (월)</th>
+            <th scope="col" class="num">2026</th>
+            <th scope="col" class="num">2027</th>
+            <th scope="col" class="num">증감</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">급여(세전)</th><td class="num">3,000,000</td><td class="num">3,000,000</td><td class="num flat">—</td></tr>
+          <tr><th scope="row">국민연금</th><td class="num">142,500</td><td class="num">150,000</td><td class="num up">+7,500</td></tr>
+          <tr><th scope="row">건강보험</th><td class="num">107,850</td><td class="num">107,850</td><td class="num flat">—</td></tr>
+          <tr><th scope="row">장기요양</th><td class="num">14,170</td><td class="num">14,990</td><td class="num up">+820</td></tr>
+          <tr><th scope="row">고용보험</th><td class="num">27,000</td><td class="num">27,000</td><td class="num flat">—</td></tr>
+          <tr><th scope="row">소득세+지방세</th><td class="num">96,950</td><td class="num">95,570</td><td class="num down">−1,380</td></tr>
+          <tr class="total"><th scope="row">실수령액</th><td class="num">2,611,530</td><td class="num">2,604,590</td><td class="num down">−6,940</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">모든 보험료·세금은 10원 미만 절사. 2027년 고용보험은 현행 0.9% 기준입니다.</p>
+
+    <div class="callout callout--warn">
+      <b>고용보험 1.0%는 확정이 아닙니다.</b> 2027년 고용보험료율 1.0%는 정부안으로 입법예고 단계입니다.
+      계산기에서 <b>‘2027 고용보험 1.0% 정부안 반영’</b> 토글을 켜면 1.0%를 적용한 결과를 바로 볼 수 있습니다.
+      월 급여 300만 원 기준 1.0%가 되면 고용보험은 27,000원에서 30,000원으로 3,000원 늘어납니다.
+    </div>
+  </section>
+
+  <!-- ============ 02 ============ -->
+  <section class="card" id="example">
+    <h2><span class="num">02</span>연봉 구간별 실수령 변화 예시</h2>
+    <p>
+      부양가족 1명(본인), 8~20세 자녀 없음, 비과세 식대 월 20만 원, 2027년 고용보험 0.9%를 가정한
+      월 실수령액입니다. 연봉이 높을수록 국민연금 상한(기준소득월액 659만 원)에 먼저 닿아
+      증가 폭이 둔해지고, 장기요양 인상분은 계속 커집니다.
+    </p>
+
+    <div class="scroll-x">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">연봉</th>
+            <th scope="col" class="num">2026 월</th>
+            <th scope="col" class="num">2027 월</th>
+            <th scope="col" class="num">월 차액</th>
+            <th scope="col" class="num">연 차액</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">3,000만</th><td class="num">2,243,040</td><td class="num">2,236,850</td><td class="num down">−6,190</td><td class="num down">−74,280</td></tr>
+          <tr><th scope="row">3,500만</th><td class="num">2,596,927</td><td class="num">2,590,267</td><td class="num down">−6,660</td><td class="num down">−79,920</td></tr>
+          <tr><th scope="row">4,500만</th><td class="num">3,239,780</td><td class="num">3,231,550</td><td class="num down">−8,230</td><td class="num down">−98,760</td></tr>
+          <tr><th scope="row">6,000만</th><td class="num">4,188,820</td><td class="num">4,177,710</td><td class="num down">−11,110</td><td class="num down">−133,320</td></tr>
+          <tr><th scope="row">8,000만</th><td class="num">5,403,707</td><td class="num">5,390,507</td><td class="num down">−13,200</td><td class="num down">−158,400</td></tr>
+          <tr><th scope="row">1억</th><td class="num">6,587,113</td><td class="num">6,573,343</td><td class="num down">−13,770</td><td class="num down">−165,240</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      같은 조건에서도 부양가족 수와 자녀 수, 비과세액에 따라 금액이 달라집니다.
+      예를 들어 연봉 6,000만 원·부양가족 4명·자녀 2명이면 월 차액은 −11,120원으로,
+      공제가 늘어난 만큼 부양가족 1명일 때(−11,110원)와 거의 같아집니다.
+      정확한 내 숫자는 <a href="./">계산기</a>에서 확인하세요.
+    </p>
+  </section>
+
+  <!-- ============ 03 ============ -->
+  <section class="card" id="tax">
+    <h2><span class="num">03</span>소득세와 2027년 부양가족 공제 완화</h2>
+    <p>
+      소득세는 급여 전체에 바로 매기지 않습니다. 연간 총급여에서 근로소득공제와 인적공제,
+      국민연금·보험료 공제를 뺀 <b>과세표준</b>에 기본세율을 적용하고, 자녀세액공제와
+      근로소득세액공제를 뺀 뒤 12로 나눠 매달 원천징수합니다. 지방소득세는 그 소득세의 10%입니다.
+    </p>
+
+    <ol class="steps">
+      <li>연간 총급여 = (월 급여 − 비과세액) × 12</li>
+      <li>근로소득공제 — 총급여 구간별 70%·40%·15%·5%·2% (한도 2,000만 원)</li>
+      <li>인적공제 — <b>150만 원 × 부양가족 수(본인 포함)</b></li>
+      <li>국민연금 공제 — 그 해 실제 근로자 부담 연금보험료 전액</li>
+      <li>특별소득공제 — 건강보험·장기요양·고용보험 근로자 부담 전액</li>
+      <li>산출세액 — 과세표준 × 기본세율 − 누진공제 (6% ~ 45%)</li>
+      <li>세액공제 — 8~20세 자녀 1명 25만·2명 55만·3명 이상 55만 + 1명당 40만 원, 근로소득세액공제(산출세액의 55%, 총급여 구간별 한도)</li>
+      <li>÷ 12 → 10원 미만 절사, 지방소득세 10%</li>
+    </ol>
+
+    <h3>2027년 부양가족 공제가 넓어집니다</h3>
+    <p>
+      2026년 12월 2일 국회를 통과한 세법 개정으로 부양가족 기본공제의 소득요건이
+      <b>연 소득금액 100만 → 300만 원</b>, <b>총급여 500만 → 750만 원</b>으로 완화됩니다.
+      그동안 소득이 조금 있다는 이유로 공제에서 빠졌던 배우자·부모님·자녀가 2027년에는
+      다시 공제 대상이 될 수 있습니다. 공제대상자가 한 명 늘면 과세표준이 150만 원 줄어,
+      15% 구간 기준 연 22만 5천 원 정도 세금이 가벼워집니다.
+    </p>
+    <div class="callout">
+      <b>체크 포인트</b> — 부양가족 수에는 본인을 포함합니다. 자녀는 8~20세만 자녀세액공제 대상이며,
+      자녀 수도 부양가족 수에 포함되는 것이 일반적입니다. 계산기의 부양가족 수는 이 완화된
+      소득요건을 전제로 한 <b>기본공제</b>만 반영합니다(장애인·경로우대 추가공제 제외).
+    </div>
+
+    <h3>국민연금이 오르면 소득세는 왜 줄어드나</h3>
+    <p>
+      국민연금 근로자 부담분은 전액 소득공제 대상입니다. 2027년에는 연금 공제액이 늘어
+      과세표준이 그만큼 작아지고, 소득세와 지방소득세가 소폭 내려갑니다. 위 300만 원 예시에서
+      소득세·지방세가 1,380원 줄어든 것이 이 효과입니다.
+    </p>
+  </section>
+
+  <!-- ============ 04 ============ -->
+  <section class="card" id="how">
+    <h2><span class="num">04</span>계산 방법과 한계</h2>
+    <p>
+      계산기는 브라우저 안에서만 동작합니다. 입력한 연봉은 서버로 보내지 않고, 마지막으로 입력한
+      조건만 이 기기의 <b>localStorage</b>에 저장해 다음에 열 때 그대로 불러옵니다.
+      접속 통계(GA4)에는 연봉 금액이 아니라 구간(3천만 미만 / 3~5천 / 5~8천 / 8천~1.2억 / 1.2억 이상)만
+      익명으로 집계됩니다.
+    </p>
+    <ul>
+      <li><b>국민연금</b> — 기준소득월액에 요율을 곱하고 10원 미만 절사. 기준소득월액은 천 원 미만 절사 후 41만~659만 원으로 제한</li>
+      <li><b>건강보험</b> — 과세월급 × 3.595%, <b>장기요양</b> — 건강보험료 × 13.14%(2026) / 13.90%(2027)</li>
+      <li><b>고용보험</b> — 과세월급 × 0.9%, 토글 시 2027년만 1.0%</li>
+      <li><b>소득세</b> — 위 03의 순서대로 계산하고, 월 금액에서 10원 미만 절사</li>
+    </ul>
+    <p class="note">
+      실제 급여명세서와는 차이가 날 수 있습니다. 성과급·상여, 80%·100%·120% 원천징수 선택,
+      표준세액공제, 의료비·교육비·연금계좌 세액공제, 부양가족의 장애인·경로우대 추가공제 등은
+      반영하지 않았기 때문입니다. 이 계산기는 <b>모의계산</b>이며 법적 효력이 있는 세액 계산이 아닙니다.
+      요율·세법은 2026년 12월 기준 공표 자료를 따랐고, 입법예고 단계의 제도는 확정되지 않았습니다.
+    </p>
+  </section>
+
+  <!-- ============ 05 ============ -->
+  <section class="card" id="faq">
+    <h2><span class="num">05</span>자주 묻는 질문</h2>
+
+    <details>
+      <summary>왜 2027년 실수령액이 줄어드나요?</summary>
+      <p>
+        국민연금 근로자 부담률이 4.75%에서 5.00%로 오르고, 장기요양보험료율이 건강보험료의
+        13.14%에서 13.90%로 인상되기 때문입니다. 국민연금 공제액이 늘어난 만큼 과세표준이 조금 줄어
+        소득세는 소폭 내려가지만, 보험료 증가분을 모두 상쇄하지는 못합니다. 월 급여 300만 원(비과세 0)
+        기준으로 2026년 2,611,530원에서 2027년 2,604,590원으로 월 6,940원, 연 83,280원 줄어듭니다.
+      </p>
+    </details>
+
+    <details>
+      <summary>국민연금 5.0%는 확정된 건가요?</summary>
+      <p>
+        네. 국민연금법 부칙에 따라 2027년 근로자 부담률은 5.00%(사업주 포함 전체 10.0%)로
+        확정되어 있습니다. 2026년은 4.75%(전체 9.5%)입니다. 이 계산기는 확정된 부칙 요율을
+        그대로 적용합니다.
+      </p>
+    </details>
+
+    <details>
+      <summary>고용보험 1.0%는 언제부터 적용되나요?</summary>
+      <p>
+        아직 확정되지 않았습니다. 2027년 고용보험료율 1.0%는 정부안으로 입법예고 단계이므로,
+        이 계산기의 기본값은 현행 시행령 기준인 0.9%입니다. 계산기 위의
+        ‘2027 고용보험 1.0% 정부안 반영’ 토글을 켜면 1.0%를 적용한 결과를 바로 비교할 수 있습니다.
+      </p>
+    </details>
+
+    <details>
+      <summary>건강보험료는 왜 그대로인가요?</summary>
+      <p>
+        2026년과 2027년 건강보험료율이 7.19%(근로자 3.595%)로 동결된 것으로 반영했기 때문입니다.
+        다만 장기요양보험료는 건강보험료에 곱하는 비율이 13.14%에서 13.90%로 올라,
+        건강보험료가 같아도 장기요양보험료는 늘어납니다.
+      </p>
+    </details>
+
+    <details>
+      <summary>회사 급여명세서와 금액이 달라요.</summary>
+      <p>
+        이 계산기는 월 급여가 매달 같고, 공제가 본인·부양가족 기본공제와 4대보험료,
+        자녀세액공제·근로소득세액공제만 있다고 가정한 모의계산입니다. 성과급·상여,
+        80%·100%·120% 원천징수 선택, 표준세액공제, 의료비·연금계좌 등 세부 공제에 따라
+        실제 명세서와 수백 원에서 수천 원 차이가 날 수 있습니다.
+      </p>
+    </details>
+  </section>
+
+  <footer class="foot">
+    <p><b>MonoMint</b> — 100% 오리지널 코드 · 개인정보 수집 없음</p>
+    <p class="foot-links">
+      <a href="./">실수령 계산기</a>
+      <span>·</span>
+      <a href="../../">MonoMint 홈</a>
+      <span>·</span>
+      <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade" target="_blank" rel="noopener">GitHub</a>
+    </p>
+    <small>요율·세법은 2026년 12월 기준 공표 자료를 따랐습니다. 입법예고 단계의 제도는 확정되지 않았습니다.<br>이 페이지는 모의계산이며 법적 효력이 있는 세액 계산이 아닙니다.</small>
+  </footer>
+
+</main>
+</div>
+
+</body>
+</html>

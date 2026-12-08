@@ -38,7 +38,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="assets/portal.css?v=1.7.8">
+<link rel="stylesheet" href="assets/portal.css?v=1.8.0">
 </head>
 <body>
 
@@ -57,7 +57,7 @@
         <i>by @woong0327</i>
       </span>
     </a>
-    <span class="pill">v1.7.8</span>
+    <span class="pill">v1.8.0</span>
   </header>
 
   <section class="hero">
@@ -68,7 +68,7 @@
     </p>
   </section>
 
-  <section class="grid" aria-label="게임 목록">
+  <section class="grid" aria-label="앱 목록">
 
     <div class="card card--live">
       <a class="card-main" href="apps/01-orbit-merge/" data-app-id="01-orbit-merge">
@@ -123,32 +123,50 @@
       </div>
     </div>
 
-    <div class="card card--soon" id="soon02" role="button" tabindex="0"
-         aria-expanded="false" aria-controls="soon02info"
-         aria-label="02번 신작 2026 vs 2027 월급 변화 비교기, 12월 9일 공개 예정">
-      <div class="soon-num" aria-hidden="true">02</div>
-      <p class="kicker">NEXT WEEK</p>
-      <h2>다음 신작</h2>
-      <p class="desc">2026년과 2027년, 내 통장에 들어오는 월급은 얼마나 달라질까.</p>
-      <div class="soon-info" id="soon02info" hidden>
-        <p class="soon-name">2026 vs 2027 월급 변화 비교기</p>
-        <p class="soon-date"><b>12/9</b> 공개 예정</p>
+    <div class="card card--live">
+      <a class="card-main" href="apps/02-salary-2027/" data-app-id="02-salary-2027">
+        <div class="card-art card-art--calc" aria-hidden="true">
+          <span class="calc-col calc-col--old"><i></i><b>2026</b></span>
+          <span class="calc-col calc-col--new"><i></i><b>2027</b></span>
+        </div>
+        <div class="card-body">
+          <p class="kicker"><span class="dot"></span>NO.02 · PLAYABLE</p>
+          <h2>2026 vs 2027 월급</h2>
+          <p class="desc">국민연금 5.0%, 장기요양 13.90% 인상까지 반영. 연봉·부양가족·비과세 식대만 넣으면 2027년 월 실수령액을 2026년과 나란히, 항목별 증감과 연간 차액까지 계산합니다.</p>
+          <div class="tags">
+            <span>실수령 계산</span><span>4대보험</span><span>근로소득세</span><span>연간 차액</span><span>결과 공유</span>
+          </div>
+          <div class="card-state" id="salState" hidden>
+            <span class="state"><span class="state-k">최근 계산</span><b id="salStateTxt">—</b></span>
+          </div>
+          <span class="cta">지금 계산 <i aria-hidden="true">→</i></span>
+        </div>
+      </a>
+      <div class="card-aux">
+        <a class="card-guide" href="apps/02-salary-2027/guide.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          가이드·2027 요율
+        </a>
+        <a class="card-daily" href="apps/02-salary-2027/">
+          바로 계산 <i aria-hidden="true">→</i>
+        </a>
       </div>
-      <span class="soon-badge">준비 중</span>
     </div>
 
     <div class="card card--soon" id="soon03" role="button" tabindex="0"
          aria-expanded="false" aria-controls="soon03info"
          aria-label="03번 신작 5초 감각 챌린지, 12월 11일 공개 예정">
       <div class="soon-num" aria-hidden="true">03</div>
-      <p class="kicker">QUEUE</p>
-      <h2>그 다음 신작</h2>
+      <p class="kicker">NEXT WEEK</p>
+      <h2>다음 신작</h2>
       <p class="desc">한 판 5초, 감각 하나로 등급이 갈리는 초단기 챌린지.</p>
       <div class="soon-info" id="soon03info" hidden>
         <p class="soon-name">5초 감각 챌린지</p>
         <p class="soon-date"><b>12/11</b> 공개 예정</p>
       </div>
-      <span class="soon-badge">대기</span>
+      <span class="soon-badge">준비 중</span>
     </div>
 
   </section>
@@ -414,6 +432,27 @@
       });
     })(cards[i]);
   }
+})();
+
+/* 02-salary-2027 — show the last salary the visitor calculated, read from the
+   same-device key the calculator writes. Nothing is sent anywhere; with no
+   stored value the chip simply stays hidden. */
+(function () {
+  'use strict';
+  var chip = document.getElementById('salState');
+  var txt = document.getElementById('salStateTxt');
+  if (!chip || !txt) { return; }
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  try {
+    var s = JSON.parse(localStorage.getItem('monomint.salary2027.v1') || 'null');
+    if (!s || typeof s !== 'object') { return; }
+    var amount = parseInt(s.amount, 10);
+    if (!isFinite(amount) || amount <= 0) { return; }
+    var label = (s.mode === 'monthly' ? '월급 ' : '연봉 ') + fmt(amount) + '만';
+    txt.textContent = label;
+    chip.hidden = false;
+    chip.setAttribute('title', '이 기기에서 마지막으로 계산한 ' + label + ' 기준');
+  } catch (e) { /* storage blocked: leave the chip hidden */ }
 })();
 </script>
 </body>

@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060809">
+<meta name="description" content="2026년과 2027년 내 월급 실수령액은 얼마나 달라질까? 국민연금 5.0%, 장기요양 13.90% 인상과 고용보험 1.0% 정부안까지 반영해 4대보험·근로소득세를 계산하고, 2026 vs 2027 항목별 차액을 나란히 비교합니다. 설치·회원가입 없음, 입력값은 기기에만 저장.">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="2026 vs 2027 연봉 실수령 비교기 · MonoMint">
+<meta property="og:description" content="국민연금 5.0%·장기요양 13.90% 인상까지 반영한 2027년 월 실수령액을 2026년과 나란히. 연봉·부양가족만 넣으면 항목별 차액과 연간 차액이 바로 나옵니다.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="2026 vs 2027 연봉 실수령 비교기 · MonoMint">
+<meta name="twitter:description" content="2027년 4대보험·소득세 변화를 반영한 월 실수령액을 2026년과 비교. 설치·회원가입 없이 바로 계산.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>2026 vs 2027 연봉 실수령 비교기 · MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/">
+<!-- Structured data: the calculator itself. The visible page carries the same
+     name and description, so search engines and readers see one version. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/#app",
+  "name": "2026 vs 2027 연봉 실수령 비교기",
+  "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/",
+  "description": "2026년과 2027년의 4대보험 요율·근로소득세를 반영해 월 실수령액과 항목별 차액을 비교하는 무료 계산기. 국민연금 4.75%→5.00%, 장기요양 13.14%→13.90%, 고용보험 1.0% 정부안 토글을 지원합니다.",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Any web browser (mobile or desktop)",
+  "inLanguage": "ko",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+  "publisher": {
+    "@type": "Organization",
+    "name": "MonoMint",
+    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+  }
+}
+</script>
+<!-- Google Analytics 4 (G-5F50D54827): anonymous page views and the app_start,
+     calc_compare and share_result events. The salary amount itself is never
+     sent — calc_compare carries only a coarse salary bucket. No user id. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-5F50D54827"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-5F50D54827');
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="연봉 실수령 비교">
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+</head>
+<body>
+
+<div class="glow" aria-hidden="true"></div>
+
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../../index.html">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M10.5 38.5V9.5L24 26 37.5 9.5v29" fill="none" stroke="#38f2c7"
+              stroke-width="5.2" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-txt">
+        <b>Mono<span>Mint</span></b>
+        <i>NO.02 · SALARY 2027</i>
+      </span>
+    </a>
+    <div class="top-right">
+      <span class="pill">v1.0.0</span>
+      <a class="top-link" href="./guide.html">가이드</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <p class="eyebrow">2026 → 2027 · 연봉 실수령 비교</p>
+    <h1>내 월급,<br><em>내년엔 얼마?</em></h1>
+    <p class="lede">
+      국민연금 5.0%, 장기요양 13.90% 인상까지 반영한 <b>2027년 예상 월 실수령액</b>을
+      2026년과 나란히 계산합니다. 연봉과 가족 수만 넣으면 항목별 차액과 연간 차액이 바로 나옵니다.
+    </p>
+  </section>
+
+  <main>
+
+    <!-- ===================== 입력 ===================== -->
+    <section class="panel" aria-labelledby="inputTitle">
+      <div class="panel-head">
+        <h2 id="inputTitle">내 조건</h2>
+        <button class="link-btn" id="resetBtn" type="button" hidden>기본값으로</button>
+      </div>
+
+      <div class="seg" role="group" aria-label="급여 입력 단위">
+        <button class="seg-btn is-on" id="tabAnnual" type="button" aria-pressed="true">연봉</button>
+        <button class="seg-btn" id="tabMonthly" type="button" aria-pressed="false">월급</button>
+      </div>
+
+      <div class="amount-box">
+        <label class="amount-label" for="amount" id="amountLabel">연봉</label>
+        <div class="amount-field">
+          <input class="amount-input" id="amount" type="text" inputmode="numeric"
+                 value="4,500" autocomplete="off" spellcheck="false" pattern="[0-9,]*"
+                 aria-describedby="rangeScale">
+          <span class="amount-unit" id="amountUnit">만 원</span>
+        </div>
+        <input class="range" id="amountRange" type="range" min="1200" max="30000" step="50"
+               value="4500" aria-label="연봉 슬라이더">
+        <div class="range-scale" id="rangeScale">
+          <span id="rangeLo">1,200만</span><span id="rangeHi">3억</span>
+        </div>
+      </div>
+
+      <div class="presets" role="group" aria-label="빠른 연봉 선택">
+        <button class="preset" type="button" data-annual="3500" aria-pressed="false">3,500만</button>
+        <button class="preset" type="button" data-annual="4500" aria-pressed="false">4,500만</button>
+        <button class="preset" type="button" data-annual="6000" aria-pressed="false">6,000만</button>
+        <button class="preset" type="button" data-annual="8000" aria-pressed="false">8,000만</button>
+        <button class="preset" type="button" data-annual="10000" aria-pressed="false">1억</button>
+      </div>
+
+      <div class="opts">
+        <div class="opt">
+          <div class="opt-head">
+            <label for="nontax">비과세 식대</label>
+            <b id="nontaxVal">20만 원</b>
+          </div>
+          <input class="range range--sm" id="nontax" type="range" min="0" max="50" step="5" value="20">
+          <p class="opt-note">월 급여에 포함된 식대. 4대보험·소득세 과세에서 빠집니다.</p>
+        </div>
+
+        <div class="opt-grid">
+          <div class="stepper">
+            <span class="stepper-label">부양가족 <i>본인 포함</i></span>
+            <div class="stepper-ctrl">
+              <button type="button" data-step="family" data-dir="-1" aria-label="부양가족 한 명 줄이기">−</button>
+              <input id="family" type="hidden" value="1">
+              <b id="familyVal">1명</b>
+              <button type="button" data-step="family" data-dir="1" aria-label="부양가족 한 명 늘리기">+</button>
+            </div>
+          </div>
+          <div class="stepper">
+            <span class="stepper-label">자녀 <i>8~20세</i></span>
+            <div class="stepper-ctrl">
+              <button type="button" data-step="children" data-dir="-1" aria-label="자녀 한 명 줄이기">−</button>
+              <input id="children" type="hidden" value="0">
+              <b id="childrenVal">0명</b>
+              <button type="button" data-step="children" data-dir="1" aria-label="자녀 한 명 늘리기">+</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="switch-row" id="eiSwitch" type="button" role="switch" aria-checked="false">
+          <span class="switch" aria-hidden="true"><i></i></span>
+          <span class="switch-txt">
+            <b>2027 고용보험 1.0% 정부안 반영</b>
+            <i id="eiHint">기본 0.9% 적용</i>
+          </span>
+          <span class="switch-flag">미확정</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================== 결과 ===================== -->
+    <section class="result" id="result" aria-labelledby="resultTitle">
+      <div class="result-head">
+        <h2 class="result-kicker" id="resultTitle">2027년 예상 월 실수령액</h2>
+        <span class="result-badge">4대보험·소득세 반영</span>
+      </div>
+
+      <p class="result-big"><b id="net2027">0</b><span class="result-won">원</span></p>
+
+      <div class="result-diff">
+        <span class="diff-chip" id="netDiffMonth">—</span>
+        <span class="diff-year" id="netDiffYear">—</span>
+      </div>
+
+      <p class="result-sub">2026년 <b id="net2026">0</b>원 <span>대비</span></p>
+      <p class="gross-line" id="grossLine"></p>
+
+      <div class="bars" aria-hidden="true">
+        <div class="bar-row">
+          <span class="bar-year">2026</span>
+          <span class="bar-track"><i class="bar-fill bar-fill--old" id="bar2026"></i></span>
+          <span class="bar-val"><b id="bar2026Val">0</b>원</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-year bar-year--new">2027</span>
+          <span class="bar-track"><i class="bar-fill bar-fill--new" id="bar2027"></i></span>
+          <span class="bar-val"><b id="bar2027Val">0</b>원</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 비교표 ===================== -->
+    <section class="panel" aria-labelledby="tableTitle">
+      <div class="panel-head">
+        <h2 id="tableTitle">항목별 비교</h2>
+        <span class="panel-note">월 기준</span>
+      </div>
+
+      <div class="scroll-x">
+        <table class="compare">
+          <caption class="sr-only">2026년과 2027년의 월 급여, 4대보험, 소득세, 실수령액 비교</caption>
+          <thead>
+            <tr>
+              <th scope="col">항목</th>
+              <th scope="col" class="num">2026</th>
+              <th scope="col" class="num">2027</th>
+              <th scope="col" class="num">증감</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">급여(세전)</th>
+              <td class="num" data-cell="gross-26">0</td>
+              <td class="num" data-cell="gross-27">0</td>
+              <td class="num is-none" data-cell="gross-d">—</td>
+            </tr>
+            <tr>
+              <th scope="row">국민연금 <i>4.75% → 5.00%</i></th>
+              <td class="num" data-cell="pension-26">0</td>
+              <td class="num" data-cell="pension-27">0</td>
+              <td class="num is-none" data-cell="pension-d">—</td>
+            </tr>
+            <tr>
+              <th scope="row">건강보험</th>
+              <td class="num" data-cell="health-26">0</td>
+              <td class="num" data-cell="health-27">0</td>
+              <td class="num is-none" data-cell="health-d">—</td>
+            </tr>
+            <tr>
+              <th scope="row">장기요양</th>
+              <td class="num" data-cell="ltc-26">0</td>
+              <td class="num" data-cell="ltc-27">0</td>
+              <td class="num is-none" data-cell="ltc-d">—</td>
+            </tr>
+            <tr>
+              <th scope="row">고용보험 <i id="eiRateNote">0.9%</i></th>
+              <td class="num" data-cell="ei-26">0</td>
+              <td class="num" data-cell="ei-27">0</td>
+              <td class="num is-none" data-cell="ei-d">—</td>
+            </tr>
+            <tr>
+              <th scope="row">소득세+지방세</th>
+              <td class="num" data-cell="tax-26">0</td>
+              <td class="num" data-cell="tax-27">0</td>
+              <td class="num is-none" data-cell="tax-d">—</td>
+            </tr>
+            <tr class="row-net">
+              <th scope="row">실수령액</th>
+              <td class="num" data-cell="net-26">0</td>
+              <td class="num" data-cell="net-27">0</td>
+              <td class="num is-none" data-cell="net-d">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">증감은 2027년 − 2026년입니다. 공제가 늘면 <b class="is-cost">+</b>, 실수령이 줄면 <b class="is-cost">−</b>로 표시합니다.</p>
+    </section>
+
+    <aside class="tip">
+      <p class="tip-kicker">2027년 체크 포인트</p>
+      <p>
+        <b>부양가족 공제 요건이 완화됩니다.</b> 2026-12-02 국회를 통과한 세법 개정으로 부양가족의
+        소득요건이 연 소득금액 <b>100만 → 300만 원</b>, 총급여 <b>500만 → 750만 원</b>으로 넓어졌습니다.
+        부모님이나 배우자가 소득 때문에 공제에서 빠졌다면 2027년에는 다시 확인해 보세요.
+        위 부양가족 수는 이 완화된 요건을 전제로 한 기본공제만 반영합니다.
+      </p>
+    </aside>
+
+    <div class="share-row">
+      <button class="btn btn--primary" id="copyBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9V5.5A1.5 1.5 0 0 1 10.5 4h8A1.5 1.5 0 0 1 20 5.5v8a1.5 1.5 0 0 1-1.5 1.5H15" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="9" width="11" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+        내 결과 복사
+      </button>
+      <button class="btn" id="shareBtn" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V4M12 4 8.2 7.8M12 4l3.8 3.8M5 13.5v5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        공유하기
+      </button>
+    </div>
+
+    <section class="panel basis" aria-labelledby="basisTitle">
+      <h2 id="basisTitle">계산 기준</h2>
+      <ul class="basis-list">
+        <li><b>국민연금</b> 기준소득월액(천 원 미만 절사, 41만~659만 원) × <b>4.75%</b>(2026) / <b>5.00%</b>(2027, 국민연금법 부칙 확정)</li>
+        <li><b>건강보험</b> 과세월급 × <b>3.595%</b> — 2026·2027 동일(7.19% 동결)</li>
+        <li><b>장기요양</b> 건강보험료 × <b>13.14%</b>(2026) / <b>13.90%</b>(2027, 2026.10.30 의결)</li>
+        <li><b>고용보험</b> 과세월급 × <b>0.9%</b> — 2027년 1.0% 정부안(입법예고)은 위 토글로 반영</li>
+        <li><b>소득세</b> 연간 총급여 → 근로소득공제 → 인적공제(150만 원 × 부양가족) → 국민연금·보험료 공제 → 산출세액 → 자녀세액공제·근로소득세액공제 → ÷12, <b>지방소득세 10%</b>. 모든 보험료·세금은 10원 미만 절사</li>
+      </ul>
+      <p class="disclaimer">
+        실제 회사 급여명세서(성과급·상여·80%/100%/120% 원천징수 선택·부양가족 세부 공제·표준세액공제)와
+        수백 원~수천 원 차이가 날 수 있는 <b>모의계산</b>입니다. 연간 급여가 매월 같다고 가정하며,
+        식대 등 비과세 항목은 입력한 금액만 반영합니다. 세율·요율은 2026년 12월 기준 공표 자료를 따랐고,
+        입법예고 단계의 제도는 확정되지 않았습니다.
+      </p>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <p class="foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 개인정보 수집 없음</p>
+    <p class="foot-links">
+      <a href="../../index.html">MonoMint 홈</a>
+      <span>·</span>
+      <a href="./guide.html">가이드</a>
+      <span>·</span>
+      <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade" target="_blank" rel="noopener">GitHub</a>
+    </p>
+    <p class="foot-note">입력값은 이 기기의 브라우저에만 저장됩니다.</p>
+  </footer>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<p class="sr-only" id="ariaSummary" aria-live="polite"></p>
+
+<noscript>
+  <p class="noscript">이 계산기는 브라우저에서 바로 계산합니다. JavaScript를 켜면 결과가 표시됩니다.</p>
+</noscript>
+
+<script src="app.js?v=1.0.0"></script>
+</body>
+</html>

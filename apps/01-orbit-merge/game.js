@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.7.4
+ * Orbit Merge — game.js — v1.7.5
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -79,6 +79,15 @@
   var DIST_BINS = 5;                       // lifetime score bands for the histogram
   var DIST_TOP = [999, 2999, 4999, 7999];  // upper edge of bins 0-3; bin 4 is 8,000+
   var LIVE_URL = 'https://woong0327-debug.github.io/web-arcade/apps/01-orbit-merge/';
+  /* v1.7.5 — a deep link opens today's challenge straight away:
+     apps/01-orbit-merge/?mode=daily skips the start overlay and deals the
+     seeded daily board in the same tick. Any other value (or a query string
+     this browser cannot parse) keeps the usual start screen. */
+  var BOOT_MODE = (function () {
+    try {
+      return new URLSearchParams(window.location.search).get('mode');
+    } catch (e) { return null; }
+  })();
   var WEEKDAYS = ['\uc77c', '\uc6d4', '\ud654', '\uc218', '\ubaa9', '\uae08', '\ud1a0'];
 
   /* ------------------------------------------------------------------ *
@@ -3296,7 +3305,10 @@
     if (bits.length) { lines.push(bits.join(' \u00b7 ')); }
     lines.push(shareChallengeLine());
     lines.push('\uc774\ubc88 \uc8fc ' + weekClears(dailyList()) + '/7');
-    lines.push('\uc9c0\uae08 \ud50c\ub808\uc774: ' + LIVE_URL);
+    /* v1.7.5 — a shared daily run opens the same challenge for the friend who
+       taps it; a normal run keeps the plain game URL. Both are built from the
+       one LIVE_URL prefix, so a future domain move stays a single replace. */
+    lines.push('\uc9c0\uae08 \ud50c\ub808\uc774: ' + LIVE_URL + (S.dailyRun ? '?mode=daily' : ''));
     return lines.join('\n');
   }
 
@@ -3495,6 +3507,14 @@
   refreshDailySub();
   paintOverSwitch();
 
+  /* v1.7.5 — ?mode=daily boot: no start overlay, the daily board is live from
+     the first frame. Everything after this (다시 하기, 모드 전환, 아케이드) is
+     the untouched v1.7.4 flow, because startGame() is the same entry point the
+     start-screen button uses. */
+  if (BOOT_MODE === 'daily') {
+    startGame(true);
+  }
+
   if (window.ResizeObserver) {
     new ResizeObserver(function () { resize(); }).observe(stage);
   } else {
@@ -3510,7 +3530,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.7.4',
+      version: '1.7.5',
       mode: S.mode,
       score: S.score,
       aim: S.aim,

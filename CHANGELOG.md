@@ -3,6 +3,18 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## [1.7.5] — 2026-12-08
+
+### Added
+- **오늘의 챌린지 딥링크(`?mode=daily`)** — `apps/01-orbit-merge/?mode=daily`로 열면 시작 화면(`#oscr`)을 띄우지 않고 **오늘의 챌린지 판이 바로 시작**됩니다. 부팅 때 `new URLSearchParams(window.location.search).get('mode')`를 한 번 읽어 `'daily'`일 때만 `startGame(true)`를 호출하므로, 판 초기화·시드·HUD(`SCORE / 목표`)·GA4 `game_start(mode:'daily')`가 시작 화면 버튼과 같은 경로입니다. 다른 값·쿼리 없음이면 기존 시작 화면 그대로.
+- **포털 카드의 `오늘의 챌린지 →` 바로가기** — Orbit Merge 카드 하단 `가이드·공략` 줄(`.card-aux`)에 같은 딥링크 버튼이 붙어 한 번에 일일 판으로 들어갑니다. 오늘 클리어했으면 `✓ 오늘 챌린지`(금색 `.is-clear`)로 바뀌고, 카드 위 `오늘` 칩과 **같은 `orbitmerge.daily` 기록**을 읽습니다. 탭은 GA4 `select_app`에 `mode: 'daily'`를 함께 보냅니다.
+
+### Changed
+- **공유 링크가 모드에 따라 갈립니다** — 일일 챌린지 판의 `결과 공유`는 링크 끝에 `?mode=daily`를 붙여, 받은 사람이 열면 같은 날의 챌린지로 바로 들어갑니다. 일반 판 공유는 기존 URL 그대로이고, 두 주소 모두 `LIVE_URL` 한 접두사에서 만들어 도메인 이전 대비 일관성을 유지합니다.
+- 포털 `.card-aux`를 `space-between`으로 바꿔 좌측 `가이드·공략`·우측 `오늘의 챌린지 →`로 배치하고, 320px에서도 두 칩이 한 줄에 들어가도록 패딩·글자를 맞췄습니다.
+- 이후 `다시 하기`·`일반 모드로 플레이`(v1.7.4)·`아케이드` 복귀는 손대지 않았습니다. **새 `localStorage` 키 0**.
+- 버전 동기화: 포털 pill·`portal.css?v=1.7.5`, 게임 footer·세 자산 `?v=1.7.5`, `game.js`/`style.css`/`audio.js` 헤더, `orbitSnapshot().version` 1.7.5, 가이드 pill·본문·푸터, `?v=1.7.4` 잔여 0.
+
 ## [1.7.4] — 2026-12-08
 
 ### Added

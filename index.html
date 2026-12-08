@@ -38,7 +38,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="assets/portal.css?v=1.7.4">
+<link rel="stylesheet" href="assets/portal.css?v=1.7.5">
 </head>
 <body>
 
@@ -58,7 +58,7 @@
         <i>by @woong0327</i>
       </span>
     </a>
-    <span class="pill">v1.7.4</span>
+    <span class="pill">v1.7.5</span>
   </header>
 
   <section class="hero">
@@ -115,6 +115,11 @@
             <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
           </svg>
           가이드·공략
+        </a>
+        <a class="card-daily" id="omDailyLink" href="apps/01-orbit-merge/?mode=daily"
+           title="오늘의 챌린지를 바로 시작">
+          <span id="omDailyLinkTxt">오늘의 챌린지</span>
+          <i aria-hidden="true">→</i>
         </a>
       </div>
     </div>
@@ -190,6 +195,8 @@
   var weekTxtEl = document.getElementById('omWeekTxt');
   var gamesEl = document.getElementById('omGames');
   var gamesTxtEl = document.getElementById('omGamesTxt');
+  var dailyLinkEl = document.getElementById('omDailyLink');
+  var dailyLinkTxtEl = document.getElementById('omDailyLinkTxt');
 
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
   function dayKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
@@ -295,6 +302,17 @@
       dailyEl.setAttribute('title', '오늘의 일일 챌린지 목표 ' + fmt(target) + '점');
     }
 
+    /* The shortcut bar under the card opens the daily board straight away
+       (?mode=daily). It reads the same cleared flag as the chip above, so the
+       bar and the chip never disagree about today. */
+    if (dailyLinkEl && dailyLinkTxtEl) {
+      dailyLinkTxtEl.textContent = cleared ? '✓ 오늘 챌린지' : '오늘의 챌린지';
+      dailyLinkEl.classList.toggle('is-clear', cleared);
+      dailyLinkEl.setAttribute('title', cleared
+        ? '오늘의 챌린지 클리어 · 다시 플레이'
+        : '오늘의 챌린지 바로 시작 · 목표 ' + fmt(target) + '점');
+    }
+
     /* The streak badge lives in its own chip so it reads the same whether or
        not today is already done: '3일 연속' when today is in, '3일 연속 중'
        while today is still open. No duplicate streak text on the daily chip. */
@@ -333,6 +351,15 @@
         track('select_app', { app_id: card.getAttribute('data-app-id') });
       });
     })(cards[i]);
+  }
+  /* v1.7.5 — the daily shortcut is a separate entry point, so its tap is
+     tracked as the same select_app event with mode:'daily' and the two can be
+     compared later. */
+  var dailyLink = document.getElementById('omDailyLink');
+  if (dailyLink) {
+    dailyLink.addEventListener('click', function () {
+      track('select_app', { app_id: '01-orbit-merge', mode: 'daily' });
+    });
   }
 })();
 

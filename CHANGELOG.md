@@ -6,9 +6,12 @@
 ## [Unreleased]
 
 ### Added
+- **`privacy.html` · `terms.html` 신설 (애드센스·앱 심사 대비 필수 페이지)** — 사이트 루트에 개인정보처리방침과 이용약관을 추가했습니다. 방침은 ① 수집하는 개인정보 없음(가입·로그인·서버 DB 없음) ② 기기 내 `localStorage` 저장 항목과 브라우저별 삭제 방법 ③ Google Analytics 4(`G-SLP33NQ8TS`) 전송 항목·쿠키(`_ga`, `_ga_SLP33NQ8TS`)·거부 방법 ④ 제3자 처리(Google·GitHub Pages)와 국외 이전 ⑤ 향후 광고·제휴 도입 시 사전 고지 원칙 ⑥ 이용자 권리·보관·문의를 담았고, 약관은 무료 이용 조건, 급여·세금 계산기 결과의 모의계산 성격과 한계, MIT 라이선스와 브랜드 표기의 구분, 금지행위, 면책, 준거법을 담았습니다. 두 페이지 모두 `.mm-*` 셸·44px 탭 규격·`assets/brand.css?v=1.9.0`을 따르고, 문서 레이아웃만 `assets/legal.css`(신규)에 두었습니다.
+- **푸터·사이트맵 연결** — 포털·01 가이드·02 계산기·02 가이드 푸터 `mm-foot-links` 맨 앞에 `개인정보처리방침 · 이용약관`을 넣고, `sitemap.xml`에 두 URL(`lastmod` 2026-12-09, `priority` 0.5)을 등록했습니다. 링크 줄은 44px를 유지했고, 01 게임 플레이 화면의 축약 푸터는 그대로 두었습니다.
 - **Search Console 소유권 확인 메타태그** — `index.html`의 `<head>`에 `<meta name="google-site-verification" content="wJCiyip86tYqG421WBAFusxLeYrUx5jmwJlMSEUXIbk" />`를 넣었습니다. `monomint.lab@gmail.com` 계정의 URL 접두어 속성(`https://monomint-lab.github.io/Monomint.Web-Arcade/`)용이고, 이 태그를 지우면 확인된 속성이 해제됩니다. `sitemap.xml`을 Search Console에 제출했습니다.
 
 ### Changed
+- **`tools/qa.py` 검증 대상 7페이지로 확대** — `PAGES`에 `/privacy.html`·`/terms.html`(pill `v1.9.0`)을 추가해 매 회차 콘솔 에러·가로 스크롤·44px 탭·pill 검사가 두 문서에도 적용됩니다. `DESIGN.md` 페이지 맵과 `QA.md` 대상·명령에도 두 페이지를 넣었습니다.
 - **GA4 측정 ID 교체** — 포털·게임·계산기·가이드 두 장의 `gtag.js`와 `config`, 그리고 `game.js` 주석의 `G-5F50D54827`을 새 속성 `MonoMint Web Arcade`(계정 `MonoMint Lab`, 스트림 `MonoMint Portal`, 스트림 ID `16509470095`)의 **`G-SLP33NQ8TS`** 로 바꿨습니다. 보내는 이벤트 종류와 익명 집계 원칙은 그대로입니다. `README.md`·`LEGAL.md`의 표기도 함께 바꿨습니다.
 - 분석 스크립트만 바뀌었으므로 화면·버전 pill은 올리지 않았습니다(사이트 v1.9.0 · 게임 v1.8.0 · 02 앱 v1.1.0 유지).
 

@@ -28,7 +28,7 @@
 
 ## 1. 디자인 시스템: `assets/brand.css` (v1.9.0)
 
-포털 · 게임 · 계산기 · 가이드 두 장, **다섯 페이지가 같은 옷을 입도록 만든 공유 스타일시트**입니다. 로드 순서는 `페이지 CSS → brand.css`이고, 그래서 brand.css가 마지막에 이깁니다(같은 선택자면 나중 파일). 페이지 파일에는 그 페이지만의 레이아웃만 남깁니다.
+포털 · 게임 · 계산기 · 가이드 두 장 · 개인정보처리방침 · 이용약관, **일곱 페이지가 같은 옷을 입도록 만든 공유 스타일시트**입니다. 로드 순서는 `페이지 CSS → brand.css`이고, 그래서 brand.css가 마지막에 이깁니다(같은 선택자면 나중 파일). 페이지 파일에는 그 페이지만의 레이아웃만 남깁니다.
 
 ### 색 토큰
 
@@ -72,7 +72,7 @@
 
 - **포털 pill = 사이트 버전** (`v1.9.0`). `assets/portal.css`·`assets/brand.css`의 `?v=`도 사이트 버전.
 - **앱·가이드 pill = 그 앱의 버전** (게임 `v1.8.0`, 02 앱 `v1.1.0`). 그 페이지의 `style.css`·`app.js`/`game.js` 쿼리도 같은 값.
-- `brand.css`는 다섯 페이지가 함께 쓰므로 **항상 사이트 버전**(`brand.css?v=1.9.0`)으로 부릅니다.
+- `brand.css`는 모든 페이지가 함께 쓰므로 **항상 사이트 버전**(`brand.css?v=1.9.0`)으로 부릅니다.
 
 ### 한 손 규격
 
@@ -457,8 +457,11 @@ Monomint.Web-Arcade/
 ├─ index.html                     포털(런처) — 게임 카드 목록
 ├─ manifest.webmanifest           포털 PWA 매니페스트(홈 화면 설치)
 ├─ robots.txt                     검색 로봇 안내 (v1.6.8)
-├─ sitemap.xml                    색인용 URL 5개 (v1.8.0)
+├─ sitemap.xml                    색인용 URL 7개 (v1.9.0)
+├─ privacy.html                   개인정보처리방침 (v1.0, 2026-12-09)
+├─ terms.html                     이용약관 (v1.0, 2026-12-09)
 ├─ assets/brand.css               사이트 공통 디자인 시스템 (v1.9.0)
+├─ assets/legal.css               법적 문서 두 장의 레이아웃 (v1.9.0)
 ├─ assets/portal.css              포털 스타일(레이아웃만)
 ├─ assets/icon.svg                앱 아이콘 원본(SVG, 자체 제작)
 ├─ assets/icon-192.png            앱 아이콘 192×192
@@ -541,10 +544,10 @@ python3 -m http.server 8000
 (`file://`로 열어도 동작하지만, 브라우저 정책상 로컬 서버 사용을 권장합니다.)
 
 ### 캐시 무효화
-- `style.css`·`audio.js`·`game.js`와 포털 `assets/portal.css` 링크에 `?v=` 버전 쿼리를 붙입니다. 02 계산기는 `style.css`·`app.js`에 자기 앱 버전(`?v=1.1.0`)을 씁니다. **`assets/brand.css`는 다섯 페이지 공통이라 항상 사이트 버전**(`?v=1.9.0`)으로 부릅니다.
+- `style.css`·`audio.js`·`game.js`와 포털 `assets/portal.css` 링크에 `?v=` 버전 쿼리를 붙입니다. 02 계산기는 `style.css`·`app.js`에 자기 앱 버전(`?v=1.1.0`)을 씁니다. **`assets/brand.css`는 모든 페이지 공통이라 항상 사이트 버전**(`?v=1.9.0`)으로 부릅니다.
 - GitHub Pages가 CSS/JS를 10분간 캐시(`max-age=600`)하기 때문에, 버전을 올릴 때 이 쿼리도 같이 올리지 않으면
   사용자 기기에 예전 파일이 남아 새 효과가 보이지 않을 수 있습니다. 버전을 올릴 때는 아래를 함께 바꿉니다:
-  게임 `index.html`의 세 링크 + 포털 `index.html`의 `portal.css` 링크 + 02 `index.html`의 `style.css`·`app.js` 링크 + 다섯 페이지의 `brand.css` 링크, 그리고 footer·pill·README·CHANGELOG 표기.
+  게임 `index.html`의 세 링크 + 포털 `index.html`의 `portal.css` 링크 + 02 `index.html`의 `style.css`·`app.js` 링크 + 모든 페이지의 `brand.css` 링크, 그리고 footer·pill·README·CHANGELOG 표기.
 
 ---
 

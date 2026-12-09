@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MonoMint Web Arcade — one reusable verification run for the five pages.
+"""MonoMint Web Arcade — one reusable verification run for every page.
 
     python3 tools/qa.py           # local: serve this folder over http.server
     python3 tools/qa.py --live    # https://monomint-lab.github.io/Monomint.Web-Arcade/
@@ -37,6 +37,8 @@ PAGES = (
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.8.0"},
     {"path": "apps/02-salary-2027/", "label": "/apps/02-salary-2027/", "pill": "v1.1.0"},
     {"path": "apps/02-salary-2027/guide.html", "label": "/apps/02-salary-2027/guide.html", "pill": "v1.1.0"},
+    {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.0"},
+    {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.0"},
 )
 VIEWPORTS = ((390, 844), (320, 640), (1280, 900))
 MOBILE = (390, 320)  # where tap targets are measured (1280 is layout + console only)
@@ -223,7 +225,7 @@ def run(live=False):
         srv, base = start_local_server()
 
     try:
-        # 1. HTTP — five pages, plus every sitemap URL in live mode.
+        # 1. HTTP — every page, plus every sitemap URL in live mode.
         http = {"pages": [], "sitemap": [], "sitemap_ok": None}
         for p in PAGES:
             url = base + p["path"]

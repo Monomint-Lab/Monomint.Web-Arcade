@@ -1,6 +1,6 @@
 # MonoMint QA 기준표 (v1.0)
 
-`DESIGN.md`가 "어떻게 보여야 하는가"를 정하면, 이 문서는 **"무엇을 통과해야 올리는가"**를 정한다. 판정은 추측이 아니라 라이브에서 잰 값으로 한다. 대상은 다섯 페이지 — 포털 `/` · 01 게임 · 01 가이드 · 02 계산기 · 02 가이드이고, 재는 곳은 `https://monomint-lab.github.io/Monomint.Web-Arcade/`(로컬 파일 아님)다.
+`DESIGN.md`가 "어떻게 보여야 하는가"를 정하면, 이 문서는 **"무엇을 통과해야 올리는가"**를 정한다. 판정은 추측이 아니라 라이브에서 잰 값으로 한다. 대상은 일곱 페이지 — 포털 `/` · 01 게임 · 01 가이드 · 02 계산기 · 02 가이드 · 개인정보처리방침 · 이용약관이고, 재는 곳은 `https://monomint-lab.github.io/Monomint.Web-Arcade/`(로컬 파일 아님)다.
 
 - "느낌상 괜찮다"는 통과가 아니다. 아래 표에 걸리는 것이 하나도 없어야 통과다.
 - 이 문서는 운영 자동화의 기준표(`action.md`)와 항상 같은 내용이어야 한다. 한쪽을 고치면 같은 날짜로 다른 쪽도 고친다.
@@ -20,7 +20,7 @@
 
 | 항목 | 통과 | 실패 |
 | --- | --- | --- |
-| 페이지 응답 | 다섯 페이지 모두 200 | 404·5xx·빈 화면 |
+| 페이지 응답 | 일곱 페이지 모두 200 | 404·5xx·빈 화면 |
 | 콘솔 | `error` 0건, `pageerror` 0건 | TypeError 등 1건 이상 |
 | 게임 | 시작 → 낙하 → 합체 → 보류 → 게임오버 → 다시 하기 | 시작 버튼 무반응, 판이 안 끝남 |
 | 딥링크 | `?mode=daily`로 오늘의 챌린지가 바로 시작 | 시작 화면이 뜸 |
@@ -54,7 +54,8 @@
 | 위치 | 지금 값 | 무엇을 따르나 |
 | --- | --- | --- |
 | 포털 pill `.mm-pill` | `v1.9.0` | 사이트 버전 |
-| `assets/brand.css?v=` (다섯 페이지 공통) | `1.9.0` | 사이트 버전 |
+| `assets/brand.css?v=` (모든 페이지 공통) | `1.9.0` | 사이트 버전 |
+| `assets/legal.css?v=` (법적 문서 두 장) | `1.9.0` | 사이트 버전 |
 | `assets/portal.css?v=` (포털) | `1.9.0` | 사이트 버전 |
 | 01 게임·01 가이드 pill | `v1.8.0` | 01 앱 버전 |
 | 01 `style.css?v=` · `game.js?v=` · `audio.js?v=` | `1.8.0` | 01 앱 버전 |
@@ -80,11 +81,12 @@
 
 `python3` + `playwright`(chromium). 실행 환경에서 chromium이 `libnspr4.so`를 못 찾으면 `LD_LIBRARY_PATH`에 로컬 lib 디렉터리를 걸고 다시 실행한다.
 
-### 6.1 다섯 페이지가 200인가
+### 6.1 일곱 페이지가 200인가
 
 ```bash
 for p in "" apps/01-orbit-merge/ apps/01-orbit-merge/guide.html \
-         apps/02-salary-2027/ apps/02-salary-2027/guide.html; do
+         apps/02-salary-2027/ apps/02-salary-2027/guide.html \
+         privacy.html terms.html; do
   printf "%-34s " "/$p"
   curl -s -o /dev/null -w "%{http_code}\n" "https://monomint-lab.github.io/Monomint.Web-Arcade/$p"
 done
@@ -180,7 +182,7 @@ with sync_playwright() as p:
 
 ## 7. 배포 전 체크리스트
 
-- [ ] 5페이지 200 (§6.1)
+- [ ] 7페이지 200 (§6.1)
 - [ ] 손댄 페이지 390·320에서 콘솔 0·가로 스크롤 0 (§6.2)
 - [ ] 탭 44px 위반 0 (§6.3)
 - [ ] 버전 pill·`?v=`·`CHANGELOG.md` 제목 일치 (§4)

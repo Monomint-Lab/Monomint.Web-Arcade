@@ -510,7 +510,7 @@ Monomint.Web-Arcade/
 - 2026-12-08에 저장소가 개인 계정 `woong0327-debug/web-arcade`에서 스튜디오 조직 **`Monomint-Lab/Monomint.Web-Arcade`**로 이전되었고, GitHub Pages 주소도 `https://monomint-lab.github.io/Monomint.Web-Arcade/`로 바뀌었습니다. GitHub의 저장소 이전 기능을 써서 커밋 이력이 그대로 따라왔습니다(`origin`만 새 주소로 바꾸면 같은 `main`을 계속 씁니다).
 - 저장소 안의 모든 **절대 주소**를 새 주소로 바꿨습니다 — 포털·게임·가이드의 `canonical`·`og:url`·`og:image`·`twitter:image`, 가이드 JSON-LD의 `@id`·`url`, `robots.txt`의 `Sitemap`, `sitemap.xml`의 `loc` 세 개, 게임 `game.js`의 `LIVE_URL`(공유 문구의 ‘지금 플레이’ 링크), 푸터·문서의 GitHub 링크.
 - **`localStorage` 키(`orbitmerge.*`)와 저장 데이터는 그대로**입니다. 주소가 바뀌어도 기록·연속일·설정은 이 기기에 남아 있고, 홈 화면에 추가한 바로가기는 새로 추가해야 합니다(옛 주소는 더 이상 서빙되지 않습니다).
-- 제작자 표기 `by @woong0327`(포털 상단·LEGAL·LICENSE의 저작자 핸들)는 브랜드 표기라서 그대로 둡니다.
+- 2026-12-09부터 제작자 표기는 **`by Carpe.diem`**(포털 상단 부제·LEGAL·문의·법적 문서)입니다. `@woong0327-debug`는 GitHub 계정 핸들이라 저장소 주소·LICENSE 저작권 고지에만 남습니다.
 
 ### Vercel로 연결 (권장: 프리뷰·커스텀 도메인)
 1. https://vercel.com/new → GitHub 계정 연동 → `Monomint-Lab/Monomint.Web-Arcade` 선택.

@@ -114,7 +114,7 @@ layout:
 | 클래스 | 쓰임 | 규칙 |
 | --- | --- | --- |
 | `.mm-top` / `.mm-top-in` | 문서형 페이지 상단 바 | sticky, 56px, blur, 하단 헤어라인. 안쪽은 880px 중앙 정렬 |
-| `.mm-brand` / `.mm-mark` / `.mm-brand-txt` | 마크 24px + `MonoMint` + 부제(`NO.0X · NAME`, 포털은 `by @woong0327`) | 전체가 포털 링크, 탭 영역 44px. `Mono`는 흰색, `Mint`는 민트 |
+| `.mm-brand` / `.mm-mark` / `.mm-brand-txt` | 마크 24px + `MonoMint` + 부제(`NO.0X · NAME`, 포털은 `by Carpe.diem`) | 전체가 포털 링크, 탭 영역 44px. `Mono`는 흰색, `Mint`는 민트 |
 | `.mm-pill` | 버전 표시 | 높이 24px, 10px/700, 대문자 자간 `.1em`, tabular-nums, 알약 |
 | `.mm-navlink` (+`--mint`) | 상단 바 보조 링크 | 최소 44×44, 12px/700, 알약. 주 행동만 `--mint` |
 | `.mm-btn` (+`--ghost`, `--chip`) | 주 버튼 | 민트 채움 + `--mm-mint-ink`, 최소 44px, 13.5px/800. 페이지당 주 버튼 하나 |

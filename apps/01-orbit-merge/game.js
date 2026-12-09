@@ -91,7 +91,7 @@
   var WEEKDAYS = ['\uc77c', '\uc6d4', '\ud654', '\uc218', '\ubaa9', '\uae08', '\ud1a0'];
 
   /* ------------------------------------------------------------------ *
-   * Analytics (GA4 G-5F50D54827) — aggregate events only
+   * Analytics (GA4 G-SLP33NQ8TS) — aggregate events only
    * No user id, no personal data. The wrapper swallows every failure so an
    * ad blocker or a blocked gtag can never break the game.
    * ------------------------------------------------------------------ */

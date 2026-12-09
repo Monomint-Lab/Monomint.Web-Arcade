@@ -25,7 +25,7 @@
 ## 3. 개인정보
 
 - 서버가 없습니다. 게임 기록은 기기 밖으로 전송되지 않습니다.
-- **익명 접속 통계(Google Analytics 4, `G-5F50D54827`)만 사용합니다.** 포털과 게임 페이지가 `googletagmanager.com`의
+- **익명 접속 통계(Google Analytics 4, `G-SLP33NQ8TS`)만 사용합니다.** 포털과 게임 페이지가 `googletagmanager.com`의
   GA4 태그를 불러와 아래 값만 Google에 전송합니다.
   - 페이지 조회(포털·게임 화면), 앱 카드 클릭(`select_app`), 게임 시작·종료(`game_start`·`game_over`),
     결과 공유(`share_result`)

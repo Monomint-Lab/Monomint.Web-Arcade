@@ -3,6 +3,15 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## [Unreleased]
+
+### Added
+- **Search Console 소유권 확인 메타태그** — `index.html`의 `<head>`에 `<meta name="google-site-verification" content="wJCiyip86tYqG421WBAFusxLeYrUx5jmwJlMSEUXIbk" />`를 넣었습니다. `monomint.lab@gmail.com` 계정의 URL 접두어 속성(`https://monomint-lab.github.io/Monomint.Web-Arcade/`)용이고, 이 태그를 지우면 확인된 속성이 해제됩니다. `sitemap.xml`을 Search Console에 제출했습니다.
+
+### Changed
+- **GA4 측정 ID 교체** — 포털·게임·계산기·가이드 두 장의 `gtag.js`와 `config`, 그리고 `game.js` 주석의 `G-5F50D54827`을 새 속성 `MonoMint Web Arcade`(계정 `MonoMint Lab`, 스트림 `MonoMint Portal`, 스트림 ID `16509470095`)의 **`G-SLP33NQ8TS`** 로 바꿨습니다. 보내는 이벤트 종류와 익명 집계 원칙은 그대로입니다. `README.md`·`LEGAL.md`의 표기도 함께 바꿨습니다.
+- 분석 스크립트만 바뀌었으므로 화면·버전 pill은 올리지 않았습니다(사이트 v1.9.0 · 게임 v1.8.0 · 02 앱 v1.1.0 유지).
+
 ## [1.9.0] — 2026-12-09
 
 ### Added

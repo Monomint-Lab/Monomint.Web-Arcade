@@ -32,13 +32,13 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.0"},
+    {"path": "", "label": "/", "pill": "v1.9.1"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.8.0"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.8.0"},
     {"path": "apps/02-salary-2027/", "label": "/apps/02-salary-2027/", "pill": "v1.1.0"},
     {"path": "apps/02-salary-2027/guide.html", "label": "/apps/02-salary-2027/guide.html", "pill": "v1.1.0"},
-    {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.0"},
-    {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.0"},
+    {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.1"},
+    {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.1"},
 )
 VIEWPORTS = ((390, 844), (320, 640), (1280, 900))
 MOBILE = (390, 320)  # where tap targets are measured (1280 is layout + console only)

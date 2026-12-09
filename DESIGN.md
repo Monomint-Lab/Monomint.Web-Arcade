@@ -5,7 +5,7 @@ description: "A calm, dark-minimal design system for MonoMint — a one-person K
 
 # MonoMint 디자인 시스템
 
-이 문서는 `assets/brand.css`(v1.9.0)를 사람이 읽고, **구글 Stitch 2.0에 그대로 넣을 수 있게** 옮긴 것입니다. 값이 문서와 코드에서 다르면 **코드가 이깁니다**. 새 화면은 이 문서의 토큰과 `.mm-*` 클래스로 짜고, Stitch가 뽑은 화면은 참고만 합니다.
+이 문서는 `assets/brand.css`(v1.9.1)를 사람이 읽고, **구글 Stitch 2.0에 그대로 넣을 수 있게** 옮긴 것입니다. 값이 문서와 코드에서 다르면 **코드가 이깁니다**. 새 화면은 이 문서의 토큰과 `.mm-*` 클래스로 짜고, Stitch가 뽑은 화면은 참고만 합니다.
 
 ## Overview
 
@@ -92,13 +92,13 @@ layout:
 
 | 페이지 | 파일 | 최대 폭 | 셸 | pill |
 | --- | --- | --- | --- | --- |
-| 포털 | `index.html` | 880px | 상단 바 + 푸터 | `v1.9.0` (사이트) |
+| 포털 | `index.html` | 880px | 상단 바 + 푸터 | `v1.9.1` (사이트) |
 | 01 게임 | `apps/01-orbit-merge/index.html` | 560px | 전체 화면, 플레이 중 상단 바 없음, 축약 푸터 | `v1.8.0` |
 | 01 가이드 | `apps/01-orbit-merge/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.8.0` |
 | 02 앱 | `apps/02-salary-2027/index.html` | 720px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.0` |
 | 02 가이드 | `apps/02-salary-2027/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.0` |
-| 개인정보처리방침 | `privacy.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.0` (사이트) |
-| 이용약관 | `terms.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.0` (사이트) |
+| 개인정보처리방침 | `privacy.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
+| 이용약관 | `terms.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 
 ## Shapes & elevation
 
@@ -194,7 +194,7 @@ motion:
 
 ## Version rules
 
-- **포털 pill = 사이트 버전** (지금 `v1.9.0`). `assets/portal.css?v=`와 `assets/brand.css?v=`도 사이트 버전.
+- **포털 pill = 사이트 버전** (지금 `v1.9.1`). `assets/portal.css?v=`와 `assets/brand.css?v=`도 사이트 버전.
 - **앱·가이드 pill = 그 앱의 버전** (게임 `v1.8.0`, 02 앱 `v1.1.0`). 그 페이지의 `style.css`·`app.js`/`game.js` 쿼리도 같은 값.
 - `brand.css`는 모든 페이지가 함께 쓰므로 항상 사이트 버전으로 부릅니다.
 - 버전은 `vMAJOR.MINOR.PATCH`. 화면에 보이는 pill과 `CHANGELOG.md`의 절 제목이 같아야 합니다.
@@ -205,7 +205,7 @@ motion:
 - CTA는 동사로 시작: `지금 플레이`, `계산해보기`, `내 결과 복사`, `공유하기`, `자세히 보기`.
 - 사실을 그대로: "설치도 회원가입도 없이 링크만 열면 바로 시작." / "한 손으로, 매주 한 판."
 - 숫자와 조건은 숨기지 않습니다. 계산 결과에는 기준(요율·가정)을 함께 적습니다.
-- 영어는 라벨·상태·버전에만: `NO.01 · PLAYABLE`, `v1.9.0`, `LEGAL · CHANGELOG · GITHUB`.
+- 영어는 라벨·상태·버전에만: `NO.01 · PLAYABLE`, `v1.9.1`, `LEGAL · CHANGELOG · GITHUB`.
 
 ## How to use with Stitch
 

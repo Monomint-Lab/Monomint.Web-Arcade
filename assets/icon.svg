@@ -1,36 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="MonoMint — 민트 M 심볼">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="MonoMint — 민트 프레임 M 심볼">
   <title>MonoMint</title>
-  <desc>MonoMint — 딥 차콜 바탕에 시그니처 민트 모노그램 M</desc>
-  <defs>
-    <radialGradient id="bg" cx="50%" cy="30%" r="86%">
-      <stop offset="0" stop-color="#181f22"/>
-      <stop offset=".52" stop-color="#0d1113"/>
-      <stop offset="1" stop-color="#060809"/>
-    </radialGradient>
-    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#38f2c7" stop-opacity=".20"/>
-      <stop offset=".52" stop-color="#38f2c7" stop-opacity=".055"/>
-      <stop offset="1" stop-color="#38f2c7" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="mint" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#8dffe8"/>
-      <stop offset=".46" stop-color="#38f2c7"/>
-      <stop offset="1" stop-color="#1ed1a8"/>
-    </linearGradient>
-    <filter id="glow" x="-45%" y="-45%" width="190%" height="190%">
-      <feGaussianBlur stdDeviation="11" result="b"/>
-      <feMerge>
-        <feMergeNode in="b"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-  </defs>
-
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <circle cx="256" cy="262" r="208" fill="url(#halo)"/>
-
-  <!-- monogram M: two stems, one deep V -->
-  <path d="M150 392V120l106 152 106-152v272" fill="none" stroke="url(#mint)"
-        stroke-width="58" stroke-linecap="butt" stroke-linejoin="round"
-        filter="url(#glow)"/>
+  <desc>MonoMint — 딥 차콜 카드 위 민트 프레임과 흰색 M 모노그램, 우상단 민트 스파크</desc>
+  <rect width="512" height="512" rx="112" fill="#060809"/>
+  <rect x="39" y="39" width="433" height="433" rx="88"
+        fill="#0d1216" stroke="#1c252b" stroke-width="4"/>
+  <rect x="95" y="95" width="322" height="322" rx="46"
+        fill="none" stroke="#38f2c7" stroke-width="34"/>
+  <path d="M162 331 V184 L256 283 L350 184 V331" fill="none" stroke="#f1f5f9" stroke-width="37"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="354" cy="148" r="14" fill="#38f2c7"/>
 </svg>

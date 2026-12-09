@@ -12,6 +12,7 @@
 
 ### Changed
 - **제작자 표기 `by @woong0327` → `by Carpe.diem`** — 사이트에 노출되는 제작자 표기를 브랜드 이름 **Carpe.diem**으로 바꿨습니다. 대상은 ① 포털 상단 부제(`index.html`의 `.mm-brand-txt i`) ② 개인정보처리방침·이용약관 문의란 `운영 MonoMint · by Carpe.diem` ③ 이용약관 4조(지식재산권)의 저작자 표기와 5조(금지행위)의 사칭 금지 대상 ④ `DESIGN.md` 디자인 규격 ⑤ `LEGAL.md` 저작자 표기 ⑥ `README.md` 제작자 표기 설명, 그리고 LICENSE 저작권 고지에 `Carpe.diem`을 병기했습니다.
+  - **상단 부제 대소문자 유지** — `assets/brand.css`의 `.mm-brand-txt i`에서 `text-transform: uppercase`를 `none`으로 바꿔, 입력한 그대로 `by Carpe.diem`으로 보이게 했습니다. 같은 규칙을 쓰는 다른 부제(`NO.0X · NAME`, `LEGAL · TERMS`)는 마크업이 이미 대문자라 화면은 그대로이고, 히어로 눈썹줄 등 다른 요소의 규칙은 건드리지 않았습니다. `DESIGN.md` 규격에도 이 원칙을 한 줄 넣었습니다.
   - **바꾸지 않은 것** — GitHub 저장소 주소 `Monomint-Lab/Monomint.Web-Arcade`, 계정 핸들 `@woong0327-debug`, 연락처 `monomint.lab@gmail.com`, LICENSE의 법적 이름 `지성웅 (Seongung Ji)`, 과거 `CHANGELOG.md`·`README.md`의 날짜별 역사 기록. 화면 문구만 바뀌었으므로 버전 pill(사이트 v1.9.1 · 게임 v1.8.0 · 02 앱 v1.1.0)과 `localStorage` 키는 올리지 않았습니다.
 - **`tools/qa.py` 검증 대상 7페이지로 확대** — `PAGES`에 `/privacy.html`·`/terms.html`(pill `v1.9.0`)을 추가해 매 회차 콘솔 에러·가로 스크롤·44px 탭·pill 검사가 두 문서에도 적용됩니다. `DESIGN.md` 페이지 맵과 `QA.md` 대상·명령에도 두 페이지를 넣었습니다.
 - **GA4 측정 ID 교체** — 포털·게임·계산기·가이드 두 장의 `gtag.js`와 `config`, 그리고 `game.js` 주석의 `G-5F50D54827`을 새 속성 `MonoMint Web Arcade`(계정 `MonoMint Lab`, 스트림 `MonoMint Portal`, 스트림 ID `16509470095`)의 **`G-SLP33NQ8TS`** 로 바꿨습니다. 보내는 이벤트 종류와 익명 집계 원칙은 그대로입니다. `README.md`·`LEGAL.md`의 표기도 함께 바꿨습니다.

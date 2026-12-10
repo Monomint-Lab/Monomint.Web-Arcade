@@ -97,6 +97,10 @@ layout:
 | 01 가이드 | `apps/01-orbit-merge/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.8.0` |
 | 02 앱 | `apps/02-salary-2027/index.html` | 720px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.1` |
 | 02 가이드 | `apps/02-salary-2027/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.1` |
+| 03 게임 | `apps/03-five-sec/index.html` | 560px | 전체 화면, 플레이 중 상단 바 없음, 축약 푸터 | `v1.0.2` |
+| 03 가이드 | `apps/03-five-sec/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.0.2` |
+| 04 도구 | `apps/04-quick-decision/index.html` | 720px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.0` |
+| 04 가이드 | `apps/04-quick-decision/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.0` |
 | 개인정보처리방침 | `privacy.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 | 이용약관 | `terms.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 
@@ -195,7 +199,7 @@ motion:
 ## Version rules
 
 - **포털 pill = 사이트 버전** (지금 `v1.9.1`). `assets/portal.css?v=`와 `assets/brand.css?v=`도 사이트 버전.
-- **앱·가이드 pill = 그 앱의 버전** (게임 `v1.8.0`, 02 앱 `v1.1.1`). 그 페이지의 `style.css`·`app.js`/`game.js` 쿼리도 같은 값.
+- **앱·가이드 pill = 그 앱의 버전** (게임 `v1.8.0`, 02 앱 `v1.1.1`, 03 앱 `v1.0.2`, 04 도구 `v1.1.0`). 그 페이지의 `style.css`·`app.js`/`game.js` 쿼리도 같은 값.
 - `brand.css`는 모든 페이지가 함께 쓰므로 항상 사이트 버전으로 부릅니다.
 - 버전은 `vMAJOR.MINOR.PATCH`. 화면에 보이는 pill과 `CHANGELOG.md`의 절 제목이 같아야 합니다.
 

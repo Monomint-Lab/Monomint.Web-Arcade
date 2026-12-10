@@ -10,6 +10,9 @@
 - 가이드·공략: https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/guide.html
 - 2호 앱: **2026 vs 2027 연봉 실수령 비교기** — https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/
 - 2호 가이드(2027 요율): https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/guide.html
+- 3호 게임: **5초 감각 챌린지** — https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/
+- 4호 도구: **1초 결정기**(룰렛·동전·주사위·제비뽑기) — https://monomint-lab.github.io/Monomint.Web-Arcade/apps/04-quick-decision/
+- 4호 가이드(활용 예시·FAQ): https://monomint-lab.github.io/Monomint.Web-Arcade/apps/04-quick-decision/guide.html
 
 ---
 
@@ -119,6 +122,23 @@
 - **공유 링크가 조건을 들고 갑니다(v1.1.1)** — `?a=6000&f=2` 처럼 연봉(만 원)·과세 모드(`m=monthly`)·비과세(`t`)·부양가족(`f`)·자녀(`c`)·고용보험 토글(`e=1`)을 주소에 담습니다. 기본값과 같은 값은 쓰지 않고, `a`가 없는 주소는 평소 페이지입니다. 화면에서 값을 바꾸면 `history.replaceState`로 주소도 같이 바뀌어 **주소창 링크를 복사해도 같은 결과**가 열립니다. `a`가 있으면 저장값보다 링크를 먼저 쓰고 `기본값으로` 버튼과 안내 토스트를 띄웁니다. 서버 전송은 없고, `referrer` 메타를 `strict-origin-when-cross-origin`으로 못박아 외부 링크로 새지 않게 했습니다.
 
 ---
+
+## 2-2. 도구 04: 1초 결정기 (v1.1.0)
+
+`apps/04-quick-decision/` — 메뉴·장소·순서처럼 **이름 붙은 후보 중 하나를 고를 때** 쓰는 결정 도구입니다. 네 가지 방식을 한 화면 탭으로 오갑니다.
+
+| 방식 | 입력 | 결과 |
+| --- | --- | --- |
+| 룰렛 | 항목 2~12개(직접 입력, 예시 3종: 점심 메뉴·주말 계획·업무 우선순위) | 조각 하나 |
+| 동전 | 없음 | 앞면 / 뒷면 |
+| 주사위 | 6·12·20면, 1~2개 | 눈 또는 숫자(두 개면 합계) |
+| 제비뽑기 | 제비 2~30개 중 1~5개 | 당첨 번호 |
+
+- **결과를 먼저 정하고 애니메이션을 맞춥니다.** 난수는 `crypto.getRandomValues`(나눠떨어지지 않는 구간은 버리고 다시 뽑음)이고, 룰렛은 도는 중간에 끊어도 결과가 바뀌지 않습니다.
+- 결과는 카드에 크게 남고 `결과 복사`로 `1초 결정기 — 룰렛: 김치찌개` 한 줄을 복사합니다(클립보드가 막히면 안내 문구).
+- 저장은 `localStorage`의 `quickdecision.v1` 하나 — 항목 목록·마지막 모드·주사위 면/개수만. 서버·계정·광고 없음.
+- `window.quickDecisionSnapshot()`으로 현재 상태(모드·busy·마지막 결과)를 밖에서 읽을 수 있어 `tools/qa.py`의 `QUICKDECISION coin` 검사가 이걸로 동전 한 번의 결과를 확인합니다.
+- 2026-12-11 `v1.1.0`에서 **스크립트가 아예 없던 v1.0.0 화면을 실제 동작하는 앱으로 교체**하고, `brand.css` 셸·상단 바·도크·4모드·결과 복사를 붙였습니다. 가이드는 활용 예시 3가지(점심 메뉴·주말 계획·업무 우선순위)와 FAQ 4문항(+`FAQPage` JSON-LD)을 담았습니다.
 
 ## 3. 게임: Orbit Merge (v1.8.0)
 

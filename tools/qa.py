@@ -39,8 +39,8 @@ PAGES = (
     {"path": "apps/02-salary-2027/guide.html", "label": "/apps/02-salary-2027/guide.html", "pill": "v1.1.1"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.0.2"},
     {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.0.2"},
-    {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.0.0"},
-    {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.1.0"},
+    {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.1.0"},
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.1"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.1"},
 )
@@ -52,6 +52,8 @@ FIVESEC_PATH = "apps/03-five-sec/?challenge=20"
 FIVESEC_EXPECT = "도전장: 0.02초(PERFECT) 기록 깨기!"
 CALC_PATH = "apps/02-salary-2027/"
 CALC_EXPECT = {"2026": "2,611,530", "2027": "2,604,590"}
+QD_PATH = "apps/04-quick-decision/"
+QD_RESULTS = ("앞면", "뒷면")
 
 JS_TAPS = r"""
 () => {
@@ -158,6 +160,15 @@ JS_GAME = r"""
     overlay_hidden: !!o && (o.classList.contains('hidden') || (cs && (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0)) || o.getBoundingClientRect().height === 0),
     canvas: !!b && !!rect && rect.width > 0 && rect.height > 0
   };
+}
+"""
+
+JS_QD = r"""
+() => {
+  const s = window.quickDecisionSnapshot ? window.quickDecisionSnapshot() : null;
+  if (!s) return null;
+  return {mode: s.mode, busy: s.busy, last: s.last, items: (s.items || []).length,
+          heads: s.heads, tails: s.tails};
 }
 """
 
@@ -440,6 +451,44 @@ def run(live=False):
             page.close()
             ctx.close()
 
+            # 4c. 04-quick-decision smoke: the tool actually runs (v1.1.0 replaced
+            #     the static shell) — switch to the coin and one flip must leave a
+            #     concrete result, not just an animation.
+            ctx = browser.new_context(viewport={"width": 390, "height": 844})
+            page = ctx.new_page()
+            qd_errs = []
+            page.on("console", lambda m: qd_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: qd_errs.append(str(e)))
+            qd = {}
+            try:
+                page.goto(base + QD_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(300)
+                qd["before"] = page.evaluate(JS_QD)
+                page.locator("#tab-coin").click()
+                page.locator("#actionBtn").click()
+                page.wait_for_timeout(1600)
+                qd["after"] = page.evaluate(JS_QD)
+                qd["text"] = page.locator("#resultText").inner_text().strip()
+            except Exception as e:
+                failures.append("QUICKDECISION: could not observe (%s)" % short_err(str(e)))
+            qd_before, qd_after = qd.get("before") or {}, qd.get("after") or {}
+            qd_ok = (
+                qd_before.get("mode") == "roulette"
+                and qd_after.get("mode") == "coin"
+                and qd_after.get("busy") is False
+                and (qd.get("text") or "") in QD_RESULTS
+                and (qd_after.get("heads", 0) + qd_after.get("tails", 0)) == 1
+            )
+            if qd and not qd_ok:
+                failures.append("QUICKDECISION: coin flip did not produce a result (text=%r after=%r)"
+                                % (qd.get("text"), qd_after))
+            if qd_errs:
+                failures.append("QUICKDECISION: %d console/page error(s): %s" % (len(qd_errs), short_err(qd_errs[0])))
+                qd_ok = False
+            detail["quickdecision"] = {"ok": qd_ok, **qd, "errors": [short_err(e) for e in qd_errs]}
+            page.close()
+            ctx.close()
+
             # 5. Calculator regression (monthly 300, nontax 0, family 1).
             ctx = browser.new_context(viewport={"width": 390, "height": 844})
             page = ctx.new_page()
@@ -493,6 +542,7 @@ def run(live=False):
         "rows": rows,
         "game": detail["game"],
         "fivesec": detail.get("fivesec", {}),
+        "quickdecision": detail.get("quickdecision", {}),
         "calc": detail["calc"],
         "http": detail["http"],
         "pages": detail["pages"],
@@ -514,6 +564,8 @@ def print_table(rep):
     lines.append("GAME daily           %s" % ("ok" if g.get("ok") else "FAIL"))
     f = rep.get("fivesec", {})
     lines.append("FIVESEC challenge    %s" % ("ok" if f.get("ok") else "FAIL"))
+    q = rep.get("quickdecision", {})
+    lines.append("QUICKDECISION coin   %s" % ("ok" if q.get("ok") else "FAIL"))
     c = rep["calc"]
     if c.get("got"):
         lines.append("CALC 2026/2027       %s / %s  %s" % (c["got"].get("2026"), c["got"].get("2027"), "ok" if c.get("ok") else "FAIL"))

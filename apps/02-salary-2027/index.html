@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#060809">
 <meta name="description" content="2026년과 2027년 내 월급 실수령액은 얼마나 달라질까? 국민연금 5.0%, 장기요양 13.90% 인상과 고용보험 1.0% 정부안까지 반영해 4대보험·근로소득세를 계산하고, 2026 vs 2027 항목별 차액을 나란히 비교합니다. 설치·회원가입 없음, 입력값은 기기에만 저장.">
 <meta name="robots" content="index,follow">
+<!-- The query string of a shared link carries the visitor's condition (salary),
+     so outbound links and third-party requests must not receive it as a referrer.
+     Only the origin is sent to other sites; nothing is sent to Google Analytics. -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
@@ -59,7 +63,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.1">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.1">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.1">
-<link rel="stylesheet" href="style.css?v=1.1.0">
+<link rel="stylesheet" href="style.css?v=1.1.1">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.1">
 </head>
 <body>
@@ -81,7 +85,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.1.0</span>
+      <span class="mm-pill">v1.1.1</span>
       <a class="mm-navlink" href="./guide.html">가이드</a>
     </div>
   </div>
@@ -106,6 +110,8 @@
         <h2 id="inputTitle">내 조건</h2>
         <button class="link-btn" id="resetBtn" type="button" hidden>기본값으로</button>
       </div>
+
+      <p class="link-hint" id="linkHint" hidden>공유받은 조건으로 열었어요. 금액이나 부양가족을 바꾸면 내 결과로 다시 계산됩니다.</p>
 
       <div class="seg" role="group" aria-label="급여 입력 단위">
         <button class="seg-btn is-on" id="tabAnnual" type="button" aria-pressed="true">연봉</button>
@@ -344,6 +350,6 @@
   <p class="noscript">이 계산기는 브라우저에서 바로 계산합니다. JavaScript를 켜면 결과가 표시됩니다.</p>
 </noscript>
 
-<script src="app.js?v=1.1.0"></script>
+<script src="app.js?v=1.1.1"></script>
 </body>
 </html>

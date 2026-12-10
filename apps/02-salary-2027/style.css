@@ -114,6 +114,15 @@ main { display: block; }
 }
 .panel-note { font-size: 10px; letter-spacing: .1em; color: var(--dim); }
 
+/* Shown only when the page was opened from a shared link (app.js sets hidden
+   to false), so the visitor knows why the numbers are not the defaults. */
+.link-hint {
+  margin: -3px 0 13px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--mint-dim);
+}
+
 .link-btn {
   min-height: var(--mm-tap);
   padding: 3px 12px;

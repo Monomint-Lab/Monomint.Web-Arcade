@@ -2,10 +2,17 @@
    02-salary-2027 — 2026 vs 2027 take-home pay comparison
    MonoMint · 100% original vanilla JavaScript, no libraries, no network calls.
 
-   Everything is computed in this tab. The only thing stored is the last set of
+    Everything is computed in this tab. The only thing stored is the last set of
    inputs, in localStorage under 'monomint.salary2027.v1'; nothing is sent
    anywhere (GA4 gets anonymous event names + coarse buckets only, never the
    salary itself).
+
+   Share links carry the condition in the query string so the person who opens
+   one sees the same numbers: ?a=연봉(만 원)&m=monthly&t=비과세&f=부양가족&c=자녀&e=1
+   Only keys that differ from the defaults are written. The address bar keeps
+   the same query through history.replaceState, so copying the URL or adding it
+   to the home screen reopens the condition. The query stays in the sender's own
+   browser and in the link they chose to send; no request carries it.
 
    Calculation basis (2026-12, see guide.html for the full table):
      과세월급      = 월 급여(세전) − 비과세액(식대, 기본 20만)
@@ -22,6 +29,7 @@
   'use strict';
 
   var STORE_KEY = 'monomint.salary2027.v1';
+  var LIVE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/';
   var PENSION_FLOOR = 410000;
   var PENSION_CAP = 6590000;
 
@@ -227,6 +235,67 @@
     };
   }
 
+  /* ---------- share link ----------
+     The condition lives in the query string: ?a=<만 원>&m=monthly&t=&f=&c=&e=1.
+     A link without `a` is the plain page, so an old share never invents inputs. */
+
+  function queryString(s) {
+    var q = [];
+    if (s.mode === 'monthly') { q.push('m=monthly'); }
+    if (s.amount !== DEFAULTS.amount || s.mode === 'monthly') { q.push('a=' + s.amount); }
+    if (s.nontax !== DEFAULTS.nontax) { q.push('t=' + s.nontax); }
+    if (s.family !== DEFAULTS.family) { q.push('f=' + s.family); }
+    if (s.children !== DEFAULTS.children) { q.push('c=' + s.children); }
+    if (s.ei1) { q.push('e=1'); }
+    return q.join('&');
+  }
+
+  function queryState() {
+    var raw = (location.search || '').replace(/^\?/, '');
+    if (!raw) { return null; }
+    var p = {};
+    raw.split('&').forEach(function (kv) {
+      var i = kv.indexOf('=');
+      if (i < 1) { return; }
+      try {
+        p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' '));
+      } catch (_) { /* a mangled pair is ignored, never fatal */ }
+    });
+    if (!('a' in p)) { return null; }
+
+    /* a value that is absent or empty keeps the default; 0 is a real value
+       (비과세 0만 원) and must survive. */
+    var num = function (key, dflt) {
+      if (!(key in p)) { return dflt; }
+      var digits = String(p[key]).replace(/[^0-9]/g, '');
+      return digits === '' ? dflt : parseInt(digits, 10);
+    };
+
+    return normalize({
+      mode: p.m === 'monthly' ? 'monthly' : 'annual',
+      amount: num('a', DEFAULTS.amount),
+      nontax: num('t', DEFAULTS.nontax),
+      family: num('f', DEFAULTS.family),
+      children: num('c', DEFAULTS.children),
+      ei1: p.e === '1' || p.e === 'true'
+    });
+  }
+
+  function shareUrl(s) {
+    var q = queryString(s);
+    return LIVE_URL + (q ? '?' + q : '');
+  }
+
+  /* Keep the address bar on the condition without adding history entries or
+     reloading. A default condition leaves the clean URL behind. */
+  function syncUrl(s) {
+    if (!window.history || !history.replaceState) { return; }
+    var q = queryString(s);
+    try {
+      history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+    } catch (_) { /* file:// or a sandboxed frame — the calculator keeps working */ }
+  }
+
   /* ---------- formatting ---------- */
 
   function comma(n) {
@@ -394,6 +463,7 @@
       savePending = false;
       try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch (_) { /* private mode */ }
       els.resetBtn.hidden = false;
+      syncUrl(s);
     }, 250);
   }
 
@@ -454,7 +524,8 @@
       (s.ei1 ? ' · 고용보험 1.0% 반영' : '') + '\n' +
       '2026년 ' + won(r.y2026.net) + ' → 2027년 ' + won(r.y2027.net) + '\n' +
       '월 ' + signed(r.diffMonth) + ' · 연 ' + signed(r.diffYear) + '\n' +
-      'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/';
+      shareUrl(s) + '\n' +
+      '(위 링크를 열면 같은 조건으로 바로 계산됩니다)';
   }
 
   function copyText(text) {
@@ -488,6 +559,7 @@
       children: $('children'), childrenVal: $('childrenVal'),
       eiSwitch: $('eiSwitch'), eiHint: $('eiHint'),
       tabAnnual: $('tabAnnual'), tabMonthly: $('tabMonthly'),      resetBtn: $('resetBtn'),
+      linkHint: $('linkHint'),
       net2027: $('net2027'), net2026: $('net2026'),
       netDiffMonth: $('netDiffMonth'), netDiffYear: $('netDiffYear'),
       grossLine: $('grossLine'),
@@ -499,16 +571,25 @@
     };
     if (!els.amount) { return; }
 
+    /* A shared link wins over the stored condition: the sender's numbers are
+       what the message promised. Opening it does not overwrite what this
+       device had, until the visitor changes something. */
+    var fromLink = queryState();
     var stored = loadStored();
-    var start = stored || DEFAULTS;
+    var start = fromLink || stored || DEFAULTS;
 
     /* the amounts the inputs may hold */
     els.family.max = '7';
 
     apply(start, { silent: true });
 
+    if (fromLink) {
+      els.resetBtn.hidden = false;
+      if (els.linkHint) { els.linkHint.hidden = false; }
+    }
+
     /* a stored set that differs from the defaults offers a one-tap reset */
-    if (stored) {
+    if (stored && !fromLink) {
       var differs = stored.mode !== DEFAULTS.mode || stored.amount !== DEFAULTS.amount ||
         stored.nontax !== DEFAULTS.nontax || stored.family !== DEFAULTS.family ||
         stored.children !== DEFAULTS.children || stored.ei1 !== DEFAULTS.ei1;
@@ -595,6 +676,11 @@
     els.resetBtn.addEventListener('click', function () {
       try { localStorage.removeItem(STORE_KEY); } catch (_) {}
       els.resetBtn.hidden = true;
+      if (els.linkHint) { els.linkHint.hidden = true; }
+      /* the condition leaves the address bar too, so a reload is a clean page */
+      if (window.history && history.replaceState) {
+        try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) {}
+      }
       /* silent: the cleared state must not be written straight back, or the
          portal would keep showing a "last calculated" chip after a reset */
       apply(DEFAULTS, { silent: true });

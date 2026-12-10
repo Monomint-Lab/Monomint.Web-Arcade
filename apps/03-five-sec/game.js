@@ -1,4 +1,4 @@
-/* MonoMint · NO.03 5초 감각 챌린지 — Game Logic (v1.0.0)
+/* MonoMint · NO.03 5초 감각 챌린지 — Game Logic (v1.0.1)
    100% Vanilla JS, 0 dependencies, local storage only.
    Strictly adheres to DESIGN.md, LEGAL.md & QA.md standards. */
 (function () {
@@ -653,7 +653,7 @@
   // Expose snapshot for QA
   window.fivesecSnapshot = function () {
     return {
-      version: '1.0.0',
+      version: '1.0.1',
       mode: S.mode,
       state: S.state,
       elapsed: S.elapsed,

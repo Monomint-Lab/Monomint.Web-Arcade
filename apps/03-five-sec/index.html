@@ -1,92 +1,251 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>5초 감각 챌린지</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060809">
+<meta name="description" content="5초 감각 챌린지 — 한 판 5초, 2.0초 후 블라인드! 오직 감각만으로 정확히 5.000초에 멈추는 초단기 타이밍 아케이드. 설치·회원가입·광고 없음.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="5초 감각 챌린지 · MonoMint">
+<meta property="og:description" content="한 판 5초, 2.0초 후 블라인드! 오직 감각만으로 정확히 5.000초에 멈춰라. 매일 챌린지, 기기 안 기록.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="5초 감각 챌린지 · MonoMint">
+<meta name="twitter:description" content="한 판 5초, 2.0초 후 블라인드! 오직 감각만으로 정확히 5.000초에 멈춰라.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>5초 감각 챌린지 · MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/">
+<!-- Google Analytics 4 (G-SLP33NQ8TS) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="../../assets/icon.svg">
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-html{overflow-x:hidden;background:#060809;color:#fff;font-family:monospace}
-body{display:flex;flex-direction:column;min-height:100vh}
-header{display:flex;align-items:center;justify-content:space-between;padding:1rem;background:#0f1418}
-header a{color:#00e5a0;text-decoration:none}
-header .mm-pill{background:#00e5a0;color:#060809;padding:0.2rem 0.5rem;border-radius:0.3rem;font-size:0.8rem}
-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem}
-button{background:#0f1418;border:1px solid #00e5a0;color:#00e5a0;padding:0.5rem 1rem;border-radius:0.3rem;cursor:pointer}
-button:focus{outline:2px solid #00e5a0}
-button[aria-pressed="true"]{background:#00e5a0;color:#060809}
-button[aria-pressed="false"]{background:#0f1418;color:#00e5a0}
-button[aria-pressed="true"] .bar--perfect{background:#00e5a0}
-button[aria-pressed="false"] .bar--miss{background:#00e5a0}
-.hidden{display:none}
-.is-running{animation:spin 2s linear infinite}
-@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
-.timer{position:relative;width:150px;height:150px}
-.timer svg{position:absolute;top:0;left:0;width:100%;height:100%}
-.timer circle{fill:none;stroke:#00e5a0;stroke-width:10;stroke-dasharray:471;stroke-dashoffset:471}
-#timeDisplay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:2rem}
-#startOverlay,#resultOverlay,#statsSheet{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(6,8,9,0.9);display:flex;align-items:center;justify-content:center}
-#startOverlay.hidden,#resultOverlay.hidden,#statsSheet.hidden{display:none}
-.stats-content{background:#0f1418;padding:1rem;border-radius:0.5rem;width:90%;max-width:400px}
-.stats-content h2{margin-bottom:0.5rem}
-.stats-content label{display:block;margin:0.5rem 0}
-.stats-content input{margin-right:0.5rem}
-
-a, button, summary, [role='button'] { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
-</style>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="5초 감각">
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.1">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.1">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.1">
+<link rel="stylesheet" href="style.css?v=1.0.1">
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.1">
+<script>
+  try {
+    if (new URLSearchParams(window.location.search).get('mode') === 'daily') {
+      document.documentElement.setAttribute('data-boot', 'daily');
+    }
+  } catch (e) {}
+</script>
 </head>
 <body>
-<header>
-<a href="../../">MonoMint</a>
-<h1>5초 감각 챌린지</h1>
-<a href="guide.html">가이드</a>
-<span class="mm-pill">v1.0.0</span>
-</header>
-<main>
-<div class="timer">
-<svg viewBox="0 0 100 100">
-<circle id="ringProgress" cx="50" cy="50" r="45"/>
-</svg>
-<div id="timeDisplay">00:00</div>
+<div class="app">
+
+  <header class="hud">
+    <a class="hud-brand" href="../../" aria-label="MonoMint 포털로 이동">
+      <svg class="hud-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f1f5f9"
+              stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36.2" cy="10.6" r="1.9" fill="#38f2c7"/>
+      </svg>
+      <span class="hud-title">Mono<span>Mint</span></span>
+    </a>
+
+    <div class="hud-right">
+      <div class="best-chip">
+        <span class="hud-label">BEST</span>
+        <span class="hud-value" id="bestVal">—</span>
+      </div>
+      <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기">
+        <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
+          <path d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8M18.2 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
+          <path d="M16 9.6l4.4 4.8M20.4 9.6L16 14.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="statsBtn" type="button" aria-label="기록과 설정" aria-haspopup="dialog" aria-controls="statsSheet" title="기록 · 설정">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 19.5V11M10 19.5V5.5M15 19.5v-6M20 19.5V8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="mode-label" id="modeLabel">일반 모드 · 목표 5.000s</div>
+
+    <div class="timer-wrap">
+      <svg class="timer-svg" viewBox="0 0 320 320" aria-hidden="true">
+        <circle class="ring-track" cx="160" cy="160" r="140"/>
+        <circle class="ring-progress" id="ringProgress" cx="160" cy="160" r="140"/>
+      </svg>
+      <div class="timer-center">
+        <div class="timer-display" id="timeDisplay" aria-live="off">0.00s</div>
+        <span class="blind-badge" id="blindBadge" hidden>BLIND</span>
+      </div>
+    </div>
+
+    <p class="stage-hint">2.0초 후 시간이 가려집니다. 마음속으로 5.000초를 세어 멈추세요.</p>
+
+    <section class="overlay" id="startOverlay">
+      <div class="panel">
+        <div class="st-top">
+          <a class="st-brand" href="../../" aria-label="MonoMint 포털로 이동">
+            <svg class="st-mark" viewBox="0 0 48 48" aria-hidden="true">
+              <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
+              <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f1f5f9"
+                    stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="36.2" cy="10.6" r="1.9" fill="#38f2c7"/>
+            </svg>
+            <span class="st-brand-txt">
+              <b>Mono<span>Mint</span></b>
+              <i>NO.03 · FIVE SEC</i>
+            </span>
+          </a>
+          <span class="st-ver mm-pill">v1.0.1</span>
+        </div>
+
+        <h1 class="title">5초 감각 <span>챌린지</span></h1>
+        <p class="tagline">2초 뒤 숫자가 사라진다.<br>오직 감각으로 5.000초에 멈춰라.</p>
+
+        <ul class="rules">
+          <li><b>0.00 ~ 2.00초</b> — 눈으로 보며 리듬 잡기</li>
+          <li><b>2.00초 이후</b> — 블라인드(<code>?.??s</code>), 마음속 카운트</li>
+          <li><b>5.000초</b>에 가장 가깝게 멈추면 <b>PERFECT</b> (±50ms)</li>
+          <li>9초가 지나면 자동 종료</li>
+        </ul>
+
+        <button class="btn btn--primary" id="startBtn" type="button">시작하기</button>
+        <button class="btn btn--daily" id="dailyStartBtn" type="button">
+          <span>오늘의 챌린지</span>
+          <span class="daily-sub" id="dailyTargetText">오늘의 목표: 오차 ±100ms 이내</span>
+        </button>
+
+        <p class="fine">회원가입 · 광고 · 개인정보 없음<br>기록은 이 기기에만 저장됩니다</p>
+      </div>
+    </section>
+
+    <section class="overlay overlay--over hidden" id="resultOverlay">
+      <div class="panel">
+        <p class="eyebrow">RESULT</p>
+        <div class="final">
+          <div class="final-score" id="resultTime">0.000초</div>
+          <div class="final-diff" id="resultDiff">오차 0ms</div>
+          <span class="badge" id="newBestBadge" hidden>NEW BEST</span>
+        </div>
+
+        <div class="tier-box">
+          <div class="result-tier" id="resultTier">✦ PERFECT</div>
+          <div class="result-tier-desc" id="resultTierDesc">신의 감각</div>
+        </div>
+
+        <div class="timeline-box" aria-label="4초에서 6초 사이 착지 위치">
+          <div class="timeline-track">
+            <div class="timeline-target" title="5.000초"></div>
+            <div class="timeline-marker" id="resultTimelineMarker"></div>
+          </div>
+          <div class="timeline-scale">
+            <span>4.0s</span>
+            <span>5.000s</span>
+            <span>6.0s</span>
+          </div>
+        </div>
+
+        <p class="daily-badge" id="dailyResultBadge" hidden></p>
+
+        <div class="over-primary">
+          <button class="btn btn--primary" id="retryBtn" type="button">다시 하기</button>
+          <button class="btn" id="modeSwitchBtn" type="button">오늘의 챌린지</button>
+        </div>
+        <div class="over-row">
+          <button class="btn" id="shareBtn" type="button">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 15.5V4.5M8.4 8.1L12 4.5l3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M5.5 13.5v4.2c0 .9.7 1.6 1.6 1.6h9.8c.9 0 1.6-.7 1.6-1.6v-4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            결과 공유
+          </button>
+          <a class="btn" href="../../">MonoMint</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet hidden" id="statsSheet" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+      <div class="sheet-panel">
+        <div class="sheet-head">
+          <div>
+            <p class="eyebrow" style="text-align:left">MY RECORDS</p>
+            <h2 class="sheet-title" id="statsTitle">기록 · 설정</h2>
+          </div>
+          <button class="icon-btn" id="closeStatsBtn" type="button" aria-label="기록 닫기">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat">
+            <span class="stat-k">총 플레이</span>
+            <span class="stat-v" id="stTotalRuns">0회</span>
+          </div>
+          <div class="stat">
+            <span class="stat-k">최고 오차</span>
+            <span class="stat-v" id="stBestErr">—</span>
+          </div>
+          <div class="stat">
+            <span class="stat-k">일일 연속</span>
+            <span class="stat-v" id="stStreak">0일</span>
+          </div>
+        </div>
+
+        <div class="recent">
+          <div class="recent-head">최근 7판 오차 (낮을수록 정확)</div>
+          <div class="recent-chart" id="stRecentChart" role="img" aria-label="최근 7판 오차 막대 차트"></div>
+        </div>
+
+        <section class="a11y" aria-label="환경 설정">
+          <p class="a11y-title">사운드 · 접근성</p>
+          <label class="opt">
+            <span class="opt-txt"><b>음소거</b><i>효과음과 블라인드 알림음을 끕니다</i></span>
+            <input type="checkbox" id="optMute">
+          </label>
+          <label class="opt">
+            <span class="opt-txt"><b>모션 줄이기</b><i>링 애니메이션 전환을 줄입니다</i></span>
+            <input type="checkbox" id="optMotion">
+          </label>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div class="action-dock">
+    <button class="action-btn" id="actionBtn" type="button" aria-label="5초 챌린지 시작">
+      <span id="actionBtnTxt">시작하기</span>
+    </button>
+  </div>
+
+  <footer class="mm-foot mm-foot--compact foot">
+    <p class="mm-foot-links">
+      <a href="../../">← MonoMint</a>
+      <span aria-hidden="true">·</span>
+      <a href="guide.html">가이드·등급표</a>
+      <span class="mm-foot-kb" aria-hidden="true">· Space / Enter 시작·멈춤 · M 음소거</span>
+    </p>
+  </footer>
+
 </div>
-<button id="startBtn" aria-label="시작" aria-pressed="false">시작</button>
-<button id="actionBtn" aria-label="액션" aria-pressed="false"><span id="actionBtnTxt">액션</span></button>
-<button id="retryBtn" aria-label="다시 시도" aria-pressed="false">다시 시도</button>
-<button id="shareBtn" aria-label="공유" aria-pressed="false">공유</button>
-<button id="closeStatsBtn" aria-label="닫기" aria-pressed="false">닫기</button>
-<button id="modeSwitchBtn" aria-label="모드 전환" aria-pressed="false">모드</button>
-<button id="dailyStartBtn" aria-label="일일 시작" aria-pressed="false">일일 시작</button>
-<button id="dailyResultBadge" aria-label="일일 결과" aria-pressed="false">일일 결과</button>
-<button id="blindBadge" aria-label="블라인드" aria-pressed="false">블라인드</button>
-<button id="newBestBadge" aria-label="새 최고 기록" aria-pressed="false">새 최고 기록</button>
-<button id="stBestErr" aria-label="최고 오류" aria-pressed="false">최고 오류</button>
-<button id="stRecentChart" aria-label="최근 차트" aria-pressed="false">최근 차트</button>
-<button id="stStreak" aria-label="연속" aria-pressed="false">연속</button>
-<button id="stTotalRuns" aria-label="총 실행" aria-pressed="false">총 실행</button>
-<button id="modeLabel" aria-label="모드 라벨" aria-pressed="false">모드 라벨</button>
-<div id="resultTime" style="font-size:2.5rem;font-weight:700;font-family:monospace;">0.000</div>
-<button id="resultDiff" aria-label="결과 차이" aria-pressed="false">결과 차이</button>
-<button id="resultTier" aria-label="결과 티어" aria-pressed="false">결과 티어</button>
-<button id="resultTierDesc" aria-label="결과 티어 설명" aria-pressed="false">결과 티어 설명</button>
-<button id="resultTimelineMarker" aria-label="타임라인 마커" aria-pressed="false">타임라인 마커</button>
-<button id="resultOverlay" aria-label="결과 오버레이" aria-pressed="false" class="hidden">결과 오버레이</button>
-<button id="startOverlay" aria-label="시작 오버레이" aria-pressed="false" class="hidden">시작 오버레이</button>
-<button id="soundBtn" type="button" aria-label="???">??</button>
-<button id="statsBtn" aria-label="통계" aria-pressed="false">통계</button>
-<button id="statsSheet" aria-label="통계 시트" aria-pressed="false" class="hidden">
-<div class="stats-content">
-<h2>통계</h2>
-<label><input type="checkbox" id="optMute">음소거</label>
-<label><input type="checkbox" id="optMotion">모션</label>
-</div>
-</button>
-<div id="bestVal"></div>
-<div id="dailyTargetText"></div>
-<div id="stage"></div>
-</main>
-<script src="audio.js"></script>
-<script src="game.js"></script>
+<script src="audio.js?v=1.0.1"></script>
+<script src="game.js?v=1.0.1"></script>
 </body>
 </html>

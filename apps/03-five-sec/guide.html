@@ -1,48 +1,250 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>5초 감각 챌린지 가이드</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060809">
+<meta name="description" content="5초 감각 챌린지 가이드·등급표 — 2.0초 블라인드 규칙, PERFECT(±50ms)부터 MISS까지 5단계 등급, 일일 챌린지 목표와 Space/터치 조작법까지 한 페이지에 정리했습니다.">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="5초 감각 챌린지 가이드·등급표 · MonoMint">
+<meta property="og:description" content="2.0초 후 블라인드! 정확히 5.000초에 멈추는 5단계 등급 기준과 일일 챌린지 공략.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/guide.html">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="5초 감각 챌린지 가이드·등급표 · MonoMint">
+<meta name="twitter:description" content="2.0초 후 블라인드! 정확히 5.000초에 멈추는 5단계 등급 기준과 일일 챌린지 공략.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>5초 감각 챌린지 가이드·등급표 · MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/guide.html">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "VideoGame",
+      "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/#game",
+      "name": "5초 감각 챌린지",
+      "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/",
+      "description": "시작 후 2.0초가 지나면 타이머가 가려지고, 오직 마음속 감각만으로 정확히 5.000초에 멈추는 초단기 타이밍 아케이드.",
+      "applicationCategory": "GameApplication",
+      "genre": "Arcade",
+      "gamePlatform": "Web browser",
+      "operatingSystem": "Any web browser (mobile or desktop)",
+      "inLanguage": "ko",
+      "isAccessibleForFree": true,
+      "publisher": {
+        "@type": "Organization",
+        "name": "MonoMint",
+        "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/guide.html#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "2.0초가 지나면 왜 시간이 안 보이나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "초반 2.00초 동안 눈으로 리듬을 잡은 뒤, 2.00초 이후부터는 블라인드(?.??s) 구간에 들어가 오직 내면의 5초 감각만으로 멈추는 것이 이 게임의 핵심 규칙입니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "PERFECT 등급 기준은 몇 밀리초인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "5.000초 기준 오차 ±50ms 이내(4.950초 ~ 5.050초)로 멈추면 최고 등급인 PERFECT(신의 감각)를 받습니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "9초가 넘으면 어떻게 되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "시작 후 9.000초가 지나면 자동으로 멈추며 MISS(감각 이탈)로 판정됩니다."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.1">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.1">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.1">
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.1">
 <style>
-body{margin:0;background:#060809;color:#fff;font-family:Arial,Helvetica,sans-serif;}
-a{color:#00e5a0;text-decoration:none;}
-a:hover{text-decoration:underline;}
-.mm-pill{background:#00e5a0;color:#060809;padding:2px 6px;border-radius:4px;font-size:0.9em;}
-.top-bar{display:flex;justify-content:space-between;align-items:center;background:#0f1418;padding:10px 15px;}
-.top-bar a{margin-right:10px;}
-.card{background:#0f1418;border-radius:8px;padding:20px;margin:15px auto;max-width:600px;}
-h1,h2{color:#00e5a0;}
-ul{margin:0;padding-left:20px;}
-@media (max-width:320px){body{overflow-x:hidden;}}
-a,button{min-width:44px;min-height:44px;}
-button{background:#00e5a0;color:#060809;border:none;border-radius:4px;padding:8px 12px;cursor:pointer;}
-button:hover{background:#00e5a0cc;}
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--mm-bg);
+    color: var(--mm-ink);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue",
+      Arial, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.7;
+  }
+  a { color: #9fe9d9; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 24px 18px 64px; }
+  .hero { padding: 12px 0 24px; border-bottom: 1px solid var(--mm-line); margin-bottom: 28px; }
+  .hero h1 { margin: 8px 0 10px; }
+  .hero p { margin: 0; color: var(--mm-soft); }
+  section { margin-bottom: 30px; }
+  section h2 { margin: 0 0 12px; color: var(--mm-ink); }
+  .card {
+    background: var(--mm-card);
+    border: 1px solid var(--mm-line);
+    border-radius: 20px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+  }
+  .card p { margin: 0 0 8px; color: var(--mm-soft); }
+  .card p:last-child { margin-bottom: 0; }
+  .card b { color: var(--mm-ink); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  th, td {
+    padding: 10px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--mm-line);
+  }
+  th { color: var(--mm-dim); font-size: 12px; font-weight: 700; }
+  td { color: var(--mm-soft); }
+  tr:last-child td { border-bottom: none; }
+  .tier-mint { color: var(--mm-mint); font-weight: 800; }
+  .tier-coral { color: var(--mm-coral); font-weight: 800; }
+  details {
+    background: var(--mm-card);
+    border: 1px solid var(--mm-line);
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-bottom: 10px;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--mm-ink);
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  details p { margin: 8px 0 0; color: var(--mm-soft); font-size: 14px; }
 </style>
 </head>
 <body>
-<div class="top-bar">
-<a href="./">게임으로 돌아가기</a>
-<a href="../../">아케이드 홈</a>
-<span class="mm-pill">v1.0.0</span>
-</div>
-<div class="card">
-<h1>5초 감각 챌린지 가이드</h1>
-<h2>게임 방법 (5.000초 맞추기)</h2>
-<p>게임 화면에 숫자가 나타나면, 5초 안에 정확히 그 숫자를 맞추는 것이 목표입니다. 숫자가 5초 이내에 사라지면 실패이며, 5초를 초과하면 성공합니다.</p>
-<h2>블라인드 구간 (2.5초 후 숫자 숨김)</h2>
-<p>게임 시작 후 2.5초가 지나면 숫자가 화면에서 사라집니다. 이때부터는 시각적 정보를 이용할 수 없으므로, 타이머와 감각을 신경써야 합니다.</p>
-<h2>데일리 챌린지 (매일 목표 시간)</h2>
-<p>매일 새로운 목표 시간이 설정됩니다. 목표 시간을 달성하면 보상을 받을 수 있으며, 일일 기록이 저장됩니다.</p>
-<h2>등급표 (S/A/B/C)</h2>
-<ul>
-<li><strong>S등급</strong> – 4.5초 이하</li>
-<li><strong>A등급</strong> – 4.5초 초과 4.8초 이하</li>
-<li><strong>B등급</strong> – 4.8초 초과 5.0초 이하</li>
-<li><strong>C등급</strong> – 5.0초 초과</li>
-</ul>
-<h2>조작 팁 (스페이스바/터치)</h2>
-<p>PC에서는 스페이스바를 눌러 타이머를 시작하고, 터치 디바이스에서는 화면을 한 번 터치하면 됩니다. 빠른 반응이 중요합니다.</p>
-</div>
+
+<header class="mm-top">
+  <div class="mm-top-in">
+    <a class="mm-brand" href="../../">
+      <svg class="mm-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f1f5f9"
+              stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36.2" cy="10.6" r="1.9" fill="#38f2c7"/>
+      </svg>
+      <span class="mm-brand-txt">
+        <b>Mono<span>Mint</span></b>
+        <i>NO.03 · FIVE SEC</i>
+      </span>
+    </a>
+    <div class="mm-top-right">
+      <span class="mm-pill">v1.0.1</span>
+      <a class="mm-navlink mm-navlink--mint" href="./">지금 플레이</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <p class="mm-cap mm-cap--tint">GUIDE · 5초 감각 챌린지</p>
+    <h1 class="mm-h1">5초 감각 챌린지 가이드</h1>
+    <p class="mm-body">2.0초 뒤 숫자가 사라지는 블라인드 타이밍 게임. 오직 마음속 박자만으로 5.000초를 맞추세요.</p>
+  </div>
+
+  <section>
+    <h2 class="mm-h2">01 · 게임 방법</h2>
+    <div class="card">
+      <p><b>0.00 ~ 2.00초:</b> 시작 버튼을 누르면 타이머와 링 게이지가 올라갑니다. 1초·2초 틱 소리에 맞춰 마음속 박자를 잡으세요.</p>
+      <p><b>2.00초 이후 (BLIND):</b> 숫자가 <code>?.??s</code>로 가려지고 링 게이지도 멈춥니다. 마음속으로 3·4·5초를 세어 정확히 <b>5.000초</b>에 멈춤 버튼을 누르세요.</p>
+      <p><b>9.000초 초과:</b> 9초가 지나도록 누르지 않으면 자동 종료되며 MISS로 기록됩니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">02 · 등급표 (5.000초 기준 오차)</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>등급</th><th>칭호</th><th>허용 오차</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="tier-mint">✦ PERFECT</td><td>신의 감각</td><td>±50ms 이내 (4.950 ~ 5.050초)</td></tr>
+          <tr><td><b>GREAT</b></td><td>초인적 감각</td><td>±150ms 이내</td></tr>
+          <tr><td><b>GOOD</b></td><td>예리한 감각</td><td>±300ms 이내</td></tr>
+          <tr><td><b>NORMAL</b></td><td>보통의 감각</td><td>±600ms 이내</td></tr>
+          <tr><td class="tier-coral">MISS</td><td>감각 이탈</td><td>±600ms 초과</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">03 · 일일 챌린지와 조작 팁</h2>
+    <div class="card">
+      <p><b>일일 챌린지:</b> 매일 목표 허용 오차(±80ms / ±100ms / ±120ms / ±150ms 중 하나)가 정해집니다. 목표 안에 멈추면 클리어되며 연속 달성일이 쌓입니다.</p>
+      <p><b>조작:</b> 모바일에서는 하단 큰 버튼을 한 번 탭하면 바로 시작·멈춤이 됩니다. PC에서는 <b>Space</b> 또는 <b>Enter</b> 키로 시작/멈춤, <b>M</b> 키로 음소거를 전환할 수 있습니다.</p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2 class="mm-h2">04 · 자주 묻는 질문</h2>
+    <details>
+      <summary>2.0초가 지나면 왜 시간이 안 보이나요?</summary>
+      <p>초반 2.00초 동안 눈으로 리듬을 잡은 뒤, 2.00초 이후부터는 블라인드(?.??s) 구간에 들어가 오직 내면의 5초 감각만으로 멈추는 것이 이 게임의 핵심 규칙입니다.</p>
+    </details>
+    <details>
+      <summary>PERFECT 등급 기준은 몇 밀리초인가요?</summary>
+      <p>5.000초 기준 오차 ±50ms 이내(4.950초 ~ 5.050초)로 멈추면 최고 등급인 PERFECT(신의 감각)를 받습니다.</p>
+    </details>
+    <details>
+      <summary>9초가 넘으면 어떻게 되나요?</summary>
+      <p>시작 후 9.000초가 지나면 자동으로 멈추며 MISS(감각 이탈)로 판정됩니다.</p>
+    </details>
+  </section>
+
+  <div class="mm-dock">
+    <a class="mm-btn" href="./">▶ 지금 플레이</a>
+  </div>
+</main>
+
+<footer class="mm-foot">
+  <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
+  <p class="mm-foot-note">5초 감각 챌린지 GUIDE v1.0.1 · 기록은 기기에만 저장됩니다.</p>
+  <p class="mm-foot-links">
+    <a href="../../privacy.html">개인정보처리방침</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../terms.html">이용약관</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../">포털</a>
+  </p>
+</footer>
+
 </body>
 </html>

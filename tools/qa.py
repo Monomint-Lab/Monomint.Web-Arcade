@@ -37,8 +37,8 @@ PAGES = (
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.8.0"},
     {"path": "apps/02-salary-2027/", "label": "/apps/02-salary-2027/", "pill": "v1.1.0"},
     {"path": "apps/02-salary-2027/guide.html", "label": "/apps/02-salary-2027/guide.html", "pill": "v1.1.0"},
-    {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.0.0"},
-    {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.0.1"},
+    {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.0.1"},
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.1"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.1"},
 )

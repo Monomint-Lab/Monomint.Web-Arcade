@@ -5,6 +5,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- **03-five-sec (5초 감각 챌린지) v1.0.1 UI·포털·가이드 전면 복구** — 외부 모델이 생성한 스켈레톤 HTML(`button` 태그로 된 오버레이, 미완성 CSS, `brand.css` 미연결)과 포털 `index.html`의 한글 인코딩 깨짐(`5? ?? ???`) 및 중복 `soon03` 카드를 `DESIGN.md`·`brand.css` 규격으로 전면 재작성했습니다. 가이드(`apps/03-five-sec/guide.html`)도 실제 `game.js` 규칙(2.0초 블라인드, PERFECT ±50ms ~ MISS >600ms, 9초 자동 종료)에 맞춰 전면 개편했습니다.
+
 ### Added
 - **`privacy.html` · `terms.html` 신설 (애드센스·앱 심사 대비 필수 페이지)** — 사이트 루트에 개인정보처리방침과 이용약관을 추가했습니다. 방침은 ① 수집하는 개인정보 없음(가입·로그인·서버 DB 없음) ② 기기 내 `localStorage` 저장 항목과 브라우저별 삭제 방법 ③ Google Analytics 4(`G-SLP33NQ8TS`) 전송 항목·쿠키(`_ga`, `_ga_SLP33NQ8TS`)·거부 방법 ④ 제3자 처리(Google·GitHub Pages)와 국외 이전 ⑤ 향후 광고·제휴 도입 시 사전 고지 원칙 ⑥ 이용자 권리·보관·문의를 담았고, 약관은 무료 이용 조건, 급여·세금 계산기 결과의 모의계산 성격과 한계, MIT 라이선스와 브랜드 표기의 구분, 금지행위, 면책, 준거법을 담았습니다. 두 페이지 모두 `.mm-*` 셸·44px 탭 규격·`assets/brand.css?v=1.9.0`을 따르고, 문서 레이아웃만 `assets/legal.css`(신규)에 두었습니다.
 - **푸터·사이트맵 연결** — 포털·01 가이드·02 계산기·02 가이드 푸터 `mm-foot-links` 맨 앞에 `개인정보처리방침 · 이용약관`을 넣고, `sitemap.xml`에 두 URL(`lastmod` 2026-12-09, `priority` 0.5)을 등록했습니다. 링크 줄은 44px를 유지했고, 01 게임 플레이 화면의 축약 푸터는 그대로 두었습니다.

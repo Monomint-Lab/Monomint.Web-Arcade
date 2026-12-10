@@ -5,6 +5,21 @@
 
 ## [Unreleased]
 
+### Added
+- **무료 모델로 유료급 결과물 — `tools/monomint/agent.py` 템플릿 조립으로 전환** — 앱의 셸(상단 바 `.mm-top`·푸터 `.mm-foot`·제작자 표기 `by Carpe.diem`·GA4 `G-SLP33NQ8TS`·og/twitter·파비콘·`assets/brand.css`·44px 터치 규칙·`viewport-fit=cover`)을 `agent.py`가 고정 템플릿으로 만들고, 무료 모델은 앱마다 달라지는 네 부품(`css_extra`·`body_html`·`app_js`·가이드 문구)만 JSON으로 쓰게 바꿨습니다. `build_app(plan)`이 이를 `apps/{slug}/index.html`·`style.css`·`app.js`·`guide.html` 4개 파일로 조립하고, `qa.py` PAGES·`sitemap.xml`(앱·가이드 URL, `lastmod` 오늘)·포털 `index.html` 앱 그리드 카드(중복 방지, `<!--MM:CARD:slug-->` 마커)까지 자동 등록합니다. 모델이 JSON을 못 주면 1회 재시도하고, `<style>`·`<script>`를 body에 섞으면 각각 `style.css`·`app.js`로 옮겨 붙입니다.
+- **`improve_app(slug, instruction)` · `verify_and_heal(slug)` 핀셋 수리** — 기존 앱을 지시대로 부분 개선하고(패치 버전 +1, pill·`?v=`·`qa.py` 기대값·sitemap 동기화), QA 실패 시에만 실패 항목과 관련된 부품(`app_js`/`css_extra`/`body_html`)을 골라 고칩니다. 이전의 "2차 검수"가 HTML 전체를 다시 쓰던 경로(12,000자 절단)를 없애고, `qa.py --json`의 실패·경고를 앱 단위로 걸러 씁니다. 모델·네트워크가 죽어 있으면 수리만 건너뛰고 검증 루프는 계속 돕니다.
+- **`indexnow.py` — IndexNow 즉시 색인(무료, 키 발급 없음)** — 사이트 주소의 UUID5를 키로 저장소 루트에 `15b7855f8f4b5076b53c6797fe3271aa.txt`를 만들고(내용 동일), `ping(urls)`이 `https://api.indexnow.org/indexnow`로 `sitemap.xml`의 URL을 보냅니다. `cli indexnow [--url …] [--dry-run]`, 텔레그램 `/indexnow`.
+- **`pagespeed.py` — Google PageSpeed Insights 모바일 점수(무료)** — 성능·접근성·SEO 카테고리와 FCP/LCP/TBT/CLS/SI를 출력합니다. 키 없는 호출은 공용 할당량이라 대부분 429이므로 `PSI_API_KEY`(무료, 하루 25,000건)를 `.env`에 넣는 것을 전제로 안내합니다. `cli psi [--url] [--strategy]`, 텔레그램 `/psi`.
+- **`collector.collect_trends()` — 무료 트렌드 피드** — Hacker News Show HN 상위 8건과 Reddit `r/SideProject`·`r/InternetIsBeautiful` 주간 상위 글을 UA를 밝혀 읽어 `refs/external_ideas.md`의 같은 절만 갱신합니다. 차단(403)되면 이유를 파일에 남기고 HN 결과로 계속합니다. `/collect`가 내부·GitHub 수집과 함께 실행합니다.
+- **Cloudflare Workers AI 폴백** — `PROVIDERS`에 `cloudflare`(`CLOUDFLARE_API_TOKEN`+`CLOUDFLARE_ACCOUNT_ID`)를 추가하고 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`로 호출합니다. `fallback` 티어는 `openrouter/free` → Cloudflare 순서이고, 계정 ID가 없으면 조용히 건너뜁니다.
+- **텔레그램 작업 큐 `tools/monomint/inbox.json`** — 꼬망이 `{"cmd": "/qa", "status": "pending"}` 항목을 main에 푸시하면 봇이 30초마다 `git pull --rebase --autostash`로 받아 실행합니다. 실행 전 `running`으로 바꿔 커밋·푸시(claim)해 중복 실행을 막고, 끝나면 `done`/`error`·`done_at`·`result`로 저장해 다시 커밋·푸시한 뒤 텔레그램으로 결과를 보냅니다. `cli enqueue "<cmd>" [--push]`로 큐에 넣습니다.
+- **텔레그램 명령 확장** — `/status`(일일 사용량·키·서킷 브레이커·앱·인박스), `/qa`, `/improve <slug> <지시>`, `/psi`, `/indexnow`, `/collect`, `/help`. 전략 대화 프롬프트에 `DESIGN.md` 톤(딥 차콜+민트 하나, 로그인·서버 없는 정적 웹, `by Carpe.diem`)을 짧게 넣었습니다.
+
+### Changed
+- **`router.py` 무료 모델 함대 정리 + 서킷 브레이커** — 존재하지 않는 `gemini-4-hydrogen`·`gemini-3.6-flash`·`gemini-3.8-flash`(+`qwen/qwen3.8-27b`)를 `RETIRED_MODELS`로 몰아 호출하지 않고, 실제로 응답하는 `gemini-3.5-flash-lite`·`openai/gpt-oss-20b`·`openai/gpt-oss-120b`·`openrouter/free` 중심으로 티어를 다시 짰습니다(`light`=flash-lite→oss-20b, `hard`=oss-120b→flash-lite→oss-20b, `fallback`=openrouter→Cloudflare). `state.json`에 `cooldowns: {"pid:model": expire_epoch}`를 두고 404는 1시간, 429·5xx는 10분간 그 조합을 건너뛰어 같은 실패를 반복하지 않습니다. 사용자가 `models.json`을 고친 경우 그 선택을 존중하되, 빠졌거나 죽은 이름만 기본값으로 메웁니다.
+- **QA 실패 시 자동 롤백** — `/build`·`/improve`가 `verify_and_heal`로 끝내 통과하지 못하면 새 앱은 폴더째 지우고 `qa.py`·`sitemap.xml`·포털 카드 등록을 걷어내고, 기존 앱은 개선 전 파일로 되돌립니다(패치 버전·pill 기대값도 복구). 깨진 상태로 `main`에 올라가지 않습니다. 롤백은 포털 카드 삽입 전후를 바이트 단위로 같게 되돌립니다.
+- **무중단 예외 처리** — 텔레그램 루프·인박스 처리·`indexnow`·`pagespeed`·`collector` 어디서 네트워크/API 오류가 나도 메인 루프는 죽지 않고, 같은 경고는 5분에 한 번만 텔레그램으로 보냅니다. 인박스는 로컬 락 파일(`.inbox.lock`, 10분 지나면 회수)로 한 실행만 처리합니다.
+
 ### Fixed
 - **03-five-sec (5초 감각 챌린지) v1.0.1 UI·포털·가이드 전면 복구** — 외부 모델이 생성한 스켈레톤 HTML(`button` 태그로 된 오버레이, 미완성 CSS, `brand.css` 미연결)과 포털 `index.html`의 한글 인코딩 깨짐(`5? ?? ???`) 및 중복 `soon03` 카드를 `DESIGN.md`·`brand.css` 규격으로 전면 재작성했습니다. 가이드(`apps/03-five-sec/guide.html`)도 실제 `game.js` 규칙(2.0초 블라인드, PERFECT ±50ms ~ MISS >600ms, 9초 자동 종료)에 맞춰 전면 개편했습니다.
 

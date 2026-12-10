@@ -7,6 +7,7 @@ from tools.monomint import router, notify
 app = typer.Typer(help="Monomint CLI")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STATS_DIR = REPO_ROOT / "stats"
+INBOX = Path(__file__).resolve().parent / "inbox.json"
 
 def _safe_ga4() -> dict:
     try:
@@ -24,10 +25,25 @@ def is_stopped() -> bool:
 
 @app.command()
 def status():
+    """오늘 사용량 · 키 · 서킷 브레이커 · 앱 · 인박스 한눈에."""
     state = router.load_state(); keys = router.get_key_status()
-    print(f"STOP: {is_stopped()} | counts: {state.get('daily_counts')}")
+    apps = sorted(p.name for p in (REPO_ROOT / "apps").iterdir() if p.is_dir())
+    counts = state.get("daily_counts") or {}
+    print(f"STOP: {is_stopped()} | 날짜: {counts.get('date') or '-'}")
+    print("사용량: " + (", ".join(f"{pid} {counts.get(pid, 0)}" for pid, _, _ in router.PROVIDERS) or "-"))
     for pid, _, label in router.PROVIDERS:
         print(f"- {label}: {'등록됨' if keys.get(pid) else '미등록'}")
+    cool = router.active_cooldowns()
+    print("서킷 브레이커: " + (", ".join(f"{k} {v}s" for k, v in cool.items()) if cool else "없음"))
+    print(f"앱: {', '.join(apps) or '없음'}")
+    try:
+        from tools.monomint import indexnow
+        print(f"IndexNow 키: {indexnow.KEY_FILE.name} ({'있음' if indexnow.KEY_FILE.exists() else '없음'})")
+    except Exception as e:
+        print(f"IndexNow: 오류 {e}")
+    pending = [i for i in (_load_inbox() or []) if i.get("status") == "pending"]
+    print(f"인박스: 대기 {len(pending)}건 / 전체 {len(_load_inbox() or [])}건")
+    print(f"PSI_API_KEY: {'등록됨' if (router.load_env().get('PSI_API_KEY') or '') else '없음(무료 한도로 호출)'}")
 
 @app.command("test-ai")
 def test_ai():
@@ -63,19 +79,40 @@ def agent(idea: str = typer.Option("", "--idea"), dry_run: bool = typer.Option(F
     plan = ag.plan_app(idea)
     print(f"[기획 완료] ({plan['provider']}) {plan['slug']} - {plan['title']}: {plan['desc']}", flush=True)
     if dry_run: return
-    ag.build_app(plan)
-    if not ag.verify_and_heal(plan["slug"]):
-        _notify(f"❌ 에이전트 QA 실패: {plan['slug']}")
+    built = ag.build_app(plan)
+    ok = ag.verify_and_heal(plan["slug"])
+    if not ok:
+        undone = ag.revert_app(plan["slug"], built.get("new_app", True))
+        _notify(f"❌ 에이전트 QA 실패 — 되돌림: {plan['slug']} ({', '.join(undone) or '없음'})")
+        print(f"[롤백] {', '.join(undone) or '없음'}", flush=True)
         raise typer.Exit(code=1)
     _notify(f"✅ 에이전트 빌드 & QA PASS: {plan['title']} ({plan['slug']})")
     if ship_pr:
         b = f"agent/{plan['slug']}"
         subprocess.run(["git", "checkout", "-B", b], cwd=REPO_ROOT, check=True)
-        subprocess.run(["git", "add", f"apps/{plan['slug']}/", "tools/qa.py", "stats/"], cwd=REPO_ROOT, check=True)
+        subprocess.run(["git", "add", f"apps/{plan['slug']}/", "tools/qa.py", "sitemap.xml", "index.html", "stats/"], cwd=REPO_ROOT, check=True)
         subprocess.run(["git", "commit", "-m", f"feat(agent): add {plan['title']}"], cwd=REPO_ROOT, check=True)
         subprocess.run(["git", "push", "-u", "origin", b], cwd=REPO_ROOT, check=True)
         subprocess.run(["gh", "pr", "create", "--title", f"feat(agent): {plan['title']}", "--body", "GA4 기반 AI 에이전트 자동 기획·제작·검증 완료."], cwd=REPO_ROOT, check=True)
 
+@app.command()
+def improve(slug: str, instruction: str, verify_after: bool = typer.Option(True, "--verify/--no-verify")):
+    """기존 앱을 지시대로 부분 개선하고 QA로 검증한다(실패하면 되돌린다)."""
+    if is_stopped(): raise typer.Exit(code=0)
+    from tools.monomint import agent as ag
+    snap = ag.snapshot_app(slug)
+    if not snap:
+        print(f"apps/{slug}/ 가 없다", flush=True); raise typer.Exit(code=1)
+    res = ag.improve_app(slug, instruction)
+    print(json.dumps(res, ensure_ascii=False, indent=2), flush=True)
+    if not res.get("changed"):
+        raise typer.Exit(code=0)
+    if verify_after and not ag.verify_and_heal(slug):
+        undone = ag.revert_app(slug, new_app=False, snapshot=snap)
+        print(f"[롤백] {', '.join(undone)}", flush=True)
+        _notify(f"❌ 개선 QA 실패 — 되돌림: {slug}")
+        raise typer.Exit(code=1)
+    _notify(f"✅ 개선 & QA PASS: {slug} → {res.get('version')}")
 
 @app.command()
 def chat():
@@ -88,9 +125,57 @@ def tg_bot():
     from tools.monomint import tg_bot as tb; tb.run()
 
 @app.command()
-def collect(q: str = "html5 mini game"):
+def collect(q: str = "html5 mini game", trends: bool = typer.Option(True, "--trends/--no-trends")):
     from tools.monomint import collector
-    print(collector.collect_internal()); print(collector.collect_github(q))
+    print(collector.collect_internal())
+    print(collector.collect_github(q))
+    if trends:
+        print(collector.collect_trends())
+
+@app.command()
+def indexnow(urls: list[str] = typer.Option(None, "--url", help="특정 URL만 알린다(여러 번 지정 가능)"),
+             dry_run: bool = typer.Option(False, "--dry-run", help="전송하지 않고 페이로드만 확인")):
+    """IndexNow에 새 URL을 즉시 알린다(Bing·Naver 등). 기본은 sitemap.xml 전체."""
+    from tools.monomint import indexnow as ix
+    rep = ix.ping(urls or None, dry_run=dry_run)
+    print(json.dumps(rep, ensure_ascii=False, indent=2) if not rep.get("ok") else ix.summary(rep))
+    if not rep.get("ok"):
+        raise typer.Exit(code=1)
+
+@app.command("psi")
+def psi(url: str = typer.Option("", "--url"), strategy: str = typer.Option("mobile", "--strategy")):
+    """Google PageSpeed Insights — 모바일 성능·접근성·SEO 점수(무료)."""
+    from tools.monomint import pagespeed
+    rep = pagespeed.fetch(url or pagespeed.BASE, strategy)
+    print(pagespeed.summary(rep))
+    print(json.dumps(rep, ensure_ascii=False, indent=2))
+    if not rep.get("ok"):
+        raise typer.Exit(code=1)
+
+@app.command()
+def enqueue(cmd: str, push: bool = typer.Option(False, "--push", help="큐 파일을 커밋·푸시까지")):
+    """텔레그램 봇 작업 큐(inbox.json)에 명령을 넣는다."""
+    items = _load_inbox()
+    now = datetime.now().isoformat(timespec="seconds")
+    item = {"id": f"{datetime.now():%Y%m%d-%H%M%S}-{len(items) + 1}", "cmd": cmd,
+            "status": "pending", "created_at": now, "done_at": None, "result": None}
+    items.append(item)
+    INBOX.write_text(json.dumps(items, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"[enqueue] {item['id']} ← {cmd}")
+    if push:
+        for args in (["add", "tools/monomint/inbox.json"],
+                     ["commit", "-m", f"chore(inbox): enqueue {item['id']}"],
+                     ["push", "origin", "main"]):
+            r = subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            print(f"git {' '.join(args[:2])}: {'ok' if r.returncode == 0 else (r.stderr or r.stdout).strip()[:200]}")
+
+
+def _load_inbox() -> list:
+    try:
+        data = json.loads(INBOX.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
 
 if __name__ == "__main__":
     app()

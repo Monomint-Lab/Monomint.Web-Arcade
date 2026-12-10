@@ -77,7 +77,7 @@ def _post_json(url: str, payload: dict, headers: dict[str, str]) -> dict:
         return json.loads(resp.read().decode("utf-8"))
 
 
-def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens: int, temperature: float) -> str:
+def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens: int, temperature: float, thinking_level: str = "MEDIUM") -> str:
     if provider == "groq":
         data = _post_json(
             "https://api.groq.com/openai/v1/chat/completions",
@@ -96,16 +96,16 @@ def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens
         msg = data["choices"][0]["message"]
         return (msg.get("content") or "").strip()
     elif provider.startswith("ai_studio_"):
-        data = _post_json(
-            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}",
-            {
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"maxOutputTokens": max_tokens, "temperature": temperature},
-            },
-            {"Content-Type": "application/json"},
-        )
-        parts = data["candidates"][0]["content"].get("parts", [])
-        return "".join(p.get("text", "") for p in parts).strip()
+        contents, full = [{"role": "user", "parts": [{"text": prompt}]}], []
+        cfg = {**({"thinkingConfig": {"thinkingLevel": thinking_level}} if "hydrogen" in model else {}), "maxOutputTokens": max_tokens, "temperature": temperature}
+        for _ in range(11):
+            data = _post_json(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}", {"contents": contents, "generationConfig": cfg}, {"Content-Type": "application/json"})
+            cand = data["candidates"][0]
+            chunk = "".join(p.get("text", "") for p in cand["content"].get("parts", []))
+            full.append(chunk)
+            if cand.get("finishReason") != "MAX_TOKENS" or not chunk: break
+            contents += [{"role": "model", "parts": [{"text": chunk}]}, {"role": "user", "parts": [{"text": "끊긴 바로 다음부터 이어서 끝까지 답해줘."}]}]
+        return "".join(full).strip()
     elif provider == "openrouter":
         data = _post_json(
             "https://openrouter.ai/api/v1/chat/completions",
@@ -152,25 +152,38 @@ def call_provider(provider: str, prompt: str, max_tokens: int = 1024, temperatur
     raise RuntimeError(f"{provider}: empty response")
 
 
-def ask(prompt: str, max_tokens: int = 2048, temperature: float = 0.3, use_cache: bool = True) -> tuple[str, str]:
+MODELS_FILE = CONFIG_DIR / "models.json"
+DEFAULT_TIERS = {
+    "light": ["gemini-3.5-flash-lite", "openai/gpt-oss-20b"],
+    "hard": ["gemini-4-hydrogen", "gemini-3.6-flash", "gemini-3.5-flash-lite", "openai/gpt-oss-120b"],
+    "fallback": ["gemini-3.8-flash", "openrouter/free"],
+}
+
+def _tier_chain(tier: str, prompt: str, max_tokens: int) -> list[tuple[str, str]]:
+    cfg = json.loads(MODELS_FILE.read_text(encoding="utf-8")) if MODELS_FILE.exists() else DEFAULT_TIERS
+    if tier == "auto":
+        kw = ("전략", "분석", "추천", "개선", "코드", "기획", "만들", "왜", "비교", "고칠", "수익")
+        tier = "hard" if (max_tokens >= 1500 or len(prompt) > 250 or any(k in prompt for k in kw)) else "light"
+    chain = []
+    for m in cfg.get(tier, DEFAULT_TIERS["hard"]) + cfg.get("fallback", DEFAULT_TIERS["fallback"]):
+        pids = ["ai_studio_1", "ai_studio_2", "ai_studio_3"] if m.startswith("gemini-") else (["groq"] if m.startswith(("openai/", "qwen/")) else (["openrouter"] if m.startswith("openrouter/") else []))
+        for pid in pids: chain.append((pid, m))
+    return chain
+
+def ask(prompt: str, max_tokens: int = 2048, temperature: float = 0.3, use_cache: bool = True, tier: str = "auto", thinking_level: str = "MEDIUM") -> tuple[str, str]:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    cache_key = hashlib.sha256(f"{max_tokens}:{temperature}:{prompt}".encode("utf-8")).hexdigest()
-    cache_file = CACHE_DIR / f"{cache_key}.json"
-    if use_cache and cache_file.exists():
-        cached = json.loads(cache_file.read_text(encoding="utf-8"))
-        return "cache", cached["text"]
-
-    errors = []
-    for pid, _, _ in PROVIDERS:
+    cf = CACHE_DIR / f"{hashlib.sha256(f'{tier}:{max_tokens}:{temperature}:{prompt}'.encode()).hexdigest()}.json"
+    if use_cache and cf.exists(): return "cache", json.loads(cf.read_text(encoding="utf-8"))["text"]
+    env = load_env()
+    keys = {pid: env.get(en) or os.environ.get(en, "") for pid, en, _ in PROVIDERS}
+    errs = []
+    for pid, model in _tier_chain(tier, prompt, max_tokens):
+        if not keys.get(pid): continue
         try:
-            text = call_provider(pid, prompt, max_tokens=max_tokens, temperature=temperature)
-            if use_cache:
-                cache_file.write_text(json.dumps({"provider": pid, "text": text}, ensure_ascii=False), encoding="utf-8")
-            return pid, text
-        except urllib.error.HTTPError as e:
-            detail = e.read().decode("utf-8", errors="ignore")[:120]
-            errors.append(f"{pid}: HTTP {e.code} {detail}")
-        except Exception as e:
-            errors.append(f"{pid}: {e}")
-
-    raise RuntimeError("All providers failed:\n" + "\n".join(errors))
+            txt = _call_model(pid, model, keys[pid], prompt, max_tokens, temperature, thinking_level)
+            if not txt: continue
+            _bump_count(pid)
+            if use_cache: cf.write_text(json.dumps({"provider": f"{pid}:{model}", "text": txt}, ensure_ascii=False), encoding="utf-8")
+            return f"{pid}:{model}", txt
+        except Exception as e: errs.append(f"{pid}:{model} {e}")
+    raise RuntimeError("All providers failed:\n" + "\n".join(errs))

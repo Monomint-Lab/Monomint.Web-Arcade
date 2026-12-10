@@ -31,9 +31,10 @@ def status():
     counts = state.get("daily_counts") or {}
     print(f"STOP: {is_stopped()} | 날짜: {counts.get('date') or '-'}")
     print(f"활성 저장소: {repos.active()}")
-    print("사용량: " + (", ".join(f"{pid} {counts.get(pid, 0)}" for pid, _, _ in router.PROVIDERS) or "-"))
+    print("사용량: " + (", ".join(f"{pid} {counts.get(pid, 0)}" for pid, _, _ in router.ALL_PROVIDERS) or "-"))
     for pid, _, label in router.PROVIDERS:
         print(f"- {label}: {'등록됨' if keys.get(pid) else '미등록'}")
+    print(f"- {router.OLLAMA_LABEL}: {router.ollama_summary()}")
     cool = router.active_cooldowns()
     print("서킷 브레이커: " + (", ".join(f"{k} {v}s" for k, v in cool.items()) if cool else "없음"))
     print(f"앱: {', '.join(apps) or '없음'}")
@@ -58,6 +59,13 @@ def test_ai():
     for pid, _, label in router.PROVIDERS:
         try: print(f"- {label}: OK -> {router.call_provider(pid, 'Reply with only: OK', 128, 0.0)[:30]}", flush=True)
         except Exception as e: print(f"- {label}: 실패 ({e})", flush=True)
+    o = router.ollama_status(force=True)
+    if not o["up"]:
+        print(f"- {router.OLLAMA_LABEL}: 건너뜀 (서버 없음 · {o['base']})", flush=True); return
+    if not o["model"]:
+        print(f"- {router.OLLAMA_LABEL}: 건너뜀 (모델 없음 · `ollama pull <모델>`)", flush=True); return
+    try: print(f"- {router.OLLAMA_LABEL}: OK -> {router.call_provider(router.OLLAMA_ID, 'Reply with only: OK', 64, 0.0)[:30]} ({o['model']})", flush=True)
+    except Exception as e: print(f"- {router.OLLAMA_LABEL}: 실패 ({e})", flush=True)
 
 @app.command()
 def verify():

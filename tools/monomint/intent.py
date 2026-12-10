@@ -11,6 +11,9 @@
 `EXEC_INTENTS`에 든 의도만 실행 버튼을 띄우고, `chat`은 기존 전략 대화로 간다.
 """
 
+from __future__ import annotations
+
+
 import json
 import re
 

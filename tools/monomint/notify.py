@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json, os, urllib.request
 from pathlib import Path
 from tools.monomint import router

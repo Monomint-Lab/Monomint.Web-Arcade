@@ -9,6 +9,9 @@ IndexNow는 "이 URL이 바뀌었다"만 알리는 공개 프로토콜이다. �
     python -m tools.monomint.cli indexnow --dry-run   # 전송 없이 페이로드만 확인
 """
 
+from __future__ import annotations
+
+
 import json
 import urllib.error
 import urllib.request

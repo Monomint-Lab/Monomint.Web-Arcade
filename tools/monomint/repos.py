@@ -23,6 +23,9 @@ clone·pull 해서 쓴다. `/repo owner/name`처럼 등록 밖 저장소도 이�
     panel(note)         /repo 안내 문구 + 저장소 전환 인라인 키보드
 """
 
+from __future__ import annotations
+
+
 import os
 import re
 import subprocess

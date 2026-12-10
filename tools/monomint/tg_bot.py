@@ -24,9 +24,16 @@
     돌리지 않는다. 끝나면 `done`/`error` + 결과 요약으로 바꿔 커밋·푸시하고, 대표님
     텔레그램으로 결과를 보낸다.
 
+자율 루프
+    큐가 비어 있어도 `AUTONOMOUS_HOURS`(기본 08:00,20:00)에 맞춰 `autoloop.py`가
+    pull → 라이브 QA → 트렌드 수집 → 오늘의 아이디어를 돌리고 텔레그램으로 한 통
+    보고한다. 보고의 [🚀 큐에 넣기]를 누르면 그 명령이 이 큐에 들어가 30초 뒤 실행된다.
+
 무엇이 실패해도 루프는 죽지 않는다. 네트워크·API 오류는 짧게 요약해 알리고 다음
 루프로 넘어간다.
 """
+
+from __future__ import annotations
 
 import hashlib
 import json
@@ -67,6 +74,8 @@ HELP = """🤖 MonoMint 원격 명령
 /indexnow [url…] — IndexNow 즉시 색인
 /psi [url] — PageSpeed 모바일 점수
 /measure — GA4·GSC 일일 측정
+/autoloop — 자율 점검(정기 QA·트렌드·아이디어) 상태·지금 실행·켜고 끄기
+           /autoloop run · status · on · off
 
 / 없이 보내면 실행 의도로 읽어 [🚀 바로 실행] 버튼을 띄웁니다.
 예: "03 버튼 좀 키워줘" · "Tools 저장소로 바꿔" · "지금 사이트 괜찮아?"
@@ -258,6 +267,15 @@ def _status_text() -> str:
         f"인박스: 대기 {pending} / 전체 {len(items)}",
     ]
     try:
+        from tools.monomint import autoloop
+        st = router.load_state()
+        last = st.get("last_auto_run") or {}
+        lines.append(f"자율 점검: {'켜짐' if autoloop.enabled(st) else '꺼짐'} · "
+                     f"{', '.join(autoloop.slots())} · 다음 {autoloop.next_slot(state=st)}"
+                     + (f" · 마지막 {last.get('at', '')[:16].replace('T', ' ')} {last.get('qa') or ''}" if last else ""))
+    except Exception:
+        pass
+    try:
         from tools.monomint import indexnow
         lines.append(f"IndexNow 키: {indexnow.KEY_FILE.name} ({'있음' if indexnow.KEY_FILE.exists() else '없음'})")
     except Exception:
@@ -416,6 +434,9 @@ def dispatch(txt: str) -> str:
         return _build_text(t.split(maxsplit=1)[1] if " " in t else "")
     if t.startswith(("/improve", "/개선")):
         return _improve_text(t.split(maxsplit=1)[1] if " " in t else "")
+    if t.startswith(("/autoloop", "/자동점검", "/auto_run")):
+        from tools.monomint import autoloop
+        return autoloop.command(t.split(maxsplit=1)[1] if " " in t else "")
     return _chat(t)
 
 
@@ -512,6 +533,14 @@ def _handle_callback(tok: str, cq: dict, my: str) -> None:
         _answer(tok, cqid, "실행합니다…")
         _edit(tok, cid, mid, f"🚀 실행 · {ref.get('summary') or ref['cmd']}")
         _run_cmd(tok, ref["cmd"])
+        return
+
+    if kind in ("autoq", "autox"):
+        from tools.monomint import autoloop
+        ok, text = autoloop.press(val, accept=(kind == "autoq"))
+        _answer(tok, cqid, "큐에 넣었습니다" if ok and kind == "autoq" else ("취소했습니다" if ok else "처리하지 못했습니다"),
+                alert=not ok)
+        _edit(tok, cid, mid, ("🚀 " if kind == "autoq" else "❌ ") + text)
         return
 
     if kind == "repo":
@@ -652,10 +681,16 @@ def run():
         if time.time() - last_pull >= PULL_EVERY:
             last_pull = time.time()
             try:
-                _process_inbox()
+                _process_inbox()      # 큐가 우선이다
             except Exception as e:
                 print(f"[인박스 오류] {e}", flush=True)
                 _warn("inbox", f"⚠️ 인박스 처리 오류: {type(e).__name__}: {str(e)[:160]}")
+            try:
+                from tools.monomint import autoloop
+                autoloop.tick(send=lambda text, markup=None: _send(tok, text, markup))
+            except Exception as e:
+                print(f"[자율 루프 오류] {e}", flush=True)
+                _warn("autoloop", f"⚠️ 자율 점검 오류: {type(e).__name__}: {str(e)[:160]}")
         time.sleep(1)
 
 

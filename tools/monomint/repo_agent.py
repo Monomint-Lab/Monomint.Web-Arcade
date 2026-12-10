@@ -13,6 +13,9 @@
     check(repo)           손대지 않고 저장소 전체 문법·구조만 점검(텔레그램 /qa)
 """
 
+from __future__ import annotations
+
+
 import json
 import re
 from pathlib import Path

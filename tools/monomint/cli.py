@@ -148,6 +148,27 @@ def collect(q: str = "html5 mini game", trends: bool = typer.Option(True, "--tre
     if trends:
         print(collector.collect_trends())
 
+@app.command("auto-loop")
+def auto_loop(status: bool = typer.Option(False, "--status", help="스케줄·마지막 실행 요약만 본다"),
+              once: bool = typer.Option(False, "--once", help="지금 한 번 실행(pull·QA·트렌드·아이디어)"),
+              local: bool = typer.Option(False, "--local", help="라이브 대신 로컬 서버로 검증"),
+              force: bool = typer.Option(False, "--force", help="인박스·락 확인을 무시(중복 실행 주의)"),
+              notify: bool = typer.Option(False, "--notify", help="같은 내용을 텔레그램으로도 보낸다")):
+    """자율 점검 — 활성 저장소 pull → 라이브 QA → 트렌드 → 오늘의 아이디어 1건."""
+    from tools.monomint import autoloop
+    if status or not once:
+        print(autoloop.status_text())
+        return
+    rep = autoloop.run_once(trigger="manual", live=(not local), force=force)
+    print(rep.get("text") or "")
+    if notify and rep.get("text") and not rep.get("skipped"):
+        try:
+            notify.send(rep["text"], autoloop.keyboard(rep))
+        except Exception as e:
+            print(f"[알림 실패] {e}", flush=True)
+    if not rep.get("ok") and not rep.get("skipped"):
+        raise typer.Exit(code=1)
+
 @app.command()
 def indexnow(urls: list[str] = typer.Option(None, "--url", help="특정 URL만 알린다(여러 번 지정 가능)"),
              dry_run: bool = typer.Option(False, "--dry-run", help="전송하지 않고 페이로드만 확인")):

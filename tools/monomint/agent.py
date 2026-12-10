@@ -16,6 +16,9 @@
     /* MM:EXTRA */    … css_extra …   /* /MM:EXTRA */
 """
 
+from __future__ import annotations
+
+
 import html as _html
 import json
 import re

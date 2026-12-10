@@ -34,7 +34,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.1">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.1">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.1">
-<link rel="stylesheet" href="style.css?v=1.0.1">
+<link rel="stylesheet" href="style.css?v=1.0.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.1">
 <script>
   try {
@@ -82,6 +82,8 @@
   </header>
 
   <main class="stage" id="stage">
+    <div class="challenge-strip hidden" id="challengeStrip">도전장: 0.02초(PERFECT) 기록 깨기!</div>
+
     <div class="mode-label" id="modeLabel">일반 모드 · 목표 5.000s</div>
 
     <div class="timer-wrap">
@@ -112,11 +114,16 @@
               <i>NO.03 · FIVE SEC</i>
             </span>
           </a>
-          <span class="st-ver mm-pill">v1.0.1</span>
+          <span class="st-ver mm-pill">v1.0.2</span>
         </div>
 
         <h1 class="title">5초 감각 <span>챌린지</span></h1>
-        <p class="tagline">2초 뒤 숫자가 사라진다.<br>오직 감각으로 5.000초에 멈춰라.</p>
+        <p class="tagline" id="tagline">2초 뒤 숫자가 사라진다.<br>오직 감각으로 5.000초에 멈춰라.</p>
+
+        <div class="challenge-card hidden" id="challengeCard" aria-live="polite">
+          <p class="challenge-card-txt" id="challengeCardTxt">도전장: 0.02초(PERFECT) 기록 깨기!</p>
+          <button class="challenge-go" id="challengeStartBtn" type="button">바로 도전</button>
+        </div>
 
         <ul class="rules">
           <li><b>0.00 ~ 2.00초</b> — 눈으로 보며 리듬 잡기</li>
@@ -162,6 +169,7 @@
         </div>
 
         <p class="daily-badge" id="dailyResultBadge" hidden></p>
+        <p class="challenge-result" id="challengeResult" hidden></p>
 
         <div class="over-primary">
           <button class="btn btn--primary" id="retryBtn" type="button">다시 하기</button>
@@ -245,7 +253,7 @@
   </footer>
 
 </div>
-<script src="audio.js?v=1.0.1"></script>
-<script src="game.js?v=1.0.1"></script>
+<script src="audio.js?v=1.0.2"></script>
+<script src="game.js?v=1.0.2"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* 5초 감각 챌린지 — v1.0.1
+/* 5초 감각 챌린지 — v1.0.2
    MonoMint chrome: deep charcoal, one mint accent, coral for miss/warning.
    Colour, type and shell tokens come from ../../assets/brand.css. */
 
@@ -223,6 +223,30 @@ html[data-boot="daily"] #startOverlay { display: none !important; }
   min-height: 18px;
 }
 
+/* ---------- Challenge strip (?challenge=NN) ----------
+   Someone shared their record; while a run is on, the target stays readable at
+   the top of the stage instead of vanishing behind the start overlay. */
+.challenge-strip {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  max-width: calc(100% - 20px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 242, 199, .42);
+  background: rgba(56, 242, 199, .10);
+  color: var(--mint);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
 /* ---------- Primary Action Dock ---------- */
 .action-dock {
   width: 100%;
@@ -388,6 +412,42 @@ html[data-boot="daily"] #startOverlay { display: none !important; }
   line-height: 1.55;
 }
 
+/* A shared record landed here: say whose record to beat and offer one tap. */
+.challenge-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(56, 242, 199, .42);
+  background: rgba(56, 242, 199, .08);
+}
+.challenge-card-txt {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.45;
+  color: var(--mint);
+}
+.challenge-go {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--mint), var(--mint-deep));
+  color: var(--mint-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -16px rgba(56, 242, 199, .9);
+}
+.challenge-go:active { transform: scale(.98); }
+
 .rules {
   margin: 2px 0 4px;
   padding: 12px 14px 12px 28px;
@@ -528,6 +588,25 @@ html[data-boot="daily"] #startOverlay { display: none !important; }
   color: var(--mint);
 }
 .daily-badge--fail {
+  background: rgba(255, 122, 107, .1);
+  border: 1px solid rgba(255, 122, 107, .3);
+  color: var(--coral);
+}
+
+.challenge-result {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+}
+.challenge-result.is-win {
+  background: rgba(56, 242, 199, .12);
+  border: 1px solid rgba(56, 242, 199, .35);
+  color: var(--mint);
+}
+.challenge-result.is-lose {
   background: rgba(255, 122, 107, .1);
   border: 1px solid rgba(255, 122, 107, .3);
   color: var(--coral);

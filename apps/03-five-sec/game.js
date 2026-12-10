@@ -1,4 +1,4 @@
-/* MonoMint · NO.03 5초 감각 챌린지 — Game Logic (v1.0.1)
+/* MonoMint · NO.03 5초 감각 챌린지 — Game Logic (v1.0.2)
    100% Vanilla JS, 0 dependencies, local storage only.
    Strictly adheres to DESIGN.md, LEGAL.md & QA.md standards. */
 (function () {
@@ -56,6 +56,13 @@
   var statsSheet = document.getElementById('statsSheet');
   var closeStatsBtn = document.getElementById('closeStatsBtn');
 
+  // Challenge link (?challenge=<기록 오차 ms>)
+  var challengeCard = document.getElementById('challengeCard');
+  var challengeCardTxt = document.getElementById('challengeCardTxt');
+  var challengeStartBtn = document.getElementById('challengeStartBtn');
+  var challengeStrip = document.getElementById('challengeStrip');
+  var challengeResultEl = document.getElementById('challengeResult');
+
   // Stats Sheet elements
   var stTotalRuns = document.getElementById('stTotalRuns');
   var stBestErr = document.getElementById('stBestErr');
@@ -76,6 +83,8 @@
     tier: null,
     isNewBest: false,
     dailyCleared: false,
+    challenge: null,      // 상대가 보낸 기록(오차 ms) — 내 저장값과 무관
+    challengeBeat: null,  // 이번 판이 그 기록을 깼는지
     todayTarget: 100,
     animFrame: null,
     lastTickedSec: 0,
@@ -118,6 +127,46 @@
       if (errMs <= TIERS[i].maxErr) return TIERS[i];
     }
     return TIERS[TIERS.length - 1];
+  }
+
+  /* ---- 도전장 (?challenge=<오차 ms>) ------------------------------------
+     결과 화면의 공유 링크가 보낸 사람의 기록(오차 ms)을 들고 옵니다. 이
+     값은 이번 판의 목표로만 쓰고 localStorage(fivesec.best 등)에는 절대
+     쓰지 않으므로, 링크를 연 사람의 기존 최고 기록은 그대로 남습니다. */
+  function readChallengeFromUrl() {
+    try {
+      var raw = new URLSearchParams(window.location.search).get('challenge');
+      if (raw === null || !/^\d{1,4}$/.test(raw)) return null;
+      var ms = parseInt(raw, 10);
+      if (!isFinite(ms) || ms > MAX_TIMEOUT_MS) return null;
+      return ms;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function challengeText(ms) {
+    return '도전장: ' + (ms / 1000).toFixed(2) + '초(' + getTier(ms).name + ') 기록 깨기!';
+  }
+
+  function applyChallenge(ms) {
+    S.challenge = ms;
+    if (ms === null) return;
+    var txt = challengeText(ms);
+    if (challengeCardTxt) challengeCardTxt.textContent = txt;
+    if (challengeStrip) challengeStrip.textContent = txt;
+    if (challengeCard) challengeCard.classList.remove('hidden');
+    // 도전장 카드가 소개 문장 자리를 대신합니다(작은 화면에서 시작 패널이
+    // 안으로 스크롤되지 않도록 확보한 44px 높이입니다).
+    var taglineEl = document.getElementById('tagline');
+    if (taglineEl) taglineEl.classList.add('hidden');
+    // "바로 도전"과 하는 일이 같은 기본 시작 버튼은 감춥니다.
+    if (startBtn) startBtn.classList.add('hidden');
+    if (S.state === 'idle') {
+      actionBtnTxt.textContent = '도전장에 도전';
+      actionBtn.setAttribute('aria-label', '도전장 기록 깨기에 도전하기');
+    }
+    track('challenge_open', { app_id: '03-five-sec', record_ms: ms });
   }
 
   // Load Preferences & Storage
@@ -316,6 +365,8 @@
     timeDisplayEl.textContent = '0.00s';
     blindBadgeEl.hidden = true;
     setRingProgress(0);
+    if (challengeStrip) challengeStrip.classList.toggle('hidden', S.challenge === null);
+    if (challengeResultEl) challengeResultEl.hidden = true;
 
     actionBtn.classList.add('is-running');
     actionBtnTxt.textContent = '멈춤 (STOP)';
@@ -370,6 +421,19 @@
       }
     }
     S.dailyCleared = dailyCleared;
+
+    // 도전장 판정: 상대 기록보다 오차가 작아야 "깼다"(동점은 미달).
+    if (S.challenge !== null) {
+      S.challengeBeat = S.errorMs < S.challenge;
+      track('challenge_result', {
+        app_id: '03-five-sec',
+        record_ms: S.challenge,
+        error_ms: S.errorMs,
+        beat: S.challengeBeat
+      });
+    } else {
+      S.challengeBeat = null;
+    }
 
     recordStats(S.errorMs, S.tier.name);
 
@@ -430,6 +494,19 @@
     }
 
     resultOverlay.classList.remove('hidden');
+
+    if (challengeResultEl) {
+      if (S.challenge !== null && S.challengeBeat !== null) {
+        challengeResultEl.hidden = false;
+        challengeResultEl.className = 'challenge-result ' + (S.challengeBeat ? 'is-win' : 'is-lose');
+        challengeResultEl.textContent = S.challengeBeat
+          ? '✓ 도전장 성공 — ' + (S.challenge / 1000).toFixed(2) + '초 기록을 깼습니다'
+          : '도전장 기록 ' + (S.challenge / 1000).toFixed(2) + '초 · 내 오차 '
+            + S.errorMs + 'ms (' + (S.errorMs - S.challenge) + 'ms 차이)';
+      } else {
+        challengeResultEl.hidden = true;
+      }
+    }
   }
 
   // Share Result
@@ -447,13 +524,21 @@
         : '오늘의 챌린지 도전 (목표 ±' + S.todayTarget + 'ms)');
     }
 
+    if (S.challenge !== null && S.challengeBeat !== null) {
+      lines.push(S.challengeBeat
+        ? '✓ 도전장 성공 — ' + (S.challenge / 1000).toFixed(2) + '초 기록을 깼습니다'
+        : '도전장 기록 ' + (S.challenge / 1000).toFixed(2) + '초에는 못 미쳤습니다');
+    }
+
     var streak = getStreakCount();
     if (streak >= 2) {
       lines.push('연속 달성: ' + streak + '일');
     }
 
     lines.push('MonoMint · 오리지널 미니 아케이드');
-    lines.push('https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/' + (S.mode === 'daily' ? '?mode=daily' : ''));
+    lines.push('내 기록 깨기 도전장 ↓');
+    lines.push('https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/?challenge='
+      + S.errorMs + (S.mode === 'daily' ? '&mode=daily' : ''));
 
     var text = lines.join('\n');
 
@@ -612,6 +697,13 @@
     });
 
     shareBtn.addEventListener('click', shareResult);
+
+    // 도전장 카드의 한 번 짜리 도전 버튼 (일반 모드 1판)
+    if (challengeStartBtn) {
+      challengeStartBtn.addEventListener('click', function () {
+        startRun(false);
+      });
+    }
   }
 
   // Boot
@@ -636,6 +728,9 @@
 
     initEvents();
 
+    // 도전장 링크(?challenge=NN)로 들어왔으면 시작 화면에 배너를 올립니다.
+    applyChallenge(readChallengeFromUrl());
+
     // Check query params (?mode=daily)
     var isDailyMode = false;
     try {
@@ -653,7 +748,7 @@
   // Expose snapshot for QA
   window.fivesecSnapshot = function () {
     return {
-      version: '1.0.1',
+      version: '1.0.2',
       mode: S.mode,
       state: S.state,
       elapsed: S.elapsed,
@@ -663,7 +758,9 @@
       dailyTarget: S.todayTarget,
       isDailyCleared: isDailyClearedToday(),
       streak: getStreakCount(),
-      best: loadBest()
+      best: loadBest(),
+      challenge: S.challenge,
+      challengeBeat: S.challengeBeat
     };
   };
 

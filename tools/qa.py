@@ -37,8 +37,8 @@ PAGES = (
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.8.0"},
     {"path": "apps/02-salary-2027/", "label": "/apps/02-salary-2027/", "pill": "v1.1.1"},
     {"path": "apps/02-salary-2027/guide.html", "label": "/apps/02-salary-2027/guide.html", "pill": "v1.1.1"},
-    {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.0.1"},
-    {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.0.1"},
+    {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.0.2"},
+    {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.0.2"},
     {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.0.0"},
     {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.0.0"},
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.1"},
@@ -48,6 +48,8 @@ VIEWPORTS = ((390, 844), (320, 640), (1280, 900))
 MOBILE = (390, 320)  # where tap targets are measured (1280 is layout + console only)
 
 GAME_PATH = "apps/01-orbit-merge/?mode=daily"
+FIVESEC_PATH = "apps/03-five-sec/?challenge=20"
+FIVESEC_EXPECT = "도전장: 0.02초(PERFECT) 기록 깨기!"
 CALC_PATH = "apps/02-salary-2027/"
 CALC_EXPECT = {"2026": "2,611,530", "2027": "2,604,590"}
 
@@ -155,6 +157,26 @@ JS_GAME = r"""
     overlay: !!o,
     overlay_hidden: !!o && (o.classList.contains('hidden') || (cs && (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0)) || o.getBoundingClientRect().height === 0),
     canvas: !!b && !!rect && rect.width > 0 && rect.height > 0
+  };
+}
+"""
+
+JS_FIVESEC = r"""
+() => {
+  const card = document.getElementById('challengeCard');
+  const cardTxt = document.getElementById('challengeCardTxt');
+  const strip = document.getElementById('challengeStrip');
+  const snap = window.fivesecSnapshot ? window.fivesecSnapshot() : null;
+  return {
+    card: !!card && card.getBoundingClientRect().height > 0,
+    cardText: cardTxt ? cardTxt.textContent.trim() : null,
+    startVisible: (function () {
+      const o = document.getElementById('startOverlay');
+      return !!o && o.getBoundingClientRect().height > 0;
+    })(),
+    state: snap ? snap.state : null,
+    challenge: snap ? snap.challenge : null,
+    best: localStorage.getItem('fivesec.best')
   };
 }
 """
@@ -380,6 +402,44 @@ def run(live=False):
             page.close()
             ctx.close()
 
+            # 4b. Five-sec challenge link smoke (?challenge=20): the start screen
+            #     shows the challenge card, one tap starts a run, and the
+            #     visitor's own best stays untouched.
+            ctx = browser.new_context(viewport={"width": 390, "height": 844})
+            page = ctx.new_page()
+            fs_errs = []
+            page.on("console", lambda m: fs_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: fs_errs.append(str(e)))
+            fs = {}
+            try:
+                page.goto(base + FIVESEC_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                fs["before"] = page.evaluate(JS_FIVESEC)
+                page.locator("#challengeStartBtn").click()
+                page.wait_for_timeout(700)
+                fs["after"] = page.evaluate(JS_FIVESEC)
+            except Exception as e:
+                failures.append("FIVESEC ?challenge=20: could not observe (%s)" % short_err(str(e)))
+            before, after = fs.get("before") or {}, fs.get("after") or {}
+            fs_ok = bool(before.get("card")) and before.get("cardText") == FIVESEC_EXPECT \
+                and bool(before.get("startVisible")) \
+                and after.get("state") == "running" \
+                and (before.get("best") or "") == (after.get("best") or "")
+            if before and not before.get("card"):
+                failures.append("FIVESEC ?challenge=20: challenge card is not visible on the start screen")
+            if before and before.get("cardText") != FIVESEC_EXPECT:
+                failures.append("FIVESEC ?challenge=20: card text %r != %r" % (before.get("cardText"), FIVESEC_EXPECT))
+            if after and after.get("state") != "running":
+                failures.append("FIVESEC ?challenge=20: 바로 도전 did not start a run (state=%s)" % after.get("state"))
+            if before and after and (before.get("best") or "") != (after.get("best") or ""):
+                failures.append("FIVESEC ?challenge=20: best record was overwritten (%s -> %s)" % (before.get("best"), after.get("best")))
+            if fs_errs:
+                failures.append("FIVESEC ?challenge=20: %d console/page error(s): %s" % (len(fs_errs), short_err(fs_errs[0])))
+                fs_ok = False
+            detail["fivesec"] = {"ok": fs_ok, **fs, "errors": [short_err(e) for e in fs_errs]}
+            page.close()
+            ctx.close()
+
             # 5. Calculator regression (monthly 300, nontax 0, family 1).
             ctx = browser.new_context(viewport={"width": 390, "height": 844})
             page = ctx.new_page()
@@ -432,6 +492,7 @@ def run(live=False):
         "duration_s": round(time.time() - started, 1),
         "rows": rows,
         "game": detail["game"],
+        "fivesec": detail.get("fivesec", {}),
         "calc": detail["calc"],
         "http": detail["http"],
         "pages": detail["pages"],
@@ -451,6 +512,8 @@ def print_table(rep):
             r["errors"], r["scroll"], r["taps"], r["pill"]))
     g = rep["game"]
     lines.append("GAME daily           %s" % ("ok" if g.get("ok") else "FAIL"))
+    f = rep.get("fivesec", {})
+    lines.append("FIVESEC challenge    %s" % ("ok" if f.get("ok") else "FAIL"))
     c = rep["calc"]
     if c.get("got"):
         lines.append("CALC 2026/2027       %s / %s  %s" % (c["got"].get("2026"), c["got"].get("2027"), "ok" if c.get("ok") else "FAIL"))

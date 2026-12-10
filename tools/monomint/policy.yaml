@@ -1,0 +1,8 @@
+﻿deny:
+  - adsense_apply
+  - domain_purchase
+  - payment_setup
+  - main_direct_push
+
+kill_switch_file: "STOP"
+max_consecutive_failures: 3

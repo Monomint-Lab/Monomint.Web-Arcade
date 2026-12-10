@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>5초 감각 챌린지</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../../assets/icon.svg">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{overflow-x:hidden;background:#060809;color:#fff;font-family:monospace}
+body{display:flex;flex-direction:column;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;padding:1rem;background:#0f1418}
+header a{color:#00e5a0;text-decoration:none}
+header .mm-pill{background:#00e5a0;color:#060809;padding:0.2rem 0.5rem;border-radius:0.3rem;font-size:0.8rem}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem}
+button{background:#0f1418;border:1px solid #00e5a0;color:#00e5a0;padding:0.5rem 1rem;border-radius:0.3rem;cursor:pointer}
+button:focus{outline:2px solid #00e5a0}
+button[aria-pressed="true"]{background:#00e5a0;color:#060809}
+button[aria-pressed="false"]{background:#0f1418;color:#00e5a0}
+button[aria-pressed="true"] .bar--perfect{background:#00e5a0}
+button[aria-pressed="false"] .bar--miss{background:#00e5a0}
+.hidden{display:none}
+.is-running{animation:spin 2s linear infinite}
+@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+.timer{position:relative;width:150px;height:150px}
+.timer svg{position:absolute;top:0;left:0;width:100%;height:100%}
+.timer circle{fill:none;stroke:#00e5a0;stroke-width:10;stroke-dasharray:471;stroke-dashoffset:471}
+#timeDisplay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:2rem}
+#startOverlay,#resultOverlay,#statsSheet{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(6,8,9,0.9);display:flex;align-items:center;justify-content:center}
+#startOverlay.hidden,#resultOverlay.hidden,#statsSheet.hidden{display:none}
+.stats-content{background:#0f1418;padding:1rem;border-radius:0.5rem;width:90%;max-width:400px}
+.stats-content h2{margin-bottom:0.5rem}
+.stats-content label{display:block;margin:0.5rem 0}
+.stats-content input{margin-right:0.5rem}
+
+a, button, summary, [role='button'] { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<header>
+<a href="../../">MonoMint</a>
+<h1>5초 감각 챌린지</h1>
+<a href="guide.html">가이드</a>
+<span class="mm-pill">v1.0.0</span>
+</header>
+<main>
+<div class="timer">
+<svg viewBox="0 0 100 100">
+<circle id="ringProgress" cx="50" cy="50" r="45"/>
+</svg>
+<div id="timeDisplay">00:00</div>
+</div>
+<button id="startBtn" aria-label="시작" aria-pressed="false">시작</button>
+<button id="actionBtn" aria-label="액션" aria-pressed="false"><span id="actionBtnTxt">액션</span></button>
+<button id="retryBtn" aria-label="다시 시도" aria-pressed="false">다시 시도</button>
+<button id="shareBtn" aria-label="공유" aria-pressed="false">공유</button>
+<button id="closeStatsBtn" aria-label="닫기" aria-pressed="false">닫기</button>
+<button id="modeSwitchBtn" aria-label="모드 전환" aria-pressed="false">모드</button>
+<button id="dailyStartBtn" aria-label="일일 시작" aria-pressed="false">일일 시작</button>
+<button id="dailyResultBadge" aria-label="일일 결과" aria-pressed="false">일일 결과</button>
+<button id="blindBadge" aria-label="블라인드" aria-pressed="false">블라인드</button>
+<button id="newBestBadge" aria-label="새 최고 기록" aria-pressed="false">새 최고 기록</button>
+<button id="stBestErr" aria-label="최고 오류" aria-pressed="false">최고 오류</button>
+<button id="stRecentChart" aria-label="최근 차트" aria-pressed="false">최근 차트</button>
+<button id="stStreak" aria-label="연속" aria-pressed="false">연속</button>
+<button id="stTotalRuns" aria-label="총 실행" aria-pressed="false">총 실행</button>
+<button id="modeLabel" aria-label="모드 라벨" aria-pressed="false">모드 라벨</button>
+<div id="resultTime" style="font-size:2.5rem;font-weight:700;font-family:monospace;">0.000</div>
+<button id="resultDiff" aria-label="결과 차이" aria-pressed="false">결과 차이</button>
+<button id="resultTier" aria-label="결과 티어" aria-pressed="false">결과 티어</button>
+<button id="resultTierDesc" aria-label="결과 티어 설명" aria-pressed="false">결과 티어 설명</button>
+<button id="resultTimelineMarker" aria-label="타임라인 마커" aria-pressed="false">타임라인 마커</button>
+<button id="resultOverlay" aria-label="결과 오버레이" aria-pressed="false" class="hidden">결과 오버레이</button>
+<button id="startOverlay" aria-label="시작 오버레이" aria-pressed="false" class="hidden">시작 오버레이</button>
+<button id="soundBtn" type="button" aria-label="???">??</button>
+<button id="statsBtn" aria-label="통계" aria-pressed="false">통계</button>
+<button id="statsSheet" aria-label="통계 시트" aria-pressed="false" class="hidden">
+<div class="stats-content">
+<h2>통계</h2>
+<label><input type="checkbox" id="optMute">음소거</label>
+<label><input type="checkbox" id="optMotion">모션</label>
+</div>
+</button>
+<div id="bestVal"></div>
+<div id="dailyTargetText"></div>
+<div id="stage"></div>
+</main>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

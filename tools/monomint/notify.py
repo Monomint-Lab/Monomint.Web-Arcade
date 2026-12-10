@@ -17,12 +17,15 @@ def _get_chat_id(token: str) -> str:
             return cid
     raise RuntimeError("봇 채팅방에서 '시작(Start)' 또는 아무 메시지나 먼저 한 번 보내주세요!")
 
-def send(text: str) -> bool:
+def send(text: str, reply_markup: dict | None = None) -> bool:
     env = router.load_env()
     token = env.get("TELEGRAM_BOT_TOKEN") or os.environ.get("TELEGRAM_BOT_TOKEN", "")
     if not token: return False
     cid = _get_chat_id(token)
-    body = json.dumps({"chat_id": cid, "text": text}).encode("utf-8")
+    payload = {"chat_id": cid, "text": text}
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
+    body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=body, headers={"Content-Type": "application/json"}, method="POST")
     with urllib.request.urlopen(req, timeout=15) as r:
         return json.loads(r.read().decode()).get("ok", False)

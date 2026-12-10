@@ -2,7 +2,7 @@ import json, subprocess, sys
 from datetime import date, datetime
 from pathlib import Path
 import typer
-from tools.monomint import router, notify
+from tools.monomint import router, notify, repos
 
 app = typer.Typer(help="Monomint CLI")
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -30,6 +30,7 @@ def status():
     apps = sorted(p.name for p in (REPO_ROOT / "apps").iterdir() if p.is_dir())
     counts = state.get("daily_counts") or {}
     print(f"STOP: {is_stopped()} | 날짜: {counts.get('date') or '-'}")
+    print(f"활성 저장소: {repos.active()}")
     print("사용량: " + (", ".join(f"{pid} {counts.get(pid, 0)}" for pid, _, _ in router.PROVIDERS) or "-"))
     for pid, _, label in router.PROVIDERS:
         print(f"- {label}: {'등록됨' if keys.get(pid) else '미등록'}")
@@ -44,6 +45,13 @@ def status():
     pending = [i for i in (_load_inbox() or []) if i.get("status") == "pending"]
     print(f"인박스: 대기 {len(pending)}건 / 전체 {len(_load_inbox() or [])}건")
     print(f"PSI_API_KEY: {'등록됨' if (router.load_env().get('PSI_API_KEY') or '') else '없음(무료 한도로 호출)'}")
+
+@app.command()
+def repo(name: str = typer.Argument("", help="저장소 이름·별칭(예: tools, review, owner/name)")):
+    """활성 저장소를 바꿉니다(텔레그램 /repo 와 같은 동작)."""
+    text, _kb = repos.switch(name)
+    print(text)
+
 
 @app.command("test-ai")
 def test_ai():

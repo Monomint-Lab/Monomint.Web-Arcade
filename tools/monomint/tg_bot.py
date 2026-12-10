@@ -3,7 +3,19 @@
 명령
     /status  /qa  /improve <slug> <지시>  /build <아이디어>  /measure
     /psi [url]  /indexnow [url…] [--dry-run]  /collect  /models  /help
-    그 밖의 문장 → 전략 대화
+    /repo [이름·별칭] — 활성 저장소(사이트) 전환
+    그 밖의 문장 → 실행 의도로 읽어 [🚀 바로 실행]/[❌ 취소] 버튼, 잡담이면 전략 대화
+
+저장소
+    봇은 한 번에 한 저장소를 활성으로 두고 일한다(`state.json`의 `active_repo`).
+    Web-Arcade는 이 체크아웃, 나머지는 `~/.cache/monomint-repos/<이름>`에 clone/pull.
+    Web-Arcade 전용 `qa.py`는 Web-Arcade일 때만 돌고, 그 밖 저장소는 문법·구조 점검과
+    `repo_agent`의 파일 수정·커밋·푸시를 쓴다.
+
+버튼
+    인라인 버튼은 `callback_query`로 받아 `answerCallbackQuery`로 응답한다. 버튼에는
+    64바이트 제한이 있어 `act:<8자>`·`cancel:<8자>`·`repo:<별칭>`만 싣고, 실제 명령은
+    메모리(`PENDING`)에 둔다. 누르면 버튼을 걷어내고 `dispatch(...)`로 실행한다.
 
 작업 큐
     꼬망이 `tools/monomint/inbox.json`에 {"cmd": "...", "status": "pending"} 항목을
@@ -16,6 +28,7 @@
 루프로 넘어간다.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -28,6 +41,7 @@ from datetime import datetime
 from pathlib import Path
 
 from tools.monomint import router, notify, agent as ag, cli
+from tools.monomint import repos, intent as nlu, repo_agent
 
 HIST = Path.home() / ".config" / "monomint" / "chat_history.json"
 HERE = Path(__file__).resolve().parent
@@ -43,15 +57,25 @@ _lh = lambda: json.loads(HIST.read_text(encoding="utf-8"))[-20:] if HIST.exists(
 _sh = lambda h: HIST.write_text(json.dumps(h[-20:], ensure_ascii=False, indent=2), encoding="utf-8")
 
 HELP = """🤖 MonoMint 원격 명령
-/status — 사용량·키·서킷·앱·인박스
-/qa — tools/qa.py 전체 검증
+/status — 사용량·키·서킷·앱·인박스·활성 저장소
+/repo — 활성 저장소 안내 + 저장소 전환 버튼
+/repo tools — 이름·별칭으로 전환(등록 밖은 owner/name)
+/qa — Web-Arcade는 tools/qa.py 전체 검증, 그 밖 저장소는 문법·구조 점검
 /build <아이디어> — 기획→제작→QA (실패하면 자동 되돌림)
 /improve <slug> <지시> — 앱 부분 개선→QA (실패하면 자동 되돌림)
 /collect [검색어] — 내부·GitHub·HN·Reddit 수집
 /indexnow [url…] — IndexNow 즉시 색인
 /psi [url] — PageSpeed 모바일 점수
 /measure — GA4·GSC 일일 측정
-그 밖의 문장은 전략 대화로 답합니다."""
+
+/ 없이 보내면 실행 의도로 읽어 [🚀 바로 실행] 버튼을 띄웁니다.
+예: "03 버튼 좀 키워줘" · "Tools 저장소로 바꿔" · "지금 사이트 괜찮아?"
+그 밖의 잡담은 전략 대화로 답합니다."""
+
+# 상태 표시·대기 버튼
+PENDING: dict[str, dict] = {}     # act id → {"cmd", "intent", "summary", "at"}
+PENDING_TTL = 3600                # 1시간 지난 카드의 버튼은 실행하지 않는다
+PENDING_MAX = 40
 
 
 def _now() -> str:
@@ -70,12 +94,63 @@ def _api(tok, m, p=None, timeout=35):
         return json.loads(r.read().decode())
 
 
-def _tell(text: str) -> None:
-    """텔레그램 전송. 실패해도 예외를 밖으로 던지지 않는다."""
+def _tell(text: str, markup: dict | None = None) -> None:
+    """텔레그램 전송(토큰을 직접 다루지 않는 경로). 실패해도 예외를 던지지 않는다."""
     try:
-        notify.send(text[:TG_LIMIT])
+        notify.send(text[:TG_LIMIT], markup)
     except Exception as e:
         print(f"[알림 실패] {e}", flush=True)
+
+
+def _chat_id() -> str:
+    try:
+        return str(router.load_env().get("TELEGRAM_CHAT_ID") or os.environ.get("TELEGRAM_CHAT_ID", ""))
+    except Exception:
+        return ""
+
+
+def _send(tok: str, text: str, markup: dict | None = None, chat: str = "") -> bool:
+    """sendMessage. reply_markup을 실어 인라인 버튼을 함께 보낸다."""
+    text = (text or "")[:TG_LIMIT]
+    if not text:
+        return False
+    cid = chat or _chat_id()
+    if not tok or not cid:
+        _tell(text, markup)
+        return False
+    payload = {"chat_id": cid, "text": text}
+    if markup:
+        payload["reply_markup"] = markup
+    try:
+        _api(tok, "sendMessage", payload, timeout=20)
+        return True
+    except Exception as e:
+        print(f"[전송 실패] {e}", flush=True)
+        _tell(text, markup)
+        return False
+
+
+def _answer(tok: str, cqid: str, text: str = "", alert: bool = False) -> None:
+    """answerCallbackQuery — 버튼을 누르면 반드시 불러야 텔레그램의 시계 아이콘이 멈춘다."""
+    if not cqid:
+        return
+    try:
+        _api(tok, "answerCallbackQuery",
+             {"callback_query_id": cqid, "text": (text or "")[:190], "show_alert": bool(alert)}, timeout=15)
+    except Exception as e:
+        print(f"[콜백 응답 실패] {e}", flush=True)
+
+
+def _edit(tok: str, cid: str, mid, text: str, markup: dict | None = None) -> None:
+    """카드 문구를 바꾸고 버튼을 걷어낸다(markup 없이 부르면 버튼만 지운다)."""
+    if not (cid and mid):
+        return
+    payload = {"chat_id": cid, "message_id": mid, "text": (text or "")[:TG_LIMIT],
+               "reply_markup": markup or {"inline_keyboard": []}}
+    try:
+        _api(tok, "editMessageText", payload, timeout=15)
+    except Exception as e:
+        print(f"[메시지 수정 실패] {e}", flush=True)
 
 
 # ---------------------------------------------------------------------------
@@ -174,6 +249,7 @@ def _status_text() -> str:
     pending = sum(1 for i in items if str(i.get("status")) == "pending")
     lines = [
         f"📊 MonoMint 상태 ({counts.get('date') or '-'})",
+        repos.status_line(),
         f"앱 {len(ag._apps())}: {', '.join(ag._apps()) or '없음'}",
         f"오늘 사용: {used}",
         f"키: {key_line}",
@@ -189,6 +265,9 @@ def _status_text() -> str:
 
 
 def _qa_text() -> str:
+    """Web-Arcade는 qa.py 전체 검증, 다른 저장소는 문법·구조 점검(qa.py는 이 저장소 전용)."""
+    if repos.active() != repos.ARCADE:
+        return repo_agent.check(repos.active())
     res = subprocess.run([sys.executable, "tools/qa.py", "--json"], cwd=REPO_ROOT,
                          capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=400)
     if res.returncode == 2:
@@ -249,6 +328,10 @@ def _collect_text(rest: str) -> str:
 
 
 def _build_text(idea: str) -> str:
+    if repos.active() != repos.ARCADE:
+        if not idea.strip():
+            return "형식: /build <만들 것>"
+        return repo_agent.create(repos.active(), idea)
     plan = ag.plan_app(idea)
     built = ag.build_app(plan)
     if ag.verify_and_heal(plan["slug"]):
@@ -258,6 +341,10 @@ def _build_text(idea: str) -> str:
 
 
 def _improve_text(rest: str) -> str:
+    if repos.active() != repos.ARCADE:
+        if not rest.strip():
+            return "형식: /improve <지시>"
+        return repo_agent.improve(repos.active(), rest.strip())
     parts = rest.strip().split(maxsplit=1)
     if len(parts) < 2:
         return "형식: /improve <slug> <지시>"
@@ -297,11 +384,14 @@ def _chat(txt: str) -> str:
 
 
 def dispatch(txt: str) -> str:
-    """텔레그램 메시지와 인박스 항목이 같이 쓰는 단일 진입점."""
+    """텔레그램 메시지·버튼 실행·인박스 항목이 같이 쓰는 단일 진입점."""
     t = (txt or "").strip()
     if not t:
         return ""
     low = t.lower()
+    head = low.split(maxsplit=1)[0]
+    if head in ("/repo", "/리포"):
+        return repos.switch(t.split(maxsplit=1)[1] if " " in t else "")[0]
     if low in ("/status", "/상태"):
         return _status_text()
     if low in ("/qa", "/검증"):
@@ -309,6 +399,8 @@ def dispatch(txt: str) -> str:
     if low in ("/help", "/도움말", "/start", "/시작"):
         return HELP
     if t.startswith(("/measure", "/측정")):
+        if repos.active() != repos.ARCADE:
+            return f"측정은 Web-Arcade 전용입니다(지금 활성: {repos.active()}). /repo arcade 로 바꿔 실행하세요."
         cli.measure()
         return "📊 GA4·GSC 측정을 저장했습니다."
     if t.startswith(("/models", "/모델")):
@@ -324,6 +416,152 @@ def dispatch(txt: str) -> str:
     if t.startswith(("/improve", "/개선")):
         return _improve_text(t.split(maxsplit=1)[1] if " " in t else "")
     return _chat(t)
+
+
+# ---------------------------------------------------------------------------
+# 자연어 → 실행 버튼 · 콜백
+# ---------------------------------------------------------------------------
+
+def _gc_pending() -> None:
+    now = time.time()
+    for k in [k for k, v in PENDING.items() if now - float(v.get("at") or 0) > PENDING_TTL]:
+        PENDING.pop(k, None)
+    while len(PENDING) > PENDING_MAX:
+        PENDING.pop(next(iter(PENDING)), None)
+
+
+def _new_pending(cmd: str, it: dict) -> str:
+    _gc_pending()
+    aid = hashlib.sha1(f"{time.time():.6f}:{cmd}".encode()).hexdigest()[:8]
+    PENDING[aid] = {"cmd": cmd, "intent": it.get("intent"),
+                    "summary": (it.get("summary") or cmd)[:80], "at": time.time()}
+    return aid
+
+
+def _cmd_of(it: dict) -> str:
+    """의도 → 실제 명령 문자열(카드에 보여주고 dispatch에 넘기는 값)."""
+    name = str(it.get("intent") or "").strip().lower()
+    args = str(it.get("args") or "").strip()
+    if name in ("qa", "measure", "status"):
+        return f"/{name}"
+    if name in ("collect", "indexnow", "psi", "repo", "build", "improve"):
+        return f"/{name}" + (f" {args}" if args else "")
+    return ""
+
+
+def _confirm(it: dict) -> tuple[str, dict | None]:
+    """짧은 확인 카드 + [🚀 바로 실행]/[❌ 취소]. 바로 실행하지 않는다."""
+    cmd = _cmd_of(it)
+    if not cmd:
+        return dispatch(str(it.get("args") or "")), None
+    aid = _new_pending(cmd, it)
+    lines = [f"🧭 {nlu.LABELS.get(it.get('intent'), it.get('intent'))} 요청으로 읽었습니다",
+             f"▶ {cmd}",
+             f"저장소: {repos.active()}"]
+    if it.get("by") == "keyword":
+        lines.append("(모델 대신 키워드로 분류)")
+    lines.append("아래 버튼으로 실행하거나 취소하세요.")
+    kb = {"inline_keyboard": [[
+        {"text": "🚀 바로 실행", "callback_data": f"act:{aid}"},
+        {"text": "❌ 취소", "callback_data": f"cancel:{aid}"},
+    ]]}
+    return "\n".join(lines), kb
+
+
+def _run_cmd(tok: str, cmd: str) -> str:
+    """버튼으로 확정된 명령을 실행하고 결과를 보낸다."""
+    try:
+        reply = dispatch(cmd)
+    except Exception as e:
+        reply = f"⚠️ {cmd.split()[0]} 실패: {type(e).__name__}: {str(e)[:200]}"
+        print(f"[실행 오류] {e}", flush=True)
+    if reply:
+        _send(tok, reply)
+    return reply
+
+
+def _handle_callback(tok: str, cq: dict, my: str) -> None:
+    """callback_query 하나를 처리한다. 먼저 answerCallbackQuery로 응답한다."""
+    msg = cq.get("message") or {}
+    cid = str((msg.get("chat") or {}).get("id") or "")
+    if not my or cid != my:
+        _answer(tok, cq.get("id"), "이 봇의 대화가 아닙니다", alert=True)
+        return
+    cqid, mid = cq.get("id"), msg.get("message_id")
+    data = (cq.get("data") or "").strip()
+    kind, _, val = data.partition(":")
+    print(f"[콜백] {data}", flush=True)
+
+    if kind == "cancel":
+        ref = PENDING.pop(val, None)
+        _answer(tok, cqid, "취소했습니다")
+        _edit(tok, cid, mid, "❌ 취소했습니다" + (f"\n{ref['summary']}" if ref else ""))
+        return
+
+    if kind == "act":
+        ref = PENDING.pop(val, None)
+        if not ref:
+            _answer(tok, cqid, "이미 처리했거나 만료된 버튼입니다", alert=True)
+            _edit(tok, cid, mid, "⌛ 만료된 버튼입니다. 다시 요청해 주세요.")
+            return
+        if time.time() - float(ref.get("at") or 0) > PENDING_TTL:
+            _answer(tok, cqid, "만료된 버튼입니다", alert=True)
+            _edit(tok, cid, mid, f"⌛ {PENDING_TTL // 60}분이 지나 실행하지 않았습니다. 다시 요청해 주세요.\n{ref.get('summary', '')}")
+            return
+        _answer(tok, cqid, "실행합니다…")
+        _edit(tok, cid, mid, f"🚀 실행 · {ref.get('summary') or ref['cmd']}")
+        _run_cmd(tok, ref["cmd"])
+        return
+
+    if kind == "repo":
+        _answer(tok, cqid, "저장소를 바꿉니다…")
+        try:
+            text, kb = repos.switch(val)
+        except Exception as e:
+            text, kb = f"⚠️ 저장소 전환 실패: {type(e).__name__}: {str(e)[:160]}", None
+        _send(tok, text, kb, cid)
+        return
+
+    _answer(tok, cqid, "알 수 없는 버튼입니다", alert=True)
+
+
+def _respond(txt: str) -> tuple[str, dict | None]:
+    """문장 하나 → (보낼 글, 인라인 키보드). / 명령은 그대로, 나머지는 의도 분류."""
+    t = (txt or "").strip()
+    if not t:
+        return "", None
+    if t.startswith("/"):
+        head = t.split(maxsplit=1)[0].lower()
+        if head in ("/repo", "/리포"):
+            return repos.switch(t.split(maxsplit=1)[1] if " " in t else "")
+        return dispatch(t), None
+    try:
+        it = nlu.classify(t)
+    except Exception as e:
+        print(f"[의도 분류 실패] {e}", flush=True)
+        return dispatch(t), None
+    if it.get("intent") in nlu.EXEC_INTENTS:
+        try:
+            return _confirm(it)
+        except Exception as e:
+            print(f"[확인 카드 실패] {e}", flush=True)
+    return dispatch(t), None
+
+
+def _handle_update(tok: str, u: dict, my: str) -> None:
+    """getUpdates 한 건(message 또는 callback_query)을 처리한다. 대표님 대화방만 받는다."""
+    if u.get("callback_query"):
+        _handle_callback(tok, u["callback_query"], my)
+        return
+    m = u.get("message") or {}
+    cid = str((m.get("chat") or {}).get("id") or "")
+    txt = (m.get("text") or "").strip()
+    if not txt or not my or cid != my:
+        return
+    print(f"[수신] {txt}", flush=True)
+    reply, kb = _respond(txt)
+    if reply:
+        _send(tok, reply, kb, cid)
 
 
 # ---------------------------------------------------------------------------
@@ -386,26 +624,25 @@ def run():
         print("TELEGRAM_BOT_TOKEN이 없다. ~/.config/monomint/.env를 확인해라.", flush=True)
         return
     off, last_pull = 0, 0.0
-    _tell("🤖 텔레그램 원격 에이전트 online — 명령은 /help, 작업 큐는 30초마다 확인합니다.")
+    if not my:
+        try:
+            my = notify._get_chat_id(tok)   # 대표님 대화방을 한 번 찾아 고정한다(다른 방은 무시)
+        except Exception as e:
+            print(f"[챗 ID 확인 실패] {e} — 대표님 대화방에서 아무 메시지나 한 번 보내야 합니다", flush=True)
+    _tell("🤖 텔레그램 원격 에이전트 online — 명령은 /help, 저장소 전환은 /repo, 작업 큐는 30초마다 확인합니다.")
     print("[시작] 텔레그램 원격 에이전트", flush=True)
     while not cli.is_stopped():
         try:
-            updates = _api(tok, "getUpdates", {"offset": off, "timeout": 20}, timeout=35).get("result", [])
+            updates = _api(tok, "getUpdates",
+                           {"offset": off, "timeout": 20,
+                            "allowed_updates": ["message", "callback_query"]}, timeout=35).get("result", [])
             for u in updates:
                 off = u.get("update_id", off) + 1
-                m = u.get("message") or {}
-                cid = str((m.get("chat") or {}).get("id", ""))
-                txt = (m.get("text") or "").strip()
-                if cid != my or not txt:
-                    continue
-                print(f"[수신] {txt}", flush=True)
                 try:
-                    reply = dispatch(txt)
+                    _handle_update(tok, u, my)
                 except Exception as e:
-                    reply = f"⚠️ {txt.split()[0]} 실패: {type(e).__name__}: {str(e)[:200]}"
-                    print(f"[명령 오류] {e}", flush=True)
-                if reply:
-                    _tell(reply)
+                    print(f"[업데이트 오류] {e}", flush=True)
+                    _warn("update", f"⚠️ 텔레그램 처리 오류: {type(e).__name__}: {str(e)[:160]}")
         except Exception as e:
             print(f"[텔레그램 오류] {e}", flush=True)
             _warn("telegram", f"⚠️ 텔레그램 연결 오류: {type(e).__name__}: {str(e)[:160]}")

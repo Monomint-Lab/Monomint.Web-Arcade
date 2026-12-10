@@ -9,6 +9,10 @@ def start():
         if not txt: continue
         if txt.lower() in ("exit", "quit", "종료"): break
         if txt in ("/측정", "/measure"): cli.measure(); continue
+        if txt.startswith(("/수집", "/collect")):
+            from tools.monomint import collector
+            q = txt.split(maxsplit=1)[1] if " " in txt else "html5 mini game"
+            print(collector.collect_internal()); print(collector.collect_github(q)); continue
         if txt in ("/검증", "/verify"):
             try: cli.verify()
             except Exception as e: print("QA 결과:", getattr(e, "exit_code", e))

@@ -22,6 +22,10 @@ def run():
                 if cid != my or not txt: continue
                 print(f"[수신] {txt}", flush=True)
                 if txt == "/measure": cli.measure()
+                elif txt.startswith(("/collect", "/수집")):
+                    from tools.monomint import collector
+                    q = txt.split(maxsplit=1)[1] if " " in txt else "html5 mini game"
+                    collector.collect_internal(); notify.send(collector.collect_github(q)[:3500])
                 elif txt == "/models": notify.send(router.MODELS_FILE.read_text(encoding="utf-8") if router.MODELS_FILE.exists() else "기본값 사용 중")
                 elif txt.startswith("/build"):
                     notify.send("🛠️ 기획·제작 시작..."); p = ag.plan_app(txt[6:].strip()); ag.build_app(p)

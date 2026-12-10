@@ -87,5 +87,10 @@ def chat():
 def tg_bot():
     from tools.monomint import tg_bot as tb; tb.run()
 
+@app.command()
+def collect(q: str = "html5 mini game"):
+    from tools.monomint import collector
+    print(collector.collect_internal()); print(collector.collect_github(q))
+
 if __name__ == "__main__":
     app()

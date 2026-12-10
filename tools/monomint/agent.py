@@ -1,6 +1,6 @@
 import json, re, subprocess, sys
 from pathlib import Path
-from tools.monomint import router
+from tools.monomint import router, collector
 
 ROOT = Path(__file__).resolve().parents[2]
 _json = lambda t: json.loads(re.search(r"\{.*\}", t, re.S).group(0))
@@ -11,14 +11,14 @@ _apps = lambda: sorted(p.name for p in (ROOT / "apps").iterdir() if p.is_dir())
 def plan_app(idea: str = "") -> dict:
     apps = _apps(); no = f"{len(apps)+1:02d}"
     hint = idea or "Pick a viral 1-minute Korean browser micro-game or utility."
-    p = f'Plan next MonoMint Web Arcade app (#060809 dark, Korean UI). Existing: {apps}. GA4: {_stats()}. Idea: {hint}. Return ONLY JSON: {{"slug":"{no}-kebab-name","title":"한국어 제목","desc":"1~2문장","core_mechanic":"핵심 동작"}}'
-    prov, raw = router.ask(p, max_tokens=600, temperature=0.4, use_cache=False)
+    p = f'Plan next MonoMint Web Arcade app (#060809 dark, Korean UI). Existing: {apps}. GA4: {_stats()}. Refs: {collector.get_refs(800)}. Idea: {hint}. Return ONLY JSON: {{"slug":"{no}-kebab-name","title":"한국어 제목","desc":"1~2문장","core_mechanic":"핵심 동작"}}'
+    prov, raw = router.ask(p, max_tokens=1500, temperature=0.4, use_cache=False)
     d = _json(raw); d["provider"] = prov; d["no"] = no
     return d
 
 def build_app(plan: dict):
     slug = plan["slug"]; d = ROOT / "apps" / slug; d.mkdir(parents=True, exist_ok=True)
-    p1 = f'Create complete Korean single-file HTML5 app apps/{slug}/index.html for "{plan["title"]}" ({plan["desc"]}). Theme #060809 bg, #0f1418 card, #00e5a0 accent. Header: <a href="../../">MonoMint</a>, <a href="guide.html">가이드</a>, <span class="mm-pill">v1.0.0</span>. CSS: box-sizing:border-box; overflow-x:hidden; ALL a,button must have min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center;. Zero console errors. Output ONLY raw HTML.'
+    p1 = f'Create complete Korean single-file HTML5 app apps/{slug}/index.html for "{plan["title"]}" ({plan["desc"]}). Theme #060809 bg, #0f1418 card, #00e5a0 accent. Header: <a href="../../">MonoMint</a>, <a href="guide.html">가이드</a>, <span class="mm-pill">v1.0.0</span>. CSS: box-sizing:border-box; overflow-x:hidden; ALL a,button must have min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center;. Refs:\n{collector.get_refs(600)}\nZero console errors. Output ONLY raw HTML.'
     prov1, h1 = router.ask(p1, max_tokens=6000, temperature=0.25, use_cache=False)
     (d / "index.html").write_text(_html(h1), encoding="utf-8")
     p2 = f'Create Korean guide.html for "{plan["title"]}" (#060809 bg, #00e5a0 accent). Include <a href="./">돌아가기</a>, <a href="../../">홈</a>, <span class="mm-pill">v1.0.0</span>, min-width:44px; min-height:44px on a,button. Output ONLY raw HTML.'

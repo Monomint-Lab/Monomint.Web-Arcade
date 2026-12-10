@@ -87,8 +87,7 @@ def load_state() -> dict:
                 state = raw
         except (OSError, ValueError):
             state = {}
-    state.setdefault("phase", "phase1_ready")
-    state.setdefault("next_mode", "build")
+    # 없는 키만 채운다. 저장할 때 기존 파일에 없는 키를 새로 만들지 않는다.
     state.setdefault("daily_counts", {})
     state.setdefault("cooldowns", {})
     return state

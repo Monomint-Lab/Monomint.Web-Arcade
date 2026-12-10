@@ -453,6 +453,43 @@ class RunOnceTest(TempState):
 # 상태 기록 · 버튼
 # ---------------------------------------------------------------------------
 
+class CrashSafetyTest(TempState):
+    """회차가 중간에 죽어도 같은 슬롯을 30초마다 다시 돌지 않아야 한다."""
+
+    def test_pre_run_record_consumes_slot_with_date(self):
+        def boom(*a, **k):
+            raise RuntimeError("중간에 죽음")
+        old_qa, old_trends, old_idea = autoloop.run_qa, autoloop.collect_trends, autoloop.make_idea
+        autoloop.run_qa = boom
+        autoloop.collect_trends = lambda: {"ok": False, "summary": "", "titles": []}
+        autoloop.make_idea = lambda apps=None, trend_titles=None: ("", "", "")
+        try:
+            rep = autoloop.run_once(trigger="schedule", slot="08:00", now=datetime(2026, 12, 11, 8, 0))
+        finally:
+            autoloop.run_qa, autoloop.collect_trends, autoloop.make_idea = old_qa, old_trends, old_idea
+        self.assertFalse(rep["ok"])
+        st = self.state()
+        self.assertEqual(st["last_auto_run"]["date"], "2026-12-11")
+        self.assertEqual(st["last_auto_run"]["slot"], "08:00")
+        # 같은 슬롯은 다시 돌지 않고, 다음 슬롯(20:00)은 정상으로 돌아온다
+        self.assertIsNone(autoloop.due_slot(datetime(2026, 12, 11, 8, 30), st))
+        self.assertEqual(autoloop.due_slot(datetime(2026, 12, 11, 20, 5), st), "20:00")
+
+    def test_history_has_one_entry_per_failed_run(self):
+        def boom(*a, **k):
+            raise RuntimeError("중간에 죽음")
+        old_qa = autoloop.run_qa
+        autoloop.run_qa = boom
+        try:
+            for _ in range(3):
+                autoloop.run_once(trigger="manual", now=datetime(2026, 12, 11, 9, 0))
+        finally:
+            autoloop.run_qa = old_qa
+        hist = self.state()["auto_history"]
+        self.assertEqual(len(hist), 3)
+        self.assertTrue(all(h["ok"] is False for h in hist))
+
+
 class StatePressTest(TempState):
     def test_record_keeps_last_auto_run_and_caps_history(self):
         for i in range(14):

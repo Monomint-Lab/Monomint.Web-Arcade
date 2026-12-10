@@ -622,8 +622,11 @@ def run_once(trigger: str = "manual", slot: str = "", live: Optional[bool] = Non
     try:
         rep["repo"] = repos.active()
         # 슬롯을 먼저 소비해 둔다(중간에 죽어도 30초마다 재시도하지 않게).
+        # date가 빠지면 due_slot이 '오늘 안 돈 슬롯'으로 다시 보고 무한 재시도한다.
         if scheduled:
-            _record({k: rep[k] for k in ("id", "at", "trigger", "slot", "repo", "ok")}, True)
+            _record({"id": rep["id"], "date": now.date().isoformat(), "slot": slot,
+                     "at": rep["at"], "trigger": trigger, "repo": rep["repo"],
+                     "ok": rep["ok"], "qa": "", "idea": "", "cmd": ""}, True)
 
         rep["pull"] = pull_repo(rep["repo"]) if pull else {"ok": True, "action": "pull", "detail": "건너뜀"}
         rep["qa"] = run_qa(rep["repo"], live_mode)

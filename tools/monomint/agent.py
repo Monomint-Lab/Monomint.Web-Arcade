@@ -5,7 +5,13 @@ from tools.monomint import router, collector
 ROOT = Path(__file__).resolve().parents[2]
 _json = lambda t: json.loads(re.search(r"\{.*\}", t, re.S).group(0))
 _html = lambda t: (re.search(r"(<!DOCTYPE html.*</html>)", t, re.S | re.I) or [t, t])[1].strip()
-_stats = lambda: (sorted((ROOT / "stats").glob("*.json"))[-1].read_text(encoding="utf-8")[:600] if (ROOT / "stats").exists() and list((ROOT / "stats").glob("*.json")) else "{}")
+def _stats() -> str:
+    fs = sorted((ROOT / "stats").glob("*.json")) if (ROOT / "stats").exists() else []
+    if not fs: return "데이터 없음"
+    d = json.loads(fs[-1].read_text("utf-8"))
+    g = ", ".join(f"{r['path']}({r['users']}명/{r['views']}뷰)" for r in d.get("ga4", {}).get("top_pages", [])[:3]) or "없음"
+    q = ", ".join(f"{r['query']}({r['clicks']}/{r['impr']})" for r in d.get("gsc", {}).get("top_queries", [])[:3]) or "수집중"
+    return f"GA4: {g} | GSC: {q}"
 _apps = lambda: sorted(p.name for p in (ROOT / "apps").iterdir() if p.is_dir())
 
 def plan_app(idea: str = "") -> dict:
@@ -38,8 +44,9 @@ def verify_and_heal(slug: str, max_rounds: int = 4) -> bool:
             passes += 1
             print(f"[검증 PASS {passes}/2] 라운드 {r}", flush=True)
             if passes >= 2: return True
-            _, rev = router.ask(f"2차 검수: 아래 HTML에서 한국어 어색함·기능 버그·모바일 불편 요소가 있으면 고치고, 완벽하면 그대로 반환하라. Return ONLY raw HTML.\n\n{idx.read_text(encoding='utf-8')[:12000]}", max_tokens=6000, temperature=0.1, use_cache=False, tier="hard")
-            if "<html" in rev.lower(): idx.write_text(_html(rev), encoding="utf-8")
+            _, rev = router.ask(f"2차 검수: 아래 HTML에서 한국어 어색함·기능 버그·모바일 불편 요소가 있으면 고치고, 문제 없으면 정확히 OK 한 단어만 답하고, 버그가 있을 때만 고친 전체 HTML을 반환하라.\n\n{idx.read_text(encoding='utf-8')[:12000]}", max_tokens=6000, temperature=0.1, use_cache=False, tier="hard")
+            if rev.strip().upper() != "OK" and "<html" in rev.lower(): idx.write_text(_html(rev), encoding="utf-8")
+            else: print("[2차 검수] 이상 없음 (OK)", flush=True)
             continue
         passes = 0
         errs = "\n".join([l for l in (res.stdout + res.stderr).splitlines() if "FAIL" in l or "WARN" in l][:8]) or res.stdout[-400:]

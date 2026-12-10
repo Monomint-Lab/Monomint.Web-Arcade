@@ -1,3 +1,4 @@
+import re
 import json, time, urllib.request
 from pathlib import Path
 from tools.monomint import router, notify, agent as ag, cli
@@ -29,8 +30,9 @@ def run():
                     h = _lh(); h.append(f"User: {txt}")
                     kw = ("전략", "분석", "추천", "개선", "왜", "어떻게", "고칠", "기획", "코드", "데이터", "방문자", "수익")
                     tier = "light" if (len(txt) < 18 and not any(k in txt for k in kw)) else "hard"
-                    prompt = f"너는 1인 웹창업가(Monomint-Lab)의 공동창업자이자 전략가다.\n현재 앱: {ag._apps()}\nGA4 현황: {ag._stats()}\n최근 대화:\n" + "\n".join(h[-6:]) + "\n규칙: 한국어로 핵심만 구체적으로(수치·근거 기반, 뻔한 일반론 금지) 답하고 바로 실행할 액션을 짚어라."
+                    prompt = f"너는 1인 웹창업가(Monomint-Lab)의 공동창업자이자 전략가다.\n현재 앱: {ag._apps()}\nGA4 현황: {ag._stats()}\n최근 대화:\n" + "\n".join(h[-6:]) + "\n규칙: 1) ###, **, * 같은 마크다운 기호 절대 금지. 카톡으로 동료에게 말하듯 자연스럽고 읽기 쉬운 한국어로 답하라. 2) 질문 핵심을 정확히 짚어 구체적 수치·앱·바로 실행할 액션만 말하라."
                     prov, rep = router.ask(prompt, 2560, 0.4, False, tier=tier, thinking_level="LOW")
+                    rep = re.sub(r"(?m)^#{1,6}\s*", "", rep).replace("**", ""); rep = re.sub(r"(?m)^\s*[-*]\s+", "• ", rep).strip()
                     h.append(f"Agent: {rep}"); _sh(h); notify.send(f"[{prov}] {rep}")
         except Exception as e:
             print(f"[오류] {e}", flush=True); time.sleep(3)

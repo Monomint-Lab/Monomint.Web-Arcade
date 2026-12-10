@@ -2,10 +2,10 @@
   {
     "id": "20261210-193650-1",
     "cmd": "/qa",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-10T19:36:50",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-10T10:37:21",
+    "result": "❌ QA 관측 실패: QA could not observe: playwright not importable: No module named 'playwright'",
     "started_at": "2026-12-10T10:37:15"
   }
 ]

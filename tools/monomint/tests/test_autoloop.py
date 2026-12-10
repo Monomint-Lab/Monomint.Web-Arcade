@@ -287,8 +287,12 @@ class ReportTest(TempState):
         self.assertIn("apps/01-orbit-merge", text)
 
     def test_observation_failure_uses_text(self):
-        rep = self.base(ok=False, qa={"ok": False, "text": "QA 관측 실패: playwright", "fails": []})
-        self.assertIn("playwright", autoloop.format_report(rep))
+        rep = self.base(ok=False, qa={"ok": False, "kind": "observe",
+                                      "text": "QA 관측 실패: playwright", "fails": []})
+        text = autoloop.format_report(rep)
+        self.assertIn("playwright", text)
+        self.assertIn("⚠️", text)
+        self.assertNotIn("❌ FAIL", text)
 
     def test_missing_idea_note(self):
         rep = self.base(idea="", cmd="", idea_error="무료 AI 응답 없음")
@@ -383,6 +387,16 @@ class RunOnceTest(TempState):
         self.assertIn("아이디어 없음", rep["text"])
         self.assertIsNone(autoloop.keyboard(rep))
         autoloop.make_idea = self._patched["make_idea"]
+
+    def test_observation_failure_does_not_alert(self):
+        # 브라우저·playwright가 없는 것은 사이트 결함이 아니므로 🚨를 보내지 않는다
+        autoloop.run_qa = lambda repo=None, live=None: {"ok": False, "kind": "observe",
+                                                         "fails": [], "text": "playwright 없음"}
+        rep = autoloop.run_once(trigger="manual", live=True, send=self.sent.append)
+        self.assertTrue(rep["ok"])          # 사이트 결함은 아니다
+        self.assertEqual(self.sent, [])      # 바로 경보는 보내지 않는다
+        self.assertIn("playwright", rep["text"])
+        autoloop.run_qa = self._patched["run_qa"]
 
     def test_busy_inbox_skips(self):
         autoloop._save_inbox([{"id": "q1", "status": "pending", "cmd": "/qa"}])

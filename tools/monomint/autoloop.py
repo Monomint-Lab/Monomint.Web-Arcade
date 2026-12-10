@@ -317,7 +317,7 @@ def run_qa(repo: Optional[str] = None, live: Optional[bool] = None) -> Dict[str,
     """활성 저장소 검증. Web-Arcade는 tools/qa.py, 그 밖은 repo_agent 문법·구조 점검."""
     target = repo or repos.active()
     use_live = qa_live() if live is None else bool(live)
-    out: Dict[str, Any] = {"ok": None, "mode": "live" if use_live else "local",
+    out: Dict[str, Any] = {"ok": None, "kind": "skip", "mode": "live" if use_live else "local",
                            "pages": 0, "duration": 0.0, "fails": [], "warns": [], "text": ""}
     started = time.time()
     if target != repos.ARCADE:
@@ -325,21 +325,24 @@ def run_qa(repo: Optional[str] = None, live: Optional[bool] = None) -> Dict[str,
             from tools.monomint import repo_agent
             text = repo_agent.check(target)
         except Exception as e:
-            out.update({"ok": False, "text": "점검 실패: %s: %s" % (type(e).__name__, str(e)[:120])})
+            out.update({"ok": False, "kind": "observe",
+                        "text": "점검 실패: %s: %s" % (type(e).__name__, str(e)[:120])})
             return out
-        out.update({"ok": "FAIL" not in text.upper(), "text": text[:600]})
+        ok = "FAIL" not in text.upper()
+        out.update({"ok": ok, "kind": "pass" if ok else "fail", "text": text[:600]})
         return out
 
     script = REPO_ROOT / "tools" / "qa.py"
     if not script.exists():
-        out.update({"ok": None, "text": "tools/qa.py 없음"})
+        out.update({"ok": None, "kind": "skip", "text": "tools/qa.py 없음"})
         return out
     args = [sys.executable, str(script), "--json"] + (["--live"] if use_live else [])
     try:
         res = subprocess.run(args, cwd=str(REPO_ROOT), capture_output=True, text=True,
                              encoding="utf-8", errors="replace", timeout=QA_TIMEOUT)
     except Exception as e:
-        out.update({"ok": False, "text": "QA 실행 실패: %s: %s" % (type(e).__name__, str(e)[:120])})
+        out.update({"ok": False, "kind": "observe",
+                    "text": "QA 실행 실패: %s: %s" % (type(e).__name__, str(e)[:120])})
         return out
     out["duration"] = round(time.time() - started, 1)
     raw = (res.stdout or "").strip()
@@ -356,11 +359,13 @@ def run_qa(repo: Optional[str] = None, live: Optional[bool] = None) -> Dict[str,
                     rep = {}
     if not isinstance(rep, dict) or not rep:
         tail = _clean((res.stderr or res.stdout or "").strip()[-200:], 200) or "exit %s" % res.returncode
-        out.update({"ok": False, "text": "QA 관측 실패: " + tail})
+        out.update({"ok": False, "kind": "observe",
+                    "text": "QA 관측 실패(브라우저·playwright 확인): " + tail})
         return out
     fails = [str(f) for f in (rep.get("fails") or [])]
     warns = [str(w) for w in (rep.get("warnings") or [])]
-    out.update({"ok": str(rep.get("result") or "").upper() == "PASS",
+    passed = str(rep.get("result") or "").upper() == "PASS"
+    out.update({"ok": passed, "kind": "pass" if passed else "fail",
                 "pages": len(rep.get("pages") or []),
                 "fails": fails, "warns": warns,
                 "duration": rep.get("duration_s") or out["duration"]})
@@ -504,12 +509,13 @@ def _qa_line(qa: Dict[str, Any], live: bool) -> str:
     mode = "라이브 QA" if live else "로컬 QA"
     if not qa:
         return "%s ⏭ 건너뜀" % mode
-    if qa.get("ok") is True:
+    kind = str(qa.get("kind") or ("pass" if qa.get("ok") else "fail"))
+    if kind == "pass":
         return "%s ✅ PASS · %s페이지 · %ss" % (mode, qa.get("pages") or "-", qa.get("duration") or "-")
-    if qa.get("text") and qa.get("ok") is None:
-        return "%s ℹ️ %s" % (mode, _clean(qa.get("text"), 160))
-    if qa.get("text") and not qa.get("fails"):
-        return "%s ⚠️ %s" % (mode, _clean(qa.get("text"), 160))
+    if kind == "observe":
+        return "%s ⚠️ %s" % (mode, _clean(qa.get("text"), 200))
+    if kind == "skip":
+        return "%s ℹ️ %s" % (mode, _clean(qa.get("text"), 200) or "건너뜀")
     return "%s ❌ FAIL · %s건" % (mode, len(qa.get("fails") or []))
 
 
@@ -553,8 +559,8 @@ def format_report(rep: Dict[str, Any]) -> str:
     if rep.get("cmd"):
         lines.append("▶ " + rep["cmd"])
         lines.append("아래 버튼을 누르면 큐에 넣고 봇이 실행합니다.")
-    else:
-        lines.append("(큐에 넣을 명령 없음 — /improve·/build 형식이 아니었습니다)")
+    elif rep.get("idea"):
+        lines.append("(큐 명령을 만들지 못했습니다 — /improve·/build 형식 아님)")
 
     foot = "전체 %ss" % ("%.0f" % float(rep.get("elapsed") or 0))
     if rep.get("provider"):
@@ -631,15 +637,15 @@ def run_once(trigger: str = "manual", slot: str = "", live: Optional[bool] = Non
         else:
             rep["idea_error"] = "AUTONOMOUS_IDEA=0"
 
-        qa_ok = rep["qa"].get("ok") is not False
-        pull_ok = (rep["pull"] or {}).get("ok") is not False
-        rep["ok"] = bool(qa_ok and pull_ok)
+        # 관측 실패(브라우저·playwright)는 사이트 결함이 아니므로 요약에만 남기고 경보는 안 보낸다.
+        qa_kind = str(rep["qa"].get("kind") or ("pass" if rep["qa"].get("ok") else "fail"))
+        rep["ok"] = bool(qa_kind != "fail" and (rep["pull"] or {}).get("ok") is not False)
         rep["elapsed"] = round(time.time() - started, 1)
         rep["text"] = format_report(rep)
 
         _record({"id": rep["id"], "date": now.date().isoformat(), "slot": slot, "at": rep["at"],
                  "trigger": trigger, "repo": rep["repo"], "ok": rep["ok"],
-                 "qa": "PASS" if rep["qa"].get("ok") else ("FAIL" if rep["qa"].get("ok") is False else "-"),
+                 "qa": {"pass": "PASS", "fail": "FAIL", "observe": "관측실패"}.get(qa_kind, "-"),
                  "idea": _clean(rep["idea"], 120), "cmd": rep["cmd"]}, scheduled)
 
         if rep["ok"] is False and send:

@@ -540,7 +540,7 @@ def _handle_callback(tok: str, cq: dict, my: str) -> None:
         ok, text = autoloop.press(val, accept=(kind == "autoq"))
         _answer(tok, cqid, "큐에 넣었습니다" if ok and kind == "autoq" else ("취소했습니다" if ok else "처리하지 못했습니다"),
                 alert=not ok)
-        _edit(tok, cid, mid, ("🚀 " if kind == "autoq" else "❌ ") + text)
+        _edit(tok, cid, mid, text)
         return
 
     if kind == "repo":

@@ -2,8 +2,7 @@ name: Monomint 24/7 Auto Loop
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 */6 * * *"
+  
 
 permissions:
   contents: write

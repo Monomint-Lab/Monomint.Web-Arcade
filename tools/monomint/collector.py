@@ -29,7 +29,7 @@ def collect_internal() -> str:
     REFS_DIR.mkdir(parents=True, exist_ok=True)
     out = ["# 내부 검증 패턴 (4개 레포 자동 추출)\n"]
     for name in REPOS:
-        idx = Path("/workspaces") / name / "index.html"
+        idx = Path(__file__).resolve().parents[3] / name / "index.html"
         if not idx.exists():
             continue
         html = idx.read_text(encoding="utf-8", errors="ignore")

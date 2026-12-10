@@ -324,7 +324,7 @@ def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens
         data = _post_json(
             f"{ollama_base_url()}/api/chat",
             {
-                "model": model,
+                "model": model.removeprefix("ollama/"),
                 "messages": [{"role": "user", "content": prompt}],
                 "stream": False,
                 "options": {
@@ -373,7 +373,7 @@ def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens
         data = _post_json(
             "https://api.groq.com/openai/v1/chat/completions",
             {
-                "model": model,
+                "model": model.removeprefix("ollama/"),
                 "messages": [{"role": "user", "content": prompt}],
                 "max_tokens": max_tokens,
                 "temperature": temperature, "reasoning_effort": "low",
@@ -400,11 +400,20 @@ def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens
             if cand.get("finishReason") != "MAX_TOKENS" or not chunk: break
             contents += [{"role": "model", "parts": [{"text": chunk}]}, {"role": "user", "parts": [{"text": "끊긴 바로 다음부터 이어서 끝까지 답해줘."}]}]
         return "".join(full).strip()
+    elif provider == "ollama":
+        data = _post_json("http://localhost:11434/api/chat", {"model": model.split("/", 1)[1], "messages": [{"role": "user", "content": prompt}], "stream": False}, {"Content-Type": "application/json"})
+        return (data.get("message", {}).get("content") or "").strip()
+    elif provider == "ollama":
+        data = _post_json("http://localhost:11434/api/chat", {"model": model.split("/", 1)[1], "messages": [{"role": "user", "content": prompt}], "stream": False}, {"Content-Type": "application/json"})
+        return (data.get("message", {}).get("content") or "").strip()
+    elif provider == "ollama":
+        data = _post_json("http://localhost:11434/api/chat", {"model": model.split("/", 1)[1], "messages": [{"role": "user", "content": prompt}], "stream": False}, {"Content-Type": "application/json"})
+        return (data.get("message", {}).get("content") or "").strip()
     elif provider == "openrouter":
         data = _post_json(
             "https://openrouter.ai/api/v1/chat/completions",
             {
-                "model": model,
+                "model": model.removeprefix("ollama/"),
                 "messages": [{"role": "user", "content": prompt}],
                 "max_tokens": max_tokens,
                 "temperature": temperature,

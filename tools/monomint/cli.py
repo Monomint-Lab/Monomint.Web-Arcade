@@ -44,11 +44,17 @@ def measure():
     if is_stopped(): raise typer.Exit(code=0)
     STATS_DIR.mkdir(parents=True, exist_ok=True)
     today = date.today().isoformat(); g = _safe_ga4()
-    snap = {"date": today, "at": datetime.now().isoformat(timespec="seconds"), "ga4": g}
+    try:
+        from tools.monomint import gsc
+        sc = gsc.fetch_report()
+    except Exception as e:
+        sc = {"ok": False, "reason": str(e)}
+    snap = {"date": today, "at": datetime.now().isoformat(timespec="seconds"), "ga4": g, "gsc": sc}
     (STATS_DIR / f"{today}.json").write_text(json.dumps(snap, ensure_ascii=False, indent=2), encoding="utf-8")
     top = ", ".join(f"{r['path']}({r['views']})" for r in g.get("top_pages", [])[:3])
     print(f"[measure 완료] {today}.json (GA4: {top or g})", flush=True)
-    _notify(f"📊 MonoMint 일일 측정 ({today})\nGA4: {top or g}")
+    qtop = ", ".join(f"{r['query']}({r['clicks']}/{r['impr']})" for r in sc.get("top_queries", [])[:3]) or ("수집 대기중" if sc.get("ok") else "미연결")
+    _notify(f"📊 MonoMint 일일 측정 ({today})\nGA4: {top or g}\nGSC: {qtop}")
 
 @app.command()
 def agent(idea: str = typer.Option("", "--idea"), dry_run: bool = typer.Option(False, "--dry-run"), ship_pr: bool = typer.Option(False, "--ship")):

@@ -1,0 +1,9 @@
+﻿# 사람 승인이 반드시 필요한 금지 작업 목록 (코드 레벨 차단)
+deny:
+  - adsense_apply      # 애드센스 신청
+  - domain_purchase    # 도메인 구매
+  - payment_setup      # 결제/수익화 연동
+  - main_direct_push   # main 브랜치 직접 push
+
+kill_switch_file: "STOP"
+max_consecutive_failures: 3

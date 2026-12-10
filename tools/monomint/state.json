@@ -1,0 +1,13 @@
+﻿{
+  "current_stage": "init",
+  "last_run_at": null,
+  "next_mode": "build",
+  "consecutive_failures": 0,
+  "api_usage_today": {
+    "date": null,
+    "groq": 0,
+    "ai_studio_1": 0,
+    "ai_studio_2": 0,
+    "openrouter": 0
+  }
+}

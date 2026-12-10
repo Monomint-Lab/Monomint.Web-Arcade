@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-10",
+  "at": "2026-12-10T09:13:52",
+  "ga4": {
+    "ok": true,
+    "property_id": "567661688",
+    "days": 7,
+    "top_pages": [
+      {
+        "path": "/Monomint.Web-Arcade/",
+        "users": 14,
+        "views": 23
+      },
+      {
+        "path": "/web-arcade/apps/01-orbit-merge/",
+        "users": 4,
+        "views": 25
+      },
+      {
+        "path": "/Monomint.Web-Arcade/apps/01-orbit-merge/",
+        "users": 3,
+        "views": 6
+      },
+      {
+        "path": "/Monomint.Web-Arcade/apps/02-salary-2027/",
+        "users": 2,
+        "views": 6
+      },
+      {
+        "path": "/web-arcade/",
+        "users": 2,
+        "views": 23
+      },
+      {
+        "path": "/Monomint.Web-Arcade/apps/01-orbit-merge/guide.html",
+        "users": 1,
+        "views": 1
+      },
+      {
+        "path": "/Monomint.Web-Arcade/index.html",
+        "users": 1,
+        "views": 1
+      },
+      {
+        "path": "/web-arcade/apps/01-orbit-merge/guide.html",
+        "users": 1,
+        "views": 4
+      }
+    ]
+  },
+  "gsc": {
+    "ok": true,
+    "site": "https://monomint-lab.github.io/",
+    "days": 7,
+    "top_queries": []
+  }
+}

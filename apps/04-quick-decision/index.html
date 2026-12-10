@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1초 결정기 PRO</title>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --card-surface: #1e293b;
+      --accent: #00e5a0;
+      --accent-hover: #00b87a;
+      --danger: #ff4757;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --border-color: #334155;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .decider-app {
+      width: 100%;
+      max-width: 480px;
+      background: #0f1418;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      font-size: 1.5rem;
+    }
+
+    .brand-text h1 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .brand-text h1 span {
+      color: var(--accent);
+      font-size: 0.8rem;
+      background: rgba(0, 229, 160, 0.15);
+      padding: 2px 6px;
+      border-radius: 4px;
+      vertical-align: middle;
+    }
+
+    .brand-text p {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .icon-btn {
+      background: var(--card-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 8px 12px;
+      min-height: 44px;
+      min-width: 44px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+
+    .icon-btn:hover {
+      background: var(--border-color);
+    }
+
+    .mode-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--card-surface);
+      padding: 4px;
+      border-radius: var(--radius-md);
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 10px 4px;
+      min-height: 44px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .nav-tab.active {
+      background: var(--accent);
+      color: #05140f;
+    }
+
+    .nav-tab:focus-visible,
+    .icon-btn:focus-visible,
+    .btn-primary:focus-visible,
+    .btn-secondary:focus-visible,
+    .chip-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .tool-card {
+      background: var(--card-surface);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      border: 1px solid var(--border-color);
+    }
+
+    .tool-panel {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .tool-panel.active {
+      display: flex;
+    }
+
+    .panel-title {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      width: 100%;
+      text-align: center;
+    }
+
+    .presets-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .chip-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      min-height: 36px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .chip-btn.active,
+    .chip-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .roulette-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .roulette-wheel-wrap {
+      position: relative;
+      width: 300px;
+      height: 300px;
+    }
+
+    #rouletteCanvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      transition: transform 4s cubic-bezier(0.15, 0.85, 0.35, 1.05);
+    }
+
+    .roulette-pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 12px solid transparent;
+      border-right: 12px solid transparent;
+      border-top: 24px solid #ff4757;
+      z-index: 10;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+    }
+
+    .roulette-controls {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .items-input-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-field {
+      flex: 1;
+      background: var(--bg-dark);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      min-height: 44px;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .items-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 90px;
+      overflow-y: auto;
+      width: 100%;
+    }
+
+    .tag-item {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 14px;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .remove-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 2px 4px;
+    }
+
+    .remove-btn:hover {
+      color: var(--danger);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #05140f;
+      border: none;
+      padding: 14px;
+      min-height: 48px;
+      border-radius: var(--radius-md);
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.2s, background 0.2s;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.95;
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      min-height: 44px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: var(--border-color);
+    }
+
+    /* Coin Styles */
+    .coin-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      width: 100%;
+      padding: 20px 0;
+    }
+
+    .coin-box {
+      width: 120px;
+      height: 120px;
+      perspective: 1000px;
+      cursor: pointer;
+    }
+
+    .coin {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 3s cubic-bezier(0.15, 0.85, 0.35, 1.2);
+    }
+
+    .coin-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 900;
+      box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.4), 0 0 20px rgba(0, 229, 160, 0.3);
+      border: 6px solid #ffd700;
+    }
+
+    .coin-front {
+      background: linear-gradient(135deg, #ffe066, #f59f00);
+      color: #5c3900;
+    }
+
+    .coin-back {
+      background: linear-gradient(135deg, #e9ecef, #adb5bd);
+      color: #343a40;
+      border-color: #ced4da;
+      transform: rotateY(180deg);
+    }
+
+    /* Dice Styles */
+    .dice-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      width: 100%;
+      padding: 10px 0;
+    }
+
+    .dice-options {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    .dice-grid {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      align-items: center;
+      min-height: 100px;
+      flex-wrap: wrap;
+    }
+
+    .dice {
+      width: 70px;
+      height: 70px;
+      background: #ffffff;
+      border-radius: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 8px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      transition: transform 0.5s ease;
+    }
+
+    .dice.rolling {
+      animation: shake 0.5s ease infinite;
+    }
+
+    @keyframes shake {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(10deg) scale(1.1); }
+      75% { transform: rotate(-10deg) scale(0.9); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .dot {
+      background-color: #1e293b;
+      border-radius: 50%;
+      width: 12px;
+      height: 12px;
+      justify-self: center;
+      align-self: center;
+    }
+
+    .dot.red {
+      background-color: #ff4757;
+    }
+
+    /* Lots Styles */
+    .lots-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .lots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+      gap: 10px;
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .lot-card {
+      aspect-ratio: 1;
+      background: var(--bg-dark);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      user-select: none;
+      min-height: 70px;
+    }
+
+    .lot-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-3px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .lot-card.revealed.win {
+      background: rgba(0, 229, 160, 0.15);
+      border-color: var(--accent);
+      color: var(--accent);
+      animation: popIn 0.3s ease;
+    }
+
+    .lot-card.revealed.lose {
+      background: rgba(255, 71, 87, 0.15);
+      border-color: var(--danger);
+      color: var(--danger);
+      animation: popIn 0.3s ease;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0.5; }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Result Display Box */
+    .result-banner {
+      background: rgba(0, 229, 160, 0.08);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      animation: fadeIn 0.3s ease;
+      width: 100%;
+    }
+
+    .result-banner.show {
+      display: flex;
+    }
+
+    .result-text {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .result-label {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    .config-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .config-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .number-input {
+      width: 60px;
+      background: var(--bg-dark);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      text-align: center;
+      padding: 6px;
+    }
+  </style>
+<style>html,body{overflow-x:hidden!important;max-width:100%!important}main,section,canvas,div{max-width:100%!important}</style></head>
+<body>
+  <div class="decider-app">
+    <header class="app-header">
+      <div class="brand-title">
+        <span class="brand-icon">⚙️</span>
+        <div class="brand-text">
+          <h1>1초 결정기 <span>PRO</span></h1>
+          <p>빠른 선택을 도와드립니다</p>
+        </div>
+      </div>
+      <button class="icon-btn" aria-label="설정">
+        <span>⚙️</span>
+      </button>
+    <span class="mm-pill" style="padding:4px 10px;border-radius:999px;background:#132620;color:#00e5a0;font-size:12px">v1.0.0</span></header>
+
+    <nav class="mode-nav" role="navigation" aria-label="모드 선택">
+      <button class="nav-tab active" data-mode="roulette">룰렛</button>
+      <button class="nav-tab" data-mode="coin">동전</button>
+      <button class="nav-tab" data-mode="dice">주사위</button>
+      <button class="nav-tab" data-mode="lots">뽑기</button>
+    </nav>
+
+    <section class="tool-card">
+      <!-- Roulette Panel -->
+      <div class="tool-panel active" id="panel-roulette">
+        <h2 class="panel-title">룰렛</h2>
+        <div class="roulette-container">
+          <div class="roulette-wheel-wrap">
+            <canvas id="rouletteCanvas" width="300" height="300" aria-label="룰렛 휠"></canvas>
+            <div class="roulette-pointer" aria-hidden="true"></div>
+          </div>
+          <div class="roulette-controls">
+            <div class="items-input-group">
+              <input type="text" class="input-field" placeholder="항목 입력" aria-label="새 항목">
+              <button class="btn-primary">추가</button>
+            </div>
+            <div class="items-tags" aria-live="polite"></div>
+            <button class="btn-primary">돌리기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Coin Panel -->
+      <div class="tool-panel" id="panel-coin">
+        <h2 class="panel-title">동전</h2>
+        <div class="coin-stage">
+          <div class="coin-box" role="button" aria-pressed="false">
+            <div class="coin">
+              <div class="coin-face coin-front">앞면</div>
+              <div class="coin-face coin-back">뒷면</div>
+            </div>
+          </div>
+          <button class="btn-primary">던지기</button>
+        </div>
+      </div>
+
+      <!-- Dice Panel -->
+      <div class="tool-panel" id="panel-dice">
+        <h2 class="panel-title">주사위</h2>
+        <div class="dice-stage">
+          <div class="dice-grid" aria-live="polite"></div>
+          <div class="dice-options">
+            <button class="btn-secondary" data-sides="6">6면</button>
+            <button class="btn-secondary" data-sides="12">12면</button>
+            <button class="btn-secondary" data-sides="20">20면</button>
+          </div>
+          <button class="btn-primary">굴리기</button>
+        </div>
+      </div>
+
+      <!-- Lots Panel -->
+      <div class="tool-panel" id="panel-lots">
+        <h2 class="panel-title">뽑기</h2>
+        <div class="lots-stage">
+          <div class="config-row">
+            <div class="config-group">
+              <label for="lot-count">뽑기 개수</label>
+              <input type="number" id="lot-count" class="number-input" min="1" value="5" aria-label="뽑을 개수">
+            </div>
+            <div class="config-group">
+              <label for="lot-items">항목 수</label>
+              <input type="number" id="lot-items" class="number-input" min="1" value="10" aria-label="항목 수">
+            </div>
+          </div>
+          <div class="lots-grid" aria-live="polite"></div>
+          <button class="btn-primary">뽑기 시작</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="result-banner" role="status" aria-live="polite">
+      <div>
+        <div class="result-label">결과</div>
+        <div class="result-text" id="resultText">-</div>
+      </div>
+      <button class="icon-btn" aria-label="닫기">
+        <span>✖️</span>
+      </button>
+    </div>
+  </div>
+</body>
+</html>

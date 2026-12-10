@@ -30,13 +30,20 @@ def build_app(plan: dict):
         qa_p.write_text(qt.replace('    {"path": "privacy.html"', ins + '    {"path": "privacy.html"', 1), encoding="utf-8")
     print(f"[제작 완료] apps/{slug}/ ({prov1}, {prov2})", flush=True)
 
-def verify_and_heal(slug: str, max_rounds: int = 3) -> bool:
+def verify_and_heal(slug: str, max_rounds: int = 4) -> bool:
+    passes, idx = 0, ROOT / "apps" / slug / "index.html"
     for r in range(1, max_rounds + 1):
         res = subprocess.run([sys.executable, "tools/qa.py"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        if res.returncode == 0: print(f"[검증 PASS] 라운드 {r}", flush=True); return True
+        if res.returncode == 0:
+            passes += 1
+            print(f"[검증 PASS {passes}/2] 라운드 {r}", flush=True)
+            if passes >= 2: return True
+            _, rev = router.ask(f"2차 검수: 아래 HTML에서 한국어 어색함·기능 버그·모바일 불편 요소가 있으면 고치고, 완벽하면 그대로 반환하라. Return ONLY raw HTML.\n\n{idx.read_text(encoding='utf-8')[:12000]}", max_tokens=6000, temperature=0.1, use_cache=False, tier="hard")
+            if "<html" in rev.lower(): idx.write_text(_html(rev), encoding="utf-8")
+            continue
+        passes = 0
         errs = "\n".join([l for l in (res.stdout + res.stderr).splitlines() if "FAIL" in l or "WARN" in l][:8]) or res.stdout[-400:]
         print(f"[자가수정 {r}/{max_rounds}]\n{errs}", flush=True)
-        idx = ROOT / "apps" / slug / "index.html"
-        _, fixed = router.ask(f"Fix these QA errors in HTML:\n{errs}\n\n{idx.read_text(encoding='utf-8')[:12000]}\nReturn ONLY raw HTML.", max_tokens=6000, temperature=0.1, use_cache=False)
+        _, fixed = router.ask(f"Fix these QA errors in HTML:\n{errs}\n\n{idx.read_text(encoding='utf-8')[:12000]}\nReturn ONLY raw HTML.", max_tokens=6000, temperature=0.1, use_cache=False, tier="hard")
         idx.write_text(_html(fixed), encoding="utf-8")
     return False

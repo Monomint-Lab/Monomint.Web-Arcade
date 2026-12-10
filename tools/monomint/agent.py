@@ -1,0 +1,42 @@
+import json, re, subprocess, sys
+from pathlib import Path
+from tools.monomint import router
+
+ROOT = Path(__file__).resolve().parents[2]
+_json = lambda t: json.loads(re.search(r"\{.*\}", t, re.S).group(0))
+_html = lambda t: (re.search(r"(<!DOCTYPE html.*</html>)", t, re.S | re.I) or [t, t])[1].strip()
+_stats = lambda: (sorted((ROOT / "stats").glob("*.json"))[-1].read_text(encoding="utf-8")[:600] if (ROOT / "stats").exists() and list((ROOT / "stats").glob("*.json")) else "{}")
+_apps = lambda: sorted(p.name for p in (ROOT / "apps").iterdir() if p.is_dir())
+
+def plan_app(idea: str = "") -> dict:
+    apps = _apps(); no = f"{len(apps)+1:02d}"
+    hint = idea or "Pick a viral 1-minute Korean browser micro-game or utility."
+    p = f'Plan next MonoMint Web Arcade app (#060809 dark, Korean UI). Existing: {apps}. GA4: {_stats()}. Idea: {hint}. Return ONLY JSON: {{"slug":"{no}-kebab-name","title":"한국어 제목","desc":"1~2문장","core_mechanic":"핵심 동작"}}'
+    prov, raw = router.ask(p, max_tokens=600, temperature=0.4, use_cache=False)
+    d = _json(raw); d["provider"] = prov; d["no"] = no
+    return d
+
+def build_app(plan: dict):
+    slug = plan["slug"]; d = ROOT / "apps" / slug; d.mkdir(parents=True, exist_ok=True)
+    p1 = f'Create complete Korean single-file HTML5 app apps/{slug}/index.html for "{plan["title"]}" ({plan["desc"]}). Theme #060809 bg, #0f1418 card, #00e5a0 accent. Header: <a href="../../">MonoMint</a>, <a href="guide.html">가이드</a>, <span class="mm-pill">v1.0.0</span>. CSS: box-sizing:border-box; overflow-x:hidden; ALL a,button must have min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center;. Zero console errors. Output ONLY raw HTML.'
+    prov1, h1 = router.ask(p1, max_tokens=6000, temperature=0.25, use_cache=False)
+    (d / "index.html").write_text(_html(h1), encoding="utf-8")
+    p2 = f'Create Korean guide.html for "{plan["title"]}" (#060809 bg, #00e5a0 accent). Include <a href="./">돌아가기</a>, <a href="../../">홈</a>, <span class="mm-pill">v1.0.0</span>, min-width:44px; min-height:44px on a,button. Output ONLY raw HTML.'
+    prov2, h2 = router.ask(p2, max_tokens=2500, temperature=0.2, use_cache=False)
+    (d / "guide.html").write_text(_html(h2), encoding="utf-8")
+    qa_p = ROOT / "tools" / "qa.py"; qt = qa_p.read_text(encoding="utf-8")
+    if slug not in qt:
+        ins = f'    {{"path": "apps/{slug}/", "label": "/apps/{slug}/", "pill": "v1.0.0"}},\n    {{"path": "apps/{slug}/guide.html", "label": "/apps/{slug}/guide.html", "pill": "v1.0.0"}},\n'
+        qa_p.write_text(qt.replace('    {"path": "privacy.html"', ins + '    {"path": "privacy.html"', 1), encoding="utf-8")
+    print(f"[제작 완료] apps/{slug}/ ({prov1}, {prov2})", flush=True)
+
+def verify_and_heal(slug: str, max_rounds: int = 3) -> bool:
+    for r in range(1, max_rounds + 1):
+        res = subprocess.run([sys.executable, "tools/qa.py"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if res.returncode == 0: print(f"[검증 PASS] 라운드 {r}", flush=True); return True
+        errs = "\n".join([l for l in (res.stdout + res.stderr).splitlines() if "FAIL" in l or "WARN" in l][:8]) or res.stdout[-400:]
+        print(f"[자가수정 {r}/{max_rounds}]\n{errs}", flush=True)
+        idx = ROOT / "apps" / slug / "index.html"
+        _, fixed = router.ask(f"Fix these QA errors in HTML:\n{errs}\n\n{idx.read_text(encoding='utf-8')[:12000]}\nReturn ONLY raw HTML.", max_tokens=6000, temperature=0.1, use_cache=False)
+        idx.write_text(_html(fixed), encoding="utf-8")
+    return False

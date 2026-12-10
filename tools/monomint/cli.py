@@ -1,53 +1,85 @@
-import subprocess
-import sys
-import urllib.error
+import json, subprocess, sys
+from datetime import date, datetime
 from pathlib import Path
 import typer
+from tools.monomint import router, notify
 
-from tools.monomint import router
-
-app = typer.Typer(help="Monomint 24/7 AI 릴레이 CLI")
+app = typer.Typer(help="Monomint CLI")
 REPO_ROOT = Path(__file__).resolve().parents[2]
+STATS_DIR = REPO_ROOT / "stats"
 
+def _safe_ga4() -> dict:
+    try:
+        from tools.monomint import ga4
+        return ga4.fetch_report()
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+def _notify(msg: str):
+    try: notify.send(msg)
+    except Exception: pass
 
 def is_stopped() -> bool:
     return (REPO_ROOT / "STOP").exists() or (Path(__file__).resolve().parent / "STOP").exists()
 
-
 @app.command()
 def status():
-    """현재 상태와 5개 무료 AI 키 등록 현황을 확인합니다."""
-    state = router.load_state()
-    keys = router.get_key_status()
-    print(f"킬 스위치(STOP): {'켜짐 (중단됨)' if is_stopped() else '꺼짐 (실행 가능)'}")
-    print(f"현재 단계: {state.get('phase', 'unknown')}")
-    print(f"다음 작업 모드: {state.get('next_mode', 'build')}")
-    print("API 키 등록 상태:")
+    state = router.load_state(); keys = router.get_key_status()
+    print(f"STOP: {is_stopped()} | counts: {state.get('daily_counts')}")
     for pid, _, label in router.PROVIDERS:
         print(f"- {label}: {'등록됨' if keys.get(pid) else '미등록'}")
-    print(f"오늘 호출 횟수: {state.get('daily_counts', {})}")
-
 
 @app.command("test-ai")
 def test_ai():
-    """등록된 5개 무료 AI에 각각 짧은 테스트 요청을 보냅니다."""
     for pid, _, label in router.PROVIDERS:
-        try:
-            ans = router.call_provider(pid, "Reply with only: OK", max_tokens=128, temperature=0.0)
-            print(f"- {label} ({pid}): OK -> {ans[:40]}")
-        except urllib.error.HTTPError as e:
-            detail = e.read().decode("utf-8", errors="ignore")[:120]
-            print(f"- {label} ({pid}): 실패 (HTTP {e.code}) {detail}")
-        except Exception as e:
-            print(f"- {label} ({pid}): 실패 ({e})")
-
+        try: print(f"- {label}: OK -> {router.call_provider(pid, 'Reply with only: OK', 128, 0.0)[:30]}", flush=True)
+        except Exception as e: print(f"- {label}: 실패 ({e})", flush=True)
 
 @app.command()
 def verify():
-    """qa.py로 사이트 전체 품질을 검증합니다."""
-    res = subprocess.run([sys.executable, "tools/qa.py"], cwd=REPO_ROOT)
-    raise typer.Exit(code=res.returncode)
+    raise typer.Exit(code=subprocess.run([sys.executable, "tools/qa.py"], cwd=REPO_ROOT).returncode)
 
+@app.command()
+def measure():
+    if is_stopped(): raise typer.Exit(code=0)
+    STATS_DIR.mkdir(parents=True, exist_ok=True)
+    today = date.today().isoformat(); g = _safe_ga4()
+    snap = {"date": today, "at": datetime.now().isoformat(timespec="seconds"), "ga4": g}
+    (STATS_DIR / f"{today}.json").write_text(json.dumps(snap, ensure_ascii=False, indent=2), encoding="utf-8")
+    top = ", ".join(f"{r['path']}({r['views']})" for r in g.get("top_pages", [])[:3])
+    print(f"[measure 완료] {today}.json (GA4: {top or g})", flush=True)
+    _notify(f"📊 MonoMint 일일 측정 ({today})\nGA4: {top or g}")
+
+@app.command()
+def agent(idea: str = typer.Option("", "--idea"), dry_run: bool = typer.Option(False, "--dry-run"), ship_pr: bool = typer.Option(False, "--ship")):
+    if is_stopped(): raise typer.Exit(code=0)
+    from tools.monomint import agent as ag
+    plan = ag.plan_app(idea)
+    print(f"[기획 완료] ({plan['provider']}) {plan['slug']} - {plan['title']}: {plan['desc']}", flush=True)
+    if dry_run: return
+    ag.build_app(plan)
+    if not ag.verify_and_heal(plan["slug"]):
+        _notify(f"❌ 에이전트 QA 실패: {plan['slug']}")
+        raise typer.Exit(code=1)
+    _notify(f"✅ 에이전트 빌드 & QA PASS: {plan['title']} ({plan['slug']})")
+    if ship_pr:
+        b = f"agent/{plan['slug']}"
+        subprocess.run(["git", "checkout", "-B", b], cwd=REPO_ROOT, check=True)
+        subprocess.run(["git", "add", f"apps/{plan['slug']}/", "tools/qa.py", "stats/"], cwd=REPO_ROOT, check=True)
+        subprocess.run(["git", "commit", "-m", f"feat(agent): add {plan['title']}"], cwd=REPO_ROOT, check=True)
+        subprocess.run(["git", "push", "-u", "origin", b], cwd=REPO_ROOT, check=True)
+        subprocess.run(["gh", "pr", "create", "--title", f"feat(agent): {plan['title']}", "--body", "GA4 기반 AI 에이전트 자동 기획·제작·검증 완료."], cwd=REPO_ROOT, check=True)
+
+
+@app.command()
+def chat():
+    from tools.monomint import chat as ch
+    ch.start()
+
+
+@app.command("tg-bot")
+def tg_bot():
+    from tools.monomint import tg_bot as tb; tb.run()
 
 if __name__ == "__main__":
     app()

@@ -12,10 +12,10 @@
   },
   "daily_counts": {
     "date": "2026-12-10",
-    "groq": 5,
-    "ai_studio_1": 0,
-    "ai_studio_2": 1,
-    "ai_studio_3": 1,
-    "openrouter": 1
+    "groq": 29,
+    "ai_studio_1": 6,
+    "ai_studio_2": 2,
+    "ai_studio_3": 2,
+    "openrouter": 2
   }
 }

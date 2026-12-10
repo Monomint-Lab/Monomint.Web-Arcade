@@ -7,5 +7,13 @@
     "done_at": "2026-12-10T10:37:21",
     "result": "❌ QA 관측 실패: QA could not observe: playwright not importable: No module named 'playwright'",
     "started_at": "2026-12-10T10:37:15"
+  },
+  {
+    "id": "20261210-221427-2",
+    "cmd": "/improve 04-quick-decision guide.html에 실생활 활용 예시 3가지(점심 메뉴·주말 계획·업무 우선순위)와 FAQ 4문항을 풍부하게 보강해줘",
+    "status": "pending",
+    "created_at": "2026-12-10T22:14:27",
+    "done_at": null,
+    "result": null
   }
 ]

@@ -22,7 +22,10 @@ def start():
         if txt.startswith("/build"):
             p = ag.plan_app(txt[6:].strip() or (history[-2] if len(history) >= 2 else ""))
             print(f"\n[기획] {p['slug']} - {p['title']}: {p['desc']}")
-            ag.build_app(p); ok = ag.verify_and_heal(p["slug"])
+            built = ag.build_app(p); ok = ag.verify_and_heal(p["slug"])
+            if not ok:
+                undone = ag.revert_app(p["slug"], built.get("new_app", True))
+                print("[롤백]", ", ".join(undone) or "없음")
             msg = f"{'✅ PASS' if ok else '❌ FAIL'}: {p['title']} ({p['slug']})"
             print(msg)
             try: notify.send(msg)

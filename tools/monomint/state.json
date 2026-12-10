@@ -17,5 +17,6 @@
     "ai_studio_2": 2,
     "ai_studio_3": 2,
     "openrouter": 2
-  }
+  },
+  "cooldowns": {}
 }

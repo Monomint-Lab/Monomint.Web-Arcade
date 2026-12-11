@@ -191,6 +191,9 @@ def check_content(rel: str, text: str) -> str | None:
         except SyntaxError as e:
             return f"파이썬 문법 오류 {e.lineno}행: {e.msg}"
     elif ext in (".html", ".htm"):
+        for marker in ("기존과 동일", "본문 내용은 기존", "내용 생략", "코드 생략", "…(생략)", "...(생략)", "<!-- (본문"):
+            if marker in text:
+                return f"생략 주석 발견: {marker}"
         low = text.lower()
         if "<" not in text:
             return None   # 검색엔진 확인 토큰 파일처럼 태그가 없는 .html은 그대로 둔다
@@ -361,6 +364,17 @@ def _apply(root: Path, changes: list) -> tuple[list[str], str | None]:
             return [], f"저장소 밖 경로: {rel}"
         if target.suffix.lower() not in TEXT_EXT:
             return [], f"다룰 수 없는 확장자: {rel}"
+        if target.is_file():
+            try:
+                orig_text = target.read_text(encoding="utf-8")
+                if len(orig_text) > 1000 and len(content) < len(orig_text) * 0.6:
+                    return [], f"{rel}: 파일 크기 급감 ({len(orig_text)} -> {len(content)})"
+                if "<main" in orig_text and "<main" not in content:
+                    return [], f"{rel}: <main> 태그 누락"
+                if 'class="card"' in orig_text and 'class="card"' not in content:
+                    return [], f"{rel}: 카드 컴포넌트 누락"
+            except Exception:
+                pass
         err = check_content(rel, content)
         if err:
             return [], f"{rel}: {err}"

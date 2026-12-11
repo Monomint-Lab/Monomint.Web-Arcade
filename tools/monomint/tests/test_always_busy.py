@@ -475,7 +475,7 @@ class StaleRunningTest(TempState):
         self.assertTrue(autoloop.idle_due(datetime(2026, 12, 11, 12, 0)))
 
     def test_fresh_running_blocks(self):
-        recent = (datetime(2026, 12, 11, 12, 0) - timedelta(minutes=2)).isoformat()
+        recent = (datetime.now() - timedelta(minutes=2)).isoformat()
         autoloop.INBOX.write_text(json.dumps([{"id": "x", "cmd": "/qa", "status": "running",
                                                "started_at": recent}]), encoding="utf-8")
         self.assertIn("실행 중", autoloop.busy())

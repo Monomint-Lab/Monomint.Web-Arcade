@@ -247,11 +247,11 @@
   {
     "id": "20261211-120026-26",
     "cmd": "/improve 01-orbit-merge 가이드 페이지 끝에 조작 방법(끌어 놓기·키보드)과 화면 낭독기 안내를 짧게 더해라",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-11T12:00:26",
     "done_at": null,
     "result": null,
-    "started_at": "2026-12-11T12:01:05",
+    "started_at": "2026-12-11T15:04:38",
     "revived_at": "2026-12-11T15:02:42"
   },
   {

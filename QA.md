@@ -69,6 +69,7 @@
 | 03 `style.css?v=` · `game.js?v=` · `audio.js?v=` | `1.0.2` | 03 앱 버전 |
 | 04 도구·04 가이드 pill | `v1.1.0` | 04 앱 버전 |
 | 04 `style.css?v=` · `app.js?v=` | `1.1.0` | 04 앱 버전 |
+| 05 도구·05 가이드 pill | `v1.0.0` | 05 앱 버전 |
 
 - **포털 pill = 사이트 버전, 앱·가이드 pill = 그 앱의 버전, `brand.css?v=` = 사이트 버전.**
 - 앱을 고치면 그 앱 버전과 `CHANGELOG.md` 절 제목을 함께 올리고, 사이트 공통(포털·`brand.css`)을 고치면 사이트 버전을 올린다.
@@ -89,13 +90,14 @@
 
 `python3` + `playwright`(chromium). 실행 환경에서 chromium이 `libnspr4.so`를 못 찾으면 `LD_LIBRARY_PATH`에 로컬 lib 디렉터리를 걸고 다시 실행한다.
 
-### 6.1 열한 페이지가 200인가
+### 6.1 열세 페이지가 200인가
 
 ```bash
 for p in "" apps/01-orbit-merge/ apps/01-orbit-merge/guide.html \
          apps/02-salary-2027/ apps/02-salary-2027/guide.html \
          apps/03-five-sec/ apps/03-five-sec/guide.html \
          apps/04-quick-decision/ apps/04-quick-decision/guide.html \
+         apps/05-prompt-builder/ apps/05-prompt-builder/guide.html \
          privacy.html terms.html; do
   printf "%-34s " "/$p"
   curl -s -o /dev/null -w "%{http_code}\n" "https://monomint-lab.github.io/Monomint.Web-Arcade/$p"
@@ -205,9 +207,20 @@ with sync_playwright() as p:
 
 `python3 tools/qa.py`의 `QUICKDECISION coin` 줄이 이 검사다. 정적 껍데기만 있고 스크립트가 없는 앱(2026-12-10 `v1.0.0`이 그랬다)은 이 검사에서 FAIL한다.
 
+### 6.6 05 프롬프트 조립기가 실제로 조립하는가
+
+```python
+# …/apps/05-prompt-builder/ 을 열고 [data-preset="meeting"] → #copyBtn 클릭
+# #preview 가 '## 역할'로 시작하고 '## 할 일'·'## 지킬 것'을 담는지,
+# #qualityCount 가 '5칸 중 5칸', #qualityWarn 이 '[ ] 자리가 1개'인지,
+# 복사 뒤 #toast 가 '복사했어요'인지 본다.
+```
+
+`python3 tools/qa.py`의 `PROMPTBUILDER preset` 줄이 이 검사다. 화면만 있고 스크립트가 없는 껍데기는 여기서 FAIL한다.
+
 ## 7. 배포 전 체크리스트
 
-- [ ] 11페이지 200 (§6.1)
+- [ ] 13페이지 200 (§6.1)
 - [ ] 손댄 페이지 390·320에서 콘솔 0·가로 스크롤 0 (§6.2)
 - [ ] 탭 44px 위반 0 (§6.3)
 - [ ] 버전 pill·`?v=`·`CHANGELOG.md` 제목 일치 (§4)
@@ -222,6 +235,7 @@ with sync_playwright() as p:
 | --- | --- | --- |
 | 2026-12-09 | 최초 작성(v1.0) | 사이트 통일(v1.9.0) 이후 기준을 문서로 고정 |
 | 2026-12-11 | 대상 11페이지 · 04 도구 동작 검사(§6.5) | `04-quick-decision`이 스크립트 없이도 QA를 통과했던 구멍을 막음 |
+| 2026-12-11 | 대상 13페이지 · 05 조립 동작 검사(§6.6) | `05-prompt-builder` 합류. 프리셋·복사가 실제로 도는지 확인하는 검사를 추가 |
 
 ---
 

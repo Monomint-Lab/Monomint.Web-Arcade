@@ -101,6 +101,8 @@ layout:
 | 03 가이드 | `apps/03-five-sec/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.0.2` |
 | 04 도구 | `apps/04-quick-decision/index.html` | 720px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.0` |
 | 04 가이드 | `apps/04-quick-decision/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.0` |
+| 05 도구 | `apps/05-prompt-builder/index.html` | 720px | 상단 바 + 본문 + 푸터 | `v1.0.0` |
+| 05 가이드 | `apps/05-prompt-builder/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.0.0` |
 | 개인정보처리방침 | `privacy.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 | 이용약관 | `terms.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 
@@ -113,7 +115,7 @@ layout:
 
 ## Shell
 
-일곱 페이지가 같은 뼈대를 씁니다. 로드 순서는 `페이지 CSS → assets/brand.css`이고, 같은 선택자면 brand.css가 이깁니다. 페이지 파일에는 그 페이지의 레이아웃만 남깁니다.
+문서형 페이지가 같은 뼈대를 씁니다. 로드 순서는 `페이지 CSS → assets/brand.css`이고, 같은 선택자면 brand.css가 이깁니다. 페이지 파일에는 그 페이지의 레이아웃만 남깁니다.
 
 | 클래스 | 쓰임 | 규칙 |
 | --- | --- | --- |

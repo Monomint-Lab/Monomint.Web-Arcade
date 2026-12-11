@@ -41,6 +41,8 @@ PAGES = (
     {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.0.2"},
     {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.1.0"},
     {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.1.0"},
+    {"path": "apps/05-prompt-builder/", "label": "/apps/05-prompt-builder/", "pill": "v1.0.0"},
+    {"path": "apps/05-prompt-builder/guide.html", "label": "/apps/05-prompt-builder/guide.html", "pill": "v1.0.0"},
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.1"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.1"},
 )
@@ -54,6 +56,7 @@ CALC_PATH = "apps/02-salary-2027/"
 CALC_EXPECT = {"2026": "2,611,530", "2027": "2,604,590"}
 QD_PATH = "apps/04-quick-decision/"
 QD_RESULTS = ("앞면", "뒷면")
+PB_PATH = "apps/05-prompt-builder/"
 
 JS_TAPS = r"""
 () => {
@@ -489,6 +492,46 @@ def run(live=False):
             page.close()
             ctx.close()
 
+            # 4d. 05-prompt-builder smoke: a preset must fill the five fields,
+            #     build the sectioned prompt with the [ ] warning, and copy must
+            #     answer with a toast — a static shell fails here.
+            ctx = browser.new_context(viewport={"width": 390, "height": 844})
+            page = ctx.new_page()
+            pb_errs = []
+            page.on("console", lambda m: pb_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: pb_errs.append(str(e)))
+            pb = {}
+            try:
+                page.goto(base + PB_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(300)
+                page.locator('[data-preset="meeting"]').click()
+                page.wait_for_timeout(200)
+                pb["preview"] = page.locator("#preview").inner_text().strip()
+                pb["count"] = page.locator("#qualityCount").inner_text().strip()
+                pb["warn"] = page.locator("#qualityWarn").inner_text().strip()
+                page.locator("#copyBtn").click()
+                page.wait_for_timeout(350)
+                pb["toast"] = page.locator("#toast").inner_text().strip()
+            except Exception as e:
+                failures.append("PROMPTBUILDER: could not observe (%s)" % short_err(str(e)))
+            pb_ok = (
+                (pb.get("preview") or "").startswith("## 역할")
+                and "## 할 일" in (pb.get("preview") or "")
+                and "## 지킬 것" in (pb.get("preview") or "")
+                and "5칸 중 5칸" in (pb.get("count") or "")
+                and "[ ] 자리가 1개" in (pb.get("warn") or "")
+                and "복사했어요" in (pb.get("toast") or "")
+            )
+            if pb and not pb_ok:
+                failures.append("PROMPTBUILDER: preset/copy did not work (count=%r warn=%r toast=%r preview=%r)"
+                                % (pb.get("count"), pb.get("warn"), pb.get("toast"), (pb.get("preview") or "")[:60]))
+            if pb_errs:
+                failures.append("PROMPTBUILDER: %d console/page error(s): %s" % (len(pb_errs), short_err(pb_errs[0])))
+                pb_ok = False
+            detail["promptbuilder"] = {"ok": pb_ok, **pb, "errors": [short_err(e) for e in pb_errs]}
+            page.close()
+            ctx.close()
+
             # 5. Calculator regression (monthly 300, nontax 0, family 1).
             #    The condition is built from the app's own defaults: a fresh context
             #    has no storage, and the init script drops the app key anyway, so a
@@ -567,6 +610,7 @@ def run(live=False):
         "game": detail["game"],
         "fivesec": detail.get("fivesec", {}),
         "quickdecision": detail.get("quickdecision", {}),
+        "promptbuilder": detail.get("promptbuilder", {}),
         "calc": detail["calc"],
         "http": detail["http"],
         "pages": detail["pages"],
@@ -590,6 +634,8 @@ def print_table(rep):
     lines.append("FIVESEC challenge    %s" % ("ok" if f.get("ok") else "FAIL"))
     q = rep.get("quickdecision", {})
     lines.append("QUICKDECISION coin   %s" % ("ok" if q.get("ok") else "FAIL"))
+    pb = rep.get("promptbuilder", {})
+    lines.append("PROMPTBUILDER preset %s" % ("ok" if pb.get("ok") else "FAIL"))
     c = rep["calc"]
     if c.get("got"):
         lines.append("CALC 2026/2027       %s / %s  %s" % (c["got"].get("2026"), c["got"].get("2027"), "ok" if c.get("ok") else "FAIL"))

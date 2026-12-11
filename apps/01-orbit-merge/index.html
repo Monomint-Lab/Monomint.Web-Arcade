@@ -207,6 +207,9 @@
             </svg>
             <span data-i18n="share.button">결과 공유</span>
           </button>
+          <button class="btn btn--ghost" type="button" onclick="navigator.clipboard.writeText('Orbit Merge 오늘의 조합: ' + document.getElementById('finalScore').innerText + '점').then(() => alert('트위터용 조합 문구가 복사되었습니다.'));">
+            <span data-i18n="scoreCopy.twitter">조합 복사</span>
+          </button>
           <a class="btn btn--ghost" href="../../">MonoMint</a>
         </div>
         <textarea class="share-out hidden" id="shareOut" readonly rows="4" aria-label="공유할 결과 텍스트" data-i18n-aria-label="a11y.shareOut"></textarea>

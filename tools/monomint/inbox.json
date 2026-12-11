@@ -140,10 +140,10 @@
   {
     "id": "20261211-115822-16",
     "cmd": "/improve 04-quick-decision 결과 카드에 이번에 고른 방식과 항목 수를 한 줄로 함께 보여라",
-    "status": "running",
+    "status": "error",
     "created_at": "2026-12-11T11:58:22",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-11T11:59:05",
+    "result": "RuntimeError: apps/04-quick-decision/ 에는 템플릿 마커가 없어 자동 개선할 수 없다(손으로 만든 앱)",
     "started_at": "2026-12-11T11:59:03"
   },
   {

@@ -1,0 +1,1061 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060809">
+<meta name="description" content="역할·맥락·할 일·형식·금지 다섯 칸으로 ChatGPT·클로드·제미나이 프롬프트를 조립합니다. 주간보고·회의록·메일·블로그 프리셋 6종, 예시가 채워진 빈칸만 고치고 1탭 복사. 로그인 없이 무료.">
+<meta name="robots" content="index,follow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="AI 프롬프트 조립기 — 5칸 프롬프트 빌더 · MonoMint">
+<meta property="og:description" content="역할·맥락·할 일·출력 형식·지킬 것, 다섯 칸을 채우면 ChatGPT·클로드·제미나이에 그대로 붙여넣을 프롬프트가 완성됩니다.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AI 프롬프트 조립기 — 5칸 프롬프트 빌더 · MonoMint">
+<meta name="twitter:description" content="다섯 칸을 채우면 ChatGPT·클로드·제미나이에 그대로 붙여넣을 프롬프트가 완성됩니다.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>AI 프롬프트 조립기 — 5칸 프롬프트 빌더 (무료) | MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/#app",
+      "name": "AI 프롬프트 조립기",
+      "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/",
+      "description": "역할·맥락·할 일·출력 형식·지킬 것, 다섯 칸을 채우면 ChatGPT·클로드·제미나이에서 쓸 프롬프트가 완성되는 무료 조립 도구. 입력은 기기에만 저장됩니다.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any web browser (mobile or desktop)",
+      "softwareVersion": "1.0.0",
+      "inLanguage": "ko",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+      "publisher": {
+        "@type": "Organization",
+        "name": "MonoMint",
+        "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "MonoMint", "item": "https://monomint-lab.github.io/Monomint.Web-Arcade/" },
+        { "@type": "ListItem", "position": 2, "name": "프롬프트 조립기", "item": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/" }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.1">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.1">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.1">
+<style>
+  /* 05-prompt-builder — v1.0.0
+     Layout only; colour, type and the shell come from assets/brand.css. */
+  *, *::before, *::after { box-sizing: border-box; }
+  /* .chips sets display:flex, which would otherwise override the hidden attribute. */
+  [hidden] { display: none !important; }
+
+  :root {
+    --bg: var(--mm-bg);
+    --bg-2: var(--mm-bg-2);
+    --ink: var(--mm-ink);
+    --dim: var(--mm-dim);
+    --soft: var(--mm-soft);
+    --mint: var(--mm-mint);
+    --mint-ink: var(--mm-mint-ink);
+    --coral: var(--mm-coral);
+    --line: var(--mm-line);
+    --line-2: var(--mm-line-2);
+    --card: var(--mm-card);
+  }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+      "Helvetica Neue", Arial, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.7;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    overflow-x: hidden;
+  }
+
+  .glow {
+    position: fixed;
+    inset: -20% -30% auto -30%;
+    height: 52vh;
+    background: radial-gradient(46% 54% at 50% 18%, rgba(56, 242, 199, .09), transparent 74%);
+    filter: blur(34px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  a { color: var(--mint); }
+
+  .skip {
+    position: absolute;
+    left: -999px;
+    top: 0;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--mm-tap);
+    padding: 0 12px;
+    background: var(--mint);
+    color: var(--mint-ink);
+    font-weight: 700;
+    border-radius: 0 0 8px 0;
+    z-index: 10;
+  }
+  .skip:focus { left: 0; }
+
+  /* ---------- layout ---------- */
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    margin: 0 auto;
+    padding:
+      24px
+      calc(var(--mm-shell-pad) + env(safe-area-inset-right))
+      calc(20px + env(safe-area-inset-bottom))
+      calc(var(--mm-shell-pad) + env(safe-area-inset-left));
+  }
+
+  .pb-eyebrow {
+    margin: 0 0 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .22em;
+    color: var(--mint);
+  }
+  h1 span { color: var(--mint); }
+  .lede { margin: 13px 0 0; max-width: 62ch; }
+  .lede b { color: #d9e4e0; }
+
+  /* ---------- cards ---------- */
+  .card {
+    margin: 16px 0 0;
+    padding: 18px 17px 19px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  .card > h2 { margin: 0 0 6px; }
+  .card > p { margin: 8px 0 0; font-size: 13px; color: #b3bebb; max-width: 66ch; }
+  .card > p.note { font-size: 11.5px; color: var(--dim); }
+
+  .pb-warn {
+    margin: 14px 0 0;
+    padding: 11px 13px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 122, 107, .28);
+    border-left: 3px solid rgba(255, 122, 107, .7);
+    background: rgba(255, 122, 107, .06);
+    font-size: 12px;
+    line-height: 1.7;
+    color: #f0c4be;
+  }
+  .pb-warn b { color: #ffe1dc; }
+
+  /* ---------- chips ---------- */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 0;
+  }
+  .chips--sub { margin-top: 10px; }
+  .chips-k {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--mm-tap);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--dim);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--mm-tap);
+    min-width: var(--mm-tap);
+    padding: 0 15px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .04);
+    color: #dfe7e4;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip:hover { border-color: rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .07); }
+  .chip--on {
+    border-color: rgba(56, 242, 199, .55);
+    background: rgba(56, 242, 199, .12);
+    color: var(--mint);
+  }
+
+  /* ---------- fields ---------- */
+  .field { margin: 16px 0 0; }
+  .field:first-of-type { margin-top: 12px; }
+  .field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 6px;
+  }
+  .field-head label {
+    font-size: 13px;
+    font-weight: 800;
+    color: #e6f0ed;
+  }
+  .mini {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--mm-tap);
+    padding: 0 12px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--mint);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mini:hover { border-color: rgba(56, 242, 199, .5); }
+  .field textarea {
+    display: block;
+    width: 100%;
+    min-height: 76px;
+    padding: 12px 13px;
+    border: 1px solid var(--line-2);
+    border-radius: 12px;
+    background: var(--bg-2);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.65;
+    resize: vertical;
+  }
+  .field textarea::placeholder { color: #5d6865; }
+  .field textarea:focus { outline: none; border-color: rgba(56, 242, 199, .55); }
+  .field-hint { margin: 6px 0 0; font-size: 11.5px; color: var(--dim); }
+
+  /* ---------- quality ---------- */
+  .quality-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+  }
+  .quality-count { font-size: 14px; font-weight: 800; color: #e6f0ed; }
+  .quality-note { font-size: 11.5px; color: var(--dim); }
+  .quality-bar {
+    height: 6px;
+    margin: 10px 0 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .08);
+    overflow: hidden;
+  }
+  .quality-bar span {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: 999px;
+    background: var(--mint);
+    transition: width 180ms ease;
+  }
+  .quality-warn { margin: 10px 0 0; font-size: 12px; color: #f0c4be; }
+  .quality-warn:empty { display: none; }
+
+  /* ---------- preview ---------- */
+  .preview {
+    margin: 12px 0 0;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg-2);
+    color: #d9e4e0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.75;
+    white-space: pre-wrap;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  .preview:empty::before { content: "다섯 칸을 채우면 여기에 프롬프트가 보입니다."; color: #5d6865; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+  .btn-row .mm-btn { flex: 1 1 auto; }
+
+  /* ---------- toast ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    z-index: 50;
+    transform: translate(-50%, 8px);
+    max-width: calc(100vw - 36px);
+    padding: 11px 18px;
+    border-radius: 16px;
+    background: var(--mint);
+    color: var(--mint-ink);
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.45;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- templates ---------- */
+  .tpl-list { margin: 12px 0 0; padding: 0; list-style: none; }
+  .tpl-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--mm-tap);
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+  }
+  .tpl-list li:last-child { border-bottom: 0; }
+  .tpl-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: #e6f0ed;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tpl-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--mm-tap);
+    padding: 0 12px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: transparent;
+    color: #dfe7e4;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tpl-btn:hover { border-color: rgba(255, 255, 255, .3); }
+  .tpl-btn--del { color: var(--coral); }
+  .tpl-empty { margin: 12px 0 0; font-size: 12px; color: var(--dim); }
+  .file-label { cursor: pointer; }
+
+  /* ---------- tools ---------- */
+  .tools { margin: 28px 0 0; }
+  .tools > h2 { margin: 0 0 4px; }
+  .tool-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin: 12px 0 0;
+  }
+  .tool-card {
+    display: block;
+    margin: 0;
+    padding: 16px 17px;
+    text-decoration: none;
+  }
+  .tool-card b { display: block; font-size: 14px; font-weight: 800; color: #e6f0ed; }
+  .tool-card span { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.65; color: #b3bebb; }
+  .tool-card:hover { border-color: rgba(56, 242, 199, .35); }
+
+  /* ---------- foot ---------- */
+  footer.mm-foot { margin-top: 26px; }
+
+  @media (min-width: 640px) {
+    .tool-grid { grid-template-columns: 1fr 1fr; }
+    .card { padding: 21px 22px 22px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .quality-bar span, .toast { transition: none; }
+  }
+</style>
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.1">
+<!-- Google Analytics 4 (G-SLP33NQ8TS): anonymous page views plus preset_select and daily_open events. No user id, no personal data. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
+<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
+<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
+</head>
+<body>
+
+<a class="skip" href="#main">본문으로</a>
+<div class="glow" aria-hidden="true"></div>
+
+<header class="mm-top">
+  <div class="mm-top-in">
+    <a class="mm-brand" href="../../">
+      <svg class="mm-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f1f5f9"
+              stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36.2" cy="10.6" r="1.9" fill="#38f2c7"/>
+      </svg>
+      <span class="mm-brand-txt">
+        <b>Mono<span>Mint</span></b>
+        <i>NO.05 · PROMPT BUILDER</i>
+      </span>
+    </a>
+    <div class="mm-top-right">
+      <span class="mm-pill">v1.0.0</span>
+      <a class="mm-navlink" href="guide.html">가이드</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<main id="main">
+
+  <section class="pb-head">
+    <p class="pb-eyebrow">AI PROMPT BUILDER · 5칸</p>
+    <h1 class="mm-h1">다섯 칸이면,<br><span>AI가 알아듣습니다</span></h1>
+    <p class="lede mm-body">
+      <b>AI 프롬프트 조립기</b>는 역할·맥락·할 일·출력 형식·지킬 것, 다섯 칸을 채우면
+      <b>ChatGPT·클로드·제미나이</b>에 그대로 붙여넣을 프롬프트를 만듭니다. 로그인도 서버도 없이 30초.
+    </p>
+    <p class="pb-warn"><b>회사 기밀·개인정보는 붙여넣지 마세요.</b> 입력은 이 기기에만 저장되고 서버로 보내지 않습니다.</p>
+  </section>
+
+  <section class="card mm-card" aria-label="프리셋">
+    <h2 class="mm-h2">프리셋</h2>
+    <p>골라서 시작하세요. 고르면 다섯 칸에 기본값이 들어갑니다. 내용은 그대로 고쳐 쓸 수 있습니다.</p>
+    <div class="chips" role="group" aria-label="프리셋 선택">
+      <button class="chip chip--on" type="button" data-preset="weekly" aria-pressed="true">주간보고</button>
+      <button class="chip" type="button" data-preset="meeting" aria-pressed="false">회의록</button>
+      <button class="chip" type="button" data-preset="mail" aria-pressed="false">업무 메일</button>
+      <button class="chip" type="button" data-preset="blog" aria-pressed="false">블로그·SNS</button>
+      <button class="chip" type="button" data-preset="summary" aria-pressed="false">문서 요약</button>
+      <button class="chip" type="button" data-preset="interview" aria-pressed="false">면접·자기소개</button>
+    </div>
+    <div class="chips chips--sub" id="mailSubs" role="group" aria-label="업무 메일 종류" hidden>
+      <span class="chips-k">메일 종류</span>
+      <button class="chip" type="button" data-sub="refuse" aria-pressed="false">거절</button>
+      <button class="chip" type="button" data-sub="urge" aria-pressed="false">독촉</button>
+      <button class="chip" type="button" data-sub="apology" aria-pressed="false">사과</button>
+      <button class="chip" type="button" data-sub="schedule" aria-pressed="false">일정 조율</button>
+    </div>
+  </section>
+
+  <section class="card mm-card" aria-label="다섯 칸 입력">
+    <h2 class="mm-h2">다섯 칸 채우기</h2>
+    <p>빈 칸은 결과에서 통째로 빠집니다. 역할과 할 일만 채워도 쓸 만한 프롬프트가 나옵니다.</p>
+
+    <div class="field">
+      <div class="field-head">
+        <label for="f-role">역할</label>
+        <button class="mini" type="button" data-example="role">예시 채우기</button>
+      </div>
+      <textarea id="f-role" rows="2" placeholder="예: 주간보고 초안을 정리하는 비서" autocomplete="off"></textarea>
+      <p class="field-hint">AI에게 맡길 역할을 한 줄로 적습니다.</p>
+    </div>
+
+    <div class="field">
+      <div class="field-head">
+        <label for="f-context">맥락</label>
+        <button class="mini" type="button" data-example="context">예시 채우기</button>
+      </div>
+      <textarea id="f-context" rows="2" placeholder="예: 마케팅팀 주간보고. 이번 주 캠페인 2건, 다음 주 예정 1건." autocomplete="off"></textarea>
+      <p class="field-hint">누구를 위한, 어떤 상황인지 한두 줄로 적습니다.</p>
+    </div>
+
+    <div class="field">
+      <div class="field-head">
+        <label for="f-task">할 일</label>
+        <button class="mini" type="button" data-example="task">예시 채우기</button>
+      </div>
+      <textarea id="f-task" rows="3" placeholder="예: 이번 주 한 일과 다음 주 할 일을 정리해 초안을 만든다" autocomplete="off"></textarea>
+      <p class="field-hint">AI가 할 일을 구체적으로 적습니다.</p>
+    </div>
+
+    <div class="field">
+      <div class="field-head">
+        <label for="f-format">출력 형식</label>
+        <button class="mini" type="button" data-example="format">예시 채우기</button>
+      </div>
+      <textarea id="f-format" rows="2" placeholder="예: 제목, 이번 주 한 일, 다음 주 할 일, 공유할 점 순서로" autocomplete="off"></textarea>
+      <p class="field-hint">받고 싶은 모양을 적습니다. 표, 불릿, 문단 수를 정하면 됩니다.</p>
+    </div>
+
+    <div class="field">
+      <div class="field-head">
+        <label for="f-rules">지킬 것</label>
+        <button class="mini" type="button" data-example="rules">예시 채우기</button>
+      </div>
+      <textarea id="f-rules" rows="2" placeholder="예: 사실만 쓴다. 숫자는 내가 적은 그대로 쓴다" autocomplete="off"></textarea>
+      <p class="field-hint">하지 말았으면 하는 것을 적습니다.</p>
+    </div>
+  </section>
+
+  <section class="card mm-card" aria-label="품질 신호">
+    <div class="quality" id="quality" aria-live="polite">
+      <div class="quality-top">
+        <span class="quality-count" id="qualityCount">5칸 중 0칸 채움</span>
+        <span class="quality-note" id="qualityNote">빈 칸은 결과에서 빠집니다</span>
+      </div>
+      <div class="quality-bar" aria-hidden="true"><span id="qualityFill"></span></div>
+      <p class="quality-warn" id="qualityWarn"></p>
+    </div>
+  </section>
+
+  <section class="card mm-card" aria-label="미리보기">
+    <h2 class="mm-h2">미리보기</h2>
+    <p>결과는 ## 역할 / ## 맥락 / ## 할 일 / ## 출력 형식 / ## 지킬 것 순서로 나옵니다.</p>
+    <pre class="preview" id="preview" tabindex="0" aria-label="완성된 프롬프트 미리보기"></pre>
+    <!-- AD_SLOT:result — 광고 승인 전에는 비워 둡니다(Auto ads가 붙으면 이 자리에 들어옵니다). -->
+    <div class="btn-row">
+      <button class="mm-btn" id="copyBtn" type="button">복사하기</button>
+      <button class="mm-btn mm-btn--ghost" id="linkBtn" type="button">링크 복사</button>
+      <button class="mm-btn mm-btn--ghost" id="saveTplBtn" type="button">내 템플릿 저장</button>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <section class="card mm-card" aria-label="오늘의 프롬프트">
+    <h2 class="mm-h2">오늘의 프롬프트</h2>
+    <p class="note">30개 중 오늘 날짜의 것 하나를 보여 줍니다. 밤 12시가 지나면 바뀝니다.</p>
+    <p id="dailyDesc">날마다 다른 프롬프트를 준비했습니다.</p>
+    <div class="btn-row">
+      <button class="mm-btn mm-btn--ghost" id="dailyBtn" type="button">오늘의 프롬프트 채우기</button>
+    </div>
+  </section>
+
+  <section class="card mm-card" aria-label="내 템플릿">
+    <h2 class="mm-h2">내 템플릿</h2>
+    <p>저장한 프롬프트는 이 기기에만 남습니다. JSON으로 내보내거나 가져올 수 있습니다.</p>
+    <ul class="tpl-list" id="tplList"></ul>
+    <p class="tpl-empty" id="tplEmpty">저장한 템플릿이 없습니다. 미리보기에서 ‘내 템플릿 저장’을 눌러보세요.</p>
+    <div class="btn-row">
+      <button class="mm-btn mm-btn--ghost" id="exportBtn" type="button">JSON 내보내기</button>
+      <label class="mm-btn mm-btn--ghost file-label" for="importFile">JSON 가져오기</label>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </section>
+
+  <section class="tools" aria-label="함께 쓰는 도구">
+    <h2 class="mm-h2">함께 쓰는 도구</h2>
+    <div class="tool-grid">
+      <a class="tool-card mm-card" href="../../apps/02-salary-2027/">
+        <b>2026 vs 2027 실수령 비교기</b>
+        <span>연봉·4대보험 요율을 넣으면 월 실수령액을 비교합니다.</span>
+      </a>
+      <a class="tool-card mm-card" href="../../apps/04-quick-decision/">
+        <b>1초 결정기</b>
+        <span>점심 메뉴부터 업무 우선순위까지, 룰렛·동전·주사위로 바로 정합니다.</span>
+      </a>
+      <a class="tool-card mm-card" href="guide.html">
+        <b>프롬프트 조립기 가이드</b>
+        <span>다섯 칸 작성법과 프리셋 6종 예시, 실전 3장면, 자주 묻는 질문을 모았습니다.</span>
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="mm-foot">
+  <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
+  <p class="mm-foot-note">MonoMint by Carpe.diem · 프롬프트 조립기 v1.0.0 · 입력은 이 기기에만 저장됩니다.</p>
+  <p class="mm-foot-links">
+    <a href="guide.html">가이드·활용 예시</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../privacy.html">개인정보처리방침</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../terms.html">이용약관</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../">포털</a>
+  </p>
+</footer>
+
+</div>
+<script>
+'use strict';
+
+/* 05-prompt-builder v1.0.0 — no server, no login, no external API.
+   State lives in localStorage under monomint.promptbuilder.v1.
+   Share links carry the five fields in location.hash only. */
+
+var STORE_KEY = 'monomint.promptbuilder.v1';
+var FIELDS = ['role', 'context', 'task', 'format', 'rules'];
+var FIELD_LABELS = { role: '역할', context: '맥락', task: '할 일', format: '출력 형식', rules: '지킬 것' };
+var HASH_KEYS = { role: 'r', context: 'c', task: 't', format: 'f', rules: 'k' };
+
+var EXAMPLE = {
+  role: '팀장에게 30초 안에 보고하는 대리',
+  context: '금요일 오후 팀 주간보고. 이번 주 캠페인 2건을 마쳤고 다음 주에 1건이 예정되어 있다.',
+  task: '완료·진행·이슈·다음 주 네 가지로 나눠 주간보고서를 쓴다',
+  format: 'A4 반 장, 불릿 8개 이내',
+  rules: '메모에 없는 성과·숫자는 만들지 않는다'
+};
+
+var PRESETS = {
+  weekly: {
+    label: '주간보고',
+    role: '팀장에게 30초 안에 보고하는 대리',
+    context: '이번 주 한 일 메모:\n[이번 주 한 일을 적어 주세요]',
+    task: '완료·진행·이슈·다음 주 네 가지로 나눠 주간보고서를 쓴다',
+    format: 'A4 반 장, 불릿 8개 이내',
+    rules: '메모에 없는 성과·숫자는 만들지 않는다'
+  },
+  meeting: {
+    label: '회의록',
+    role: '회의를 정리하는 기록자',
+    context: '회의 메모:\n[회의에서 오간 말을 붙여넣으세요]',
+    task: '결정사항·담당자·기한을 표로 정리하고, 미결 안건은 따로 모은다',
+    format: '표 1개 + 불릿',
+    rules: '원문에 없는 발언·날짜는 쓰지 않는다'
+  },
+  mail: {
+    label: '업무 메일',
+    role: '업무 메일을 쓰는 대리',
+    context: '받는 사람과 상황:\n[받는 사람·관계·용건을 적어 주세요]',
+    task: '용건을 정중한 업무 메일로 쓴다',
+    format: '제목 1줄 + 본문 5문장 이내',
+    rules: '약속할 수 없는 보상·확정 일정은 쓰지 않는다',
+    subs: {
+      refuse: { label: '거절', task: '요청을 정중하게 거절하고, 대안 1개를 제시한다', format: '이유 1줄 + 대안 1개, 5문장 이내', rules: '약속할 수 없는 보상·확정 일정은 쓰지 않는다' },
+      urge: { label: '독촉', task: '진행 상황과 기한을 정중하게 다시 확인한다', format: '확인 1줄 + 기한 재요청 1줄, 5문장 이내', rules: '상대를 탓하는 표현은 쓰지 않는다' },
+      apology: { label: '사과', task: '지연·실수에 대해 사과하고 앞으로의 조치와 기한을 알린다', format: '사과 1줄 + 조치와 기한, 5문장 이내', rules: '변명하거나 책임을 미루는 표현은 쓰지 않는다' },
+      schedule: { label: '일정 조율', task: '가능한 일정 후보 2~3개를 제시하고 확정을 요청한다', format: '후보 일정 불릿 + 확정 요청 1줄, 5문장 이내', rules: '확정되지 않은 일정을 확정처럼 쓰지 않는다' }
+    }
+  },
+  blog: {
+    label: '블로그·SNS',
+    role: '해당 주제를 오래 써 온 실무자',
+    context: '타깃 독자·검색어·내 경험:\n[독자, 검색어, 내가 겪은 일을 적어 주세요]',
+    task: '검색어에 맞는 블로그 글 초안을 쓴다',
+    format: '소제목 3~4개, 1,200자',
+    rules: '확인 안 된 수치·과장·타사 문구 복제는 쓰지 않는다'
+  },
+  summary: {
+    label: '문서 요약',
+    role: '긴 문서를 요약하는 실무자',
+    context: '요약할 자료:\n[자료를 붙여넣으세요]',
+    task: '3줄 요약과 근거 문장을 함께 뽑는다',
+    format: '결론 1줄 → 근거 3개',
+    rules: '자료에 없으면 "언급 없음"이라고 쓴다'
+  },
+  interview: {
+    label: '면접·자기소개',
+    role: '면접 답변을 다듬는 코치',
+    context: '내 경험:\n[경험·성과를 붙여넣으세요]',
+    task: 'STAR(상황·과제·행동·결과) 4단락으로 자기소개 답변을 만든다',
+    format: '네 단락, 각 2~3문장',
+    rules: '없는 경력·수치는 만들지 않는다'
+  }
+};
+
+/* 30 prompts, one per day: index = days since epoch in KST, so the same prompt
+   holds for the whole Korean day and changes at Korean midnight. */
+var DAILY = [
+  { label: '주간보고', desc: '한 주를 네 칸으로 정리해 30초 보고로 만드는 프롬프트.', role: '팀장에게 30초 안에 보고하는 대리', context: '이번 주 한 일 메모:\n[이번 주 한 일을 적어 주세요]', task: '완료·진행·이슈·다음 주 네 가지로 나눠 주간보고서를 쓴다', format: 'A4 반 장, 불릿 8개 이내', rules: '메모에 없는 성과·숫자는 만들지 않는다' },
+  { label: '회의록', desc: '결정·담당·기한만 남기는 회의록 프롬프트.', role: '회의를 정리하는 기록자', context: '회의 메모:\n[회의에서 오간 말을 붙여넣으세요]', task: '결정사항·담당자·기한을 표로 정리하고 미결 안건은 따로 모은다', format: '표 1개 + 불릿', rules: '원문에 없는 발언·날짜는 쓰지 않는다' },
+  { label: '거절 메일', desc: '관계를 지키며 거절하는 업무 메일 프롬프트.', role: '업무 메일을 쓰는 대리', context: '받는 사람과 거절할 요청:\n[관계와 요청, 거절 이유를 적어 주세요]', task: '요청을 정중하게 거절하고 대안 1개를 제시한다', format: '이유 1줄 + 대안 1개, 5문장 이내', rules: '약속할 수 없는 보상·확정 일정은 쓰지 않는다' },
+  { label: '일정 조율', desc: '후보 날짜를 던지고 확정을 받아 내는 메일 프롬프트.', role: '업무 메일을 쓰는 대리', context: '상대와 용건:\n[누구와 무엇을 조율하는지 적어 주세요]', task: '가능한 일정 후보 2~3개를 제시하고 확정을 요청한다', format: '후보 일정 불릿 + 확정 요청 1줄, 5문장 이내', rules: '확정되지 않은 일정을 확정처럼 쓰지 않는다' },
+  { label: '사과 메일', desc: '변명 없이 사과하고 조치·기한을 약속하는 프롬프트.', role: '업무 메일을 쓰는 대리', context: '무슨 일이 있었는지:\n[지연·실수 내용과 현재 상황]', task: '지연·실수에 대해 사과하고 앞으로의 조치와 기한을 알린다', format: '사과 1줄 + 조치와 기한, 5문장 이내', rules: '변명하거나 책임을 미루는 표현은 쓰지 않는다' },
+  { label: '블로그 글', desc: '검색어에 맞춰 소제목을 잡은 블로그 초안 프롬프트.', role: '해당 주제를 오래 써 온 실무자', context: '타깃 독자·검색어·내 경험:\n[독자, 검색어, 내가 겪은 일]', task: '검색어에 맞는 블로그 글 초안을 쓴다', format: '소제목 3~4개, 1,200자', rules: '확인 안 된 수치·과장·타사 문구 복제는 쓰지 않는다' },
+  { label: 'SNS 카피', desc: '한 장면을 세 가지 말투로 바꿔 보는 카피 프롬프트.', role: 'SNS 글을 쓰는 편집자', context: '올릴 소재:\n[오늘 있었던 일, 알릴 소식]', task: '같은 내용을 담백한 글·짧은 글·질문형 글 세 가지로 쓴다', format: '세 문단, 각 3문장 이내', rules: '해시태그는 3개 이하, 과장·낚시 표현은 쓰지 않는다' },
+  { label: '문서 요약', desc: '결론과 근거를 나눠 읽는 3줄 요약 프롬프트.', role: '긴 문서를 요약하는 실무자', context: '요약할 자료:\n[자료를 붙여넣으세요]', task: '3줄 요약과 근거 문장을 함께 뽑는다', format: '결론 1줄 → 근거 3개', rules: '자료에 없으면 "언급 없음"이라고 쓴다' },
+  { label: '면접 자기소개', desc: 'STAR 구조로 경험을 답변으로 바꾸는 프롬프트.', role: '면접 답변을 다듬는 코치', context: '내 경험과 지원 직무:\n[경험·성과를 붙여넣으세요]', task: 'STAR(상황·과제·행동·결과) 4단락으로 자기소개 답변을 만든다', format: '네 단락, 각 2~3문장', rules: '없는 경력·수치는 만들지 않는다' },
+  { label: '아이디어 10개', desc: '막힌 자리에서 각도를 바꿔 10개를 뽑는 프롬프트.', role: '기획을 돕는 실무자', context: '주제와 상황:\n[무엇을 위한 아이디어인지]', task: '서로 다른 각도에서 아이디어 10개를 낸다', format: '번호 목록, 각 한 줄 + 한 줄 이유', rules: '이미 비슷한 것이 있으면 표시하고 다른 각도를 낸다' },
+  { label: '회의 안건', desc: '30분 회의를 굴러가게 만드는 안건 프롬프트.', role: '회의를 준비하는 팀장', context: '회의 목적과 참석자:\n[무엇을 정해야 하는지]', task: '30분 안에 끝나는 회의 안건과 시간 배분을 만든다', format: '안건 표(시간·안건·결정할 것)', rules: '결정할 것이 없는 안건은 넣지 않는다' },
+  { label: '오늘 우선순위', desc: '할 일이 많을 때 셋만 남기는 프롬프트.', role: '일정을 정리하는 비서', context: '오늘 할 일:\n[할 일을 줄 단위로 적어 주세요]', task: '중요도와 마감으로 나눠 지금 할 일을 정한다', format: '지금·오늘·이번 주 3묶음 불릿', rules: '없는 마감을 만들지 않는다' },
+  { label: '일정 역산', desc: '마감에서 거꾸로 주차별 계획을 만드는 프롬프트.', role: '일정을 짜는 기획자', context: '마감일과 준비할 일:\n[날짜와 할 일 목록]', task: '마감에서 거꾸로 계산해 주차별 계획을 만든다', format: '주차별 표 + 오늘 할 일 3개', rules: '주말 근무를 전제로 잡지 않는다' },
+  { label: '제안서 목차', desc: '읽는 사람을 설득하는 제안서 뼈대 프롬프트.', role: '제안서를 쓰는 기획자', context: '제안 대상과 목적:\n[누구에게 무엇을 제안하는지]', task: '상대의 문제를 먼저 세우고 해결책으로 이어지는 목차를 만든다', format: '목차 6장, 장마다 한 줄 설명', rules: '확인 안 된 수치·사례는 쓰지 않는다' },
+  { label: '고객 문의 답변', desc: '불만 문의를 차분하게 정리하는 답변 프롬프트.', role: '고객 문의를 답하는 담당자', context: '문의 내용:\n[고객이 쓴 글을 붙여넣으세요]', task: '상황을 정리하고 할 수 있는 조치만 골라 답변을 쓴다', format: '공감 1줄 + 조치 불릿 + 다음 안내 1줄', rules: '할 수 없는 보상·기한은 약속하지 않는다' },
+  { label: '상품 소개 문구', desc: '기능을 혜택으로 바꿔 쓰는 소개 문구 프롬프트.', role: '상세페이지를 쓰는 카피라이터', context: '상품과 고객:\n[무엇을, 누구에게 파는지]', task: '기능을 고객이 얻는 변화로 바꿔 소개 문구를 쓴다', format: '한 줄 제목 + 혜택 3개 + 마무리 1줄', rules: '확인 안 된 수치·최상급 표현은 쓰지 않는다' },
+  { label: '공지 문구', desc: '변경 사항을 오해 없이 알리는 공지 프롬프트.', role: '공지를 쓰는 담당자', context: '알릴 내용과 대상:\n[무엇이 언제 어떻게 바뀌는지]', task: '바뀌는 점과 달라지는 행동만 남겨 공지를 쓴다', format: '한 줄 요지 + 바뀌는 점 불릿 + 문의처', rules: '확정되지 않은 일정은 쓰지 않는다' },
+  { label: '발표 스크립트', desc: '10분 발표를 말하듯 쓰는 스크립트 프롬프트.', role: '발표를 준비하는 실무자', context: '주제와 시간:\n[무엇을, 몇 분 동안]', task: '10분 발표를 도입·본론·마무리로 나눠 말하듯 쓴다', format: '슬라이드 5장, 장마다 3문장 이내', rules: '읽지 않고 말할 수 있는 문장으로 쓴다' },
+  { label: '공부 계획', desc: '남은 기간에 맞춰 학습 순서를 짜는 프롬프트.', role: '학습을 설계하는 코치', context: '시험일과 범위:\n[날짜, 과목, 남은 분량]', task: '남은 기간에 맞춰 복습 간격을 넣은 계획을 만든다', format: '주차별 표 + 하루 3할당량', rules: '하루에 몰아넣지 않는다. 빈 날을 하루 둔다' },
+  { label: '오답 정리', desc: '틀린 이유를 유형으로 묶는 오답노트 프롬프트.', role: '오답을 정리하는 학습 코치', context: '틀린 문제와 내 풀이:\n[문제와 내가 쓴 답]', task: '틀린 이유를 유형으로 묶고 다시 풀 순서를 정한다', format: '유형 표 + 다시 풀 문제 3개', rules: '문제 원문을 길게 옮기지 않는다. 이유만 적는다' },
+  { label: '여행 일정', desc: '이동 시간을 줄인 하루 동선 프롬프트.', role: '여행 일정을 짜는 플래너', context: '도시와 날짜, 가고 싶은 곳:\n[장소와 조건]', task: '이동을 줄인 하루 동선을 짠다', format: '시간대별 표 + 이동 수단', rules: '영업시간을 확인하지 않은 곳은 "시간 확인 필요"라고 쓴다' },
+  { label: '장보기 목록', desc: '냉장고와 식단으로 장바구니를 만드는 프롬프트.', role: '장보기를 정리하는 도우미', context: '냉장고에 있는 것과 먹을 끼니:\n[재료와 끼니]', task: '재료를 겹치게 쓰는 장보기 목록과 간단한 식단을 만든다', format: '식단 표 + 장보기 불릿', rules: '없는 재료를 있는 것처럼 쓰지 않는다' },
+  { label: '운동 루틴', desc: '집에서 할 수 있는 주 3회 루틴 프롬프트.', role: '운동을 짜는 코치', context: '운동 가능한 시간과 도구:\n[하루 몇 분, 집에 있는 것]', task: '주 3회 30분 루틴을 단계별로 짠다', format: '요일 표 + 동작·횟수', rules: '부상 위험이 있는 동작은 넣지 않는다. 통증이 있으면 멈추라고 쓴다' },
+  { label: '가계부 점검', desc: '이번 달 지출에서 새는 곳을 찾는 프롬프트.', role: '가계부를 보는 도우미', context: '이번 달 지출 내역:\n[항목과 금액]', task: '고정비와 변동비를 나눠 줄일 수 있는 곳을 찾는다', format: '분류 표 + 줄일 항목 3개', rules: '금액을 바꾸거나 새로 만들지 않는다. 내가 적은 숫자만 쓴다' },
+  { label: '독서 메모', desc: '읽은 내용을 내 말로 남기는 메모 프롬프트.', role: '독서 메모를 돕는 편집자', context: '기억에 남은 구절과 생각:\n[구절, 내 생각]', task: '구절을 내 말로 바꾸고 질문 3개를 만든다', format: '요약 3줄 + 질문 3개', rules: '원문을 길게 인용하지 않는다. 출처가 없으면 쓰지 않는다' },
+  { label: '하루 회고', desc: '하루를 세 문장으로 닫는 회고 프롬프트.', role: '회고를 돕는 코치', context: '오늘 있었던 일:\n[기억나는 일 2~3가지]', task: '잘한 것·아쉬운 것·내일 할 것을 한 문장씩 정리한다', format: '세 문장', rules: '평가하지 말고 사실과 다음 행동만 쓴다' },
+  { label: '한 줄 소개', desc: '내 일을 한 문장으로 말하는 프롬프트.', role: '자기소개를 다듬는 코치', context: '내가 하는 일과 강점:\n[하는 일, 잘하는 것]', task: '처음 만난 사람에게 할 한 줄 소개를 세 가지로 만든다', format: '세 문장, 각 40자 이내', rules: '과장·허세 표현은 쓰지 않는다' },
+  { label: '경험 정리', desc: '이력서에 쓸 경험을 행동과 결과로 바꾸는 프롬프트.', role: '이력서를 다듬는 코치', context: '내 경험:\n[한 일과 결과]', task: '경험을 상황·행동·결과 순서로 정리해 이력서 문장으로 바꾼다', format: '경험당 2줄, 결과는 숫자로', rules: '내가 적지 않은 숫자는 만들지 않는다' },
+  { label: '회의 후 정리', desc: '회의 직후 할 일을 사람별로 나누는 프롬프트.', role: '회의를 정리하는 기록자', context: '방금 끝난 회의 메모:\n[오간 말]', task: '사람별 할 일과 기한을 뽑아 메시지로 보낼 형태로 정리한다', format: '사람별 불릿 + 전체 마감', rules: '정해지지 않은 담당자는 "미정"이라고 쓴다' },
+  { label: '긴 글 줄이기', desc: '긴 초안을 절반으로 줄이는 편집 프롬프트.', role: '글을 고치는 편집자', context: '줄일 글:\n[글을 붙여넣으세요]', task: '뜻을 바꾸지 않고 분량을 절반으로 줄인다', format: '줄인 글 + 뺀 문장 목록', rules: '없는 내용을 더하지 않는다. 숫자와 고유명사는 그대로 둔다' }
+];
+
+var $ = function (id) { return document.getElementById(id); };
+var fields = {};
+FIELDS.forEach(function (k) { fields[k] = $('f-' + k); });
+
+var currentPreset = 'weekly';
+var currentSub = null;
+var toastTimer = null;
+
+function gaEvent(name, params) {
+  try { if (typeof gtag === 'function') gtag('event', name, params || {}); } catch (e) { /* analytics off: the app still works */ }
+}
+
+function readFields() {
+  var out = {};
+  FIELDS.forEach(function (k) { out[k] = fields[k].value.trim(); });
+  return out;
+}
+
+function writeFields(values) {
+  FIELDS.forEach(function (k) { fields[k].value = values[k] || ''; });
+}
+
+function loadStore() {
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return { fields: null, templates: [], preset: null };
+    var data = JSON.parse(raw);
+    return {
+      fields: data && data.fields ? data.fields : null,
+      templates: Array.isArray(data && data.templates) ? data.templates : [],
+      preset: data && data.preset ? data.preset : null
+    };
+  } catch (e) { return { fields: null, templates: [], preset: null }; }
+}
+
+function saveStore() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      fields: readFields(),
+      templates: loadStore().templates,
+      preset: currentPreset
+    }));
+  } catch (e) { /* storage full or blocked: the page still works */ }
+}
+
+function saveTemplates(templates) {
+  try {
+    var data = loadStore();
+    data.templates = templates;
+    data.fields = readFields();
+    data.preset = currentPreset;
+    localStorage.setItem(STORE_KEY, JSON.stringify(data));
+  } catch (e) { /* storage full or blocked: the page still works */ }
+}
+
+/* [ ] placeholders left inside the five fields: the prompt is only as good as the
+   parts the user still has to replace. */
+function countBrackets(values) {
+  var total = 0;
+  FIELDS.forEach(function (k) {
+    var found = values[k] ? values[k].match(/\[[^\]\n]{1,60}\]/g) : null;
+    if (found) total += found.length;
+  });
+  return total;
+}
+
+function buildPrompt(values) {
+  var parts = [];
+  FIELDS.forEach(function (k) {
+    if (values[k]) parts.push('## ' + FIELD_LABELS[k] + '\n' + values[k]);
+  });
+  return parts.join('\n\n');
+}
+
+function render() {
+  var values = readFields();
+  $('preview').textContent = buildPrompt(values);
+
+  var filled = FIELDS.filter(function (k) { return !!values[k]; }).length;
+  var empty = FIELDS.filter(function (k) { return !values[k]; });
+  $('qualityCount').textContent = '5칸 중 ' + filled + '칸 채움';
+  $('qualityFill').style.width = (filled / 5 * 100) + '%';
+  $('qualityNote').textContent = filled === 5 ? '다 채웠습니다' : '빈 칸은 결과에서 빠집니다';
+
+  var warns = [];
+  if (empty.length) {
+    warns.push('△ 비어 있는 칸: ' + empty.map(function (k) { return FIELD_LABELS[k]; }).join(', '));
+    warns.push(!values.role || !values.task
+      ? '역할과 할 일만 채워도 쓸 만한 프롬프트가 나옵니다.'
+      : '한 줄만 적어도 결과가 달라집니다.');
+  }
+  var left = countBrackets(values);
+  if (left) warns.push('아직 [ ] 자리가 ' + left + '개 남았어요.');
+  $('qualityWarn').textContent = warns.join(' ');
+  saveStore();
+}
+
+function applyPreset(id, subId) {
+  var p = PRESETS[id];
+  if (!p) return;
+  currentPreset = id;
+  currentSub = subId || null;
+  var values = { role: p.role, context: p.context || '', task: p.task, format: p.format, rules: p.rules };
+  if (subId && p.subs && p.subs[subId]) {
+    var sub = p.subs[subId];
+    values.task = sub.task || values.task;
+    values.format = sub.format || values.format;
+    values.rules = sub.rules || values.rules;
+  }
+  writeFields(values);
+  document.querySelectorAll('[data-preset]').forEach(function (btn) {
+    var on = btn.getAttribute('data-preset') === id;
+    btn.classList.toggle('chip--on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  $('mailSubs').hidden = id !== 'mail';
+  document.querySelectorAll('[data-sub]').forEach(function (btn) {
+    var on = btn.getAttribute('data-sub') === currentSub;
+    btn.classList.toggle('chip--on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  render();
+}
+
+function showToast(msg) {
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+}
+
+function copyText(text, okMsg) {
+  function done() { showToast(okMsg); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+
+function fallbackCopy(text, done) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { showToast('복사에 실패했습니다. 미리보기를 직접 드래그해 복사하세요.'); }
+  document.body.removeChild(ta);
+}
+
+function shareUrl() {
+  var values = readFields();
+  var params = new URLSearchParams();
+  params.set('p', '1');   /* share-link version marker: #p=1&r=… */
+  FIELDS.forEach(function (k) {
+    if (values[k]) params.set(HASH_KEYS[k], values[k]);
+  });
+  var hash = params.toString();
+  return location.origin + location.pathname + (hash ? '#' + hash : '');
+}
+
+function readHash() {
+  try {
+    if (!location.hash || location.hash.length < 2) return null;
+    var params = new URLSearchParams(location.hash.slice(1));
+    var out = {};
+    var found = false;
+    FIELDS.forEach(function (k) {
+      var v = params.get(HASH_KEYS[k]);
+      out[k] = v || '';
+      if (v) found = true;
+    });
+    return found ? out : null;
+  } catch (e) { return null; }
+}
+
+function renderTemplates() {
+  var list = $('tplList');
+  var templates = loadStore().templates;
+  list.textContent = '';
+  $('tplEmpty').style.display = templates.length ? 'none' : '';
+  templates.forEach(function (tpl, i) {
+    var li = document.createElement('li');
+    var name = document.createElement('span');
+    name.className = 'tpl-name';
+    name.textContent = tpl.name || ('템플릿 ' + (i + 1));
+    var load = document.createElement('button');
+    load.type = 'button';
+    load.className = 'tpl-btn';
+    load.textContent = '불러오기';
+    load.addEventListener('click', function () {
+      writeFields(tpl.fields || {});
+      render();
+      showToast('템플릿을 불러왔습니다.');
+    });
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'tpl-btn tpl-btn--del';
+    del.textContent = '삭제';
+    del.addEventListener('click', function () {
+      var next = loadStore().templates.filter(function (_, j) { return j !== i; });
+      saveTemplates(next);
+      renderTemplates();
+      showToast('템플릿을 삭제했습니다.');
+    });
+    li.appendChild(name);
+    li.appendChild(load);
+    li.appendChild(del);
+    list.appendChild(li);
+  });
+}
+
+function init() {
+  /* Wire inputs. */
+  FIELDS.forEach(function (k) {
+    fields[k].addEventListener('input', render);
+  });
+
+  document.querySelectorAll('[data-preset]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      applyPreset(btn.getAttribute('data-preset'), null);
+      gaEvent('preset_select', { preset: btn.getAttribute('data-preset') });
+    });
+  });
+
+  document.querySelectorAll('[data-sub]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      applyPreset('mail', btn.getAttribute('data-sub'));
+      gaEvent('preset_select', { preset: 'mail_' + btn.getAttribute('data-sub') });
+    });
+  });
+
+  document.querySelectorAll('[data-example]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var k = btn.getAttribute('data-example');
+      fields[k].value = EXAMPLE[k];
+      render();
+    });
+  });
+
+  $('copyBtn').addEventListener('click', function () {
+    var text = buildPrompt(readFields());
+    if (!text) { showToast('먼저 칸을 하나 이상 채우세요.'); return; }
+    copyText(text, '복사했어요 — ChatGPT·클로드·제미나이에 붙여넣으세요');
+    gaEvent('copy_prompt', { length: text.length });
+  });
+
+  $('linkBtn').addEventListener('click', function () {
+    var url = shareUrl();
+    if (url.length > 2000) { showToast('프롬프트가 길어 링크 대신 복사하세요.'); return; }
+    copyText(url, '링크를 복사했어요.');
+    gaEvent('link_copy', { length: url.length });
+  });
+
+  $('saveTplBtn').addEventListener('click', function () {
+    var templates = loadStore().templates;
+    var label = PRESETS[currentPreset] ? PRESETS[currentPreset].label : '프롬프트';
+    var name = label + ' ' + (templates.length + 1);
+    templates.push({ name: name, fields: readFields(), savedAt: new Date().toISOString().slice(0, 10) });
+    saveTemplates(templates);
+    renderTemplates();
+    showToast('내 템플릿에 저장했어요.');
+    gaEvent('save_template', { count: templates.length });
+  });
+
+  $('exportBtn').addEventListener('click', function () {
+    var templates = loadStore().templates;
+    if (!templates.length) { showToast('내보낼 템플릿이 없습니다.'); return; }
+    var blob = new Blob([JSON.stringify({ app: 'prompt-builder', version: 1, templates: templates }, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'prompt-builder-templates.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    showToast('JSON으로 내보냈어요.');
+  });
+
+  $('importFile').addEventListener('change', function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(String(reader.result || ''));
+        var items = Array.isArray(data) ? data : data.templates;
+        if (!Array.isArray(items)) throw new Error('bad format');
+        var valid = items.filter(function (t) {
+          return t && typeof t === 'object' && t.fields && typeof t.fields === 'object';
+        }).map(function (t, i) {
+          var f = {};
+          FIELDS.forEach(function (k) { f[k] = typeof t.fields[k] === 'string' ? t.fields[k] : ''; });
+          return { name: typeof t.name === 'string' && t.name ? t.name : ('가져온 템플릿 ' + (i + 1)), fields: f };
+        });
+        if (!valid.length) { showToast('가져올 템플릿이 없습니다.'); return; }
+        var templates = loadStore().templates.concat(valid);
+        saveTemplates(templates);
+        renderTemplates();
+        showToast(valid.length + '개 템플릿을 가져왔어요.');
+      } catch (e) {
+        showToast('JSON을 읽지 못했습니다. 내보낸 파일인지 확인하세요.');
+      }
+      ev.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  /* Daily prompt: the date seeds one of the 30 local prompts (KST day). */
+  var today = DAILY[Math.floor((Date.now() + 9 * 3600000) / 86400000) % DAILY.length];
+  $('dailyDesc').textContent = today.desc;
+  $('dailyBtn').addEventListener('click', function () {
+    writeFields({ role: today.role, context: today.context, task: today.task, format: today.format, rules: today.rules });
+    render();
+    gaEvent('daily_open', { daily: today.label });
+    showToast('오늘의 프롬프트를 채웠어요.');
+  });
+
+  /* Initial state: share link wins, then last saved state, then the weekly preset. */
+  var fromHash = readHash();
+  var stored = loadStore();
+  if (fromHash) {
+    writeFields(fromHash);
+    render();
+  } else if (stored.fields && FIELDS.some(function (k) { return stored.fields[k]; })) {
+    writeFields(stored.fields);
+    if (stored.preset && PRESETS[stored.preset]) currentPreset = stored.preset;
+    document.querySelectorAll('[data-preset]').forEach(function (btn) {
+      var on = btn.getAttribute('data-preset') === currentPreset;
+      btn.classList.toggle('chip--on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $('mailSubs').hidden = currentPreset !== 'mail';
+    render();
+  } else {
+    applyPreset('weekly', null);
+  }
+  renderTemplates();
+  gaEvent('app_start', { presets: Object.keys(PRESETS).length, daily: DAILY.length });
+}
+
+init();
+</script>
+</body>
+</html>

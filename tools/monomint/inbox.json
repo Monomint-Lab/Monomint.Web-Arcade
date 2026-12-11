@@ -347,10 +347,10 @@
   {
     "id": "20261211-120026-39",
     "cmd": "/qa",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-11T12:00:26",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-11T12:02:21",
+    "result": "QA: 결과를 읽지 못했다",
     "started_at": "2026-12-11T12:02:19"
   }
 ]

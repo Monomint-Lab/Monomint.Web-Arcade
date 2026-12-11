@@ -383,7 +383,9 @@ body {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  flex: 0 1 auto;
+  /* the action pill keeps its whole label; if the bar runs short the guide
+     label beside it is the one that ellipsizes */
+  flex: 0 0 auto;
   min-width: 0;
   max-width: 100%;
   overflow: hidden;

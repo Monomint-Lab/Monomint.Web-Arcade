@@ -164,9 +164,12 @@ body.a11y-reduce .chain.is-pop { animation: none; }
    chain gauge / BEST + sound never wrap and take height away from the board.
    Nothing here changes the desktop layout. */
 @media (max-width: 375px) {
-  .hud { gap: 6px; padding-bottom: 7px; }
-  .hud-center { width: 108px; }
-  .hud-block--right { gap: 8px; }
+  /* v1.9.0 — with KR/EN in the right block the tracks can no longer share an
+     equal 1fr: the score side is the one that gives way, and the centre gauge
+     narrows so BEST · KR/EN · sound stay on one row at 320px. */
+  .hud { gap: 6px; padding-bottom: 7px; grid-template-columns: minmax(0, 1fr) auto auto; }
+  .hud-center { width: 88px; }
+  .hud-block--right { gap: 6px; }
   .hud-value { font-size: 23px; }
   .chain { font-size: 9.5px; letter-spacing: .12em; }
   /* A touch phone has no keyboard to hint at, and dropping the two key
@@ -282,6 +285,14 @@ html[data-boot="daily"] #oscr { display: none; }
   margin-bottom: 10px;
   text-align: left;
 }
+/* v1.9.0 — KO/EN switch (assets/i18n.js draws its 44px button). It sits at the
+   end of the HUD, which is outside the stage overlay, so it is reachable on the
+   start screen, mid-run and on the result screen alike. */
+.lang-slot { display: inline-flex; align-items: center; flex: 0 0 auto; }
+/* The extra block another run added at the end of the stage draws its own
+   button with inline styles; QA.md §6.3 still wants a 44px target. */
+.stage-extra button { min-width: 44px; min-height: 44px; }
+.hud-block--right .icon-btn { flex: 0 0 auto; }
 .st-brand {
   display: inline-flex;
   align-items: center;

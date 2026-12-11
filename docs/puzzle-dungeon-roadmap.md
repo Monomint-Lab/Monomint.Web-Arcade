@@ -13,7 +13,7 @@
 | 제목(가칭) | **Mint Dungeon** (민트 던전) — 부제 `한 붓으로, 던전 끝까지` |
 | 한 줄 | 6×6 판에서 같은 심볼을 한 붓으로 이어 검·방패·물약·마나를 터뜨리고, 예고된 적의 공격을 막아 스테이지 10 보스를 잡는 턴제 퍼즐 RPG |
 | 폴더·주소 | `apps/07-mint-dungeon/` · `https://monomint-lab.github.io/Monomint.Web-Arcade/apps/07-mint-dungeon/` |
-| 기술 | 순수 HTML/CSS/JS (`index.html`·`style.css`·`game.js`·`guide.html` 4파일), 서버·로그인·결제 없음, 새 이미지 파일 없음 |
+| 기술 | 순수 HTML/CSS/JS (`index.html`·`style.css`·`game.js`·`i18n.js`·`guide.html` 5파일), 서버·로그인·결제 없음, 새 이미지 파일 없음, KO/EN 자동 전환 |
 | 저장 | `localStorage` 키 `monomint.dungeon.v1` 하나 |
 | 조작 | 폰 세로 390px 한 손. PointerEvents 드래그(마우스·터치 동일 코드), 타일 44px 이상 |
 | Phase 1 범위 | 코어 루프 + 스테이지 1~10(보스 5·10) + 스킬 3종 + 런 내 강화 + 사운드 + 세이브 + 가이드 |
@@ -330,15 +330,17 @@ score = 클리어 스테이지 × 100 + 남은 HP × 2 + 골드 × 2 + 보스 �
 
 ## 8. Phase 1 MVP 스펙 (쪼꼬 개발 미션 3호)
 
-### 8-1. 파일 (딱 4개)
+### 8-1. 파일 (딱 5개)
 
 ```
 apps/07-mint-dungeon/
   index.html   ← 마크업 + head 필수 태그 + 화면 4개 템플릿
   style.css    ← 게임 레이아웃만. 색·타이포·셸은 assets/brand.css
   game.js      ← 보드·전투·저장·사운드(Web Audio) 전부. 외부 라이브러리 없음
+  i18n.js      ← KO/EN 사전 (window.MM_I18N). 8-3a 참고
   guide.html   ← 사용법·공략·FAQ (본문 2,500자 이상, FAQPage JSON-LD)
 ```
+- `i18n.js`는 **처음부터 포함**합니다(Phase 1부터 영어 사용자가 플레이). 공용 스위치는 저장소의 `assets/i18n.js`를 그대로 씁니다 — 새로 만들지 마세요.
 
 - `assets/brand.css`는 페이지가 **뒤에** 부릅니다(같은 선택자면 brand.css가 이김). `brand.css`는 사이트 버전 쿼리로 호출합니다.
 - `game.js`는 일반 `<script defer>`(모듈 아님). 파일 하나로 끝내야 로컬 `file://`에서도 열립니다.
@@ -377,7 +379,28 @@ apps/07-mint-dungeon/
 | 저장 | `localStorage` `monomint.dungeon.v1` 하나. 서버·쿠키·외부 API 없음 |
 | 시드 | `fnv1a(runSeed + ':' + stage)` → `mulberry32`. 같은 시드면 같은 판(검증·재현용) |
 | 성능 | 첫 화면 1초 이내(3G 빠름 기준), 턴 처리 16ms 이내, 메모리 30MB 이하 |
-| 버전 | `v1.0.0`. pill·`style.css?`/`game.js?` 쿼리·`CHANGELOG.md` 절 제목이 같아야 함 |
+| 버전 | `v1.0.0`. pill·`style.css?`/`game.js?`/`i18n.js?` 쿼리·`CHANGELOG.md` 절 제목이 같아야 함 |
+| 언어 | **KO/EN 자동 전환 + `KR/EN` 토글 (8-3a).** 한국어가 기본, 해외 접속자는 영어 |
+
+### 8-3a. KO/EN 다국어 — 처음부터 들어가는 기본 규격
+
+`01-orbit-merge`·`03-five-sec`·`05-prompt-builder`가 2026-12-11에 같은 방식으로 붙였습니다. 그 셋을 그대로 따르면 새 앱도 같은 날부터 해외 접속자를 받습니다.
+
+| 항목 | 규격 |
+| --- | --- |
+| 언어 결정 순서 | `?lang=ko|en` > `localStorage('monomint.lang')` > `navigator.language`(`ko*`는 `ko`, 그 밖은 `en`) |
+| 공용 스위치 | `assets/i18n.js` (사이트 버전 쿼리로 호출). 새로 만들지 않고 **그대로 재사용** |
+| 사전 | `apps/07-mint-dungeon/i18n.js`의 `window.MM_I18N = { ko: {…}, en: {…} }`. `assets/i18n.js`보다 **먼저** 부릅니다 |
+| 마크업 훅 | `data-i18n`(텍스트) · `data-i18n-html`(우리 마크업만) · `data-i18n-aria-label` · `data-i18n-title` · `data-i18n-placeholder` · `data-i18n-content` |
+| 문서 문자열 | 사전 키 `doc.title`·`doc.description`(description·og:description·twitter:description까지) · `og.locale` · `meta.inLanguage` |
+| 토글 | 상단 바 오른쪽 `[data-lang-slot]`에 44×44 `KR/EN` 버튼(공용 스위치가 그림). `<html lang>`·`<html data-lang>`도 함께 바뀜 |
+| 한국어 기본 | 마크업의 한국어는 **그대로 남깁니다**(사전이 없거나 실패하면 그 화면이 그대로 보여야 함). 사전에 없는 키는 화면 글자를 건드리지 않음 |
+| 바뀌면 안 되는 것 | 저장값(`monomint.dungeon.v1`)·진행 중인 판·입력한 글. 언어 전환은 **화면 문구만** 다시 그립니다 |
+| CSS 문자열 | `:empty::before` 같은 CSS 문구는 `html[data-lang="en"] …` 선택자로 영어를 겁니다 |
+| 검증 | `tools/qa.py`가 한국어(`locale="ko-KR"`)·영어(`?lang=en`) 두 갈래로 390·320·1280을 재고, 영어 화면에 남은 한글은 WARN으로 찍습니다 |
+
+- 가이드(`guide.html`)는 한국어로 쓰되, 영어 접속자에게 **"This guide is written in Korean for now."** 배너 한 줄 + 게임으로 돌아가는 링크를 보여 줍니다(01·03·05와 같은 방식).
+- 문구를 새로 넣을 때 사전 등록을 잊으면 그 자리만 한국어로 남습니다. QA의 영어 화면 한글 WARN이 그 구멍을 잡습니다.
 
 ### 8-4. 안전·약속
 
@@ -400,12 +423,13 @@ apps/07-mint-dungeon/
 - 같은 시드 → 같은 판(리로드 후 보드 동일), 쓸 수 있는 수가 없을 때 리셔플.
 - 한 턴 처리: 드래그 → 즉시 효과 → 적 턴. 3구간 동시 발동이 실제로 되는지.
 - head 필수 태그 2종(`G-SLP33NQ8TS`·`ca-pub-4329093663684341`) 확인.
-- PR은 위 4파일만. 포털 카드(`NO.07`)·`sitemap.xml`·`CHANGELOG.md`·`tools/qa.py` 등록은 **머지 후 꼬망이** 처리합니다.
+- **KO/EN**: 한국어 기본에서 문구가 그대로, `?lang=en`에서 `<html lang="en">`·영어 화면, 390·320·1280 콘솔 0·가로 스크롤 0, 토글 44×44, 언어 전환 뒤에도 저장값·진행 중인 판 그대로.
+- PR은 위 5파일만. 포털 카드(`NO.07`)·`sitemap.xml`·`CHANGELOG.md`·`tools/qa.py` 등록은 **머지 후 꼬망이** 처리합니다.
 
 ### 8-7. 1줄 지시문
 
 ```txt
-https://monomint-lab.github.io/muse-bridge.html 의 '쪼꼬 개발 투입 규칙'과 '개발 미션 3호'를 읽고, Monomint-Lab/Monomint.Web-Arcade에 새 브랜치 feature/07-mint-dungeon으로 apps/07-mint-dungeon/ 4파일(index.html·style.css·game.js·guide.html)만 만들어 PR로 올려줘. Phase 1 범위만 — 스테이지 1~10, 심볼 5종, 스킬 3종. GA4·애드센스 head 태그는 넣고, main 직접 수정·새 이미지·기존 파일 변경은 하지 마. 규칙 수치는 저장소 docs/puzzle-dungeon-roadmap.md를 기준으로 해.
+https://monomint-lab.github.io/muse-bridge.html 의 '쪼꼬 개발 투입 규칙'과 '개발 미션 3호'를 읽고, Monomint-Lab/Monomint.Web-Arcade에 새 브랜치 feature/07-mint-dungeon으로 apps/07-mint-dungeon/ 5파일(index.html·style.css·game.js·i18n.js·guide.html)만 만들어 PR로 올려줘. Phase 1 범위만 — 스테이지 1~10, 심볼 5종, 스킬 3종. KO/EN은 처음부터(8-3a: assets/i18n.js 재사용 + KR/EN 토글). GA4·애드센스 head 태그는 넣고, main 직접 수정·새 이미지·기존 파일 변경은 하지 마. 규칙 수치는 저장소 docs/puzzle-dungeon-roadmap.md를 기준으로 해.
 ```
 
 ---
@@ -474,3 +498,4 @@ https://monomint-lab.github.io/muse-bridge.html 의 '쪼꼬 개발 투입 규칙
 | 날짜 | 내용 |
 | --- | --- |
 | 2026-12-11 | 최초 작성. 장르 2번(한 손 퍼즐 던전 RPG) 선택에 따라 제목·코어 루프·수식·Phase 1~4·Phase 1 스펙 확정. 브릿지 미션 3호 등록 |
+| 2026-12-11 | **KO/EN 기본 규격(8-3a) 추가** — 파일 5개(`i18n.js` 포함), Phase 1 완료 기준에 두 갈래 검사, 1줄 지시문 갱신. 01·03·05가 같은 방식으로 글로벌화된 뒤 새 앱만 한국어로 나오는 것을 막기 위해 |

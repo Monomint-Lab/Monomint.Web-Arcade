@@ -56,11 +56,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Orbit Merge">
+<meta name="apple-mobile-web-app-title" content="Orbit Merge" data-i18n-content="meta.appleTitle">
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.1">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.1">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.1">
-<link rel="stylesheet" href="style.css?v=1.8.0">
+<link rel="stylesheet" href="style.css?v=1.9.0">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.1">
 <script>
   /* v1.7.5 — ?mode=daily opens today's challenge directly. Tagging <html>
@@ -93,7 +93,8 @@
         <span class="hud-label">BEST</span>
         <span class="hud-value hud-value--sm" id="best">0</span>
       </div>
-      <button class="icon-btn" id="sound" type="button" aria-pressed="true" aria-label="소리 끄기">
+      <span class="lang-slot" data-lang-slot></span>
+      <button class="icon-btn" id="sound" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
           <path d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8M18.2 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
@@ -107,29 +108,29 @@
   </header>
 
   <main class="stage" id="stage">
-    <canvas id="board" role="img" aria-label="오빗 머지 게임 보드. 좌우로 끌어 칸을 고르고 손을 떼면 코어가 떨어집니다."></canvas>
+    <canvas id="board" role="img" aria-label="오빗 머지 게임 보드. 좌우로 끌어 칸을 고르고 손을 떼면 코어가 떨어집니다." data-i18n-aria-label="a11y.board"></canvas>
 
     <div class="stage-tools" id="stageTools">
-      <button class="icon-btn tool-btn" id="statsBtn" type="button" aria-label="기록과 설정" aria-haspopup="dialog" aria-controls="statsSheet" title="기록 · 설정">
+      <button class="icon-btn tool-btn" id="statsBtn" type="button" aria-label="기록과 설정" data-i18n-aria-label="a11y.stats" aria-haspopup="dialog" aria-controls="statsSheet" title="기록 · 설정" data-i18n-title="a11y.statsTitleAttr">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 19.5V11M10 19.5V5.5M15 19.5v-6M20 19.5V8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
         </svg>
       </button>
     </div>
-    <div style="padding:12px 16px;background:rgba(255,255,255,0.03);border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:var(--mm-text-muted);display:flex;flex-direction:column;gap:8px;">
+    <div class="stage-extra" style="padding:12px 16px;background:rgba(255,255,255,0.03);border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:var(--mm-text-muted);display:flex;flex-direction:column;gap:8px;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span>오늘 점수 복사</span>
-        <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('score').innerText);alert('점수가 복사되었습니다.');" style="background:var(--mm-primary);color:#000;border:none;padding:4px 8px;border-radius:4px;font-weight:600;cursor:pointer;">복사</button>
+        <span data-i18n="scoreCopy.label">오늘 점수 복사</span>
+        <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('score').innerText);alert('점수가 복사되었습니다.');" style="background:var(--mm-primary);color:#000;border:none;padding:4px 8px;border-radius:4px;font-weight:600;cursor:pointer;" data-i18n="scoreCopy.btn">복사</button>
       </div>
       <div>
-        <div style="font-weight:600;margin-bottom:4px;color:var(--mm-text);">랜덤 조합 추천 표</div>
+        <div style="font-weight:600;margin-bottom:4px;color:var(--mm-text);" data-i18n="table.title">랜덤 조합 추천 표</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center;">
           <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">1+1 → 2</div>
           <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">2+2 → 3</div>
           <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">3+3 → 4</div>
           <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">4+4 → 5</div>
           <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">5+5 → 6</div>
-          <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">6+6 → 폭발</div>
+          <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;" data-i18n="table.burst">6+6 → 폭발</div>
         </div>
       </div>
     </div>
@@ -137,7 +138,7 @@
     <section class="overlay" id="oscr">
       <div class="panel">
         <div class="st-top">
-          <a class="st-brand" href="../../" aria-label="MonoMint 포털로 이동">
+          <a class="st-brand" href="../../" aria-label="MonoMint 포털로 이동" data-i18n-aria-label="a11y.portal">
             <svg class="st-mark" viewBox="0 0 48 48" aria-hidden="true">
               <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
               <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f1f5f9"
@@ -149,28 +150,28 @@
               <i>NO.01 · ORBIT MERGE</i>
             </span>
           </a>
-          <span class="st-ver">v1.8.0</span>
+          <span class="st-ver">v1.9.0</span>
         </div>
         <h1 class="title">ORBIT <span>MERGE</span></h1>
-        <p class="tagline">같은 등급 코어를 붙여 합성하라.<br>한 손, 한 번의 탭.</p>
+        <p class="tagline" data-i18n-html="tagline">같은 등급 코어를 붙여 합성하라.<br>한 손, 한 번의 탭.</p>
         <ul class="rules">
-          <li><b>끌어서</b> 칸을 고르고 <b>놓으면</b> 코어가 낙하</li>
-          <li>같은 숫자가 맞닿으면 <b>한 단계 위</b>로 합쳐짐</li>
-          <li>연쇄 합성은 <b>콤보 배수</b>와 <b>FEVER</b>로 이어짐</li>
-          <li>6 두 개가 만나면 <b>코어 폭발</b></li>
-          <li>양쪽에 끼워 <b>한 번에 여러 개</b> 합치면 <b>보너스</b></li>
-          <li>코어가 안 맞으면 <b>보류</b> — 판당 3회</li>
-          <li>바닥이 <b>몇 수마다 한 줄</b>씩 솟아오름</li>
-          <li>5개 열 중 <b>2개 열</b>이 맨 위까지 차면 <b>게임 종료</b></li>
-          <li><b>조작 방법:</b> 마우스/터치로 끌어 놓기 또는 방향키/스페이스바</li>
-          <li><b>화면 낭독기:</b> 보드 영역에서 현재 상태와 낙하 위치 안내 지원</li>
+          <li data-i18n-html="r1"><b>끌어서</b> 칸을 고르고 <b>놓으면</b> 코어가 낙하</li>
+          <li data-i18n-html="r2">같은 숫자가 맞닿으면 <b>한 단계 위</b>로 합쳐짐</li>
+          <li data-i18n-html="r3">연쇄 합성은 <b>콤보 배수</b>와 <b>FEVER</b>로 이어짐</li>
+          <li data-i18n-html="r4">6 두 개가 만나면 <b>코어 폭발</b></li>
+          <li data-i18n-html="r5">양쪽에 끼워 <b>한 번에 여러 개</b> 합치면 <b>보너스</b></li>
+          <li data-i18n-html="r6">코어가 안 맞으면 <b>보류</b> — 판당 3회</li>
+          <li data-i18n-html="r7">바닥이 <b>몇 수마다 한 줄</b>씩 솟아오름</li>
+          <li data-i18n-html="r8">5개 열 중 <b>2개 열</b>이 맨 위까지 차면 <b>게임 종료</b></li>
+          <li data-i18n-html="r9"><b>조작 방법:</b> 마우스/터치로 끌어 놓기 또는 방향키/스페이스바</li>
+          <li data-i18n-html="r10"><b>화면 낭독기:</b> 보드 영역에서 현재 상태와 낙하 위치 안내 지원</li>
         </ul>
-        <button class="btn btn--primary" id="startBtn" type="button">시작하기</button>
+        <button class="btn btn--primary" id="startBtn" type="button" data-i18n="start">시작하기</button>
         <button class="btn btn--ghost btn--daily" id="dailyBtn" type="button">
-          <span>오늘의 챌린지</span>
+          <span data-i18n="daily">오늘의 챌린지</span>
           <span class="daily-sub" id="dailySub">목표 4,200</span>
         </button>
-        <p class="fine">회원가입 · 결제 · 개인정보 없음<br>기록은 이 기기에만 저장됩니다</p>
+        <p class="fine" data-i18n-html="fine">회원가입 · 결제 · 개인정보 없음<br>기록은 이 기기에만 저장됩니다</p>
       </div>
     </section>
 
@@ -178,22 +179,22 @@
       <div class="panel">
         <p class="eyebrow">GAME OVER</p>
         <div class="final">
-          <div class="final-score">점수 <span id="finalScore">0</span> · 최고 <span id="finalBest">0</span><span class="badge hidden" id="newRecord">NEW</span></div>
+          <div class="final-score"><span data-i18n="over.score">점수</span> <span id="finalScore">0</span> <span data-i18n="over.best">· 최고</span> <span id="finalBest">0</span><span class="badge hidden" id="newRecord">NEW</span></div>
         </div>
         <div class="over-primary">
-          <button class="btn btn--primary" id="againBtn" type="button">다시 하기</button>
+          <button class="btn btn--primary" id="againBtn" type="button" data-i18n="over.again">다시 하기</button>
         </div>
-        <div class="over-stats" id="overStats" aria-label="이번 판 요약">
+        <div class="over-stats" id="overStats" aria-label="이번 판 요약" data-i18n-aria-label="a11y.overStats">
           <div class="over-stat over-stat--chain" id="overChainChip">
-            <span class="over-k">최고 콤보</span>
+            <span class="over-k" data-i18n="over.chain">최고 콤보</span>
             <b class="over-v" id="overChain">×0</b>
           </div>
           <div class="over-stat over-stat--burst" id="overBurstChip">
-            <span class="over-k">코어 폭발</span>
+            <span class="over-k" data-i18n="over.burst">코어 폭발</span>
             <b class="over-v" id="overBurst">0회</b>
           </div>
           <div class="over-stat over-stat--drops" id="overDropsChip">
-            <span class="over-k">생존</span>
+            <span class="over-k" data-i18n="over.drops">생존</span>
             <b class="over-v" id="overDrops">0수</b>
           </div>
         </div>
@@ -204,11 +205,11 @@
               <path d="M12 15.5V4.5M8.4 8.1L12 4.5l3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M5.5 13.5v4.2c0 .9.7 1.6 1.6 1.6h9.8c.9 0 1.6-.7 1.6-1.6v-4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
             </svg>
-            결과 공유
+            <span data-i18n="share.button">결과 공유</span>
           </button>
           <a class="btn btn--ghost" href="../../">MonoMint</a>
         </div>
-        <textarea class="share-out hidden" id="shareOut" readonly rows="4" aria-label="공유할 결과 텍스트"></textarea>
+        <textarea class="share-out hidden" id="shareOut" readonly rows="4" aria-label="공유할 결과 텍스트" data-i18n-aria-label="a11y.shareOut"></textarea>
       </div>
     </section>
 
@@ -217,9 +218,9 @@
         <div class="sheet-head">
           <div class="sheet-title-wrap">
             <p class="eyebrow eyebrow--tight">MY RECORDS</p>
-            <h2 class="sheet-title" id="statsTitle">기록</h2>
+            <h2 class="sheet-title" id="statsTitle" data-i18n="sheet.records">기록</h2>
           </div>
-          <button class="icon-btn" id="statsClose" type="button" aria-label="기록 닫기">
+          <button class="icon-btn" id="statsClose" type="button" aria-label="기록 닫기" data-i18n-aria-label="a11y.closeStats">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
             </svg>
@@ -228,68 +229,68 @@
 
         <div class="stat-grid">
           <div class="stat">
-            <span class="stat-k">총 플레이</span>
-            <span class="stat-v"><b id="stGames">0</b><i>판</i></span>
+            <span class="stat-k" data-i18n="sheet.games">총 플레이</span>
+            <span class="stat-v"><b id="stGames">0</b><i data-i18n="sheet.unitGames">판</i></span>
           </div>
           <div class="stat">
-            <span class="stat-k">최고 점수</span>
+            <span class="stat-k" data-i18n="sheet.best">최고 점수</span>
             <span class="stat-v"><b id="stBest">0</b></span>
           </div>
           <div class="stat">
-            <span class="stat-k">최고 콤보</span>
+            <span class="stat-k" data-i18n="sheet.chain">최고 콤보</span>
             <span class="stat-v"><b id="stChain">×0</b></span>
           </div>
           <div class="stat">
-            <span class="stat-k">코어 폭발</span>
+            <span class="stat-k" data-i18n="sheet.burst">코어 폭발</span>
             <span class="stat-v"><b id="stBurst">0</b><i id="stBurstSub">6+6</i></span>
           </div>
         </div>
 
         <div class="recent">
           <div class="recent-head">
-            <span>최근 7판 점수 추이</span>
-            <span class="recent-avg">평균 <b id="stRecentAvg">–</b></span>
+            <span data-i18n="sheet.recent">최근 7판 점수 추이</span>
+            <span class="recent-avg"><span data-i18n="sheet.avg">평균</span> <b id="stRecentAvg">–</b></span>
           </div>
-          <div class="recent-chart" id="recentChart" role="img" aria-label="최근 판 점수 막대 차트"></div>
-          <p class="recent-empty" id="recentEmpty">아직 기록이 없습니다. 한 판 끝내면 여기에 쌓입니다.</p>
+          <div class="recent-chart" id="recentChart" role="img" aria-label="최근 판 점수 막대 차트" data-i18n-aria-label="a11y.recentChart"></div>
+          <p class="recent-empty" id="recentEmpty" data-i18n="sheet.recentEmpty">아직 기록이 없습니다. 한 판 끝내면 여기에 쌓입니다.</p>
         </div>
 
         <div class="dist">
           <div class="dist-head">
-            <span>점수 분포</span>
-            <span class="dist-sum">누적 <b id="stDistTotal">0</b>판</span>
+            <span data-i18n="sheet.dist">점수 분포</span>
+            <span class="dist-sum"><span data-i18n="sheet.total">누적</span> <b id="stDistTotal">0</b><span data-i18n="sheet.unitRuns">판</span></span>
           </div>
-          <div class="dist-chart" id="distChart" role="img" aria-label="점수 구간별 누적 판수 막대 차트"></div>
-          <p class="dist-empty" id="distEmpty">아직 기록이 없습니다. 한 판 끝내면 점수 구간에 쌓입니다.</p>
+          <div class="dist-chart" id="distChart" role="img" aria-label="점수 구간별 누적 판수 막대 차트" data-i18n-aria-label="a11y.distChart"></div>
+          <p class="dist-empty" id="distEmpty" data-i18n="sheet.distEmpty">아직 기록이 없습니다. 한 판 끝내면 점수 구간에 쌓입니다.</p>
         </div>
 
         <div class="week">
           <div class="week-head">
-            <span>일일 챌린지</span>
-            <span class="week-sum"><b id="stDaily">0</b>일 클리어 · 이번 주 <b id="stWeek">0/7</b></span>
+            <span data-i18n="sheet.daily">일일 챌린지</span>
+            <span class="week-sum"><b id="stDaily">0</b><span data-i18n="sheet.daysCleared">일 클리어</span> · <span data-i18n="sheet.thisWeek">이번 주</span> <b id="stWeek">0/7</b></span>
           </div>
-          <ol class="week-strip" id="weekStrip" aria-label="최근 7일 일일 챌린지 기록"></ol>
-          <p class="week-streak" id="stStreak">연속 기록 없음</p>
+          <ol class="week-strip" id="weekStrip" aria-label="최근 7일 일일 챌린지 기록" data-i18n-aria-label="a11y.weekStrip"></ol>
+          <p class="week-streak" id="stStreak" data-i18n="sheet.streakNone">연속 기록 없음</p>
         </div>
 
-        <section class="a11y snd" aria-label="사운드 설정">
-          <p class="a11y-title">사운드</p>
+        <section class="a11y snd" aria-label="사운드 설정" data-i18n-aria-label="a11y.soundSection">
+          <p class="a11y-title" data-i18n="sound.head">사운드</p>
           <label class="opt">
-            <span class="opt-txt"><b>배경음악 (8비트 BGM)</b><i>효과음은 그대로 두고 칩튠 배경음만 켜고 끕니다</i></span>
+            <span class="opt-txt"><b data-i18n="opt.bgm">배경음악 (8비트 BGM)</b><i data-i18n="opt.bgmDesc">효과음은 그대로 두고 칩튠 배경음만 켜고 끕니다</i></span>
             <input type="checkbox" id="optBgm">
             <span class="opt-sw" aria-hidden="true"></span>
           </label>
         </section>
 
-        <section class="a11y" aria-label="접근성 설정">
-          <p class="a11y-title">접근성</p>
+        <section class="a11y" aria-label="접근성 설정" data-i18n-aria-label="a11y.a11ySection">
+          <p class="a11y-title" data-i18n="a11y.head">접근성</p>
           <label class="opt">
-            <span class="opt-txt"><b>색약 대비 강화</b><i>번호 대비와 등급 패턴 표시를 더합니다</i></span>
+            <span class="opt-txt"><b data-i18n="opt.contrast">색약 대비 강화</b><i data-i18n="opt.contrastDesc">번호 대비와 등급 패턴 표시를 더합니다</i></span>
             <input type="checkbox" id="optContrast">
             <span class="opt-sw" aria-hidden="true"></span>
           </label>
           <label class="opt">
-            <span class="opt-txt"><b>모션 줄이기</b><i id="optMotionNote">화면 흔들림과 폭발 효과를 줄입니다</i></span>
+            <span class="opt-txt"><b data-i18n="opt.motion">모션 줄이기</b><i id="optMotionNote" data-i18n="opt.motionDesc">화면 흔들림과 폭발 효과를 줄입니다</i></span>
             <input type="checkbox" id="optMotion">
             <span class="opt-sw" aria-hidden="true"></span>
           </label>
@@ -301,18 +302,18 @@
   </main>
 
   <div class="tray">
-    <button class="hold" id="holdBtn" type="button" aria-label="코어 보류 — 3회 남음" title="H · 코어 보류">
+    <button class="hold" id="holdBtn" type="button" aria-label="코어 보류 — 3회 남음" data-i18n-aria-label="a11y.hold" title="H · 코어 보류" data-i18n-title="tray.holdTitle">
       <span class="tray-k">HOLD</span>
       <span class="chip chip--hold is-empty" id="holdChip"><b id="holdLv">–</b></span>
       <span class="tray-n" id="holdUses">3회</span>
     </button>
     <div class="tray-tail">
-      <div class="nexts" aria-label="다음에 떨어질 코어">
+      <div class="nexts" aria-label="다음에 떨어질 코어" data-i18n-aria-label="a11y.next">
         <span class="tray-k">NEXT</span>
         <span class="chip chip--sm" id="nx1"><b id="nextLv1">1</b></span>
         <span class="chip chip--sm" id="nx2"><b id="nextLv2">1</b></span>
       </div>
-      <button class="restart" id="restartBtn" type="button" aria-label="다시 시작" title="다시 시작 (R)" hidden>
+      <button class="restart" id="restartBtn" type="button" aria-label="다시 시작" data-i18n-aria-label="a11y.restart" title="다시 시작 (R)" data-i18n-title="title.restart" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M19.2 12a7.2 7.2 0 1 1-2.4-5.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
           <path d="M19.9 4.4v4.6h-4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
@@ -325,13 +326,15 @@
     <p class="mm-foot-links">
       <a href="../../">← MonoMint</a>
       <span aria-hidden="true">·</span>
-      <a href="guide.html">가이드·공략</a>
-      <span class="mm-foot-kb" aria-hidden="true">· 끌어서 놓기 / ← → Space · Space ×2 착지</span>
+      <a href="guide.html" data-i18n="foot.guide">가이드·공략</a>
+      <span class="mm-foot-kb" aria-hidden="true" data-i18n="foot.kb">· 끌어서 놓기 / ← → Space · Space ×2 착지</span>
     </p>
   </footer>
 
 </div>
-<script src="audio.js?v=1.8.0"></script>
-<script src="game.js?v=1.8.0"></script>
+<script src="i18n.js?v=1.9.0"></script>
+<script src="../../assets/i18n.js?v=1.9.1"></script>
+<script src="audio.js?v=1.9.0"></script>
+<script src="game.js?v=1.9.0"></script>
 </body>
 </html>

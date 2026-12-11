@@ -33,16 +33,17 @@ LIB_DIRS = (
 
 PAGES = (
     {"path": "", "label": "/", "pill": "v1.9.1"},
-    {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.8.0"},
-    {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.8.0"},
+    {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.9.0"},
+    {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.9.0"},
     {"path": "apps/02-salary-2027/", "label": "/apps/02-salary-2027/", "pill": "v1.1.5"},
     {"path": "apps/02-salary-2027/guide.html", "label": "/apps/02-salary-2027/guide.html", "pill": "v1.1.5"},
-    {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.0.2"},
-    {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.0.2"},
+    {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.1.0"},
+    {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.1.0"},
     {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.1.3"},
     {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.1.3"},
-    {"path": "apps/05-prompt-builder/", "label": "/apps/05-prompt-builder/", "pill": "v1.0.0"},
-    {"path": "apps/05-prompt-builder/guide.html", "label": "/apps/05-prompt-builder/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/05-prompt-builder/", "label": "/apps/05-prompt-builder/", "pill": "v1.1.0"},
+    {"path": "apps/05-prompt-builder/guide.html", "label": "/apps/05-prompt-builder/guide.html", "pill": "v1.1.0"},
+
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.1"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.1"},
 )
@@ -54,6 +55,19 @@ FIVESEC_PATH = "apps/03-five-sec/?challenge=20"
 FIVESEC_EXPECT = "도전장: 0.02초(PERFECT) 기록 깨기!"
 CALC_PATH = "apps/02-salary-2027/"
 CALC_EXPECT = {"2026": "2,611,530", "2027": "2,604,590"}
+# Every Korean-mode context pins ko-KR: the site answers in the visitor's own
+# language, so an unpinned (en-US) Chromium would check the English page and
+# the Korean regression values would look broken.
+KO_LOCALE = "ko-KR"
+
+# ?lang=en mode: the three apps that ship a KO/EN switch, the selector that
+# proves the page is really in English, and the text it must read.
+EN_TARGETS = (
+    ("apps/01-orbit-merge/?lang=en", "#startBtn", "Start"),
+    ("apps/03-five-sec/?lang=en", "#startBtn", "Start"),
+    ("apps/05-prompt-builder/?lang=en", "#dailyBtn", "Fill today's prompt"),
+)
+
 QD_PATH = "apps/04-quick-decision/"
 QD_RESULTS = ("앞면", "뒷면")
 PB_PATH = "apps/05-prompt-builder/"
@@ -163,6 +177,15 @@ JS_GAME = r"""
     overlay_hidden: !!o && (o.classList.contains('hidden') || (cs && (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0)) || o.getBoundingClientRect().height === 0),
     canvas: !!b && !!rect && rect.width > 0 && rect.height > 0
   };
+}
+"""
+
+JS_HANGUL = r"""
+() => {
+  const text = (document.body && document.body.innerText) || '';
+  const left = (text.match(/[\uac00-\ud7a3]/g) || []).length;
+  const m = text.match(/[\uac00-\ud7a3][^\n]{0,40}/);
+  return { left: left, snippet: m ? m[0] : '' };
 }
 """
 
@@ -309,7 +332,7 @@ def run(live=False):
         try:
             errors_by_page = {}
             for width, height in VIEWPORTS:
-                ctx = browser.new_context(viewport={"width": width, "height": height})
+                ctx = browser.new_context(viewport={"width": width, "height": height}, locale=KO_LOCALE)
                 for p in PAGES:
                     page = ctx.new_page()
                     seen = []
@@ -393,7 +416,7 @@ def run(live=False):
                 })
 
             # 4. Game deep link smoke (?mode=daily).
-            ctx = browser.new_context(viewport={"width": 390, "height": 844})
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
             page = ctx.new_page()
             game_errs = []
             page.on("console", lambda m: game_errs.append(m.text) if m.type == "error" else None)
@@ -419,7 +442,7 @@ def run(live=False):
             # 4b. Five-sec challenge link smoke (?challenge=20): the start screen
             #     shows the challenge card, one tap starts a run, and the
             #     visitor's own best stays untouched.
-            ctx = browser.new_context(viewport={"width": 390, "height": 844})
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
             page = ctx.new_page()
             fs_errs = []
             page.on("console", lambda m: fs_errs.append(m.text) if m.type == "error" else None)
@@ -457,7 +480,7 @@ def run(live=False):
             # 4c. 04-quick-decision smoke: the tool actually runs (v1.1.0 replaced
             #     the static shell) — switch to the coin and one flip must leave a
             #     concrete result, not just an animation.
-            ctx = browser.new_context(viewport={"width": 390, "height": 844})
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
             page = ctx.new_page()
             qd_errs = []
             page.on("console", lambda m: qd_errs.append(m.text) if m.type == "error" else None)
@@ -495,7 +518,7 @@ def run(live=False):
             # 4d. 05-prompt-builder smoke: a preset must fill the five fields,
             #     build the sectioned prompt with the [ ] warning, and copy must
             #     answer with a toast — a static shell fails here.
-            ctx = browser.new_context(viewport={"width": 390, "height": 844})
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
             page = ctx.new_page()
             pb_errs = []
             page.on("console", lambda m: pb_errs.append(m.text) if m.type == "error" else None)
@@ -532,6 +555,75 @@ def run(live=False):
             page.close()
             ctx.close()
 
+            # 4e. English mode (?lang=en): the three apps that ship the KO/EN
+            #     switch must really answer in English — <html lang>, the start
+            #     button and, for 05, a preset that builds "## Role" — and the
+            #     English layout must hold the same three widths with 0 console
+            #     errors and 0 horizontal scroll. Any Hangul left in the visible
+            #     English page is reported (a dictionary gap, not a crash).
+            en_detail = {"ok": True, "pages": []}
+            for width, height in VIEWPORTS:
+                ctx = browser.new_context(viewport={"width": width, "height": height}, locale="en-US")
+                for path, sel, expect in EN_TARGETS:
+                    page = ctx.new_page()
+                    seen = []
+                    page.on("console", lambda m: seen.append(m.text) if m.type == "error" else None)
+                    page.on("pageerror", lambda e: seen.append(str(e)))
+                    rec = {"path": path, "width": width, "lang": None, "text": None,
+                           "scroll": None, "taps": [], "errors": [], "hangul": None}
+                    try:
+                        page.goto(base + path, wait_until="load", timeout=30000)
+                        page.wait_for_timeout(500)
+                        rec["lang"] = page.evaluate("document.documentElement.lang")
+                        rec["text"] = page.locator(sel).first.inner_text().strip()
+                        rec["scroll"] = page.evaluate(JS_SCROLL)
+                        rec["taps"] = page.evaluate(JS_TAPS) if width in MOBILE else []
+                        rec["hangul"] = page.evaluate(JS_HANGUL)
+                        if path.startswith(PB_PATH) and width == 390:
+                            page.locator('[data-preset="meeting"]').click()
+                            page.wait_for_timeout(200)
+                            rec["preview"] = page.locator("#preview").inner_text().strip()[:40]
+                            rec["count"] = page.locator("#qualityCount").inner_text().strip()
+                            if not rec["preview"].startswith("## Role"):
+                                failures.append("EN PROMPTBUILDER: preview starts %r, not '## Role'"
+                                                % rec.get("preview"))
+                                en_detail["ok"] = False
+                            if "of 5 fields filled" not in (rec.get("count") or ""):
+                                failures.append("EN PROMPTBUILDER: quality count %r is not English"
+                                                % rec.get("count"))
+                                en_detail["ok"] = False
+                    except Exception as e:
+                        failures.append("EN %s %dpx: could not observe (%s)" % (path, width, short_err(str(e))))
+                        en_detail["ok"] = False
+                        page.close()
+                        continue
+                    errs = [short_err(x) for x in seen]
+                    rec["errors"] = errs
+                    if errs:
+                        failures.append("EN %s %dpx: %d console/page error(s): %s" % (path, width, len(errs), errs[0]))
+                        en_detail["ok"] = False
+                    if rec["lang"] != "en":
+                        failures.append("EN %s %dpx: <html lang>=%r" % (path, width, rec["lang"]))
+                        en_detail["ok"] = False
+                    if rec["text"] != expect:
+                        failures.append("EN %s %dpx: %s reads %r, expected %r"
+                                        % (path, width, sel, rec["text"], expect))
+                        en_detail["ok"] = False
+                    if rec["scroll"][0] > rec["scroll"][1] + 1:
+                        failures.append("EN %s %dpx: horizontal scroll %dpx wide in %dpx viewport"
+                                        % (path, width, rec["scroll"][0], rec["scroll"][1]))
+                        en_detail["ok"] = False
+                    if rec["taps"]:
+                        desc = ", ".join("%s %sx%s" % (t["el"], t["w"], t["h"]) for t in rec["taps"][:3])
+                        warnings.append("EN tap<44 %s %dpx: %d element(s) - %s" % (path, width, len(rec["taps"]), desc))
+                    if rec["hangul"] and rec["hangul"]["left"]:
+                        warnings.append("EN %s %dpx: %d Hangul character(s) left on screen - %r"
+                                        % (path, width, rec["hangul"]["left"], rec["hangul"]["snippet"]))
+                    en_detail["pages"].append(rec)
+                    page.close()
+                ctx.close()
+            detail["en"] = en_detail
+
             # 5. Calculator regression (monthly 300, nontax 0, family 1).
             #    The condition is built from the app's own defaults: a fresh context
             #    has no storage, and the init script drops the app key anyway, so a
@@ -544,7 +636,7 @@ def run(live=False):
             #    read 16,196,630 / 16,183,050 on the Mac mini. The 비과세 range input
             #    cannot be typed into, so its value is set with an input event, the
             #    same event the slider fires when a thumb is dragged.
-            ctx = browser.new_context(viewport={"width": 390, "height": 844})
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
             ctx.add_init_script("try { localStorage.removeItem('monomint.salary2027.v1'); } catch (e) {}")
             page = ctx.new_page()
             calc_errs = []
@@ -611,6 +703,7 @@ def run(live=False):
         "fivesec": detail.get("fivesec", {}),
         "quickdecision": detail.get("quickdecision", {}),
         "promptbuilder": detail.get("promptbuilder", {}),
+        "en": detail.get("en", {}),
         "calc": detail["calc"],
         "http": detail["http"],
         "pages": detail["pages"],
@@ -636,6 +729,11 @@ def print_table(rep):
     lines.append("QUICKDECISION coin   %s" % ("ok" if q.get("ok") else "FAIL"))
     pb = rep.get("promptbuilder", {})
     lines.append("PROMPTBUILDER preset %s" % ("ok" if pb.get("ok") else "FAIL"))
+    en = rep.get("en", {})
+    if en.get("pages"):
+        bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None
+               or p["errors"] or (p["scroll"] and p["scroll"][0] > p["scroll"][1] + 1)]
+        lines.append("EN ?lang=en          %s (%d views)" % ("ok" if not bad else "FAIL", len(en["pages"])))
     c = rep["calc"]
     if c.get("got"):
         lines.append("CALC 2026/2027       %s / %s  %s" % (c["got"].get("2026"), c["got"].get("2027"), "ok" if c.get("ok") else "FAIL"))

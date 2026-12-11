@@ -1,8 +1,18 @@
-/* MonoMint · NO.03 5초 감각 챌린지 — Game Logic (v1.0.2)
+/* MonoMint · NO.03 5초 감각 챌린지 — Game Logic (v1.1.0)
    100% Vanilla JS, 0 dependencies, local storage only.
    Strictly adheres to DESIGN.md, LEGAL.md & QA.md standards. */
 (function () {
   'use strict';
+
+  /* KO/EN: every dynamic string below goes through the shared switch
+     (../../assets/i18n.js). If that file is missing, the Korean dictionary in
+     i18n.js still answers, and the markup keeps its own Korean. */
+  var I18N = window.MonoMintI18n || null;
+  function t(key, vars) {
+    if (I18N) return I18N.t(key, vars);
+    var d = window.MM_I18N && window.MM_I18N.ko;
+    return (d && d[key]) || '';
+  }
 
   var Sfx = window.FiveSecAudio;
   var KEY_BEST = 'fivesec.best';
@@ -18,12 +28,13 @@
   var MAX_TIMEOUT_MS = 9000;
 
   var TIERS = [
-    { name: 'PERFECT', label: '신의 감각', maxErr: 50, color: 'var(--mm-mint)', badge: '✦ PERFECT' },
-    { name: 'GREAT', label: '초인적 감각', maxErr: 150, color: '#38f2c7', badge: 'GREAT' },
-    { name: 'GOOD', label: '예리한 감각', maxErr: 300, color: '#6ee7b7', badge: 'GOOD' },
-    { name: 'NORMAL', label: '보통의 감각', maxErr: 600, color: 'var(--mm-soft)', badge: 'NORMAL' },
-    { name: 'MISS', label: '감각 이탈', maxErr: Infinity, color: 'var(--mm-coral)', badge: 'MISS' }
+    { name: 'PERFECT', maxErr: 50, color: 'var(--mm-mint)', badge: '✦ PERFECT' },
+    { name: 'GREAT', maxErr: 150, color: '#38f2c7', badge: 'GREAT' },
+    { name: 'GOOD', maxErr: 300, color: '#6ee7b7', badge: 'GOOD' },
+    { name: 'NORMAL', maxErr: 600, color: 'var(--mm-soft)', badge: 'NORMAL' },
+    { name: 'MISS', maxErr: Infinity, color: 'var(--mm-coral)', badge: 'MISS' }
   ];
+  function tierLabel(tier) { return t('tier.' + tier.name.toLowerCase()); }
 
   // DOM Elements
   var stageEl = document.getElementById('stage');
@@ -146,7 +157,7 @@
   }
 
   function challengeText(ms) {
-    return '도전장: ' + (ms / 1000).toFixed(2) + '초(' + getTier(ms).name + ') 기록 깨기!';
+    return t('challenge', { sec: (ms / 1000).toFixed(2), tier: getTier(ms).name });
   }
 
   function applyChallenge(ms) {
@@ -163,8 +174,8 @@
     // "바로 도전"과 하는 일이 같은 기본 시작 버튼은 감춥니다.
     if (startBtn) startBtn.classList.add('hidden');
     if (S.state === 'idle') {
-      actionBtnTxt.textContent = '도전장에 도전';
-      actionBtn.setAttribute('aria-label', '도전장 기록 깨기에 도전하기');
+      actionBtnTxt.textContent = t('action.challenge');
+      actionBtn.setAttribute('aria-label', t('a11y.challengeGo'));
     }
     track('challenge_open', { app_id: '03-five-sec', record_ms: ms });
   }
@@ -209,6 +220,18 @@
     if (bestValEl) {
       bestValEl.textContent = (b !== null ? (b === 0 ? '0ms' : '±' + b + 'ms') : '—');
     }
+  }
+
+  /* Average error of the last five runs, under the result time. */
+  function updateAvgDiff() {
+    var el = document.getElementById('resultAvgDiff');
+    if (!el) { return; }
+    var stats = readJson(KEY_STATS) || {};
+    var recent = (stats.recent || []).slice(0, 5);
+    if (!recent.length) { el.textContent = t('result.avgNone'); return; }
+    var sum = 0;
+    for (var i = 0; i < recent.length; i++) { sum += recent[i] || 0; }
+    el.textContent = t('result.avg', { ms: Math.round(sum / recent.length) });
   }
 
   function isDailyClearedToday() {
@@ -359,8 +382,8 @@
     statsSheet.classList.add('hidden');
 
     modeLabelEl.textContent = S.mode === 'daily'
-      ? '일일 챌린지 · 목표 ±' + S.todayTarget + 'ms'
-      : '일반 모드 · 목표 5.000s';
+      ? t('mode.daily', { ms: S.todayTarget })
+      : t('mode.normal');
 
     timeDisplayEl.textContent = '0.00s';
     blindBadgeEl.hidden = true;
@@ -369,8 +392,8 @@
     if (challengeResultEl) challengeResultEl.hidden = true;
 
     actionBtn.classList.add('is-running');
-    actionBtnTxt.textContent = '멈춤 (STOP)';
-    actionBtn.setAttribute('aria-label', '5초에 맞춰 멈추기');
+    actionBtnTxt.textContent = t('action.stop');
+    actionBtn.setAttribute('aria-label', t('a11y.actionStop'));
 
     if (Sfx) Sfx.start();
 
@@ -398,8 +421,8 @@
     setRingProgress(Math.min(1, elapsed / TARGET_TIME_MS));
 
     actionBtn.classList.remove('is-running');
-    actionBtnTxt.textContent = '다시 하기';
-    actionBtn.setAttribute('aria-label', '다시 도전하기');
+    actionBtnTxt.textContent = t('action.retry');
+    actionBtn.setAttribute('aria-label', t('a11y.actionRetry'));
 
     // Best Record check
     var prevBest = loadBest();
@@ -457,16 +480,22 @@
   }
 
   function showResult() {
-    resultTimeEl.textContent = (S.elapsed / 1000).toFixed(3) + '초';
+    resultTimeEl.textContent = t('result.time', { sec: (S.elapsed / 1000).toFixed(3) });
 
     var diffSign = S.diffMs > 0 ? '+' : (S.diffMs < 0 ? '-' : '±');
-    var diffText = (S.diffMs === 0) ? '0ms 정확!' : (diffSign + Math.abs(S.diffMs) + 'ms ' + (S.diffMs < 0 ? '빠름' : '느림'));
-    resultDiffEl.textContent = '오차 ' + diffText;
+    resultDiffEl.textContent = S.diffMs === 0
+      ? t('result.diffZero')
+      : t('result.diff', {
+          sign: diffSign,
+          ms: Math.abs(S.diffMs),
+          dir: S.diffMs < 0 ? t('result.fast') : t('result.slow')
+        });
     resultDiffEl.style.color = S.tier.color;
 
     resultTierEl.textContent = S.tier.badge;
     resultTierEl.style.color = S.tier.color;
-    resultTierDescEl.textContent = S.tier.label;
+    resultTierDescEl.textContent = tierLabel(S.tier);
+    updateAvgDiff();
 
     // Timeline marker (range 4.0s ~ 6.0s, total 2.0s window)
     var markerPct = ((S.elapsed - 4000) / 2000) * 100;
@@ -478,19 +507,19 @@
     if (S.mode === 'daily') {
       dailyResultBadge.hidden = false;
       if (S.dailyCleared) {
-        dailyResultBadge.textContent = '✓ 오늘의 챌린지 성공! (목표 ±' + S.todayTarget + 'ms)';
+        dailyResultBadge.textContent = t('result.dailyClear', { ms: S.todayTarget });
         dailyResultBadge.className = 'daily-badge daily-badge--success';
       } else {
-        dailyResultBadge.textContent = '오늘의 챌린지 미달 (목표 ±' + S.todayTarget + 'ms)';
+        dailyResultBadge.textContent = t('result.dailyMiss', { ms: S.todayTarget });
         dailyResultBadge.className = 'daily-badge daily-badge--fail';
       }
-      modeSwitchBtn.textContent = '일반 모드로 플레이';
+      modeSwitchBtn.textContent = t('result.switchNormal');
     } else {
       dailyResultBadge.hidden = true;
       var todayCleared = isDailyClearedToday();
       modeSwitchBtn.textContent = todayCleared
-        ? '오늘의 챌린지 (✓ 클리어)'
-        : '오늘의 챌린지 도전 (목표 ±' + S.todayTarget + 'ms)';
+        ? t('result.switchDailyClear')
+        : t('result.switchDaily', { ms: S.todayTarget });
     }
 
     resultOverlay.classList.remove('hidden');
@@ -500,9 +529,12 @@
         challengeResultEl.hidden = false;
         challengeResultEl.className = 'challenge-result ' + (S.challengeBeat ? 'is-win' : 'is-lose');
         challengeResultEl.textContent = S.challengeBeat
-          ? '✓ 도전장 성공 — ' + (S.challenge / 1000).toFixed(2) + '초 기록을 깼습니다'
-          : '도전장 기록 ' + (S.challenge / 1000).toFixed(2) + '초 · 내 오차 '
-            + S.errorMs + 'ms (' + (S.errorMs - S.challenge) + 'ms 차이)';
+          ? t('result.challengeWin', { sec: (S.challenge / 1000).toFixed(2) })
+          : t('result.challengeLose', {
+              sec: (S.challenge / 1000).toFixed(2),
+              ms: S.errorMs,
+              gap: S.errorMs - S.challenge
+            });
       } else {
         challengeResultEl.hidden = true;
       }
@@ -514,44 +546,44 @@
     var diffSign = S.diffMs > 0 ? '+' : (S.diffMs < 0 ? '-' : '±');
     var diffText = (S.diffMs === 0) ? '0ms' : (diffSign + Math.abs(S.diffMs) + 'ms');
     var lines = [
-      '5초 감각 챌린지 — ' + (S.elapsed / 1000).toFixed(3) + '초 (오차 ' + diffText + ')',
-      '등급: ' + S.tier.badge + ' · ' + S.tier.label
+      t('share.line1', { sec: (S.elapsed / 1000).toFixed(3), diff: diffText }),
+      t('share.tier', { badge: S.tier.badge, label: tierLabel(S.tier) })
     ];
 
     if (S.mode === 'daily') {
       lines.push(S.dailyCleared
-        ? '✓ 오늘의 챌린지 클리어 (목표 ±' + S.todayTarget + 'ms)'
-        : '오늘의 챌린지 도전 (목표 ±' + S.todayTarget + 'ms)');
+        ? t('share.dailyClear', { ms: S.todayTarget })
+        : t('share.dailyMiss', { ms: S.todayTarget }));
     }
 
     if (S.challenge !== null && S.challengeBeat !== null) {
       lines.push(S.challengeBeat
-        ? '✓ 도전장 성공 — ' + (S.challenge / 1000).toFixed(2) + '초 기록을 깼습니다'
-        : '도전장 기록 ' + (S.challenge / 1000).toFixed(2) + '초에는 못 미쳤습니다');
+        ? t('share.challengeWin', { sec: (S.challenge / 1000).toFixed(2) })
+        : t('share.challengeLose', { sec: (S.challenge / 1000).toFixed(2) }));
     }
 
     var streak = getStreakCount();
     if (streak >= 2) {
-      lines.push('연속 달성: ' + streak + '일');
+      lines.push(t('share.streak', { n: streak }));
     }
 
-    lines.push('MonoMint · 오리지널 미니 아케이드');
-    lines.push('내 기록 깨기 도전장 ↓');
+    lines.push(t('share.sign'));
+    lines.push(t('share.cta'));
     lines.push('https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/?challenge='
       + S.errorMs + (S.mode === 'daily' ? '&mode=daily' : ''));
 
     var text = lines.join('\n');
 
     if (navigator.share) {
-      navigator.share({ title: '5초 감각 챌린지', text: text }).catch(function () {});
+      navigator.share({ title: t('share.title'), text: text }).catch(function () {});
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () {
-        alert('결과가 클립보드에 복사되었습니다!');
+        alert(t('share.copied'));
       }).catch(function () {
-        prompt('결과를 복사하세요:', text);
+        prompt(t('share.copyPrompt'), text);
       });
     } else {
-      prompt('결과를 복사하세요:', text);
+      prompt(t('share.copyPrompt'), text);
     }
 
     track('share_result', { app_id: '03-five-sec', mode: S.mode });
@@ -563,15 +595,16 @@
     var best = loadBest();
     var streak = getStreakCount();
 
-    stTotalRuns.textContent = String(stats.games || 0) + '회';
+    stTotalRuns.textContent = t('stats.runs', { n: stats.games || 0 });
     stBestErr.textContent = (best !== null ? (best === 0 ? '0ms' : '±' + best + 'ms') : '—');
-    stStreak.textContent = streak + '일';
+    stStreak.textContent = t('stats.days', { n: streak });
 
     // Render Recent 7 runs bar chart
     stRecentChart.innerHTML = '';
     var recent = stats.recent || [];
     if (recent.length === 0) {
-      stRecentChart.innerHTML = '<p class="mm-cap mm-dim" style="text-align:center;width:100%;">아직 완료한 기록이 없습니다.</p>';
+      stRecentChart.innerHTML = '<p class="mm-cap mm-dim" style="text-align:center;width:100%;">'
+        + t('stats.noRecent') + '</p>';
     } else {
       var maxRecent = Math.max.apply(null, recent.concat([300]));
       for (var i = recent.length - 1; i >= 0; i--) {
@@ -593,7 +626,7 @@
 
         var barLabel = document.createElement('span');
         barLabel.className = 'chart-bar-label';
-        barLabel.textContent = (i === 0 ? '최근' : (i + 1) + '전');
+        barLabel.textContent = (i === 0 ? t('stats.recentNow') : t('stats.recentAgo', { n: i + 1 }));
 
         barWrap.appendChild(barVal);
         barWrap.appendChild(bar);
@@ -647,7 +680,7 @@
     function updateSoundBtn(isMuted) {
       if (!soundBtn) return;
       soundBtn.setAttribute('aria-pressed', isMuted ? 'false' : 'true');
-      soundBtn.setAttribute('aria-label', isMuted ? '소리 켜기' : '소리 끄기');
+      soundBtn.setAttribute('aria-label', isMuted ? t('a11y.soundOn') : t('a11y.soundOff'));
       soundBtn.classList.toggle('is-muted', isMuted);
     }
 
@@ -706,22 +739,54 @@
     }
   }
 
+  /* A language switch re-paints only what is on screen: the start dock, a
+     running run's label, or the result panel of a finished one. */
+  function relabel() {
+    updateBestUI();
+    updateAvgDiff();
+    if (Sfx && soundBtn) {
+      soundBtn.setAttribute('aria-label', Sfx.isMuted() ? t('a11y.soundOn') : t('a11y.soundOff'));
+    }
+    if (S.challenge !== null) { applyChallenge(S.challenge); }
+    if (S.state === 'idle') {
+      if (S.challenge === null) {
+        actionBtnTxt.textContent = t('action.start');
+        actionBtn.setAttribute('aria-label', t('a11y.actionStart'));
+      }
+      modeLabelEl.textContent = t('mode.normal');
+      if (dailyTargetText) { dailyTargetText.textContent = t('dailyTarget', { ms: S.todayTarget }); }
+    } else if (S.state === 'running') {
+      actionBtnTxt.textContent = t('action.stop');
+      actionBtn.setAttribute('aria-label', t('a11y.actionStop'));
+      modeLabelEl.textContent = S.mode === 'daily'
+        ? t('mode.daily', { ms: S.todayTarget })
+        : t('mode.normal');
+    } else if (S.state === 'stopped') {
+      actionBtnTxt.textContent = t('action.retry');
+      actionBtn.setAttribute('aria-label', t('a11y.actionRetry'));
+      showResult();
+    }
+    if (!statsSheet.classList.contains('hidden')) { openStatsSheet(); }
+  }
+
   // Boot
   function boot() {
     loadA11y();
     updateBestUI();
+    updateAvgDiff();
+    if (I18N) { I18N.onChange(relabel); }
 
     var todayKey = dayKey(new Date());
     S.todayTarget = getDailyTarget(todayKey);
     if (dailyTargetText) {
-      dailyTargetText.textContent = '오늘의 목표: 오차 ±' + S.todayTarget + 'ms 이내';
+      dailyTargetText.textContent = t('dailyTarget', { ms: S.todayTarget });
     }
 
     if (Sfx) {
       var muted = Sfx.isMuted();
       if (soundBtn) {
         soundBtn.setAttribute('aria-pressed', muted ? 'false' : 'true');
-        soundBtn.setAttribute('aria-label', muted ? '소리 켜기' : '소리 끄기');
+        soundBtn.setAttribute('aria-label', muted ? t('a11y.soundOn') : t('a11y.soundOff'));
         soundBtn.classList.toggle('is-muted', muted);
       }
     }
@@ -748,7 +813,7 @@
   // Expose snapshot for QA
   window.fivesecSnapshot = function () {
     return {
-      version: '1.0.2',
+      version: '1.1.0',
       mode: S.mode,
       state: S.state,
       elapsed: S.elapsed,

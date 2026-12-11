@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.8.0
+ * Orbit Merge — game.js — v1.9.0
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -7,6 +7,24 @@
  */
 (function () {
   'use strict';
+
+  /* ------------------------------------------------------------------ *
+   * KO/EN — every string that reaches the screen goes through the shared
+   * switch (../../assets/i18n.js, dictionary in i18n.js). If either file is
+   * missing, t() falls back to the Korean dictionary and then to the Korean
+   * text, so the game never loses a word it had before.
+   * ------------------------------------------------------------------ */
+  var I18N = window.MonoMintI18n || null;
+  function t(key, vars) {
+    var s;
+    if (I18N) { s = I18N.t(key, vars); if (s !== key) { return s; } }
+    var d = window.MM_I18N && window.MM_I18N.ko;
+    s = d && d[key];
+    if (!s) { return ''; }
+    return vars ? String(s).replace(/\{(\w+)\}/g, function (m, k) {
+      return vars[k] === undefined ? m : String(vars[k]);
+    }) : s;
+  }
 
   /* ------------------------------------------------------------------ *
    * Config
@@ -89,6 +107,10 @@
     } catch (e) { return null; }
   })();
   var WEEKDAYS = ['\uc77c', '\uc6d4', '\ud654', '\uc218', '\ubaa9', '\uae08', '\ud1a0'];
+  var WEEKDAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function weekdayShort(i) {
+    return (I18N && I18N.lang === 'en') ? WEEKDAYS_EN[i] : WEEKDAYS[i];
+  }
 
   /* ------------------------------------------------------------------ *
    * Analytics (GA4 G-SLP33NQ8TS) — aggregate events only
@@ -474,7 +496,7 @@
     }
     if (optContrast) { optContrast.checked = A11Y.contrast; }
     if (optMotion) { optMotion.checked = A11Y.motion; optMotion.disabled = false; }
-    if (optMotionNote) { optMotionNote.textContent = '화면 흔들림과 폭발 효과를 줄입니다'; }
+    if (optMotionNote) { optMotionNote.textContent = t('opt.motionDesc'); }
   }
 
   /* ------------------------------------------------------------------ *
@@ -555,7 +577,7 @@
     var now = new Date();
     for (var i = 6; i >= 0; i--) {
       var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-      out.push({ key: dateKey(d), wd: WEEKDAYS[d.getDay()], today: i === 0 });
+      out.push({ key: dateKey(d), wd: weekdayShort(d.getDay()), today: i === 0 });
     }
     return out;
   }
@@ -574,8 +596,10 @@
     var key = dateKey();
     var cleared = todayCleared();
     var streak = currentStreak();
-    var txt = cleared ? '\u2713 \uc624\ub298 \ud074\ub9ac\uc5b4' : '\ubaa9\ud45c ' + fmt(dailyTarget(key));
-    if (streak >= 2) { txt += ' \u00b7 ' + streak + '\uc77c \uc5f0\uc18d'; }
+    var txt = cleared
+      ? t('dailySub.clear')
+      : t('dailySub.target', { target: fmt(dailyTarget(key)) });
+    if (streak >= 2) { txt += ' \u00b7 ' + t('dailySub.streak', { streak: streak }); }
     dailySubEl.textContent = txt;
     dailyBtn.classList.toggle('is-clear', cleared);
   }
@@ -632,8 +656,8 @@
        diameter down instead of letting either end collide with it. */
     var fsR = Math.round(clamp(G.codexH * 0.4, 8, 10));
     var fsF = Math.round(clamp(G.codexH * 0.42, 8, 10));
-    var riseW = Math.round(stripTextWidth('\uc0c1\uc2b9 10\uc218', fsR) + fsR * 1.35);
-    var fullLabel = '\uaf49 \ucc2c \uc5f4 2/2';
+    var riseW = Math.round(stripTextWidth(t('canvas.riseWide'), fsR) + fsR * 1.35);
+    var fullLabel = t('canvas.fullLong') + '2/2';
     var fullW = Math.round(stripTextWidth(fullLabel, fsF) + fsF * 1.45);
 
     var perD = MAX_LEVEL * 1.62 + 1.04;   // ladder width = d * perD
@@ -645,7 +669,7 @@
     var compact = false;
     if (room / perD < CODEX_MIN_D) {
       compact = true;
-      fullLabel = '\uaf49\ucc2c 2/2';
+      fullLabel = t('canvas.fullShort') + '2/2';
       fsF = Math.max(8, fsF - 1);
       fullW = Math.round(stripTextWidth(fullLabel, fsF) + fsF * 1.35);
       room = G.w - STRIP_PAD * 2 - riseW - fullW - STRIP_GAP * 2;
@@ -821,8 +845,8 @@
     var bursts = S.run ? S.run.bursts : 0;
     var drops = S.drops || 0;
     if (overChainEl) { overChainEl.textContent = '\u00d7' + combo; }
-    if (overBurstEl) { overBurstEl.textContent = bursts + '\ud68c'; }
-    if (overDropsEl) { overDropsEl.textContent = drops + '\uc218'; }
+    if (overBurstEl) { overBurstEl.textContent = t('over.bursts', { n: bursts }); }
+    if (overDropsEl) { overDropsEl.textContent = t('over.dropsUnit', { n: drops }); }
     if (overChainChip) { overChainChip.classList.toggle('is-zero', combo === 0); }
     if (overBurstChip) { overBurstChip.classList.toggle('is-zero', bursts === 0); }
     if (overDropsChip) { overDropsChip.classList.toggle('is-zero', drops === 0); }
@@ -839,11 +863,11 @@
     var cleared = todayCleared();
     var label;
     if (daily) {
-      label = '\uc77c\ubc18 \ubaa8\ub4dc\ub85c \ud50c\ub808\uc774';
+      label = t('over.switch.normal');
     } else if (cleared) {
-      label = '\uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \u00b7 \u2713 \ud074\ub9ac\uc5b4';
+      label = t('over.switch.clear');
     } else {
-      label = '\uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \u00b7 \ubaa9\ud45c ' + dailyTarget(dateKey()).toLocaleString();
+      label = t('over.switch.daily', { target: fmt(dailyTarget(dateKey())) });
     }
     overSwitchBtn.textContent = label;
     overSwitchBtn.classList.toggle('is-clear', !daily && cleared);
@@ -898,6 +922,32 @@
     S.shake = calm() ? 0 : 8;
   }
 
+  /* The daily line under the result panel. Rebuilt from the stored day/daily
+     records every time it is painted, so a language switch can repaint it
+     without re-finishing the run. */
+  function paintDailyResult() {
+    if (!dailyResultEl || !S.dailyRun) { return; }
+    var run = S.dailyRun;
+    var cleared = S.score >= run.target;
+    var msg;
+    if (cleared) {
+      msg = t('daily.result.clear');
+      var streak = currentStreak();
+      if (streak >= 2) { msg += ' \u00b7 ' + t('daily.result.streak', { streak: streak }); }
+      msg += ' \u00b7 ' + t('daily.result.week', { week: weekClears(dailyList()) });
+    } else {
+      /* v1.6.7 — lead with what is still missing ("목표까지 N점") so the
+         next run has a number to chase; the day's target follows it. */
+      msg = t('daily.result.miss', {
+        gap: fmt(Math.max(0, run.target - S.score)),
+        target: fmt(run.target)
+      });
+    }
+    dailyResultEl.textContent = msg;
+    dailyResultEl.classList.toggle('is-clear', cleared);
+    dailyResultEl.classList.remove('hidden');
+  }
+
   /* Records today's daily result and advances the streak. */
   function finishDaily() {
     var run = S.dailyRun;
@@ -925,21 +975,7 @@
       saveJSON(KEY_STREAK, { last: run.date, count: streak });
     }
 
-    if (!dailyResultEl) { return; }
-    var msg;
-    if (cleared) {
-      msg = '\uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \ud074\ub9ac\uc5b4';
-      if (streak >= 2) { msg += ' \u00b7 ' + streak + '\uc77c \uc5f0\uc18d'; }
-      msg += ' \u00b7 \uc774\ubc88 \uc8fc ' + week + '/7';
-    } else {
-      /* v1.6.7 — lead with what is still missing ("목표까지 N점") so the
-         next run has a number to chase; the day's target follows it. */
-      msg = '\ubaa9\ud45c\uae4c\uc9c0 ' + fmt(Math.max(0, run.target - S.score)) + '\uc810 \ubd80\uc871'
-        + ' \u00b7 \uc624\ub298 \ubaa9\ud45c ' + fmt(run.target);
-    }
-    dailyResultEl.textContent = msg;
-    dailyResultEl.classList.toggle('is-clear', cleared);
-    dailyResultEl.classList.remove('hidden');
+    paintDailyResult();
     refreshDailySub();
   }
 
@@ -984,20 +1020,19 @@
     boardLabelSig = sig;
     var label = boardBaseLabel;
     if (S.mode === 'playing') {
-      label += ' \uc870\uc900 ' + (S.aim + 1) + '\ubc88\uc9f8 \uc5f4, \ub0b4\ub9ac\ub294 \ucf54\uc5b4 ' + S.current +
-        '\ub4f1\uae09, \uac00\uc7a5 \ub192\uc740 \uc5f4 ' + top + '\uce78.';
+      label += ' ' + t('board.aim', { col: S.aim + 1, lvl: S.current, top: top });
       if (fullN > 0) {
-        label += ' \uaf49 \ucc2c \uc5f4 ' + fullN + '/' + MAX_FULL_COLS + '.';
+        label += ' ' + t('board.full', { n: fullN, max: MAX_FULL_COLS });
       }
       /* v1.7.0 — the same ceiling state the canvas shows: how many columns are
          one drop from full, and whether that drop now ends the run. */
       if (dangerN > 0) {
-        label += ' \uc704\ud5d8 \uc5f4 ' + dangerN + '\uac1c.';
-        if (fullN > 0) { label += ' \ub9e4\uce58\ud3ec\uc778\ud2b8.'; }
+        label += ' ' + t('board.danger', { n: dangerN });
+        if (fullN > 0) { label += ' ' + t('board.matchpoint'); }
       }
-      label += ' \ubc14\ub2e5 \uc0c1\uc2b9\uae4c\uc9c0 ' + Math.max(0, S.riseIn) + '\uc218.';
+      label += ' ' + t('board.rise', { n: Math.max(0, S.riseIn) });
     } else if (S.mode === 'over') {
-      label += ' \uac8c\uc784 \ub05d. \uc810\uc218 ' + fmt(S.score) + '\uc810, \ucd5c\uace0 ' + fmt(S.best) + '\uc810.';
+      label += ' ' + t('board.over', { score: fmt(S.score), best: fmt(S.best) });
     }
     canvas.setAttribute('aria-label', label);
   }
@@ -1027,7 +1062,7 @@
     paintChip(nx2El, q[1], false);
     if (holdLvEl) { holdLvEl.textContent = S.hold ? String(S.hold) : '\u2013'; }
     paintChip(holdChip, S.hold, !S.hold);
-    if (holdUsesEl) { holdUsesEl.textContent = S.holdLeft + '\ud68c'; }
+    if (holdUsesEl) { holdUsesEl.textContent = t('tray.holdUses', { n: S.holdLeft }); }
     if (holdBtn) {
       var playing = S.mode === 'playing';
       var locked = playing && S.holdLocked;
@@ -1035,12 +1070,7 @@
       var air = !!S.fall;
       holdBtn.disabled = !playing || out || locked || air;
       holdBtn.classList.toggle('is-locked', (locked || air) && !out);
-      var label = '\ucf54\uc5b4 \ubcf4\ub958';
-      if (out) { label += ' \u2014 \ub0a8\uc740 \ud69f\uc218 \uc5c6\uc74c'; }
-      else if (air) { label += ' \u2014 \ub099\ud558 \uc911'; }
-      else if (locked) { label += ' \u2014 \uc774\ubc88 \ucf54\uc5b4\ub294 \uc774\ubbf8 \ubcf4\ub958\ud588\uc2b5\ub2c8\ub2e4'; }
-      else if (playing) { label += ' \u2014 ' + S.holdLeft + '\ud68c \ub0a8\uc74c'; }
-      holdBtn.setAttribute('aria-label', label);
+      holdBtn.setAttribute('aria-label', t('a11y.hold', { n: S.holdLeft }));
     }
   }
 
@@ -1257,7 +1287,7 @@
     S.boardRev += 1;
     S.shake = Math.max(S.shake, calm() ? 2.5 : 11);
     if (!calm()) { S.flash = Math.max(S.flash, 0.2); }
-    addFloat(G.gx + G.gridW / 2, G.gy + G.gridH - G.cell * 0.55, 'RISE! +1\uc990', '#ff9aa8', 21, true, '#ffc2ca');
+    addFloat(G.gx + G.gridW / 2, G.gy + G.gridH - G.cell * 0.55, t('canvas.rise'), '#ff9aa8', 21, true, '#ffc2ca');
     vibrate(16);
     if (window.Sfx && Sfx.rise) { Sfx.rise(); }
 
@@ -1396,7 +1426,7 @@
     var fullNow = fullCols();
     if (fullNow > S.fullCols) {
       addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.2,
-        '\uaf49 \ucc2c \uc5f4 ' + fullNow + '/' + MAX_FULL_COLS, '#ffc0c9', 16, true);
+        t('canvas.full', { n: fullNow, max: MAX_FULL_COLS }), '#ffc0c9', 16, true);
       if (window.Sfx && Sfx.warn) { Sfx.warn(); }
     }
     S.fullCols = fullNow;
@@ -1835,7 +1865,7 @@
       if (topNow >= DANGER_ROWS) {
         if (!S.dangerOn) {
           S.dangerOn = true;
-          addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.16, 'DANGER \u00b7 \ucc9c\uc7a5 \uadfc\uc811', '#ff8b98', 17, true);
+          addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.16, t('canvas.danger'), '#ff8b98', 17, true);
           vibrate(18);
           if (window.Sfx && Sfx.warn) { Sfx.warn(); }
         }
@@ -2103,7 +2133,7 @@
     if (!C) { return; }
 
     var fs = C.fsF;
-    var label = (C.fullCompact ? '\uaf49\ucc2c ' : '\uaf49 \ucc2c \uc5f4 ') + n + '/' + MAX_FULL_COLS;
+    var label = (C.fullCompact ? t('canvas.fullShort') : t('canvas.fullLong')) + n + '/' + MAX_FULL_COLS;
     ctx.save();
     ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
     ctx.textAlign = 'left';
@@ -2143,7 +2173,7 @@
     var hot = n <= 2;
     var last = n <= 1;
     var fs = C.fsR;
-    var label = '\uc0c1\uc2b9 ' + n + '\uc218';
+    var label = t('canvas.risePill', { n: n });
     var pw = C.riseW;
     var tw;
     ctx.save();
@@ -3101,8 +3131,8 @@
     clearTimeout(restartTimer);
     if (restartBtn) {
       restartBtn.classList.remove('is-armed');
-      restartBtn.setAttribute('aria-label', '다시 시작');
-      restartBtn.setAttribute('title', '다시 시작 (R)');
+      restartBtn.setAttribute('aria-label', t('a11y.restart'));
+      restartBtn.setAttribute('title', t('title.restart'));
     }
   }
 
@@ -3118,9 +3148,9 @@
     }
     restartArmed = true;
     restartBtn.classList.add('is-armed');
-    restartBtn.setAttribute('aria-label', '다시 시작 \u2014 \ud55c \ubc88 \ub354 \ub204\ub974\uba74 \ud310\uc744 \uc0c8\ub85c \uc5fd\ub2c8\ub2e4');
-    restartBtn.setAttribute('title', '\ud55c \ubc88 \ub354 \ub204\ub974\uba74 \ub2e4\uc2dc \uc2dc\uc791');
-    toast('\ud55c \ubc88 \ub354 \ub204\ub974\uba74 \ub2e4\uc2dc \uc2dc\uc791');
+    restartBtn.setAttribute('aria-label', t('a11y.restartArmed'));
+    restartBtn.setAttribute('title', t('title.restartArmed'));
+    toast(t('toast.restartArmed'));
     if (window.Sfx) { Sfx.tap(); }
     clearTimeout(restartTimer);
     restartTimer = setTimeout(disarmRestart, 2800);
@@ -3159,8 +3189,9 @@
       var col = document.createElement('div');
       col.className = 'rc' + (last ? ' is-latest' : '');
       col.setAttribute('title', (last
-        ? '\ucd5c\uadfc\ud310'
-        : (list.length - 1 - j) + '\ud310 \uc804') + ' \u00b7 ' + fmt(list[j]) + '\uc810');
+        ? t('sheet.recentLatest')
+        : t('sheet.recentAgo', { n: list.length - 1 - j }))
+        + ' \u00b7 ' + t('sheet.scorePoint', { score: fmt(list[j]) }));
       var bar = document.createElement('span');
       bar.className = 'rc-bar';
       bar.style.height = pct.toFixed(1) + '%';
@@ -3174,7 +3205,7 @@
       spoken.push(fmt(list[j]));
     }
     recentChartEl.setAttribute('aria-label',
-      '\ucd5c\uadfc ' + list.length + '\ud310 \uc810\uc218 \uc624\ub798\ub41c \uc21c: ' + spoken.join(', ') + '\uc810');
+      t('sheet.recentAria', { n: list.length, list: spoken.join(', ') }));
   }
 
   /* Lifetime score distribution — how many finished runs landed in each of
@@ -3182,13 +3213,9 @@
      the exact count sits above the bar and the band name below it, so the
      shape reads at a glance and colour is never the only cue. */
   var DIST_LABELS = ['~999', '1k~', '3k~', '5k~', '8k+'];
-  var DIST_TITLES = [
-    '0 ~ 999\uc810',
-    '1,000 ~ 2,999\uc810',
-    '3,000 ~ 4,999\uc810',
-    '5,000 ~ 7,999\uc810',
-    '8,000\uc810 \uc774\uc0c1'
-  ];
+  function distTitles() {
+    return [t('sheet.band0'), t('sheet.band1'), t('sheet.band2'), t('sheet.band3'), t('sheet.band4')];
+  }
 
   function renderDist() {
     if (!distChartEl) { return; }
@@ -3215,7 +3242,7 @@
       var ratio = max > 0 ? (n / max) : 0;
       var col = document.createElement('div');
       col.className = 'dq' + (n > 0 ? '' : ' is-zero');
-      col.setAttribute('title', DIST_TITLES[j] + ' \u00b7 ' + fmt(n) + '\ud310');
+      col.setAttribute('title', distTitles()[j] + ' \u00b7 ' + t('sheet.distRuns', { n: fmt(n) }));
       var val = document.createElement('span');
       val.className = 'dq-v';
       val.textContent = n > 0 ? fmt(n) : '0';
@@ -3232,10 +3259,10 @@
       col.appendChild(track);
       col.appendChild(key);
       distChartEl.appendChild(col);
-      spoken.push(DIST_TITLES[j] + ' ' + fmt(n) + '\ud310');
+      spoken.push(distTitles()[j] + ' ' + t('sheet.distRuns', { n: fmt(n) }));
     }
     distChartEl.setAttribute('aria-label',
-      '\ub204\uc801 ' + fmt(total) + '\ud310 \uc810\uc218 \ubd84\ud3ec: ' + spoken.join(', '));
+      t('sheet.distAria', { n: fmt(total), list: spoken.join(', ') }));
   }
 
   function renderStats() {
@@ -3250,8 +3277,8 @@
     if (stBurstEl) { stBurstEl.textContent = fmt(STATS.bursts || 0); }
     if (stBurstSubEl) {
       stBurstSubEl.textContent = STATS.bestBursts > 0
-        ? ('\ud55c \ud310 \ucd5c\ub2e4 ' + STATS.bestBursts + '\ud68c')
-        : '6+6 \ud3ed\ubc1c';
+        ? t('sheet.burstBest', { n: STATS.bestBursts })
+        : t('sheet.burstDefault');
     }
     if (stDailyEl) { stDailyEl.textContent = fmt(STATS.dailyClears || 0); }
     renderRecent();
@@ -3266,7 +3293,7 @@
         if (cleared) { wk++; }
         var li = document.createElement('li');
         li.className = 'wk' + (cleared ? ' is-clear' : (miss ? ' is-miss' : '')) + (days[i].today ? ' is-today' : '');
-        li.setAttribute('title', days[i].key + (cleared ? ' \u00b7 \ud074\ub9ac\uc5b4' : (miss ? ' \u00b7 \ubbf8\ub2ec' : ' \u00b7 \uae30\ub85d \uc5c6\uc74c')));
+        li.setAttribute('title', days[i].key + (cleared ? t('sheet.dayClear') : (miss ? t('sheet.dayMiss') : t('sheet.dayNone'))));
         var wd = document.createElement('b');
         wd.textContent = days[i].wd;
         var mk = document.createElement('span');
@@ -3280,8 +3307,8 @@
     if (stWeekEl) { stWeekEl.textContent = wk + '/7'; }
     if (stStreakEl) {
       stStreakEl.textContent = streak >= 1
-        ? ('\uc5f0\uc18d ' + streak + '\uc77c\uc9f8')
-        : '\uc5f0\uc18d \uae30\ub85d \uc5c6\uc74c';
+        ? t('sheet.streak', { streak: streak })
+        : t('sheet.streakNone');
     }
   }
 
@@ -3310,32 +3337,32 @@
     var streak = currentStreak();
     var line;
     if (cleared) {
-      line = '\u2713 \uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \ud074\ub9ac\uc5b4 \u00b7 \ubaa9\ud45c ' + fmt(target);
+      line = t('share.clear', { target: fmt(target) });
     } else if (S.dailyRun) {
-      line = '\uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \ubaa9\ud45c ' + fmt(target) + ' \u00b7 ' + fmt(Math.max(0, target - S.score)) + '\uc810 \ubd80\uc871';
+      line = t('share.dailyGap', { target: fmt(target), gap: fmt(Math.max(0, target - S.score)) });
     } else {
-      line = '\uc624\ub298\uc758 \ucc4c\ub9b0\uc9c0 \ubaa9\ud45c ' + fmt(target) + ' \u00b7 \ubbf8\uc644\ub8cc';
+      line = t('share.dailyNone', { target: fmt(target) });
     }
-    if (cleared && streak >= 2) { line += ' \u00b7 ' + streak + '\uc77c \uc5f0\uc18d'; }
+    if (cleared && streak >= 2) { line += ' \u00b7 ' + t('share.streak', { streak: streak }); }
     return line;
   }
 
   function sharePayload() {
     var lines = [];
-    lines.push((S.dailyRun ? 'Orbit Merge \u00b7 \uc77c\uc77c \ucc4c\ub9b0\uc9c0' : 'Orbit Merge') + ' \u2014 ' + fmt(S.score) + '\uc810');
+    lines.push((S.dailyRun ? t('share.headDaily') : t('share.head')) + ' \u2014 ' + t('share.score', { score: fmt(S.score) }));
     var bits = [];
-    if (S.run && S.run.bestChain >= 2) { bits.push('\ucd5c\uace0 \ucf64\ubcf4 \u00d7' + S.run.bestChain); }
-    if (S.run && S.run.bursts > 0) { bits.push('\ucf54\uc5b4 \ud3ed\ubc1c ' + S.run.bursts + '\ud68c'); }
+    if (S.run && S.run.bestChain >= 2) { bits.push(t('share.combo', { n: S.run.bestChain })); }
+    if (S.run && S.run.bursts > 0) { bits.push(t('share.bursts', { n: S.run.bursts })); }
     if (bits.length) { lines.push(bits.join(' \u00b7 ')); }
     lines.push(shareChallengeLine());
-    lines.push('\uc774\ubc88 \uc8fc ' + weekClears(dailyList()) + '/7');
+    lines.push(t('share.week', { week: weekClears(dailyList()) }));
     /* v1.7.7 — the studio signature under the score card, so a shared result
        carries MonoMint anywhere it lands. Still no extra key, no server. */
-    lines.push('MonoMint \u00b7 \uc624\ub9ac\uc9c0\ub110 \ubbf8\ub2c8 \uc544\ucf00\uc774\ub4dc');
+    lines.push(t('share.sign'));
     /* v1.7.5 — a shared daily run opens the same challenge for the friend who
        taps it; a normal run keeps the plain game URL. Both are built from the
        one LIVE_URL prefix, so a future domain move stays a single replace. */
-    lines.push('\uc9c0\uae08 \ud50c\ub808\uc774: ' + LIVE_URL + (S.dailyRun ? '?mode=daily' : ''));
+    lines.push(t('share.play', { url: LIVE_URL + (S.dailyRun ? '?mode=daily' : '') }));
     return lines.join('\n');
   }
 
@@ -3367,11 +3394,11 @@
   function copyResult(text) {
     function done(ok) {
       if (ok) {
-        toast('\uacb0\uacfc\ub97c \ubcf5\uc0ac\ud588\uc5b4\uc694');
+        toast(t('toast.copied'));
         if (window.Sfx && Sfx.chime) { Sfx.chime(); }
       } else {
         showShareFallback(text);
-        toast('\uc544\ub798 \uae00\uc744 \uae38\uac8c \ub20c\ub7ec \ubcf5\uc0ac\ud574 \uc8fc\uc138\uc694');
+        toast(t('toast.copyManual'));
       }
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -3387,10 +3414,10 @@
     if (navigator.share) {
       var p = null;
       try {
-        p = navigator.share({ title: 'Orbit Merge \u2014 ' + fmt(S.score) + '\uc810', text: text });
+        p = navigator.share({ title: t('share.title', { score: fmt(S.score) }), text: text });
       } catch (e) { p = null; }
       if (p && p.then) {
-        p.then(function () { toast('\uacf5\uc720 \ucc3d\uc744 \uc5f4\uc5c8\uc5b4\uc694'); }, function (err) {
+        p.then(function () { toast(t('toast.shared')); }, function (err) {
           if (err && err.name === 'AbortError') { return; }
           copyResult(text);
         });
@@ -3409,7 +3436,7 @@
     var on = window.Sfx ? Sfx.isEnabled() : false;
     soundBtn.classList.toggle('is-off', !on);
     soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    soundBtn.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
+    soundBtn.setAttribute('aria-label', on ? t('a11y.soundOff') : t('a11y.soundOn'));
   }
 
   /* The music switch lives in the records sheet; it reads the same preference
@@ -3534,6 +3561,23 @@
   refreshDailySub();
   paintOverSwitch();
 
+  /* A language switch repaints what is on screen — the HUD, the start panel's
+     daily line, a finished run's summary and daily line, the records sheet and
+     the board label — without restarting the run or touching a stored value. */
+  if (I18N) {
+    I18N.onChange(function () {
+      boardBaseLabel = canvas.getAttribute('aria-label') || boardBaseLabel;
+      boardLabelSig = '';
+      updateBoardLabel();
+      updateHud();
+      syncSoundBtn();
+      refreshDailySub();
+      paintOverSwitch();
+      if (S.mode === 'over') { paintRunSummary(); paintDailyResult(); }
+      if (statsSheet && !statsSheet.classList.contains('hidden')) { renderStats(); }
+    });
+  }
+
   /* v1.7.5 — ?mode=daily boot: no start overlay, the daily board is live from
      the first frame. Everything after this (다시 하기, 모드 전환, 아케이드) is
      the untouched v1.7.4 flow, because startGame() is the same entry point the
@@ -3562,7 +3606,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.8.0',
+      version: '1.9.0',
       mode: S.mode,
       score: S.score,
       /* v1.7.5 — which challenge this run is played on (null for a normal

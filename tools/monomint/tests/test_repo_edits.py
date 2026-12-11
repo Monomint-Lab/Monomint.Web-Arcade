@@ -101,12 +101,15 @@ class ApplyEditsTest(Base):
         self.assertIn("const c = 30;", js)
         self.assertIn("const d = 4;", js)      # 4번째는 적용하지 않는다
 
-    def test_skips_replacement_that_breaks_syntax(self):
+    def test_replacement_that_breaks_syntax_is_reverted_by_gate(self):
+        """적용은 하고, 최종 결과물 판정(G2)에서 잡혀 커밋 전에 되돌린다."""
         applied, skipped = repo_agent.apply_edits(
             self.tmp, [self.edit("const a = 1;", "function f( {", "app.js")])
-        self.assertEqual(applied, [])
-        self.assertIn("짝이 맞지 않는다", skipped[0])
-        self.assertEqual(self.text("app.js"), JS)
+        self.assertEqual(applied, ["app.js"])
+        self.assertEqual(skipped, [])
+        rep = repo_agent.evaluate(self.tmp, ["app.js"], {"app.js": JS})
+        self.assertFalse(rep["ok"])
+        self.assertTrue(any(f.startswith("[검증 실패 · G2") for f in rep["failed"]))
 
     def test_two_edits_on_same_file_see_first_result(self):
         applied, skipped = repo_agent.apply_edits(
@@ -189,7 +192,9 @@ class ImproveEditsTest(Base):
         self.assertEqual(tokens, [repo_agent.PATCH_TOKENS])
         prompt = self.prompts[0]
         self.assertIn('"edits"', prompt)
-        self.assertIn("정확히 한 번", prompt)
+        self.assertIn("정확히 1회", prompt)
+        self.assertIn("G1~G5", prompt)
+        self.assertIn("[목표]", prompt)
         self.assertNotIn("content\":\"고친 파일 전체 내용", prompt)   # 전체 쓰기 지시가 없다
         self.assertIn("무료·설치 없음.", self.text())
 
@@ -211,8 +216,9 @@ class ImproveEditsTest(Base):
     def test_improve_reports_non_json_answer(self):
         self.fake("설명만 있는 답")
         text = repo_agent.improve("Monomint-Lab/Monomint.Tools", "한 줄 넣어라")
-        self.assertIn("⚠️", text)
-        self.assertIn("패치 JSON", text)
+        self.assertIn("롤백", text)
+        self.assertIn("재시도 상한", text)
+        self.assertIn("[검증 실패 · G1", text)
         self.assertEqual(self.commits, [])
 
 

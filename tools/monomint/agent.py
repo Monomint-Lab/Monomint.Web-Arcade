@@ -9,7 +9,7 @@
     build_app(plan)          앱 신규 제작 → apps/{slug}/index.html · style.css · app.js · guide.html
     improve_app(slug, 지시)  기존 앱 부분 개선(템플릿 마커가 있는 앱)
     patch_app(slug, 지시)    손으로 만든 앱도 고치는 find/replace 패치(마커 불필요)
-    verify_and_heal(slug)    qa.py 실패한 부분만 핀셋 수정
+    verify_and_heal(slug)    최종 결과물 G1~G5 일괄 판정 → 불합격 항목 전체 일괄 수리
 
 부품은 파일 안의 마커 사이에 들어 있어, 나중에 그 부분만 다시 읽고 고칠 수 있다.
 
@@ -18,8 +18,11 @@
 
 `patch_app()`은 그 마커가 없는 앱(01~04)을 위한 길이다. 모델은 파일 전체가 아니라
 `{"edits":[{"file":"index.html","find":"원문","replace":"바꾼 원문"}]}`만 내고,
-find가 그 파일에 **정확히 한 번** 나올 때만 적용된다. 적용 뒤에도 `verify_and_heal()`이
-qa.py로 확인하고, 실패하면 `revert_app()`이 스냅샷으로 되돌린다(커밋 전에 막힌다).
+find가 그 파일에 **정확히 한 번** 나올 때만 적용된다. 적용 뒤에는 **최종 결과물을 G1~G5로
+한 번에 판정**하고(`gate.py` 기준표), 불합격이면 그 항목 전부를 모델에 한 번에 넘겨
+전체를 고치게 한다. 재시도 상한(`MAX_EDIT_RETRIES`·`MAX_HEAL_ROUNDS`)을 넘으면
+`revert_app()`이 스냅샷으로 되돌리고 `재시도 상한 2회 초과 롤백 — [검증 실패 · G2 ...]`를 남긴다
+(커밋 전에 막힌다).
 """
 
 from __future__ import annotations
@@ -34,10 +37,12 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from tools.monomint import collector, router
+from tools.monomint import collector, gate, router
 
 ROOT = Path(__file__).resolve().parents[2]
 APPS = ROOT / "apps"
+MAX_EDIT_RETRIES = 2      # 모델 시도 상한(최초 1회 + 재시도 1회). 넘으면 스냅샷 롤백.
+MAX_HEAL_ROUNDS = 2       # G1~G5 평가 횟수 상한(최초 1회 + 수리 1회). 넘으면 롤백.
 BASE = "https://monomint-lab.github.io/Monomint.Web-Arcade"
 BRAND_VER = "1.9.1"   # assets/brand.css · 아이콘 쿼리 (사이트 버전)
 APP_VER = "v1.0.0"    # 새 앱의 첫 버전
@@ -974,15 +979,15 @@ CLASS_MENU = """- 카드: `.card` / 강조 `.card--mint` / 안쪽 2단 `.row`
 - 표: `table`·`th`·`td` 기본 스타일 있음 / 접이식: `details`+`summary`
 - 유틸: `.center` / `.hidden` / `.toast`+`.toast--show` / `.mono` / `code`·`pre`"""
 
-RULES = """1. UI 문구는 한국어. 짧고 직설적으로. 과장·감탄·마케팅 형용사 금지. 영어는 라벨·버전에만.
-2. 색은 민트 하나(--mm-mint 계열). 게임 연출에만 금색 #ffd76a·코랄 #ff7a6b 허용. 라이트 모드·유리효과·큰 그림자 금지.
-3. 외부 요청 0. 웹폰트·CDN·외부 이미지·fetch·import 금지. 그림은 CSS나 인라인 SVG로 그린다.
-4. 320px에서 가로 스크롤 0. 표는 칸에서 줄바꿈, 카드 안쪽 스크롤 금지. body에 overflow-x 금지 규칙을 넣지 않는다.
-5. 누를 수 있는 것은 모두 44×44px 이상.
-6. 콘솔 에러 0. 모든 querySelector 결과를 null 체크하고, 선언하지 않은 변수를 쓰지 않는다.
-7. 기록은 localStorage 키 하나에 JSON으로만 저장한다. 서버 전송·쿠키 금지.
-8. 주 액션은 하나. 첫 화면에서 무엇을 하는 앱인지 바로 보이게.
-9. 앱 안에서 잡을 요소에는 id를 준다(예: id="start", id="score")."""
+RULES = """1. UI 문구는 한국어 짧은 문장(과장·감탄·마케팅 형용사 0개), 영어는 라벨·버전에만 쓴다.
+2. 색은 민트 계열(--mm-mint) 하나를 쓰고, 게임 연출에만 금색 #ffd76a·코랄 #ff7a6b를 더한다.
+3. 외부 요청 0건: 웹폰트·CDN·외부 이미지 0개, 그림은 CSS·인라인 SVG로 그린다.
+4. 320px에서 가로 스크롤 0px(document.scrollWidth = clientWidth).
+5. 누를 수 있는 요소는 너비·높이 각각 44px 이상.
+6. 콘솔 에러 0건: querySelector 결과는 null을 확인한 뒤 쓰고, 모든 변수는 선언한 뒤 쓴다.
+7. 기록은 localStorage 키 1개에 JSON으로 저장한다.
+8. 주 액션은 1개: 첫 화면에서 무엇을 하는 앱인지 바로 보이게 한다.
+9. 조작 요소에는 id를 준다(예: id="start", id="score")."""
 
 
 def _build_prompt(plan: dict, strict: bool = False) -> str:
@@ -990,9 +995,20 @@ def _build_prompt(plan: dict, strict: bool = False) -> str:
     kind = plan.get("kind", "app")
     lead = ("이전 응답을 JSON으로 읽지 못했다. 이번에는 설명·코드블록 없이 "
             "'{' 로 시작해 '}' 로 끝나는 JSON 객체 하나만 출력하라.\n\n") if strict else ""
-    return f"""{lead}[역할]
-너는 MonoMint(1인 웹 스튜디오)의 앱 구현 담당이다. 아래 앱 하나의 '부품'만 만든다.
-상단 바·푸터·GA4·파비콘·og 태그·뷰포트·brand.css는 고정 템플릿에 이미 있으니 다시 만들지 마라.
+    return f"""{lead}[목표]
+MonoMint 웹아케이드의 새 앱 apps/{slug}/ 4개 파일(index.html·style.css·app.js·guide.html)의 부품을 만들어,
+G1~G5를 모두 충족하는 최종 결과물을 낸다.
+
+[이유]
+방문자가 320px 폰에서 바로 쓰는 공개 페이지다. 링크·광고(AdSense)·검색이 정상 동작해야 하고,
+검증(G1~G5)을 통과한 결과만 배포된다.
+
+[완료 기준 — 아래 G1~G5를 모두 충족한 최종 상태]
+{gate.criteria_text()}
+
+[지켜야 하는 단계 — 이 두 가지뿐이다]
+1. 부품 전체를 JSON 하나로 낸다(각 부품은 시작부터 끝까지 완성된 실행 코드).
+2. 조립된 4개 파일은 G1~G5로 한 번에 평가된다.
 
 [이번 앱]
 번호: NO.{_no_of(slug)}
@@ -1006,9 +1022,9 @@ def _build_prompt(plan: dict, strict: bool = False) -> str:
 [출력 — JSON 객체 하나만, 코드블록 없이]
 {{"css_extra": "이 앱에만 필요한 CSS", "body_html": "<main> 안쪽 마크업", "app_js": "이 앱의 자바스크립트", "guide_intro": "가이드 첫 문단 1~2문장", "guide_steps": ["사용법 1", "사용법 2", "사용법 3"], "faq": [{{"q": "질문", "a": "답"}}]}}
 
-- css_extra: 기존 클래스로 부족할 때만. 새 색을 만들지 말고 var(--mm-*) 토큰만.
-- body_html: `<main>` 안쪽에 들어갈 마크업만. `<html>`·`<head>`·`<body>`·`<style>`·`<script>`·`<link>`·`<meta>`·`<footer>` 금지. 인라인 style 속성 금지. 상단 바·푸터·GA4 금지.
-- app_js: `document.addEventListener('DOMContentLoaded', ...)` 안에서 초기화. 라이브러리 금지.
+- css_extra: 기존 클래스로 부족한 부분만 담고, 색은 var(--mm-*) 토큰만 쓴다.
+- body_html: `<main>` 안쪽 마크업만 담는다. 문서 뼈대(`<html>`·`<head>`·`<body>`·`<style>`·`<script>`·`<link>`·`<meta>`)·`<footer>`·상단 바는 고정 템플릿이 담당한다. 인라인 style 속성은 0개.
+- app_js: `document.addEventListener('DOMContentLoaded', ...)` 안에서 초기화하고, 브라우저 기본 API만으로 동작한다.
 - guide_intro: 무슨 앱이고 한 판이 어떻게 흘러가는지 1~2문장.
 - guide_steps: 3~6개, 각 40자 이내, 동작 순서대로.
 - faq: 3~4개, 실제로 궁금할 것만.
@@ -1024,12 +1040,19 @@ def _build_prompt(plan: dict, strict: bool = False) -> str:
 
 
 def _heal_prompt(slug: str, issues: list[str], parts: dict, targets: list[str]) -> str:
-    return f"""[역할]
-MonoMint 앱의 버그 수리 담당이다. 아래 QA 실패만 고친다.
+    rows = "\n".join(f"- {i}" for i in issues[:12])
+    return f"""[목표]
+apps/{slug}/ ({_title_of(slug)})가 G1~G5를 모두 충족하는 최종 상태가 된다.
+아래 불합격 항목 전부를 해소한 부품 전체를 한 번에 낸다.
 
-[앱] apps/{slug}/  ({_title_of(slug)})
-[QA 실패]
-""" + "\n".join(f"- {i}" for i in issues[:12]) + f"""
+[이유]
+이 앱은 공개 페이지다. 방문자가 320px 폰에서 콘솔 에러 없이 쓰고, 누를 요소가 44px 이상이며, 링크·광고·버전 표시가 정상 동작해야 한다.
+
+[완료 기준 — 아래 G1~G5를 모두 충족한 최종 상태]
+{gate.criteria_text()}
+
+[불합격 항목 — 파일·위치·사유]
+{rows}
 
 [우선 고칠 부품] {", ".join(targets)}
 
@@ -1044,23 +1067,35 @@ MonoMint 앱의 버그 수리 담당이다. 아래 QA 실패만 고친다.
 
 [출력 — JSON 하나만]
 {{"app_js": "고친 전체 app_js", "css_extra": "고친 전체 css_extra", "body_html": "고친 전체 body_html"}}
-실제로 바꾼 부품만 넣어라. 바꾸지 않은 부품은 키를 빼라.
+실제로 바꾸는 부품만 키로 넣고, 그 부품은 시작부터 끝까지 완성된 실행 코드로 낸다.
 
-[규칙]
-- 고정 셸(상단 바·푸터·GA4·brand.css 링크)은 절대 건드리지 않는다. body_html은 `<main>` 안쪽만.
-- 앱을 처음부터 다시 쓰지 말고, 실패한 지점만 최소한으로 고친다. 기존 마크업 구조·클래스·id를 유지한다.
-- 새 외부 요청·라이브러리·이미지 URL 금지. 색은 var(--mm-*) 토큰만.
-- 한국어 UI 유지, 44px 터치, 320px 가로 스크롤 0, 콘솔 에러 0.
-- 설명·코드블록 없이 JSON 객체 하나만 출력한다."""
+[지켜야 하는 단계 — 이 두 가지뿐이다]
+1. 불합격 항목 전부를 함께 고친 부품 전체를 낸다.
+2. 그 결과는 G1~G5로 다시 한 번에 평가된다(재시도 최대 {MAX_HEAL_ROUNDS}회).
+
+[작성 기준]
+- 결과물은 완성된 실행 코드다: '…'·'(생략)'·'기존과 동일' 표기 0개.
+- 고정 셸(상단 바·푸터·GA4·brand.css 링크)의 현재 마크업을 문자 단위로 그대로 보존한다.
+- 색은 var(--mm-*) 토큰만 쓴다. UI 문구는 짧은 한국어다(감탄·과장 형용사 0개).
+- 외부 요청 0건: script src·link href·img src는 페이지 안 코드와 저장소 상대경로만 쓴다.
+- 320px 가로 스크롤 0px, 누를 요소 너비·높이 각각 44px 이상, 콘솔 에러 0건을 만족한다.
+- body_html은 <main> 안쪽만 담고, 기존 id·클래스를 유지한다."""
 
 
 def _improve_prompt(slug: str, instruction: str, parts: dict) -> str:
-    return f"""[역할]
-MonoMint 앱 개선 담당이다. 아래 지시만 반영한다.
+    return f"""[목표]
+apps/{slug}/ ({_title_of(slug)})에 지시 1건을 반영한 최종 결과물을 만든다.
+지시: {instruction}
 
-[앱] apps/{slug}/  ({_title_of(slug)})
-[지시]
-{instruction}
+[이유]
+이 앱은 공개 페이지다. 방문자가 320px 폰에서 바로 쓰고, 링크·광고·버전 표시가 정상 동작해야 한다.
+
+[완료 기준 — 아래 G1~G5를 모두 충족한 최종 상태]
+{gate.criteria_text()}
+
+[지켜야 하는 단계 — 이 두 가지뿐이다]
+1. 지시를 반영한 부품 전체를 JSON 하나로 낸다(각 부품은 시작부터 끝까지 완성된 실행 코드).
+2. 결과물은 G1~G5로 한 번에 평가된다.
 
 [현재 body_html]
 {_clip(parts.get('body_html', ''))}
@@ -1073,13 +1108,13 @@ MonoMint 앱 개선 담당이다. 아래 지시만 반영한다.
 
 [출력 — JSON 하나만]
 {{"body_html": "고친 전체 body_html", "css_extra": "고친 전체 css_extra", "app_js": "고친 전체 app_js"}}
-실제로 바꾼 부품만 넣어라. 바꾸지 않은 부품은 키를 빼라.
+실제로 바꾸는 부품만 키로 넣고, 그 부품은 완성된 실행 코드로 낸다.
 
-[규칙]
-- 고정 셸(상단 바·푸터·GA4)은 건드리지 않는다. body_html은 `<main>` 안쪽만.
-- 지시와 관계없는 부분은 그대로 둔다. 전체 재작성 금지, 기존 id·클래스 유지.
+[작성 기준]
+- 고정 셸(상단 바·푸터·GA4·brand.css 링크)의 현재 마크업을 문자 단위로 그대로 보존한다. body_html은 `<main>` 안쪽만 담는다.
+- 지시와 관계없는 섹션·id·클래스는 그대로 보존한다.
 {RULES}
-- 설명·코드블록 없이 JSON 객체 하나만 출력한다."""
+- 출력은 JSON 객체 1개다(설명·코드블록 0개)."""
 
 
 # ---------------------------------------------------------------------------
@@ -1243,7 +1278,18 @@ def _patch_files(slug: str, instruction: str = "") -> dict[str, str]:
     return out
 
 
-def _patch_prompt(slug: str, instruction: str, files: dict[str, str]) -> str:
+def _feedback_block(fails: list[str]) -> str:
+    """직전 시도 불합격 항목 전체 — 재시도 프롬프트에 그대로 들어간다."""
+    fails = [f for f in (fails or []) if str(f).strip()]
+    if not fails:
+        return ""
+    rows = "\n".join(f"- {f}" for f in fails[:12])
+    return ("\n[직전 시도의 불합격 항목 — 아래 항목 전부를 해소한 최종 상태를 한 번에 낸다]\n"
+            f"{rows}\n")
+
+
+def _patch_prompt(slug: str, instruction: str, files: dict[str, str],
+                  fails: list[str] | None = None) -> str:
     blocks = []
     for name in PATCH_FILES:
         if name not in files:
@@ -1252,27 +1298,33 @@ def _patch_prompt(slug: str, instruction: str, files: dict[str, str]) -> str:
         if len(text) > PATCH_LIMIT:
             text = text[:PATCH_LIMIT] + "\n…(이하 생략)"
         blocks.append("### %s\n%s" % (name, text))
-    return f"""[역할]
-너는 MonoMint(1인 웹 스튜디오)의 앱 편집 담당이다. 아래 앱의 파일에 지시 하나만 반영하는 **작은 패치**를 만든다.
-상단 바·푸터·GA4·AdSense·og 태그·brand.css는 고정 셸이므로 건드리지 마라.
+    sample = '{"edits":[{"file":"index.html","find":"파일에 그대로 있는 원문","replace":"바꾼 원문"}],"note":"바꾼 것을 한 줄로"}'
+    return f"""[목표]
+{_title_of(slug)}(apps/{slug}/)에 지시 1건을 반영한 최종 결과물을 만든다.
+지시: {instruction}
 
-[앱] {_title_of(slug)} ({slug})
-[지시]
-{instruction}
+[이유]
+이 페이지는 MonoMint 웹아케이드의 공개 앱이다. 방문자가 320px 폰에서 바로 쓰고, 광고·검색·버전 표시가 정상 동작해야 한다.
 
+[완료 기준 — 아래 G1~G5를 모두 충족한 최종 상태]
+{gate.criteria_text()}
+
+[지켜야 하는 단계 — 이 세 가지뿐이다]
+1. 지시를 반영한 편집 전체를 한 번에 낸다(edits 1~{PATCH_MAX_EDITS}건, find는 400자 이내).
+2. 편집이 적용된 최종 결과물은 G1~G5로 한 번에 평가된다.
+3. 불합격이면 불합격 항목 전부가 이 프롬프트에 다시 들어온다. 그때는 모든 항목을 함께 고친 최종 상태를 낸다(재시도 최대 {MAX_EDIT_RETRIES}회).
+{_feedback_block(fails)}
 [지금 파일]
 {chr(10).join(blocks)}
 
 [출력 — JSON 객체 하나만, 코드블록 없이]
-{{"edits":[{{"file":"index.html","find":"파일에 그대로 있는 원문","replace":"바꾼 원문"}}],"note":"무엇을 바꿨는지 한 줄"}}
-
-[규칙 — 하나라도 어기면 그 항목은 적용되지 않는다]
-1. edits는 1~3개. find는 그 파일에 **정확히 한 번** 나오는 400자 이내 문자열이어야 한다.
-2. 파일 전체를 다시 쓰지 마라. 바꾸는 줄만 find/replace로 지정한다(생략·말줄임 금지).
-3. 새 색을 만들지 말고 var(--mm-*) 토큰만. UI 문구는 짧은 한국어, 과장·감탄 금지.
-4. 외부 요청·웹폰트·CDN·fetch·import 금지. 320px 가로 스크롤 0. 누를 것은 44px 이상.
-5. GA4·AdSense 태그와 mm-pill 버전 표시는 지우거나 바꾸지 마라.
-6. 지시와 관계없는 부분은 그대로 둔다."""
+{sample}
+- edits: 바뀌는 구간만 find/replace로 지정하고, find는 그 파일에 정확히 1회 나오는 원문을 쓴다.
+- 결과물은 완성된 실행 코드다: '…'·'(생략)'·'기존과 동일' 표기 0개.
+- 고정 셸(상단 바·푸터·GA4·AdSense·og 태그·brand.css 링크·mm-pill)의 현재 마크업을 문자 단위로 그대로 보존한다.
+- 색은 var(--mm-*) 토큰만 쓴다. UI 문구는 짧은 한국어다(감탄·과장 형용사 0개).
+- 외부 요청 0건: script src·link href·img src는 페이지 안 코드와 저장소 상대경로만 쓴다.
+- 320px에서 가로 스크롤 0px, 누를 요소 너비·높이 각각 44px 이상, 콘솔 에러 0건을 만족한다."""
 
 
 def _shell_ok(name: str, text: str) -> bool:
@@ -1327,11 +1379,13 @@ def apply_patches(slug: str, edits, limit: int = PATCH_MAX_EDITS) -> tuple[list[
     return list(dict.fromkeys(applied)), skipped
 
 
-def patch_app(slug: str, instruction: str, snapshot: dict[str, str] | None = None) -> dict:
-    """마커 없는 앱을 find/replace 패치로 고친다(검증은 호출한 쪽에서).
+def patch_app(slug: str, instruction: str, snapshot: dict[str, str] | None = None,
+              retries: int = MAX_EDIT_RETRIES) -> dict:
+    """마커 없는 앱을 find/replace 패치로 고친다. 판정은 **최종 결과물에 G1~G5 한 번**.
 
-    적용된 것이 없으면 스냅샷으로 되돌려 파일을 원래대로 둔다. `changed`가 비면
-    개선이 없었다는 뜻이고, 있으면 버전(pill·qa.py·sitemap)을 올린다.
+    불합격이면 불합격 항목 전부를 넘겨 전체를 다시 고치게 하고, 재시도 상한을 넘으면
+    스냅샷으로 롤백해 `재시도 상한 2회 초과 롤백 — [검증 실패 · G2 ...]`를 남긴다.
+    `changed`가 비면 개선이 없었다는 뜻이고, 있으면 버전(pill·qa.py·sitemap)을 올린다.
     """
     d = APPS / slug
     if not d.exists():
@@ -1342,26 +1396,50 @@ def patch_app(slug: str, instruction: str, snapshot: dict[str, str] | None = Non
     if not files:
         raise RuntimeError(f"apps/{slug}/ 에 고칠 파일이 없다")
     snap = snapshot if snapshot is not None else snapshot_app(slug)
-    prov, raw = router.ask(_patch_prompt(slug, instruction, files), max_tokens=2600,
-                           temperature=0.2, use_cache=False, tier="hard",
-                           thinking_level="LOW", want_json=True)
-    data = _parse_json(raw) or {}
-    edits = data.get("edits")
-    if not isinstance(edits, list):
-        edits = []
-    applied, skipped = apply_patches(slug, edits)
-    note = str(data.get("note") or "").strip()[:160]
-    if not applied:
+    fails: list[str] = []
+    skipped: list[str] = []
+    prov = ""
+    rep: dict = {}
+    note = ""
+    for attempt in range(1, max(1, int(retries)) + 1):
+        prov, raw = router.ask(_patch_prompt(slug, instruction, files, fails), max_tokens=2600,
+                               temperature=0.2, use_cache=False, tier="hard",
+                               thinking_level="LOW", want_json=True)
+        data = _parse_json(raw) or {}
+        edits = data.get("edits")
+        if not isinstance(edits, list):
+            edits = []
+        applied, skipped = apply_patches(slug, edits)
+        note = str(data.get("note") or "").strip()[:160]
+        if not applied:
+            if snap:
+                restore_app(slug, snap)
+            why = "; ".join(skipped[:3]) or "모델 응답에 적용된 편집 0건"
+            fails = [gate.fail_line("G1", f"편집 미적용: {why}")]
+            print(f"[패치 검증 {attempt}/{retries}] {slug}: {fails[0]}", flush=True)
+            continue
+        rep = gate.report(_static_gates(slug, applied, snap, with_qa_slots=True))
+        if rep["ok"]:
+            ver = _bump_version(slug)
+            suffix = f" · 재시도 {attempt}/{retries}" if attempt > 1 else ""
+            print(f"[패치] {slug}: {', '.join(applied)} → {ver} ({prov}) · G1~G3 PASS{suffix}",
+                  flush=True)
+            return {"slug": slug, "provider": prov, "changed": applied, "version": ver,
+                    "note": note, "skipped": skipped, "gates": rep["gates"], "attempts": attempt}
         if snap:
             restore_app(slug, snap)
-        why = "; ".join(skipped[:2]) or "모델이 쓸 만한 패치를 주지 않았다"
-        print(f"[패치] {slug}: 적용 없음 — {why} ({prov})", flush=True)
-        return {"slug": slug, "provider": prov, "changed": [], "version": None,
-                "note": note, "skipped": skipped}
-    ver = _bump_version(slug)
-    print(f"[패치] {slug}: {', '.join(applied)} → {ver} ({prov})", flush=True)
-    return {"slug": slug, "provider": prov, "changed": applied, "version": ver,
-            "note": note, "skipped": skipped}
+        fails = rep["failed"]
+        print(f"[패치 검증 {attempt}/{retries}] {slug}: 불합격 {len(fails)}건", flush=True)
+        for f in fails[:8]:
+            print("   ", f, flush=True)
+    if snap:
+        restore_app(slug, snap)
+    reason = fails[0] if fails else "검증 실패 사유 미기록"
+    note = f"재시도 상한 {retries}회 초과 롤백 — {reason}"
+    print(f"[패치] {slug}: {note} ({prov or '-'})", flush=True)
+    return {"slug": slug, "provider": prov, "changed": [], "version": None, "note": note,
+            "skipped": skipped, "gates": rep.get("gates") or [], "fails": fails,
+            "attempts": int(retries)}
 
 
 # ---------------------------------------------------------------------------
@@ -1403,15 +1481,85 @@ def _app_issues(rep: dict, slug: str) -> tuple[list[str], list[str]]:
     return list(dict.fromkeys(fails)), list(dict.fromkeys(warns))
 
 
+def _static_gates(slug: str, rels: list[str] | None = None,
+                  snap: dict[str, str] | None = None, with_qa_slots: bool = False) -> list[dict]:
+    """G1~G3 — 파일·셀 표식·구문·생략·새 외부 요청. rels가 없으면 앱에 있는 파일 전부.
+
+    with_qa_slots=True면 G4·G5를 SKIP으로 함께 넣어 다섯 기준을 다 돌려준다
+    (브라우저 관측은 verify_and_heal 단계가 맡는다).
+    """
+    d = APPS / slug
+    names = list(dict.fromkeys(rels or [n for n in PATCH_FILES if (d / n).exists()]))
+    g1, g2, g3, warn = [], [], [], []
+    if not (d / "index.html").exists():
+        g1.append("index.html: 파일이 없다")
+    for name in names:
+        p = d / name
+        if not p.exists():
+            g1.append(f"{name}: 파일이 없다")
+            continue
+        text = p.read_text(encoding="utf-8", errors="replace")
+        orig = (snap or {}).get(name)
+        g1 += [f"{name}: {m}" for m in gate.integrity_problems(name, text, orig)]
+        if not _shell_ok(name, text):
+            if orig is not None and _shell_ok(name, orig):
+                g1.append(f"{name}: GA4(G-SLP33NQ8TS)·AdSense(google-adsense-account) 표식이 사라졌다")
+            elif orig is None:
+                warn.append(f"{name}: GA4·AdSense 표식 0개(이전 파일 기준 없이 기록만)")
+        g2 += [f"{name}: {m}" for m in gate.syntax_problems(name, text)]
+        if name.lower().endswith((".html", ".htm")):
+            g2 += [f"{name}: {m}" for m in gate.link_problems(d, name, text, orig)]
+        g3 += [f"{name}: {m}" for m in gate.forbidden_problems(name, text, orig)]
+    gates = [
+        gate.gate("G1", "FAIL" if g1 else "PASS", g1, f"파일 {len(names)}개 · 셀 표식 유지", warn),
+        gate.gate("G2", "FAIL" if g2 else "PASS", g2, "구문·태그·내부 링크 0건"),
+        gate.gate("G3", "FAIL" if g3 else "PASS", g3, "생략 표기·새 외부 요청 0건"),
+    ]
+    if with_qa_slots:
+        gates += [gate.gate("G4", "SKIP", (), "qa.py 브라우저 관측은 verify_and_heal 단계가 판정"),
+                  gate.gate("G5", "SKIP", (), "핵심 기능·QA 스크립트는 verify_and_heal 단계가 판정")]
+    return gates
+
+
+def _qa_gates(rep: dict, slug: str) -> list[dict]:
+    """G4·G5 — qa.py 관측값. 320px 가로 스크롤·콘솔 에러·탭 44px·스모크를 그대로 옮긴다."""
+    g4_fail, g4_warn, g5 = [], [], []
+    for f in rep.get("fails", []):
+        if slug in f:
+            g5.append(str(f))
+    for page in rep.get("pages", []):
+        path = page.get("path") or ""
+        if slug not in path:
+            continue
+        for e in page.get("errors", []):
+            g4_fail.append(f"{path} 콘솔 에러: {e}")
+        if page.get("scroll_failures"):
+            g4_fail.append(f"{path} 가로 스크롤 {page['scroll_failures']}회(0회 기준)")
+        for w, items in (page.get("tap_violations") or {}).items():
+            for it in items[:4]:
+                g4_warn.append(f"{path} {w}px 탭 44px 미만: {it.get('el')} "
+                               f"{it.get('w')}x{it.get('h')} \"{it.get('text')}\"")
+        for c in page.get("contrast_warnings", []):
+            g4_warn.append(f"{path} 본문 대비 {c.get('ratio')}:1 \"{c.get('text')}\"")
+        if page.get("pill") != page.get("pill_expected"):
+            g4_warn.append(f"{path} pill {page.get('pill')} (기대 {page.get('pill_expected')})")
+    if not rep.get("pages"):
+        g4 = gate.gate("G4", "SKIP", (), "qa.py가 페이지 관측값을 주지 않았다")
+    else:
+        g4 = gate.gate("G4", "FAIL" if g4_fail else ("WARN" if g4_warn else "PASS"), g4_fail,
+                       f"관측 {len(rep['pages'])}페이지 · 가로 스크롤 0회·콘솔 에러 0건 기준", g4_warn)
+    g5_gate = gate.gate("G5", "PASS" if (rep.get("result") == "PASS" and not g5) else "FAIL",
+                        g5[:8], f"result={rep.get('result')}")
+    return [g4, g5_gate]
+
+
 def _targets(issues: list[str]) -> list[str]:
     t = set()
     for i in issues:
         low = i.lower()
-        if "콘솔" in low or "에러" in low or "error" in low:
+        if "콘솔" in low or "에러" in low or "error" in low or "script" in low or "app.js" in low:
             t.add("app_js")
-        if "스크롤" in low or "scroll" in low or "탭<44" in low or "tap<44" in low:
-            t.add("css_extra")
-        if "대비" in low or "contrast" in low or "pill" in low:
+        if "스크롤" in low or "scroll" in low or "탭" in low or "tap" in low or "대비" in low or "pill" in low:
             t.add("css_extra")
     return sorted(t) or ["app_js", "css_extra"]
 
@@ -1419,7 +1567,7 @@ def _targets(issues: list[str]) -> list[str]:
 def _heal(slug: str, issues: list[str], rnd: int) -> list[str]:
     parts = _read_parts(slug)
     if parts is None:
-        print("[핀셋 수리 건너뜀] 템플릿 마커가 없는 앱이다", flush=True)
+        print("[전체 수리 불가] 템플릿 마커가 없는 앱 — patch_app 경로가 담당한다", flush=True)
         return []
     targets = _targets(issues)
     prov, raw = router.ask(_heal_prompt(slug, issues, parts, targets), max_tokens=8000,
@@ -1434,7 +1582,7 @@ def _heal(slug: str, issues: list[str], rnd: int) -> list[str]:
             continue
         if _write_part(slug, k, v):
             applied.append(k)
-    print(f"[핀셋 수리 {rnd}] {slug}: {', '.join(applied) or '적용 없음'} ({prov})", flush=True)
+    print(f"[전체 수리 {rnd}] {slug}: {', '.join(applied) or '적용 0건'} ({prov})", flush=True)
     return applied
 
 
@@ -1443,38 +1591,61 @@ def _try_heal(slug: str, issues: list[str], rnd: int) -> list[str]:
     try:
         return _heal(slug, issues, rnd)
     except Exception as e:
-        print(f"[핀셋 수리 실패] {type(e).__name__}: {str(e)[:200]}", flush=True)
+        print(f"[전체 수리 실패] {type(e).__name__}: {str(e)[:200]}", flush=True)
         return []
 
 
-def verify_and_heal(slug: str, max_rounds: int = 4, fix_warnings: bool = True) -> bool:
-    """qa.py 통과까지. 실패한 부분의 부품만 고친다(전체 HTML 재작성 없음)."""
-    warn_fixed = False
-    for r in range(1, max_rounds + 1):
-        rep = _qa_run()
-        fails, warns = _app_issues(rep, slug)
-        if rep.get("result") == "PASS" and not fails:
-            if warns and fix_warnings and not warn_fixed and r <= 2:
-                print(f"[검증 P1] {slug}: {len(warns)}건 — 핀셋 수리 후 재검증", flush=True)
+LAST_REPORT: dict[str, dict] = {}
+
+
+def last_report(slug: str) -> dict:
+    """가장 최근 `verify_and_heal`의 G1~G5 리포트(실패 이유를 부른 쪽이 그대로 쓴다)."""
+    return LAST_REPORT.get(slug) or {}
+
+
+def verify_and_heal(slug: str, max_rounds: int = MAX_HEAL_ROUNDS, fix_warnings: bool = True,
+                    out: dict | None = None) -> bool:
+    """최종 결과물을 G1~G5로 **한 번에** 판정한다.
+
+    불합격이면 불합격 항목 전부를 모델에 한 번에 넘겨 전체를 고치게 하고,
+    평가 횟수 상한(`max_rounds`, 기본 2)을 넘으면 False — 부른 쪽이 스냅샷 롤백한다.
+    """
+    rep: dict = {}
+    for r in range(1, max(1, int(max_rounds)) + 1):
+        qa = _qa_run()
+        gates = _static_gates(slug) + _qa_gates(qa, slug)
+        rep = gate.report(gates)
+        warns = [i for g in rep["gates"] for i in (g.get("warns") or [])]
+        if rep["ok"]:
+            if warns and fix_warnings and r < max_rounds:
+                print(f"[검증 WARN {r}/{max_rounds}] {slug}: {len(warns)}건 — 전체 수리 후 재평가", flush=True)
                 for w in warns[:6]:
                     print("   ", w, flush=True)
-                if _try_heal(slug, warns, r):
-                    warn_fixed = True
+                if _try_heal(slug, [f"[검증 실패 · G4 레이아웃·콘솔·탭44px] {w}" for w in warns], r):
                     continue
-            print(f"[검증 PASS] {slug}" + (f" (경고 {len(warns)}건은 남음)" if warns else ""), flush=True)
+            print(f"[검증 PASS] {slug}" + (f" (WARN {len(warns)}건 기록)" if warns else ""), flush=True)
             for w in warns[:6]:
                 print("    WARN", w, flush=True)
+            LAST_REPORT[slug] = rep
+            if out is not None:
+                out.update(rep)
             return True
-        if not fails:
-            print(f"[검증] {slug}와 무관한 실패가 있어 고치지 않는다:", flush=True)
-            for f in (rep.get("fails") or [])[:5]:
-                print("   ", f, flush=True)
-            return False
-        print(f"[자가수정 {r}/{max_rounds}] {slug}: 실패 {len(fails)} · 경고 {len(warns)}", flush=True)
-        for e in fails[:8]:
-            print("   ", e, flush=True)
-        if not _try_heal(slug, fails + warns, r):
-            print("[자가수정 중단] 적용된 수정이 없다", flush=True)
-            return False
-    print(f"[검증 FAIL] {slug}: {max_rounds}라운드 안에 통과하지 못했다", flush=True)
+        print(f"[검증 FAIL {r}/{max_rounds}] {slug}: 불합격 {len(rep['failed'])}건", flush=True)
+        print(gate.detail(rep), flush=True)
+        unrelated = [x for x in (qa.get("fails") or []) if slug not in str(x)]
+        if unrelated and not any(x["items"] for x in rep["gates"] if x["status"] == "FAIL"):
+            print(f"[검증 중단] {slug}와 무관한 QA 실패가 있다 — 이 앱은 고치지 않는다", flush=True)
+            for x in unrelated[:5]:
+                print("   ", x, flush=True)
+            break
+        if r >= max_rounds:
+            break
+        if not _try_heal(slug, rep["failed"], r):
+            print("[전체 수리 중단] 적용된 수정 0건", flush=True)
+            break
+    LAST_REPORT[slug] = rep
+    if out is not None:
+        out.update(rep)
+    print(f"[검증 FAIL] {slug}: 재시도 상한 {max_rounds}회 초과 롤백 — "
+          f"{(rep.get('failed') or ['사유 미기록'])[0]}", flush=True)
     return False

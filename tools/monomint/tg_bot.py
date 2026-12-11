@@ -470,7 +470,10 @@ def _build_text(idea: str) -> str:
         tail = "" if ok else f"\n⚠️ 커밋·푸시 실패: {how}"
         return f"✅ {plan['title']} ({plan['slug']}) QA PASS · {plan['provider']}{tail}"
     undone = ag.revert_app(plan["slug"], built.get("new_app", True))
-    return f"❌ QA 실패로 되돌림: {plan['slug']} ({', '.join(undone) or '변경 없음'})"
+    rep = ag.last_report(plan["slug"])
+    why = (rep.get("failed") or ["사유 미기록"])[0]
+    return (f"❌ 재시도 상한 {ag.MAX_HEAL_ROUNDS}회 초과 롤백: {plan['slug']} "
+            f"({', '.join(undone) or '변경 없음'})\n↳ {why}")
 
 
 def _improve_text(rest: str) -> str:
@@ -508,7 +511,10 @@ def _improve_text(rest: str) -> str:
         return f"변경 없음: {slug}" + (f" ({why})" if why else "")
     if not ag.verify_and_heal(slug):
         undone = ag.revert_app(slug, False, snap)
-        return f"❌ QA 실패로 되돌림: {slug} ({', '.join(undone)})"
+        rep = ag.last_report(slug)
+        why = (rep.get("failed") or ["사유 미기록"])[0]
+        return (f"❌ 재시도 상한 {ag.MAX_HEAL_ROUNDS}회 초과 롤백: {slug} "
+                f"({', '.join(undone)})\n↳ {why}")
     ok, how = _commit_paths(f"feat({slug}): {instruction[:60]} ({res.get('version') or 'v?'})",
                              f"apps/{slug}", "tools/qa.py", "sitemap.xml", "index.html")
     head = f"✅ {slug} {res.get('version') or ''} QA PASS · {', '.join(res['changed'])}".strip()

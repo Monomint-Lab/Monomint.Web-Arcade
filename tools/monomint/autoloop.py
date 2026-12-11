@@ -1063,7 +1063,11 @@ def _execute(tgt: Dict[str, Any], instruction: str) -> Dict[str, Any]:
         return out
     if not ag.verify_and_heal(slug):
         undone = ag.revert_app(slug, False, snap)
-        out["note"] = "QA 실패로 되돌림(%s)" % (", ".join(undone) or "변경 없음")
+        rep = ag.last_report(slug)
+        first = (rep.get("failed") or ["사유 미기록"])[0]
+        out["note"] = ("재시도 상한 %d회 초과 롤백(되돌림: %s) — %s"
+                       % (ag.MAX_HEAL_ROUNDS, ", ".join(undone) or "변경 없음", _clean(first, 90)))
+        out["gates"] = rep.get("gates") or []
         return out
     try:
         from tools.monomint import tg_bot as tb

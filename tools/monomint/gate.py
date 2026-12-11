@@ -1,0 +1,341 @@
+"""검증 기준표(G1~G5) — 합격·불합격을 다섯 기준으로 나눠 판정한다.
+
+판정은 **작업이 끝난 최종 결과물에 대해 한 번** 돌린다. 실패는 전부 모아
+`[검증 실패 · G2 JS·HTML 구문] 파일: 사유` 형식으로 남기고, 그 목록 전체를
+모델에 한 번에 넘겨 전체를 고친다(재시도 최대 2회).
+
+    G1 편집·무결성        편집 적용(정확히 1회 일치) · 0자 아님 · 원본 대비 60% 이상 · 구조 유지
+    G2 JS·HTML 구문       태그 1쌍 이상 · <script>/<style>/<svg> 개수 동일 · .js/.css/.json 문법 · 내부 링크 대상
+    G3 금지문구·생략·급감 생략 표기 0건 · 파일 시작 코드펜스 0건 · 원본에 없던 외부 요청 0건
+    G4 레이아웃·콘솔·탭44px 320/390px 가로 스크롤 0px · 콘솔 에러 0건 · 누를 요소 44px 이상
+    G5 핵심 기능·QA 스크립트 tools/qa.py result=PASS · fails 0건 (없으면 SKIP + 사유)
+
+이 모듈은 agent.py·repo_agent.py가 함께 쓴다(순환 import 없음).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+# ---------------------------------------------------------------------------
+# 기준표 — 판정은 이 다섯 줄이 전부다
+# ---------------------------------------------------------------------------
+
+GATES = (
+    ("G1", "편집·무결성",
+     "편집이 대상 파일에 정확히 1회 일치해 적용되고, 파일이 0자가 아니며, 원본 대비 60% 이상이고, "
+     "원본에 있던 <main>·class=\"card\"·</html>가 그대로 남아 있다"),
+    ("G2", "JS·HTML 구문",
+     "<html>/<head>/<body>/</html> 각 1쌍 이상, <script>/<style>/<svg>/<body> 열고 닫는 개수 동일, "
+     "<script> 본문과 .js 파일이 node --check 0건 오류, .css 중괄호 개수 동일, .json json.loads 통과, "
+     "내부 href 대상 파일이 저장소에 존재"),
+    ("G3", "금지문구·생략·급감",
+     "'기존과 동일'·'내용 생략'·'…(생략)'·'<!-- (본문' 0건, 파일 시작 ``` 0건, "
+     "원본에 없던 외부 요청(script src·link href·img src·url()·fetch·import의 http(s)) 0건"),
+    ("G4", "레이아웃·콘솔·탭44px",
+     "320px·390px에서 가로 스크롤 0px, 콘솔 에러 0건, 누를 수 있는 요소(a·button·summary·[role=button])의 "
+     "너비와 높이 각각 44px 이상, <meta name=\"viewport\"> 1개"),
+    ("G5", "핵심 기능·QA 스크립트",
+     "저장소에 tools/qa.py가 있으면 `python3 tools/qa.py --json`의 result가 PASS이고 fails 0건. "
+     "없으면 SKIP(사유를 기록한다)"),
+)
+GATE_NAME = {gid: name for gid, name, _cond in GATES}
+GATE_ORDER = tuple(gid for gid, _name, _cond in GATES)
+STATUSES = ("PASS", "WARN", "FAIL", "SKIP")
+
+# 과장·말줄임·코드펜스 — G3
+OMIT_MARKERS = ("기존과 동일", "본문 내용은 기존", "내용 생략", "코드 생략", "…(생략)", "...(생략)",
+                "<!-- (본문", "…(이하 생략)", "(앞부분 생략)", "(뒷부분 생략)", "이하 생략")
+
+EXTERNAL_TAG = re.compile(r"<(script|link|img|iframe|source)\b[^>]*>", re.I)
+ATTR_URL = re.compile(r"\b(src|href)\s*=\s*[\"']([^\"']+)[\"']", re.I)
+CSS_URL = re.compile(r"url\(\s*[\"']?(https?://[^)\"']+)", re.I)
+JS_REMOTE = re.compile(r"\b(?:fetch|import)\s*\(\s*[\"']https?://", re.I)
+SCRIPT_BLOCK = re.compile(r"<script\b(?![^>]*\bsrc\s*=)([^>]*)>(.*?)</script>", re.I | re.S)
+HREF = re.compile(r"\bhref\s*=\s*[\"']([^\"']+)[\"']", re.I)
+ID_ATTR = re.compile(r"\bid\s*=\s*[\"']([^\"']+)[\"']", re.I)
+VIEWPORT = re.compile(r"<meta[^>]+name\s*=\s*[\"']viewport[\"']", re.I)
+
+
+def criteria_text() -> str:
+    """프롬프트에 넣는 G1~G5 기준표(수치·태그명·파일명만)."""
+    return "\n".join(f"{gid} {name} — {cond}" for gid, name, cond in GATES)
+
+
+# ---------------------------------------------------------------------------
+# 판정 객체
+# ---------------------------------------------------------------------------
+
+def gate(gid: str, status: str, items=(), note: str = "", warns=()) -> dict:
+    """기준 하나의 판정. status는 PASS/WARN/FAIL/SKIP 네 가지 중 하나.
+
+    items는 불합격 사유(FAIL일 때만 모인다), warns는 기록만 하는 경고다.
+    """
+    st = status if status in STATUSES else "FAIL"
+    return {"id": gid, "name": GATE_NAME.get(gid, gid), "status": st,
+            "items": [str(x).strip() for x in items if str(x).strip()][:12],
+            "warns": [str(x).strip() for x in warns if str(x).strip()][:12],
+            "note": str(note or "").strip()}
+
+
+def fail_line(gid: str, item: str) -> str:
+    """실패 한 줄 — `[검증 실패 · G2 JS·HTML 구문] app.js: 12행 ...`."""
+    return f"[검증 실패 · {gid} {GATE_NAME.get(gid, gid)}] {item}"
+
+
+def report(gates: list[dict]) -> dict:
+    """G1~G5 일괄 리포트. failed에는 불합격 기준의 **모든** 항목이 들어간다."""
+    ordered = sorted(gates, key=lambda g: GATE_ORDER.index(g["id"]) if g["id"] in GATE_ORDER else 99)
+    fails = [g for g in ordered if g["status"] == "FAIL"]
+    table = []
+    for g in ordered:
+        line = f"{g['id']} {g['name']} {g['status']}"
+        first = (g["items"] or g.get("warns") or [g["note"] or ""])[0]
+        if first:
+            line += f" — {first}"
+        table.append(line)
+    failed = [fail_line(g["id"], it)
+              for g in fails
+              for it in (g["items"] or [g["note"] or "사유 미기록"])]
+    return {"ok": not fails, "gates": ordered, "table": table, "failed": failed,
+            "counts": {s: sum(1 for g in ordered if g["status"] == s) for s in STATUSES}}
+
+
+def detail(rep: dict) -> str:
+    """리포트를 텔레그램·로그용 여러 줄로."""
+    lines = [f"· {ln}" for ln in rep.get("table") or []]
+    for f in rep.get("failed") or []:
+        lines.append(f"   ↳ {f}")
+    for g in rep.get("gates") or []:
+        for w in g.get("warns") or []:
+            lines.append(f"   ⚠ {g['id']} {w}")
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# G2 — 구문·태그·링크
+# ---------------------------------------------------------------------------
+
+def node_available() -> bool:
+    return shutil.which("node") is not None
+
+
+def node_error(code: str, label: str = "script") -> str | None:
+    """node --check로 JS 구문만 본다. node가 없으면 None(검사 불가)."""
+    exe = shutil.which("node")
+    if not exe:
+        return None
+    path = ""
+    try:
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
+            f.write(code or "")
+            path = f.name
+        r = subprocess.run([exe, "--check", path], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    finally:
+        if path:
+            try:
+                Path(path).unlink()
+            except OSError:
+                pass
+    if r.returncode == 0:
+        return None
+    err = (r.stderr or "").strip().splitlines()
+    lineno, msg = 0, "문법 오류"
+    for ln in err:
+        m = re.search(r":(\d+)\s*$", ln.strip())
+        if m and not lineno:
+            lineno = int(m.group(1))
+        if "Error" in ln:
+            msg = ln.strip().replace(path, label)
+    return f"{label} 자바스크립트 구문 오류 {lineno}행: {msg}" if lineno else f"{label} 자바스크립트 구문 오류: {msg}"
+
+
+def _strip_js(code: str) -> str:
+    """문자열·주석을 빈칸으로 바꾼 JS 본문 — 괄호 개수는 코드 부분만 센다."""
+    out, i, n = [], 0, len(code)
+    while i < n:
+        ch = code[i]
+        if ch in "\"'`":
+            q = ch
+            i += 1
+            while i < n:
+                if code[i] == "\\":
+                    i += 2
+                    continue
+                if code[i] == q:
+                    i += 1
+                    break
+                i += 1
+            continue
+        if ch == "/" and i + 1 < n and code[i + 1] == "/":
+            while i < n and code[i] != "\n":
+                i += 1
+            continue
+        if ch == "/" and i + 1 < n and code[i + 1] == "*":
+            i += 2
+            while i + 1 < n and not (code[i] == "*" and code[i + 1] == "/"):
+                i += 1
+            i += 2
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def js_problems(code: str, label: str = "script") -> list[str]:
+    """node가 있으면 node --check 하나로, 없으면 문자열·주석을 뺀 괄호 개수로 본다."""
+    if shutil.which("node"):
+        err = node_error(code, label)
+        return [err] if err else []
+    body = _strip_js(code or "")
+    out = []
+    for a, b in (("{", "}"), ("(", ")"), ("[", "]")):
+        if body.count(a) != body.count(b):
+            out.append(f"{label} {a}{b} 짝이 맞지 않는다(각 {body.count(a)}개/{body.count(b)}개)")
+    return out
+
+
+def syntax_problems(rel: str, text: str) -> list[str]:
+    """파일 하나의 G2 항목(사유 문장). 위치는 호출한 쪽이 `파일: 사유`로 붙인다."""
+    text = text or ""
+    ext = Path(rel).suffix.lower()
+    out: list[str] = []
+    if ext == ".py":
+        try:
+            compile(text, rel, "exec")
+        except SyntaxError as e:
+            out.append(f"파이썬 문법 오류 {e.lineno}행: {e.msg}")
+    elif ext in (".html", ".htm"):
+        low = text.lower()
+        if "<" not in text:
+            return out          # 검색엔진 확인 토큰 파일
+        if "<html" not in low and "<!doctype" not in low:
+            out.append("html 태그가 없다")
+        if "<html" in low and "</html>" not in low:
+            out.append("</html> 누락")
+        for tag in ("script", "style", "svg", "body"):
+            open_n, close_n = low.count(f"<{tag}"), low.count(f"</{tag}>")
+            if open_n != close_n:
+                out.append(f"<{tag}> 열고 닫는 개수가 다르다({open_n}개/{close_n}개)")
+        for i, m in enumerate(SCRIPT_BLOCK.finditer(text), 1):
+            body = m.group(2) or ""
+            if not body.strip():
+                continue
+            kind = (m.group(1) or "").lower()
+            if "ld+json" in kind:
+                try:
+                    json.loads(body)
+                except ValueError as e:
+                    out.append(f"{i}번째 <script type=\"application/ld+json\"> JSON 오류: {e}")
+                continue
+            if "json" in kind:
+                continue
+            out += js_problems(body, f"{i}번째 <script>")
+    elif ext == ".js":
+        out += js_problems(text, "app.js")
+    elif ext == ".css":
+        if text.count("{") != text.count("}"):
+            out.append(f"중괄호 짝이 맞지 않는다({{ {text.count('{')}개/}} {text.count('}')}개)")
+    elif ext == ".json":
+        try:
+            json.loads(text)
+        except ValueError as e:
+            out.append(f"JSON 오류: {e}")
+    return out
+
+
+def link_problems(root: Path, rel: str, text: str, orig: str | None = None) -> list[str]:
+    """내부 href 대상이 저장소에 있는지(G2). orig가 있으면 새로 생긴 링크만 본다."""
+    out = []
+    base = (root / rel).parent
+    old = set(HREF.findall(orig or "")) if orig is not None else set()
+    for raw in HREF.findall(text or ""):
+        if raw in old:
+            continue
+        u = raw.strip()
+        if not u or u.startswith(("#", "mailto:", "tel:", "data:", "javascript:")):
+            continue
+        if re.match(r"^[a-z][a-z0-9+.-]*://", u, re.I) or u.startswith("//"):
+            continue
+        path_part = u.split("#", 1)[0].split("?", 1)[0]
+        if not path_part:
+            continue
+        target = (base / path_part.lstrip("/")) if not path_part.startswith("/") else (root / path_part.lstrip("/"))
+        if path_part.endswith("/"):
+            target = target / "index.html"
+        if not target.exists():
+            out.append(f"내부 링크 대상이 없다: href=\"{u}\"")
+    return out
+
+
+def duplicate_ids(text: str) -> list[str]:
+    seen, dup = set(), []
+    for i in ID_ATTR.findall(text or ""):
+        if i in seen:
+            dup.append(f"id 중복: \"{i}\"")
+        seen.add(i)
+    return dup
+
+
+def viewport_problems(text: str) -> list[str]:
+    if "<html" not in (text or "").lower():
+        return []
+    return [] if VIEWPORT.search(text) else ["<meta name=\"viewport\"> 0개"]
+
+
+# ---------------------------------------------------------------------------
+# G3 — 생략 표기·새 외부 요청
+# ---------------------------------------------------------------------------
+
+def _requests(text: str) -> set[str]:
+    urls: set[str] = set()
+    for m in EXTERNAL_TAG.finditer(text or ""):
+        for a in ATTR_URL.finditer(m.group(0)):
+            u = a.group(2).strip()
+            if u.lower().startswith(("http://", "https://")):
+                urls.add(u.split("?", 1)[0])
+    for m in CSS_URL.finditer(text or ""):
+        urls.add(m.group(1).split("?", 1)[0])
+    m = JS_REMOTE.search(text or "")
+    if m:
+        urls.add(m.group(0)[:80])
+    return urls
+
+
+def forbidden_problems(rel: str, text: str, orig: str | None = None) -> list[str]:
+    out = []
+    text = text or ""
+    for marker in OMIT_MARKERS:
+        if marker in text:
+            out.append(f"생략 표기 \"{marker}\" 발견")
+    if text.lstrip().startswith("```"):
+        out.append("파일이 ```로 시작한다(코드펜스)")
+    if orig is not None:
+        for url in sorted(_requests(text) - _requests(orig)):
+            out.append(f"원본에 없던 외부 요청: {url}")
+    return out
+
+
+# ---------------------------------------------------------------------------
+# G1 — 크기·구조
+# ---------------------------------------------------------------------------
+
+def integrity_problems(rel: str, new: str, orig: str | None) -> list[str]:
+    out = []
+    if not (new or "").strip():
+        out.append("내용이 0자다")
+    if orig is None:
+        return out
+    if len(orig) >= 1000 and len(new) < len(orig) * 0.6:
+        out.append(f"파일 크기 급감 {len(orig)}자 → {len(new)}자(원본의 60% 미만)")
+    for marker in ("<main", 'class="card"', "</html>"):
+        if marker in orig and marker not in new:
+            out.append(f"원본에 있던 {marker} 가 사라졌다")
+    return out

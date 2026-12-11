@@ -157,11 +157,35 @@ def collect(q: str = "html5 mini game", trends: bool = typer.Option(True, "--tre
 @app.command("auto-loop")
 def auto_loop(status: bool = typer.Option(False, "--status", help="스케줄·마지막 실행 요약만 본다"),
               once: bool = typer.Option(False, "--once", help="지금 한 번 실행(pull·QA·트렌드·아이디어)"),
+              cycle: bool = typer.Option(False, "--cycle", help="상시 회전 1회(타겟 1개 개선→QA→푸시)"),
+              target: str = typer.Option("", "--target", help="회전 타겟 키(예: app:02-salary-2027)"),
+              instr: str = typer.Option("", "--instr", help="지시를 직접 넣어 회전 1회"),
               local: bool = typer.Option(False, "--local", help="라이브 대신 로컬 서버로 검증"),
               force: bool = typer.Option(False, "--force", help="인박스·락 확인을 무시(중복 실행 주의)"),
               notify: bool = typer.Option(False, "--notify", help="같은 내용을 텔레그램으로도 보낸다")):
-    """자율 점검 — 활성 저장소 pull → 라이브 QA → 트렌드 → 오늘의 아이디어 1건."""
+    """자율 점검 — 정기 회차(품질·트렌드·아이디어)와 상시 회전(타겟 1개 개선)."""
     from tools.monomint import autoloop
+    if cycle or instr or target:
+        tgt = autoloop._target_by_key(target.strip()) if target.strip() else None
+        if target.strip() and not tgt:
+            print("알 수 없는 타겟: %s\n가능: %s" % (target, ", ".join(t["key"] for t in autoloop.targets())))
+            raise typer.Exit(code=1)
+        rep = autoloop.cycle_once(force=True, target=tgt, instruction=instr)
+        if rep.get("skipped"):
+            print("⏭ " + rep["skipped"])
+            return
+        print("🍉 상시 회전 1회 — %s" % (rep.get("target") or "-"))
+        if rep.get("instruction"):
+            print("▶ " + rep["instruction"])
+        print(("✅ " if rep.get("ok") else "⚠️ ") + (rep.get("note") or "-"))
+        if notify and rep.get("text"):
+            try:
+                notify.send(rep["text"])
+            except Exception as e:
+                print(f"[알림 실패] {e}", flush=True)
+        if not rep.get("ok"):
+            raise typer.Exit(code=1)
+        return
     if status or not once:
         print(autoloop.status_text())
         return
@@ -196,18 +220,33 @@ def psi(url: str = typer.Option("", "--url"), strategy: str = typer.Option("mobi
         raise typer.Exit(code=1)
 
 @app.command()
-def enqueue(cmd: str, push: bool = typer.Option(False, "--push", help="큐 파일을 커밋·푸시까지")):
-    """텔레그램 봇 작업 큐(inbox.json)에 명령을 넣는다."""
+def enqueue(cmd: list[str] = typer.Argument(None, help="큐에 넣을 명령(여러 개 가능)"),
+            push: bool = typer.Option(False, "--push", help="큐 파일을 커밋·푸시까지")):
+    """텔레그램 봇 작업 큐(inbox.json)에 명령을 넣는다. 같은 명령이 대기 중이면 건너뛴다."""
+    cmds = [c for c in (cmd or []) if str(c).strip()]
+    if not cmds:
+        print("형식: python3 -m tools.monomint.cli enqueue \"/improve 02-salary-2027 지시\" [--push]")
+        raise typer.Exit(code=1)
     items = _load_inbox()
     now = datetime.now().isoformat(timespec="seconds")
-    item = {"id": f"{datetime.now():%Y%m%d-%H%M%S}-{len(items) + 1}", "cmd": cmd,
-            "status": "pending", "created_at": now, "done_at": None, "result": None}
-    items.append(item)
+    ids = []
+    for raw in cmds:
+        one = " ".join(str(raw).split())
+        if any(str(i.get("status")) in ("pending", "running") and str(i.get("cmd") or "").strip() == one
+               for i in items):
+            print(f"[enqueue] 이미 대기 중 — {one}")
+            continue
+        item = {"id": f"{datetime.now():%Y%m%d-%H%M%S}-{len(items) + 1}", "cmd": one,
+                "status": "pending", "created_at": now, "done_at": None, "result": None}
+        items.append(item)
+        ids.append(item["id"])
+        print(f"[enqueue] {item['id']} ← {one}")
+    if not ids:
+        return
     INBOX.write_text(json.dumps(items, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"[enqueue] {item['id']} ← {cmd}")
     if push:
         for args in (["add", "tools/monomint/inbox.json"],
-                     ["commit", "-m", f"chore(inbox): enqueue {item['id']}"],
+                     ["commit", "-m", f"chore(inbox): enqueue {len(ids)}건"],
                      ["push", "origin", "main"]):
             r = subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
             print(f"git {' '.join(args[:2])}: {'ok' if r.returncode == 0 else (r.stderr or r.stdout).strip()[:200]}")

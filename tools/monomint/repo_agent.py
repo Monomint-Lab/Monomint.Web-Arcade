@@ -17,6 +17,7 @@ from __future__ import annotations
 
 
 import json
+import os
 import re
 from pathlib import Path
 
@@ -46,10 +47,22 @@ def _root(repo: str) -> Path:
 
 
 def _tracked(root: Path) -> list[str]:
+    """저장소 안 텍스트 파일 목록. git 정보가 없으면(또는 비었으면) 폴더를 직접 훑는다.
+
+    점검 게이트가 git ls-files 실패를 "문제 없음"으로 읽지 않게 하기 위해서다.
+    """
     r = repos.git("ls-files", cwd=root)
-    if r.returncode != 0:
+    if r.returncode == 0 and r.stdout.strip():
+        return [ln.strip() for ln in r.stdout.splitlines() if ln.strip()]
+    out = []
+    try:
+        for p in sorted(root.rglob("*")):
+            if not p.is_file() or ".git" in p.parts:
+                continue
+            out.append(str(p.relative_to(root)).replace(os.sep, "/"))
+    except OSError:
         return []
-    return [ln.strip() for ln in r.stdout.splitlines() if ln.strip()]
+    return out[:400]
 
 
 def _usable(files: list[str]) -> list[str]:
@@ -284,6 +297,12 @@ def _finish(repo: str, root: Path, data: dict, prov: str, msg: str, verb: str) -
     if why:
         _restore(root, snap)
         return f"❌ {verb} 취소 — {why}\n(파일은 그대로입니다)"
+    # 적용 뒤 저장소 전체 문법·구조 검증 — 하나라도 깨졌으면 커밋하지 않고 되돌린다.
+    issues, _checked = _check_all(root)
+    if issues:
+        undone = _restore(root, snap)
+        return (f"❌ {verb} 취소 — 적용 뒤 점검 실패: {issues[0]}\n"
+                f"(파일 되돌림: {', '.join(undone[:4]) or '없음'})")
     stat = _diff_stat(root)
     ok, how = _commit_push(root, msg)
     note = str(data.get("note") or "").strip()

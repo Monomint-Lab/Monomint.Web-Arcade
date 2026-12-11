@@ -37,9 +37,14 @@
     텔레그램으로 결과를 보낸다.
 
 자율 루프
-    큐가 비어 있어도 `AUTONOMOUS_HOURS`(기본 08:00,20:00)에 맞춰 `autoloop.py`가
-    pull → 라이브 QA → 트렌드 수집 → 오늘의 아이디어를 돌리고 텔레그램으로 한 통
-    보고한다. 보고의 [🚀 큐에 넣기]를 누르면 그 명령이 이 큐에 들어가 30초 뒤 실행된다.
+    큐가 비어 있어도 두 갈래로 움직인다. ① **정기 회차** — `AUTONOMOUS_HOURS`(기본 08:00,20:00)에
+    pull → 라이브 QA → 트렌드 수집 → 오늘의 아이디어를 돌리고 텔레그램으로 한 통 보고한다.
+    보고의 [🚀 큐에 넣기]를 누르면 그 명령이 큐에 들어가 30초 뒤 실행된다.
+    ② **상시 회전(always-busy)** — 큐가 비고 `AUTOLOOP_IDLE_MIN`(기본 5분)이 지나면 앱·저장소를
+    순환하며 개선 1건을 **실제로 실행**한다(`autoloop.cycle_once`). 앱은 qa.py, 저장소는
+    문법·구조 점검을 통과해야만 커밋·푸시되고, 실패하면 스냅샷으로 되돌린 뒤 같은 타겟을
+    `AUTOLOOP_FAIL_LIMIT`(2)회 연속 실패 시 `AUTOLOOP_COOLDOWN_MIN`(120분) 쉽다.
+    성공은 짧은 1줄만 보내고(1시간 최대 6통), 실패는 콘솔에만 남기되 쿨다운에 들어갈 때만 알린다.
 
 무엇이 실패해도 루프는 죽지 않는다. 429는 텔레그램이 알려준 `retry_after`(최소 30초·최대
 300초)만큼, 502·503·504·타임아웃은 12초만큼 쉬었다가 다시 붙고, 쉬는 동안에도 인박스·쪼꼬
@@ -85,14 +90,15 @@ HELP = """🍉 수박이 (MonoMint 텔레그램 봇)
 /repo tools — 이름·별칭으로 전환(등록 밖은 owner/name)
 /qa — Web-Arcade는 tools/qa.py 전체 검증, 그 밖 저장소는 문법·구조 점검
 /build <아이디어> — 기획→제작→QA (실패하면 자동 되돌림)
-/improve <slug> <지시> — 앱 부분 개선→QA (실패하면 자동 되돌림)
+/improve <slug> <지시> — 앱 개선→QA (실패하면 자동 되돌림, 통과하면 커밋·푸시)
+/improve repo:<이름> <지시> — 다른 저장소를 활성 전환 없이 바로 고친다(tools·review·clip·root)
 /collect [검색어] — 내부·GitHub·HN·Reddit 수집
 /indexnow [url…] — IndexNow 즉시 색인
 /psi [url] — PageSpeed 모바일 점수
 /measure — GA4·GSC 일일 측정
 /muse — 쪼꼬(뮤즈) 작업 기록 최근 5건 · /muse 10 · /muse status · /muse check
 /autoloop — 자율 점검(정기 QA·트렌드·아이디어) 상태·지금 실행·켜고 끄기
-           /autoloop run · status · on · off
+           /autoloop run · status · on · off · always on|off · cycle
 
 / 없이 보내면 실행 의도로 읽어 [🚀 바로 실행] 버튼을 띄웁니다.
 예: "03 버튼 좀 키워줘" · "Tools 저장소로 바꿔" · "지금 사이트 괜찮아?"
@@ -269,8 +275,12 @@ def _pull() -> tuple[bool, str]:
     return r.returncode == 0, (r.stdout or r.stderr).strip()[:200]
 
 
-def _commit_inbox(msg: str) -> tuple[bool, str]:
-    _git("add", INBOX_REL)
+def _commit_paths(msg: str, *paths: str) -> tuple[bool, str]:
+    """정해진 경로만 커밋·푸시한다(다른 로컬 변경·state.json은 건드리지 않는다)."""
+    targets = [p for p in paths if (REPO_ROOT / p).exists()]
+    if not targets:
+        return True, "변경 없음"
+    _git("add", *targets)
     if _git("diff", "--cached", "--quiet").returncode == 0:
         return True, "변경 없음"
     r = _git("commit", "-m", msg)
@@ -284,7 +294,11 @@ def _commit_inbox(msg: str) -> tuple[bool, str]:
     if p.returncode != 0:
         _pull()
         p = _git("push", "origin", "main")
-    return p.returncode == 0, (p.stderr or p.stdout).strip()[:160] or "pushed"
+    return p.returncode == 0, ((p.stderr or p.stdout).strip()[:160] or "pushed")
+
+
+def _commit_inbox(msg: str) -> tuple[bool, str]:
+    return _commit_paths(msg, INBOX_REL)
 
 
 # ---------------------------------------------------------------------------
@@ -367,6 +381,7 @@ def _status_text() -> str:
         lines.append(f"자율 점검: {'켜짐' if autoloop.enabled(st) else '꺼짐'} · "
                      f"{', '.join(autoloop.slots())} · 다음 {autoloop.next_slot(state=st)}"
                      + (f" · 마지막 {last.get('at', '')[:16].replace('T', ' ')} {last.get('qa') or ''}" if last else ""))
+        lines.append("상시 회전: " + autoloop.always_line(st))
     except Exception:
         pass
     try:
@@ -450,30 +465,58 @@ def _build_text(idea: str) -> str:
     plan = ag.plan_app(idea)
     built = ag.build_app(plan)
     if ag.verify_and_heal(plan["slug"]):
-        return f"✅ {plan['title']} ({plan['slug']}) QA PASS · {plan['provider']}"
+        ok, how = _commit_paths(f"feat({plan['slug']}): {plan.get('title') or idea[:40]} (신규)",
+                                f"apps/{plan['slug']}", "tools/qa.py", "sitemap.xml", "index.html")
+        tail = "" if ok else f"\n⚠️ 커밋·푸시 실패: {how}"
+        return f"✅ {plan['title']} ({plan['slug']}) QA PASS · {plan['provider']}{tail}"
     undone = ag.revert_app(plan["slug"], built.get("new_app", True))
     return f"❌ QA 실패로 되돌림: {plan['slug']} ({', '.join(undone) or '변경 없음'})"
 
 
 def _improve_text(rest: str) -> str:
+    """`/improve <slug> <지시>` · `/improve repo:<이름> <지시>` · 활성 저장소 개선."""
+    rest = (rest or "").strip()
+    if rest.lower().startswith("repo:"):
+        token, _, instr = rest[5:].strip().partition(" ")
+        repo = repos.resolve(token)
+        if not repo:
+            return f"❓ `{token}` 를 저장소 이름으로 읽지 못했다. /repo 로 이름을 확인해라."
+        if not instr.strip():
+            return "형식: /improve repo:<이름> <지시>"
+        repos.sync(repo)
+        return repo_agent.improve(repo, instr.strip())
     if repos.active() != repos.ARCADE:
-        if not rest.strip():
+        if not rest:
             return "형식: /improve <지시>"
-        return repo_agent.improve(repos.active(), rest.strip())
-    parts = rest.strip().split(maxsplit=1)
+        return repo_agent.improve(repos.active(), rest)
+    parts = rest.split(maxsplit=1)
     if len(parts) < 2:
         return "형식: /improve <slug> <지시>"
     slug, instruction = parts[0], parts[1]
     snap = ag.snapshot_app(slug)
     if not snap:
         return f"apps/{slug}/ 를 찾지 못했다"
-    res = ag.improve_app(slug, instruction)
+    try:
+        if ag._read_parts(slug) is None:
+            res = ag.patch_app(slug, instruction, snap)
+        else:
+            res = ag.improve_app(slug, instruction)
+    except Exception as e:
+        return f"⚠️ 개선 실패: {type(e).__name__}: {str(e)[:180]}"
     if not res.get("changed"):
-        return f"변경 없음: {slug}"
-    if ag.verify_and_heal(slug):
-        return f"✅ {slug} {res.get('version')} QA PASS · {', '.join(res['changed'])}"
-    undone = ag.revert_app(slug, False, snap)
-    return f"❌ QA 실패로 되돌림: {slug} ({', '.join(undone)})"
+        why = "; ".join(res.get("skipped") or [])[:120]
+        return f"변경 없음: {slug}" + (f" ({why})" if why else "")
+    if not ag.verify_and_heal(slug):
+        undone = ag.revert_app(slug, False, snap)
+        return f"❌ QA 실패로 되돌림: {slug} ({', '.join(undone)})"
+    ok, how = _commit_paths(f"feat({slug}): {instruction[:60]} ({res.get('version') or 'v?'})",
+                             f"apps/{slug}", "tools/qa.py", "sitemap.xml", "index.html")
+    head = f"✅ {slug} {res.get('version') or ''} QA PASS · {', '.join(res['changed'])}".strip()
+    if res.get("note"):
+        head += f"\n· {res['note']}"
+    if not ok:
+        head += f"\n⚠️ 커밋·푸시 실패: {how}"
+    return head
 
 
 def _chat(txt: str) -> str:
@@ -885,6 +928,17 @@ def run():
           f"{'' if not username else ' · @' + username}", flush=True)
     _tell(f"🤖 {'@' + username + ' ' if username else ''}수박이 online — 명령은 /help, 저장소 전환은 /repo,"
           " 작업 큐는 30초마다 확인합니다.")
+
+    # 예전 코드(patches 이전)에서 "템플릿 마커가 없어" 실패한 개선 항목을 한 번만 다시 대기로.
+    try:
+        from tools.monomint import autoloop
+        revived = autoloop.revive_legacy_errors()
+        if revived:
+            ok, how = _commit_inbox(f"chore(inbox): revive {len(revived)}건 (코드 업데이트)")
+            print(f"[부활] 예전 코드 실패 {len(revived)}건 → pending · 커밋 {'ok' if ok else how}", flush=True)
+            _tell(f"♻️ 예전 코드에서 실패한 개선 {len(revived)}건을 다시 대기로 돌렸습니다 — 이제 처리됩니다.")
+    except Exception as e:
+        print(f"[부활 오류] {e}", flush=True)
 
     def periodic() -> None:
         """30초마다 인박스·쪼꼬·자율 점검. 텔레그램이 쉬는 동안(429)에도 계속 돈다."""

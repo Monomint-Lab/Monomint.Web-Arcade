@@ -1,32 +1,54 @@
-"""자율 루프 — 시키지 않아도 정해진 시각에 스스로 점검하고 보고한다.
+"""자율 루프 — 시키지 않아도 스스로 일하고 보고한다.
 
 `tg_bot.py`는 30초마다 `inbox.json`을 확인해 큐에 든 명령만 실행한다. 큐가 비어 있으면
-아무 일도 하지 않으므로, 이 모듈이 **정해진 시각이 되면** 대신 일을 시작한다.
+이 모듈이 대신 일을 만든다. 두 갈래가 있다.
 
-    tick(send)            봇 메인 루프가 30초마다 부른다. 지금이 슬롯이면 한 회차 실행.
-    run_once(...)         한 회차: pull → 라이브 QA → 트렌드 수집 → 아이디어 1건 → 텔레그램 보고
-    command(rest)         텔레그램 `/autoloop [status|on|off]`
-    status_text()         스케줄·마지막 실행 요약
+    정기 회차   AUTONOMOUS_HOURS(기본 08:00,20:00)에 pull → 라이브 QA → 트렌드 → 아이디어 1건
+    상시 회전   큐가 비고 유휴 시간이 차면(기본 5분) 타겟 하나를 골라 개선 1건을 **실제로 실행**
+
+    tick(send)            봇 메인 루프가 30초마다 부른다. 정기 슬롯이면 그 회차, 아니면 상시 회전.
+    run_once(...)         정기 한 회차(점검·트렌드·아이디어 보고)
+    cycle_once(...)       상시 회전 한 회차(타겟 1개 개선 → QA → 커밋·푸시 / 실패하면 되돌림)
+    idle_due(now)         지금 상시 회전을 돌릴 때인가
+    next_target(now)      커서 다음 타겟(쿨다운은 건너뛴다)
+    command(rest)         `/autoloop [run|cycle|status|on|off|always on|off]`
     press(token, accept)  보고 메시지의 [🚀 큐에 넣기]/[건너뛰기] 버튼
     due_slot(...)         지금 실행할 슬롯(없으면 None) — 중복 실행 방지의 핵심
 
+상시 회전의 순서(Backlog · Round-Robin)
+    01-orbit-merge → 02-salary-2027 → 03-five-sec → 04-quick-decision →
+    Monomint.Tools → Monomint.ReviewReply → Monomint.ClipBrief → monomint-lab.github.io → 처음으로.
+    앱은 qa.py를 통과해야만, 저장소는 문법·구조 점검을 통과해야만 커밋·푸시된다. 실패하면
+    스냅샷(또는 적용 전 파일)으로 되돌리고, 같은 타겟이 연속 `AUTOLOOP_FAIL_LIMIT`(기본 2)회
+    실패하면 `AUTOLOOP_COOLDOWN_MIN`(기본 120분) 동안 건너뛴다(무한 에러 루프 방지).
+
 설정(환경변수 또는 `~/.config/monomint/.env`, `router.load_env()`가 둘 다 읽는다)
 
-    AUTONOMOUS_LOOP=1              자율 루프 사용(기본 1, 0/off/false/no면 끔)
-    AUTONOMOUS_HOURS=08:00,20:00   실행 시각(기본 하루 두 번)
+    AUTONOMOUS_LOOP=1              자율 루프 사용(기본 1, 0/off/false/no면 끔 · 정기·상시 함께)
+    AUTONOMOUS_HOURS=08:00,20:00   정기 실행 시각(기본 하루 두 번)
     AUTONOMOUS_QA_LIVE=1           라이브 QA(1) / 로컬 서버 검증(0)
-    AUTONOMOUS_IDEA=1              무료 AI 아이디어 생성(0이면 QA·트렌드만, 토큰 0)
+    AUTONOMOUS_IDEA=1              무료 AI 아이디어·지시 생성(0이면 QA·트렌드만, 토큰 0)
     AUTONOMOUS_GRACE_MIN=720       예정 시각을 놓쳤을 때 따라잡는 한도(분)
+    AUTOLOOP_ALWAYS_ON=1           상시 회전(기본 켜짐)
+    AUTOLOOP_IDLE_MIN=5            큐가 빈 뒤 다음 작업까지 기다리는 분
+    AUTOLOOP_FAIL_LIMIT=2          같은 타겟 연속 실패 한도 → 쿨다운
+    AUTOLOOP_COOLDOWN_MIN=120      쿨다운 분
 
-`/autoloop off`(또는 `on`)는 `state.json`의 `auto_loop.enabled`에 남겨 환경변수보다
-우선한다. 재시작해도 유지되고, 환경변수는 건드리지 않는다.
+`/autoloop off`(또는 `on`)는 `state.json`의 `auto_loop.enabled`에, `/autoloop always off`는
+`auto_loop.always_on`에 남겨 환경변수보다 우선한다. 재시작해도 유지되고, 환경변수는 건드리지 않는다.
+
+텔레그램(429 방지)
+    상시 회전은 **배포에 성공한 1회만 짧은 한 줄**을 보내고, 실패는 콘솔 로그에만 남긴다.
+    예외적으로 같은 타겟이 연속 실패해 쿨다운에 들어갈 때만 한 통 알린다. 그마저도 1시간에
+    `TG_PER_HOUR`(6)통을 넘지 않는다.
 
 중복 실행 방지
     `state.json`의 `last_auto_run`(날짜·슬롯)으로 같은 슬롯을 두 번 돌지 않는다.
     실행 전에 슬롯을 먼저 `last_auto_run`에 적어 두므로, 회차가 중간에 죽어도 30초마다
     무한 재시도하지 않는다. `.autoloop.lock`으로 CLI와 봇의 동시 실행을 막고,
     `inbox.json`에 `pending`/`running` 항목이 있거나 `.inbox.lock`이 살아 있으면
-    이번 차례는 건너뛴다(큐가 우선).
+    이번 차례는 건너뛴다(큐가 우선). 상시 회전도 같은 락·큐 규칙을 지키며,
+    `auto_loop.last_cycle_at`으로 유휴 시간을 잰다.
 
 Python 3.9에서도 읽히도록 `from __future__ import annotations`를 쓰고 `X | Y` 타입을
 런타임에 평가하지 않는다.
@@ -61,6 +83,58 @@ PRESS_TTL_HOURS = 72     # 사흘 지난 보고의 버튼은 실행하지 않는
 HISTORY_MAX = 10
 QA_TIMEOUT = 900
 TG_LIMIT = 3800
+
+# 상시 회전(Always-Busy) 기본값 — 환경변수나 state의 스위치로 바꾼다.
+DEFAULT_IDLE_MIN = 5        # 큐가 빈 뒤 다음 작업까지 기다리는 분
+DEFAULT_FAIL_LIMIT = 2      # 같은 타겟 연속 실패 한도 → 쿨다운
+DEFAULT_COOLDOWN_MIN = 120  # 쿨다운 분
+TG_PER_HOUR = 6             # 상시 회전이 1시간에 보내는 텔레그램 최대 통수(429 방지)
+CYCLE_HISTORY = 20
+
+# 순환 타겟 — 앱 앱 앱 앱 → 저장소 저장소 저장소 저장소 순서로 돌아간다.
+# `ideas`는 AI(무료·올라마)가 죽어 있을 때도 일이 멈추지 않게 하는 고정 지시다.
+TARGETS: Tuple[Dict[str, Any], ...] = (
+    {"key": "app:01-orbit-merge", "kind": "app", "slug": "01-orbit-merge",
+     "label": "01 오비트 머지", "focus": "게임 체류시간·재방문·공유·SEO",
+     "ideas": ("결과 화면에 이번 판 점수와 최고 기록을 한 줄로 공유하는 버튼을 넣어라",
+               "시작 전 화면에 3초 안에 규칙을 알 수 있는 한 줄 안내를 넣어라",
+               "게임 오버 화면에 '한 판 더' 버튼과 오늘 최고 점수를 함께 보여라")},
+    {"key": "app:02-salary-2027", "kind": "app", "slug": "02-salary-2027",
+     "label": "02 연봉 실수령", "focus": "계산기 체류시간·검색 유입·공유",
+     "ideas": ("결과 아래에 세전·세후 차이를 한 줄로 요약한 블록을 넣어라",
+               "계산 결과를 그대로 복사할 수 있는 공유·복사 버튼을 넣어라",
+               "입력 항목에 연봉 협상 때 확인할 체크 포인트 3개를 접어 두는 블록을 넣어라")},
+    {"key": "app:03-five-sec", "kind": "app", "slug": "03-five-sec",
+     "label": "03 5초 감각", "focus": "게임 체류시간·재도전·공유",
+     "ideas": ("도전장 결과 화면에 친구에게 보낼 수 있는 공유 링크를 넣어라",
+               "기록 갱신 때 다음 도전을 바로 시작하는 버튼을 함께 보여라",
+               "첫 화면에 최고 기록과 도전 난이도 선택을 한 줄로 보여라")},
+    {"key": "app:04-quick-decision", "kind": "app", "slug": "04-quick-decision",
+     "label": "04 1초 결정", "focus": "도구 체류시간·결과 공유·SEO",
+     "ideas": ("결과 직후 '다시 돌리기'와 '결과 복사' 버튼을 함께 보여라",
+               "고르는 항목을 직접 입력해 추가할 수 있는 입력칸을 보태라",
+               "최근에 낸 결정 3개를 한 줄씩 보여주는 기록 블록을 넣어라")},
+    {"key": "repo:Monomint.Tools", "kind": "repo", "repo": "%s/Monomint.Tools" % repos.OWNER,
+     "label": "Monomint.Tools", "focus": "단일 파일 도구의 수익화·검색 유입·체류시간",
+     "ideas": ("첫 화면에 무료 도구 목록과 각 도구의 한 줄 효익을 카드로 보여라",
+               "도구 페이지마다 관련 도구로 이어지는 내부 링크 2개를 넣어라",
+               "결과에 '복사'와 '공유' 버튼을 넣고 결과 문구에 앱 이름을 넣어라")},
+    {"key": "repo:Monomint.ReviewReply", "kind": "repo", "repo": "%s/Monomint.ReviewReply" % repos.OWNER,
+     "label": "Monomint.ReviewReply", "focus": "리뷰 답글 도구의 수익화·체류시간·SEO",
+     "ideas": ("결과 문구를 바로 복사하는 버튼과 안내를 넣어라",
+               "첫 화면에 사용 예시 3개를 접어 둔 블록으로 넣어라",
+               "키워드·톤 선택을 결과 밑에 한 줄로 요약해 보여라")},
+    {"key": "repo:Monomint.ClipBrief", "kind": "repo", "repo": "%s/Monomint.ClipBrief" % repos.OWNER,
+     "label": "Monomint.ClipBrief", "focus": "클립 브리프 도구의 체류시간·검색 유입·공유",
+     "ideas": ("결과 브리프를 복사·공유 버튼으로 내보낼 수 있게 만들어라",
+               "첫 화면에 입력 예시 한 줄을 넣어 무엇을 넣는 도구인지 바로 보이게 하라",
+               "최근 브리프 3개를 한 줄씩 보여주는 기록 블록을 넣어라")},
+    {"key": "repo:monomint-lab.github.io", "kind": "repo", "repo": "%s/monomint-lab.github.io" % repos.OWNER,
+     "label": "루트 포털", "focus": "포털의 수익화·검색 유입·내부 링크",
+     "ideas": ("포털 첫 화면에 전체 앱·도구 목록을 최신 순으로 보여라",
+               "포털 카드마다 한 줄 설명과 '바로 열기' 링크를 김아라",
+               "포털에 애드센스 문의·개인정보 링크를 푸터에 명확하게 넣어라")},
+)
 
 WEEKDAY = "월화수목금토일"
 
@@ -154,6 +228,46 @@ def grace_min() -> int:
         return max(0, int(cfg("AUTONOMOUS_GRACE_MIN", str(GRACE_MIN))))
     except ValueError:
         return GRACE_MIN
+
+
+def _num(key: str, default: int, low: int = 0, high: int = 100000) -> int:
+    try:
+        return min(high, max(low, int(cfg(key, str(default)))))
+    except ValueError:
+        return default
+
+
+def idle_min() -> int:
+    """큐가 빈 뒤 다음 작업을 만들기까지 기다리는 분(기본 5분)."""
+    return _num("AUTOLOOP_IDLE_MIN", DEFAULT_IDLE_MIN, low=1, high=1440)
+
+
+def fail_limit() -> int:
+    """같은 타겟을 몇 번 연속 실패하면 쿨다운으로 보낼지(기본 2)."""
+    return _num("AUTOLOOP_FAIL_LIMIT", DEFAULT_FAIL_LIMIT, low=1, high=10)
+
+
+def cooldown_min() -> int:
+    """연속 실패한 타겟을 쉬게 하는 분(기본 120)."""
+    return _num("AUTOLOOP_COOLDOWN_MIN", DEFAULT_COOLDOWN_MIN, low=1, high=10080)
+
+
+def always_on(state: Optional[Dict[str, Any]] = None) -> bool:
+    """상시 회전이 켜져 있는가. state의 스위치가 있으면 그것, 없으면 AUTOLOOP_ALWAYS_ON(기본 켜짐)."""
+    st = _state() if state is None else state
+    override = (st.get("auto_loop") or {}).get("always_on")
+    if isinstance(override, bool):
+        return override
+    return _truthy(cfg("AUTOLOOP_ALWAYS_ON", "1"), True)
+
+
+def set_always_on(on: bool) -> Dict[str, Any]:
+    st = _state()
+    al = st.setdefault("auto_loop", {})
+    al["always_on"] = bool(on)
+    al["changed_at"] = _now()
+    _save(st)
+    return st
 
 
 def _now() -> str:
@@ -748,6 +862,400 @@ def press(token: str, accept: bool = True) -> Tuple[bool, str]:
 
 
 # ---------------------------------------------------------------------------
+# 상시 회전(always-busy) — 큐가 비면 유휴 시간마다 다음 타겟 작업 1건
+# ---------------------------------------------------------------------------
+
+def targets() -> List[Dict[str, Any]]:
+    """순환 타겟(앱 → 저장소). 리스트 순서대로 돌고, 끝나면 처음으로 돌아온다."""
+    return [dict(t) for t in TARGETS]
+
+
+def _target_by_key(key: str) -> Optional[Dict[str, Any]]:
+    for t in TARGETS:
+        if t["key"] == key:
+            return dict(t)
+    return None
+
+
+def _dt(text) -> Optional[datetime]:
+    try:
+        return datetime.fromisoformat(str(text or ""))
+    except ValueError:
+        return None
+
+
+def _cooling(st: Dict[str, Any], key: str, now: datetime) -> bool:
+    """이 타겟이 연속 실패로 쿨다운 중인가."""
+    until = _dt(((st.get("auto_loop") or {}).get("cooling") or {}).get(key))
+    return bool(until and now < until)
+
+
+def _cooling_text(st: Dict[str, Any], now: Optional[datetime] = None) -> str:
+    now = now or datetime.now()
+    cool = (st.get("auto_loop") or {}).get("cooling") or {}
+    live = []
+    for key, until in cool.items():
+        at = _dt(until)
+        if not at or at <= now:
+            continue
+        left = int((at - now).total_seconds() // 60) + 1
+        live.append("%s %d분" % (key.split(":", 1)[-1], left))
+    return ", ".join(live)
+
+
+def next_target(now: Optional[datetime] = None, state: Optional[Dict[str, Any]] = None
+                ) -> Tuple[Optional[Dict[str, Any]], int]:
+    """커서 다음 타겟(쿨다운은 건너뛴다) → (타겟 또는 None, 인덱스)."""
+    now = now or datetime.now()
+    st = _state() if state is None else state
+    lst = targets()
+    if not lst:
+        return None, 0
+    cur = int((st.get("auto_loop") or {}).get("cursor") or 0) % len(lst)
+    for i in range(len(lst)):
+        idx = (cur + i) % len(lst)
+        if _cooling(st, lst[idx]["key"], now):
+            continue
+        return lst[idx], idx
+    return None, cur
+
+
+def _advance_cursor(key: str) -> None:
+    """실행 전에 커서를 넘겨 둔다(중간에 죽어도 같은 타겟만 반복하지 않게)."""
+    lst = targets()
+    keys = [t["key"] for t in lst]
+    st = _state()
+    al = st.setdefault("auto_loop", {})
+    idx = keys.index(key) if key in keys else -1
+    al["cursor"] = (idx + 1) % max(1, len(keys))
+    al["last_target"] = key
+    _save(st)
+
+
+def _last_activity(st: Dict[str, Any]) -> Optional[datetime]:
+    """마지막으로 봇이 일한 시각(정기 회차·상시 회전·인박스 처리 가운데 가장 최근)."""
+    cands = [_dt((st.get("auto_loop") or {}).get("last_cycle_at")),
+             _dt((st.get("last_auto_run") or {}).get("at"))]
+    for it in _load_inbox():
+        if str(it.get("status")) in ("pending", "running"):
+            cands.append(_dt(it.get("done_at") or it.get("started_at") or it.get("created_at")))
+    live = [c for c in cands if c]
+    return max(live) if live else None
+
+
+def idle_due(now: Optional[datetime] = None, state: Optional[Dict[str, Any]] = None) -> bool:
+    """지금 상시 회전을 한 번 돌릴 때인가(큐 우선·유휴 시간·쿨다운)."""
+    now = now or datetime.now()
+    st = _state() if state is None else state
+    if not (enabled(st) and always_on(st)):
+        return False
+    if STOP_FILE.exists():
+        return False
+    if busy():
+        return False
+    last = _last_activity(st)
+    if last and (now - last) < timedelta(minutes=idle_min()):
+        return False
+    tgt, _idx = next_target(now, st)
+    return tgt is not None
+
+
+TASK_PROMPT = """너는 1인 웹창업가 Monomint-Lab의 수익 담당이다. 로그인·서버·결제가 없는 정적 사이트를 혼자 운영하고, 수익은 애드센스와 검색 유입, 체류시간이다.
+[타겟] {label} ({kind})
+[초점] {focus}
+[이 타겟에서 이미 한 일]
+{history}
+지금 바로 실행할 개선 지시를 한국어 한 문장(60자 이내)으로 써라.
+조건: 한 번에 코드 몇 줄로 끝나는 작은 변경, 모바일 한 화면에서 확인 가능, 서버·로그인·결제·외부 요청 없음, 과장·감탄 표현 없음.
+출력은 지시 문장 한 줄만. 머리말·번호·따옴표·설명 금지."""
+
+
+def _clean_task(raw: str) -> str:
+    """모델이 준 한 줄을 명령으로 쓸 수 있게 다듬는다."""
+    line = next((ln.strip() for ln in str(raw or "").splitlines() if ln.strip()), "")
+    line = _unmark(line)
+    line = re.sub(r"^(지시\s*[:：]?|명령\s*[:：]?)\s*", "", line)
+    return _clean(_unmark(line), 120)
+
+
+def make_task(tgt: Dict[str, Any], state: Optional[Dict[str, Any]] = None) -> Tuple[str, str]:
+    """타겟 하나의 개선 지시 1건 → (지시, 만든 곳). AI가 죽어 있으면 고정 지시로 이어 간다."""
+    st = _state() if state is None else state
+    hist = [h for h in ((st.get("auto_loop") or {}).get("cycle_history") or [])
+            if isinstance(h, dict) and h.get("target") == tgt["key"]]
+    recent = "\n".join("- %s" % _clean(h.get("note") or h.get("instruction") or "", 90)
+                       for h in hist[-3:]) or "(없음)"
+    if idea_on():
+        prompt = TASK_PROMPT.format(label=tgt.get("label") or tgt["key"], kind=tgt.get("kind"),
+                                    focus=tgt.get("focus") or "수익화", history=recent)
+        try:
+            prov, raw = router.ask(prompt, 200, 0.6, False, tier="light", thinking_level="LOW")
+            idea = _clean_task(raw)
+            if 8 <= len(idea) <= 120:
+                return idea, str(prov or "")
+        except Exception as e:
+            print("[자율] 지시 생성 실패: %s" % e, flush=True)
+    ideas = list(tgt.get("ideas") or [])
+    if not ideas:
+        return "", ""
+    pick = ideas[len(hist) % len(ideas)]
+    return pick, "고정"
+
+
+def _baseline_ok(tgt: Dict[str, Any]) -> Tuple[bool, str]:
+    """고치기 전 상태가 이미 통과하는가(아니면 이번 타겟은 건너뛴다)."""
+    if tgt.get("kind") == "repo":
+        try:
+            from tools.monomint import repo_agent
+            text = repo_agent.check(str(tgt["repo"]))
+        except Exception as e:
+            return False, "%s: %s" % (type(e).__name__, str(e)[:100])
+        return (not text.lstrip().startswith("❌")), _clean(text.splitlines()[0] if text else "", 120)
+    qa = run_qa(repos.ARCADE, qa_live())
+    kind = str(qa.get("kind") or ("pass" if qa.get("ok") else "fail"))
+    return kind in ("pass", "skip"), _qa_line(qa, qa_live())
+
+
+def _execute(tgt: Dict[str, Any], instruction: str) -> Dict[str, Any]:
+    """지시 1건 실행 → {'ok','ver','note','changed'}. 검증 실패는 반드시 되돌린다."""
+    out: Dict[str, Any] = {"ok": False, "ver": "", "note": "", "changed": []}
+    if tgt.get("kind") == "repo":
+        from tools.monomint import repo_agent
+        text = repo_agent.improve(str(tgt["repo"]), instruction)
+        out["ok"] = text.lstrip().startswith("✅")
+        out["note"] = _clean(text, 200)
+        return out
+    slug = str(tgt.get("slug") or "")
+    try:
+        from tools.monomint import agent as ag
+    except Exception as e:
+        out["note"] = "agent 불러오기 실패: %s" % e
+        return out
+    snap = ag.snapshot_app(slug)
+    if not snap:
+        out["note"] = "apps/%s/ 가 없다" % slug
+        return out
+    try:
+        if ag._read_parts(slug) is None:
+            res = ag.patch_app(slug, instruction, snap)
+        else:
+            res = ag.improve_app(slug, instruction)
+    except Exception as e:
+        ag.revert_app(slug, False, snap)
+        out["note"] = "%s: %s" % (type(e).__name__, str(e)[:120])
+        return out
+    out["ver"] = str(res.get("version") or "")
+    out["changed"] = list(res.get("changed") or [])
+    out["note"] = _clean(res.get("note") or ", ".join(out["changed"]), 120)
+    if not out["changed"]:
+        why = "; ".join((res.get("skipped") or [])[:2])
+        out["note"] = "적용된 변경 없음" + (" (%s)" % _clean(why, 80) if why else "")
+        return out
+    if not ag.verify_and_heal(slug):
+        undone = ag.revert_app(slug, False, snap)
+        out["note"] = "QA 실패로 되돌림(%s)" % (", ".join(undone) or "변경 없음")
+        return out
+    try:
+        from tools.monomint import tg_bot as tb
+        ok, how = tb._commit_paths(
+            "feat(%s): %s (%s)" % (slug, _clean(instruction, 60), out["ver"] or "v?"),
+            "apps/%s" % slug, "tools/qa.py", "sitemap.xml", "index.html")
+    except Exception as e:
+        ok, how = False, "%s: %s" % (type(e).__name__, str(e)[:100])
+    out["ok"] = bool(ok)
+    if not ok:
+        out["note"] = "QA PASS했지만 커밋·푸시 실패: %s" % _clean(how, 100)
+    return out
+
+
+def _mark_cycle(key: str, ok: bool, note: str = "", now: Optional[datetime] = None,
+                ver: str = "", instruction: str = "") -> Dict[str, Any]:
+    """회차 결과를 state에 남기고, 연속 실패면 쿨다운을 건다."""
+    now = now or datetime.now()
+    st = _state()
+    al = st.setdefault("auto_loop", {})
+    fails = al.get("fails") if isinstance(al.get("fails"), dict) else {}
+    cooling = al.get("cooling") if isinstance(al.get("cooling"), dict) else {}
+    entered = False
+    if ok:
+        fails.pop(key, None)
+        cooling.pop(key, None)
+    else:
+        n = int(fails.get(key) or 0) + 1
+        fails[key] = n
+        if n >= fail_limit():
+            cooling[key] = (now + timedelta(minutes=cooldown_min())).isoformat(timespec="seconds")
+            fails[key] = 0
+            entered = True
+    al["fails"] = fails
+    al["cooling"] = cooling
+    al["last_cycle_at"] = now.isoformat(timespec="seconds")
+    hist = [h for h in (al.get("cycle_history") or []) if isinstance(h, dict)]
+    hist.append({"at": al["last_cycle_at"], "target": key, "ok": bool(ok), "ver": ver,
+                 "note": _clean(note, 120), "instruction": _clean(instruction, 100)})
+    al["cycle_history"] = hist[-CYCLE_HISTORY:]
+    st["auto_loop"] = al
+    _save(st)
+    return {"entered_cooldown": entered, "fails": fails.get(key, 0),
+            "cooling_until": cooling.get(key, "")}
+
+
+def _tg_budget(now: Optional[datetime] = None) -> bool:
+    """상시 회전 텔레그램 통수 제한(1시간에 TG_PER_HOUR통). 넘으면 조용히 로그만."""
+    now = now or datetime.now()
+    st = _state()
+    al = st.setdefault("auto_loop", {})
+    cutoff = now - timedelta(hours=1)
+    marks = [t for t in (al.get("tg_times") or []) if isinstance(t, str)]
+    alive = [t for t in marks if (_dt(t) or cutoff) > cutoff]
+    if len(alive) >= TG_PER_HOUR:
+        al["tg_times"] = alive[-TG_PER_HOUR:]
+        _save(st)
+        return False
+    alive.append(now.isoformat(timespec="seconds"))
+    al["tg_times"] = alive[-TG_PER_HOUR:]
+    _save(st)
+    return True
+
+
+def _cycle_message(tgt: Dict[str, Any], rep: Dict[str, Any], mark: Dict[str, Any]) -> str:
+    """성공은 짧은 1줄, 실패는 쿨다운에 들어갈 때만."""
+    label = tgt.get("label") or tgt["key"]
+    if rep.get("ok"):
+        ver = (" " + rep["ver"]) if rep.get("ver") else ""
+        return "🍉 ✅ %s%s · %s" % (label, ver, _clean(rep.get("note") or "개선 완료", 90))
+    return ("🍉 ⚠️ %s %d회 연속 실패 — %s\n%d분 동안 이 타겟은 건너뜁니다."
+            % (label, max(1, int(mark.get("fails") or 1)),
+               _clean(rep.get("note") or rep.get("skipped") or "이유 없음", 100), cooldown_min()))
+
+
+def cycle_once(send: Optional[Callable] = None, now: Optional[datetime] = None,
+               force: bool = False, target: Optional[Dict[str, Any]] = None,
+               instruction: str = "") -> Dict[str, Any]:
+    """상시 회전 한 회차 — 타겟 1개의 개선 1건을 실제로 실행하고 검증한다."""
+    started = time.time()
+    now = now or datetime.now()
+    rep: Dict[str, Any] = {
+        "at": now.isoformat(timespec="seconds"), "id": "cycle-%s" % now.strftime("%Y%m%d-%H%M%S"),
+        "trigger": "cycle", "target": "", "ok": False, "skipped": "", "note": "",
+        "ver": "", "instruction": "", "provider": "", "pull": {}, "elapsed": 0, "text": "",
+    }
+    if STOP_FILE.exists():
+        rep["skipped"] = "STOP 파일이 있습니다"
+        return rep
+    if not force:
+        why = busy()
+        if why:
+            rep["skipped"] = why + " — 큐가 끝난 뒤 다시 봅니다"
+            return rep
+    if not _acquire():
+        rep["skipped"] = "다른 자율 작업이 실행 중입니다"
+        return rep
+    try:
+        st = _state()
+        tgt = target or next_target(now, st)[0]
+        if not tgt:
+            rep["skipped"] = "모든 타겟이 쿨다운 중입니다"
+            return rep
+        rep["target"] = tgt["key"]
+        _advance_cursor(tgt["key"])
+
+        repo = str(tgt.get("repo") or repos.ARCADE)
+        rep["pull"] = pull_repo(repo)
+        base_ok, base_note = _baseline_ok(tgt)
+        if not base_ok:
+            rep["note"] = "기준선 검증 실패 — " + base_note
+            mark = _mark_cycle(tgt["key"], False, rep["note"], now)
+            rep["elapsed"] = round(time.time() - started, 1)
+            if send and mark.get("entered_cooldown"):
+                rep["text"] = _cycle_message(tgt, rep, mark)
+            print("[자율·회전] %s 건너뜀 — %s" % (tgt["key"], rep["note"]), flush=True)
+            return rep
+
+        idea, prov = make_task(tgt, st)
+        rep["instruction"], rep["provider"] = instruction.strip() or idea, prov
+        if not rep["instruction"]:
+            rep["skipped"] = "지시를 만들지 못했습니다"
+            return rep
+
+        res = _execute(tgt, rep["instruction"])
+        rep.update({"ok": bool(res.get("ok")), "ver": res.get("ver") or "",
+                    "note": res.get("note") or ""})
+        mark = _mark_cycle(tgt["key"], rep["ok"], rep["note"], now, rep["ver"], rep["instruction"])
+        rep["elapsed"] = round(time.time() - started, 1)
+        if rep["ok"]:
+            rep["text"] = _cycle_message(tgt, rep, mark)
+        elif mark.get("entered_cooldown"):
+            rep["text"] = _cycle_message(tgt, rep, mark)
+        print("[자율·회전] %s ok=%s %s · %s (%.0fs)" % (tgt["key"], rep["ok"], rep["ver"],
+                                                       rep["note"], rep["elapsed"]), flush=True)
+        if send and rep["text"] and _tg_budget(now):
+            try:
+                send(rep["text"])
+            except Exception as e:
+                print("[자율] 회전 보고 전송 실패: %s" % e, flush=True)
+        return rep
+    except Exception as e:
+        rep["note"] = "실행 오류: %s: %s" % (type(e).__name__, str(e)[:140])
+        rep["elapsed"] = round(time.time() - started, 1)
+        print("[자율·회전] 오류 — %s" % rep["note"], flush=True)
+        return rep
+    finally:
+        _release()
+
+
+def cycle_tick(send: Optional[Callable] = None, now: Optional[datetime] = None) -> Optional[Dict[str, Any]]:
+    """봇 주기(30초)에서 불린다. 유휴 시간이 찼으면 한 회차 돌린다."""
+    now = now or datetime.now()
+    if not idle_due(now):
+        return None
+    return cycle_once(send=send, now=now)
+
+
+# 예전 코드(patches 이전)에서만 나던 실패 문구 — 상시 회전 코드가 적용되면 고쳐진다.
+LEGACY_ERROR_MARKS = (
+    "템플릿 마커가 없어 자동 개선할 수 없다",
+    "apps/repo:",
+    "apps/ 를 찾지 못했다",
+)
+
+
+def revive_legacy_errors(now: Optional[datetime] = None) -> List[str]:
+    """예전 코드에서 실패한 개선 항목을 **한 번만** 다시 `pending`으로 되돌린다.
+
+    `agent.patch_app()`·`/improve repo:<이름>`이 없던 버전에서 실패한 `/improve` 항목은
+    코드가 새로 적용되면 처리할 수 있다. `state.json`의 `auto_loop.revived_at`으로
+    한 번만 동작하므로 이후의 진짜 실패를 되살리지 않는다.
+    """
+    now = now or datetime.now()
+    st = _state()
+    al = st.setdefault("auto_loop", {})
+    if al.get("revived_at"):
+        return []
+    items = _load_inbox()
+    revived: List[str] = []
+    for it in items:
+        if str(it.get("status")) != "error":
+            continue
+        cmd = str(it.get("cmd") or "").strip()
+        res = str(it.get("result") or "")
+        if not cmd.startswith(("/improve", "/개선")):
+            continue
+        if not any(m in res for m in LEGACY_ERROR_MARKS):
+            continue
+        it["status"] = "pending"
+        it["result"] = None
+        it["done_at"] = None
+        it["revived_at"] = now.isoformat(timespec="seconds")
+        revived.append(str(it.get("id") or ""))
+    if revived:
+        _save_inbox(items)
+    al["revived_at"] = now.isoformat(timespec="seconds")
+    _save(st)
+    return revived
+
+
+# ---------------------------------------------------------------------------
 # 상태 문구 · 텔레그램 명령
 # ---------------------------------------------------------------------------
 
@@ -772,29 +1280,73 @@ def status_text() -> str:
     lines = ["🍉 수박이 자율 점검 상태",
              "%s · 매일 %s · 다음 %s" % ("켜짐" if on else "꺼짐", ", ".join(lst), next_slot(state=st)),
              "라이브 QA: %s · 아이디어: %s" % ("켜짐" if qa_live() else "로컬", "켜짐" if idea_on() else "꺼짐"),
+             "상시 회전: " + always_line(st),
              "마지막 정기: " + (_rec_line(last) if last else "없음")]
     if hist:
         lines.append("최근 기록:")
         lines += ["  " + _rec_line(h) for h in hist]
+    cyc = [h for h in ((st.get("auto_loop") or {}).get("cycle_history") or []) if isinstance(h, dict)][-3:]
+    if cyc:
+        lines.append("최근 회전:")
+        lines += ["  %s %s %s · %s" % ("✅" if c.get("ok") else "❌", str(c.get("at") or "")[5:16].replace("T", " "),
+                                      str(c.get("target") or ""), _clean(c.get("note"), 60)) for c in cyc]
     if busy():
         lines.append("지금은 " + busy() + " — 큐가 끝난 뒤 실행합니다")
-    lines.append("켜고 끄기: /autoloop off · on / 지금 실행: /autoloop run")
+    lines.append("켜고 끄기: /autoloop off · on · always on|off / 지금 실행: /autoloop run · cycle")
     return "\n".join(lines)[:TG_LIMIT]
 
 
+def always_line(st: Optional[Dict[str, Any]] = None) -> str:
+    """상태 한 줄 — 상시 회전 설정·다음 타겟·쿨다운."""
+    st = _state() if st is None else st
+    if not always_on(st):
+        return "꺼짐"
+    now = datetime.now()
+    nxt, _idx = next_target(now, st)
+    parts = ["켜짐", "큐 빈 뒤 %d분마다 1건" % idle_min(),
+             "다음 " + ((nxt or {}).get("label") or "없음")]
+    cool = _cooling_text(st, now)
+    if cool:
+        parts.append("쿨다운 " + cool)
+    last = _dt((st.get("auto_loop") or {}).get("last_cycle_at"))
+    if last:
+        parts.append("마지막 %s" % last.strftime("%m-%d %H:%M"))
+    return " · ".join(parts)
+
+
 def command(rest: str = "") -> str:
-    """텔레그램 `/autoloop [run|status|on|off]`."""
+    """텔레그램 `/autoloop [run|cycle|status|on|off|always on|off]`."""
     arg = (rest or "").strip().lower()
     if arg in ("status", "상태", "?"):
         return status_text()
+    if arg.replace(" ", "") in ("alwayson", "상시오", "상시켜", "상시회전켜"):
+        set_always_on(True)
+        return "✅ 상시 회전을 켰습니다 — " + always_line()
+    if arg.replace(" ", "") in ("alwaysoff", "상시오프", "상시꺼", "상시회전꺼"):
+        set_always_on(False)
+        return "⏸ 상시 회전을 껐습니다. 다시 켜려면 /autoloop always on"
+    if arg in ("always", "상시", "상시회전"):
+        return "상시 회전: " + always_line() + "\n켜기 /autoloop always on · 끄기 /autoloop always off"
     if arg in ("on", "켜", "켜기", "시작"):
         set_enabled(True)
-        return "✅ 자율 점검을 켰습니다 · 매일 %s" % ", ".join(slots())
+        return "✅ 자율 점검을 켰습니다 · 매일 %s · 상시 회전 %s" % (", ".join(slots()), "켜짐" if always_on() else "꺼짐")
     if arg in ("off", "꺼", "끄기", "중지", "정지"):
         set_enabled(False)
         return "⏸ 자율 점검을 껐습니다. 다시 켜려면 /autoloop on"
+    if arg in ("cycle", "회전", "상시실행"):
+        rep = cycle_once(force=True)
+        if rep.get("skipped"):
+            return "⏭ " + rep["skipped"]
+        head = "🍉 상시 회전 1회 — %s" % (rep.get("target") or "-")
+        body = []
+        if rep.get("instruction"):
+            body.append("▶ " + rep["instruction"])
+        body.append(("✅ " if rep.get("ok") else "⚠️ ") + _clean(rep.get("note") or "-", 200))
+        if rep.get("ver"):
+            body.append("버전 " + rep["ver"])
+        return "\n".join([head] + body)[:TG_LIMIT]
     if arg not in ("", "run", "now", "지금", "once", "test", "테스트"):
-        return "형식: /autoloop [run|status|on|off]"
+        return "형식: /autoloop [run|cycle|status|on|off|always on|off]"
     rep = run_once(trigger="manual")
     return rep.get("text") or "(결과 없음)"
 
@@ -804,12 +1356,12 @@ def command(rest: str = "") -> str:
 # ---------------------------------------------------------------------------
 
 def tick(send: Optional[Callable] = None, now: Optional[datetime] = None) -> Optional[Dict[str, Any]]:
-    """지금이 슬롯이면 한 회차 돌리고 텔레그램으로 보고한다. 아니면 None."""
+    """30초마다 불린다. 정기 슬롯이면 그 회차를, 아니면 유휴하면 상시 회전 1회를 돌린다."""
     now = now or datetime.now()
     try:
         slot = due_slot(now)
         if not slot:
-            return None
+            return cycle_tick(send=send, now=now)
         rep = run_once(trigger="schedule", slot=slot, send=send)
         if rep.get("skipped"):
             print("[자율] %s — %s" % (slot, rep["skipped"]), flush=True)

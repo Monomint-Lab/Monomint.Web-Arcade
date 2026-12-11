@@ -17,7 +17,7 @@ import urllib.error
 from email.message import Message
 from unittest import mock
 
-from tools.monomint import tg_bot
+from tools.monomint import autoloop, tg_bot
 
 PERSONAL = "1248692946"
 
@@ -214,6 +214,7 @@ class RunLoop(Backoff):
                 mock.patch.object(tg_bot, "_process_inbox", side_effect=fake_inbox), \
                 mock.patch.object(tg_bot, "_warn") as warn, \
                 mock.patch.object(tg_bot.muse, "tick"), \
+                mock.patch.object(autoloop, "revive_legacy_errors", return_value=[]), \
                 mock.patch.object(tg_bot.cli, "is_stopped", side_effect=stopped):
             tg_bot.run()
         return sent, rests, work, warn

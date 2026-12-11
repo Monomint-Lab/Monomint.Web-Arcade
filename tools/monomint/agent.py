@@ -7,13 +7,19 @@
 나가지 않는 이유가 이것이다.
 
     build_app(plan)          앱 신규 제작 → apps/{slug}/index.html · style.css · app.js · guide.html
-    improve_app(slug, 지시)  기존 앱 부분 개선
+    improve_app(slug, 지시)  기존 앱 부분 개선(템플릿 마커가 있는 앱)
+    patch_app(slug, 지시)    손으로 만든 앱도 고치는 find/replace 패치(마커 불필요)
     verify_and_heal(slug)    qa.py 실패한 부분만 핀셋 수정
 
 부품은 파일 안의 마커 사이에 들어 있어, 나중에 그 부분만 다시 읽고 고칠 수 있다.
 
     <!--MM:BODY-->   … body_html …   <!--/MM:BODY-->
     /* MM:EXTRA */    … css_extra …   /* /MM:EXTRA */
+
+`patch_app()`은 그 마커가 없는 앱(01~04)을 위한 길이다. 모델은 파일 전체가 아니라
+`{"edits":[{"file":"index.html","find":"원문","replace":"바꾼 원문"}]}`만 내고,
+find가 그 파일에 **정확히 한 번** 나올 때만 적용된다. 적용 뒤에도 `verify_and_heal()`이
+qa.py로 확인하고, 실패하면 `revert_app()`이 스냅샷으로 되돌린다(커밋 전에 막힌다).
 """
 
 from __future__ import annotations
@@ -1195,6 +1201,148 @@ def improve_app(slug: str, instruction: str) -> dict:
     ver = _bump_version(slug)
     print(f"[개선] {slug}: {', '.join(changed)} → {ver} ({prov})", flush=True)
     return {"slug": slug, "provider": prov, "changed": changed, "version": ver}
+
+
+# ---------------------------------------------------------------------------
+# 패치 개선 — 템플릿 마커가 없는 앱(01~04)도 고친다
+# ---------------------------------------------------------------------------
+
+PATCH_FILES = ("index.html", "style.css", "app.js", "guide.html")
+PATCH_LIMIT = 12000      # 프롬프트에 넣는 파일 1개 최대 글자
+PATCH_MAX_EDITS = 3      # 한 번에 적용하는 find/replace 최대 개수
+SHELL_MUST = ("google-adsense-account", "G-SLP33NQ8TS")   # 셸에서 사라지면 안 되는 표식
+
+
+def _patch_files(slug: str) -> dict[str, str]:
+    """패치 대상 파일과 지금 내용. 없는 파일은 넣지 않는다."""
+    d = APPS / slug
+    out: dict[str, str] = {}
+    for name in PATCH_FILES:
+        p = d / name
+        if p.exists():
+            out[name] = p.read_text(encoding="utf-8")
+    return out
+
+
+def _patch_prompt(slug: str, instruction: str, files: dict[str, str]) -> str:
+    blocks = []
+    for name in PATCH_FILES:
+        if name not in files:
+            continue
+        text = files[name]
+        if len(text) > PATCH_LIMIT:
+            text = text[:PATCH_LIMIT] + "\n…(이하 생략)"
+        blocks.append("### %s\n%s" % (name, text))
+    return f"""[역할]
+너는 MonoMint(1인 웹 스튜디오)의 앱 편집 담당이다. 아래 앱의 파일에 지시 하나만 반영하는 **작은 패치**를 만든다.
+상단 바·푸터·GA4·AdSense·og 태그·brand.css는 고정 셸이므로 건드리지 마라.
+
+[앱] {_title_of(slug)} ({slug})
+[지시]
+{instruction}
+
+[지금 파일]
+{chr(10).join(blocks)}
+
+[출력 — JSON 객체 하나만, 코드블록 없이]
+{{"edits":[{{"file":"index.html","find":"파일에 그대로 있는 원문","replace":"바꾼 원문"}}],"note":"무엇을 바꿨는지 한 줄"}}
+
+[규칙 — 하나라도 어기면 그 항목은 적용되지 않는다]
+1. edits는 1~3개. find는 그 파일에 **정확히 한 번** 나오는 400자 이내 문자열이어야 한다.
+2. 파일 전체를 다시 쓰지 마라. 바꾸는 줄만 find/replace로 지정한다(생략·말줄임 금지).
+3. 새 색을 만들지 말고 var(--mm-*) 토큰만. UI 문구는 짧은 한국어, 과장·감탄 금지.
+4. 외부 요청·웹폰트·CDN·fetch·import 금지. 320px 가로 스크롤 0. 누를 것은 44px 이상.
+5. GA4·AdSense 태그와 mm-pill 버전 표시는 지우거나 바꾸지 마라.
+6. 지시와 관계없는 부분은 그대로 둔다."""
+
+
+def _shell_ok(name: str, text: str) -> bool:
+    """셸 표식이 그대로인가(index.html·guide.html만 검사)."""
+    if name not in ("index.html", "guide.html"):
+        return True
+    return all(mark in text for mark in SHELL_MUST)
+
+
+def _norm_file(raw) -> str:
+    rel = str(raw or "").strip().replace("\\", "/")
+    while rel.startswith("./"):
+        rel = rel[2:]
+    return rel if rel in PATCH_FILES else ""
+
+
+def apply_patches(slug: str, edits, limit: int = PATCH_MAX_EDITS) -> tuple[list[str], list[str]]:
+    """find가 파일에 정확히 한 번 나올 때만 바꾼다 → (적용한 파일, 건너뛴 이유)."""
+    d = APPS / slug
+    applied: list[str] = []
+    skipped: list[str] = []
+    for e in list(edits or [])[:max(1, int(limit))]:
+        if not isinstance(e, dict):
+            skipped.append("편집 항목이 객체가 아니다")
+            continue
+        rel = _norm_file(e.get("file"))
+        if not rel:
+            skipped.append("허용 밖 파일: %s" % str(e.get("file") or "?"))
+            continue
+        p = d / rel
+        if not p.exists():
+            skipped.append("파일 없음: %s" % rel)
+            continue
+        find = e.get("find")
+        if not isinstance(find, str) or not find.strip():
+            skipped.append("%s: find가 비었다" % rel)
+            continue
+        rep = e.get("replace")
+        if not isinstance(rep, str):
+            rep = ""
+        text = p.read_text(encoding="utf-8")
+        hits = text.count(find)
+        if hits != 1:
+            skipped.append("%s: find가 %d번 나온다" % (rel, hits))
+            continue
+        new = text.replace(find, rep, 1)
+        if not _shell_ok(rel, new):
+            skipped.append("%s: GA4·AdSense 표식이 사라진다" % rel)
+            continue
+        p.write_text(new, encoding="utf-8")
+        applied.append(rel)
+    return list(dict.fromkeys(applied)), skipped
+
+
+def patch_app(slug: str, instruction: str, snapshot: dict[str, str] | None = None) -> dict:
+    """마커 없는 앱을 find/replace 패치로 고친다(검증은 호출한 쪽에서).
+
+    적용된 것이 없으면 스냅샷으로 되돌려 파일을 원래대로 둔다. `changed`가 비면
+    개선이 없었다는 뜻이고, 있으면 버전(pill·qa.py·sitemap)을 올린다.
+    """
+    d = APPS / slug
+    if not d.exists():
+        raise RuntimeError(f"apps/{slug}/ 가 없다")
+    if not str(instruction or "").strip():
+        raise RuntimeError("개선 지시가 비었다")
+    files = _patch_files(slug)
+    if not files:
+        raise RuntimeError(f"apps/{slug}/ 에 고칠 파일이 없다")
+    snap = snapshot if snapshot is not None else snapshot_app(slug)
+    prov, raw = router.ask(_patch_prompt(slug, instruction, files), max_tokens=2600,
+                           temperature=0.2, use_cache=False, tier="hard",
+                           thinking_level="LOW", want_json=True)
+    data = _parse_json(raw) or {}
+    edits = data.get("edits")
+    if not isinstance(edits, list):
+        edits = []
+    applied, skipped = apply_patches(slug, edits)
+    note = str(data.get("note") or "").strip()[:160]
+    if not applied:
+        if snap:
+            restore_app(slug, snap)
+        why = "; ".join(skipped[:2]) or "모델이 쓸 만한 패치를 주지 않았다"
+        print(f"[패치] {slug}: 적용 없음 — {why} ({prov})", flush=True)
+        return {"slug": slug, "provider": prov, "changed": [], "version": None,
+                "note": note, "skipped": skipped}
+    ver = _bump_version(slug)
+    print(f"[패치] {slug}: {', '.join(applied)} → {ver} ({prov})", flush=True)
+    return {"slug": slug, "provider": prov, "changed": applied, "version": ver,
+            "note": note, "skipped": skipped}
 
 
 # ---------------------------------------------------------------------------

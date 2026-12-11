@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -76,6 +77,14 @@ COOLDOWN_404 = 3600      # 없는 모델은 한 시간
 COOLDOWN_SOFT = 600      # 429·5xx는 10분
 COOLDOWN_DOWN = 120      # 연결 거부(서버 꺼짐·망 끊김)는 2분
 COOLDOWN_MAX = 64        # state.json이 무한히 자라지 않게
+
+# 반복 루프 가드: 같은 줄·구절이 연속으로 되풀이되는 응답(로컬 소형 모델에서 잦다)은
+# 실패로 보고 다음 제공자로 넘어간다. 그 (제공자, 모델)은 잠시 쉰다.
+REPEAT_LOOP_MIN_UNIT = 12       # 반복 단위 최소 길이(문자)
+REPEAT_LOOP_MIN_REPEATS = 4     # 같은 단위가 연속으로 나와야 하는 횟수
+REPEAT_LOOP_MAX_UNIT = 120      # 반복 단위 최대 길이(문자)
+REPEAT_LOOP_SCAN_CHARS = 6000   # 분석할 최대 문자 수(긴 응답에서도 비용 고정)
+COOLDOWN_REPEAT = 300           # 반복 루프를 낸 모델은 5분 쉰다
 
 
 def load_env() -> dict[str, str]:
@@ -202,6 +211,49 @@ def active_cooldowns() -> dict[str, int]:
     return out
 
 
+# --- 반복 루프 가드 ----------------------------------------------------------
+
+def _has_repetition_loop(text: str) -> bool:
+    """같은 줄이나 같은 구절이 비정상적으로 연속 반복되는 응답인지 본다.
+
+    소형 로컬 모델이 문장 하나를 무한히 되풀이하는 경우를 잡는다. 짧은 맞장구
+    ("네. 네.")나 정상 목록은 걸리지 않도록, 반복 단위가 12자 이상이고 같은 것이
+    4번 이상 연속일 때만 참이다. 줄바꿈을 무시한 압축 문자열도 함께 본다
+    (구절 반복이 줄마다 나뉘어 있어도 잡는다).
+    """
+    if not text:
+        return False
+    body = text[:REPEAT_LOOP_SCAN_CHARS]
+    run, prev = 0, None
+    for raw in body.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line == prev:
+            run += 1
+        else:
+            prev, run = line, 1
+        if run >= REPEAT_LOOP_MIN_REPEATS and len(line) >= REPEAT_LOOP_MIN_UNIT:
+            return True
+    compact = re.sub(r"\s+", " ", body).strip()
+    n = len(compact)
+    if n < REPEAT_LOOP_MIN_UNIT * REPEAT_LOOP_MIN_REPEATS:
+        return False
+    top = min(REPEAT_LOOP_MAX_UNIT, n // REPEAT_LOOP_MIN_REPEATS)
+    for unit in range(REPEAT_LOOP_MIN_UNIT, top + 1, 2):
+        span = unit * REPEAT_LOOP_MIN_REPEATS
+        limit = n - span
+        i = 0
+        while i <= limit:
+            # 앞 두 글자가 같은 자리만 후보로 본다(비교 비용을 낮춘다).
+            if compact[i:i + 2] == compact[i + unit:i + unit + 2]:
+                block = compact[i:i + unit]
+                if compact[i + unit:i + span] == block * (REPEAT_LOOP_MIN_REPEATS - 1):
+                    return True
+            i += 1
+    return False
+
+
 # --- 모델 호출 ---------------------------------------------------------------
 
 def _post_json(url: str, payload: dict, headers: dict[str, str], timeout: float = 60) -> dict:
@@ -241,6 +293,14 @@ def ollama_priority() -> str:
 def _ollama_num(name: str, default: int) -> int:
     try:
         val = int(str(_env(name) or "").strip())
+    except (TypeError, ValueError):
+        return default
+    return val if val > 0 else default
+
+
+def _ollama_float(name: str, default: float) -> float:
+    try:
+        val = float(str(_env(name) or "").strip())
     except (TypeError, ValueError):
         return default
     return val if val > 0 else default
@@ -470,6 +530,9 @@ def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens
                     "temperature": temperature,
                     "num_predict": min(max_tokens, _ollama_num("OLLAMA_MAX_TOKENS", 2048)),
                     "num_ctx": _ollama_num("OLLAMA_NUM_CTX", 8192),
+                    # 반복 루프 기본 방어. 1.0이 페널티 없음, 1.15는 되풀이를 눌러 준다.
+                    "repeat_penalty": _ollama_float("OLLAMA_REPEAT_PENALTY", 1.15),
+                    "repeat_last_n": _ollama_num("OLLAMA_REPEAT_LAST_N", 256),
                 },
             },
             {"Content-Type": "application/json", "User-Agent": "monomint-cli/1.0"},
@@ -564,15 +627,6 @@ def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens
             if cand.get("finishReason") != "MAX_TOKENS" or not chunk: break
             contents += [{"role": "model", "parts": [{"text": chunk}]}, {"role": "user", "parts": [{"text": "끊긴 바로 다음부터 이어서 끝까지 답해줘."}]}]
         return "".join(full).strip()
-    elif provider == "ollama":
-        data = _post_json("http://localhost:11434/api/chat", {"model": model.split("/", 1)[1], "messages": [{"role": "user", "content": prompt}], "stream": False}, {"Content-Type": "application/json"})
-        return (data.get("message", {}).get("content") or "").strip()
-    elif provider == "ollama":
-        data = _post_json("http://localhost:11434/api/chat", {"model": model.split("/", 1)[1], "messages": [{"role": "user", "content": prompt}], "stream": False}, {"Content-Type": "application/json"})
-        return (data.get("message", {}).get("content") or "").strip()
-    elif provider == "ollama":
-        data = _post_json("http://localhost:11434/api/chat", {"model": model.split("/", 1)[1], "messages": [{"role": "user", "content": prompt}], "stream": False}, {"Content-Type": "application/json"})
-        return (data.get("message", {}).get("content") or "").strip()
     elif provider == "openrouter":
         data = _post_json(
             "https://openrouter.ai/api/v1/chat/completions",
@@ -624,6 +678,8 @@ def call_provider(provider: str, prompt: str, max_tokens: int = 1024, temperatur
         text = _call_model(OLLAMA_ID, model, "", prompt, max_tokens, temperature)
         if not text:
             raise RuntimeError("Ollama 빈 응답")
+        if _has_repetition_loop(text):
+            raise RuntimeError("Ollama 반복 루프 응답")
         _bump_count(OLLAMA_ID)
         return text
     env = load_env()
@@ -639,6 +695,8 @@ def call_provider(provider: str, prompt: str, max_tokens: int = 1024, temperatur
         try:
             text = _call_model(provider, model, api_key, prompt, max_tokens, temperature, want_json=want_json)
             if not text:
+                continue
+            if _has_repetition_loop(text):
                 continue
             _bump_count(provider)
             return text
@@ -770,6 +828,11 @@ def ask(prompt: str, max_tokens: int = 2048, temperature: float = 0.3, use_cache
             continue
         try:
             txt = _call_model(pid, model, keys.get(pid, ""), prompt, max_tokens, temperature, thinking_level, want_json=want_json)
+            if txt and _has_repetition_loop(txt):
+                # 무한루프 응답은 캐시·사용량에 남기지 않고 다음 제공자로 넘어간다.
+                errs.append(f"{pid}:{model} 반복 루프 응답 폐기 (쿨다운 {COOLDOWN_REPEAT}s)")
+                mark_cooldown(pid, model, COOLDOWN_REPEAT)
+                continue
             if not txt:
                 errs.append(f"{pid}:{model} 빈 응답")
                 if pid == GEMINI_CLI_ID:

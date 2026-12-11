@@ -1,0 +1,35 @@
+# 🗺️ MonoMint 저장소 지도 (repo-map)
+
+**읽는 사람**: 꼬망(피클) · 쪼꼬(메타 뮤즈) · 수박이(텔레그램 봇) 공용.
+**쓰는 법**: 저장소를 열기 전에 아래 표에서 한 줄 고른다. 표를 통째로 읽지 않고, 필요한 행의 "핵심 파일"만 연다.
+**확인일**: 2026-12-11. 라이브 URL 6개 HTTP 200 확인, QA 명령은 각 저장소에 실제로 있는 파일 기준.
+**값이 갈릴 때**: `Monomint.Web-Arcade/assets/brand.css`(코드) > `Monomint.Web-Arcade/DESIGN.md` > 이 문서.
+
+## 1. 저장소 6개
+
+| 저장소 | 역할 | 라이브 URL | QA 명령 | 핵심 파일 | 디자인 토큰 원본 |
+| --- | --- | --- | --- | --- | --- |
+| `Monomint-Lab/monomint-lab.github.io` | 루트 포털. 도구 카드 허브 + 뮤즈 브리지·피클 초대 페이지 | https://monomint-lab.github.io/ | `python3 tools/qa_root.py` (`--live`, `--json`) · `qa_muse_bridge.py` · `qa_pickle_invite.py` | `index.html`, `muse-bridge.html`(+`.tpl`, `tools/build_muse_bridge.py`로 생성), `pickle-invite.html`, `sources-index.md` | 없음(파일 인라인 `:root` — `--mint:#38f2c7`, `--bg:#060809`로 같은 값) |
+| `Monomint-Lab/Monomint.Web-Arcade` | 미니게임 아케이드(이 체크아웃). 01 오빗 머지 · 03 5초 · 04 빠른 결정. 02·05는 Services로 이전해 리다이렉트 스텁 | https://monomint-lab.github.io/Monomint.Web-Arcade/ | `python3 tools/qa.py` (`--live`, `--json`) · `tools/itch_pack.py`(배포 묶음) | `index.html`, `apps/<번호>-<이름>/`, `DESIGN.md`, `QA.md`, `CHANGELOG.md`, `docs/` | **`assets/brand.css` (원본)** + `DESIGN.md` |
+| `Monomint-Lab/Monomint.Services` | 도구함. 02 월급 실수령 비교기 · 05 AI 프롬프트 조립기 · 06 시험지 생성기(준비 중) | https://monomint-lab.github.io/Monomint.Services/ | `python3 tools/qa.py` (`--live`) | `index.html`, `apps/<번호>-<이름>/`, `i18n.js`, `assets/portal.css` | `assets/brand.css` (Web-Arcade와 같은 파일, md5 동일) |
+| `Monomint-Lab/Monomint.Tools` | LeakFinder v2.0 — 고정비·구독 누수 진단 리포트 | https://monomint-lab.github.io/Monomint.Tools/ | `python3 tools/qa.py` (`--live`, 24개 검사) | `index.html`, `guide.html`, `app.js`, `style.css` | `assets/brand.css` (같은 파일) |
+| `Monomint-Lab/Monomint.ReviewReply` | ClauseGuard v2.0 — 계약서 독소조항 안전 검토 | https://monomint-lab.github.io/Monomint.ReviewReply/ | `python3 tools/qa.py` (`--live`, 62개 검사) | `index.html`(단일 파일, 스타일 인라인), `README.md` | 없음(인라인 `:root` — `--mint:#38f2c7` 등 같은 값, 변수 이름만 짧음) |
+| `Monomint-Lab/Monomint.ClipBrief` | "이 회의 얼마짜리?" — 회의 비용·실질 시급 계산기 | https://monomint-lab.github.io/Monomint.ClipBrief/ | **없음**(`tools/` 없음 → 배포 전 `curl -I` 200 + 눈 검사) | `index.html`(단일 파일, `--mm-*` 토큰 인라인) | 없음(`index.html` 인라인 `--mm-*`, 값은 brand.css와 같게 유지) |
+
+## 2. 공통 규칙
+
+- **호스팅**: 전부 GitHub Pages, `main` 브랜치 루트, `.nojekyll`. 서버·DB·로그인 없음. 정적 HTML/CSS/JS만.
+- **검증 합격선**: 모든 페이지 HTTP 200 · 콘솔 에러 0 · 가로 스크롤 0(390·320·1280px) · 44px 미만 탭 0 · 버전 pill 일치. P0 위반은 배포 금지.
+- **디자인 토큰**: 화면 색·버튼은 `brand.css`의 `--mm-*` 토큰과 `.mm-*` 클래스로만. 두 번째 포인트색·외부 웹폰트·프레임워크 금지(게임 안 금색·코어 등급색만 예외).
+- **로컬 경로**: Web-Arcade는 이 체크아웃(`projects/web-arcade`), 나머지는 `~/.cache/monomint-repos/<저장소이름>`(봇이 clone·pull 해서 씀, `MONOMINT_REPO_CACHE`로 변경).
+- **활성 저장소 전환**: `tools/monomint/repos.py`의 `KNOWN_REPOS` 별칭(`arcade`·`services`·`tools`·`review`·`clip`·`root`) 또는 `/repo owner/name`.
+
+## 3. 어디를 고칠까
+
+| 하려는 일 | 저장소 | 시작 파일 |
+| --- | --- | --- |
+| 게임 하나 추가·개선 | Web-Arcade | `apps/<번호>-<이름>/index.html` → `index.html` 카드 → `sitemap.xml` → `CHANGELOG.md` |
+| 계산기·프롬프트 도구 추가 | Services | `apps/<번호>-<이름>/` → `index.html` 카드 |
+| 색·버튼·카드 모양 바꾸기 | Web-Arcade(원본) → 나머지 복사 | `assets/brand.css` → `DESIGN.md` |
+| 포털 도구 카드·문구 | root | `index.html`(KO/EN 사전 포함) |
+| 봇이 쓸 참고 소스 찾기 | root / Web-Arcade `docs/` | `sources-index.md` |

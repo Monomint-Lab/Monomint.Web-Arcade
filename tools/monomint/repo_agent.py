@@ -175,6 +175,23 @@ def _norm_rel(raw) -> str:
     return rel
 
 
+ADSENSE_BLOCK = ("""<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
+"""
+                 '<meta name="google-adsense-account" content="ca-pub-4329093663684341">\n'
+                 '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
+                 '?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>\n')
+
+
+def _ensure_adsense(rel: str, content: str) -> str:
+    """공개 HTML에는 AdSense 소유 확인 태그를 항상 넣는다(이미 있으면 그대로)."""
+    if not rel.lower().endswith((".html", ".htm")):
+        return content
+    if "google-adsense-account" in content or "</head>" not in content:
+        return content
+    i = content.index("</head>")
+    return content[:i] + ADSENSE_BLOCK + content[i:]
+
+
 def _apply(root: Path, changes: list) -> tuple[list[str], str | None]:
     """검증을 먼저 하고, 통과하면 쓴다. 하나라도 실패하면 아무것도 쓰지 않는다."""
     plans = []
@@ -203,6 +220,7 @@ def _apply(root: Path, changes: list) -> tuple[list[str], str | None]:
     try:
         for target, rel, content in plans:
             target.parent.mkdir(parents=True, exist_ok=True)
+            content = _ensure_adsense(rel, content)
             target.write_text(content if content.endswith("\n") else content + "\n", encoding="utf-8")
             written.append(rel)
     except OSError as e:

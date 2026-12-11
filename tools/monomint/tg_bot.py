@@ -389,7 +389,9 @@ def _qa_text() -> str:
         rep = json.loads(res.stdout)
     except ValueError:
         tail = [ln for ln in (res.stdout or "").splitlines() if ln.startswith(("RESULT", "FAIL", "WARN"))]
-        return "QA: " + ("\n".join(tail[:10]) or "결과를 읽지 못했다")
+        why = (res.stderr or res.stdout or "").strip()[-250:] or "출력 없음"
+        head = "QA: " + ("\n".join(tail[:10]) or "결과를 읽지 못했다")
+        return f"{head}\n(exit {res.returncode}) {why}"
     out = [f"{'✅' if rep.get('result') == 'PASS' else '❌'} QA {rep.get('result')} ({rep.get('duration_s')}s)"]
     bad = [(p.get("path"), p.get("views") or {}) for p in rep.get("pages", [])
            if "FAIL" in (p.get("views") or {}).values()]

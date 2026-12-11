@@ -74,6 +74,12 @@ GA4 = """<!-- Google Analytics 4 (G-SLP33NQ8TS): 익명 페이지뷰만 집계�
   gtag('config', 'G-SLP33NQ8TS');
 </script>"""
 
+# AdSense: 사이트 소유 확인(meta) + Auto ads 로더. 새 앱 셸에도 기본 포함된다.
+# 이 태그가 빠지면 구글 쪽에서 사이트 확인이 풀리므로 지우지 않는다.
+ADSENSE = """<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
+<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>"""
+
 ICONS = """<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v={{BRANDV}}">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v={{BRANDV}}">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v={{BRANDV}}">"""
@@ -313,6 +319,7 @@ INDEX_TPL = """<!doctype html>
 {{ICONS}}
 <link rel="stylesheet" href="style.css?v={{VER}}">
 <link rel="stylesheet" href="../../assets/brand.css?v={{BRANDV}}">
+{{ADSENSE}}
 </head>
 <body>
 
@@ -373,6 +380,7 @@ GUIDE_TPL = """<!doctype html>
 {{GA4}}
 {{ICONS}}
 <link rel="stylesheet" href="../../assets/brand.css?v={{BRANDV}}">
+{{ADSENSE}}
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   html, body { max-width: 100%; }
@@ -620,7 +628,8 @@ def _render_index(plan: dict, parts: dict, ver: str) -> str:
         INDEX_TPL,
         SLUG=slug, TITLE=_text(title), DESC=_attr(desc),
         NO=_no_of(slug), NAME=_name_of(slug), VER=ver, BRANDV=BRAND_VER,
-        BASE=BASE, MARK=MARK_SVG, GA4=GA4, ICONS=_fill(ICONS, BRANDV=BRAND_VER),
+        BASE=BASE, MARK=MARK_SVG, GA4=GA4, ADSENSE=ADSENSE,
+        ICONS=_fill(ICONS, BRANDV=BRAND_VER),
         JSONLD=_jsonld(plan.get("kind", "app"), title, desc, slug),
         BODY=f"{BODY_OPEN}\n{parts.get('body_html', '').strip()}\n{BODY_CLOSE}",
         FOOT=_fill(FOOT, TITLE=_text(title), VER=ver, UP="../../"),
@@ -650,7 +659,7 @@ def _render_guide(plan: dict, parts: dict, ver: str) -> str:
         GUIDE_TPL,
         SLUG=slug, TITLE=_text(title), DESC=_attr(desc),
         NO=_no_of(slug), NAME=_name_of(slug), VER=ver, BRANDV=BRAND_VER, BASE=BASE,
-        MARK=MARK_SVG, GA4=GA4, ICONS=_fill(ICONS, BRANDV=BRAND_VER),
+        MARK=MARK_SVG, GA4=GA4, ADSENSE=ADSENSE, ICONS=_fill(ICONS, BRANDV=BRAND_VER),
         JSONLD=_jsonld(plan.get("kind", "app"), title, desc, slug, faq),
         INTRO=_text(intro), STEPS=steps_html, FAQ=faq_html, CTA=cta,
         FOOT=_fill(FOOT, TITLE=_text(title), VER=ver, UP="../../"),

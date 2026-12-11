@@ -36,7 +36,7 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.1"},
+    {"path": "", "label": "/", "pill": "v1.9.2"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.9.1"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.9.1"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.1.0"},
@@ -44,8 +44,8 @@ PAGES = (
     {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.1.4"},
     {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.1.4"},
 
-    {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.1"},
-    {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.1"},
+    {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
+    {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
 )
 VIEWPORTS = ((390, 844), (320, 640), (1280, 900))
 MOBILE = (390, 320)  # where tap targets are measured (1280 is layout + console only)
@@ -264,6 +264,60 @@ JS_FIVESEC = r"""
     challenge: snap ? snap.challenge : null,
     best: localStorage.getItem('fivesec.best')
   };
+}
+"""
+
+
+# Portal cards (v1.9.2). The desktop grid used to be 1.15fr 1.15fr .78fr, which
+# squeezed the third card to ~206px and cut its bottom-bar pills (가이드·활용 예시
+# + 바로 쓰기) at the card's right edge — the card's overflow:hidden made it look
+# like a design choice. This reads the portal as laid out: the columns of one row
+# must be the same width (Δ ≤ 1px), nothing painted inside a card may cross its
+# left/right edge, a pill's label must fit inside the pill, and the two pills of
+# one bottom bar must stay on one row.
+JS_CARDS = r"""
+() => {
+  const r1 = n => Math.round(n * 10) / 10;
+  const cards = [...document.querySelectorAll('.card')];
+  const out = {count: cards.length, widths: [], row_delta: 0, equal: true,
+               overflow: [], clipped: [], wrapped: []};
+  const rows = new Map();
+  cards.forEach((card, i) => {
+    const c = card.getBoundingClientRect();
+    out.widths.push(r1(c.width));
+    const key = Math.round(c.top / 4) * 4;
+    if (!rows.has(key)) rows.set(key, []);
+    rows.get(key).push(c.width);
+    for (const el of card.querySelectorAll('.card-main, .card-aux, .card-guide, .card-daily, .cta, .tags, .tags span, .card-state, .state, .soon-badge')) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) continue;
+      if (r.right > c.right + 1 || r.left < c.left - 1) {
+        out.overflow.push({card: i, el: el.className || el.tagName,
+                           left: r1(r.left), right: r1(r.right), card_right: r1(c.right),
+                           text: (el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 18)});
+      }
+    }
+    for (const el of card.querySelectorAll('.card-guide, .card-daily')) {
+      if (el.scrollWidth > el.clientWidth + 1) {
+        out.clipped.push({card: i, el: el.className, sw: el.scrollWidth, cw: el.clientWidth,
+                          text: (el.innerText || '').trim().slice(0, 18)});
+      }
+    }
+    const aux = card.querySelector('.card-aux');
+    if (aux) {
+      const tops = [...aux.children].map(k => r1(k.getBoundingClientRect().top));
+      if (tops.length > 1 && Math.max(...tops) - Math.min(...tops) > 1) {
+        out.wrapped.push({card: i, tops: tops});
+      }
+    }
+  });
+  for (const ws of rows.values()) {
+    if (ws.length < 2) continue;
+    const d = Math.max(...ws) - Math.min(...ws);
+    if (d > out.row_delta) out.row_delta = r1(d);
+    if (d > 1) out.equal = false;
+  }
+  return out;
 }
 """
 
@@ -693,6 +747,51 @@ def run(live=False):
                 ctx.close()
             detail["en"] = en_detail
 
+            # 4f. Portal cards — equal columns, nothing clipped, no wrapped bar.
+            #     Checked at every breakpoint the layout has: 1 column (320·390),
+            #     2 columns (600·720) and 3 columns (900·1024·1280).
+            card_detail = {"ok": True, "views": []}
+            for width, height in ((320, 640), (390, 844), (600, 900), (720, 900),
+                                  (900, 900), (1024, 900), (1280, 900)):
+                ctx = browser.new_context(viewport={"width": width, "height": height}, locale=KO_LOCALE)
+                page = ctx.new_page()
+                rec = {"width": width}
+                try:
+                    page.goto(base, wait_until="load", timeout=30000)
+                    page.wait_for_timeout(300)
+                    rec.update(page.evaluate(JS_CARDS))
+                except Exception as e:
+                    failures.append("CARDS %dpx: could not observe (%s)" % (width, short_err(str(e))))
+                    card_detail["ok"] = False
+                    page.close()
+                    ctx.close()
+                    continue
+                if rec.get("count", 0) < 3:
+                    failures.append("CARDS %dpx: found %s cards, expected 3" % (width, rec.get("count")))
+                    card_detail["ok"] = False
+                if not rec.get("equal"):
+                    failures.append("CARDS %dpx: card widths in one row differ by %spx %s"
+                                    % (width, rec.get("row_delta"), rec.get("widths")))
+                    card_detail["ok"] = False
+                if rec.get("overflow"):
+                    o = rec["overflow"][0]
+                    failures.append("CARDS %dpx: %d element(s) cross the card edge - %s \"%s\" right %s > %s"
+                                    % (width, len(rec["overflow"]), o["el"], o["text"], o["right"], o["card_right"]))
+                    card_detail["ok"] = False
+                if rec.get("clipped"):
+                    o = rec["clipped"][0]
+                    failures.append("CARDS %dpx: %d pill label(s) wider than the pill - %s \"%s\" %s>%s"
+                                    % (width, len(rec["clipped"]), o["el"], o["text"], o["sw"], o["cw"]))
+                    card_detail["ok"] = False
+                if rec.get("wrapped"):
+                    failures.append("CARDS %dpx: bottom-bar pills fell on two rows in card(s) %s"
+                                    % (width, [w["card"] for w in rec["wrapped"]]))
+                    card_detail["ok"] = False
+                card_detail["views"].append(rec)
+                page.close()
+                ctx.close()
+            detail["cards"] = card_detail
+
         finally:
             browser.close()
             pw.stop()
@@ -712,6 +811,7 @@ def run(live=False):
         "fivesec": detail.get("fivesec", {}),
         "quickdecision": detail.get("quickdecision", {}),
         "en": detail.get("en", {}),
+        "cards": detail.get("cards", {}),
         "legacy": detail.get("legacy", {}),
         "http": detail["http"],
         "pages": detail["pages"],
@@ -744,6 +844,11 @@ def print_table(rep):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None
                or p["errors"] or (p["scroll"] and p["scroll"][0] > p["scroll"][1] + 1)]
         lines.append("EN ?lang=en          %s (%d views)" % ("ok" if not bad else "FAIL", len(en["pages"])))
+    cd = rep.get("cards", {})
+    if cd.get("views"):
+        delta = max((v.get("row_delta") or 0) for v in cd["views"])
+        lines.append("CARDS portal equal   %s (%d widths, max Δ%s px)"
+                     % ("ok" if cd.get("ok") else "FAIL", len(cd["views"]), delta))
     lg = rep.get("legacy", {})
     lines.append("LEGACY 02/05 moved  %s" % ("ok" if lg.get("ok") else "FAIL"))
     lines.append("RESULT               %s" % rep["result"])

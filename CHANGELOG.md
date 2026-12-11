@@ -13,6 +13,7 @@
 
 ### Added
 - **`tools/qa.py` — `LEGACY 02/05 moved` 검사(§6.8)** — 옛 4주소(02 앱·가이드, 05 앱·가이드)를 HTTP로 받아 200인지, 본문에 새 주소(`https://monomint-lab.github.io/Monomint.Services/apps/…`)가 있는지, `rel="canonical" href="…"`이 새 주소인지 본다. 스텁을 지우거나 canonical을 빠뜨리면 FAIL한다.
+- **검증(2026-12-11, 라이브)** — `python3 tools/qa.py --live` **PASS·WARN 0**(9페이지 × 3해상도 + 사이트맵 9 URL 200 + `GAME daily`·`RESULTCARD 01`·`FIVESEC challenge`·`QUICKDECISION coin`·`EN ?lang=en`·`LEGACY 02/05 moved`, 커밋 `75994b2`).
 - **검증(2026-12-11, 로컬)** — `python3 tools/qa.py` **PASS·WARN 0**(9페이지 × 390·320·1280, 콘솔 0·가로 스크롤 0·탭<44 0·pill 일치, `GAME daily`·`RESULTCARD 01 (390/320)`·`FIVESEC challenge`·`QUICKDECISION coin`·`EN ?lang=en (6 views)`·`LEGACY 02/05 moved`). 도구함 쪽은 `projects/monomint-services`에서 `python3 tools/qa.py` **PASS·WARN 0**(7페이지 + 계산 회귀 `2,611,530 / 2,604,590` + `PROMPTBUILDER preset` + `EN ?lang=en (6 views)` + 포털 06 타일·내부 링크).
 
 ### Fixed

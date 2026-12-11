@@ -230,10 +230,10 @@
   {
     "id": "20261211-120026-26",
     "cmd": "/improve 01-orbit-merge 가이드 페이지 끝에 조작 방법(끌어 놓기·키보드)과 화면 낭독기 안내를 짧게 더해라",
-    "status": "running",
+    "status": "error",
     "created_at": "2026-12-11T12:00:26",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-11T12:01:07",
+    "result": "RuntimeError: apps/01-orbit-merge/ 에는 템플릿 마커가 없어 자동 개선할 수 없다(손으로 만든 앱)",
     "started_at": "2026-12-11T12:01:05"
   },
   {

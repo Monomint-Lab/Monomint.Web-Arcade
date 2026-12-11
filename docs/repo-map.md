@@ -14,7 +14,7 @@
 | `Monomint-Lab/Monomint.Services` | 도구함. 02 월급 실수령 비교기 · 05 AI 프롬프트 조립기 · 06 시험지 생성기(준비 중) | https://monomint-lab.github.io/Monomint.Services/ | `python3 tools/qa.py` (`--live`) | `index.html`, `apps/<번호>-<이름>/`, `i18n.js`, `assets/portal.css` | `assets/brand.css` (Web-Arcade와 같은 파일, md5 동일) |
 | `Monomint-Lab/Monomint.Tools` | LeakFinder v2.0 — 고정비·구독 누수 진단 리포트 | https://monomint-lab.github.io/Monomint.Tools/ | `python3 tools/qa.py` (`--live`, 24개 검사) | `index.html`, `guide.html`, `app.js`, `style.css` | `assets/brand.css` (같은 파일) |
 | `Monomint-Lab/Monomint.ReviewReply` | ClauseGuard v2.0 — 계약서 독소조항 안전 검토 | https://monomint-lab.github.io/Monomint.ReviewReply/ | `python3 tools/qa.py` (`--live`, 62개 검사) | `index.html`(단일 파일, 스타일 인라인), `README.md` | 없음(인라인 `:root` — `--mint:#38f2c7` 등 같은 값, 변수 이름만 짧음) |
-| `Monomint-Lab/Monomint.ClipBrief` | "이 회의 얼마짜리?" — 회의 비용·실질 시급 계산기 | https://monomint-lab.github.io/Monomint.ClipBrief/ | **없음**(`tools/` 없음 → 배포 전 `curl -I` 200 + 눈 검사) | `index.html`(단일 파일, `--mm-*` 토큰 인라인) | 없음(`index.html` 인라인 `--mm-*`, 값은 brand.css와 같게 유지) |
+| `Monomint-Lab/Monomint.ClipBrief` | "이 회의 얼마짜리?" — 회의 비용·실질 시급 계산기 | https://monomint-lab.github.io/Monomint.ClipBrief/ | `python3 tools/qa.py` (`--live`, `--json`, 21단계 스모크 · 타이머·초기화·프리셋·공유 링크·재방문 복원) | `index.html`(단일 파일, `--mm-*` 토큰 인라인) | 없음(`index.html` 인라인 `--mm-*`, 값은 brand.css와 같게 유지) |
 
 ## 2. 공통 규칙
 

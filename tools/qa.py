@@ -43,6 +43,8 @@ PAGES = (
     {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.1.0"},
     {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.1.4"},
     {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.1.4"},
+    {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.0.0"},
+    {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.0.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -63,6 +65,7 @@ KO_LOCALE = "ko-KR"
 EN_TARGETS = (
     ("apps/01-orbit-merge/?lang=en", "#startBtn", "Start"),
     ("apps/03-five-sec/?lang=en", "#startBtn", "Start"),
+    ("apps/07-sequence-memory/?lang=en", "#startBtn", "Start"),
 )
 
 # Moved apps (2026-12-11): 02 and 05 now live on Monomint.Services. The old
@@ -235,6 +238,16 @@ JS_HANGUL = r"""
   const left = (text.match(/[\uac00-\ud7a3]/g) || []).length;
   const m = text.match(/[\uac00-\ud7a3][^\n]{0,40}/);
   return { left: left, snippet: m ? m[0] : '' };
+}
+"""
+
+SEQ_PATH = "apps/07-sequence-memory/"
+
+JS_SEQMEM = r"""
+() => {
+  const m = window.__seqmem;
+  if (!m) return null;
+  return {phase: m.phase, level: m.level, sequence: m.sequence, best: m.best, chances: m.chances};
 }
 """
 
@@ -792,6 +805,164 @@ def run(live=False):
                 ctx.close()
             detail["cards"] = card_detail
 
+            # 4g. 07 순서 기억 smoke: the memory loop must really run — start →
+            #     show → input, a known order played back clears the level, one
+            #     miss is a retry at the same level and the second miss ends the
+            #     run with a result card, the best survives a reload, the English
+            #     page answers in English, and reduced motion removes the tile
+            #     transitions.
+            sq = {}
+            sq_errs = []
+            sq_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: sq_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: sq_errs.append(str(e)))
+            try:
+                page.goto(base + SEQ_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                sq["idle"] = page.evaluate(JS_SEQMEM)
+                sq["h1"] = page.locator("h1").first.inner_text().strip()
+                sq["startText"] = page.locator("#startBtn").inner_text().strip()
+                page.locator("#startBtn").click()
+                page.wait_for_timeout(120)
+                sq["afterStart"] = page.evaluate(JS_SEQMEM)
+                page.wait_for_function("() => window.__seqmem && window.__seqmem.phase === 'input'", timeout=4500)
+                sq["lvl1"] = page.evaluate(JS_SEQMEM)
+                page.evaluate("() => window.__seqmem.setSequence([0, 4, 8])")
+                page.evaluate("() => [0, 4, 8].forEach(i => window.__seqmem.tap(i))")
+                page.wait_for_function("() => window.__seqmem && window.__seqmem.level === 2", timeout=3500)
+                sq["lvl2"] = page.evaluate(JS_SEQMEM)
+                page.wait_for_function("() => window.__seqmem.phase === 'show'", timeout=3500)
+                sq["lvl2show"] = page.evaluate(JS_SEQMEM)
+                page.wait_for_function("() => window.__seqmem.phase === 'input'", timeout=6000)
+                sq["lvl2input"] = page.evaluate(JS_SEQMEM)
+                page.evaluate("() => { const m = window.__seqmem; m.tap((m.sequence[0] + 1) % 9); }")
+                page.wait_for_function("() => window.__seqmem.phase === 'retry'", timeout=2000)
+                sq["retry"] = page.evaluate(JS_SEQMEM)
+                page.wait_for_function("() => window.__seqmem.phase === 'input'", timeout=8000)
+                page.evaluate("() => { const m = window.__seqmem; m.tap((m.sequence[0] + 1) % 9); }")
+                page.wait_for_function("() => window.__seqmem.phase === 'over'", timeout=3000)
+                sq["over"] = page.evaluate(JS_SEQMEM)
+                page.wait_for_function("() => { const o = document.getElementById('resultOverlay'); return !!o && !o.classList.contains('hidden'); }", timeout=5000)
+                sq["card"] = page.locator("#resultReached").inner_text().strip()
+                sq["tier"] = page.locator("#resultTier").inner_text().strip()
+                sq["store"] = page.evaluate("() => localStorage.getItem('monomint.seqmem.v1')")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(400)
+                sq["hudBest"] = page.locator("#bestVal").inner_text().strip()
+                sq["reload"] = page.evaluate(JS_SEQMEM)
+            except Exception as e:
+                failures.append("SEQMEM: could not observe (%s)" % short_err(str(e)))
+                sq_ok = False
+            idle = sq.get("idle") or {}
+            lvl1 = sq.get("lvl1") or {}
+            retry = sq.get("retry") or {}
+            over = sq.get("over") or {}
+            if sq.get("startText") and sq["startText"] != "시작하기":
+                failures.append("SEQMEM: start button reads %r, expected '시작하기'" % sq["startText"])
+                sq_ok = False
+            if sq.get("idle") is not None and idle.get("phase") != "idle":
+                failures.append("SEQMEM: page did not start idle (phase=%s)" % idle.get("phase"))
+                sq_ok = False
+            if sq.get("afterStart") is not None and (sq["afterStart"] or {}).get("phase") != "show":
+                failures.append("SEQMEM: 시작하기 did not enter show (phase=%s)" % (sq["afterStart"] or {}).get("phase"))
+                sq_ok = False
+            if lvl1.get("phase") != "input" or len(lvl1.get("sequence") or []) != 3:
+                failures.append("SEQMEM: level 1 did not reach input with 3 tiles (%s / %s)"
+                                % (lvl1.get("phase"), len(lvl1.get("sequence") or [])))
+                sq_ok = False
+            if (sq.get("lvl2") or {}).get("level") != 2:
+                failures.append("SEQMEM: a cleared level 1 did not advance to level 2 (level=%s)"
+                                % (sq.get("lvl2") or {}).get("level"))
+                sq_ok = False
+            if (sq.get("lvl2show") or {}).get("phase") != "show":
+                failures.append("SEQMEM: level 2 did not replay the sequence (phase=%s)"
+                                % (sq.get("lvl2show") or {}).get("phase"))
+                sq_ok = False
+            if retry.get("phase") != "retry" or retry.get("level") != 2:
+                failures.append("SEQMEM: first miss did not become a retry at the same level (%s / level %s)"
+                                % (retry.get("phase"), retry.get("level")))
+                sq_ok = False
+            if over.get("phase") != "over":
+                failures.append("SEQMEM: second miss did not end the run (phase=%s)" % over.get("phase"))
+                sq_ok = False
+            if not (sq.get("card") or "").startswith("도달"):
+                failures.append("SEQMEM: result card reads %r" % sq.get("card"))
+                sq_ok = False
+            if "best" not in (sq.get("store") or ""):
+                failures.append("SEQMEM: monomint.seqmem.v1 was not written (%r)" % sq.get("store"))
+                sq_ok = False
+            if sq.get("hudBest") in (None, "", "—"):
+                failures.append("SEQMEM: HUD best is %r after a reload" % sq.get("hudBest"))
+                sq_ok = False
+            if sq_errs:
+                failures.append("SEQMEM: %d console/page error(s): %s" % (len(sq_errs), short_err(sq_errs[0])))
+                sq_ok = False
+            page.close()
+            ctx.close()
+
+            # 4g-en. 07 in English: H1, the start button and the result card
+            #        are all translated, not just the <html lang> attribute.
+            sq_en = {}
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="en-US")
+            page = ctx.new_page()
+            sq_en_errs = []
+            page.on("console", lambda m: sq_en_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: sq_en_errs.append(str(e)))
+            try:
+                page.goto(base + SEQ_PATH + "?lang=en", wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                sq_en["h1"] = page.locator("h1").first.inner_text().strip()
+                sq_en["startText"] = page.locator("#startBtn").inner_text().strip()
+                page.locator("#startBtn").click()
+                page.wait_for_function("() => window.__seqmem && window.__seqmem.phase === 'input'", timeout=4500)
+                page.evaluate("() => window.__seqmem.setSequence([0, 1, 2])")
+                page.evaluate("() => window.__seqmem.tap(1)")
+                page.wait_for_function("() => window.__seqmem.phase === 'input'", timeout=8000)
+                page.evaluate("() => window.__seqmem.tap(1)")
+                page.wait_for_function("() => { const o = document.getElementById('resultOverlay'); return !!o && !o.classList.contains('hidden'); }", timeout=6000)
+                sq_en["card"] = page.locator("#resultReached").inner_text().strip()
+                sq_en["again"] = page.locator("#againBtn").inner_text().strip()
+            except Exception as e:
+                failures.append("SEQMEM en: could not observe (%s)" % short_err(str(e)))
+            if sq_en.get("h1") != "Remember the order.":
+                failures.append("SEQMEM en: H1 reads %r" % sq_en.get("h1"))
+            if sq_en.get("startText") != "Start":
+                failures.append("SEQMEM en: start button reads %r" % sq_en.get("startText"))
+            if not (sq_en.get("card") or "").startswith("Reached level"):
+                failures.append("SEQMEM en: result card reads %r" % sq_en.get("card"))
+            if sq_en.get("again") != "Play again":
+                failures.append("SEQMEM en: play-again button reads %r" % sq_en.get("again"))
+            if sq_en_errs:
+                failures.append("SEQMEM en: %d console/page error(s): %s" % (len(sq_en_errs), short_err(sq_en_errs[0])))
+            page.close()
+            ctx.close()
+
+            # 4g-rm. reduced motion: tile lighting changes colour only.
+            sq_rm = {}
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            try:
+                page.goto(base + SEQ_PATH, wait_until="load", timeout=30000)
+                page.locator("#startBtn").click()
+                page.wait_for_function("() => !!document.querySelector('.tile.is-lit')", timeout=4000)
+                sq_rm["dur"] = page.evaluate("() => getComputedStyle(document.querySelector('.tile.is-lit')).transitionDuration")
+                sq_rm["dot"] = page.evaluate("() => getComputedStyle(document.querySelector('.tile.is-lit .dot')).transitionDuration")
+            except Exception as e:
+                failures.append("SEQMEM reduced-motion: could not observe (%s)" % short_err(str(e)))
+            for name, val in (("tile", sq_rm.get("dur")), ("dot", sq_rm.get("dot"))):
+                parts = [p.strip() for p in (val or "").split(",") if p.strip()]
+                if not parts or any(float(p.replace("s", "")) > 0 for p in parts):
+                    failures.append("SEQMEM reduced-motion: %s transition is %r" % (name, val))
+                    sq_ok = False
+            page.close()
+            ctx.close()
+
+            detail["seqmem"] = {"ok": sq_ok, **sq, "en": sq_en, "rm": sq_rm,
+                                "errors": [short_err(e) for e in sq_errs + sq_en_errs]}
+
+            # 4h. 08 닷지 러시 smoke
         finally:
             browser.close()
             pw.stop()
@@ -810,6 +981,7 @@ def run(live=False):
         "resultcard": detail.get("resultcard", {}),
         "fivesec": detail.get("fivesec", {}),
         "quickdecision": detail.get("quickdecision", {}),
+        "seqmem": detail.get("seqmem", {}),
         "en": detail.get("en", {}),
         "cards": detail.get("cards", {}),
         "legacy": detail.get("legacy", {}),
@@ -839,6 +1011,8 @@ def print_table(rep):
     lines.append("FIVESEC challenge    %s" % ("ok" if f.get("ok") else "FAIL"))
     q = rep.get("quickdecision", {})
     lines.append("QUICKDECISION coin   %s" % ("ok" if q.get("ok") else "FAIL"))
+    sq = rep.get("seqmem", {})
+    lines.append("SEQMEM sequence      %s" % ("ok" if sq.get("ok") else "FAIL"))
     en = rep.get("en", {})
     if en.get("pages"):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None

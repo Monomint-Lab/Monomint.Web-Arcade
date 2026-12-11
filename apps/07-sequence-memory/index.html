@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060809">
+<meta name="description" content="순서 기억 — 3×3 타일이 켜진 순서를 그대로 누르는 짧은 기억 게임. 단계마다 한 칸씩 길어지고, 한 단계에 두 번 틀리면 끝. 한 판 40초, 설치·회원가입 없음.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="순서 기억 · MonoMint">
+<meta property="og:description" content="3×3 타일이 켜진 순서를 그대로. 단계마다 한 칸씩 길어지고, 두 번 틀리면 끝. 한 손, 한 판 40초.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/07-sequence-memory/">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="순서 기억 · MonoMint">
+<meta name="twitter:description" content="3×3 타일이 켜진 순서를 그대로. 단계마다 한 칸씩 길어지고, 두 번 틀리면 끝.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>순서 기억 · MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/07-sequence-memory/">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "VideoGame",
+   "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/07-sequence-memory/#game",
+   "name": "순서 기억",
+   "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/07-sequence-memory/",
+   "description": "3×3 타일이 켜진 순서를 그대로 누르는 기억 게임. 단계마다 한 칸씩 길어지고, 한 단계에 두 번 틀리면 끝난다.",
+   "applicationCategory": "GameApplication",
+   "genre": "Puzzle",
+   "gamePlatform": "Web browser",
+   "operatingSystem": "Any web browser (mobile or desktop)",
+   "inLanguage": "ko",
+   "isAccessibleForFree": true,
+   "publisher": {
+    "@type": "Organization",
+    "name": "MonoMint",
+    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+   }
+  }
+ ]
+}
+</script>
+<!-- Google Analytics 4 (G-SLP33NQ8TS) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="순서 기억" data-i18n-content="meta.appleTitle">
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
+<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
+<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
+</head>
+<body>
+<div class="app">
+
+  <header class="hud">
+    <a class="hud-brand" href="../../" aria-label="MonoMint 포털로 이동" data-i18n-aria-label="a11y.portal">
+      <svg class="hud-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f1f5f9"
+              stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36.2" cy="10.6" r="1.9" fill="#38f2c7"/>
+      </svg>
+      <span class="hud-title">Mono<span>Mint</span></span>
+    </a>
+
+    <div class="hud-right">
+      <span class="mm-pill hud-pill">v1.0.0</span>
+      <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
+        <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
+          <path d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8M18.2 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
+          <path d="M16 9.6l4.4 4.8M20.4 9.6L16 14.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="statsBtn" type="button" aria-label="기록과 설정" data-i18n-aria-label="a11y.stats" aria-haspopup="dialog" aria-controls="statsSheet">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 19.5V11M10 19.5V5.5M15 19.5v-6M20 19.5V8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <span data-lang-slot></span>
+    </div>
+  </header>
+
+  <main class="stage">
+
+    <div class="head">
+      <h1 class="title" data-i18n="h1">켜진 순서를, 그대로.</h1>
+      <p class="tagline" data-i18n="tagline">3×3 타일 · 단계마다 한 칸씩 · 두 번 틀리면 끝</p>
+    </div>
+
+    <div class="scoreline" role="group" aria-label="현재 단계, 최고 기록, 남은 기회" data-i18n-aria-label="a11y.scoreline">
+      <div class="score score--level">
+        <span class="score-k" data-i18n="hud.level">단계</span>
+        <b class="score-v" id="levelVal">1</b>
+      </div>
+      <div class="score">
+        <span class="score-k" data-i18n="hud.best">최고</span>
+        <b class="score-v" id="bestVal">—</b>
+      </div>
+      <div class="score">
+        <span class="score-k" data-i18n="hud.chance">기회</span>
+        <b class="score-v score-v--dots" id="chanceVal">●●</b>
+      </div>
+    </div>
+
+    <div class="board" id="board" role="group" aria-label="3×3 타일" data-i18n-aria-label="a11y.board">
+      <button class="tile" type="button" data-i="0" aria-label="1번 칸" data-n="1"><span class="num">1</span><span class="dot"></span></button>
+      <button class="tile" type="button" data-i="1" aria-label="2번 칸" data-n="2"><span class="num">2</span><span class="dot"></span></button>
+      <button class="tile" type="button" data-i="2" aria-label="3번 칸" data-n="3"><span class="num">3</span><span class="dot"></span></button>
+      <button class="tile" type="button" data-i="3" aria-label="4번 칸" data-n="4"><span class="num">4</span><span class="dot"></span></button>
+      <button class="tile" type="button" data-i="4" aria-label="5번 칸" data-n="5"><span class="num">5</span><span class="dot"></span></button>
+      <button class="tile" type="button" data-i="5" aria-label="6번 칸" data-n="6"><span class="num">6</span><span class="dot"></span></button>
+      <button class="tile" type="button" data-i="6" aria-label="7번 칸" data-n="7"><span class="num">7</span><span class="dot"></span></button>
+      <button class="tile" type="button" data-i="7" aria-label="8번 칸" data-n="8"><span class="num">8</span><span class="dot"></span></button>
+      <button class="tile" type="button" data-i="8" aria-label="9번 칸" data-n="9"><span class="num">9</span><span class="dot"></span></button>
+    </div>
+
+    <p class="phase" id="phaseText" aria-live="polite">잘 보세요</p>
+  </main>
+
+  <div class="action-dock">
+    <button class="action-btn" id="startBtn" type="button" aria-label="순서 기억 시작" data-i18n-aria-label="a11y.actionStart">
+      <span id="startBtnTxt">시작하기</span>
+    </button>
+  </div>
+
+  <section class="more" aria-labelledby="moreTitle">
+    <h2 class="more-title" id="moreTitle" data-i18n="more.title">함께 하는 게임</h2>
+    <div class="more-grid">
+      <a class="more-card" href="../08-dodge-rush/">
+        <b data-i18n="more.dodge">닷지 러시</b>
+        <span data-i18n="more.dodgeSub">세 차선 회피 · 반사신경</span>
+      </a>
+      <a class="more-card" href="../01-orbit-merge/">
+        <b>Orbit Merge</b>
+        <span data-i18n="more.orbitSub">코어 합성 퍼즐</span>
+      </a>
+      <a class="more-card more-card--wide" href="guide.html">
+        <b data-i18n="guide">가이드</b>
+        <span data-i18n="more.guideSub">규칙 · 외우는 요령 · FAQ</span>
+      </a>
+    </div>
+  </section>
+
+  <footer class="mm-foot mm-foot--compact foot">
+    <p class="mm-foot-links">
+      <a href="../../">← MonoMint</a>
+      <span aria-hidden="true">·</span>
+      <a href="guide.html" data-i18n="guide">가이드</a>
+    </p>
+  </footer>
+
+  <section class="overlay hidden" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultReached">
+    <div class="panel">
+      <span class="over-lang" data-lang-slot></span>
+      <p class="eyebrow">RESULT</p>
+      <div class="final">
+        <p class="final-big" id="resultReached">도달 1단계</p>
+        <p class="final-best" id="resultBest">최고 1단계</p>
+        <span class="badge" id="newBestBadge" hidden>NEW BEST</span>
+      </div>
+      <p class="final-tier" id="resultTier">첫걸음</p>
+      <button class="btn btn--primary" id="againBtn" type="button" data-i18n="again">한 번 더</button>
+      <div class="over-row">
+        <button class="btn" id="copyBtn" type="button" data-i18n="copy">결과 복사</button>
+        <a class="btn" href="guide.html" data-i18n="guide">가이드</a>
+      </div>
+      <details class="reset-box">
+        <summary data-i18n="reset.summary">기록 지우기</summary>
+        <button class="btn" id="resetBtn" type="button" data-i18n="reset.action">이 기기의 기록 초기화</button>
+      </details>
+      <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
+      <p class="fine" data-i18n="disclaimer">재미로 보는 기준이며 기억력 검사가 아닙니다</p>
+    </div>
+  </section>
+
+  <section class="sheet hidden" id="statsSheet" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow eyebrow--left">MY RECORDS</p>
+          <h2 class="sheet-title" id="statsTitle" data-i18n="stats.title">기록 · 설정</h2>
+        </div>
+        <button class="icon-btn" id="closeStatsBtn" type="button" aria-label="기록 닫기" data-i18n-aria-label="a11y.closeStats">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat">
+          <span class="stat-k" data-i18n="stats.best">최고 단계</span>
+          <span class="stat-v" id="stBest">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-k" data-i18n="hud.plays">플레이</span>
+          <span class="stat-v" id="stPlays">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-k" data-i18n="stats.clears">클리어 단계</span>
+          <span class="stat-v" id="stClears">0</span>
+        </div>
+      </div>
+
+      <label class="opt">
+        <span class="opt-txt"><b data-i18n="opt.mute">음소거</b><i data-i18n="opt.muteDesc">타일 소리와 결과음을 끕니다</i></span>
+        <input type="checkbox" id="optMute">
+      </label>
+
+      <button class="btn" id="resetBtn2" type="button" data-i18n="reset.action">이 기기의 기록 초기화</button>
+    </div>
+  </section>
+
+</div>
+<script src="i18n.js?v=1.0.0"></script>
+<script src="../../assets/i18n.js?v=1.9.2"></script>
+<script src="audio.js?v=1.0.0"></script>
+<script src="game.js?v=1.0.0"></script>
+</body>
+</html>

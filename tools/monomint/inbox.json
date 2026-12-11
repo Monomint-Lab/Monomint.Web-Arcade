@@ -39,10 +39,10 @@
   {
     "id": "20261211-103805-5",
     "cmd": "/indexnow",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-11T10:38:05",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-11T10:38:41",
+    "result": "IndexNow 접수 완료: URL 11개 (HTTP 200)",
     "started_at": "2026-12-11T10:38:38"
   }
 ]

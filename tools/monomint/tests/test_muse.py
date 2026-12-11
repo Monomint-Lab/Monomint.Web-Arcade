@@ -416,6 +416,9 @@ class ChatIdTest(unittest.TestCase):
     def test_junk_ignored(self):
         self.assertEqual(notify.parse_chat_ids("abc, 12a, , 0, -5"), ["0", "-5"])
 
+    def test_public_channel_handle_kept(self):
+        self.assertEqual(notify.parse_chat_ids("@monomint_lab, 12"), ["@monomint_lab", "12"])
+
     def test_empty(self):
         for raw in ("", None, ",,", "없음"):
             self.assertEqual(notify.parse_chat_ids(raw), [])

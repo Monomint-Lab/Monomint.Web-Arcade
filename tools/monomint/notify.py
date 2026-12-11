@@ -25,11 +25,14 @@ from pathlib import Path
 from tools.monomint import router
 
 ENV_FILE = Path.home() / ".config" / "monomint" / ".env"
-CID_RE = re.compile(r"-?\d+")
+CID_RE = re.compile(r"-?\d+|@[A-Za-z0-9_]{3,}")
 
 
 def parse_chat_ids(raw) -> list[str]:
-    """`123,-456`·줄바꿈·공백 구분 → ['123','-456']. 숫자가 아닌 조각은 버린다."""
+    """`123,-456`·줄바꿈·공백 구분 → ['123','-456'].
+
+    숫자 ID(개인방·단톡방)와 공개 채널/그룹의 `@이름`을 받는다. 그 밖의 조각은 버린다.
+    """
     out: list[str] = []
     for part in re.split(r"[,\s;]+", str(raw or "")):
         cid = part.strip()

@@ -76,10 +76,10 @@
   {
     "id": "20261211-112450-9",
     "cmd": "/improve 02-salary-2027 2027 월급 실수령액 계산기 결과 화면에 세전/세후 비교 한줄 요약과 체류시간을 높이는 절세·연봉협상 체크 팁 블록 보강",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-11T11:24:50",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-11T12:07:32",
+    "result": "✅ 02-salary-2027 v1.1.2 QA PASS · index.html\n· 결과 화면 하단에 세전/세후 비교 한줄 요약과 절세·연봉협상 체크 팁 블록 보강",
     "started_at": "2026-12-11T12:06:48",
     "revived_at": "2026-12-11T12:06:16"
   },

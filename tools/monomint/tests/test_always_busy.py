@@ -89,10 +89,10 @@ class TargetTest(TempState):
         keys = [t["key"] for t in autoloop.targets()]
         for slug in ("01-orbit-merge", "02-salary-2027", "03-five-sec", "04-quick-decision"):
             self.assertIn("app:" + slug, keys)
-        for name in ("Monomint.Tools", "Monomint.ReviewReply", "Monomint.ClipBrief",
-                     "monomint-lab.github.io"):
+        for name in ("Monomint.Tools", "Monomint.ReviewReply", "Monomint.ClipBrief"):
             self.assertIn("repo:" + name, keys)
-        self.assertGreaterEqual(len(keys), 8)
+        self.assertNotIn("repo:monomint-lab.github.io", keys)
+        self.assertGreaterEqual(len(keys), 7)
 
     def test_every_target_has_fallback_ideas(self):
         for t in autoloop.targets():

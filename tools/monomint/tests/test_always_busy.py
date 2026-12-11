@@ -248,6 +248,26 @@ class TaskTest(TempState):
     def test_clean_task_strips_decoration(self):
         self.assertEqual(autoloop._clean_task('**지시: "공유 버튼을 넣어라"**'), "공유 버튼을 넣어라")
 
+    def test_task_prompt_forbids_duplicate_features(self):
+        """이미 있는 버튼·기능을 중복 추가하지 말라는 규칙이 모델 프롬프트에 실린다."""
+        seen = {}
+        old = router.ask
+
+        def fake_ask(prompt, *a, **kw):
+            seen["prompt"] = prompt
+            return "groq:oss", "결과 화면의 안내 문구를 한 줄 다듬어라"
+
+        router.ask = fake_ask
+        try:
+            idea, prov = autoloop.make_task(autoloop.targets()[0])
+        finally:
+            router.ask = old
+        self.assertEqual(idea, "결과 화면의 안내 문구를 한 줄 다듬어라")
+        self.assertEqual(prov, "groq:oss")
+        self.assertIn(autoloop.NO_DUP_RULE, seen["prompt"])
+        self.assertIn("중복", autoloop.NO_DUP_RULE)
+        self.assertIn("이미 있는 버튼", autoloop.NO_DUP_RULE)
+
 
 class ReportTest(TempState):
     def test_success_line_is_short(self):

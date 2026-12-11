@@ -873,6 +873,7 @@ def press(token: str, accept: bool = True) -> Tuple[bool, str]:
 
 # ---------------------------------------------------------------------------
 # 상시 회전(always-busy) — 큐가 비면 유휴 시간마다 다음 타겟 작업 1건
+# 규칙: 새 기능은 페이지에 아직 없는 것만 넣는다(중복 버튼·중복 기능 금지).
 # ---------------------------------------------------------------------------
 
 def targets() -> List[Dict[str, Any]]:
@@ -970,6 +971,8 @@ def idle_due(now: Optional[datetime] = None, state: Optional[Dict[str, Any]] = N
     return tgt is not None
 
 
+NO_DUP_RULE = "이미 있는 버튼·기능·문구는 다시 추가·복제하지 않는다(중복 금지). 새 기능은 지금 페이지에 없는 것만 고른다."
+
 TASK_PROMPT = """너는 1인 웹창업가 Monomint-Lab의 수익 담당이다. 로그인·서버·결제가 없는 정적 사이트를 혼자 운영하고, 수익은 애드센스와 검색 유입, 체류시간이다.
 [타겟] {label} ({kind})
 [초점] {focus}
@@ -977,6 +980,7 @@ TASK_PROMPT = """너는 1인 웹창업가 Monomint-Lab의 수익 담당이다. �
 {history}
 지금 바로 실행할 개선 지시를 한국어 한 문장(60자 이내)으로 써라.
 조건: 한 번에 코드 몇 줄로 끝나는 작은 변경, 모바일 한 화면에서 확인 가능, 서버·로그인·결제·외부 요청 없음, 과장·감탄 표현 없음.
+금지: {nodup}
 출력은 지시 문장 한 줄만. 머리말·번호·따옴표·설명 금지."""
 
 
@@ -997,7 +1001,8 @@ def make_task(tgt: Dict[str, Any], state: Optional[Dict[str, Any]] = None) -> Tu
                        for h in hist[-3:]) or "(없음)"
     if idea_on():
         prompt = TASK_PROMPT.format(label=tgt.get("label") or tgt["key"], kind=tgt.get("kind"),
-                                    focus=tgt.get("focus") or "수익화", history=recent)
+                                    focus=tgt.get("focus") or "수익화", history=recent,
+                                    nodup=NO_DUP_RULE)
         try:
             prov, raw = router.ask(prompt, 200, 0.6, False, tier="light", thinking_level="LOW")
             idea = _clean_task(raw)

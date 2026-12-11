@@ -198,6 +198,15 @@ class ImproveEditsTest(Base):
         self.assertNotIn("content\":\"고친 파일 전체 내용", prompt)   # 전체 쓰기 지시가 없다
         self.assertIn("무료·설치 없음.", self.text())
 
+    def test_improve_forbids_duplicate_buttons(self):
+        """이미 있는 버튼·기능을 다시 넣지 말라는 규칙이 실행 프롬프트에 실린다."""
+        self.fake('{"edits":[{"file":"index.html","find":"한 줄 설명이 없습니다.",'
+                  '"replace":"무료·설치 없음."}],"note":"한 줄"}')
+        repo_agent.improve("Monomint-Lab/Monomint.ReviewReply", "공유 버튼 문구를 다듬어라")
+        prompt = self.prompts[0]
+        self.assertIn("중복", prompt)
+        self.assertIn("다시 넣지 않는다", prompt)
+
     def test_improve_accepts_legacy_files_json(self):
         new_index = INDEX.replace("한 줄 설명이 없습니다.", "무료·설치 없음.")
         self.fake('{"files":[{"path":"index.html","content":%s}],"note":"전체"}' % _json_str(new_index))

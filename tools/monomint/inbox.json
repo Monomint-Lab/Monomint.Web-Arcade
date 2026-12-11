@@ -277,11 +277,11 @@
   {
     "id": "20261211-120026-29",
     "cmd": "/improve 03-five-sec 결과 화면에 이번 오차와 최근 5판 평균 오차를 나란히 보여라",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-11T12:00:26",
     "done_at": null,
     "result": null,
-    "started_at": "2026-12-11T12:01:21",
+    "started_at": "2026-12-11T15:05:46",
     "revived_at": "2026-12-11T15:02:42"
   },
   {

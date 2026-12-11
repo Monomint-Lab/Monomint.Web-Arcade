@@ -116,6 +116,23 @@
         </svg>
       </button>
     </div>
+    <div style="padding:12px 16px;background:rgba(255,255,255,0.03);border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:var(--mm-text-muted);display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span>오늘 점수 복사</span>
+        <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('score').innerText);alert('점수가 복사되었습니다.');" style="background:var(--mm-primary);color:#000;border:none;padding:4px 8px;border-radius:4px;font-weight:600;cursor:pointer;">복사</button>
+      </div>
+      <div>
+        <div style="font-weight:600;margin-bottom:4px;color:var(--mm-text);">랜덤 조합 추천 표</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center;">
+          <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">1+1 → 2</div>
+          <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">2+2 → 3</div>
+          <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">3+3 → 4</div>
+          <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">4+4 → 5</div>
+          <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">5+5 → 6</div>
+          <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">6+6 → 폭발</div>
+        </div>
+      </div>
+    </div>
 
     <section class="overlay" id="oscr">
       <div class="panel">

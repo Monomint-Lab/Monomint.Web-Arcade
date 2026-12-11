@@ -69,6 +69,10 @@
 | 03 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 03 앱 버전 |
 | 04 도구·04 가이드 pill | `v1.1.4` | 04 앱 버전 |
 | 04 `style.css?v=` · `app.js?v=` | `1.1.4` | 04 앱 버전 |
+| 07 앱·07 가이드 pill | `v1.0.0` | 07 앱 버전 |
+| 07 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.0.0` | 07 앱 버전 |
+| 08 앱·08 가이드 pill | `v1.0.0` | 08 앱 버전 |
+| 08 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.0.0` | 08 앱 버전 |
 | `assets/i18n.js?v=` (01·03 + 그 가이드) | `1.9.2` | 사이트 버전 |
 
 - **포털 pill = 사이트 버전, 앱·가이드 pill = 그 앱의 버전, `brand.css?v=` = 사이트 버전.**
@@ -90,12 +94,14 @@
 
 `python3` + `playwright`(chromium). 실행 환경에서 chromium이 `libnspr4.so`를 못 찾으면 `LD_LIBRARY_PATH`에 로컬 lib 디렉터리를 걸고 다시 실행한다.
 
-### 6.1 아홉 페이지가 200인가
+### 6.1 열세 페이지가 200인가
 
 ```bash
 for p in "" apps/01-orbit-merge/ apps/01-orbit-merge/guide.html \
          apps/03-five-sec/ apps/03-five-sec/guide.html \
          apps/04-quick-decision/ apps/04-quick-decision/guide.html \
+         apps/07-sequence-memory/ apps/07-sequence-memory/guide.html \
+         apps/08-dodge-rush/ apps/08-dodge-rush/guide.html \
          privacy.html terms.html; do
   printf "%-34s " "/$p"
   curl -s -o /dev/null -w "%{http_code}\n" "https://monomint-lab.github.io/Monomint.Web-Arcade/$p"
@@ -264,6 +270,36 @@ done
 
 `python3 tools/qa.py`의 `CARDS portal equal` 줄이 이 검사다. 배경: 데스크톱 3열이 `1.15fr 1.15fr .78fr`이어서 3번째 카드만 206px로 찌그러졌고, 하단 알약 두 개(`가이드·활용 예시` 134px + `바로 쓰기` 76px)가 카드 오른쪽에서 잘렸다. 지금은 600px부터 2열, 880px부터 3열 모두 `repeat(n, minmax(0, 1fr))`이라 같은 줄 카드 폭이 정확히 같고, 카드·알약에는 `min-width:0`이 걸려 있다. 카드 폭이 1px이라도 어긋나거나 알약 글자가 잘리면 FAIL한다.
 
+### 6.10 순서 기억이 실제로 도는가 (2026-12-12 신설)
+
+```python
+# 07 페이지를 390×844 · ko-KR 로 열고 window.__seqmem 훅으로 상태를 읽는다.
+# ① 시작하기 → phase 'show' → 3.5초 안에 'input', sequence 길이 3
+# ② setSequence([0,4,8]) 로 순서를 주입하고 그대로 탭 → level 2, 다시 'show'
+# ③ 2단계 input에서 틀린 칸 1회 → phase 'retry'(레벨 그대로),
+#    같은 순서 재점등 뒤 또 틀리면 phase 'over' + #resultOverlay 표시
+# ④ localStorage['monomint.seqmem.v1']에 best가 쓰이고, 새로고침 후 HUD 최고 유지
+# ⑤ ?lang=en: H1 'Remember the order.' · #startBtn 'Start' · 결과 카드 'Reached level …'
+# ⑥ prefers-reduced-motion: reduce 에서 점등 타일 transitionDuration이 모두 0s
+```
+
+`python3 tools/qa.py`의 `SEQMEM sequence` 줄이 이 검사다. 게임이 스크립트 없이도 화면만 떠 있는 상태로 통과하지 않도록, 레벨 진행·재시도·종료·저장·영어·모션을 한 번에 잰다. 훅 `window.__seqmem`(phase·level·sequence·best·tap·setSequence)은 화면에 노출하지 않는다.
+
+### 6.11 닷지 러시가 실제로 도는가 (2026-12-12 신설)
+
+```python
+# 08 페이지를 390×844 · ko-KR 로 열고 window.__dodgerush 훅으로 상태를 읽는다.
+# ① 시작하기 → state 'countdown' → 3.5초 안에 'run', lane 1(가운데)
+# ② 보드 왼쪽 1/6 탭 → lane 0, 오른쪽 5/6 탭 → lane 2
+# ③ spawn(lane, 0)(실드 없음) → 2.5초 안에 'over' + #ovResult 표시
+# ④ 다시 시작 후 tick(10000) → seconds ≈ 10, score > 90, HUD 속도 '2'
+# ⑤ blur → 'paused'에서 0.4초를 기다려도 seconds 불변, 계속하기 → 'run'에서 점프 ≤ 0.5초
+# ⑥ spawn() 100회: 매번 1~2차선·중복 없음·2차선은 인접·같은 조합 3연속 0
+# ⑦ localStorage['monomint.dodgerush.v1']에 best가 쓰이고, 새로고침 후 HUD 최고 유지
+```
+
+`python3 tools/qa.py`의 `DODGE rush` 줄이 이 검사다. 타이밍 게임이라 실제 10초를 기다리지 않고 `tick(ms)`으로 시간만 앞으로 돌린다(충돌 판정은 건너뛰므로 점수·속도·스폰만 잰다). 일시정지는 `dt` 상한 50ms와 함께 "경과 시간이 튀지 않는가"로 확인한다.
+
 ## 7. 배포 전 체크리스트
 
 - [ ] 아홉 페이지 200 (§6.1) + 옛 02·05 네 주소 200·새 주소 canonical (§6.8)
@@ -288,6 +324,7 @@ done
 | 2026-12-11 | KO/EN 규격 추가 — §4 버전표, §6.4b 언어 검사 | 01·03·05가 `?lang=en`으로 영어를 답한다. 검사 컨텍스트에 `locale="ko-KR"`을 고정하지 않으면 기본 `en-US`가 영어 화면을 읽어 한국어 회귀가 무너지므로, 두 갈래 검사를 기준에 넣었다 |
 | 2026-12-11 | §6.7 결과 패널 카드 검사(01 v1.9.1) | 자동 루프가 `.stage` 끝에 붙여 `overflow:hidden`에 가려진 블록을 결과 패널로 옮겼다. 같은 일이 다시 생기지 않도록 "스테이지 안·스크롤 0·글자 잘림 0"을 기준으로 넣었다 |
 | 2026-12-11 | 대상 9페이지로 축소 · §6.8 옛 주소 검사 신설 | 게임과 도구를 분리해 02·05가 `Monomint.Services`로 옮겼다. 사이트맵·포털·검사에서 빼되, 이미 색인되고 공유된 옛 주소가 404가 되면 안 되므로 "200 + 새 주소 링크 + canonical"을 기준으로 넣었다 |
+| 2026-12-12 | 대상 13페이지 · §6.10 순서 기억·§6.11 닷지 러시 검사 신설 | 게임 07·08이 붙어 화면만 뜨고 조작이 죽어도 통과하는 구멍을 막았다. 레벨 진행·재시도·종료·저장, 차선 이동·충돌·10초 건너뛰기·일시정지 시간 정지·스폰 규칙을 각각 잰다 |
 | 2026-12-11 | §6.9 포털 카드 균등 배분·잘림 검사(사이트 v1.9.2) | 3열이 `.78fr`로 3번째 카드를 찌그러뜨려 하단 알약이 잘렸는데도 기존 검사(콘솔·스크롤·탭 44px)는 통과했다. 카드 폭 차이와 카드 경계 밖으로 나간 요소·알약 글자 잘림을 기준으로 넣었다 |
 
 ---

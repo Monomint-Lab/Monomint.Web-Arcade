@@ -103,6 +103,10 @@ layout:
 | 04 가이드 | `apps/04-quick-decision/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.0` |
 | 05 조립기 | `apps/05-prompt-builder/index.html` | — | **이전** — `Monomint.Services`로 넘기는 리다이렉트 스텁 |
 | 05 가이드 | `apps/05-prompt-builder/guide.html` | — | **이전** — 도구함 가이드로 넘기는 리다이렉트 스텁 |
+| 07 게임 | `apps/07-sequence-memory/index.html` | 560px | 플로우 레이아웃, 하단 고정 도크, 축약 푸터 | `v1.0.0` |
+| 07 가이드 | `apps/07-sequence-memory/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.0.0` |
+| 08 게임 | `apps/08-dodge-rush/index.html` | 560px | 플로우 레이아웃, 보드 위 오버레이(시작·카운트다운·일시정지·결과), 축약 푸터 | `v1.0.0` |
+| 08 가이드 | `apps/08-dodge-rush/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.0.0` |
 | 개인정보처리방침 | `privacy.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 | 이용약관 | `terms.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 

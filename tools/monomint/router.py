@@ -3,6 +3,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
+import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -24,11 +26,13 @@ PROVIDERS = [
     ("cloudflare", "CLOUDFLARE_API_TOKEN", "Cloudflare Workers AI"),
 ]
 
-# 로컬 추론(맥미니 Ollama). API 키가 없고, 서버가 켜져 있고 모델이 설치된
-# 기기에서만 쓰인다. 상태·사용량 출력은 PROVIDERS + LOCAL_PROVIDERS를 함께 본다.
+# 로컬 추론(맥미니 Ollama)과 맥미니 Gemini CLI. API 키가 없고, 그 기기에
+# 설치된 경우에만 쓰인다. 상태·사용량 출력은 PROVIDERS + LOCAL_PROVIDERS를 함께 본다.
 OLLAMA_ID = "ollama"
 OLLAMA_LABEL = "Ollama (로컬)"
-LOCAL_PROVIDERS = [(OLLAMA_ID, "", OLLAMA_LABEL)]
+GEMINI_CLI_ID = "gemini_cli"
+GEMINI_CLI_LABEL = "Gemini CLI (로컬)"
+LOCAL_PROVIDERS = [(OLLAMA_ID, "", OLLAMA_LABEL), (GEMINI_CLI_ID, "", GEMINI_CLI_LABEL)]
 ALL_PROVIDERS = PROVIDERS + LOCAL_PROVIDERS
 
 # --- 무료 모델 함대 -----------------------------------------------------------
@@ -309,11 +313,130 @@ def ollama_summary(force: bool = False) -> str:
     return f"{o['model']} ({how}) · 모델 {len(o['models'])}개 · 우선순위 {o['priority']}"
 
 
+# --- Gemini CLI (맥미니) ------------------------------------------------------
+# 맥미니에 설치·로그인된 Google Gemini CLI(`gemini`)의 계정 무료 할당량을 쓴다.
+# API 키가 필요 없고, `gemini` 실행 파일이 없는 기기(CI·클라우드 서버)에서는
+# 조용히 건너뛴다 → 기존 클라우드 경로의 동작·지연에 영향이 없다.
+#   GEMINI_CLI_ENABLE   0 = 끔 (기본 켜짐)
+#   GEMINI_CLI_BIN      실행 파일 경로·이름 오버라이드 (기본 shutil.which("gemini"))
+#   GEMINI_CLI_MODEL    모델 이름 (비우면 CLI 기본값 · 설정했을 때만 -m <model>)
+#   GEMINI_CLI_PRIORITY first = 최우선 / fallback(기본) = 클라우드 다음·Ollama 앞 /
+#                       last = 맨 끝(Ollama 뒤)
+#   GEMINI_CLI_TIMEOUT  한 번 생성에 기다릴 초 (기본 120)
+GEMINI_CLI_DEFAULT_MODEL = "default"   # 모델 미지정 시 서킷 브레이커 키·표시용 이름
+GEMINI_CLI_JSON_HINT = "\n\n반드시 다른 설명 없이 JSON 하나만 출력해. 코드펜스(```)와 머리말·꼬리말은 붙이지 마."
+
+
+def gemini_cli_enabled() -> bool:
+    return (_env("GEMINI_CLI_ENABLE") or "").strip().lower() not in ("0", "false", "off", "no")
+
+
+def gemini_cli_bin() -> str:
+    """쓸 수 있는 `gemini` 실행 파일 경로. 없거나 꺼져 있으면 ''.
+
+    subprocess를 띄우지 않고 `which`/경로 확인만 하므로 체인 판정에 지연이 없다.
+    """
+    if not gemini_cli_enabled():
+        return ""
+    want = (_env("GEMINI_CLI_BIN") or "").strip()
+    if want:
+        if os.path.sep in want or os.path.isabs(want):
+            return want if os.path.isfile(want) and os.access(want, os.X_OK) else ""
+        return shutil.which(want) or ""
+    return shutil.which("gemini") or ""
+
+
+def gemini_cli_model() -> str:
+    return (_env("GEMINI_CLI_MODEL") or "").strip()
+
+
+def gemini_cli_priority() -> str:
+    """'first' = 최우선 / 'last' = 맨 끝 / 그 밖에는 클라우드 다음·Ollama 앞(fallback)."""
+    p = (_env("GEMINI_CLI_PRIORITY") or "").strip().lower()
+    return p if p in ("first", "last") else "fallback"
+
+
+def _gemini_cli_timeout() -> int:
+    try:
+        val = int(str(_env("GEMINI_CLI_TIMEOUT") or "").strip())
+    except (TypeError, ValueError):
+        return 120
+    return val if val > 0 else 120
+
+
+def gemini_cli_status() -> dict:
+    """status·test-ai 출력용: 설치 여부, 경로, 지정 모델, 우선순위."""
+    path = gemini_cli_bin()
+    return {
+        "up": bool(path),
+        "bin": path,
+        "enabled": gemini_cli_enabled(),
+        "model": gemini_cli_model(),
+        "priority": gemini_cli_priority(),
+    }
+
+
+def gemini_cli_summary() -> str:
+    """`/status` 한 줄. 미설치(클라우드·CI)면 그렇게만 말하고 끝낸다."""
+    g = gemini_cli_status()
+    if not g["enabled"]:
+        return "끔 (GEMINI_CLI_ENABLE=0)"
+    if not g["up"]:
+        return "미설치 (gemini 없음 → 건너뜀)"
+    model = g["model"] or "CLI 기본"
+    return f"{model} · 우선순위 {g['priority']} · {g['bin']}"
+
+
+def _strip_code_fence(text: str) -> str:
+    """모델이 붙인 ```json … ``` 펜스를 벗긴다(JSON 모드 응답 정리)."""
+    t = text.strip()
+    if t.startswith("```"):
+        nl = t.find("\n")
+        if nl != -1:
+            t = t[nl + 1:]
+        if t.rstrip().endswith("```"):
+            t = t.rstrip()[:-3]
+    return t.strip()
+
+
+def _call_gemini_cli(prompt: str, want_json: bool = False) -> str:
+    """`gemini -p <prompt>` 한 번. 실패는 cooldown_seconds()가 알아듣는 말로 올린다."""
+    path = gemini_cli_bin()
+    if not path:
+        raise RuntimeError("Gemini CLI 없음 (gemini 미설치 → 건너뜀)")
+    args = [path]
+    model = gemini_cli_model()
+    if model:
+        args += ["-m", model]
+    args += ["-p", prompt + (GEMINI_CLI_JSON_HINT if want_json else "")]
+    timeout = _gemini_cli_timeout()
+    try:
+        proc = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"Gemini CLI timeout ({timeout}s)")
+    except FileNotFoundError:
+        raise RuntimeError(f"Gemini CLI 실행 파일 없음 ({path})")
+    except OSError as e:
+        raise RuntimeError(f"Gemini CLI 실행 실패: {e}")
+    out = (proc.stdout or "").strip()
+    err = (proc.stderr or "").strip()
+    if proc.returncode != 0:
+        raise RuntimeError(f"Gemini CLI 오류({proc.returncode}): {(err or out)[:300]}")
+    low = err.lower()
+    # 종료 코드가 0이어도 할당량 경고만 남기고 빈 답을 주는 경우가 있다.
+    if not out and any(k in low for k in ("429", "quota", "rate limit", "resource_exhausted", "exceeded")):
+        raise RuntimeError(f"Gemini CLI 한도 초과: {err[:300]}")
+    return _strip_code_fence(out) if want_json else out
+
+
 def provider_ready(pid: str, token: str = "") -> bool:
     """토큰 말고도 필요한 값이 있는 제공자(Cloudflare 계정 ID)까지 확인한다."""
     if pid == OLLAMA_ID:
         # 키가 없다. 서버·모델 확인은 실제로 부를 때(체인에서 닿을 때) 한다.
         return True
+    if pid == GEMINI_CLI_ID:
+        # 키가 없다. `gemini` 실행 파일이 있는 기기에서만 참(클라우드·CI는 거짓).
+        return bool(gemini_cli_bin())
     if not token:
         return False
     if pid == "cloudflare":
@@ -321,7 +444,10 @@ def provider_ready(pid: str, token: str = "") -> bool:
     return True
 
 
-def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens: int, temperature: float, thinking_level: str = "MEDIUM") -> str:
+def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens: int, temperature: float, thinking_level: str = "MEDIUM", want_json: bool = False) -> str:
+    if provider == GEMINI_CLI_ID:
+        # CLI는 max_tokens·temperature 플래그를 받지 않는다. 시간 한도는 GEMINI_CLI_TIMEOUT.
+        return _call_gemini_cli(prompt, want_json=want_json)
     if provider == OLLAMA_ID:
         data = _post_json(
             f"{ollama_base_url()}/api/chat",
@@ -444,7 +570,15 @@ def providers_for(model: str) -> list[str]:
     return []
 
 
-def call_provider(provider: str, prompt: str, max_tokens: int = 1024, temperature: float = 0.3) -> str:
+def call_provider(provider: str, prompt: str, max_tokens: int = 1024, temperature: float = 0.3, want_json: bool = False) -> str:
+    if provider == GEMINI_CLI_ID:
+        if not gemini_cli_bin():
+            raise RuntimeError("Gemini CLI 없음 (gemini 미설치 → 건너뜀)")
+        text = _call_gemini_cli(prompt, want_json=want_json)
+        if not text:
+            raise RuntimeError("Gemini CLI 빈 응답")
+        _bump_count(GEMINI_CLI_ID)
+        return text
     if provider == OLLAMA_ID:
         model = ollama_model(force=True)
         if not model:
@@ -465,7 +599,7 @@ def call_provider(provider: str, prompt: str, max_tokens: int = 1024, temperatur
         if not provider_ready(provider, api_key) or is_cooling(provider, model):
             continue
         try:
-            text = _call_model(provider, model, api_key, prompt, max_tokens, temperature)
+            text = _call_model(provider, model, api_key, prompt, max_tokens, temperature, want_json=want_json)
             if not text:
                 continue
             _bump_count(provider)
@@ -547,25 +681,43 @@ def _tier_chain(tier: str, prompt: str, max_tokens: int) -> list[tuple[str, str]
         for pid in providers_for(m):
             if (pid, m) not in chain:
                 chain.append((pid, m))
-    # 로컬 Ollama는 모델 이름을 여기서 정하지 않는다(빈 이름 = 닿을 때 확인).
-    # 클라우드가 멀쩡할 때 /api/tags를 부르지 않아 지연이 0이다.
+    # 로컬 제공자(gemini_cli, ollama)는 모델 이름을 여기서 정하지 않는다(빈 이름 = 닿을 때 확인).
+    # gemini_cli 기본 자리는 클라우드 다음·Ollama 앞: API 키가 없거나 모두 소진·쿨다운이어도
+    # 계정 한도로 이어서 답한다. GEMINI_CLI_PRIORITY로 맨 앞(first)·맨 끝(last)으로 옮긴다.
+    # 클라우드가 멀쩡할 때 /api/tags·subprocess를 부르지 않아 지연이 0이다.
+    gprio = gemini_cli_priority()
+    head: list[tuple[str, str]] = []
+    if gprio == "first":
+        head.append((GEMINI_CLI_ID, ""))
     if ollama_priority() == "first":
-        chain = [(OLLAMA_ID, "")] + chain
-    else:
-        chain = chain + [(OLLAMA_ID, "")]
+        head.append((OLLAMA_ID, ""))
+    chain = head + chain
+    if gprio != "first":
+        chain.append((GEMINI_CLI_ID, ""))
+    if ollama_priority() != "first":
+        chain.append((OLLAMA_ID, ""))
+    if gprio == "last":
+        chain = [c for c in chain if c != (GEMINI_CLI_ID, "")] + [(GEMINI_CLI_ID, "")]
     return chain
 
 
-def ask(prompt: str, max_tokens: int = 2048, temperature: float = 0.3, use_cache: bool = True, tier: str = "auto", thinking_level: str = "MEDIUM") -> tuple[str, str]:
+def ask(prompt: str, max_tokens: int = 2048, temperature: float = 0.3, use_cache: bool = True, tier: str = "auto", thinking_level: str = "MEDIUM", want_json: bool = False) -> tuple[str, str]:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    cf = CACHE_DIR / f"{hashlib.sha256(f'{tier}:{max_tokens}:{temperature}:{prompt}'.encode()).hexdigest()}.json"
+    # want_json이 아닐 때의 키는 예전과 같게 둔다(기존 캐시를 버리지 않는다).
+    cache_key = f"{tier}:{max_tokens}:{temperature}:{prompt}" + (":json" if want_json else "")
+    cf = CACHE_DIR / f"{hashlib.sha256(cache_key.encode()).hexdigest()}.json"
     if use_cache and cf.exists():
         return "cache", json.loads(cf.read_text(encoding="utf-8"))["text"]
     env = load_env()
     keys = {pid: env.get(en) or os.environ.get(en, "") for pid, en, _ in PROVIDERS}
     keys.setdefault(OLLAMA_ID, "")
+    keys.setdefault(GEMINI_CLI_ID, "")
     errs = []
     for pid, model in _tier_chain(tier, prompt, max_tokens):
+        if pid == GEMINI_CLI_ID and not model:
+            model = gemini_cli_model() or GEMINI_CLI_DEFAULT_MODEL
+            if not gemini_cli_bin():
+                continue  # 미설치(클라우드·CI) — 조용히 건너뛴다
         if pid == OLLAMA_ID and not model:
             model = ollama_model()
             if not model:
@@ -578,9 +730,13 @@ def ask(prompt: str, max_tokens: int = 2048, temperature: float = 0.3, use_cache
             errs.append(f"{pid}:{model} 서킷 브레이커({left}s 남음)")
             continue
         try:
-            txt = _call_model(pid, model, keys.get(pid, ""), prompt, max_tokens, temperature, thinking_level)
+            txt = _call_model(pid, model, keys.get(pid, ""), prompt, max_tokens, temperature, thinking_level, want_json=want_json)
             if not txt:
                 errs.append(f"{pid}:{model} 빈 응답")
+                if pid == GEMINI_CLI_ID:
+                    # 빈 답을 계속 받아 헛 호출하지 않게 잠시 쉰다(다음 제공자로 폴백).
+                    mark_cooldown(pid, model, COOLDOWN_SOFT)
+                    errs[-1] += f" (쿨다운 {COOLDOWN_SOFT}s)"
                 continue
             _bump_count(pid)
             if use_cache:
@@ -588,6 +744,9 @@ def ask(prompt: str, max_tokens: int = 2048, temperature: float = 0.3, use_cache
             return f"{pid}:{model}", txt
         except Exception as e:
             secs = cooldown_seconds(e)
+            if not secs and pid == GEMINI_CLI_ID:
+                # 실행 실패·인증 오류도 반복되면 클라우드를 먼저 쓴다.
+                secs = COOLDOWN_SOFT
             if secs:
                 mark_cooldown(pid, model, secs)
             errs.append(f"{pid}:{model} {e}" + (f" (쿨다운 {secs}s)" if secs else ""))

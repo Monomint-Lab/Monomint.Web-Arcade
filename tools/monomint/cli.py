@@ -35,6 +35,7 @@ def status():
     for pid, _, label in router.PROVIDERS:
         print(f"- {label}: {'등록됨' if keys.get(pid) else '미등록'}")
     print(f"- {router.OLLAMA_LABEL}: {router.ollama_summary()}")
+    print(f"- {router.GEMINI_CLI_LABEL}: {router.gemini_cli_summary()}")
     cool = router.active_cooldowns()
     print("서킷 브레이커: " + (", ".join(f"{k} {v}s" for k, v in cool.items()) if cool else "없음"))
     print(f"앱: {', '.join(apps) or '없음'}")
@@ -60,6 +61,11 @@ def test_ai():
         try: print(f"- {label}: OK -> {router.call_provider(pid, 'Reply with only: OK', 128, 0.0)[:30]}", flush=True)
         except Exception as e: print(f"- {label}: 실패 ({e})", flush=True)
     o = router.ollama_status(force=True)
+    if not router.gemini_cli_bin():
+        print(f"- {router.GEMINI_CLI_LABEL}: 건너뜀 (gemini 미설치 · GEMINI_CLI_BIN으로 경로 지정 가능)", flush=True)
+    else:
+        try: print(f"- {router.GEMINI_CLI_LABEL}: OK -> {router.call_provider(router.GEMINI_CLI_ID, 'Reply with only: OK', 64, 0.0)[:30]} ({router.gemini_cli_model() or 'CLI 기본'})", flush=True)
+        except Exception as e: print(f"- {router.GEMINI_CLI_LABEL}: 실패 ({e})", flush=True)
     if not o["up"]:
         print(f"- {router.OLLAMA_LABEL}: 건너뜀 (서버 없음 · {o['base']})", flush=True); return
     if not o["model"]:

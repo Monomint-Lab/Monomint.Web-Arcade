@@ -48,10 +48,11 @@
   {
     "id": "20261211-104414-6",
     "cmd": "/qa",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-11T10:44:14",
     "done_at": null,
-    "result": null
+    "result": null,
+    "started_at": "2026-12-11T10:44:37"
   },
   {
     "id": "20261211-104414-7",

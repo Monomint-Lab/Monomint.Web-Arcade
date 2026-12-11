@@ -16,5 +16,14 @@
     "done_at": "2026-12-10T23:37:00",
     "result": "RuntimeError: apps/04-quick-decision/ 에는 템플릿 마커가 없어 자동 개선할 수 없다(손으로 만든 앱)",
     "started_at": "2026-12-10T23:36:58"
+  },
+  {
+    "id": "20261211-092834-3",
+    "cmd": "/indexnow",
+    "status": "pending",
+    "created_at": "2026-12-11T09:28:34",
+    "done_at": null,
+    "result": null,
+    "by": "kkomang"
   }
 ]

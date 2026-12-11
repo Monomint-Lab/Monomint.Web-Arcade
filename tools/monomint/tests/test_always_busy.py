@@ -518,6 +518,14 @@ class ReviveTest(TempState):
         self.assertEqual(autoloop.revive_legacy_errors(), ["a"])
         self.assertEqual(autoloop._load_inbox()[0]["status"], "pending")
 
+    def test_skips_when_same_command_is_already_pending(self):
+        self.write_inbox([
+            {"id": "a", "cmd": "/improve 02-salary-2027 지시", "status": "error",
+             "result": "apps/02-salary-2027/ 에는 템플릿 마커가 없어 자동 개선할 수 없다"},
+            {"id": "b", "cmd": "/improve 02-salary-2027 지시", "status": "pending"},
+        ])
+        self.assertEqual(autoloop.revive_legacy_errors(), [])
+
     def test_runs_only_once(self):
         self.write_inbox([{"id": "a", "cmd": "/improve 02-salary-2027 지시", "status": "error",
                           "result": "apps/repo:tools/ 를 찾지 못했다"}])

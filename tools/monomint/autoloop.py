@@ -1249,6 +1249,8 @@ def revive_legacy_errors(now: Optional[datetime] = None) -> List[str]:
     if al.get("revived_at"):
         return []
     items = _load_inbox()
+    alive = {str(i.get("cmd") or "").strip() for i in items
+             if str(i.get("status")) in ("pending", "running")}
     revived: List[str] = []
     for it in items:
         if str(it.get("status")) not in ("error", "done"):
@@ -1259,6 +1261,9 @@ def revive_legacy_errors(now: Optional[datetime] = None) -> List[str]:
             continue
         if not any(m in res for m in LEGACY_ERROR_MARKS):
             continue
+        if cmd in alive:          # 같은 명령이 이미 대기 중이면 또 넣지 않는다
+            continue
+        alive.add(cmd)
         it["status"] = "pending"
         it["result"] = None
         it["done_at"] = None

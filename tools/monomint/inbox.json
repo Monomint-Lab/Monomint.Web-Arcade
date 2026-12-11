@@ -329,10 +329,11 @@
   {
     "id": "20261211-120026-37",
     "cmd": "/improve repo:root 포털 카드마다 한 줄 설명과 '바로 열기' 링크를 넣어 클릭률을 높여라",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-11T12:00:26",
     "done_at": null,
-    "result": null
+    "result": null,
+    "started_at": "2026-12-11T12:02:05"
   },
   {
     "id": "20261211-120026-38",

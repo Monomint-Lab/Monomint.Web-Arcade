@@ -41,7 +41,10 @@
     pull → 라이브 QA → 트렌드 수집 → 오늘의 아이디어를 돌리고 텔레그램으로 한 통
     보고한다. 보고의 [🚀 큐에 넣기]를 누르면 그 명령이 이 큐에 들어가 30초 뒤 실행된다.
 
-무엇이 실패해도 루프는 죽지 않는다. 네트워크·API 오류는 짧게 요약해 알리고 다음
+무엇이 실패해도 루프는 죽지 않는다. 429는 텔레그램이 알려준 `retry_after`(최소 30초·최대
+300초)만큼, 502·503·504·타임아웃은 12초만큼 쉬었다가 다시 붙고, 쉬는 동안에도 인박스·쪼꼬
+감시는 30초 주기로 계속 돈다. 이런 통신 오류는 sendMessage 경고를 쏘지 않고 콘솔에만
+남긴다(막힌 상태에서 또 쏘면 차단만 길어진다). 그 밖의 오류는 짧게 요약해 알리고 다음
 루프로 넘어간다.
 """
 
@@ -51,6 +54,7 @@ import hashlib
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -732,6 +736,102 @@ def _process_inbox() -> None:
 
 
 # ---------------------------------------------------------------------------
+# 텔레그램 장애 백오프
+# ---------------------------------------------------------------------------
+# getUpdates가 429로 막히거나 타임아웃이 나면, 예전에는 _warn()으로 sendMessage를
+# 또 쏘고 5초 뒤 바로 다시 폴링해서 429 차단이 계속 길어졌다. 막힌 동안은 조용히
+# 충분히 쉬고, 그 사이에도 인박스·감시는 계속 돌게 한다.
+
+RATE_LIMIT_MIN = 30        # 429에서 최소로 쉬는 초
+RATE_LIMIT_MAX = 300       # 429에서 최대로 쉬는 초
+RETRY_AFTER_PAD = 2        # 텔레그램이 알려준 retry_after에 얹는 여유
+TRANSIENT_WAIT = 12        # 502/503/504·타임아웃에서 쉬는 초(10~15)
+OTHER_WAIT = 5             # 그 밖의 오류에서 쉬는 초
+SLEEP_SLICE = 5            # 쉬는 동안 cli.is_stopped()·인박스를 확인하는 간격
+TRANSIENT_CODES = frozenset({502, 503, 504})
+
+_RATE_LIMIT_UNTIL = 0.0    # 429로 텔레그램 API가 막혀 있는 시각
+
+
+def _rate_limited() -> bool:
+    """지금 429 백오프 중인가."""
+    return time.time() < _RATE_LIMIT_UNTIL
+
+
+def _retry_after(err) -> float | None:
+    """429 응답이 알려준 retry_after 초(본문 parameters → Retry-After 헤더).
+
+    본문을 먼저 읽고(한 번만 읽을 수 있다), 못 찾으면 헤더를 본다. 없으면 None.
+    """
+    raw = b""
+    try:
+        raw = err.read() or b""
+    except Exception:
+        raw = b""
+    if raw:
+        try:
+            data = json.loads(raw.decode("utf-8", "replace"))
+            val = ((data.get("parameters") or {}).get("retry_after") if isinstance(data, dict) else None)
+            if val is not None:
+                return max(0.0, float(val))
+        except (ValueError, TypeError, AttributeError):
+            pass
+    try:
+        head = getattr(err, "headers", None)
+        val = head.get("Retry-After") if head is not None else None
+        if val is not None:
+            return max(0.0, float(str(val).strip()))
+    except (TypeError, ValueError):
+        pass
+    return None
+
+
+def _telegram_error(err) -> tuple[str, float]:
+    """폴링 예외 → (종류, 쉴 초).
+
+    - rate_limit: 429 → retry_after + 2초를 30~300초로 가둔 값
+    - transient: 502/503/504·TimeoutError·socket.timeout·연결 실패 → 12초
+    - other: 그 밖(토큰 오류·409 등) → 5초
+    """
+    if isinstance(err, urllib.error.HTTPError):
+        if err.code == 429:
+            ra = _retry_after(err)
+            wait = (ra if ra is not None else 0.0) + RETRY_AFTER_PAD
+            return "rate_limit", float(min(RATE_LIMIT_MAX, max(RATE_LIMIT_MIN, wait)))
+        if err.code in TRANSIENT_CODES:
+            return "transient", float(TRANSIENT_WAIT)
+        return "other", float(OTHER_WAIT)
+    if isinstance(err, (TimeoutError, socket.timeout)):
+        return "transient", float(TRANSIENT_WAIT)
+    if isinstance(err, urllib.error.URLError):
+        return "transient", float(TRANSIENT_WAIT)
+    if isinstance(err, (ConnectionError, socket.gaierror)):
+        return "transient", float(TRANSIENT_WAIT)
+    return "other", float(OTHER_WAIT)
+
+
+def _rest(sec: float, tick=None) -> None:
+    """`sec`초를 SLEEP_SLICE씩 나눠 쉬며, 조각마다 `tick()`으로 인박스·감시를 돌린다.
+
+    오래 쉬어도 `cli.is_stopped()`는 조각마다 확인하므로 중지가 늦지 않고,
+    인박스도 PULL_EVERY(30초)보다 오래 굴지 않는다.
+    """
+    end = time.time() + max(0.0, float(sec))
+    while True:
+        if cli.is_stopped():
+            return
+        left = end - time.time()
+        if left <= 0:
+            return
+        time.sleep(min(left, SLEEP_SLICE))
+        if tick is not None:
+            try:
+                tick()
+            except Exception as e:
+                print(f"[주기 작업 오류] {e}", flush=True)
+
+
+# ---------------------------------------------------------------------------
 # 메인 루프
 # ---------------------------------------------------------------------------
 
@@ -739,7 +839,13 @@ _warned: dict[str, float] = {}
 
 
 def _warn(key: str, text: str, every: int = 300) -> None:
-    """같은 경고를 5분에 한 번만 보낸다(네트워크가 끊겨도 스팸이 되지 않게)."""
+    """같은 경고를 5분에 한 번만 보낸다(네트워크가 끊겨도 스팸이 되지 않게).
+
+    429 백오프 중에는 sendMessage를 아예 부르지 않는다 — 막힌 동안 쏘면 차단만 길어진다.
+    """
+    if _rate_limited():
+        print(f"[경고 보류·429] {text}", flush=True)
+        return
     now = time.time()
     if now - _warned.get(key, 0) < every:
         return
@@ -758,6 +864,7 @@ def _me(tok: str) -> str:
 
 
 def run():
+    global _RATE_LIMIT_UNTIL
     env = router.load_env()
     tok = env.get("TELEGRAM_BOT_TOKEN", "")
     if not tok:
@@ -776,6 +883,30 @@ def run():
           f"{'' if not username else ' · @' + username}", flush=True)
     _tell(f"🤖 {'@' + username + ' ' if username else ''}수박이 online — 명령은 /help, 저장소 전환은 /repo,"
           " 작업 큐는 30초마다 확인합니다.")
+
+    def periodic() -> None:
+        """30초마다 인박스·쪼꼬·자율 점검. 텔레그램이 쉬는 동안(429)에도 계속 돈다."""
+        nonlocal last_pull
+        if time.time() - last_pull < PULL_EVERY:
+            return
+        last_pull = time.time()
+        try:
+            _process_inbox()      # 큐가 우선이다
+        except Exception as e:
+            print(f"[인박스 오류] {e}", flush=True)
+            _warn("inbox", f"⚠️ 인박스 처리 오류: {type(e).__name__}: {str(e)[:160]}")
+        try:
+            muse.tick(send=lambda text, markup=None: _send(tok, text, markup))
+        except Exception as e:
+            print(f"[쪼꼬 감시 오류] {e}", flush=True)
+            _warn("muse", f"⚠️ 쪼꼬 감시 오류: {type(e).__name__}: {str(e)[:160]}")
+        try:
+            from tools.monomint import autoloop
+            autoloop.tick(send=lambda text, markup=None: _send(tok, text, markup))
+        except Exception as e:
+            print(f"[자율 루프 오류] {e}", flush=True)
+            _warn("autoloop", f"⚠️ 자율 점검 오류: {type(e).__name__}: {str(e)[:160]}")
+
     while not cli.is_stopped():
         try:
             updates = _api(tok, "getUpdates",
@@ -789,28 +920,21 @@ def run():
                     print(f"[업데이트 오류] {e}", flush=True)
                     _warn("update", f"⚠️ 텔레그램 처리 오류: {type(e).__name__}: {str(e)[:160]}")
         except Exception as e:
-            print(f"[텔레그램 오류] {e}", flush=True)
-            _warn("telegram", f"⚠️ 텔레그램 연결 오류: {type(e).__name__}: {str(e)[:160]}")
-            time.sleep(5)
+            kind, wait = _telegram_error(e)
+            if kind == "rate_limit":
+                # 429: 텔레그램이 알려준 만큼 조용히 쉬다 온다(콘솔에만 남긴다).
+                _RATE_LIMIT_UNTIL = max(_RATE_LIMIT_UNTIL, time.time() + wait)
+                print(f"[텔레그램 429] {int(wait)}초 쉬고 다시 붙는다", flush=True)
+            elif kind == "transient":
+                # 502/타임아웃: 통신이 안 되는 상태라 sendMessage 경고는 더 막을 뿐이다.
+                print(f"[텔레그램 장애] {int(wait)}초 쉬고 다시 붙는다 — {type(e).__name__}: {e}", flush=True)
+            else:
+                print(f"[텔레그램 오류] {e}", flush=True)
+                _warn("telegram", f"⚠️ 텔레그램 연결 오류: {type(e).__name__}: {str(e)[:160]}")
+            _rest(wait, periodic)
+            continue
 
-        if time.time() - last_pull >= PULL_EVERY:
-            last_pull = time.time()
-            try:
-                _process_inbox()      # 큐가 우선이다
-            except Exception as e:
-                print(f"[인박스 오류] {e}", flush=True)
-                _warn("inbox", f"⚠️ 인박스 처리 오류: {type(e).__name__}: {str(e)[:160]}")
-            try:
-                muse.tick(send=lambda text, markup=None: _send(tok, text, markup))
-            except Exception as e:
-                print(f"[쪼꼬 감시 오류] {e}", flush=True)
-                _warn("muse", f"⚠️ 쪼꼬 감시 오류: {type(e).__name__}: {str(e)[:160]}")
-            try:
-                from tools.monomint import autoloop
-                autoloop.tick(send=lambda text, markup=None: _send(tok, text, markup))
-            except Exception as e:
-                print(f"[자율 루프 오류] {e}", flush=True)
-                _warn("autoloop", f"⚠️ 자율 점검 오류: {type(e).__name__}: {str(e)[:160]}")
+        periodic()
         time.sleep(1)
 
 

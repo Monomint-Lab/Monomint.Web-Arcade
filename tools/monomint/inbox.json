@@ -106,11 +106,11 @@
   {
     "id": "20261211-115822-12",
     "cmd": "/improve 02-salary-2027 결과 카드 아래에 이 계산이 쓰는 가정(4대보험 요율·소득세 기준)을 한 줄로 밝혀 신뢰를 높여라",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-11T11:58:22",
     "done_at": null,
     "result": null,
-    "started_at": "2026-12-11T11:58:42",
+    "started_at": "2026-12-11T12:09:06",
     "revived_at": "2026-12-11T12:06:16"
   },
   {

@@ -1,15 +1,17 @@
 # MonoMint · 모노민트 — 오리지널 미니 아케이드
 
 설치도 회원가입도 없이 링크만 열면 바로 시작하는 **오리지널 HTML5 미니 아케이드**입니다.
-이틀에 하나씩 게임이나 도구 한 개, 같은 규칙(무의존성·무광고·무회원)으로 추가됩니다. 접속 통계는 익명 집계만 Google Analytics 4로 받습니다.
+이틀에 하나씩 게임 한 개, 같은 규칙(무의존성·무회원)으로 추가됩니다. 접속 통계는 익명 집계만 Google Analytics 4로 받습니다.
+
+> **2026-12-11 저장소 분리** — 게임과 도구를 나냈습니다. 이 저장소는 **게임과 결정 도구**만 갖고, 계산기(`02-salary-2027`)와 프롬프트 조립기(`05-prompt-builder`)는 **도구함** [Monomint.Services](https://monomint-lab.github.io/Monomint.Services/)로 옮겼습니다. 옛 주소(`/Monomint.Web-Arcade/apps/02-salary-2027/`·`/apps/05-prompt-builder/` + 각 가이드)는 404가 되지 않게 새 주소로 넘기는 리다이렉트 스텁으로 남아 있습니다.
 
 - 브랜드: **MonoMint**(모노민트) — 1인 스튜디오, `monomint.lab@gmail.com`
 - 저장소: https://github.com/Monomint-Lab/Monomint.Web-Arcade (2026-12-08 `woong0327-debug/web-arcade`에서 이전)
 - 라이브(포털): https://monomint-lab.github.io/Monomint.Web-Arcade/
 - 1호 게임: **Orbit Merge** — https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/
 - 가이드·공략: https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/guide.html
-- 2호 앱: **2026 vs 2027 연봉 실수령 비교기** — https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/
-- 2호 가이드(2027 요율): https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/guide.html
+- 2호 **도구함으로 이전**: 2026 vs 2027 연봉 실수령 비교기 — https://monomint-lab.github.io/Monomint.Services/apps/02-salary-2027/ (옛 주소는 리다이렉트)
+- 2호 가이드(2027 요율) — https://monomint-lab.github.io/Monomint.Services/apps/02-salary-2027/guide.html
 - 3호 게임: **5초 감각 챌린지** — https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/
 - 4호 도구: **1초 결정기**(룰렛·동전·주사위·제비뽑기) — https://monomint-lab.github.io/Monomint.Web-Arcade/apps/04-quick-decision/
 - 4호 가이드(활용 예시·FAQ): https://monomint-lab.github.io/Monomint.Web-Arcade/apps/04-quick-decision/guide.html
@@ -85,12 +87,12 @@
 
 ---
 
-## 2. 앱 02: 2026 vs 2027 연봉 실수령 비교기 (v1.1.1)
+## 2. 앱 02: 2026 vs 2027 연봉 실수령 비교기 (v1.1.6) — **Monomint.Services로 이전**
 
-`apps/02-salary-2027/` — 연봉과 가족 조건만 넣으면 **2027년 예상 월 실수령액**을 2026년과 나란히 계산합니다. 게임이 아닌 첫 실용 앱이고, 게임과 같은 규칙(무의존성·무광고·무회원·기기 안 저장)을 따릅니다.
+`apps/02-salary-2027/` — 연봉과 가족 조건만 넣으면 **2027년 예상 월 실수령액**을 2026년과 나란히 계산합니다. 게임이 아닌 첫 실용 앱이고, 2026-12-11부터 **도구함**(`Monomint.Services`)에서 운영합니다. 이 저장소의 같은 경로에는 새 주소로 넘기는 리다이렉트 스텁만 남아 있습니다.
 
-- 라이브: https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/
-- 가이드(요율·구간별 예시·FAQ): https://monomint-lab.github.io/Monomint.Web-Arcade/apps/02-salary-2027/guide.html
+- 라이브: https://monomint-lab.github.io/Monomint.Services/apps/02-salary-2027/
+- 가이드(요율·구간별 예시·FAQ): https://monomint-lab.github.io/Monomint.Services/apps/02-salary-2027/guide.html
 
 ### 입력
 | 항목 | 범위 · 기본값 |

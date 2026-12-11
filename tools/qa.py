@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """MonoMint Web Arcade — one reusable verification run for every page.
 
+Since 2026-12-11 this site is games only: the calculator (02) and the prompt
+builder (05) moved to Monomint.Services, and their old addresses are checked as
+redirect stubs (LEGACY).
+
     python3 tools/qa.py           # local: serve this folder over http.server
     python3 tools/qa.py --live    # https://monomint-lab.github.io/Monomint.Web-Arcade/
     python3 tools/qa.py --json    # machine-readable summary
@@ -35,14 +39,10 @@ PAGES = (
     {"path": "", "label": "/", "pill": "v1.9.1"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.9.1"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.9.1"},
-    {"path": "apps/02-salary-2027/", "label": "/apps/02-salary-2027/", "pill": "v1.1.6"},
-    {"path": "apps/02-salary-2027/guide.html", "label": "/apps/02-salary-2027/guide.html", "pill": "v1.1.6"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.1.0"},
     {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.1.0"},
     {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.1.4"},
     {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.1.4"},
-    {"path": "apps/05-prompt-builder/", "label": "/apps/05-prompt-builder/", "pill": "v1.1.0"},
-    {"path": "apps/05-prompt-builder/guide.html", "label": "/apps/05-prompt-builder/guide.html", "pill": "v1.1.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.1"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.1"},
@@ -53,24 +53,30 @@ MOBILE = (390, 320)  # where tap targets are measured (1280 is layout + console 
 GAME_PATH = "apps/01-orbit-merge/?mode=daily"
 FIVESEC_PATH = "apps/03-five-sec/?challenge=20"
 FIVESEC_EXPECT = "도전장: 0.02초(PERFECT) 기록 깨기!"
-CALC_PATH = "apps/02-salary-2027/"
-CALC_EXPECT = {"2026": "2,611,530", "2027": "2,604,590"}
 # Every Korean-mode context pins ko-KR: the site answers in the visitor's own
 # language, so an unpinned (en-US) Chromium would check the English page and
 # the Korean regression values would look broken.
 KO_LOCALE = "ko-KR"
 
-# ?lang=en mode: the three apps that ship a KO/EN switch, the selector that
+# ?lang=en mode: the games that ship a KO/EN switch, the selector that
 # proves the page is really in English, and the text it must read.
 EN_TARGETS = (
     ("apps/01-orbit-merge/?lang=en", "#startBtn", "Start"),
     ("apps/03-five-sec/?lang=en", "#startBtn", "Start"),
-    ("apps/05-prompt-builder/?lang=en", "#dailyBtn", "Fill today's prompt"),
+)
+
+# Moved apps (2026-12-11): 02 and 05 now live on Monomint.Services. The old
+# addresses stay behind as redirect stubs, so what is checked is that each one
+# still answers 200, links to the new address and carries it as canonical.
+LEGACY = (
+    ("apps/02-salary-2027/", "https://monomint-lab.github.io/Monomint.Services/apps/02-salary-2027/"),
+    ("apps/02-salary-2027/guide.html", "https://monomint-lab.github.io/Monomint.Services/apps/02-salary-2027/guide.html"),
+    ("apps/05-prompt-builder/", "https://monomint-lab.github.io/Monomint.Services/apps/05-prompt-builder/"),
+    ("apps/05-prompt-builder/guide.html", "https://monomint-lab.github.io/Monomint.Services/apps/05-prompt-builder/guide.html"),
 )
 
 QD_PATH = "apps/04-quick-decision/"
 QD_RESULTS = ("앞면", "뒷면")
-PB_PATH = "apps/05-prompt-builder/"
 
 JS_TAPS = r"""
 () => {
@@ -321,7 +327,7 @@ def run(live=False):
     failures = []   # P0
     warnings = []   # P1 / advisory
     rows = []
-    detail = {"pages": [], "http": {}, "game": {}, "calc": {}}
+    detail = {"pages": [], "http": {}, "game": {}}
 
     mode = "live" if live else "local"
     srv = None
@@ -355,6 +361,34 @@ def run(live=False):
                 failures.append("sitemap.xml lists no URLs")
             http["sitemap_ok"] = bool(locs) and all(s["status"] == 200 for s in http["sitemap"])
         detail["http"] = http
+
+        # 1b. Moved apps — the old 02/05 addresses must not 404.
+        legacy = {"ok": True, "pages": []}
+        for path, target in LEGACY:
+            url = base + path
+            code, err = http_status(url)
+            body = ""
+            if code == 200:
+                try:
+                    req = urllib.request.Request(url, headers={"User-Agent": "MonoMint-QA/1.0 (+tools/qa.py)"})
+                    with urllib.request.urlopen(req, timeout=15) as r:
+                        body = r.read().decode("utf-8", "replace")
+                except Exception as e:  # network, TLS, timeout
+                    err = str(e)
+            has_link = target in body
+            has_canonical = ('rel="canonical" href="%s"' % target) in body
+            legacy["pages"].append({"url": url, "status": code, "target": target,
+                                    "target_in_body": has_link, "canonical": has_canonical})
+            if code != 200:
+                legacy["ok"] = False
+                failures.append("LEGACY %s -> %s %s" % (path, code if code else "no response", short_err(err)))
+            elif not has_link:
+                legacy["ok"] = False
+                failures.append("LEGACY %s: no link to %s" % (path, target))
+            elif not has_canonical:
+                legacy["ok"] = False
+                failures.append("LEGACY %s: canonical does not point at %s" % (path, target))
+        detail["legacy"] = legacy
 
         # 2. Browser observation.
         try:
@@ -604,52 +638,11 @@ def run(live=False):
             page.close()
             ctx.close()
 
-            # 4d. 05-prompt-builder smoke: a preset must fill the five fields,
-            #     build the sectioned prompt with the [ ] warning, and copy must
-            #     answer with a toast — a static shell fails here.
-            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
-            page = ctx.new_page()
-            pb_errs = []
-            page.on("console", lambda m: pb_errs.append(m.text) if m.type == "error" else None)
-            page.on("pageerror", lambda e: pb_errs.append(str(e)))
-            pb = {}
-            try:
-                page.goto(base + PB_PATH, wait_until="load", timeout=30000)
-                page.wait_for_timeout(300)
-                page.locator('[data-preset="meeting"]').click()
-                page.wait_for_timeout(200)
-                pb["preview"] = page.locator("#preview").inner_text().strip()
-                pb["count"] = page.locator("#qualityCount").inner_text().strip()
-                pb["warn"] = page.locator("#qualityWarn").inner_text().strip()
-                page.locator("#copyBtn").click()
-                page.wait_for_timeout(350)
-                pb["toast"] = page.locator("#toast").inner_text().strip()
-            except Exception as e:
-                failures.append("PROMPTBUILDER: could not observe (%s)" % short_err(str(e)))
-            pb_ok = (
-                (pb.get("preview") or "").startswith("## 역할")
-                and "## 할 일" in (pb.get("preview") or "")
-                and "## 지킬 것" in (pb.get("preview") or "")
-                and "5칸 중 5칸" in (pb.get("count") or "")
-                and "[ ] 자리가 1개" in (pb.get("warn") or "")
-                and "복사했어요" in (pb.get("toast") or "")
-            )
-            if pb and not pb_ok:
-                failures.append("PROMPTBUILDER: preset/copy did not work (count=%r warn=%r toast=%r preview=%r)"
-                                % (pb.get("count"), pb.get("warn"), pb.get("toast"), (pb.get("preview") or "")[:60]))
-            if pb_errs:
-                failures.append("PROMPTBUILDER: %d console/page error(s): %s" % (len(pb_errs), short_err(pb_errs[0])))
-                pb_ok = False
-            detail["promptbuilder"] = {"ok": pb_ok, **pb, "errors": [short_err(e) for e in pb_errs]}
-            page.close()
-            ctx.close()
-
-            # 4e. English mode (?lang=en): the three apps that ship the KO/EN
-            #     switch must really answer in English — <html lang>, the start
-            #     button and, for 05, a preset that builds "## Role" — and the
-            #     English layout must hold the same three widths with 0 console
-            #     errors and 0 horizontal scroll. Any Hangul left in the visible
-            #     English page is reported (a dictionary gap, not a crash).
+            # 4e. English mode (?lang=en): the two games that ship the KO/EN
+            #     switch must really answer in English — <html lang> and the start
+            #     button — and the English layout must hold the same three widths
+            #     with 0 console errors and 0 horizontal scroll. Any Hangul left in
+            #     the visible English page is reported (a dictionary gap, not a crash).
             en_detail = {"ok": True, "pages": []}
             for width, height in VIEWPORTS:
                 ctx = browser.new_context(viewport={"width": width, "height": height}, locale="en-US")
@@ -668,19 +661,6 @@ def run(live=False):
                         rec["scroll"] = page.evaluate(JS_SCROLL)
                         rec["taps"] = page.evaluate(JS_TAPS) if width in MOBILE else []
                         rec["hangul"] = page.evaluate(JS_HANGUL)
-                        if path.startswith(PB_PATH) and width == 390:
-                            page.locator('[data-preset="meeting"]').click()
-                            page.wait_for_timeout(200)
-                            rec["preview"] = page.locator("#preview").inner_text().strip()[:40]
-                            rec["count"] = page.locator("#qualityCount").inner_text().strip()
-                            if not rec["preview"].startswith("## Role"):
-                                failures.append("EN PROMPTBUILDER: preview starts %r, not '## Role'"
-                                                % rec.get("preview"))
-                                en_detail["ok"] = False
-                            if "of 5 fields filled" not in (rec.get("count") or ""):
-                                failures.append("EN PROMPTBUILDER: quality count %r is not English"
-                                                % rec.get("count"))
-                                en_detail["ok"] = False
                     except Exception as e:
                         failures.append("EN %s %dpx: could not observe (%s)" % (path, width, short_err(str(e))))
                         en_detail["ok"] = False
@@ -713,67 +693,6 @@ def run(live=False):
                 ctx.close()
             detail["en"] = en_detail
 
-            # 5. Calculator regression (monthly 300, nontax 0, family 1).
-            #    The condition is built from the app's own defaults: a fresh context
-            #    has no storage, and the init script drops the app key anyway, so a
-            #    condition saved by an earlier run can never sit in #amount for the
-            #    next typing to append to.
-            #    The amount is set with fill() (select-all + insert), never with
-            #    Ctrl+A: on macOS Chromium Ctrl+A moves the caret to the start of the
-            #    line instead of selecting, so "300" was prepended to the default
-            #    "4,500" → "3004500" → clamped to the monthly maximum and this check
-            #    read 16,196,630 / 16,183,050 on the Mac mini. The 비과세 range input
-            #    cannot be typed into, so its value is set with an input event, the
-            #    same event the slider fires when a thumb is dragged.
-            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
-            ctx.add_init_script("try { localStorage.removeItem('monomint.salary2027.v1'); } catch (e) {}")
-            page = ctx.new_page()
-            calc_errs = []
-            page.on("console", lambda m: calc_errs.append(m.text) if m.type == "error" else None)
-            page.on("pageerror", lambda e: calc_errs.append(str(e)))
-            got = {}
-            try:
-                page.goto(base + CALC_PATH, wait_until="load", timeout=30000)
-                page.wait_for_timeout(400)
-                page.get_by_role("button", name="월급", exact=True).click()
-                page.locator("#amount").fill("300")
-                page.locator("#amount").press("Enter")   # blur → the app re-formats the box
-                if page.locator("#amount").input_value().strip() != "300":
-                    warnings.append("CALC: fill('300') did not replace #amount (got %r) — set directly"
-                                    % page.locator("#amount").input_value())
-                    page.locator("#amount").evaluate(
-                        "el => { el.value = '300'; el.dispatchEvent(new Event('input', {bubbles: true})); }")
-                page.locator("#nontax").evaluate(
-                    "el => { el.value = '0'; el.dispatchEvent(new Event('input', {bubbles: true})); }")
-                page.wait_for_timeout(400)
-                got = {
-                    "mode": page.locator("#tabMonthly").get_attribute("aria-pressed"),
-                    "family": page.locator("#family").input_value(),
-                    "nontax": page.locator("#nontax").input_value(),
-                    "amount": page.locator("#amount").input_value(),
-                    "2026": page.locator("#net2026").inner_text().strip(),
-                    "2027": page.locator("#net2027").inner_text().strip(),
-                }
-            except Exception as e:
-                failures.append("CALC: could not observe (%s)" % short_err(str(e)))
-            calc_ok = (got.get("mode") == "true"
-                       and got.get("2026") == CALC_EXPECT["2026"]
-                       and got.get("2027") == CALC_EXPECT["2027"])
-            if got and got.get("mode") != "true":
-                failures.append("CALC: 월급 tab was not selected (aria-pressed=%r)" % got.get("mode"))
-            if got and (got.get("amount") != "300" or got.get("nontax") != "0"):
-                failures.append("CALC: condition did not take (amount=%r nontax=%r)"
-                                % (got.get("amount"), got.get("nontax")))
-            if got and not calc_ok:
-                failures.append("CALC: expected %s / %s, got %s / %s" % (CALC_EXPECT["2026"], CALC_EXPECT["2027"], got.get("2026"), got.get("2027")))
-            if got and got.get("family") not in ("1", ""):
-                warnings.append("CALC: family=%s (expected 1)" % got.get("family"))
-            if calc_errs:
-                failures.append("CALC: %d console/page error(s): %s" % (len(calc_errs), short_err(calc_errs[0])))
-                calc_ok = False
-            detail["calc"] = {"ok": calc_ok, "got": got, "expected": CALC_EXPECT, "errors": [short_err(e) for e in calc_errs]}
-            page.close()
-            ctx.close()
         finally:
             browser.close()
             pw.stop()
@@ -792,9 +711,8 @@ def run(live=False):
         "resultcard": detail.get("resultcard", {}),
         "fivesec": detail.get("fivesec", {}),
         "quickdecision": detail.get("quickdecision", {}),
-        "promptbuilder": detail.get("promptbuilder", {}),
         "en": detail.get("en", {}),
-        "calc": detail["calc"],
+        "legacy": detail.get("legacy", {}),
         "http": detail["http"],
         "pages": detail["pages"],
         "result": result,
@@ -821,18 +739,13 @@ def print_table(rep):
     lines.append("FIVESEC challenge    %s" % ("ok" if f.get("ok") else "FAIL"))
     q = rep.get("quickdecision", {})
     lines.append("QUICKDECISION coin   %s" % ("ok" if q.get("ok") else "FAIL"))
-    pb = rep.get("promptbuilder", {})
-    lines.append("PROMPTBUILDER preset %s" % ("ok" if pb.get("ok") else "FAIL"))
     en = rep.get("en", {})
     if en.get("pages"):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None
                or p["errors"] or (p["scroll"] and p["scroll"][0] > p["scroll"][1] + 1)]
         lines.append("EN ?lang=en          %s (%d views)" % ("ok" if not bad else "FAIL", len(en["pages"])))
-    c = rep["calc"]
-    if c.get("got"):
-        lines.append("CALC 2026/2027       %s / %s  %s" % (c["got"].get("2026"), c["got"].get("2027"), "ok" if c.get("ok") else "FAIL"))
-    else:
-        lines.append("CALC 2026/2027       - / -  FAIL")
+    lg = rep.get("legacy", {})
+    lines.append("LEGACY 02/05 moved  %s" % ("ok" if lg.get("ok") else "FAIL"))
     lines.append("RESULT               %s" % rep["result"])
     if rep["fails"]:
         lines.append("")
@@ -847,7 +760,7 @@ def print_table(rep):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="One reusable verification run for the five MonoMint Web Arcade pages.")
+    ap = argparse.ArgumentParser(description="One reusable verification run for the MonoMint Web Arcade pages.")
     ap.add_argument("--live", action="store_true", help="check the published GitHub Pages site instead of a local server")
     ap.add_argument("--json", action="store_true", help="print a machine-readable summary instead of the table")
     args = ap.parse_args(argv)

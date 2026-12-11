@@ -1,6 +1,8 @@
 # MonoMint QA 기준표 (v1.0)
 
-`DESIGN.md`가 "어떻게 보여야 하는가"를 정하면, 이 문서는 **"무엇을 통과해야 올리는가"**를 정한다. 판정은 추측이 아니라 라이브에서 잰 값으로 한다. 대상은 열한 페이지 — 포털 `/` · 01 게임 · 01 가이드 · 02 계산기 · 02 가이드 · 03 게임 · 03 가이드 · 04 도구 · 04 가이드 · 개인정보처리방침 · 이용약관이고, 재는 곳은 `https://monomint-lab.github.io/Monomint.Web-Arcade/`(로컬 파일 아님)다.
+`DESIGN.md`가 "어떻게 보여야 하는가"를 정하면, 이 문서는 **"무엇을 통과해야 올리는가"**를 정한다. 판정은 추측이 아니라 라이브에서 잰 값으로 한다. 대상은 **아홉 페이지** — 포털 `/` · 01 게임 · 01 가이드 · 03 게임 · 03 가이드 · 04 도구 · 04 가이드 · 개인정보처리방침 · 이용약관 — 이고, 재는 곳은 `https://monomint-lab.github.io/Monomint.Web-Arcade/`(로컬 파일 아님)다.
+
+> **2026-12-11 저장소 분리** — 계산기(`02-salary-2027`)와 프롬프트 조립기(`05-prompt-builder`)는 `Monomint.Services`(도구함)로 옮겼다. 이 사이트에는 게임과 결정 도구만 남는다. 옛 주소 `apps/02-salary-2027/`·`apps/05-prompt-builder/`(+각 가이드)는 **리다이렉트 스텁**으로 남겨 404가 되지 않게 했고, 그 4주소의 검사는 §6.8이다. 계산기 회귀값(§2)·조립 동작(§6.6)은 이제 도구함의 `tools/qa.py`가 잰다.
 
 - "느낌상 괜찮다"는 통과가 아니다. 아래 표에 걸리는 것이 하나도 없어야 통과다.
 - 이 문서는 운영 자동화의 기준표(`action.md`)와 항상 같은 내용이어야 한다. 한쪽을 고치면 같은 날짜로 다른 쪽도 고친다.
@@ -20,14 +22,16 @@
 
 | 항목 | 통과 | 실패 |
 | --- | --- | --- |
-| 페이지 응답 | 열한 페이지 모두 200 | 404·5xx·빈 화면 |
+| 페이지 응답 | 아홉 페이지 모두 200 (+ 옛 02·05 4주소 200) | 404·5xx·빈 화면 |
 | 콘솔 | `error` 0건, `pageerror` 0건 | TypeError 등 1건 이상 |
 | 게임 | 시작 → 낙하 → 합체 → 보류 → 게임오버 → 다시 하기 | 시작 버튼 무반응, 판이 안 끝남 |
 | 딥링크 | `?mode=daily`로 오늘의 챌린지가 바로 시작 | 시작 화면이 뜸 |
 | 레이아웃 | `scrollWidth === clientWidth` (320px에서 표는 줄바꿈으로 풀림) | 1px이라도 넘침, 카드 안 가로 스크롤 |
 | 계산·버전 | §2 회귀값 일치, §4 표와 일치 | 값이 다름, pill·`?v=`·CHANGELOG 제목 어긋남 |
 
-## 2. 회귀값 — 02 계산기
+## 2. 회귀값 — 02 계산기 (이제 `Monomint.Services`)
+
+계산기는 2026-12-11에 도구함(`Monomint.Services`)으로 옮겼습니다. 아래 값은 그곳에서 지켜야 하는 기준이고, 지금은 도구함의 `tools/qa.py`(`CALC` 줄)가 잰니다.
 
 | 조건 | 2026 | 2027 | 차액 |
 | --- | --- | --- | --- |
@@ -44,8 +48,6 @@
 | 포털 `/` | 필수 | 필수 | 배포 전 1회 |
 | 01 게임 | 필수 | 필수 | 배포 전 1회 |
 | 01 가이드 | 필수 | 필수 | 배포 전 1회 |
-| 02 계산기 | 필수 | 필수 | 배포 전 1회 |
-| 02 가이드 | 필수 | 필수 | 배포 전 1회 |
 | 03 게임 | 필수 | 필수 | 배포 전 1회 |
 | 03 가이드 | 필수 | 필수 | 배포 전 1회 |
 | 04 도구 | 필수 | 필수 | 배포 전 1회 |
@@ -63,15 +65,11 @@
 | `assets/portal.css?v=` (포털) | `1.9.1` | 사이트 버전 |
 | 01 게임·01 가이드 pill | `v1.9.1` | 01 앱 버전 |
 | 01 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.9.1` | 01 앱 버전 |
-| 02 앱·02 가이드 pill | `v1.1.6` | 02 앱 버전 |
-| 02 `style.css?v=` · `app.js?v=` | `1.1.6` | 02 앱 버전 |
 | 03 앱·03 가이드 pill | `v1.1.0` | 03 앱 버전 |
 | 03 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 03 앱 버전 |
 | 04 도구·04 가이드 pill | `v1.1.4` | 04 앱 버전 |
 | 04 `style.css?v=` · `app.js?v=` | `1.1.4` | 04 앱 버전 |
-| 05 도구·05 가이드 pill | `v1.1.0` | 05 앱 버전 |
-| 05 `i18n.js?v=` | `1.1.0` | 05 앱 버전 |
-| `assets/i18n.js?v=` (01·03·05 + 그 가이드) | `1.9.1` | 사이트 버전 |
+| `assets/i18n.js?v=` (01·03 + 그 가이드) | `1.9.1` | 사이트 버전 |
 
 - **포털 pill = 사이트 버전, 앱·가이드 pill = 그 앱의 버전, `brand.css?v=` = 사이트 버전.**
 - 앱을 고치면 그 앱 버전과 `CHANGELOG.md` 절 제목을 함께 올리고, 사이트 공통(포털·`brand.css`)을 고치면 사이트 버전을 올린다.
@@ -92,14 +90,12 @@
 
 `python3` + `playwright`(chromium). 실행 환경에서 chromium이 `libnspr4.so`를 못 찾으면 `LD_LIBRARY_PATH`에 로컬 lib 디렉터리를 걸고 다시 실행한다.
 
-### 6.1 열세 페이지가 200인가
+### 6.1 아홉 페이지가 200인가
 
 ```bash
 for p in "" apps/01-orbit-merge/ apps/01-orbit-merge/guide.html \
-         apps/02-salary-2027/ apps/02-salary-2027/guide.html \
          apps/03-five-sec/ apps/03-five-sec/guide.html \
          apps/04-quick-decision/ apps/04-quick-decision/guide.html \
-         apps/05-prompt-builder/ apps/05-prompt-builder/guide.html \
          privacy.html terms.html; do
   printf "%-34s " "/$p"
   curl -s -o /dev/null -w "%{http_code}\n" "https://monomint-lab.github.io/Monomint.Web-Arcade/$p"
@@ -113,7 +109,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = "https://monomint-lab.github.io/Monomint.Web-Arcade/"
 PAGES = ["", "apps/01-orbit-merge/", "apps/01-orbit-merge/guide.html",
-         "apps/02-salary-2027/", "apps/02-salary-2027/guide.html"]
+         "apps/03-five-sec/", "apps/04-quick-decision/"]
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
@@ -141,7 +137,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = "https://monomint-lab.github.io/Monomint.Web-Arcade/"
 PAGES = ["", "apps/01-orbit-merge/", "apps/01-orbit-merge/guide.html",
-         "apps/02-salary-2027/", "apps/02-salary-2027/guide.html"]
+         "apps/03-five-sec/", "apps/04-quick-decision/"]
 JS = """() => [...document.querySelectorAll('a,button,input,select,[role=button],[role=switch]')]
   .map(el => [el, el.getBoundingClientRect()])
   .filter(([el, r]) => r.width > 0 && r.height > 0 && (r.width < 44 || r.height < 44))
@@ -183,7 +179,7 @@ with sync_playwright() as p:
     ctx = browser.new_context(viewport={"width": 390, "height": 844})
     ctx.add_init_script("try { localStorage.removeItem('monomint.salary2027.v1'); } catch (e) {}")
     page = ctx.new_page()
-    page.goto(BASE + "apps/02-salary-2027/", wait_until="load")
+    page.goto("https://monomint-lab.github.io/Monomint.Services/apps/02-salary-2027/", wait_until="load")
     page.get_by_role("button", name="월급", exact=True).click()
     amount = page.locator("#amount")
     amount.fill("300"); amount.press("Enter")          # 전체 선택 후 입력 → 300
@@ -207,7 +203,7 @@ with sync_playwright() as p:
 | 갈래 | 조건 | 통과 |
 | --- | --- | --- |
 | 한국어(기본) | Playwright 컨텍스트 `locale="ko-KR"`, 언어 파라미터 없음 | §2 회귀값·§6.5·§6.6의 한국어 문구가 **글자 단위로 그대로**, `<html lang="ko">` |
-| 영어 | `?lang=en` | `<html lang="en">`, 390·320·1280에서 콘솔 0·가로 스크롤 0, 탭<44 0, 01 `#startBtn`="Start"·03 `#startBtn`="Start"·05 `#dailyBtn`="Fill today's prompt", 05 프리셋이 `## Role`로 시작하고 `#qualityCount`가 `N of 5 fields filled` |
+| 영어 | `?lang=en` | `<html lang="en">`, 390·320·1280에서 콘솔 0·가로 스크롤 0, 탭<44 0, 01 `#startBtn`="Start"·03 `#startBtn`="Start" |
 
 - **로케일을 고정하지 않은 Chromium은 `en-US`**다. `locale`을 안 걸면 한국어 회귀 검사가 영어 화면을 읽어 실패한다 — 이건 사이트 결함이 아니라 검사 절차의 문제이므로 모든 한국어 컨텍스트에 `locale="ko-KR"`을 건다.
 - 영어 화면에 한글이 남아 있으면 **WARN**으로 위치·문구를 찍는다(사전에서 빠진 키 = 그 자리는 한국어 마크업 그대로). 새 문자열을 넣을 때 사전 등록을 잊는 구멍을 이 줄이 막는다.
@@ -222,7 +218,7 @@ with sync_playwright() as p:
 
 `python3 tools/qa.py`의 `QUICKDECISION coin` 줄이 이 검사다. 정적 껍데기만 있고 스크립트가 없는 앱(2026-12-10 `v1.0.0`이 그랬다)은 이 검사에서 FAIL한다.
 
-### 6.6 05 프롬프트 조립기가 실제로 조립하는가
+### 6.6 05 프롬프트 조립기가 실제로 조립하는가 — 도구함으로 이전
 
 ```python
 # …/apps/05-prompt-builder/ 을 열고 [data-preset="meeting"] → #copyBtn 클릭
@@ -231,7 +227,7 @@ with sync_playwright() as p:
 # 복사 뒤 #toast 가 '복사했어요'인지 본다.
 ```
 
-`python3 tools/qa.py`의 `PROMPTBUILDER preset` 줄이 이 검사다. 화면만 있고 스크립트가 없는 껍데기는 여기서 FAIL한다.
+`python3 tools/qa.py`의 `PROMPTBUILDER preset` 줄이 이 검사다. 2026-12-11에 앱이 도구함으로 옮겨지면서 검사도 `Monomint.Services/tools/qa.py`로 따라갔다(같은 이름의 줄). 이 사이트의 `qa.py`에는 이 검사가 없다.
 
 ### 6.7 01 결과 패널의 카드가 화면 안에 있는가
 
@@ -242,14 +238,27 @@ with sync_playwright() as p:
 
 `python3 tools/qa.py`의 `RESULTCARD 01` 줄이 이 검사다. 확인하는 것: 카드와 패널이 **`.stage` 사각형 안**에 있고(한 번 `.stage` 끝에 붙어 `overflow:hidden`에 잘린 적이 있다 — DOM에는 있는데 화면에는 없던 상태), 결과 패널이 **안쪽 스크롤 없이** 다 들어가며, 복사 버튼이 44px 이상이고, 합성 표 칸이 **6개**이며 어느 칸도 **글자가 잘리지 않을 것**(`scrollWidth > clientWidth` 0). 320px에서 표가 3×2로 접히는 것도 이 검사가 잡는다.
 
+### 6.8 옛 02·05 주소가 404가 아닌가 (2026-12-11 신설)
+
+```bash
+for p in apps/02-salary-2027/ apps/02-salary-2027/guide.html \
+         apps/05-prompt-builder/ apps/05-prompt-builder/guide.html; do
+  printf "%-38s " "$p"
+  curl -s -o /tmp/b -w "%{http_code} " "https://monomint-lab.github.io/Monomint.Web-Arcade/$p"
+  grep -c 'Monomint.Services' /tmp/b
+done
+```
+
+통과: **네 주소 모두 200**이고, 본문에 새 주소(`https://monomint-lab.github.io/Monomint.Services/apps/...`)가 들어 있으며 `rel="canonical"`이 그 새 주소를 가리킨다. `python3 tools/qa.py`의 `LEGACY 02/05 moved` 줄이 이 검사다. 스텁은 `noindex,follow`라 자기 자신은 색인되지 않고, `meta refresh` + `location.replace`로 새 주소로 넘긴다.
+
 ## 7. 배포 전 체크리스트
 
-- [ ] 13페이지 200 (§6.1)
+- [ ] 아홉 페이지 200 (§6.1) + 옛 02·05 네 주소 200·새 주소 canonical (§6.8)
 - [ ] 손댄 페이지 390·320에서 콘솔 0·가로 스크롤 0 (§6.2)
 - [ ] 탭 44px 위반 0 (§6.3)
 - [ ] 버전 pill·`?v=`·`CHANGELOG.md` 제목 일치 (§4)
 - [ ] 01 결과 패널 카드가 스테이지 안·스크롤 0·칸 잘림 0 (§6.7)
-- [ ] 회귀값 일치 (§6.4)
+- [ ] 회귀값 일치 — 이제 도구함 `Monomint.Services/tools/qa.py`의 `CALC` 줄 (§2·§6.4)
 - [ ] `canonical`·`og:url`·`og:image` 있음, 절대 주소가 `monomint-lab.github.io` 형태
 - [ ] 한국어 기본 문구 그대로 + `?lang=en` 영어 모드 3해상도 통과 (§6.4b)
 - [ ] 가이드 문구 = 실제 동작, `?mode=daily` 딥링크로 오늘의 챌린지 진입
@@ -264,6 +273,7 @@ with sync_playwright() as p:
 | 2026-12-11 | 대상 13페이지 · 05 조립 동작 검사(§6.6) | `05-prompt-builder` 합류. 프리셋·복사가 실제로 도는지 확인하는 검사를 추가 |
 | 2026-12-11 | KO/EN 규격 추가 — §4 버전표, §6.4b 언어 검사 | 01·03·05가 `?lang=en`으로 영어를 답한다. 검사 컨텍스트에 `locale="ko-KR"`을 고정하지 않으면 기본 `en-US`가 영어 화면을 읽어 한국어 회귀가 무너지므로, 두 갈래 검사를 기준에 넣었다 |
 | 2026-12-11 | §6.7 결과 패널 카드 검사(01 v1.9.1) | 자동 루프가 `.stage` 끝에 붙여 `overflow:hidden`에 가려진 블록을 결과 패널로 옮겼다. 같은 일이 다시 생기지 않도록 "스테이지 안·스크롤 0·글자 잘림 0"을 기준으로 넣었다 |
+| 2026-12-11 | 대상 9페이지로 축소 · §6.8 옛 주소 검사 신설 | 게임과 도구를 분리해 02·05가 `Monomint.Services`로 옮겼다. 사이트맵·포털·검사에서 빼되, 이미 색인되고 공유된 옛 주소가 404가 되면 안 되므로 "200 + 새 주소 링크 + canonical"을 기준으로 넣었다 |
 
 ---
 

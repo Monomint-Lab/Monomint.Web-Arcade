@@ -95,14 +95,14 @@ layout:
 | 포털 | `index.html` | 880px | 상단 바 + 푸터 | `v1.9.1` (사이트) |
 | 01 게임 | `apps/01-orbit-merge/index.html` | 560px | 전체 화면, 플레이 중 상단 바 없음, 축약 푸터 | `v1.8.0` |
 | 01 가이드 | `apps/01-orbit-merge/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.8.0` |
-| 02 앱 | `apps/02-salary-2027/index.html` | 720px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.1` |
-| 02 가이드 | `apps/02-salary-2027/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.1` |
+| 02 계산기 | `apps/02-salary-2027/index.html` | — | **이전** — `Monomint.Services`의 같은 경로로 넘기는 리다이렉트 스텁(내용은 그쪽 저장소) |
+| 02 가이드 | `apps/02-salary-2027/guide.html` | — | **이전** — 도구함 가이드로 넘기는 리다이렉트 스텁 |
 | 03 게임 | `apps/03-five-sec/index.html` | 560px | 전체 화면, 플레이 중 상단 바 없음, 축약 푸터 | `v1.0.2` |
 | 03 가이드 | `apps/03-five-sec/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.0.2` |
 | 04 도구 | `apps/04-quick-decision/index.html` | 720px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.0` |
 | 04 가이드 | `apps/04-quick-decision/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.0` |
-| 05 도구 | `apps/05-prompt-builder/index.html` | 720px | 상단 바 + 본문 + 푸터 | `v1.0.0` |
-| 05 가이드 | `apps/05-prompt-builder/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.0.0` |
+| 05 조립기 | `apps/05-prompt-builder/index.html` | — | **이전** — `Monomint.Services`로 넘기는 리다이렉트 스텁 |
+| 05 가이드 | `apps/05-prompt-builder/guide.html` | — | **이전** — 도구함 가이드로 넘기는 리다이렉트 스텁 |
 | 개인정보처리방침 | `privacy.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 | 이용약관 | `terms.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 

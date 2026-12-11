@@ -113,10 +113,10 @@
   {
     "id": "20261211-115822-13",
     "cmd": "/improve 02-salary-2027 가이드 페이지 FAQ에 '월급으로 넣는 것과 연봉으로 넣는 것은 무엇이 다른가요' 문항을 더해라",
-    "status": "running",
+    "status": "error",
     "created_at": "2026-12-11T11:58:22",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-11T11:58:49",
+    "result": "RuntimeError: apps/02-salary-2027/ 에는 템플릿 마커가 없어 자동 개선할 수 없다(손으로 만든 앱)",
     "started_at": "2026-12-11T11:58:47"
   },
   {

@@ -35,6 +35,9 @@ body {
 }
 
 .hidden { display: none !important; }
+/* the hidden attribute must beat a component's own display rule
+   (a shield chip or a NEW BEST badge is display:flex/inline-block) */
+[hidden] { display: none !important; }
 
 .app {
   position: relative;

@@ -45,6 +45,8 @@ PAGES = (
     {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.1.4"},
     {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.0.0"},
     {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.0.0"},
+    {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.0.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -66,6 +68,7 @@ EN_TARGETS = (
     ("apps/01-orbit-merge/?lang=en", "#startBtn", "Start"),
     ("apps/03-five-sec/?lang=en", "#startBtn", "Start"),
     ("apps/07-sequence-memory/?lang=en", "#startBtn", "Start"),
+    ("apps/08-dodge-rush/?lang=en", "#startBtn", "Start"),
 )
 
 # Moved apps (2026-12-11): 02 and 05 now live on Monomint.Services. The old
@@ -242,6 +245,15 @@ JS_HANGUL = r"""
 """
 
 SEQ_PATH = "apps/07-sequence-memory/"
+DODGE_PATH = "apps/08-dodge-rush/"
+
+JS_DODGE = r"""
+() => {
+  const d = window.__dodgerush;
+  if (!d) return null;
+  return {state: d.state, lane: d.lane, score: d.score, seconds: d.seconds, boardHeight: d.boardHeight};
+}
+"""
 
 JS_SEQMEM = r"""
 () => {
@@ -962,7 +974,175 @@ def run(live=False):
             detail["seqmem"] = {"ok": sq_ok, **sq, "en": sq_en, "rm": sq_rm,
                                 "errors": [short_err(e) for e in sq_errs + sq_en_errs]}
 
-            # 4h. 08 닷지 러시 smoke
+            # 4h. 08 닷지 러시 smoke: the dodge loop must really run — start →
+            #     countdown → run in the middle lane, a tap on the left/right
+            #     sixth moves one lane each way, a barrier on the player ends the
+            #     run with a card, a 10s fast-forward gives ~10s / >90 pts / speed
+            #     2, pausing freezes the clock and resuming does not jump it, the
+            #     best survives a reload, and 100 natural spawns always leave a
+            #     lane open without a third repeat.
+            dg = {}
+            dg_errs = []
+            dg_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: dg_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: dg_errs.append(str(e)))
+            try:
+                page.goto(base + DODGE_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                dg["idle"] = page.evaluate(JS_DODGE)
+                dg["h1"] = page.locator("h1").first.inner_text().strip()
+                dg["startText"] = page.locator("#startBtn").inner_text().strip()
+                page.locator("#startBtn").click()
+                page.wait_for_timeout(150)
+                dg["afterStart"] = page.evaluate(JS_DODGE)
+                page.wait_for_function("() => window.__dodgerush && window.__dodgerush.state === 'run'", timeout=5000)
+                dg["run"] = page.evaluate(JS_DODGE)
+                box = page.locator("#board").bounding_box()
+                page.mouse.click(box["x"] + box["width"] / 6, box["y"] + box["height"] / 2)
+                page.wait_for_timeout(120)
+                dg["laneL"] = page.evaluate(JS_DODGE)
+                page.mouse.click(box["x"] + box["width"] * 5 / 6, box["y"] + box["height"] / 2)
+                page.wait_for_timeout(120)
+                dg["laneR"] = page.evaluate(JS_DODGE)
+                page.mouse.click(box["x"] + box["width"] / 6, box["y"] + box["height"] / 2)
+                page.wait_for_timeout(120)
+                # pause (blur) → resume: the clock must not move
+                dg["beforePause"] = page.evaluate(JS_DODGE)
+                page.evaluate("() => window.dispatchEvent(new Event('blur'))")
+                page.wait_for_function("() => window.__dodgerush.state === 'paused'", timeout=2000)
+                dg["paused"] = page.evaluate(JS_DODGE)
+                page.wait_for_timeout(400)
+                dg["pausedLater"] = page.evaluate(JS_DODGE)
+                page.locator("#resumeBtn").click()
+                page.wait_for_function("() => window.__dodgerush.state === 'run'", timeout=6000)
+                page.wait_for_timeout(120)
+                dg["resumed"] = page.evaluate(JS_DODGE)
+                # a barrier placed on the player ends the run
+                page.evaluate("() => { const d = window.__dodgerush; d.spawn(d.lane, 0); }")
+                page.wait_for_function("() => window.__dodgerush.state === 'over'", timeout=2500)
+                dg["over"] = page.evaluate(JS_DODGE)
+                page.wait_for_function("() => { const o = document.getElementById('ovResult'); return !!o && !o.classList.contains('hidden'); }", timeout=3000)
+                dg["card"] = page.locator("#resultScore").inner_text().strip()
+                # play again, then fast-forward ten seconds
+                page.wait_for_timeout(350)
+                page.locator("#againBtn").click()
+                page.wait_for_function("() => window.__dodgerush.state === 'run'", timeout=6000)
+                page.evaluate("() => window.__dodgerush.tick(10000)")
+                page.wait_for_timeout(120)
+                dg["afterTick"] = page.evaluate(JS_DODGE)
+                dg["speedHud"] = page.locator("#speedVal").inner_text().strip()
+                # crash on purpose so a best is written
+                page.evaluate("() => { const d = window.__dodgerush; d.spawn(d.lane, 0); }")
+                page.wait_for_function("() => window.__dodgerush.state === 'over'", timeout=2500)
+                dg["crashed"] = page.evaluate(JS_DODGE)
+                page.wait_for_timeout(600)
+                page.reload(wait_until="load")
+                page.wait_for_timeout(400)
+                dg["hudBest"] = page.locator("#bestVal").inner_text().strip()
+                dg["store"] = page.evaluate("() => localStorage.getItem('monomint.dodgerush.v1')")
+                dg["reload"] = page.evaluate(JS_DODGE)
+                # spawn rule, 100 natural spawns
+                page.evaluate("() => window.__dodgerush.reset()")
+                dg["spawns"] = page.evaluate(
+                    "() => { const d = window.__dodgerush; const out = []; "
+                    "for (let i = 0; i < 100; i++) out.push(d.spawn()); return out; }")
+                page.evaluate("() => window.__dodgerush.reset()")
+            except Exception as e:
+                failures.append("DODGE: could not observe (%s)" % short_err(str(e)))
+                dg_ok = False
+            run_state = dg.get("run") or {}
+            after_start = dg.get("afterStart") or {}
+            if dg.get("startText") and dg["startText"] != "시작하기":
+                failures.append("DODGE: start button reads %r, expected '시작하기'" % dg["startText"])
+                dg_ok = False
+            if dg.get("idle") is not None and (dg["idle"] or {}).get("state") != "idle":
+                failures.append("DODGE: page did not start idle (state=%s)" % (dg["idle"] or {}).get("state"))
+                dg_ok = False
+            if after_start.get("state") != "countdown":
+                failures.append("DODGE: 시작하기 did not enter countdown (state=%s)" % after_start.get("state"))
+                dg_ok = False
+            if run_state.get("state") != "run" or run_state.get("lane") != 1:
+                failures.append("DODGE: did not reach run in the middle lane (%s / lane %s)"
+                                % (run_state.get("state"), run_state.get("lane")))
+                dg_ok = False
+            if (dg.get("laneL") or {}).get("lane") != 0:
+                failures.append("DODGE: left sixth tap gave lane %s" % (dg.get("laneL") or {}).get("lane"))
+                dg_ok = False
+            if (dg.get("laneR") or {}).get("lane") != 2:
+                failures.append("DODGE: right sixth tap gave lane %s" % (dg.get("laneR") or {}).get("lane"))
+                dg_ok = False
+            paused = dg.get("paused") or {}
+            paused_later = dg.get("pausedLater") or {}
+            if paused.get("state") != "paused":
+                failures.append("DODGE: blur did not pause the run (state=%s)" % paused.get("state"))
+                dg_ok = False
+            elif abs((paused_later.get("seconds") or 0) - (paused.get("seconds") or 0)) > 0.05:
+                failures.append("DODGE: the clock moved while paused (%s -> %s)"
+                                % (paused.get("seconds"), paused_later.get("seconds")))
+                dg_ok = False
+            resumed = dg.get("resumed") or {}
+            if resumed.get("state") != "run":
+                failures.append("DODGE: 계속하기 did not resume the run (state=%s)" % resumed.get("state"))
+                dg_ok = False
+            elif abs((resumed.get("seconds") or 0) - (paused.get("seconds") or 0)) > 0.5:
+                failures.append("DODGE: the clock jumped on resume (%s -> %s)"
+                                % (paused.get("seconds"), resumed.get("seconds")))
+                dg_ok = False
+            if (dg.get("over") or {}).get("state") != "over":
+                failures.append("DODGE: a barrier on the player did not end the run (state=%s)"
+                                % (dg.get("over") or {}).get("state"))
+                dg_ok = False
+            if not (dg.get("card") or "").startswith("점수"):
+                failures.append("DODGE: result card reads %r" % dg.get("card"))
+                dg_ok = False
+            ticked = dg.get("afterTick") or {}
+            if abs((ticked.get("seconds") or 0) - 10) > 0.35:
+                failures.append("DODGE: tick(10000) gave %ss" % ticked.get("seconds"))
+                dg_ok = False
+            if (ticked.get("score") or 0) <= 90:
+                failures.append("DODGE: tick(10000) gave score %s, expected >90" % ticked.get("score"))
+                dg_ok = False
+            if dg.get("speedHud") != "2":
+                failures.append("DODGE: HUD speed reads %r after 10s, expected '2'" % dg.get("speedHud"))
+                dg_ok = False
+            crashed = dg.get("crashed") or {}
+            if crashed.get("state") != "over" or (crashed.get("score") or 0) <= 90:
+                failures.append("DODGE: the fast-forwarded run did not end with its score (state=%s score=%s)"
+                                % (crashed.get("state"), crashed.get("score")))
+                dg_ok = False
+            if "best" not in (dg.get("store") or ""):
+                failures.append("DODGE: monomint.dodgerush.v1 was not written (%r)" % dg.get("store"))
+                dg_ok = False
+            if dg.get("hudBest") in (None, "", "—"):
+                failures.append("DODGE: HUD best is %r after a reload" % dg.get("hudBest"))
+                dg_ok = False
+            spawns = dg.get("spawns") or []
+            if len(spawns) != 100:
+                failures.append("DODGE: %d spawns observed, expected 100" % len(spawns))
+                dg_ok = False
+            for i, lanes in enumerate(spawns):
+                lanes = [int(x) for x in (lanes or [])]
+                if not lanes or len(lanes) > 2 or len(set(lanes)) != len(lanes) or any(x < 0 or x > 2 for x in lanes):
+                    failures.append("DODGE: spawn %d blocks %s" % (i, lanes))
+                    dg_ok = False
+                    break
+                if len(lanes) == 2 and abs(lanes[0] - lanes[1]) != 1:
+                    failures.append("DODGE: spawn %d blocks non-adjacent lanes %s" % (i, lanes))
+                    dg_ok = False
+                    break
+                if i >= 2 and lanes == [int(x) for x in spawns[i - 1]] == [int(x) for x in spawns[i - 2]]:
+                    failures.append("DODGE: spawn %d repeats the same lanes a third time %s" % (i, lanes))
+                    dg_ok = False
+                    break
+            if dg_errs:
+                failures.append("DODGE: %d console/page error(s): %s" % (len(dg_errs), short_err(dg_errs[0])))
+                dg_ok = False
+            page.close()
+            ctx.close()
+
+            detail["dodge"] = {"ok": dg_ok, **dg, "errors": [short_err(e) for e in dg_errs]}
         finally:
             browser.close()
             pw.stop()
@@ -982,6 +1162,7 @@ def run(live=False):
         "fivesec": detail.get("fivesec", {}),
         "quickdecision": detail.get("quickdecision", {}),
         "seqmem": detail.get("seqmem", {}),
+        "dodge": detail.get("dodge", {}),
         "en": detail.get("en", {}),
         "cards": detail.get("cards", {}),
         "legacy": detail.get("legacy", {}),
@@ -1013,6 +1194,8 @@ def print_table(rep):
     lines.append("QUICKDECISION coin   %s" % ("ok" if q.get("ok") else "FAIL"))
     sq = rep.get("seqmem", {})
     lines.append("SEQMEM sequence      %s" % ("ok" if sq.get("ok") else "FAIL"))
+    dg = rep.get("dodge", {})
+    lines.append("DODGE rush           %s" % ("ok" if dg.get("ok") else "FAIL"))
     en = rep.get("en", {})
     if en.get("pages"):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None

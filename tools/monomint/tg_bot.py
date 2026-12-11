@@ -3,8 +3,20 @@
 명령
     /status  /qa  /improve <slug> <지시>  /build <아이디어>  /measure
     /psi [url]  /indexnow [url…] [--dry-run]  /collect  /models  /help
+    /muse [n|status|check] — 쪼꼬(뮤즈) 작업 기록 최근 n건(기본 5)·감시 상태·지금 확인
     /repo [이름·별칭] — 활성 저장소(사이트) 전환
     그 밖의 문장 → 실행 의도로 읽어 [🚀 바로 실행]/[❌ 취소] 버튼, 잡담이면 전략 대화
+
+방(개인방·단톡방)
+    `TELEGRAM_CHAT_ID`에 쉼표로 여러 ID를 넣으면 그 방 전부로 보고한다
+    (개인방 `123456789`, 단톡방 `-1001234567890`). 값이 없으면 지금까지처럼
+    getUpdates에서 첫 방을 찾아 `.env`에 고정한다. 단톡방에서는 `/명령@봇이름`도
+    `/명령`으로 읽고, 명령이나 나를 부른 말에만 답한다(잡담에 끼어들지 않는다).
+
+쪼꼬 감시
+    `muse.tick()`이 5분에 한 번 쪼꼬의 작업 기록(`monomint-lab.github.io`의
+    `tools/monomint/inbox.json`)을 확인해 새 기록을 텔레그램으로 보고한다. 확인은
+    봇 메인 루프에서 인박스·자율 점검과 같은 주기로 불린다.
 
 저장소
     봇은 한 번에 한 저장소를 활성으로 두고 일한다(`state.json`의 `active_repo`).
@@ -48,7 +60,7 @@ from datetime import datetime
 from pathlib import Path
 
 from tools.monomint import router, notify, agent as ag, cli
-from tools.monomint import repos, intent as nlu, repo_agent
+from tools.monomint import repos, intent as nlu, repo_agent, muse
 
 HIST = Path.home() / ".config" / "monomint" / "chat_history.json"
 HERE = Path(__file__).resolve().parent
@@ -74,12 +86,14 @@ HELP = """🍉 수박이 (MonoMint 텔레그램 봇)
 /indexnow [url…] — IndexNow 즉시 색인
 /psi [url] — PageSpeed 모바일 점수
 /measure — GA4·GSC 일일 측정
+/muse — 쪼꼬(뮤즈) 작업 기록 최근 5건 · /muse 10 · /muse status · /muse check
 /autoloop — 자율 점검(정기 QA·트렌드·아이디어) 상태·지금 실행·켜고 끄기
            /autoloop run · status · on · off
 
 / 없이 보내면 실행 의도로 읽어 [🚀 바로 실행] 버튼을 띄웁니다.
 예: "03 버튼 좀 키워줘" · "Tools 저장소로 바꿔" · "지금 사이트 괜찮아?"
-그 밖의 잡담은 수박이가 전략 대화로 답합니다."""
+그 밖의 잡담은 수박이가 전략 대화로 답합니다.
+단톡방에서도 /명령@봇이름 으로 쓸 수 있습니다."""
 
 # 상태 표시·대기 버튼
 PENDING: dict[str, dict] = {}     # act id → {"cmd", "intent", "summary", "at"}
@@ -111,32 +125,55 @@ def _tell(text: str, markup: dict | None = None) -> None:
         print(f"[알림 실패] {e}", flush=True)
 
 
-def _chat_id() -> str:
+def _chat_ids() -> list[str]:
+    """설정된 모든 방(개인방 + 단톡방). `TELEGRAM_CHAT_ID` 쉼표 구분."""
     try:
-        return str(router.load_env().get("TELEGRAM_CHAT_ID") or os.environ.get("TELEGRAM_CHAT_ID", ""))
+        raw = router.load_env().get("TELEGRAM_CHAT_ID") or os.environ.get("TELEGRAM_CHAT_ID", "")
     except Exception:
-        return ""
+        raw = os.environ.get("TELEGRAM_CHAT_ID", "")
+    return notify.parse_chat_ids(raw)
+
+
+def _chat_id() -> str:
+    """기본 방 하나(개인방). 설정이 없으면 빈 문자열."""
+    ids = _chat_ids()
+    return ids[0] if ids else ""
+
+
+def _allowed(my, cid: str) -> bool:
+    """이 방의 메시지를 처리해도 되는가. `my`는 방 하나(str) 또는 여러 방(list)."""
+    if not cid:
+        return False
+    if isinstance(my, (list, tuple, set, frozenset)):
+        return cid in {str(x).strip() for x in my}
+    return cid == str(my or "")
 
 
 def _send(tok: str, text: str, markup: dict | None = None, chat: str = "") -> bool:
-    """sendMessage. reply_markup을 실어 인라인 버튼을 함께 보낸다."""
+    """sendMessage. chat을 주면 그 방 하나, 안 주면 설정된 모든 방으로 보낸다.
+
+    reply_markup을 실어 인라인 버튼을 함께 보낸다. 한 방이 실패해도 나머지는 보낸다.
+    """
     text = (text or "")[:TG_LIMIT]
     if not text:
         return False
-    cid = chat or _chat_id()
-    if not tok or not cid:
+    targets = notify.parse_chat_ids(chat) if chat else _chat_ids()
+    if not tok or not targets:
         _tell(text, markup)
         return False
-    payload = {"chat_id": cid, "text": text}
-    if markup:
-        payload["reply_markup"] = markup
-    try:
-        _api(tok, "sendMessage", payload, timeout=20)
-        return True
-    except Exception as e:
-        print(f"[전송 실패] {e}", flush=True)
+    ok = False
+    for cid in targets:
+        payload = {"chat_id": cid, "text": text}
+        if markup:
+            payload["reply_markup"] = markup
+        try:
+            _api(tok, "sendMessage", payload, timeout=20)
+            ok = True
+        except Exception as e:
+            print(f"[전송 실패] {cid}: {e}", flush=True)
+    if not ok:
         _tell(text, markup)
-        return False
+    return ok
 
 
 def _answer(tok: str, cqid: str, text: str = "", alert: bool = False) -> None:
@@ -160,6 +197,54 @@ def _edit(tok: str, cid: str, mid, text: str, markup: dict | None = None) -> Non
         _api(tok, "editMessageText", payload, timeout=15)
     except Exception as e:
         print(f"[메시지 수정 실패] {e}", flush=True)
+
+
+# ---------------------------------------------------------------------------
+# 단톡방·명령 파싱 (순수 함수)
+# ---------------------------------------------------------------------------
+
+def is_group(chat: dict) -> bool:
+    """그룹·슈퍼그룹 방인가(방 ID가 음수이거나 type이 group/supergroup)."""
+    chat = chat or {}
+    ctype = str(chat.get("type") or "")
+    cid = str(chat.get("id") or "")
+    return ctype in ("group", "supergroup") or cid.startswith("-")
+
+
+def command_text(text: str, username: str = "") -> tuple[str, bool]:
+    """메시지 → (명령 본문, 나를 부른 메시지인가).
+
+    - `/help@monomint_bot` → `/help` (그룹에서 붙는 봇 이름을 뗀다)
+    - 다른 봇을 부른 `/help@other_bot` → ('', False) — 우리 것이 아니다
+    - 봇 이름을 아직 모르면( getMe 실패) 붙은 이름을 떼고 우리 명령으로 읽는다
+    - `/` 없는 문장에서 `@봇이름`을 부르면 그 이름을 지우고 (문장, True)
+    """
+    t = str(text or "").strip()
+    if not t:
+        return "", False
+    if t.startswith("/"):
+        head, _, rest = t.partition(" ")
+        name = ""
+        if "@" in head:
+            head, _, name = head.partition("@")
+        name = name.strip()
+        if name and username and name.lower() != str(username).lower():
+            return "", False
+        return (head + (" " + rest if rest.strip() else "")).strip(), bool(name)
+    if username and ("@" + str(username).lower()) in t.lower():
+        plain = re.sub(r"@" + re.escape(str(username)), "", t, flags=re.I).strip()
+        return plain, True
+    return t, False
+
+
+def should_respond(text: str, chat: dict, username: str = "") -> tuple[str, bool]:
+    """(처리할 문장, 답할지). 단톡방에서는 명령과 나를 부른 말에만 답한다."""
+    cmd, mentioned = command_text(text, username)
+    if not cmd:
+        return "", False
+    if is_group(chat) and not (cmd.startswith("/") or mentioned):
+        return "", False
+    return cmd, True
 
 
 # ---------------------------------------------------------------------------
@@ -266,6 +351,10 @@ def _status_text() -> str:
         f"서킷: {', '.join(f'{k} {v}s' for k, v in cool.items()) or '없음'}",
         f"인박스: 대기 {pending} / 전체 {len(items)}",
     ]
+    try:
+        lines.append(muse.status_line())
+    except Exception:
+        pass
     try:
         from tools.monomint import autoloop
         st = router.load_state()
@@ -435,6 +524,8 @@ def dispatch(txt: str) -> str:
         return _build_text(t.split(maxsplit=1)[1] if " " in t else "")
     if t.startswith(("/improve", "/개선")):
         return _improve_text(t.split(maxsplit=1)[1] if " " in t else "")
+    if t.startswith(("/muse", "/쪼꼬", "/뮤즈")):
+        return muse.command(t.split(maxsplit=1)[1] if " " in t else "")
     if t.startswith(("/autoloop", "/자동점검", "/auto_run")):
         from tools.monomint import autoloop
         return autoloop.command(t.split(maxsplit=1)[1] if " " in t else "")
@@ -503,11 +594,11 @@ def _run_cmd(tok: str, cmd: str) -> str:
     return reply
 
 
-def _handle_callback(tok: str, cq: dict, my: str) -> None:
+def _handle_callback(tok: str, cq: dict, my) -> None:
     """callback_query 하나를 처리한다. 먼저 answerCallbackQuery로 응답한다."""
     msg = cq.get("message") or {}
     cid = str((msg.get("chat") or {}).get("id") or "")
-    if not my or cid != my:
+    if not _allowed(my, cid):
         _answer(tok, cq.get("id"), "이 봇의 대화가 아닙니다", alert=True)
         return
     cqid, mid = cq.get("id"), msg.get("message_id")
@@ -579,18 +670,25 @@ def _respond(txt: str) -> tuple[str, dict | None]:
     return dispatch(t), None
 
 
-def _handle_update(tok: str, u: dict, my: str) -> None:
-    """getUpdates 한 건(message 또는 callback_query)을 처리한다. 대표님 대화방만 받는다."""
+def _handle_update(tok: str, u: dict, my, username: str = "") -> None:
+    """getUpdates 한 건(message 또는 callback_query)을 처리한다.
+
+    `my`는 허용된 방(문자열 하나 또는 리스트). 단톡방에서는 명령·멘션에만 답한다.
+    """
     if u.get("callback_query"):
         _handle_callback(tok, u["callback_query"], my)
         return
     m = u.get("message") or {}
-    cid = str((m.get("chat") or {}).get("id") or "")
+    chat = m.get("chat") or {}
+    cid = str(chat.get("id") or "")
     txt = (m.get("text") or "").strip()
-    if not txt or not my or cid != my:
+    if not txt or not _allowed(my, cid):
         return
-    print(f"[수신] {txt}", flush=True)
-    reply, kb = _respond(txt)
+    cmd, respond = should_respond(txt, chat, username)
+    if not cmd or not respond:
+        return
+    print(f"[수신] {cid} {txt}", flush=True)
+    reply, kb = _respond(cmd)
     if reply:
         _send(tok, reply, kb, cid)
 
@@ -648,20 +746,35 @@ def _warn(key: str, text: str, every: int = 300) -> None:
     _tell(text)
 
 
+def _me(tok: str) -> str:
+    """봇 사용자명 — 단톡방 `/명령@이름` 인식용. 실패해도 봇은 그대로 돈다."""
+    try:
+        res = _api(tok, "getMe", {}, timeout=15).get("result") or {}
+        return str(res.get("username") or "")
+    except Exception as e:
+        print(f"[봇 이름 확인 실패] {e}", flush=True)
+        return ""
+
+
 def run():
     env = router.load_env()
-    tok, my = env.get("TELEGRAM_BOT_TOKEN", ""), env.get("TELEGRAM_CHAT_ID", "")
+    tok = env.get("TELEGRAM_BOT_TOKEN", "")
     if not tok:
         print("TELEGRAM_BOT_TOKEN이 없다. ~/.config/monomint/.env를 확인해라.", flush=True)
         return
-    off, last_pull = 0, 0.0
-    if not my:
+    # 개인방 + 단톡방을 쉼표로 모두 받는다. 설정이 없으면 예전처럼 한 번 찾아 고정한다.
+    allowed = notify.parse_chat_ids(env.get("TELEGRAM_CHAT_ID") or os.environ.get("TELEGRAM_CHAT_ID", ""))
+    if not allowed:
         try:
-            my = notify._get_chat_id(tok)   # 대표님 대화방을 한 번 찾아 고정한다(다른 방은 무시)
+            allowed = notify.parse_chat_ids(notify._get_chat_id(tok))
         except Exception as e:
             print(f"[챗 ID 확인 실패] {e} — 대표님 대화방에서 아무 메시지나 한 번 보내야 합니다", flush=True)
-    _tell("🤖 텔레그램 원격 에이전트 online — 명령은 /help, 저장소 전환은 /repo, 작업 큐는 30초마다 확인합니다.")
-    print("[시작] 텔레그램 원격 에이전트", flush=True)
+    username = _me(tok)
+    off, last_pull = 0, 0.0
+    print(f"[시작] 텔레그램 원격 에이전트 · 방 {len(allowed)}개"
+          f"{'' if not username else ' · @' + username}", flush=True)
+    _tell(f"🤖 {'@' + username + ' ' if username else ''}수박이 online — 명령은 /help, 저장소 전환은 /repo,"
+          " 작업 큐는 30초마다 확인합니다.")
     while not cli.is_stopped():
         try:
             updates = _api(tok, "getUpdates",
@@ -670,7 +783,7 @@ def run():
             for u in updates:
                 off = u.get("update_id", off) + 1
                 try:
-                    _handle_update(tok, u, my)
+                    _handle_update(tok, u, allowed, username)
                 except Exception as e:
                     print(f"[업데이트 오류] {e}", flush=True)
                     _warn("update", f"⚠️ 텔레그램 처리 오류: {type(e).__name__}: {str(e)[:160]}")
@@ -686,6 +799,11 @@ def run():
             except Exception as e:
                 print(f"[인박스 오류] {e}", flush=True)
                 _warn("inbox", f"⚠️ 인박스 처리 오류: {type(e).__name__}: {str(e)[:160]}")
+            try:
+                muse.tick(send=lambda text, markup=None: _send(tok, text, markup))
+            except Exception as e:
+                print(f"[쪼꼬 감시 오류] {e}", flush=True)
+                _warn("muse", f"⚠️ 쪼꼬 감시 오류: {type(e).__name__}: {str(e)[:160]}")
             try:
                 from tools.monomint import autoloop
                 autoloop.tick(send=lambda text, markup=None: _send(tok, text, markup))

@@ -387,7 +387,7 @@ input[type="text"]:focus, input[type="number"]:focus {
   color: var(--mm-mint);
   word-break: keep-all;
 }
-.result-card .btn { align-self: flex-start; margin-top: 8px; }
+.result-card .btn { align-self: flex-start; }
 
 /* ---------- 도크·푸터 ---------- */
 .dockwrap {

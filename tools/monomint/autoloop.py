@@ -525,11 +525,11 @@ def format_report(rep: Dict[str, Any]) -> str:
         now = datetime.fromisoformat(str(rep.get("at")))
     except ValueError:
         now = datetime.now()
-    head = "🤖 자율 점검 · %s(%s) %s · %s" % (
+    head = "🍉 수박이 자율 점검 · %s(%s) %s · %s" % (
         now.strftime("%m-%d"), WEEKDAY[now.weekday()], now.strftime("%H:%M"),
         "정기" if rep.get("trigger") == "schedule" else "수동")
     if rep.get("slot"):
-        head = "🤖 자율 점검 · %s(%s) %s 정기" % (now.strftime("%m-%d"), WEEKDAY[now.weekday()], rep["slot"])
+        head = "🍉 수박이 자율 점검 · %s(%s) %s 정기" % (now.strftime("%m-%d"), WEEKDAY[now.weekday()], rep["slot"])
     lines = [head]
 
     if rep.get("skipped"):
@@ -769,7 +769,7 @@ def status_text() -> str:
     lst = slots()
     last = st.get("last_auto_run") or {}
     hist = [h for h in (st.get("auto_history") or []) if isinstance(h, dict)][-3:]
-    lines = ["🤖 자율 점검 상태",
+    lines = ["🍉 수박이 자율 점검 상태",
              "%s · 매일 %s · 다음 %s" % ("켜짐" if on else "꺼짐", ", ".join(lst), next_slot(state=st)),
              "라이브 QA: %s · 아이디어: %s" % ("켜짐" if qa_live() else "로컬", "켜짐" if idea_on() else "꺼짐"),
              "마지막 정기: " + (_rec_line(last) if last else "없음")]

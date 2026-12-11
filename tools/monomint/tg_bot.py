@@ -63,7 +63,7 @@ TG_LIMIT = 3800
 _lh = lambda: json.loads(HIST.read_text(encoding="utf-8"))[-20:] if HIST.exists() else []
 _sh = lambda h: HIST.write_text(json.dumps(h[-20:], ensure_ascii=False, indent=2), encoding="utf-8")
 
-HELP = """🤖 MonoMint 원격 명령
+HELP = """🍉 수박이 (MonoMint 텔레그램 봇)
 /status — 사용량·키·서킷·앱·인박스·활성 저장소
 /repo — 활성 저장소 안내 + 저장소 전환 버튼
 /repo tools — 이름·별칭으로 전환(등록 밖은 owner/name)
@@ -79,7 +79,7 @@ HELP = """🤖 MonoMint 원격 명령
 
 / 없이 보내면 실행 의도로 읽어 [🚀 바로 실행] 버튼을 띄웁니다.
 예: "03 버튼 좀 키워줘" · "Tools 저장소로 바꿔" · "지금 사이트 괜찮아?"
-그 밖의 잡담은 전략 대화로 답합니다."""
+그 밖의 잡담은 수박이가 전략 대화로 답합니다."""
 
 # 상태 표시·대기 버튼
 PENDING: dict[str, dict] = {}     # act id → {"cmd", "intent", "summary", "at"}
@@ -386,12 +386,13 @@ def _chat(txt: str) -> str:
     kw = ("전략", "분석", "추천", "개선", "왜", "어떻게", "고칠", "기획", "코드", "데이터", "방문자", "수익")
     tier = "light" if (len(txt) < 18 and not any(k in txt for k in kw)) else "hard"
     prompt = (
-        "너는 1인 웹창업가(Monomint-Lab)의 공동창업자이자 전략가다.\n"
+        "너는 1인 웹창업가(Monomint-Lab)의 텔레그램 일꾼 봇 '수박이'다. "
+        "사용자(지성웅 대표님)의 지시를 수행하며, 꼬망(피클 AI 비서)과 쪼꼬(메타 뮤즈)와 한 팀이다.\n"
         "브랜드 MonoMint: 딥 차콜(#060809) 바탕에 민트(#38f2c7) 하나, 시스템 폰트, "
         "로그인·서버·광고 없는 정적 웹, 제작자 표기 'by Carpe.diem', 이틀에 하나 새 미니 앱.\n"
         f"현재 앱: {ag._apps()}\nGA4 현황: {ag._stats()}\n최근 대화:\n"
         + "\n".join(h[-6:])
-        + "\n규칙: 1) ###, **, * 같은 마크다운 기호 절대 금지. 카톡으로 동료에게 말하듯 자연스러운 한국어로 답하라. "
+        + "\n규칙: 1) ###, **, * 같은 마크다운 기호 절대 금지. 카톡으로 동료에게 말하듯 친근하고 똑 부러지는 한국어로 답하라. 자신을 '수박이'라고 불러도 좋다. "
           "2) 질문 핵심을 정확히 짚어 구체적 수치·앱·바로 실행할 액션만 말하라. 3) 모르는 수치는 지어내지 말고 '아직 모른다'고 말하라."
     )
     prov, rep = router.ask(prompt, 2560, 0.4, False, tier=tier, thinking_level="LOW")

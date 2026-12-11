@@ -66,10 +66,11 @@
   {
     "id": "20261211-112447-8",
     "cmd": "/qa",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-11T11:24:47",
     "done_at": null,
-    "result": null
+    "result": null,
+    "started_at": "2026-12-11T11:24:59"
   },
   {
     "id": "20261211-112450-9",

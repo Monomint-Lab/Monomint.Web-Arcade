@@ -60,7 +60,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.1">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.1">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.1">
-<link rel="stylesheet" href="style.css?v=1.9.0">
+<link rel="stylesheet" href="style.css?v=1.9.1">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.1">
 <script>
   /* v1.7.5 — ?mode=daily opens today's challenge directly. Tagging <html>
@@ -117,24 +117,6 @@
         </svg>
       </button>
     </div>
-    <div class="stage-extra" style="padding:12px 16px;background:rgba(255,255,255,0.03);border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:var(--mm-text-muted);display:flex;flex-direction:column;gap:8px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span data-i18n="scoreCopy.label">오늘 점수 복사</span>
-        <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('score').innerText);alert('점수가 복사되었습니다.');" style="background:var(--mm-primary);color:#000;border:none;padding:4px 8px;border-radius:4px;font-weight:600;cursor:pointer;" data-i18n="scoreCopy.btn">복사</button>
-      </div>
-      <div>
-        <div style="font-weight:600;margin-bottom:4px;color:var(--mm-text);" data-i18n="table.title">랜덤 조합 추천 표</div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center;">
-          <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">1+1 → 2</div>
-          <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">2+2 → 3</div>
-          <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">3+3 → 4</div>
-          <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">4+4 → 5</div>
-          <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;">5+5 → 6</div>
-          <div style="background:rgba(255,255,255,0.05);padding:4px;border-radius:3px;" data-i18n="table.burst">6+6 → 폭발</div>
-        </div>
-      </div>
-    </div>
-
     <section class="overlay" id="oscr">
       <div class="panel">
         <div class="st-top">
@@ -150,7 +132,7 @@
               <i>NO.01 · ORBIT MERGE</i>
             </span>
           </a>
-          <span class="st-ver">v1.9.0</span>
+          <span class="st-ver">v1.9.1</span>
         </div>
         <h1 class="title">ORBIT <span>MERGE</span></h1>
         <p class="tagline" data-i18n-html="tagline">같은 등급 코어를 붙여 합성하라.<br>한 손, 한 번의 탭.</p>
@@ -198,6 +180,23 @@
             <b class="over-v" id="overDrops">0수</b>
           </div>
         </div>
+        <div class="over-tools">
+          <button class="over-copy" id="copyScoreBtn" type="button" aria-label="오늘 점수 복사" data-i18n-aria-label="scoreCopy.label">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="9" y="9.2" width="10.6" height="10.6" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M14.8 9.2V6.6A2.6 2.6 0 0 0 12.2 4H6.6A2.6 2.6 0 0 0 4 6.6v5.6a2.6 2.6 0 0 0 2.6 2.6h2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            <span data-i18n="scoreCopy.label">오늘 점수 복사</span>
+          </button>
+          <ul class="over-merge" aria-label="합성 표" data-i18n-aria-label="table.title">
+            <li>1+1→2</li>
+            <li>2+2→3</li>
+            <li>3+3→4</li>
+            <li>4+4→5</li>
+            <li>5+5→6</li>
+            <li data-i18n="table.burst">6+6→폭발</li>
+          </ul>
+        </div>
         <p class="daily-result hidden" id="dailyResult"></p>
         <div class="over-row">
           <button class="btn btn--ghost" id="shareBtn" type="button">
@@ -206,9 +205,6 @@
               <path d="M5.5 13.5v4.2c0 .9.7 1.6 1.6 1.6h9.8c.9 0 1.6-.7 1.6-1.6v-4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
             </svg>
             <span data-i18n="share.button">결과 공유</span>
-          </button>
-          <button class="btn btn--ghost" type="button" onclick="navigator.clipboard.writeText('Orbit Merge 오늘의 조합: ' + document.getElementById('finalScore').innerText + '점').then(() => alert('트위터용 조합 문구가 복사되었습니다.'));">
-            <span data-i18n="scoreCopy.twitter">조합 복사</span>
           </button>
           <a class="btn btn--ghost" href="../../">MonoMint</a>
         </div>
@@ -335,9 +331,9 @@
   </footer>
 
 </div>
-<script src="i18n.js?v=1.9.0"></script>
+<script src="i18n.js?v=1.9.1"></script>
 <script src="../../assets/i18n.js?v=1.9.1"></script>
-<script src="audio.js?v=1.9.0"></script>
-<script src="game.js?v=1.9.0"></script>
+<script src="audio.js?v=1.9.1"></script>
+<script src="game.js?v=1.9.1"></script>
 </body>
 </html>

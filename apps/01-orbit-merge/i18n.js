@@ -1,7 +1,7 @@
-/* MonoMint · NO.01 Orbit Merge — KO/EN dictionary (v1.9.0)
+/* MonoMint · NO.01 Orbit Merge — KO/EN dictionary (v1.9.1)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup
    and in game.js fallbacks, so a failed load shows the Korean page exactly as
-   it was. Placeholders: {n} {score} {target} {week} {streak}. */
+   it was. Placeholders: {n} {score} {best} {target} {week} {streak}. */
 window.MM_I18N = {
   ko: {
     'doc.title': 'Orbit Merge · MonoMint',
@@ -110,9 +110,10 @@ window.MM_I18N = {
     'opt.motionDesc': '화면 흔들림과 폭발 효과를 줄입니다',
 
     'scoreCopy.label': '오늘 점수 복사',
-    'scoreCopy.btn': '복사',
-    'table.title': '랜덤 조합 추천 표',
-    'table.burst': '6+6 → 폭발',
+    'scoreCopy.text': 'Orbit Merge · 오늘 {score}점 · 최고 {best}점',
+    'toast.scoreCopied': '오늘 점수를 복사했어요',
+    'table.title': '합성 표',
+    'table.burst': '6+6→폭발',
     'foot.guide': '가이드·공략',
     'foot.kb': '· 끌어서 놓기 / ← → Space · Space ×2 착지',
     'tray.holdUses': '{n}회',
@@ -263,9 +264,10 @@ window.MM_I18N = {
     'opt.motionDesc': 'Cuts screen shake and burst effects',
 
     'scoreCopy.label': "Copy today's score",
-    'scoreCopy.btn': 'Copy',
+    'scoreCopy.text': 'Orbit Merge · today {score} · best {best}',
+    'toast.scoreCopied': "Today's score copied",
     'table.title': 'Merge table',
-    'table.burst': '6+6 → burst',
+    'table.burst': '6+6→burst',
     'foot.guide': 'Guide · strategy',
     'foot.kb': '· Drag / ← → Space · Space ×2 drop',
     'tray.holdUses': '{n} left',

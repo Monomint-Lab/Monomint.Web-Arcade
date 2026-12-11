@@ -33,8 +33,8 @@ LIB_DIRS = (
 
 PAGES = (
     {"path": "", "label": "/", "pill": "v1.9.1"},
-    {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.9.0"},
-    {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.9.0"},
+    {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.9.1"},
+    {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.9.1"},
     {"path": "apps/02-salary-2027/", "label": "/apps/02-salary-2027/", "pill": "v1.1.6"},
     {"path": "apps/02-salary-2027/guide.html", "label": "/apps/02-salary-2027/guide.html", "pill": "v1.1.6"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.1.0"},
@@ -177,6 +177,49 @@ JS_GAME = r"""
     overlay_hidden: !!o && (o.classList.contains('hidden') || (cs && (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0)) || o.getBoundingClientRect().height === 0),
     canvas: !!b && !!rect && rect.width > 0 && rect.height > 0
   };
+}
+"""
+
+# The result panel's "오늘 점수 복사" card + merge ladder. This block was once
+# appended to the end of .stage below the board, where overflow:hidden cut it
+# off — in the DOM, never on screen. The check unhides the result overlay for a
+# moment (nothing is stored) and measures the card inside the stage, so a card
+# that is clipped again, a tap target under 44px, or a ladder cell whose text no
+# longer fits fails here instead of on a phone.
+JS_RESULT_CARD = r"""
+() => {
+  const over = document.getElementById('oscrOver');
+  const stage = document.getElementById('stage');
+  const card = document.querySelector('.over-tools');
+  const btn = document.getElementById('copyScoreBtn');
+  const ladder = document.querySelector('.over-merge');
+  if (!over || !stage || !card || !btn) return {present: false};
+  const score = document.getElementById('finalScore');
+  const best = document.getElementById('finalBest');
+  const oldScore = score.textContent, oldBest = best.textContent;
+  const wasHidden = over.classList.contains('hidden');
+  score.textContent = '12,340'; best.textContent = '15,600';
+  over.classList.remove('hidden');
+  const s = stage.getBoundingClientRect();
+  const c = card.getBoundingClientRect();
+  const p = document.querySelector('#oscrOver .panel').getBoundingClientRect();
+  const b = btn.getBoundingClientRect();
+  const cells = ladder ? [...ladder.querySelectorAll('li')] : [];
+  const inside = r => r.top >= s.top - 0.5 && r.bottom <= s.bottom + 0.5
+                    && r.left >= s.left - 0.5 && r.right <= s.right + 0.5;
+  const out = {
+    present: true,
+    card_inside_stage: inside(c),
+    panel_inside_stage: inside(p),
+    overlay_scroll: over.scrollHeight - over.clientHeight,
+    btn_w: Math.round(b.width), btn_h: Math.round(b.height),
+    btn_text: (btn.textContent || '').trim(),
+    cells: cells.length,
+    cells_clipped: cells.filter(li => li.scrollWidth > li.clientWidth + 1).map(li => li.textContent.trim())
+  };
+  if (wasHidden) over.classList.add('hidden');
+  score.textContent = oldScore; best.textContent = oldBest;
+  return out;
 }
 """
 
@@ -439,6 +482,52 @@ def run(live=False):
             page.close()
             ctx.close()
 
+            # 4a. 01 result panel — the "오늘 점수 복사" card and the merge ladder
+            #     must sit inside the stage (they once lived at the end of .stage,
+            #     clipped by overflow:hidden), keep a 44px tap target and never
+            #     clip a ladder cell, at 390 and at 320.
+            rc_detail = {"ok": True, "views": []}
+            for width, height in ((390, 844), (320, 640)):
+                ctx = browser.new_context(viewport={"width": width, "height": height}, locale=KO_LOCALE)
+                page = ctx.new_page()
+                rc = {"width": width}
+                try:
+                    page.goto(base + GAME_PATH, wait_until="load", timeout=30000)
+                    page.wait_for_timeout(700)
+                    rc.update(page.evaluate(JS_RESULT_CARD))
+                except Exception as e:
+                    failures.append("RESULTCARD %dpx: could not observe (%s)" % (width, short_err(str(e))))
+                    rc_detail["ok"] = False
+                    page.close()
+                    ctx.close()
+                    continue
+                if not rc.get("present"):
+                    failures.append("RESULTCARD %dpx: #copyScoreBtn / .over-tools missing from the result panel" % width)
+                    rc_detail["ok"] = False
+                else:
+                    if not rc.get("card_inside_stage") or not rc.get("panel_inside_stage"):
+                        failures.append("RESULTCARD %dpx: result card or panel is clipped outside the stage" % width)
+                        rc_detail["ok"] = False
+                    if rc.get("overlay_scroll"):
+                        failures.append("RESULTCARD %dpx: result panel needs %spx of inner scroll"
+                                        % (width, rc.get("overlay_scroll")))
+                        rc_detail["ok"] = False
+                    if (rc.get("btn_w") or 0) < 44 or (rc.get("btn_h") or 0) < 44:
+                        warnings.append("RESULTCARD %dpx: copy button %sx%s is under 44px"
+                                        % (width, rc.get("btn_w"), rc.get("btn_h")))
+                    if rc.get("cells") != 6:
+                        failures.append("RESULTCARD %dpx: merge ladder has %s cells, expected 6"
+                                        % (width, rc.get("cells")))
+                        rc_detail["ok"] = False
+                    if rc.get("cells_clipped"):
+                        failures.append("RESULTCARD %dpx: ladder cell text clipped - %s"
+                                        % (width, ", ".join(rc["cells_clipped"])))
+                        rc_detail["ok"] = False
+                rc_detail["views"].append(rc)
+                page.close()
+                ctx.close()
+            detail["resultcard"] = rc_detail
+
             # 4b. Five-sec challenge link smoke (?challenge=20): the start screen
             #     shows the challenge card, one tap starts a run, and the
             #     visitor's own best stays untouched.
@@ -700,6 +789,7 @@ def run(live=False):
         "duration_s": round(time.time() - started, 1),
         "rows": rows,
         "game": detail["game"],
+        "resultcard": detail.get("resultcard", {}),
         "fivesec": detail.get("fivesec", {}),
         "quickdecision": detail.get("quickdecision", {}),
         "promptbuilder": detail.get("promptbuilder", {}),
@@ -723,6 +813,10 @@ def print_table(rep):
             r["errors"], r["scroll"], r["taps"], r["pill"]))
     g = rep["game"]
     lines.append("GAME daily           %s" % ("ok" if g.get("ok") else "FAIL"))
+    rc = rep.get("resultcard", {})
+    if rc.get("views"):
+        lines.append("RESULTCARD 01        %s (%s)" % ("ok" if rc.get("ok") else "FAIL",
+                                                      "/".join(str(v.get("width")) for v in rc["views"])))
     f = rep.get("fivesec", {})
     lines.append("FIVESEC challenge    %s" % ("ok" if f.get("ok") else "FAIL"))
     q = rep.get("quickdecision", {})

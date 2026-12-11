@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.8.0
+/* Orbit Merge — v1.9.1
    MonoMint chrome: charcoal base, one mint accent, coral for loss; gold stays
    only for in-game achievements (core burst · FEVER · NEW BEST). The six core
    grades keep their own colours because that is how the board is read.
@@ -193,6 +193,10 @@ body.a11y-reduce .chain.is-pop { animation: none; }
   .over-stat { padding: 7px 3px 6px; border-radius: 10px; }
   .over-k { font-size: 9px; }
   .over-v { font-size: 16px; }
+  /* v1.9.1 — on a 320px-wide phone the ladder switches to a 3×2 grid (see the
+     rule next to .over-merge); the result overlay gives back the padding the
+     second row costs. */
+  #oscrOver.overlay { padding: 12px; }
 }
 
 /* Labels and numbers never break mid-word on a narrow screen; the strip above
@@ -289,9 +293,6 @@ html[data-boot="daily"] #oscr { display: none; }
    end of the HUD, which is outside the stage overlay, so it is reachable on the
    start screen, mid-run and on the result screen alike. */
 .lang-slot { display: inline-flex; align-items: center; flex: 0 0 auto; }
-/* The extra block another run added at the end of the stage draws its own
-   button with inline styles; QA.md §6.3 still wants a 44px target. */
-.stage-extra button { min-width: 44px; min-height: 44px; }
 .hud-block--right .icon-btn { flex: 0 0 auto; }
 .st-brand {
   display: inline-flex;
@@ -919,6 +920,71 @@ body.a11y-contrast .dq.is-zero .dq-v { color: #b6c1be; }
   font-size: 12.5px;
 }
 .btn-ico { width: 15px; height: 15px; flex: 0 0 auto; }
+
+/* v1.9.1 — "오늘 점수 복사" + 합성표. The auto loop had appended this block to
+   the end of .stage, below the board, where .stage's overflow:hidden cut it
+   off at 742px — it was in the DOM but never on screen. It now closes the
+   result panel: the run has just ended, which is exactly when a score is worth
+   copying, and the ladder is a one-glance reminder for the next run. Heights
+   are fixed values, so the panel never grows with the score: the copy button
+   is one 44px row and the ladder is a single 6-cell row (a 3×2 grid on a phone
+   narrower than 376px, see the tier below) that can never need a sideways
+   scroll or clip its own text. */
+.over-tools {
+  margin-top: 10px;
+  padding: 7px 9px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .03);
+}
+.over-copy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 242, 199, .28);
+  background: rgba(56, 242, 199, .06);
+  color: var(--mint);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
+}
+.over-copy:active { background: rgba(56, 242, 199, .13); border-color: rgba(56, 242, 199, .45); }
+.over-copy svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.over-merge {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.over-merge li {
+  padding: 4px 2px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .05);
+  color: #cfd9d6;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* v1.9.1 — six cells on a 320px panel would be 39px wide and "6+6→폭발" needs
+   more than that, so the ladder becomes three columns of two rows there. It
+   sits after the base rule on purpose: the narrow tier is declared earlier in
+   the file for the HUD, and the later .over-merge rule would win over it. */
+@media (max-width: 375px) {
+  .over-merge { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
 .share-out {
   width: 100%;

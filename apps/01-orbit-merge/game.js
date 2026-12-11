@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.9.0
+ * Orbit Merge — game.js — v1.9.1
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -221,6 +221,7 @@
   var newRecordEl = document.getElementById('newRecord');
   var shareBtn = document.getElementById('shareBtn');
   var shareOutEl = document.getElementById('shareOut');
+  var copyScoreBtn = document.getElementById('copyScoreBtn');
 
   var statsBtn = document.getElementById('statsBtn');
   var statsSheet = document.getElementById('statsSheet');
@@ -3391,10 +3392,10 @@
     shareOutEl.select();
   }
 
-  function copyResult(text) {
+  function copyResult(text, okKey) {
     function done(ok) {
       if (ok) {
-        toast(t('toast.copied'));
+        toast(t(okKey || 'toast.copied'));
         if (window.Sfx && Sfx.chime) { Sfx.chime(); }
       } else {
         showShareFallback(text);
@@ -3501,6 +3502,22 @@
   }
   if (shareBtn) { shareBtn.addEventListener('click', shareResult); }
 
+  /* v1.9.1 — the result panel's copy button. One tap puts today's score (this
+     run) and the device's best on the clipboard as a single line, in the
+     visitor's language; the toast says so. It reuses the share flow's
+     clipboard path, so a browser without the async clipboard API still gets
+     the text box it can copy by hand, and the event matches what the privacy
+     page already lists for a copy/share (app id, mode, clipboard). */
+  function scoreCopyText() {
+    return t('scoreCopy.text', { score: fmt(S.score), best: fmt(S.best) });
+  }
+  if (copyScoreBtn) {
+    copyScoreBtn.addEventListener('click', function () {
+      copyResult(scoreCopyText(), 'toast.scoreCopied');
+      track('share_result', { app_id: APP_ID, mode: trackMode(), method: 'clipboard' });
+    });
+  }
+
   if (optContrast) {
     optContrast.addEventListener('change', function () {
       A11Y.contrast = !!optContrast.checked;
@@ -3606,7 +3623,7 @@
   window.orbitSnapshot = function () {
     var bgmState = (window.Sfx && Sfx.bgmState) ? Sfx.bgmState() : null;
     return {
-      version: '1.9.0',
+      version: '1.9.1',
       mode: S.mode,
       score: S.score,
       /* v1.7.5 — which challenge this run is played on (null for a normal

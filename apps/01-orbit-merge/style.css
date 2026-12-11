@@ -406,6 +406,12 @@ html[data-boot="daily"] #oscr { display: none; }
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  /* the box itself stays a 44px tap target: 12px padding + the 13.5px label's
+     line-height came to 43.x px and rounded to 43 on macOS Chromium (it read
+     44 on Linux), so the one line of text now sits inside a fixed-minimum box
+     instead of defining its height. */
+  min-height: 44px;
+  box-sizing: border-box;
   padding: 12px 15px;
   text-align: left;
   color: #d3dedb;

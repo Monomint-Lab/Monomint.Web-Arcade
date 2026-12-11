@@ -490,7 +490,19 @@ def run(live=False):
             ctx.close()
 
             # 5. Calculator regression (monthly 300, nontax 0, family 1).
+            #    The condition is built from the app's own defaults: a fresh context
+            #    has no storage, and the init script drops the app key anyway, so a
+            #    condition saved by an earlier run can never sit in #amount for the
+            #    next typing to append to.
+            #    The amount is set with fill() (select-all + insert), never with
+            #    Ctrl+A: on macOS Chromium Ctrl+A moves the caret to the start of the
+            #    line instead of selecting, so "300" was prepended to the default
+            #    "4,500" → "3004500" → clamped to the monthly maximum and this check
+            #    read 16,196,630 / 16,183,050 on the Mac mini. The 비과세 range input
+            #    cannot be typed into, so its value is set with an input event, the
+            #    same event the slider fires when a thumb is dragged.
             ctx = browser.new_context(viewport={"width": 390, "height": 844})
+            ctx.add_init_script("try { localStorage.removeItem('monomint.salary2027.v1'); } catch (e) {}")
             page = ctx.new_page()
             calc_errs = []
             page.on("console", lambda m: calc_errs.append(m.text) if m.type == "error" else None)
@@ -500,13 +512,18 @@ def run(live=False):
                 page.goto(base + CALC_PATH, wait_until="load", timeout=30000)
                 page.wait_for_timeout(400)
                 page.get_by_role("button", name="월급", exact=True).click()
-                page.locator("#amount").click()
-                page.locator("#amount").press("Control+a")
-                page.locator("#amount").type("300")
-                page.locator("#nontax").focus()
-                page.keyboard.press("Home")
+                page.locator("#amount").fill("300")
+                page.locator("#amount").press("Enter")   # blur → the app re-formats the box
+                if page.locator("#amount").input_value().strip() != "300":
+                    warnings.append("CALC: fill('300') did not replace #amount (got %r) — set directly"
+                                    % page.locator("#amount").input_value())
+                    page.locator("#amount").evaluate(
+                        "el => { el.value = '300'; el.dispatchEvent(new Event('input', {bubbles: true})); }")
+                page.locator("#nontax").evaluate(
+                    "el => { el.value = '0'; el.dispatchEvent(new Event('input', {bubbles: true})); }")
                 page.wait_for_timeout(400)
                 got = {
+                    "mode": page.locator("#tabMonthly").get_attribute("aria-pressed"),
                     "family": page.locator("#family").input_value(),
                     "nontax": page.locator("#nontax").input_value(),
                     "amount": page.locator("#amount").input_value(),
@@ -515,7 +532,14 @@ def run(live=False):
                 }
             except Exception as e:
                 failures.append("CALC: could not observe (%s)" % short_err(str(e)))
-            calc_ok = got.get("2026") == CALC_EXPECT["2026"] and got.get("2027") == CALC_EXPECT["2027"]
+            calc_ok = (got.get("mode") == "true"
+                       and got.get("2026") == CALC_EXPECT["2026"]
+                       and got.get("2027") == CALC_EXPECT["2027"])
+            if got and got.get("mode") != "true":
+                failures.append("CALC: 월급 tab was not selected (aria-pressed=%r)" % got.get("mode"))
+            if got and (got.get("amount") != "300" or got.get("nontax") != "0"):
+                failures.append("CALC: condition did not take (amount=%r nontax=%r)"
+                                % (got.get("amount"), got.get("nontax")))
             if got and not calc_ok:
                 failures.append("CALC: expected %s / %s, got %s / %s" % (CALC_EXPECT["2026"], CALC_EXPECT["2027"], got.get("2026"), got.get("2027")))
             if got and got.get("family") not in ("1", ""):

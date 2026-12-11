@@ -176,19 +176,25 @@ BASE = "https://monomint-lab.github.io/Monomint.Web-Arcade/"
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    page = browser.new_context(viewport={"width": 390, "height": 844}).new_page()
+    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    ctx.add_init_script("try { localStorage.removeItem('monomint.salary2027.v1'); } catch (e) {}")
+    page = ctx.new_page()
     page.goto(BASE + "apps/02-salary-2027/", wait_until="load")
     page.get_by_role("button", name="월급", exact=True).click()
     amount = page.locator("#amount")
-    amount.click(); amount.press("Control+a"); amount.type("300")
-    page.locator("#nontax").focus(); page.keyboard.press("Home")   # 비과세 0
+    amount.fill("300"); amount.press("Enter")          # 전체 선택 후 입력 → 300
+    page.locator("#nontax").evaluate(                 # 비과세 0 (range는 타이핑 불가)
+        "el => { el.value = '0'; el.dispatchEvent(new Event('input', {bubbles: true})); }")
     page.wait_for_timeout(300)
-    print(page.locator("#net2026").inner_text(), page.locator("#net2027").inner_text(),
+    print(page.locator("#amount").input_value(), page.locator("#nontax").input_value(),
+          page.locator("#net2026").inner_text(), page.locator("#net2027").inner_text(),
           page.locator("#netDiffMonth").inner_text(), page.locator("#netDiffYear").inner_text())
     browser.close()
 ```
 
-기대: `2,611,530 2,604,590 -6,940원 / 월 -83,280원 / 년`
+기대: `300 0 2,611,530 2,604,590 -6,940원 / 월 -83,280원 / 년`
+
+`#amount`는 `fill()`로 바꿉니다. `press("Control+a")`는 **macOS Chromium에서 전체 선택이 아니라 줄 맨 앞으로 커서를 옮겨** 기본값 `4,500` 앞에 `300`이 붙어(`3004,500`) 월급 상한 2,500만 원으로 잘리고, `16,196,630 / 16,183,050`이 나옵니다(2026-12-11 맥미니 실행).
 
 ### 6.5 04 도구가 실제로 도는가
 

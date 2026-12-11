@@ -267,11 +267,11 @@
   {
     "id": "20261211-120026-28",
     "cmd": "/improve 02-salary-2027 가이드 페이지 FAQ에 '월급으로 넣는 것과 연봉으로 넣는 것은 무엇이 다른가요' 문항을 더해라",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-11T12:00:26",
     "done_at": null,
     "result": null,
-    "started_at": "2026-12-11T12:01:16",
+    "started_at": "2026-12-11T15:05:40",
     "revived_at": "2026-12-11T15:02:42"
   },
   {

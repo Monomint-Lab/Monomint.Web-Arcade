@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060809">
-<meta name="description" content="프롬프트 조립기 사용법 — 다섯 칸을 채우는 순서, 프리셋 6종 실사용 예시, 결과 포맷, 내 템플릿과 공유 링크, 자주 묻는 질문을 정리했습니다.">
+<meta name="description" content="프롬프트 작성법과 예시를 다섯 칸으로 정리했습니다. 프롬프트 예시 사이트로 쓰는 프리셋 6종(주간보고·회의록·메일·블로그·요약·면접), 직장인 실전 3장면 전/후, 결과가 밋밋할 때 고치는 7가지, 한국어 주의점, FAQ.">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="프롬프트 조립기 사용법 · 프리셋 예시 · MonoMint">
-<meta property="og:description" content="다섯 칸을 채우는 순서와 프리셋 6종 실사용 예시, 결과 포맷, 자주 묻는 질문을 정리했습니다.">
+<meta property="og:title" content="AI 프롬프트 조립기 사용법 — 프롬프트 작성법과 예시 · MonoMint">
+<meta property="og:description" content="프롬프트 작성법 다섯 칸, 프리셋 6종 실사용 예시, 직장인 실전 3장면 전/후, 결과가 밋밋할 때 고치는 7가지, FAQ를 정리했습니다.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/guide.html">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="프롬프트 조립기 사용법 · 프리셋 예시 · MonoMint">
-<meta name="twitter:description" content="다섯 칸을 채우는 순서와 프리셋 6종 실사용 예시, 자주 묻는 질문을 정리했습니다.">
+<meta name="twitter:title" content="AI 프롬프트 조립기 사용법 — 프롬프트 작성법과 예시 · MonoMint">
+<meta name="twitter:description" content="프롬프트 작성법 다섯 칸, 프리셋 6종 실사용 예시, 직장인 실전 3장면 전/후, FAQ를 정리했습니다.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
-<title>프롬프트 조립기 사용법 · 프리셋 예시 · MonoMint</title>
+<title>AI 프롬프트 조립기 사용법 — 프롬프트 작성법과 예시 6종 | MonoMint</title>
 <link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/guide.html">
 <!-- Structured data: the tool plus the FAQ section below. Every question
      and answer here is the same text as the visible FAQ in section 05. -->
@@ -28,7 +28,7 @@
     {
       "@type": "WebApplication",
       "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/#app",
-      "name": "프롬프트 조립기",
+      "name": "AI 프롬프트 조립기",
       "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/",
       "description": "역할·맥락·할 일·출력 형식·지킬 것, 다섯 칸을 채우면 ChatGPT·클로드·제미나이에서 쓸 프롬프트가 완성되는 무료 조립 도구. 입력은 기기에만 저장됩니다.",
       "applicationCategory": "UtilitiesApplication",
@@ -93,6 +93,22 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "이 기기의 localStorage에 저장됩니다. 미리보기의 ‘내 템플릿 저장’을 누르면 현재 다섯 칸이 저장되고, ‘JSON 내보내기’로 파일을 받아 둘 수 있습니다. ‘JSON 가져오기’로 다른 기기에서 받은 파일을 불러올 수도 있습니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "무료인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네, 전부 무료입니다. 회원가입도 결제도 없고, 광고를 봐야 열리는 기능도 없습니다. 프리셋 6종, 복사, 링크 공유, 템플릿 저장을 그대로 씁니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "모바일에서도 되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. 320px 폭까지 확인했고, 폰 브라우저에서도 프리셋 선택·복사·템플릿 저장이 모두 됩니다. 브라우저 메뉴에서 ‘홈 화면에 추가’를 누르면 앱처럼 전체 화면으로 열립니다."
           }
         }
       ]
@@ -209,6 +225,7 @@
   /* ---------- cards ---------- */
   .card {
     margin: 16px 0 0;
+    scroll-margin-top: 68px;
     padding: 18px 17px 19px;
     border: 1px solid var(--line);
     border-radius: 20px;
@@ -303,6 +320,41 @@
     text-align: center;
   }
 
+  /* ---------- table ---------- */
+  .tbl {
+    width: 100%;
+    margin: 10px 0 0;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 12px;
+  }
+  .tbl th, .tbl td {
+    padding: 8px 8px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+    color: #b3bebb;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  .tbl th { color: #e6f0ed; font-weight: 800; font-size: 11.5px; }
+  .tbl td:first-child { width: 62px; color: var(--mint); font-weight: 700; }
+  .tbl tr:last-child td { border-bottom: 0; }
+
+  /* 320~390: three columns get too narrow, so each row becomes a small block. */
+  @media (max-width: 520px) {
+    .tbl--stack thead { display: none; }
+    .tbl--stack, .tbl--stack tbody, .tbl--stack tr, .tbl--stack td { display: block; width: auto; }
+    .tbl--stack tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .tbl--stack tr:last-child { border-bottom: 0; }
+    .tbl--stack td { padding: 0; border: 0; }
+    .tbl--stack td:first-child { width: auto; margin-bottom: 2px; }
+    .tbl--stack td:nth-child(2) { color: #cfd9d6; }
+    .tbl--stack td:nth-child(3) { margin-top: 3px; color: var(--dim); font-size: 11.5px; }
+    .tbl--stack td:nth-child(3)::before { content: "빠지면 · "; color: var(--mm-coral-ink); font-weight: 700; }
+    .tbl--pair td:first-child { margin-bottom: 2px; }
+  }
+
   /* ---------- faq ---------- */
   details {
     margin: 8px 0 0;
@@ -390,7 +442,7 @@
 <main id="main">
 
   <p class="eyebrow mm-cap mm-cap--tint">GUIDE · PROMPT BUILDER</p>
-  <h1 class="mm-h1">AI에게 물어보기 전,<br><span>다섯 칸</span></h1>
+  <h1 class="mm-h1">AI 프롬프트 조립기 —<br><span>다섯 칸 사용법과 예시</span></h1>
   <p class="lede mm-body">
     프롬프트 조립기는 <b>역할·맥락·할 일·출력 형식·지킬 것</b> 다섯 칸으로 프롬프트를 만드는
     도구입니다. 칸을 채우면 ChatGPT·클로드·제미나이에서 바로 쓸 수 있는 글이 완성되고,
@@ -405,8 +457,12 @@
   <nav aria-label="목차">
     <ul class="toc">
       <li><a href="#how">사용법</a></li>
+      <li><a href="#order">다섯 칸 작성법</a></li>
       <li><a href="#presets">프리셋 예시</a></li>
       <li><a href="#format">결과 포맷</a></li>
+      <li><a href="#cases">실전 3장면</a></li>
+      <li><a href="#fix">결과 고치기</a></li>
+      <li><a href="#korean">한국어 주의점</a></li>
       <li><a href="#share">템플릿·공유</a></li>
       <li><a href="#faq">FAQ</a></li>
     </ul>
@@ -436,105 +492,264 @@
   </section>
 
   <!-- ============ 02 ============ -->
-  <section class="card mm-card" id="presets">
-    <h2 class="mm-h2"><span class="num">02</span>프리셋 6종 실사용 예시</h2>
+  <section class="card mm-card" id="order">
+    <h2 class="mm-h2"><span class="num">02</span>다섯 칸을 채우는 순서 — 프롬프트 작성법</h2>
     <p>
-      프리셋은 출발점입니다. 기본값이 들어가면 내 상황에 맞게 고쳐 씁니다. 아래 예시는
-      각 프리셋을 눌렀을 때 들어가는 기본값에 맥락 한 줄을 더한 모습입니다.
+      프롬프트 작성법은 어렵지 않습니다. 잘 된 요청은 대부분 같은 다섯 가지를 담고 있습니다.
+      어떤 사람으로 답할지(역할), 어떤 상황인지(맥락), 무엇을 만들지(할 일),
+      어떻게 보여 줄지(출력 형식), 하지 말아야 할 것(지킬 것)입니다. 순서대로 채우면
+      빠뜨린 칸이 눈에 보입니다.
+    </p>
+
+    <h3 class="mm-h3">칸별로 채울 내용과, 빠지면 생기는 일</h3>
+    <table class="tbl tbl--stack">
+      <thead>
+        <tr><th>칸</th><th>채울 내용</th><th>빠지면 생기는 일</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>역할</td><td>어떤 사람으로 답할지. 예: 팀장에게 30초 안에 보고하는 대리</td><td>말투와 수준이 매번 달라집니다</td></tr>
+        <tr><td>맥락</td><td>상황·자료·읽는 사람. 예: 이번 주 한 일 메모</td><td>뻔한 일반론이 나옵니다</td></tr>
+        <tr><td>할 일</td><td>무엇을 만들지 한 문장. 예: 완료·진행·이슈·다음 주로 나눠 주간보고서를 쓴다</td><td>답이 옆길로 샙니다</td></tr>
+        <tr><td>출력 형식</td><td>표·불릿·글자 수. 예: A4 반 장, 불릿 8개 이내</td><td>그대로 쓰기 어려운 모양으로 나옵니다</td></tr>
+        <tr><td>지킬 것</td><td>하지 말아야 할 것. 예: 메모에 없는 숫자는 만들지 않는다</td><td>없는 성과·약속이 섞입니다</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="mm-h3">다 채우지 않아도 됩니다</h3>
+    <p>
+      다섯 칸을 전부 채우는 것이 정답은 아닙니다. <b>역할과 할 일만 채워도</b> 쓸 만한
+      프롬프트가 나옵니다. 다만 맥락이 비면 AI가 내 상황을 모른 채 일반론을 쓰고,
+      출력 형식이 비면 쓸 수 없는 모양으로 답합니다. 급할 때는 두 칸, 중요한 일에는 다섯 칸입니다.
+    </p>
+
+    <ol class="steps">
+      <li><b>역할부터</b> — "팀장에게 30초 안에 보고하는 대리"처럼 직함과 상황을 같이 적습니다.</li>
+      <li><b>맥락은 자료로</b> — 메모를 그대로 붙여넣고, 고칠 자리는 <code>[ ]</code>로 표시해 둡니다.</li>
+      <li><b>할 일은 한 문장</b> — 동사를 하나만 씁니다("정리한다", "비교한다", "바꾼다").</li>
+      <li><b>형식은 숫자로</b> — "불릿 8개 이내", "표 1개", "1,200자"처럼 셀 수 있게 적습니다.</li>
+      <li><b>금지는 한 줄에 하나</b> — "없는 숫자는 만들지 않는다"처럼 하지 말 것을 콕 집어 씁니다.</li>
+    </ol>
+
+    <div class="callout">
+      <b>[ ]가 남아 있으면 경고가 뜨는 이유</b> — 프리셋의 맥락 칸에는
+      <code>[이번 주 한 일을 적어 주세요]</code> 같은 자리가 들어 있습니다. 그대로 복사하면
+      AI가 그 괄호를 지시문으로 읽습니다. 조립기는 남은 <code>[ ]</code> 개수를 세어
+      "아직 [ ] 자리가 2개 남았어요"라고 알려 줍니다.
+    </div>
+  </section>
+
+  <!-- ============ 03 ============ -->
+  <section class="card mm-card" id="presets">
+    <h2 class="mm-h2"><span class="num">03</span>프리셋 6종 실사용 예시</h2>
+    <p>
+      프리셋은 출발점입니다. 누르면 다섯 칸에 기본값이 들어가고, 내 상황에 맞게 고쳐 씁니다.
+      아래는 각 프리셋의 기본값에 <code>[ ]</code> 자리를 예시로 채운 모습입니다.
     </p>
 
     <h3 class="mm-h3">주간보고 — 금요일 오후, 팀 주간보고 제출</h3>
     <ul>
-      <li><b>역할:</b> 주간보고 초안을 정리하는 비서</li>
-      <li><b>맥락:</b> 마케팅팀 주간보고. 이번 주 진행한 캠페인 2건, 다음 주 예정 1건.</li>
-      <li><b>할 일:</b> 이번 주 한 일과 다음 주 할 일을 항목별로 정리해 주간보고 초안을 만든다</li>
-      <li><b>출력 형식:</b> 제목, 이번 주 한 일(불릿 3~5개), 다음 주 할 일(불릿 3~5개), 공유할 점(1~2줄) 순서로 쓴다</li>
-      <li><b>지킬 것:</b> 사실만 쓴다. 숫자나 날짜는 내가 적은 그대로 쓴다. 과장하지 않는다</li>
+      <li><b>역할:</b> 팀장에게 30초 안에 보고하는 대리</li>
+      <li><b>맥락:</b> 이번 주 한 일 메모: 캠페인 2건 마무리, 다음 주 1건 예정</li>
+      <li><b>할 일:</b> 완료·진행·이슈·다음 주 네 가지로 나눠 주간보고서를 쓴다</li>
+      <li><b>출력 형식:</b> A4 반 장, 불릿 8개 이내</li>
+      <li><b>지킬 것:</b> 메모에 없는 성과·숫자는 만들지 않는다</li>
     </ul>
 
-    <h3 class="mm-h3">회의록 — 수요일 오전 팀 회의, 참석 5명</h3>
+    <h3 class="mm-h3">회의록 — 수요일 오전 팀 회의</h3>
     <ul>
-      <li><b>역할:</b> 회의 내용을 정리하는 기록자</li>
-      <li><b>맥락:</b> 수요일 오전 팀 회의, 참석 5명. 안건은 다음 달 일정과 예산.</li>
-      <li><b>할 일:</b> 회의 발언을 결정 사항, 할 일, 미결 사항으로 나눠 회의록 초안을 만든다</li>
-      <li><b>출력 형식:</b> 결정 사항, 담당자별 할 일(기한 포함), 미결 사항 순서로 쓴다</li>
-      <li><b>지킬 것:</b> 발언하지 않은 내용은 추가하지 않는다. 담당자와 기한은 내가 적은 그대로 쓴다</li>
+      <li><b>역할:</b> 회의를 정리하는 기록자</li>
+      <li><b>맥락:</b> 회의 메모: 안건은 다음 달 일정과 예산, 참석 5명</li>
+      <li><b>할 일:</b> 결정사항·담당자·기한을 표로 정리하고, 미결 안건은 따로 모은다</li>
+      <li><b>출력 형식:</b> 표 1개 + 불릿</li>
+      <li><b>지킬 것:</b> 원문에 없는 발언·날짜는 쓰지 않는다</li>
     </ul>
 
     <h3 class="mm-h3">업무 메일 — 거래처에 보낼 일정 조율 메일</h3>
     <ul>
-      <li><b>역할:</b> 업무 메일을 다듬는 비서</li>
-      <li><b>맥락:</b> 거래처 담당자에게 보낼 일정 조율 메일. 후보일은 화·목 오후.</li>
-      <li><b>할 일:</b> 가능한 일정 후보 2개를 제시하고 확정을 요청하는 메일을 쓴다</li>
-      <li><b>출력 형식:</b> 제목, 인사, 본문(3문단 이내), 맺음말 순서로 쓴다</li>
-      <li><b>지킬 것:</b> 정중한 존댓말을 쓴다. 날짜와 시간은 내가 적은 그대로 쓴다</li>
+      <li><b>역할:</b> 업무 메일을 쓰는 대리</li>
+      <li><b>맥락:</b> 받는 사람과 상황: 거래처 담당자, 일정 조율</li>
+      <li><b>할 일:</b> 용건을 정중한 업무 메일로 쓴다</li>
+      <li><b>출력 형식:</b> 제목 1줄 + 본문 5문장 이내</li>
+      <li><b>지킬 것:</b> 약속할 수 없는 보상·확정 일정은 쓰지 않는다</li>
     </ul>
     <p>
-      업무 메일은 아래 칩으로 종류를 고를 수 있습니다. <b>거절</b>은 정중하게 거절하고 대안을
-      하나 제시하고, <b>독촉</b>은 진행 상황을 확인하고 기한을 다시 묻고, <b>사과</b>는
-      지연·실수에 대해 사과하고 조치와 기한을 알리고, <b>일정 조율</b>은 후보 2~3개를
-      제시하고 확정을 요청합니다.
+      업무 메일은 <b>종류 칩</b>으로 할 일과 형식을 바꿀 수 있습니다. <b>거절</b>은 이유 1줄과
+      대안 1개, <b>독촉</b>은 확인 1줄과 기한 재요청 1줄, <b>사과</b>는 사과 1줄과 앞으로의 조치·기한,
+      <b>일정 조율</b>은 후보 일정 불릿과 확정 요청 1줄입니다. 네 가지 모두 다섯 문장 이내입니다.
     </p>
 
-    <h3 class="mm-h3">블로그·SNS — 주말에 올릴 가게 후기 글</h3>
+    <h3 class="mm-h3">블로그·SNS — 주말에 올릴 글</h3>
     <ul>
-      <li><b>역할:</b> 블로그와 SNS 글을 다듬는 편집자</li>
-      <li><b>맥락:</b> 주말에 올릴 동네 가게 후기 글. 다녀온 날짜와 메뉴 2개.</li>
-      <li><b>할 일:</b> 주제에 맞는 블로그 글 또는 SNS 게시물 초안을 쓴다</li>
-      <li><b>출력 형식:</b> 제목, 첫 문장(핵심 한 줄), 본문(짧은 문단), 마무리 한 줄 순서로 쓴다</li>
-      <li><b>지킬 것:</b> 과장하지 않는다. 해시태그는 3개 이하로 단다</li>
+      <li><b>역할:</b> 해당 주제를 오래 써 온 실무자</li>
+      <li><b>맥락:</b> 타깃 독자·검색어·내 경험: 30대 직장인, "프롬프트 예시", 내가 써 본 경험</li>
+      <li><b>할 일:</b> 검색어에 맞는 블로그 글 초안을 쓴다</li>
+      <li><b>출력 형식:</b> 소제목 3~4개, 1,200자</li>
+      <li><b>지킬 것:</b> 확인 안 된 수치·과장·타사 문구 복제는 쓰지 않는다</li>
     </ul>
 
     <h3 class="mm-h3">문서 요약 — 20쪽 분량의 기획서</h3>
     <ul>
-      <li><b>역할:</b> 긴 문서를 요약하는 비서</li>
-      <li><b>맥락:</b> 20쪽 분량의 기획서. 회의 전에 핵심만 파악해야 한다.</li>
-      <li><b>할 일:</b> 기획서의 핵심만 뽑아 요약한다</li>
-      <li><b>출력 형식:</b> 한 줄 요약, 핵심 3가지(불릿), 참고할 점 순서로 쓴다</li>
-      <li><b>지킬 것:</b> 원문에 없는 내용을 추가하지 않는다. 숫자는 원문 그대로 쓴다</li>
+      <li><b>역할:</b> 긴 문서를 요약하는 실무자</li>
+      <li><b>맥락:</b> 요약할 자료: 20쪽 기획서</li>
+      <li><b>할 일:</b> 3줄 요약과 근거 문장을 함께 뽑는다</li>
+      <li><b>출력 형식:</b> 결론 1줄 → 근거 3개</li>
+      <li><b>지킬 것:</b> 자료에 없으면 "언급 없음"이라고 쓴다</li>
     </ul>
 
     <h3 class="mm-h3">면접·자기소개 — 신입 지원, 지원 직무는 마케팅</h3>
     <ul>
       <li><b>역할:</b> 면접 답변을 다듬는 코치</li>
-      <li><b>맥락:</b> 신입 지원, 지원 직무는 마케팅. 동아리 활동 경험 2개.</li>
-      <li><b>할 일:</b> 자기소개와 면접 예상 질문에 대한 답변 초안을 만든다</li>
-      <li><b>출력 형식:</b> 핵심 한 줄, 경험 근거(1~2개), 마무리 한 줄 순서로 답한다</li>
-      <li><b>지킬 것:</b> 과장하지 않는다. 경험은 내가 적은 범위 안에서만 쓴다</li>
+      <li><b>맥락:</b> 내 경험: 신입 지원, 마케팅 직무, 동아리 경험 2개</li>
+      <li><b>할 일:</b> STAR(상황·과제·행동·결과) 4단락으로 자기소개 답변을 만든다</li>
+      <li><b>출력 형식:</b> 네 단락, 각 2~3문장</li>
+      <li><b>지킬 것:</b> 없는 경력·수치는 만들지 않는다</li>
     </ul>
   </section>
 
-  <!-- ============ 03 ============ -->
+  <!-- ============ 04 ============ -->
   <section class="card mm-card" id="format">
-    <h2 class="mm-h2"><span class="num">03</span>결과 포맷 — 항상 같은 순서</h2>
+    <h2 class="mm-h2"><span class="num">04</span>결과 포맷 — 항상 같은 순서</h2>
     <p>
       결과는 <b>## 역할 / ## 맥락 / ## 할 일 / ## 출력 형식 / ## 지킬 것</b> 순서로
       고정됩니다. 빈 칸은 제목까지 통째로 빠지므로, 짧게 채워도 결과는 깔끔합니다.
       형식이 고정돼 있어 AI가 매번 같은 구조로 읽고, 답도 같은 구조로 돌려주기 쉽습니다.
     </p>
     <pre>## 역할
-주간보고 초안을 정리하는 비서
+팀장에게 30초 안에 보고하는 대리
 
 ## 맥락
-마케팅팀 주간보고. 이번 주 진행한 캠페인 2건, 다음 주 예정 1건.
+이번 주 한 일 메모: 캠페인 2건 마무리, 다음 주 1건 예정
 
 ## 할 일
-이번 주 한 일과 다음 주 할 일을 항목별로 정리해 주간보고 초안을 만든다
+완료·진행·이슈·다음 주 네 가지로 나눠 주간보고서를 쓴다
 
 ## 출력 형식
-제목, 이번 주 한 일(불릿 3~5개), 다음 주 할 일(불릿 3~5개), 공유할 점(1~2줄) 순서로 쓴다
+A4 반 장, 불릿 8개 이내
 
 ## 지킬 것
-사실만 쓴다. 숫자나 날짜는 내가 적은 그대로 쓴다. 과장하지 않는다</pre>
+메모에 없는 성과·숫자는 만들지 않는다</pre>
     <p class="note">
       위 예시는 맥락까지 채운 경우입니다. 맥락을 비우면 ‘## 맥락’ 줄 자체가 결과에
       나오지 않습니다.
     </p>
   </section>
 
-  <!-- ============ 04 ============ -->
+  <!-- ============ 05 ============ -->
+  <section class="card mm-card" id="cases">
+    <h2 class="mm-h2"><span class="num">05</span>직장인 실전 3장면 — 전/후</h2>
+    <p>
+      같은 부탁도 다섯 칸을 채우면 결과가 달라집니다. 위는 흔한 한 줄 요청, 아래는 조립기가
+      만든 요청입니다. 복사해서 이름과 자료만 바꾸면 그대로 쓸 수 있습니다.
+    </p>
+
+    <h3 class="mm-h3">1. 금요일 주간보고</h3>
+    <p class="note">전 — 한 줄로 물으면 일반론이 돌아옵니다.</p>
+    <pre>이번 주 한 일 정리해줘</pre>
+    <p class="note">후 — 네 구분과 분량이 정해져 있어 그대로 보고에 붙일 수 있습니다.</p>
+    <pre>## 역할
+팀장에게 30초 안에 보고하는 대리
+
+## 맥락
+이번 주 한 일 메모:
+[이번 주 한 일을 적어 주세요]
+
+## 할 일
+완료·진행·이슈·다음 주 네 가지로 나눠 주간보고서를 쓴다
+
+## 출력 형식
+A4 반 장, 불릿 8개 이내
+
+## 지킬 것
+메모에 없는 성과·숫자는 만들지 않는다</pre>
+
+    <h3 class="mm-h3">2. 수요일 회의록 정리</h3>
+    <p class="note">전 — 회의 메모를 붙여넣기만 하면 결정과 할 일이 섮입니다.</p>
+    <pre>회의록 써줘</pre>
+    <p class="note">후 — 표와 미결 안건을 따로 두라고 지정합니다.</p>
+    <pre>## 역할
+회의를 정리하는 기록자
+
+## 맥락
+회의 메모:
+[회의에서 오간 말을 붙여넣으세요]
+
+## 할 일
+결정사항·담당자·기한을 표로 정리하고, 미결 안건은 따로 모은다
+
+## 출력 형식
+표 1개 + 불릿
+
+## 지킬 것
+원문에 없는 발언·날짜는 쓰지 않는다</pre>
+
+    <h3 class="mm-h3">3. 거래처에 보내는 거절 메일</h3>
+    <p class="note">전 — 거절만 하면 관계가 상합니다.</p>
+    <pre>거래처 요청 거절하는 메일 써줘</pre>
+    <p class="note">후 — 이유는 한 줄, 대안은 하나, 다섯 문장 이내로 못 박습니다.</p>
+    <pre>## 역할
+업무 메일을 쓰는 대리
+
+## 맥락
+받는 사람과 거절할 요청:
+[관계와 요청, 거절 이유를 적어 주세요]
+
+## 할 일
+요청을 정중하게 거절하고, 대안 1개를 제시한다
+
+## 출력 형식
+이유 1줄 + 대안 1개, 5문장 이내
+
+## 지킬 것
+약속할 수 없는 보상·확정 일정은 쓰지 않는다</pre>
+  </section>
+
+  <!-- ============ 06 ============ -->
+  <section class="card mm-card" id="fix">
+    <h2 class="mm-h2"><span class="num">06</span>결과가 밋밋할 때 고치는 7가지</h2>
+    <p>
+      같은 프롬프트로도 결과가 흐릴 때가 있습니다. 대부분은 다섯 칸 중 하나가 모호해서
+      생깁니다. 아래 순서로 하나씩만 바꿔 보세요.
+    </p>
+    <ol class="steps">
+      <li><b>구분자를 넣는다</b> — <code>## 역할</code>처럼 제목을 붙이면 모델이 문장이 아니라 섹션으로 읽습니다.</li>
+      <li><b>예시를 하나 준다</b> — "이런 문장으로: …" 하고 한 줄만 보여 줘도 말투가 고정됩니다.</li>
+      <li><b>형식에 숫자를 쓴다</b> — "불릿 3개", "표 1개", "1,200자"처럼 셀 수 있게 적습니다.</li>
+      <li><b>근거를 요구한다</b> — "근거 문장을 함께"라고 하면 지어낸 내용이 줄어듭니다.</li>
+      <li><b>한 번에 하나만 시킨다</b> — 요약·번역·재작성을 한 번에 맡기면 하나는 반드시 흐려집니다.</li>
+      <li><b>방금 답을 기준으로 다듬는다</b> — "방금 답에서 3문장만 남기고 줄여 줘"처럼 이어서 시킵니다.</li>
+      <li><b>금지 조건을 건다</b> — "없는 숫자 금지", "확정되지 않은 일정 금지"처럼 하지 말 것을 적습니다.</li>
+    </ol>
+  </section>
+
+  <!-- ============ 07 ============ -->
+  <section class="card mm-card" id="korean">
+    <h2 class="mm-h2"><span class="num">07</span>한국어 프롬프트에서 자주 틀리는 것</h2>
+    <p>
+      한국어로 지시할 때 결과가 어색해지는 이유는 대부분 말투와 표기가 섞여서입니다.
+      아래 한 줄을 <b>지킬 것</b> 칸에 붙여 두면 같은 프롬프트로도 결과가 달라집니다.
+    </p>
+    <table class="tbl tbl--stack tbl--pair">
+      <thead>
+        <tr><th>증상</th><th>이렇게 말합니다</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>존댓말 섮임</td><td>"존댓말로, 합니다체로 통일해 주세요"</td></tr>
+        <tr><td>번역투</td><td>"번역투 말고 한국어로 자연스럽게 써 주세요"</td></tr>
+        <tr><td>날짜·단위</td><td>"날짜는 2026-12-12, 금액은 원 단위로"</td></tr>
+        <tr><td>영어 용어</td><td>"처음 나올 때만 영어를 병기하고 쉬운 말로"</td></tr>
+        <tr><td>지시문이 김</td><td>"같은 말은 빼고 표로 정리해 주세요"</td></tr>
+        <tr><td>문장이 끊김</td><td>"한 문장은 40자 안으로"</td></tr>
+      </tbody>
+    </table>
+    <p class="note">
+      긴 지시문은 토큰을 더 쓰고 읽기도 어렵습니다. 반복되는 규칙은 다섯 칸 중
+      <b>지킬 것</b> 한 곳에만 모아 두세요.
+    </p>
+  </section>
+
+  <!-- ============ 08 ============ -->
   <section class="card mm-card" id="share">
-    <h2 class="mm-h2"><span class="num">04</span>내 템플릿과 공유 링크</h2>
+    <h2 class="mm-h2"><span class="num">08</span>내 템플릿과 공유 링크</h2>
     <p>
       자주 쓰는 프롬프트는 템플릿으로 저장해 두면 됩니다. ‘내 템플릿 저장’을 누르면
       현재 다섯 칸이 이 기기에 저장되고, 목록에서 불러오거나 지울 수 있습니다.
@@ -547,15 +762,15 @@
       만들어지고, 서버로 전송되지 않습니다.
     </p>
     <div class="callout">
-      <b>오늘의 프롬프트</b> — 요일마다 다른 프롬프트를 준비했습니다. 월요일은 이번 주 계획,
-      수요일은 회의록, 금요일은 주간보고처럼, 그날 자주 쓰는 일을 한 번에 채울 수 있습니다.
-      ‘오늘의 프롬프트 채우기’를 누르면 다섯 칸이 한 번에 채워집니다.
+      <b>오늘의 프롬프트</b> — 30개 중 오늘 날짜의 것 하나를 보여 줍니다. 주간보고·회의록부터
+      장보기·회고까지 섮여 있어, 그날 자주 쓰는 일을 한 번에 채울 수 있습니다.
+      ‘오늘의 프롬프트 채우기’를 누르면 다섯 칸이 한 번에 채워지고, 밤 12시가 지나면 바뀝니다.
     </div>
   </section>
 
   <!-- ============ 05 ============ -->
   <section class="card mm-card" id="faq">
-    <h2 class="mm-h2"><span class="num">05</span>자주 묻는 질문</h2>
+    <h2 class="mm-h2"><span class="num">09</span>자주 묻는 질문</h2>
 
     <details>
       <summary>프롬프트 조립기는 어떻게 쓰나요?</summary>
@@ -605,6 +820,22 @@
         이 기기의 localStorage에 저장됩니다. 미리보기의 ‘내 템플릿 저장’을 누르면 현재
         다섯 칸이 저장되고, ‘JSON 내보내기’로 파일을 받아 둘 수 있습니다. ‘JSON 가져오기’로
         다른 기기에서 받은 파일을 불러올 수도 있습니다.
+      </p>
+    </details>
+
+    <details>
+      <summary>무료인가요?</summary>
+      <p>
+        네, 전부 무료입니다. 회원가입도 결제도 없고, 광고를 봐야 열리는 기능도 없습니다.
+        프리셋 6종, 복사, 링크 공유, 템플릿 저장을 그대로 씁니다.
+      </p>
+    </details>
+
+    <details>
+      <summary>모바일에서도 되나요?</summary>
+      <p>
+        네. 320px 폭까지 확인했고, 폰 브라우저에서도 프리셋 선택·복사·템플릿 저장이 모두 됩니다.
+        브라우저 메뉴에서 ‘홈 화면에 추가’를 누르면 앱처럼 전체 화면으로 열립니다.
       </p>
     </details>
   </section>

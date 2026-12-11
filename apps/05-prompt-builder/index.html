@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060809">
-<meta name="description" content="역할·맥락·할 일·출력 형식·지킬 것, 다섯 칸을 채우면 ChatGPT·클로드·제미나이에 그대로 붙여넣을 프롬프트가 완성됩니다. 로그인도 서버도 없이 30초.">
+<meta name="description" content="역할·맥락·할 일·형식·금지 다섯 칸으로 ChatGPT·클로드·제미나이 프롬프트를 조립합니다. 주간보고·회의록·메일·블로그 프리셋 6종, 예시가 채워진 빈칸만 고치고 1탭 복사. 로그인 없이 무료.">
 <meta name="robots" content="index,follow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="프롬프트 조립기 — 다섯 칸 채우면 바로 복사 · MonoMint">
+<meta property="og:title" content="AI 프롬프트 조립기 — 5칸 프롬프트 빌더 · MonoMint">
 <meta property="og:description" content="역할·맥락·할 일·출력 형식·지킬 것, 다섯 칸을 채우면 ChatGPT·클로드·제미나이에 그대로 붙여넣을 프롬프트가 완성됩니다.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="프롬프트 조립기 — 다섯 칸 채우면 바로 복사 · MonoMint">
+<meta name="twitter:title" content="AI 프롬프트 조립기 — 5칸 프롬프트 빌더 · MonoMint">
 <meta name="twitter:description" content="다섯 칸을 채우면 ChatGPT·클로드·제미나이에 그대로 붙여넣을 프롬프트가 완성됩니다.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
-<title>프롬프트 조립기 — 다섯 칸 채우면 바로 복사 · MonoMint</title>
+<title>AI 프롬프트 조립기 — 5칸 프롬프트 빌더 (무료) | MonoMint</title>
 <link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/">
 <script type="application/ld+json">
 {
@@ -27,7 +27,7 @@
     {
       "@type": "WebApplication",
       "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/#app",
-      "name": "프롬프트 조립기",
+      "name": "AI 프롬프트 조립기",
       "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/",
       "description": "역할·맥락·할 일·출력 형식·지킬 것, 다섯 칸을 채우면 ChatGPT·클로드·제미나이에서 쓸 프롬프트가 완성되는 무료 조립 도구. 입력은 기기에만 저장됩니다.",
       "applicationCategory": "UtilitiesApplication",
@@ -59,6 +59,8 @@
   /* 05-prompt-builder — v1.0.0
      Layout only; colour, type and the shell come from assets/brand.css. */
   *, *::before, *::after { box-sizing: border-box; }
+  /* .chips sets display:flex, which would otherwise override the hidden attribute. */
+  [hidden] { display: none !important; }
 
   :root {
     --bg: var(--mm-bg);
@@ -307,13 +309,15 @@
     bottom: calc(20px + env(safe-area-inset-bottom));
     z-index: 50;
     transform: translate(-50%, 8px);
-    padding: 12px 18px;
-    border-radius: 999px;
+    max-width: calc(100vw - 36px);
+    padding: 11px 18px;
+    border-radius: 16px;
     background: var(--mint);
     color: var(--mint-ink);
     font-size: 13px;
     font-weight: 800;
-    white-space: nowrap;
+    line-height: 1.45;
+    text-align: center;
     opacity: 0;
     pointer-events: none;
     transition: opacity 180ms ease, transform 180ms ease;
@@ -435,11 +439,11 @@
 <main id="main">
 
   <section class="pb-head">
-    <p class="pb-eyebrow">PROMPT BUILDER</p>
-    <h1 class="mm-h1">프롬프트 <span>조립기</span></h1>
+    <p class="pb-eyebrow">AI PROMPT BUILDER · 5칸</p>
+    <h1 class="mm-h1">다섯 칸이면,<br><span>AI가 알아듣습니다</span></h1>
     <p class="lede mm-body">
-      역할·맥락·할 일·출력 형식·지킬 것, 다섯 칸을 채우면 <b>ChatGPT·클로드·제미나이</b>에
-      그대로 붙여넣을 프롬프트가 완성됩니다. 로그인도 서버도 없이 30초.
+      <b>AI 프롬프트 조립기</b>는 역할·맥락·할 일·출력 형식·지킬 것, 다섯 칸을 채우면
+      <b>ChatGPT·클로드·제미나이</b>에 그대로 붙여넣을 프롬프트를 만듭니다. 로그인도 서버도 없이 30초.
     </p>
     <p class="pb-warn"><b>회사 기밀·개인정보는 붙여넣지 마세요.</b> 입력은 이 기기에만 저장되고 서버로 보내지 않습니다.</p>
   </section>
@@ -448,19 +452,19 @@
     <h2 class="mm-h2">프리셋</h2>
     <p>골라서 시작하세요. 고르면 다섯 칸에 기본값이 들어갑니다. 내용은 그대로 고쳐 쓸 수 있습니다.</p>
     <div class="chips" role="group" aria-label="프리셋 선택">
-      <button class="chip chip--on" type="button" data-preset="weekly">주간보고</button>
-      <button class="chip" type="button" data-preset="meeting">회의록</button>
-      <button class="chip" type="button" data-preset="mail">업무 메일</button>
-      <button class="chip" type="button" data-preset="blog">블로그·SNS</button>
-      <button class="chip" type="button" data-preset="summary">문서 요약</button>
-      <button class="chip" type="button" data-preset="interview">면접·자기소개</button>
+      <button class="chip chip--on" type="button" data-preset="weekly" aria-pressed="true">주간보고</button>
+      <button class="chip" type="button" data-preset="meeting" aria-pressed="false">회의록</button>
+      <button class="chip" type="button" data-preset="mail" aria-pressed="false">업무 메일</button>
+      <button class="chip" type="button" data-preset="blog" aria-pressed="false">블로그·SNS</button>
+      <button class="chip" type="button" data-preset="summary" aria-pressed="false">문서 요약</button>
+      <button class="chip" type="button" data-preset="interview" aria-pressed="false">면접·자기소개</button>
     </div>
     <div class="chips chips--sub" id="mailSubs" role="group" aria-label="업무 메일 종류" hidden>
       <span class="chips-k">메일 종류</span>
-      <button class="chip" type="button" data-sub="refuse">거절</button>
-      <button class="chip" type="button" data-sub="urge">독촉</button>
-      <button class="chip" type="button" data-sub="apology">사과</button>
-      <button class="chip" type="button" data-sub="schedule">일정 조율</button>
+      <button class="chip" type="button" data-sub="refuse" aria-pressed="false">거절</button>
+      <button class="chip" type="button" data-sub="urge" aria-pressed="false">독촉</button>
+      <button class="chip" type="button" data-sub="apology" aria-pressed="false">사과</button>
+      <button class="chip" type="button" data-sub="schedule" aria-pressed="false">일정 조율</button>
     </div>
   </section>
 
@@ -529,6 +533,7 @@
     <h2 class="mm-h2">미리보기</h2>
     <p>결과는 ## 역할 / ## 맥락 / ## 할 일 / ## 출력 형식 / ## 지킬 것 순서로 나옵니다.</p>
     <pre class="preview" id="preview" tabindex="0" aria-label="완성된 프롬프트 미리보기"></pre>
+    <!-- AD_SLOT:result — 광고 승인 전에는 비워 둡니다(Auto ads가 붙으면 이 자리에 들어옵니다). -->
     <div class="btn-row">
       <button class="mm-btn" id="copyBtn" type="button">복사하기</button>
       <button class="mm-btn mm-btn--ghost" id="linkBtn" type="button">링크 복사</button>
@@ -540,7 +545,8 @@
 
   <section class="card mm-card" aria-label="오늘의 프롬프트">
     <h2 class="mm-h2">오늘의 프롬프트</h2>
-    <p id="dailyDesc">요일마다 다른 프롬프트를 준비했습니다.</p>
+    <p class="note">30개 중 오늘 날짜의 것 하나를 보여 줍니다. 밤 12시가 지나면 바뀝니다.</p>
+    <p id="dailyDesc">날마다 다른 프롬프트를 준비했습니다.</p>
     <div class="btn-row">
       <button class="mm-btn mm-btn--ghost" id="dailyBtn" type="button">오늘의 프롬프트 채우기</button>
     </div>
@@ -571,7 +577,7 @@
       </a>
       <a class="tool-card mm-card" href="guide.html">
         <b>프롬프트 조립기 가이드</b>
-        <span>사용법과 프리셋 6종 실사용 예시, 자주 묻는 질문을 모았습니다.</span>
+        <span>다섯 칸 작성법과 프리셋 6종 예시, 실전 3장면, 자주 묻는 질문을 모았습니다.</span>
       </a>
     </div>
   </section>
@@ -606,73 +612,103 @@ var FIELD_LABELS = { role: '역할', context: '맥락', task: '할 일', format:
 var HASH_KEYS = { role: 'r', context: 'c', task: 't', format: 'f', rules: 'k' };
 
 var EXAMPLE = {
-  role: '주간보고 초안을 정리하는 비서',
-  context: '마케팅팀 주간보고. 이번 주 진행한 캠페인 2건, 다음 주 예정 1건.',
-  task: '이번 주 한 일과 다음 주 할 일을 항목별로 정리해 주간보고 초안을 만든다',
-  format: '제목, 이번 주 한 일(불릿 3~5개), 다음 주 할 일(불릿 3~5개), 공유할 점(1~2줄) 순서로 쓴다',
-  rules: '사실만 쓴다. 숫자나 날짜는 내가 적은 그대로 쓴다. 과장하지 않는다'
+  role: '팀장에게 30초 안에 보고하는 대리',
+  context: '금요일 오후 팀 주간보고. 이번 주 캠페인 2건을 마쳤고 다음 주에 1건이 예정되어 있다.',
+  task: '완료·진행·이슈·다음 주 네 가지로 나눠 주간보고서를 쓴다',
+  format: 'A4 반 장, 불릿 8개 이내',
+  rules: '메모에 없는 성과·숫자는 만들지 않는다'
 };
 
 var PRESETS = {
   weekly: {
     label: '주간보고',
-    role: '주간보고 초안을 정리하는 비서',
-    task: '이번 주 한 일과 다음 주 할 일을 항목별로 정리해 주간보고 초안을 만든다',
-    format: '제목, 이번 주 한 일(불릿 3~5개), 다음 주 할 일(불릿 3~5개), 공유할 점(1~2줄) 순서로 쓴다',
-    rules: '사실만 쓴다. 숫자나 날짜는 내가 적은 그대로 쓴다. 과장하지 않는다'
+    role: '팀장에게 30초 안에 보고하는 대리',
+    context: '이번 주 한 일 메모:\n[이번 주 한 일을 적어 주세요]',
+    task: '완료·진행·이슈·다음 주 네 가지로 나눠 주간보고서를 쓴다',
+    format: 'A4 반 장, 불릿 8개 이내',
+    rules: '메모에 없는 성과·숫자는 만들지 않는다'
   },
   meeting: {
     label: '회의록',
-    role: '회의 내용을 정리하는 기록자',
-    task: '회의 발언을 결정 사항, 할 일, 미결 사항으로 나눠 회의록 초안을 만든다',
-    format: '결정 사항, 담당자별 할 일(기한 포함), 미결 사항 순서로 쓴다',
-    rules: '발언하지 않은 내용은 추가하지 않는다. 담당자와 기한은 내가 적은 그대로 쓴다'
+    role: '회의를 정리하는 기록자',
+    context: '회의 메모:\n[회의에서 오간 말을 붙여넣으세요]',
+    task: '결정사항·담당자·기한을 표로 정리하고, 미결 안건은 따로 모은다',
+    format: '표 1개 + 불릿',
+    rules: '원문에 없는 발언·날짜는 쓰지 않는다'
   },
   mail: {
     label: '업무 메일',
-    role: '업무 메일을 다듬는 비서',
-    task: '받는 사람에게 전할 내용을 정중한 업무 메일로 다듬는다',
-    format: '제목, 인사, 본문(3문단 이내), 맺음말 순서로 쓴다',
-    rules: '정중한 존댓말을 쓴다. 요구 사항은 한 문장으로 분명히 쓴다',
+    role: '업무 메일을 쓰는 대리',
+    context: '받는 사람과 상황:\n[받는 사람·관계·용건을 적어 주세요]',
+    task: '용건을 정중한 업무 메일로 쓴다',
+    format: '제목 1줄 + 본문 5문장 이내',
+    rules: '약속할 수 없는 보상·확정 일정은 쓰지 않는다',
     subs: {
-      refuse: { label: '거절', task: '요청을 정중하게 거절하고, 가능한 대안을 하나 제시한다', rules: '정중한 존댓말을 쓴다. 거절 이유는 한 문장으로만 쓴다' },
-      urge: { label: '독촉', task: '진행 상황을 정중하게 확인하고, 기한을 다시 묻는다', rules: '정중한 존댓말을 쓴다. 상대 탓을 하지 않는다' },
-      apology: { label: '사과', task: '지연·실수에 대해 사과하고, 앞으로의 조치와 기한을 알린다', rules: '정중한 존댓말을 쓴다. 변명하지 않는다' },
-      schedule: { label: '일정 조율', task: '가능한 일정 후보 2~3개를 제시하고 확정을 요청한다', rules: '정중한 존댓말을 쓴다. 날짜와 시간은 내가 적은 그대로 쓴다' }
+      refuse: { label: '거절', task: '요청을 정중하게 거절하고, 대안 1개를 제시한다', format: '이유 1줄 + 대안 1개, 5문장 이내', rules: '약속할 수 없는 보상·확정 일정은 쓰지 않는다' },
+      urge: { label: '독촉', task: '진행 상황과 기한을 정중하게 다시 확인한다', format: '확인 1줄 + 기한 재요청 1줄, 5문장 이내', rules: '상대를 탓하는 표현은 쓰지 않는다' },
+      apology: { label: '사과', task: '지연·실수에 대해 사과하고 앞으로의 조치와 기한을 알린다', format: '사과 1줄 + 조치와 기한, 5문장 이내', rules: '변명하거나 책임을 미루는 표현은 쓰지 않는다' },
+      schedule: { label: '일정 조율', task: '가능한 일정 후보 2~3개를 제시하고 확정을 요청한다', format: '후보 일정 불릿 + 확정 요청 1줄, 5문장 이내', rules: '확정되지 않은 일정을 확정처럼 쓰지 않는다' }
     }
   },
   blog: {
     label: '블로그·SNS',
-    role: '블로그와 SNS 글을 다듬는 편집자',
-    task: '주제에 맞는 블로그 글 또는 SNS 게시물 초안을 쓴다',
-    format: '제목, 첫 문장(핵심 한 줄), 본문(짧은 문단), 마무리 한 줄 순서로 쓴다',
-    rules: '과장하지 않는다. 해시태그는 3개 이하로 단다'
+    role: '해당 주제를 오래 써 온 실무자',
+    context: '타깃 독자·검색어·내 경험:\n[독자, 검색어, 내가 겪은 일을 적어 주세요]',
+    task: '검색어에 맞는 블로그 글 초안을 쓴다',
+    format: '소제목 3~4개, 1,200자',
+    rules: '확인 안 된 수치·과장·타사 문구 복제는 쓰지 않는다'
   },
   summary: {
     label: '문서 요약',
-    role: '긴 문서를 요약하는 비서',
-    task: '문서의 핵심만 뽑아 요약한다',
-    format: '한 줄 요약, 핵심 3가지(불릿), 참고할 점 순서로 쓴다',
-    rules: '원문에 없는 내용을 추가하지 않는다. 숫자는 원문 그대로 쓴다'
+    role: '긴 문서를 요약하는 실무자',
+    context: '요약할 자료:\n[자료를 붙여넣으세요]',
+    task: '3줄 요약과 근거 문장을 함께 뽑는다',
+    format: '결론 1줄 → 근거 3개',
+    rules: '자료에 없으면 "언급 없음"이라고 쓴다'
   },
   interview: {
     label: '면접·자기소개',
     role: '면접 답변을 다듬는 코치',
-    task: '자기소개와 면접 예상 질문에 대한 답변 초안을 만든다',
-    format: '핵심 한 줄, 경험 근거(1~2개), 마무리 한 줄 순서로 답한다',
-    rules: '과장하지 않는다. 경험은 내가 적은 범위 안에서만 쓴다'
+    context: '내 경험:\n[경험·성과를 붙여넣으세요]',
+    task: 'STAR(상황·과제·행동·결과) 4단락으로 자기소개 답변을 만든다',
+    format: '네 단락, 각 2~3문장',
+    rules: '없는 경력·수치는 만들지 않는다'
   }
 };
 
-/* One prompt per weekday (0 = Sunday). */
+/* 30 prompts, one per day: index = days since epoch in KST, so the same prompt
+   holds for the whole Korean day and changes at Korean midnight. */
 var DAILY = [
-  { label: '다음 주 준비', desc: '일요일 — 다음 주를 요일별로 정리하는 계획 프롬프트.', role: '다음 주 계획을 세우는 비서', context: '일요일 저녁, 다음 주 일정과 할 일을 정리한다', task: '다음 주 일정과 할 일을 요일별로 정리해 계획을 만든다', format: '요일별 할 일 목록(불릿), 준비물, 메모 순서로 쓴다', rules: '확정되지 않은 일정은 "미정"이라고 쓴다' },
-  { label: '이번 주 계획', desc: '월요일 — 이번 주 목표 3개와 할 일을 정리하는 계획 프롬프트.', role: '주간 계획을 세우는 비서', context: '월요일 아침, 이번 주 목표와 할 일을 정리한다', task: '이번 주 목표 3개와 할 일을 정리해 주간 계획을 만든다', format: '목표 3개, 요일별 할 일, 공유할 점 순서로 쓴다', rules: '목표는 숫자로 적는다. 모호한 말은 쓰지 않는다' },
-  { label: '업무 메일', desc: '화요일 — 일정 조율 메일을 다듬는 프롬프트.', role: '업무 메일을 다듬는 비서', context: '거래처에 보낼 일정 조율 메일', task: '가능한 일정 후보 2개를 제시하고 확정을 요청하는 메일을 쓴다', format: '제목, 인사, 본문(3문단 이내), 맺음말 순서로 쓴다', rules: '정중한 존댓말을 쓴다. 날짜와 시간은 내가 적은 그대로 쓴다' },
-  { label: '회의록', desc: '수요일 — 오전 회의 내용을 회의록으로 정리하는 프롬프트.', role: '회의 내용을 정리하는 기록자', context: '수요일 오전 팀 회의, 참석 5명', task: '회의 발언을 결정 사항, 할 일, 미결 사항으로 나눠 회의록 초안을 만든다', format: '결정 사항, 담당자별 할 일(기한 포함), 미결 사항 순서로 쓴다', rules: '발언하지 않은 내용은 추가하지 않는다' },
-  { label: '문서 요약', desc: '목요일 — 긴 기획서를 핵심만 뽑아 요약하는 프롬프트.', role: '긴 문서를 요약하는 비서', context: '20쪽 분량의 기획서', task: '기획서의 핵심만 뽑아 요약한다', format: '한 줄 요약, 핵심 3가지(불릿), 참고할 점 순서로 쓴다', rules: '원문에 없는 내용을 추가하지 않는다' },
-  { label: '주간보고', desc: '금요일 — 한 주를 정리해 주간보고 초안을 만드는 프롬프트.', role: '주간보고 초안을 정리하는 비서', context: '금요일 오후, 팀 주간보고 제출', task: '이번 주 한 일과 다음 주 할 일을 항목별로 정리해 주간보고 초안을 만든다', format: '제목, 이번 주 한 일(불릿 3~5개), 다음 주 할 일(불릿 3~5개), 공유할 점(1~2줄) 순서로 쓴다', rules: '사실만 쓴다. 숫자나 날짜는 내가 적은 그대로 쓴다' },
-  { label: '블로그 글', desc: '토요일 — 주말에 올릴 블로그 글 초안을 쓰는 프롬프트.', role: '블로그 글을 다듬는 편집자', context: '주말에 올릴 일상·후기 글', task: '주제에 맞는 블로그 글 초안을 쓴다', format: '제목, 첫 문장(핵심 한 줄), 본문(짧은 문단), 마무리 한 줄 순서로 쓴다', rules: '과장하지 않는다. 사실만 쓴다' }
+  { label: '주간보고', desc: '한 주를 네 칸으로 정리해 30초 보고로 만드는 프롬프트.', role: '팀장에게 30초 안에 보고하는 대리', context: '이번 주 한 일 메모:\n[이번 주 한 일을 적어 주세요]', task: '완료·진행·이슈·다음 주 네 가지로 나눠 주간보고서를 쓴다', format: 'A4 반 장, 불릿 8개 이내', rules: '메모에 없는 성과·숫자는 만들지 않는다' },
+  { label: '회의록', desc: '결정·담당·기한만 남기는 회의록 프롬프트.', role: '회의를 정리하는 기록자', context: '회의 메모:\n[회의에서 오간 말을 붙여넣으세요]', task: '결정사항·담당자·기한을 표로 정리하고 미결 안건은 따로 모은다', format: '표 1개 + 불릿', rules: '원문에 없는 발언·날짜는 쓰지 않는다' },
+  { label: '거절 메일', desc: '관계를 지키며 거절하는 업무 메일 프롬프트.', role: '업무 메일을 쓰는 대리', context: '받는 사람과 거절할 요청:\n[관계와 요청, 거절 이유를 적어 주세요]', task: '요청을 정중하게 거절하고 대안 1개를 제시한다', format: '이유 1줄 + 대안 1개, 5문장 이내', rules: '약속할 수 없는 보상·확정 일정은 쓰지 않는다' },
+  { label: '일정 조율', desc: '후보 날짜를 던지고 확정을 받아 내는 메일 프롬프트.', role: '업무 메일을 쓰는 대리', context: '상대와 용건:\n[누구와 무엇을 조율하는지 적어 주세요]', task: '가능한 일정 후보 2~3개를 제시하고 확정을 요청한다', format: '후보 일정 불릿 + 확정 요청 1줄, 5문장 이내', rules: '확정되지 않은 일정을 확정처럼 쓰지 않는다' },
+  { label: '사과 메일', desc: '변명 없이 사과하고 조치·기한을 약속하는 프롬프트.', role: '업무 메일을 쓰는 대리', context: '무슨 일이 있었는지:\n[지연·실수 내용과 현재 상황]', task: '지연·실수에 대해 사과하고 앞으로의 조치와 기한을 알린다', format: '사과 1줄 + 조치와 기한, 5문장 이내', rules: '변명하거나 책임을 미루는 표현은 쓰지 않는다' },
+  { label: '블로그 글', desc: '검색어에 맞춰 소제목을 잡은 블로그 초안 프롬프트.', role: '해당 주제를 오래 써 온 실무자', context: '타깃 독자·검색어·내 경험:\n[독자, 검색어, 내가 겪은 일]', task: '검색어에 맞는 블로그 글 초안을 쓴다', format: '소제목 3~4개, 1,200자', rules: '확인 안 된 수치·과장·타사 문구 복제는 쓰지 않는다' },
+  { label: 'SNS 카피', desc: '한 장면을 세 가지 말투로 바꿔 보는 카피 프롬프트.', role: 'SNS 글을 쓰는 편집자', context: '올릴 소재:\n[오늘 있었던 일, 알릴 소식]', task: '같은 내용을 담백한 글·짧은 글·질문형 글 세 가지로 쓴다', format: '세 문단, 각 3문장 이내', rules: '해시태그는 3개 이하, 과장·낚시 표현은 쓰지 않는다' },
+  { label: '문서 요약', desc: '결론과 근거를 나눠 읽는 3줄 요약 프롬프트.', role: '긴 문서를 요약하는 실무자', context: '요약할 자료:\n[자료를 붙여넣으세요]', task: '3줄 요약과 근거 문장을 함께 뽑는다', format: '결론 1줄 → 근거 3개', rules: '자료에 없으면 "언급 없음"이라고 쓴다' },
+  { label: '면접 자기소개', desc: 'STAR 구조로 경험을 답변으로 바꾸는 프롬프트.', role: '면접 답변을 다듬는 코치', context: '내 경험과 지원 직무:\n[경험·성과를 붙여넣으세요]', task: 'STAR(상황·과제·행동·결과) 4단락으로 자기소개 답변을 만든다', format: '네 단락, 각 2~3문장', rules: '없는 경력·수치는 만들지 않는다' },
+  { label: '아이디어 10개', desc: '막힌 자리에서 각도를 바꿔 10개를 뽑는 프롬프트.', role: '기획을 돕는 실무자', context: '주제와 상황:\n[무엇을 위한 아이디어인지]', task: '서로 다른 각도에서 아이디어 10개를 낸다', format: '번호 목록, 각 한 줄 + 한 줄 이유', rules: '이미 비슷한 것이 있으면 표시하고 다른 각도를 낸다' },
+  { label: '회의 안건', desc: '30분 회의를 굴러가게 만드는 안건 프롬프트.', role: '회의를 준비하는 팀장', context: '회의 목적과 참석자:\n[무엇을 정해야 하는지]', task: '30분 안에 끝나는 회의 안건과 시간 배분을 만든다', format: '안건 표(시간·안건·결정할 것)', rules: '결정할 것이 없는 안건은 넣지 않는다' },
+  { label: '오늘 우선순위', desc: '할 일이 많을 때 셋만 남기는 프롬프트.', role: '일정을 정리하는 비서', context: '오늘 할 일:\n[할 일을 줄 단위로 적어 주세요]', task: '중요도와 마감으로 나눠 지금 할 일을 정한다', format: '지금·오늘·이번 주 3묶음 불릿', rules: '없는 마감을 만들지 않는다' },
+  { label: '일정 역산', desc: '마감에서 거꾸로 주차별 계획을 만드는 프롬프트.', role: '일정을 짜는 기획자', context: '마감일과 준비할 일:\n[날짜와 할 일 목록]', task: '마감에서 거꾸로 계산해 주차별 계획을 만든다', format: '주차별 표 + 오늘 할 일 3개', rules: '주말 근무를 전제로 잡지 않는다' },
+  { label: '제안서 목차', desc: '읽는 사람을 설득하는 제안서 뼈대 프롬프트.', role: '제안서를 쓰는 기획자', context: '제안 대상과 목적:\n[누구에게 무엇을 제안하는지]', task: '상대의 문제를 먼저 세우고 해결책으로 이어지는 목차를 만든다', format: '목차 6장, 장마다 한 줄 설명', rules: '확인 안 된 수치·사례는 쓰지 않는다' },
+  { label: '고객 문의 답변', desc: '불만 문의를 차분하게 정리하는 답변 프롬프트.', role: '고객 문의를 답하는 담당자', context: '문의 내용:\n[고객이 쓴 글을 붙여넣으세요]', task: '상황을 정리하고 할 수 있는 조치만 골라 답변을 쓴다', format: '공감 1줄 + 조치 불릿 + 다음 안내 1줄', rules: '할 수 없는 보상·기한은 약속하지 않는다' },
+  { label: '상품 소개 문구', desc: '기능을 혜택으로 바꿔 쓰는 소개 문구 프롬프트.', role: '상세페이지를 쓰는 카피라이터', context: '상품과 고객:\n[무엇을, 누구에게 파는지]', task: '기능을 고객이 얻는 변화로 바꿔 소개 문구를 쓴다', format: '한 줄 제목 + 혜택 3개 + 마무리 1줄', rules: '확인 안 된 수치·최상급 표현은 쓰지 않는다' },
+  { label: '공지 문구', desc: '변경 사항을 오해 없이 알리는 공지 프롬프트.', role: '공지를 쓰는 담당자', context: '알릴 내용과 대상:\n[무엇이 언제 어떻게 바뀌는지]', task: '바뀌는 점과 달라지는 행동만 남겨 공지를 쓴다', format: '한 줄 요지 + 바뀌는 점 불릿 + 문의처', rules: '확정되지 않은 일정은 쓰지 않는다' },
+  { label: '발표 스크립트', desc: '10분 발표를 말하듯 쓰는 스크립트 프롬프트.', role: '발표를 준비하는 실무자', context: '주제와 시간:\n[무엇을, 몇 분 동안]', task: '10분 발표를 도입·본론·마무리로 나눠 말하듯 쓴다', format: '슬라이드 5장, 장마다 3문장 이내', rules: '읽지 않고 말할 수 있는 문장으로 쓴다' },
+  { label: '공부 계획', desc: '남은 기간에 맞춰 학습 순서를 짜는 프롬프트.', role: '학습을 설계하는 코치', context: '시험일과 범위:\n[날짜, 과목, 남은 분량]', task: '남은 기간에 맞춰 복습 간격을 넣은 계획을 만든다', format: '주차별 표 + 하루 3할당량', rules: '하루에 몰아넣지 않는다. 빈 날을 하루 둔다' },
+  { label: '오답 정리', desc: '틀린 이유를 유형으로 묶는 오답노트 프롬프트.', role: '오답을 정리하는 학습 코치', context: '틀린 문제와 내 풀이:\n[문제와 내가 쓴 답]', task: '틀린 이유를 유형으로 묶고 다시 풀 순서를 정한다', format: '유형 표 + 다시 풀 문제 3개', rules: '문제 원문을 길게 옮기지 않는다. 이유만 적는다' },
+  { label: '여행 일정', desc: '이동 시간을 줄인 하루 동선 프롬프트.', role: '여행 일정을 짜는 플래너', context: '도시와 날짜, 가고 싶은 곳:\n[장소와 조건]', task: '이동을 줄인 하루 동선을 짠다', format: '시간대별 표 + 이동 수단', rules: '영업시간을 확인하지 않은 곳은 "시간 확인 필요"라고 쓴다' },
+  { label: '장보기 목록', desc: '냉장고와 식단으로 장바구니를 만드는 프롬프트.', role: '장보기를 정리하는 도우미', context: '냉장고에 있는 것과 먹을 끼니:\n[재료와 끼니]', task: '재료를 겹치게 쓰는 장보기 목록과 간단한 식단을 만든다', format: '식단 표 + 장보기 불릿', rules: '없는 재료를 있는 것처럼 쓰지 않는다' },
+  { label: '운동 루틴', desc: '집에서 할 수 있는 주 3회 루틴 프롬프트.', role: '운동을 짜는 코치', context: '운동 가능한 시간과 도구:\n[하루 몇 분, 집에 있는 것]', task: '주 3회 30분 루틴을 단계별로 짠다', format: '요일 표 + 동작·횟수', rules: '부상 위험이 있는 동작은 넣지 않는다. 통증이 있으면 멈추라고 쓴다' },
+  { label: '가계부 점검', desc: '이번 달 지출에서 새는 곳을 찾는 프롬프트.', role: '가계부를 보는 도우미', context: '이번 달 지출 내역:\n[항목과 금액]', task: '고정비와 변동비를 나눠 줄일 수 있는 곳을 찾는다', format: '분류 표 + 줄일 항목 3개', rules: '금액을 바꾸거나 새로 만들지 않는다. 내가 적은 숫자만 쓴다' },
+  { label: '독서 메모', desc: '읽은 내용을 내 말로 남기는 메모 프롬프트.', role: '독서 메모를 돕는 편집자', context: '기억에 남은 구절과 생각:\n[구절, 내 생각]', task: '구절을 내 말로 바꾸고 질문 3개를 만든다', format: '요약 3줄 + 질문 3개', rules: '원문을 길게 인용하지 않는다. 출처가 없으면 쓰지 않는다' },
+  { label: '하루 회고', desc: '하루를 세 문장으로 닫는 회고 프롬프트.', role: '회고를 돕는 코치', context: '오늘 있었던 일:\n[기억나는 일 2~3가지]', task: '잘한 것·아쉬운 것·내일 할 것을 한 문장씩 정리한다', format: '세 문장', rules: '평가하지 말고 사실과 다음 행동만 쓴다' },
+  { label: '한 줄 소개', desc: '내 일을 한 문장으로 말하는 프롬프트.', role: '자기소개를 다듬는 코치', context: '내가 하는 일과 강점:\n[하는 일, 잘하는 것]', task: '처음 만난 사람에게 할 한 줄 소개를 세 가지로 만든다', format: '세 문장, 각 40자 이내', rules: '과장·허세 표현은 쓰지 않는다' },
+  { label: '경험 정리', desc: '이력서에 쓸 경험을 행동과 결과로 바꾸는 프롬프트.', role: '이력서를 다듬는 코치', context: '내 경험:\n[한 일과 결과]', task: '경험을 상황·행동·결과 순서로 정리해 이력서 문장으로 바꾼다', format: '경험당 2줄, 결과는 숫자로', rules: '내가 적지 않은 숫자는 만들지 않는다' },
+  { label: '회의 후 정리', desc: '회의 직후 할 일을 사람별로 나누는 프롬프트.', role: '회의를 정리하는 기록자', context: '방금 끝난 회의 메모:\n[오간 말]', task: '사람별 할 일과 기한을 뽑아 메시지로 보낼 형태로 정리한다', format: '사람별 불릿 + 전체 마감', rules: '정해지지 않은 담당자는 "미정"이라고 쓴다' },
+  { label: '긴 글 줄이기', desc: '긴 초안을 절반으로 줄이는 편집 프롬프트.', role: '글을 고치는 편집자', context: '줄일 글:\n[글을 붙여넣으세요]', task: '뜻을 바꾸지 않고 분량을 절반으로 줄인다', format: '줄인 글 + 뺀 문장 목록', rules: '없는 내용을 더하지 않는다. 숫자와 고유명사는 그대로 둔다' }
 ];
 
 var $ = function (id) { return document.getElementById(id); };
@@ -730,6 +766,17 @@ function saveTemplates(templates) {
   } catch (e) { /* storage full or blocked: the page still works */ }
 }
 
+/* [ ] placeholders left inside the five fields: the prompt is only as good as the
+   parts the user still has to replace. */
+function countBrackets(values) {
+  var total = 0;
+  FIELDS.forEach(function (k) {
+    var found = values[k] ? values[k].match(/\[[^\]\n]{1,60}\]/g) : null;
+    if (found) total += found.length;
+  });
+  return total;
+}
+
 function buildPrompt(values) {
   var parts = [];
   FIELDS.forEach(function (k) {
@@ -746,17 +793,18 @@ function render() {
   var empty = FIELDS.filter(function (k) { return !values[k]; });
   $('qualityCount').textContent = '5칸 중 ' + filled + '칸 채움';
   $('qualityFill').style.width = (filled / 5 * 100) + '%';
-  if (filled === 5) {
-    $('qualityNote').textContent = '다 채웠습니다';
-    $('qualityWarn').textContent = '';
-  } else {
-    $('qualityNote').textContent = '빈 칸은 결과에서 빠집니다';
-    var warn = '비어 있는 칸: ' + empty.map(function (k) { return FIELD_LABELS[k]; }).join(', ');
-    warn += (!values.role || !values.task)
-      ? '. 역할과 할 일만 채워도 쓸 만한 프롬프트가 나옵니다.'
-      : '. 한 줄만 적어도 결과가 달라집니다.';
-    $('qualityWarn').textContent = warn;
+  $('qualityNote').textContent = filled === 5 ? '다 채웠습니다' : '빈 칸은 결과에서 빠집니다';
+
+  var warns = [];
+  if (empty.length) {
+    warns.push('△ 비어 있는 칸: ' + empty.map(function (k) { return FIELD_LABELS[k]; }).join(', '));
+    warns.push(!values.role || !values.task
+      ? '역할과 할 일만 채워도 쓸 만한 프롬프트가 나옵니다.'
+      : '한 줄만 적어도 결과가 달라집니다.');
   }
+  var left = countBrackets(values);
+  if (left) warns.push('아직 [ ] 자리가 ' + left + '개 남았어요.');
+  $('qualityWarn').textContent = warns.join(' ');
   saveStore();
 }
 
@@ -765,10 +813,12 @@ function applyPreset(id, subId) {
   if (!p) return;
   currentPreset = id;
   currentSub = subId || null;
-  var values = { role: p.role, context: '', task: p.task, format: p.format, rules: p.rules };
+  var values = { role: p.role, context: p.context || '', task: p.task, format: p.format, rules: p.rules };
   if (subId && p.subs && p.subs[subId]) {
-    values.task = p.subs[subId].task;
-    values.rules = p.subs[subId].rules;
+    var sub = p.subs[subId];
+    values.task = sub.task || values.task;
+    values.format = sub.format || values.format;
+    values.rules = sub.rules || values.rules;
   }
   writeFields(values);
   document.querySelectorAll('[data-preset]').forEach(function (btn) {
@@ -817,6 +867,7 @@ function fallbackCopy(text, done) {
 function shareUrl() {
   var values = readFields();
   var params = new URLSearchParams();
+  params.set('p', '1');   /* share-link version marker: #p=1&r=… */
   FIELDS.forEach(function (k) {
     if (values[k]) params.set(HASH_KEYS[k], values[k]);
   });
@@ -906,11 +957,15 @@ function init() {
   $('copyBtn').addEventListener('click', function () {
     var text = buildPrompt(readFields());
     if (!text) { showToast('먼저 칸을 하나 이상 채우세요.'); return; }
-    copyText(text, '복사했어요. AI 채팅창에 붙여넣으세요.');
+    copyText(text, '복사했어요 — ChatGPT·클로드·제미나이에 붙여넣으세요');
+    gaEvent('copy_prompt', { length: text.length });
   });
 
   $('linkBtn').addEventListener('click', function () {
-    copyText(shareUrl(), '링크를 복사했어요.');
+    var url = shareUrl();
+    if (url.length > 2000) { showToast('프롬프트가 길어 링크 대신 복사하세요.'); return; }
+    copyText(url, '링크를 복사했어요.');
+    gaEvent('link_copy', { length: url.length });
   });
 
   $('saveTplBtn').addEventListener('click', function () {
@@ -921,6 +976,7 @@ function init() {
     saveTemplates(templates);
     renderTemplates();
     showToast('내 템플릿에 저장했어요.');
+    gaEvent('save_template', { count: templates.length });
   });
 
   $('exportBtn').addEventListener('click', function () {
@@ -966,8 +1022,8 @@ function init() {
     reader.readAsText(file);
   });
 
-  /* Daily prompt. */
-  var today = DAILY[new Date().getDay()];
+  /* Daily prompt: the date seeds one of the 30 local prompts (KST day). */
+  var today = DAILY[Math.floor((Date.now() + 9 * 3600000) / 86400000) % DAILY.length];
   $('dailyDesc').textContent = today.desc;
   $('dailyBtn').addEventListener('click', function () {
     writeFields({ role: today.role, context: today.context, task: today.task, format: today.format, rules: today.rules });
@@ -996,6 +1052,7 @@ function init() {
     applyPreset('weekly', null);
   }
   renderTemplates();
+  gaEvent('app_start', { presets: Object.keys(PRESETS).length, daily: DAILY.length });
 }
 
 init();

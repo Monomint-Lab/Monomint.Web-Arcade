@@ -44,5 +44,21 @@
     "done_at": "2026-12-11T10:38:41",
     "result": "IndexNow 접수 완료: URL 11개 (HTTP 200)",
     "started_at": "2026-12-11T10:38:38"
+  },
+  {
+    "id": "20261211-104414-6",
+    "cmd": "/qa",
+    "status": "pending",
+    "created_at": "2026-12-11T10:44:14",
+    "done_at": null,
+    "result": null
+  },
+  {
+    "id": "20261211-104414-7",
+    "cmd": "/collect",
+    "status": "pending",
+    "created_at": "2026-12-11T10:44:14",
+    "done_at": null,
+    "result": null
   }
 ]

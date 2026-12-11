@@ -101,6 +101,17 @@ class StaticRuleTest(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_sms_style_scheme_is_not_an_internal_link(self):
+        # JS의 `location.href = 'sms:?body='`는 HREF 정규식에 href="sms:?body="처럼
+        # 걸리지만 내부 파일 링크가 아니다 — ClipBrief가 G2 거짓 불합격으로 막혔다.
+        tmp = Path(tempfile.mkdtemp(prefix="gate-link-"))
+        try:
+            text = ("<script>window.location.href = 'sms:?body=' + encodeURIComponent(t);"
+                    "var mail = 'mailto:a@b.c';</script>")
+            self.assertEqual(gate.link_problems(tmp, "index.html", text), [])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
 
 # ---------------------------------------------------------------------------
 # 저장소 일괄 판정 + 재시도 상한 (repo_agent)

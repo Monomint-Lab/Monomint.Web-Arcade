@@ -260,9 +260,11 @@ def link_problems(root: Path, rel: str, text: str, orig: str | None = None) -> l
         if raw in old:
             continue
         u = raw.strip()
-        if not u or u.startswith(("#", "mailto:", "tel:", "data:", "javascript:")):
+        if not u or u.startswith("#"):
             continue
-        if re.match(r"^[a-z][a-z0-9+.-]*://", u, re.I) or u.startswith("//"):
+        # 다른 스킴(mailto:·tel:·sms:·javascript:·data:·https://…)은 저장소 안 파일이 아니다.
+        # JS의 `location.href = 'sms:?body='`도 HREF 정규식에 걸리므로 스킴은 통째로 건너뛴다.
+        if re.match(r"^[a-z][a-z0-9+.-]*:", u, re.I) or u.startswith("//"):
             continue
         path_part = u.split("#", 1)[0].split("?", 1)[0]
         if not path_part:

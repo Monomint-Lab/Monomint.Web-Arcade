@@ -73,6 +73,19 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png?v=1.9.1">
 <link rel="stylesheet" href="assets/portal.css?v=1.9.1">
 <link rel="stylesheet" href="assets/brand.css?v=1.9.1">
+<style>
+  /* 검은망고 제휴 배지 — 푸터 문구·링크 아래 한 줄. 페이지 CSS에만 두어(portal.css·
+     brand.css 공용 파일은 그대로) 다른 페이지의 캐시 버전을 건드리지 않는다.
+     이미지는 원본 200×52 그대로, display:block 으로 인라인 베이스라인 여백 없이
+     링크 히트 영역이 200×52가 되게 한다(탭 영역 44px 이상). */
+  .mm-foot-badge {
+    display: inline-block;
+    margin-top: 12px;
+    line-height: 0;
+    vertical-align: top;
+  }
+  .mm-foot-badge a { display: block; line-height: 0; }
+</style>
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -236,6 +249,7 @@
       <span aria-hidden="true">·</span>
       <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade" target="_blank" rel="noopener">GitHub</a>
     </p>
+    <div class="mm-foot-badge"><a href="https://www.mangomarket.ai.kr/service/monomint?ref=monomint&src=badge" target="_blank" rel="noopener"><img src="https://www.mangomarket.ai.kr/assets/badge.svg?v=46" alt="검은망고에서 만나보세요" width="200" height="52" style="display:block;max-width:100%;height:auto;border:0"></a></div>
   </footer>
 
 </main>

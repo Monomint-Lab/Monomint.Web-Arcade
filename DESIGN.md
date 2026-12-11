@@ -126,6 +126,7 @@ layout:
 | `.mm-btn` (+`--ghost`, `--chip`) | 주 버튼 | 민트 채움 + `--mm-mint-ink`, 최소 44px, 13.5px/800. 페이지당 주 버튼 하나 |
 | `.mm-card` | 카드 | 20px 라운드, 헤어라인, 카드 그라데이션 |
 | `.mm-foot` (+`--compact`) | 푸터 | 문구·순서 고정: `MonoMint — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음` + `LEGAL · CHANGELOG · GitHub · 포털`. 링크 44px |
+| `.mm-foot-badge` | 포털 푸터의 검은망고 제휴 배지 | 링크·문구 아래 한 줄, 위 12px, 가운데. 원본 200×52 SVG를 `display:block`으로 그대로 써 링크 히트 영역이 200×52(`/service/monomint?ref=monomint&src=badge`) |
 | `.mm-dock` | 한 손 도크 | `sticky; bottom: 0`, 44px CTA 줄, `rgba(6,8,9,.96)` + blur. 페이지 끝에서는 흐름으로 돌아가 푸터를 가리지 않음 |
 
 - **문서형 페이지**(포털·계산기·가이드): 상단 바 + 본문 + 푸터. 주요 CTA는 `.mm-dock`으로 엄지 위치에.

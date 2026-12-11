@@ -302,10 +302,11 @@
   {
     "id": "20261211-120026-34",
     "cmd": "/improve repo:tools 각 도구 페이지에서 다른 도구 두 개로 가는 내부 링크를 넣어 체류시간을 늘려라",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-11T12:00:26",
     "done_at": null,
-    "result": null
+    "result": null,
+    "started_at": "2026-12-11T12:01:49"
   },
   {
     "id": "20261211-120026-35",

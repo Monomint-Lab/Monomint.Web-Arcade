@@ -458,6 +458,41 @@ class ExecuteTest(TempState):
         self.assertEqual(reverted, ["02-salary-2027"])
 
 
+class StaleRunningTest(TempState):
+    def test_stale_running_does_not_block(self):
+        old = (datetime(2026, 12, 11, 12, 0) - timedelta(minutes=60)).isoformat()
+        autoloop.INBOX.write_text(json.dumps([{"id": "x", "cmd": "/qa", "status": "running",
+                                               "started_at": old}]), encoding="utf-8")
+        self.assertEqual(autoloop.busy(), "")
+        self.assertTrue(autoloop.idle_due(datetime(2026, 12, 11, 12, 0)))
+
+    def test_fresh_running_blocks(self):
+        recent = (datetime(2026, 12, 11, 12, 0) - timedelta(minutes=2)).isoformat()
+        autoloop.INBOX.write_text(json.dumps([{"id": "x", "cmd": "/qa", "status": "running",
+                                               "started_at": recent}]), encoding="utf-8")
+        self.assertIn("실행 중", autoloop.busy())
+
+    def test_stale_predicate(self):
+        now = datetime(2026, 12, 11, 12, 0)
+        self.assertTrue(autoloop._stale_running(
+            {"status": "running", "started_at": (now - timedelta(minutes=50)).isoformat()}, now))
+        self.assertFalse(autoloop._stale_running(
+            {"status": "running", "started_at": (now - timedelta(minutes=10)).isoformat()}, now))
+        self.assertFalse(autoloop._stale_running({"status": "pending"}, now))
+
+    def test_recover_requeues_once_then_errors(self):
+        from tools.monomint import tg_bot
+        old = (datetime.now() - timedelta(minutes=60)).isoformat(timespec="seconds")
+        items = [{"id": "x", "cmd": "/qa", "status": "running", "started_at": old}]
+        self.assertTrue(tg_bot._recover_stale_running(items))
+        self.assertEqual(items[0]["status"], "pending")
+        self.assertTrue(items[0]["retried"])
+        items[0]["status"] = "running"
+        self.assertTrue(tg_bot._recover_stale_running(items))
+        self.assertEqual(items[0]["status"], "error")
+        self.assertFalse(tg_bot._recover_stale_running(items))
+
+
 class ReviveTest(TempState):
     def write_inbox(self, items):
         autoloop.INBOX.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
@@ -476,6 +511,12 @@ class ReviveTest(TempState):
         self.assertIsNone(items["a"]["result"])
         self.assertEqual(items["b"]["status"], "error")     # /improve가 아니다
         self.assertEqual(items["c"]["status"], "done")
+
+    def test_revives_repo_done_failure_too(self):
+        self.write_inbox([{"id": "a", "cmd": "/improve repo:tools 첫 화면에 카드를", "status": "done",
+                          "result": "apps/repo:tools/ 를 찾지 못했다"}])
+        self.assertEqual(autoloop.revive_legacy_errors(), ["a"])
+        self.assertEqual(autoloop._load_inbox()[0]["status"], "pending")
 
     def test_runs_only_once(self):
         self.write_inbox([{"id": "a", "cmd": "/improve 02-salary-2027 지시", "status": "error",

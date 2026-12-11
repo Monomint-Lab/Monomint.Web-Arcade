@@ -747,9 +747,37 @@ def _handle_update(tok: str, u: dict, my, username: str = "") -> None:
 # 인박스 처리
 # ---------------------------------------------------------------------------
 
+def _recover_stale_running(items: list) -> bool:
+    """죽은 실행(`running` 상태로 45분 초과)을 다시 `pending`으로 돌린다(한 번만).
+
+    두 번째부터는 `error`로 마감한다 — 같은 항목을 무한 재시도하지 않는다.
+    반환값: 바뀐 것이 있으면 True.
+    """
+    from tools.monomint import autoloop
+    changed = False
+    for it in items:
+        if not autoloop._stale_running(it):
+            continue
+        if it.get("retried"):
+            it["status"] = "error"
+            it["result"] = "실행 중 중단(45분 초과) — 자동 재시도하지 않습니다. 필요하면 다시 넣어 주세요."
+        else:
+            it["status"] = "pending"
+            it["retried"] = True
+            it["result"] = "실행 중 중단 → 다시 대기"
+            it["done_at"] = None
+        it["recovered_at"] = _now()
+        changed = True
+        print(f"[인박스] {it.get('id')} 죽은 실행 복구 → {it['status']}", flush=True)
+    return changed
+
+
 def _process_inbox() -> None:
     _pull()
     items = _load_inbox()
+    if _recover_stale_running(items):
+        _save_inbox(items)
+        _commit_inbox("chore(inbox): recover stale running")
     pending = [i for i in items if str(i.get("status")) == "pending"]
     if not pending:
         return
@@ -766,7 +794,8 @@ def _process_inbox() -> None:
             result = ""
             try:
                 result = dispatch(str(item.get("cmd") or "")) or "완료"
-                item["status"] = "done"
+                # 실패 문구로 끝난 항목은 done이 아니라 error로 남긴다(대기열에서 바로 보이게).
+                item["status"] = "error" if str(result).lstrip().startswith(("❌", "⚠️")) else "done"
             except Exception as e:
                 item["status"] = "error"
                 result = f"{type(e).__name__}: {e}"

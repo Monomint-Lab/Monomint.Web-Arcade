@@ -90,6 +90,7 @@ DEFAULT_FAIL_LIMIT = 2      # 같은 타겟 연속 실패 한도 → 쿨다운
 DEFAULT_COOLDOWN_MIN = 120  # 쿨다운 분
 TG_PER_HOUR = 6             # 상시 회전이 1시간에 보내는 텔레그램 최대 통수(429 방지)
 CYCLE_HISTORY = 20
+RUNNING_STALE = 2700        # 45분 넘게 running인 인박스 항목은 죽은 실행으로 본다
 
 # 순환 타겟 — 앱 앱 앱 앱 → 저장소 저장소 저장소 저장소 순서로 돌아간다.
 # `ideas`는 AI(무료·올라마)가 죽어 있을 때도 일이 멈추지 않게 하는 고정 지시다.
@@ -380,9 +381,13 @@ def _save_inbox(items: List[Dict[str, Any]]) -> None:
 
 
 def busy() -> str:
-    """큐가 돌고 있으면 이유를, 아니면 빈 문자열. 인박스 작업이 우선이다."""
+    """큐가 돌고 있으면 이유를, 아니면 빈 문자열. 인박스 작업이 우선이다.
+
+    오래된(45분 초과) `running` 항목은 죽은 실행으로 보고 무시한다 — 그대로 두면
+    상시 회전과 정기 회차가 영원히 막힌다(`tg_bot._process_inbox`가 다시 대기로 돌린다).
+    """
     items = _load_inbox()
-    running = [i for i in items if str(i.get("status")) == "running"]
+    running = [i for i in items if str(i.get("status")) == "running" and not _stale_running(i)]
     if running:
         return "인박스 실행 중(%s)" % (running[0].get("id") or "?")
     pending = [i for i in items if str(i.get("status")) == "pending"]
@@ -394,6 +399,15 @@ def busy() -> str:
     except OSError:
         pass
     return ""
+
+
+def _stale_running(item: Dict[str, Any], now: Optional[datetime] = None) -> bool:
+    """`running`인 채로 RUNNING_STALE(45분)를 넘긴 항목 — 죽은 실행."""
+    if str(item.get("status")) != "running":
+        return False
+    now = now or datetime.now()
+    started = _dt(item.get("started_at") or item.get("created_at"))
+    return bool(started and (now - started).total_seconds() > RUNNING_STALE)
 
 
 # ---------------------------------------------------------------------------
@@ -1224,8 +1238,10 @@ def revive_legacy_errors(now: Optional[datetime] = None) -> List[str]:
     """예전 코드에서 실패한 개선 항목을 **한 번만** 다시 `pending`으로 되돌린다.
 
     `agent.patch_app()`·`/improve repo:<이름>`이 없던 버전에서 실패한 `/improve` 항목은
-    코드가 새로 적용되면 처리할 수 있다. `state.json`의 `auto_loop.revived_at`으로
-    한 번만 동작하므로 이후의 진짜 실패를 되살리지 않는다.
+    코드가 새로 적용되면 처리할 수 있다. 예전 코드는 앱 항목을 `error`, `repo:` 항목을
+    "apps/repo:tools/ 를 찾지 못했다"는 결과와 함께 `done`으로 마감했으므로 **둘 다** 본다.
+    `state.json`의 `auto_loop.revived_at`으로 한 번만 동작하므로 이후의 진짜 실패를
+    되살리지 않는다.
     """
     now = now or datetime.now()
     st = _state()
@@ -1235,7 +1251,7 @@ def revive_legacy_errors(now: Optional[datetime] = None) -> List[str]:
     items = _load_inbox()
     revived: List[str] = []
     for it in items:
-        if str(it.get("status")) != "error":
+        if str(it.get("status")) not in ("error", "done"):
             continue
         cmd = str(it.get("cmd") or "").strip()
         res = str(it.get("result") or "")

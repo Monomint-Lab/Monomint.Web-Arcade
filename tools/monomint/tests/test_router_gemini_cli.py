@@ -156,6 +156,7 @@ class CallTest(Base):
         self.assertTrue(kwargs["capture_output"])
         self.assertTrue(kwargs["text"])
         self.assertEqual(kwargs["timeout"], 120)
+        self.assertEqual(kwargs["stdin"], subprocess.DEVNULL)
 
     def test_model_flag_only_when_set(self):
         os.environ["GEMINI_CLI_MODEL"] = "gemini-3-pro"

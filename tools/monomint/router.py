@@ -411,7 +411,9 @@ def _call_gemini_cli(prompt: str, want_json: bool = False) -> str:
     args += ["-p", prompt + (GEMINI_CLI_JSON_HINT if want_json else "")]
     timeout = _gemini_cli_timeout()
     try:
-        proc = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        # stdin은 막는다: 혹시 입력을 기다리는 상황이라도 멈추지 않고 timeout으로 끝난다.
+        proc = subprocess.run(args, capture_output=True, text=True, timeout=timeout,
+                              stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
         raise RuntimeError(f"Gemini CLI timeout ({timeout}s)")
     except FileNotFoundError:

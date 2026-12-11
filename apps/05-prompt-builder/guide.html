@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060809">
+<meta name="description" content="프롬프트 조립기 사용법 — 다섯 칸을 채우는 순서, 프리셋 6종 실사용 예시, 결과 포맷, 내 템플릿과 공유 링크, 자주 묻는 질문을 정리했습니다.">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="프롬프트 조립기 사용법 · 프리셋 예시 · MonoMint">
+<meta property="og:description" content="다섯 칸을 채우는 순서와 프리셋 6종 실사용 예시, 결과 포맷, 자주 묻는 질문을 정리했습니다.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/guide.html">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="프롬프트 조립기 사용법 · 프리셋 예시 · MonoMint">
+<meta name="twitter:description" content="다섯 칸을 채우는 순서와 프리셋 6종 실사용 예시, 자주 묻는 질문을 정리했습니다.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>프롬프트 조립기 사용법 · 프리셋 예시 · MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/guide.html">
+<!-- Structured data: the tool plus the FAQ section below. Every question
+     and answer here is the same text as the visible FAQ in section 05. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/#app",
+      "name": "프롬프트 조립기",
+      "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/",
+      "description": "역할·맥락·할 일·출력 형식·지킬 것, 다섯 칸을 채우면 ChatGPT·클로드·제미나이에서 쓸 프롬프트가 완성되는 무료 조립 도구. 입력은 기기에만 저장됩니다.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any web browser (mobile or desktop)",
+      "softwareVersion": "1.0.0",
+      "inLanguage": "ko",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+      "publisher": {
+        "@type": "Organization",
+        "name": "MonoMint",
+        "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/05-prompt-builder/guide.html#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "프롬프트 조립기는 어떻게 쓰나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "프리셋 하나를 고른 뒤 다섯 칸을 채우고 미리보기에서 복사합니다. 역할과 할 일만 채워도 쓸 만한 프롬프트가 나옵니다. 복사한 프롬프트는 ChatGPT·클로드·제미나이 채팅창에 그대로 붙여넣으면 됩니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "다섯 칸을 다 채워야 하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. 빈 칸은 결과에서 통째로 빠집니다. 역할과 할 일만 채워도 되고, 맥락·출력 형식·지킬 것은 필요할 때만 채우면 됩니다. 다섯 칸을 다 채우면 결과가 더 또렷해집니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "복사한 프롬프트는 어디에 붙여넣나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ChatGPT, 클로드, 제미나이 같은 AI 채팅창에 그대로 붙여넣으면 됩니다. 결과는 ## 역할 / ## 맥락 / ## 할 일 / ## 출력 형식 / ## 지킬 것 순서의 글로 나오므로, 어느 AI에 붙여넣어도 같은 구조로 읽힙니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "입력한 내용이 서버로 보내지나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. 입력한 내용은 이 기기의 localStorage에만 저장되고 서버로 보내지 않습니다. 접속 통계(GA4)에는 입력 내용이 아니라 프리셋 선택과 오늘의 프롬프트 열기 횟수만 익명으로 집계됩니다. 회사 기밀·개인정보는 붙여넣지 마세요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "공유 링크를 받으면 어떻게 되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "보낸 사람의 다섯 칸 내용이 그대로 채워진 조립기가 열립니다. 링크 주소에는 채워진 칸만 # 뒤에 담기며, 서버로 전송되지 않습니다. 빈 칸은 주소에 쓰지 않아 링크가 짧습니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "내 템플릿은 어디에 저장되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "이 기기의 localStorage에 저장됩니다. 미리보기의 ‘내 템플릿 저장’을 누르면 현재 다섯 칸이 저장되고, ‘JSON 내보내기’로 파일을 받아 둘 수 있습니다. ‘JSON 가져오기’로 다른 기기에서 받은 파일을 불러올 수도 있습니다."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.1">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.1">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.1">
+<style>
+  /* 05-prompt-builder guide — v1.0.0
+     Layout only; colour, type and the shell come from assets/brand.css. */
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --bg: var(--mm-bg);
+    --ink: var(--mm-ink);
+    --dim: var(--mm-dim);
+    --soft: var(--mm-soft);
+    --mint: var(--mm-mint);
+    --mint-dim: var(--mm-mint-dim);
+    --coral: var(--mm-coral-ink);
+    --line: var(--mm-line);
+    --card: var(--mm-card);
+  }
+
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+      "Helvetica Neue", Arial, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.7;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    overflow-x: hidden;
+  }
+
+  .glow {
+    position: fixed;
+    inset: -20% -30% auto -30%;
+    height: 52vh;
+    background: radial-gradient(46% 54% at 50% 18%, rgba(56, 242, 199, .09), transparent 74%);
+    filter: blur(34px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  a { color: var(--mint); }
+
+  .skip {
+    position: absolute;
+    left: -999px;
+    top: 0;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--mm-tap);
+    padding: 0 12px;
+    background: var(--mint);
+    color: #04120e;
+    font-weight: 700;
+    border-radius: 0 0 8px 0;
+    z-index: 10;
+  }
+  .skip:focus { left: 0; }
+
+  /* ---------- layout ---------- */
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 880px;
+    margin: 0 auto;
+    padding:
+      24px
+      calc(var(--mm-shell-pad) + env(safe-area-inset-right))
+      calc(20px + env(safe-area-inset-bottom))
+      calc(var(--mm-shell-pad) + env(safe-area-inset-left));
+  }
+
+  .eyebrow {
+    margin: 0 0 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .22em;
+    color: var(--mint);
+  }
+  h1 span { color: var(--mint); }
+  .lede { margin: 13px 0 0; max-width: 62ch; }
+  .lede b { color: #d9e4e0; }
+
+  .cta-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+  .cta-row .mm-btn { flex: 0 1 auto; font-size: 13px; }
+
+  .toc { margin: 20px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+  .toc a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--mm-tap);
+    padding: 0 13px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #b3bebb;
+    text-decoration: none;
+    background: rgba(255, 255, 255, .03);
+  }
+  .toc a:hover { color: var(--mint); border-color: rgba(56, 242, 199, .4); }
+
+  /* ---------- cards ---------- */
+  .card {
+    margin: 16px 0 0;
+    padding: 18px 17px 19px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  h2 {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -.015em;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  h2 .num {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    color: var(--mint);
+    border: 1px solid rgba(56, 242, 199, .3);
+    border-radius: 999px;
+    padding: 2px 7px;
+    flex: 0 0 auto;
+  }
+  h3 { margin: 16px 0 0; font-size: 13px; font-weight: 800; color: #e6f0ed; }
+  p { margin: 8px 0 0; font-size: 12.5px; color: #b3bebb; }
+  .card > p { max-width: 66ch; }
+  p.note { font-size: 11px; color: var(--dim); }
+  ul { margin: 8px 0 0; padding-left: 16px; }
+  li { margin: 5px 0; font-size: 12.5px; color: #b3bebb; }
+  li::marker { color: rgba(56, 242, 199, .6); }
+  b, strong { color: #eaf3f0; font-weight: 700; }
+
+  pre {
+    margin: 10px 0 0;
+    padding: 13px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--mm-bg-2);
+    color: #d9e4e0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.75;
+    white-space: pre-wrap;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* ---------- callout ---------- */
+  .callout {
+    margin: 12px 0 0;
+    padding: 11px 13px;
+    border-radius: 12px;
+    border: 1px solid rgba(56, 242, 199, .2);
+    border-left: 3px solid rgba(56, 242, 199, .55);
+    background: rgba(56, 242, 199, .045);
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: #bfd3ce;
+  }
+  .callout b { color: #e6fffa; }
+  .callout--warn {
+    border-color: rgba(255, 122, 107, .28);
+    border-left-color: rgba(255, 122, 107, .7);
+    background: rgba(255, 122, 107, .06);
+    color: #f0c4be;
+  }
+  .callout--warn b { color: #ffe1dc; }
+
+  /* ---------- steps ---------- */
+  .steps { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: s; }
+  .steps li {
+    position: relative;
+    margin: 0;
+    padding: 6px 0 6px 26px;
+    font-size: 12px;
+    counter-increment: s;
+  }
+  .steps li::before {
+    content: counter(s);
+    position: absolute;
+    left: 0;
+    top: 6px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    border: 1px solid rgba(56, 242, 199, .4);
+    color: var(--mint);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 16px;
+    text-align: center;
+  }
+
+  /* ---------- faq ---------- */
+  details {
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .025);
+  }
+  details[open] { border-color: rgba(56, 242, 199, .28); background: rgba(56, 242, 199, .035); }
+  summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #e6f0ed;
+    list-style: none;
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    min-height: var(--mm-tap);
+    line-height: 1.5;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "Q"; color: var(--mint); font-size: 10px; font-weight: 800; flex: 0 0 auto; }
+  summary::after { content: "+"; margin-left: auto; color: var(--dim); font-weight: 800; }
+  details[open] summary::after { content: "−"; color: var(--mint); }
+  details p { margin: 7px 0 0 16px; font-size: 12px; }
+
+  /* ---------- foot ---------- */
+  footer.mm-foot { margin-top: 22px; }
+
+  @media (max-width: 359px) {
+    .card { padding: 16px 14px 17px; }
+  }
+
+  @media (min-width: 700px) {
+    .card { padding: 21px 22px 22px; }
+    p, li { font-size: 13px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition-duration: .001ms !important; animation-duration: .001ms !important; }
+  }
+</style>
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.1">
+<!-- Google Analytics 4 (G-SLP33NQ8TS): anonymous page views only. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
+<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
+<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
+</head>
+<body>
+
+<a class="skip" href="#main">본문으로</a>
+<div class="glow" aria-hidden="true"></div>
+
+<header class="mm-top">
+  <div class="mm-top-in">
+    <a class="mm-brand" href="../../">
+      <svg class="mm-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f1f5f9"
+              stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36.2" cy="10.6" r="1.9" fill="#38f2c7"/>
+      </svg>
+      <span class="mm-brand-txt">
+        <b>Mono<span>Mint</span></b>
+        <i>NO.05 · PROMPT BUILDER</i>
+      </span>
+    </a>
+    <div class="mm-top-right">
+      <span class="mm-pill">v1.0.0</span>
+      <a class="mm-navlink mm-navlink--mint" href="./">조립기</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<main id="main">
+
+  <p class="eyebrow mm-cap mm-cap--tint">GUIDE · PROMPT BUILDER</p>
+  <h1 class="mm-h1">AI에게 물어보기 전,<br><span>다섯 칸</span></h1>
+  <p class="lede mm-body">
+    프롬프트 조립기는 <b>역할·맥락·할 일·출력 형식·지킬 것</b> 다섯 칸으로 프롬프트를 만드는
+    도구입니다. 칸을 채우면 ChatGPT·클로드·제미나이에서 바로 쓸 수 있는 글이 완성되고,
+    복사해서 붙여넣으면 됩니다. 회원가입도 서버도 없습니다.
+  </p>
+
+  <div class="cta-row">
+    <a class="btn btn--primary mm-btn" href="./">프롬프트 조립기 열기 →</a>
+    <a class="btn mm-btn mm-btn--ghost" href="../../">MonoMint 홈</a>
+  </div>
+
+  <nav aria-label="목차">
+    <ul class="toc">
+      <li><a href="#how">사용법</a></li>
+      <li><a href="#presets">프리셋 예시</a></li>
+      <li><a href="#format">결과 포맷</a></li>
+      <li><a href="#share">템플릿·공유</a></li>
+      <li><a href="#faq">FAQ</a></li>
+    </ul>
+  </nav>
+
+  <!-- ============ 01 ============ -->
+  <section class="card mm-card" id="how">
+    <h2 class="mm-h2"><span class="num">01</span>사용법 — 30초면 됩니다</h2>
+    <p>
+      AI에게 물어볼 때 막히는 건 대부분 “뭐라고 물어야 하지”에서 시작합니다. 조립기는
+      그 질문을 다섯 칸으로 나눕니다. 칸마다 한두 줄만 적으면 됩니다.
+    </p>
+
+    <ol class="steps">
+      <li><b>프리셋 고르기</b> — 주간보고·회의록·업무 메일·블로그·SNS·문서 요약·면접·자기소개 중 하나를 고릅니다. 고르면 다섯 칸에 기본값이 들어갑니다.</li>
+      <li><b>다섯 칸 채우기</b> — 역할과 할 일은 꼭, 맥락·출력 형식·지킬 것은 필요할 때만 채웁니다. 칸마다 ‘예시 채우기’를 누르면 샘플이 들어갑니다.</li>
+      <li><b>미리보기 확인</b> — 빈 칸은 결과에서 통째로 빠집니다. 품질 신호가 5칸 중 몇 칸을 채웠는지 보여 줍니다.</li>
+      <li><b>복사해서 붙여넣기</b> — ‘복사하기’를 누르면 프롬프트가 복사됩니다. ChatGPT·클로드·제미나이 채팅창에 그대로 붙여넣으면 됩니다.</li>
+      <li><b>자주 쓰면 저장</b> — ‘내 템플릿 저장’을 누르면 현재 다섯 칸이 이 기기에 저장됩니다. 다음에 불러와서 고쳐 쓰면 됩니다.</li>
+    </ol>
+
+    <div class="callout--warn callout">
+      <b>회사 기밀·개인정보는 붙여넣지 마세요.</b> 조립기는 입력 내용을 서버로 보내지 않지만,
+      복사한 프롬프트를 AI 채팅창에 붙여넣는 순간 그 내용은 AI 서비스로 전송됩니다.
+      이름·연락처·내부 자료는 지우고 쓰세요.
+    </div>
+  </section>
+
+  <!-- ============ 02 ============ -->
+  <section class="card mm-card" id="presets">
+    <h2 class="mm-h2"><span class="num">02</span>프리셋 6종 실사용 예시</h2>
+    <p>
+      프리셋은 출발점입니다. 기본값이 들어가면 내 상황에 맞게 고쳐 씁니다. 아래 예시는
+      각 프리셋을 눌렀을 때 들어가는 기본값에 맥락 한 줄을 더한 모습입니다.
+    </p>
+
+    <h3 class="mm-h3">주간보고 — 금요일 오후, 팀 주간보고 제출</h3>
+    <ul>
+      <li><b>역할:</b> 주간보고 초안을 정리하는 비서</li>
+      <li><b>맥락:</b> 마케팅팀 주간보고. 이번 주 진행한 캠페인 2건, 다음 주 예정 1건.</li>
+      <li><b>할 일:</b> 이번 주 한 일과 다음 주 할 일을 항목별로 정리해 주간보고 초안을 만든다</li>
+      <li><b>출력 형식:</b> 제목, 이번 주 한 일(불릿 3~5개), 다음 주 할 일(불릿 3~5개), 공유할 점(1~2줄) 순서로 쓴다</li>
+      <li><b>지킬 것:</b> 사실만 쓴다. 숫자나 날짜는 내가 적은 그대로 쓴다. 과장하지 않는다</li>
+    </ul>
+
+    <h3 class="mm-h3">회의록 — 수요일 오전 팀 회의, 참석 5명</h3>
+    <ul>
+      <li><b>역할:</b> 회의 내용을 정리하는 기록자</li>
+      <li><b>맥락:</b> 수요일 오전 팀 회의, 참석 5명. 안건은 다음 달 일정과 예산.</li>
+      <li><b>할 일:</b> 회의 발언을 결정 사항, 할 일, 미결 사항으로 나눠 회의록 초안을 만든다</li>
+      <li><b>출력 형식:</b> 결정 사항, 담당자별 할 일(기한 포함), 미결 사항 순서로 쓴다</li>
+      <li><b>지킬 것:</b> 발언하지 않은 내용은 추가하지 않는다. 담당자와 기한은 내가 적은 그대로 쓴다</li>
+    </ul>
+
+    <h3 class="mm-h3">업무 메일 — 거래처에 보낼 일정 조율 메일</h3>
+    <ul>
+      <li><b>역할:</b> 업무 메일을 다듬는 비서</li>
+      <li><b>맥락:</b> 거래처 담당자에게 보낼 일정 조율 메일. 후보일은 화·목 오후.</li>
+      <li><b>할 일:</b> 가능한 일정 후보 2개를 제시하고 확정을 요청하는 메일을 쓴다</li>
+      <li><b>출력 형식:</b> 제목, 인사, 본문(3문단 이내), 맺음말 순서로 쓴다</li>
+      <li><b>지킬 것:</b> 정중한 존댓말을 쓴다. 날짜와 시간은 내가 적은 그대로 쓴다</li>
+    </ul>
+    <p>
+      업무 메일은 아래 칩으로 종류를 고를 수 있습니다. <b>거절</b>은 정중하게 거절하고 대안을
+      하나 제시하고, <b>독촉</b>은 진행 상황을 확인하고 기한을 다시 묻고, <b>사과</b>는
+      지연·실수에 대해 사과하고 조치와 기한을 알리고, <b>일정 조율</b>은 후보 2~3개를
+      제시하고 확정을 요청합니다.
+    </p>
+
+    <h3 class="mm-h3">블로그·SNS — 주말에 올릴 가게 후기 글</h3>
+    <ul>
+      <li><b>역할:</b> 블로그와 SNS 글을 다듬는 편집자</li>
+      <li><b>맥락:</b> 주말에 올릴 동네 가게 후기 글. 다녀온 날짜와 메뉴 2개.</li>
+      <li><b>할 일:</b> 주제에 맞는 블로그 글 또는 SNS 게시물 초안을 쓴다</li>
+      <li><b>출력 형식:</b> 제목, 첫 문장(핵심 한 줄), 본문(짧은 문단), 마무리 한 줄 순서로 쓴다</li>
+      <li><b>지킬 것:</b> 과장하지 않는다. 해시태그는 3개 이하로 단다</li>
+    </ul>
+
+    <h3 class="mm-h3">문서 요약 — 20쪽 분량의 기획서</h3>
+    <ul>
+      <li><b>역할:</b> 긴 문서를 요약하는 비서</li>
+      <li><b>맥락:</b> 20쪽 분량의 기획서. 회의 전에 핵심만 파악해야 한다.</li>
+      <li><b>할 일:</b> 기획서의 핵심만 뽑아 요약한다</li>
+      <li><b>출력 형식:</b> 한 줄 요약, 핵심 3가지(불릿), 참고할 점 순서로 쓴다</li>
+      <li><b>지킬 것:</b> 원문에 없는 내용을 추가하지 않는다. 숫자는 원문 그대로 쓴다</li>
+    </ul>
+
+    <h3 class="mm-h3">면접·자기소개 — 신입 지원, 지원 직무는 마케팅</h3>
+    <ul>
+      <li><b>역할:</b> 면접 답변을 다듬는 코치</li>
+      <li><b>맥락:</b> 신입 지원, 지원 직무는 마케팅. 동아리 활동 경험 2개.</li>
+      <li><b>할 일:</b> 자기소개와 면접 예상 질문에 대한 답변 초안을 만든다</li>
+      <li><b>출력 형식:</b> 핵심 한 줄, 경험 근거(1~2개), 마무리 한 줄 순서로 답한다</li>
+      <li><b>지킬 것:</b> 과장하지 않는다. 경험은 내가 적은 범위 안에서만 쓴다</li>
+    </ul>
+  </section>
+
+  <!-- ============ 03 ============ -->
+  <section class="card mm-card" id="format">
+    <h2 class="mm-h2"><span class="num">03</span>결과 포맷 — 항상 같은 순서</h2>
+    <p>
+      결과는 <b>## 역할 / ## 맥락 / ## 할 일 / ## 출력 형식 / ## 지킬 것</b> 순서로
+      고정됩니다. 빈 칸은 제목까지 통째로 빠지므로, 짧게 채워도 결과는 깔끔합니다.
+      형식이 고정돼 있어 AI가 매번 같은 구조로 읽고, 답도 같은 구조로 돌려주기 쉽습니다.
+    </p>
+    <pre>## 역할
+주간보고 초안을 정리하는 비서
+
+## 맥락
+마케팅팀 주간보고. 이번 주 진행한 캠페인 2건, 다음 주 예정 1건.
+
+## 할 일
+이번 주 한 일과 다음 주 할 일을 항목별로 정리해 주간보고 초안을 만든다
+
+## 출력 형식
+제목, 이번 주 한 일(불릿 3~5개), 다음 주 할 일(불릿 3~5개), 공유할 점(1~2줄) 순서로 쓴다
+
+## 지킬 것
+사실만 쓴다. 숫자나 날짜는 내가 적은 그대로 쓴다. 과장하지 않는다</pre>
+    <p class="note">
+      위 예시는 맥락까지 채운 경우입니다. 맥락을 비우면 ‘## 맥락’ 줄 자체가 결과에
+      나오지 않습니다.
+    </p>
+  </section>
+
+  <!-- ============ 04 ============ -->
+  <section class="card mm-card" id="share">
+    <h2 class="mm-h2"><span class="num">04</span>내 템플릿과 공유 링크</h2>
+    <p>
+      자주 쓰는 프롬프트는 템플릿으로 저장해 두면 됩니다. ‘내 템플릿 저장’을 누르면
+      현재 다섯 칸이 이 기기에 저장되고, 목록에서 불러오거나 지울 수 있습니다.
+      ‘JSON 내보내기’로 파일을 받아 두면 다른 기기에서 ‘JSON 가져오기’로 불러올 수 있습니다.
+    </p>
+    <p>
+      공유 링크는 ‘링크 복사’로 만듭니다. 링크 주소에는 채워진 칸만 <b># 뒤</b>에
+      담기고, 빈 칸은 주소에 쓰지 않아 링크가 짧습니다. 링크를 받은 사람이 열면
+      보낸 사람의 다섯 칸이 그대로 채워진 조립기가 열립니다. 주소는 기기 안에서만
+      만들어지고, 서버로 전송되지 않습니다.
+    </p>
+    <div class="callout">
+      <b>오늘의 프롬프트</b> — 요일마다 다른 프롬프트를 준비했습니다. 월요일은 이번 주 계획,
+      수요일은 회의록, 금요일은 주간보고처럼, 그날 자주 쓰는 일을 한 번에 채울 수 있습니다.
+      ‘오늘의 프롬프트 채우기’를 누르면 다섯 칸이 한 번에 채워집니다.
+    </div>
+  </section>
+
+  <!-- ============ 05 ============ -->
+  <section class="card mm-card" id="faq">
+    <h2 class="mm-h2"><span class="num">05</span>자주 묻는 질문</h2>
+
+    <details>
+      <summary>프롬프트 조립기는 어떻게 쓰나요?</summary>
+      <p>
+        프리셋 하나를 고른 뒤 다섯 칸을 채우고 미리보기에서 복사합니다. 역할과 할 일만 채워도
+        쓸 만한 프롬프트가 나옵니다. 복사한 프롬프트는 ChatGPT·클로드·제미나이 채팅창에
+        그대로 붙여넣으면 됩니다.
+      </p>
+    </details>
+
+    <details>
+      <summary>다섯 칸을 다 채워야 하나요?</summary>
+      <p>
+        아니요. 빈 칸은 결과에서 통째로 빠집니다. 역할과 할 일만 채워도 되고, 맥락·출력 형식·지킬 것은 필요할 때만 채우면 됩니다. 다섯 칸을 다 채우면 결과가 더 또렷해집니다.
+      </p>
+    </details>
+
+    <details>
+      <summary>복사한 프롬프트는 어디에 붙여넣나요?</summary>
+      <p>
+        ChatGPT, 클로드, 제미나이 같은 AI 채팅창에 그대로 붙여넣으면 됩니다. 결과는
+        ## 역할 / ## 맥락 / ## 할 일 / ## 출력 형식 / ## 지킬 것 순서의 글로 나오므로,
+        어느 AI에 붙여넣어도 같은 구조로 읽힙니다.
+      </p>
+    </details>
+
+    <details>
+      <summary>입력한 내용이 서버로 보내지나요?</summary>
+      <p>
+        아니요. 입력한 내용은 이 기기의 localStorage에만 저장되고 서버로 보내지 않습니다.
+        접속 통계(GA4)에는 입력 내용이 아니라 프리셋 선택과 오늘의 프롬프트 열기 횟수만
+        익명으로 집계됩니다. 회사 기밀·개인정보는 붙여넣지 마세요.
+      </p>
+    </details>
+
+    <details>
+      <summary>공유 링크를 받으면 어떻게 되나요?</summary>
+      <p>
+        보낸 사람의 다섯 칸 내용이 그대로 채워진 조립기가 열립니다. 링크 주소에는 채워진
+        칸만 # 뒤에 담기며, 서버로 전송되지 않습니다. 빈 칸은 주소에 쓰지 않아 링크가 짧습니다.
+      </p>
+    </details>
+
+    <details>
+      <summary>내 템플릿은 어디에 저장되나요?</summary>
+      <p>
+        이 기기의 localStorage에 저장됩니다. 미리보기의 ‘내 템플릿 저장’을 누르면 현재
+        다섯 칸이 저장되고, ‘JSON 내보내기’로 파일을 받아 둘 수 있습니다. ‘JSON 가져오기’로
+        다른 기기에서 받은 파일을 불러올 수도 있습니다.
+      </p>
+    </details>
+  </section>
+
+  <div class="mm-dock">
+    <a class="mm-btn" href="./">프롬프트 조립기 열기 →</a>
+  </div>
+
+  <footer class="mm-foot">
+    <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 입력값 수집 없음</p>
+    <p class="mm-foot-note">입력한 내용은 이 기기에만 저장되고 서버로 보내지 않습니다. 회사 기밀·개인정보는 붙여넣지 마세요.</p>
+    <p class="mm-foot-links">
+      <a href="../../privacy.html">개인정보처리방침</a>
+      <span aria-hidden="true">·</span>
+      <a href="../../terms.html">이용약관</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/LEGAL.md" target="_blank" rel="noopener">LEGAL</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/Monomint-Lab/Monomint.Web-Arcade" target="_blank" rel="noopener">GitHub</a>
+      <span aria-hidden="true">·</span>
+      <a href="../../">포털</a>
+    </p>
+  </footer>
+
+</main>
+</div>
+
+</body>
+</html>

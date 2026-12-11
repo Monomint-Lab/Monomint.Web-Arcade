@@ -57,10 +57,10 @@
   {
     "id": "20261211-104414-7",
     "cmd": "/collect",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-11T10:44:14",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-11T10:44:52",
+    "result": "🧲 수집\n- 내부 패턴 갱신\n- GitHub 'html5 mini game' 갱신\n- 트렌드 수집: Show HN 8건 · Reddit 0건 · r/SideProject: HTTP 403 / r/InternetIsBeautiful: HTTP 403",
     "started_at": "2026-12-11T10:44:42"
   }
 ]

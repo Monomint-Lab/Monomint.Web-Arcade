@@ -237,10 +237,10 @@
   {
     "id": "20261211-120026-25",
     "cmd": "/improve 01-orbit-merge 결과 화면에서 이번 판 점수와 최고 기록을 한 줄로 함께 보여주고, 바로 다시 시작하는 버튼을 그 아래 두어라",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-11T12:00:26",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-11T15:04:35",
+    "result": "✅ 01-orbit-merge v1.0.0 QA PASS · index.html\n· 결과 화면에서 점수와 최고 기록을 먼저 보여주고 그 아래에 다시 하기 버튼 배치",
     "started_at": "2026-12-11T15:03:44",
     "revived_at": "2026-12-11T15:02:42"
   },

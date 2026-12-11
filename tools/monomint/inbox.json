@@ -35,5 +35,13 @@
     "done_at": "2026-12-11T10:13:13",
     "result": "❌ QA FAIL (29.6s)\nFAIL CALC: expected 2,611,530 / 2,604,590, got 16,196,630 / 16,183,050\nWARN tap<44 /apps/01-orbit-merge/ 390px: 1 element(s) - #dailyBtn 330x43 \"오늘의 챌린지 목표 4,600\"",
     "started_at": "2026-12-11T10:12:41"
+  },
+  {
+    "id": "20261211-103805-5",
+    "cmd": "/indexnow",
+    "status": "pending",
+    "created_at": "2026-12-11T10:38:05",
+    "done_at": null,
+    "result": null
   }
 ]

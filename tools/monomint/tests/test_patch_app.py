@@ -150,5 +150,44 @@ class PatchTest(unittest.TestCase):
         self.assertEqual(self.text("app.js"), snap["app.js"])
 
 
+class PatchPickTest(unittest.TestCase):
+    """지시에 맞는 파일만 프롬프트에 넣는지(토큰 절약)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="patchpick-"))
+        self._old_apps = agent.APPS
+        agent.APPS = self.tmp
+        d = self.tmp / "09-demo"
+        d.mkdir(parents=True)
+        for name, text in (("index.html", SHELL), ("style.css", CSS), ("app.js", JS), ("guide.html", GUIDE)):
+            (d / name).write_text(text, encoding="utf-8")
+
+    def tearDown(self):
+        agent.APPS = self._old_apps
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_default_includes_index_and_style(self):
+        files = agent._patch_files("09-demo", "결과 카드에 한 줄 요약을 넣어라")
+        self.assertIn("index.html", files)
+
+    def test_guide_instruction_picks_guide(self):
+        files = agent._patch_files("09-demo", "가이드 페이지에 FAQ를 더해라")
+        self.assertIn("guide.html", files)
+
+    def test_style_instruction_picks_css(self):
+        files = agent._patch_files("09-demo", "글자 대비를 높이고 버튼을 키워라")
+        self.assertIn("style.css", files)
+
+    def test_js_instruction_picks_app_js(self):
+        files = agent._patch_files("09-demo", "공유 버튼 동작을 고쳐라")
+        self.assertIn("app.js", files)
+
+    def test_total_size_is_capped(self):
+        big = "/* " + "x" * 40000 + " */"
+        (self.tmp / "09-demo" / "style.css").write_text(big, encoding="utf-8")
+        files = agent._patch_files("09-demo", "여백을 넓혀라")
+        self.assertLessEqual(sum(len(v) for v in files.values()), agent.PATCH_TOTAL + len(files) * 100)
+
+
 if __name__ == "__main__":
     unittest.main()

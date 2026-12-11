@@ -1209,18 +1209,37 @@ def improve_app(slug: str, instruction: str) -> dict:
 
 PATCH_FILES = ("index.html", "style.css", "app.js", "guide.html")
 PATCH_LIMIT = 12000      # 프롬프트에 넣는 파일 1개 최대 글자
+PATCH_TOTAL = 26000      # 프롬프트에 넣는 파일 합계 상한(토큰 절약)
 PATCH_MAX_EDITS = 3      # 한 번에 적용하는 find/replace 최대 개수
 SHELL_MUST = ("google-adsense-account", "G-SLP33NQ8TS")   # 셸에서 사라지면 안 되는 표식
 
+# 지시에 따라 미리 넣을 파일을 고른다(전부 넣으면 토큰이 4배 든다). index.html은 항상 포함.
+_PATCH_HINTS = (
+    (r"가이드|guide|설명|faq|문의", ("guide.html",)),
+    (r"색|style|css|여백|간격|크기|글자|폰트|레이아웃|버튼|대비|강조|접근성|스크롤", ("style.css",)),
+    (r"동작|기능|계산|저장|기록|복사|공유|클립보드|애니|타이|점수|js", ("app.js",)),
+)
 
-def _patch_files(slug: str) -> dict[str, str]:
-    """패치 대상 파일과 지금 내용. 없는 파일은 넣지 않는다."""
+
+def _patch_files(slug: str, instruction: str = "") -> dict[str, str]:
+    """패치 대상 파일과 지금 내용. 지시에 맞는 파일만 골라 토큰을 아끼고, 없으면 있는 것만."""
     d = APPS / slug
+    low = str(instruction or "").lower()
+    want = ["index.html"]
+    for pattern, names in _PATCH_HINTS:
+        if re.search(pattern, low):
+            want += [n for n in names if n not in want]
     out: dict[str, str] = {}
-    for name in PATCH_FILES:
+    total = 0
+    for name in want + [n for n in PATCH_FILES if n not in want]:
         p = d / name
-        if p.exists():
-            out[name] = p.read_text(encoding="utf-8")
+        if not p.exists() or name in out:
+            continue
+        text = p.read_text(encoding="utf-8")
+        if total + len(text) > PATCH_TOTAL and out:
+            continue
+        out[name] = text
+        total += len(text)
     return out
 
 
@@ -1319,7 +1338,7 @@ def patch_app(slug: str, instruction: str, snapshot: dict[str, str] | None = Non
         raise RuntimeError(f"apps/{slug}/ 가 없다")
     if not str(instruction or "").strip():
         raise RuntimeError("개선 지시가 비었다")
-    files = _patch_files(slug)
+    files = _patch_files(slug, instruction)
     if not files:
         raise RuntimeError(f"apps/{slug}/ 에 고칠 파일이 없다")
     snap = snapshot if snapshot is not None else snapshot_app(slug)

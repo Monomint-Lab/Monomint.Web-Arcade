@@ -307,10 +307,10 @@
   {
     "id": "20261211-120026-32",
     "cmd": "/improve 04-quick-decision 가이드 페이지에 회사·모임에서 쓰는 활용 예시 두 가지를 더해라",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-11T12:00:26",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-11T15:09:13",
+    "result": "✅ 04-quick-decision v1.1.2 QA PASS · guide.html\n· 가이드 페이지에 회사·모임에서 쓰는 활용 예시 두 가지를 더해라",
     "started_at": "2026-12-11T15:08:22",
     "revived_at": "2026-12-11T15:02:42"
   },

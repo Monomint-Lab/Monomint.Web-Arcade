@@ -86,10 +86,10 @@
   {
     "id": "20261211-115822-10",
     "cmd": "/improve 01-orbit-merge 결과 화면에서 이번 판 점수와 최고 기록을 한 줄로 함께 보여주고, 바로 다시 시작하는 버튼을 그 아래 두어라",
-    "status": "running",
+    "status": "error",
     "created_at": "2026-12-11T11:58:22",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-11T11:58:33",
+    "result": "RuntimeError: apps/01-orbit-merge/ 에는 템플릿 마커가 없어 자동 개선할 수 없다(손으로 만든 앱)",
     "started_at": "2026-12-11T11:58:30"
   },
   {

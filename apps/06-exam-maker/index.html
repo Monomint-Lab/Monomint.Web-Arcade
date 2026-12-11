@@ -1,0 +1,1287 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060809">
+<meta name="description" content="개념 정리나 단어장을 붙여넣으면 10초 만에 빈칸·4지선다·OX 시험지가 됩니다. 풀고 바로 채점, 오답만 다시, A4 인쇄·PDF까지. 로그인 없이 무료.">
+<meta name="robots" content="index,follow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="빈칸·객관식 시험지 생성기 — 시험지 만들기 · MonoMint">
+<meta property="og:description" content="개념 정리나 단어장을 붙여넣으면 10초 만에 빈칸 뚫기·4지선다·OX 시험지가 됩니다.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/06-exam-maker/">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="빈칸·객관식 시험지 생성기 — 시험지 만들기 · MonoMint">
+<meta name="twitter:description" content="붙여넣으면 10초 만에 빈칸·4지선다·OX 시험지. 풀고 바로 채점, A4 인쇄까지.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>빈칸·객관식 시험지 생성기 — 시험지 만들기 (무료) | MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/06-exam-maker/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/06-exam-maker/#app",
+      "name": "빈칸·객관식 시험지 생성기",
+      "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/06-exam-maker/",
+      "description": "개념 정리나 단어장을 붙여넣으면 빈칸·4지선다·OX 시험지가 됩니다. 풀고 바로 채점하고, A4로 인쇄할 수 있는 무료 도구. 입력은 기기에만 저장됩니다.",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Any web browser (mobile or desktop)",
+      "softwareVersion": "1.0.0",
+      "inLanguage": "ko",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+      "publisher": {
+        "@type": "Organization",
+        "name": "MonoMint",
+        "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "MonoMint", "item": "https://monomint-lab.github.io/Monomint.Web-Arcade/" },
+        { "@type": "ListItem", "position": 2, "name": "시험지 생성기", "item": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/06-exam-maker/" }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.1">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.1">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.1">
+<style>
+  /* 06-exam-maker — v1.0.0
+     Layout only; colour, type and the shell come from assets/brand.css. */
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  :root {
+    --bg: var(--mm-bg);
+    --bg-2: var(--mm-bg-2);
+    --ink: var(--mm-ink);
+    --dim: var(--mm-dim);
+    --soft: var(--mm-soft);
+    --mint: var(--mm-mint);
+    --mint-ink: var(--mm-mint-ink);
+    --coral: var(--mm-coral);
+    --line: var(--mm-line);
+    --line-2: var(--mm-line-2);
+    --card: var(--mm-card);
+  }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+      "Helvetica Neue", Arial, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.7;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    overflow-x: hidden;
+  }
+
+  .glow {
+    position: fixed;
+    inset: -20% -30% auto -30%;
+    height: 52vh;
+    background: radial-gradient(46% 54% at 50% 18%, rgba(56, 242, 199, .09), transparent 74%);
+    filter: blur(34px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  a { color: var(--mint); }
+
+  .skip {
+    position: absolute;
+    left: -999px;
+    top: 0;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--mm-tap);
+    padding: 0 12px;
+    background: var(--mint);
+    color: var(--mint-ink);
+    font-weight: 700;
+    border-radius: 0 0 8px 0;
+    z-index: 10;
+  }
+  .skip:focus { left: 0; }
+
+  /* ---------- layout ---------- */
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    margin: 0 auto;
+    padding:
+      24px
+      calc(var(--mm-shell-pad) + env(safe-area-inset-right))
+      40px
+      calc(var(--mm-shell-pad) + env(safe-area-inset-left));
+  }
+
+  .em-eyebrow {
+    margin: 0 0 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: .18em;
+    color: var(--mint);
+  }
+
+  .mm-h1 span { color: var(--mint); }
+
+  .lede { margin: 12px 0 0; }
+  .lede b { color: var(--ink); }
+
+  section { margin-top: 28px; }
+  section > h2 { margin: 0 0 8px; }
+  .sec-note { margin: 0 0 12px; color: #98a3a0; font-size: var(--mm-fs-body); }
+
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+    padding: 18px;
+  }
+  .card > h2 { margin-top: 0; }
+
+  code {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+    font-size: .92em;
+    padding: 1px 6px;
+    border: 1px solid var(--line-2);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, .05);
+    color: #dfe7e4;
+  }
+
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 168px;
+    resize: vertical;
+    padding: 12px 14px;
+    border: 1px solid var(--line-2);
+    border-radius: 12px;
+    background: var(--bg-2);
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  textarea:focus { outline: 2px solid rgba(56, 242, 199, .62); outline-offset: 2px; }
+  textarea::placeholder { color: var(--dim); }
+
+  .row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .row .spacer { flex: 1 1 auto; }
+
+  .warn { margin: 12px 0 0; color: var(--dim); }
+
+  /* ---------- chips ---------- */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    min-height: var(--mm-tap);
+    padding: 0 15px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .04);
+    color: #dfe7e4;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip:hover { border-color: rgba(255, 255, 255, .3); color: #fff; }
+  .chip[aria-pressed="true"] {
+    border-color: rgba(56, 242, 199, .55);
+    background: rgba(56, 242, 199, .12);
+    color: var(--mint);
+  }
+
+  .seg-label { display: block; margin: 16px 0 8px; font-size: 13px; font-weight: 800; color: #dfe7e4; }
+  .seg-label:first-of-type { margin-top: 0; }
+
+  .checks { margin-top: 16px; display: grid; gap: 4px; }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--mm-tap);
+    cursor: pointer;
+    font-size: 14px;
+    color: #dfe7e4;
+  }
+  .check input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--mint);
+    flex: 0 0 auto;
+  }
+
+  .make-btn { width: 100%; margin-top: 20px; }
+  .make-msg { margin: 10px 0 0; text-align: center; color: var(--dim); }
+  .make-msg.err { color: var(--coral); }
+
+  /* ---------- exam sheet ---------- */
+  .sheet-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin-bottom: 10px;
+  }
+  .sheet-head h2 { margin: 0; }
+  .sheet-meta { color: var(--dim); font-size: 13px; }
+
+  .sheet {
+    border: 1px solid var(--line-2);
+    border-radius: 16px;
+    background: var(--bg-2);
+    padding: 8px 18px 14px;
+  }
+  .sheet ol { margin: 0; padding-left: 22px; }
+  .q { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .q:last-child { border-bottom: 0; }
+  .q-stem { margin: 0 0 10px; font-size: 15.5px; line-height: 1.7; }
+  .q-stem .blank {
+    display: inline-block;
+    min-width: 72px;
+    border-bottom: 2px solid var(--mint);
+    text-align: center;
+    color: var(--mint);
+    font-weight: 800;
+  }
+  .q-hint { margin: 8px 0 0; color: var(--dim); font-size: 13px; }
+  .q-blank {
+    width: 100%;
+    min-height: var(--mm-tap);
+    padding: 10px 12px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+  }
+  .q-blank:focus { outline: 2px solid rgba(56, 242, 199, .62); outline-offset: 2px; }
+
+  .q-choices { display: grid; gap: 8px; }
+  .q-choice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--mm-tap);
+    padding: 8px 12px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .03);
+    cursor: pointer;
+    font-size: 14.5px;
+  }
+  .q-choice input { width: 20px; height: 20px; margin: 0; accent-color: var(--mint); flex: 0 0 auto; }
+
+  .q-ox { display: flex; gap: 8px; }
+  .ox-btn {
+    flex: 1;
+    min-height: var(--mm-tap);
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .03);
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .ox-btn[aria-pressed="true"] {
+    border-color: rgba(56, 242, 199, .55);
+    background: rgba(56, 242, 199, .12);
+    color: var(--mint);
+  }
+
+  .q-mark { margin: 10px 0 0; font-weight: 800; font-size: 14.5px; }
+  .q-mark.ok { color: var(--mint); }
+  .q-mark.no { color: var(--coral); }
+  .q-answer { margin: 4px 0 0; color: var(--soft); font-size: 14px; }
+
+  .q.correct { border-left: 3px solid var(--mint); padding-left: 12px; }
+  .q.wrong { border-left: 3px solid var(--coral); padding-left: 12px; }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .actions .mm-btn { flex: 1 1 auto; }
+
+  .score {
+    margin-top: 16px;
+    padding: 16px 18px;
+    border: 1px solid rgba(56, 242, 199, .45);
+    border-radius: 16px;
+    background: rgba(56, 242, 199, .07);
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .score p { margin: 0; }
+  .score .sub { margin-top: 4px; font-size: 13.5px; font-weight: 400; color: var(--soft); }
+
+  .answer-key { margin-top: 16px; }
+  .answer-key h3 { margin: 0 0 8px; }
+  .answer-key ol { margin: 0; padding-left: 22px; font-size: 14.5px; line-height: 1.9; }
+
+  /* ---------- recents / tools ---------- */
+  .recents ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .recent-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: var(--mm-tap);
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .03);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .recent-item:hover { border-color: var(--line-2); }
+  .recent-item .t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .recent-item .d { color: var(--dim); font-size: 12px; white-space: nowrap; }
+  .recents .empty { color: var(--dim); font-size: 14px; margin: 0; }
+
+  .tools { margin: 28px 0 0; }
+  .tools > h2 { margin: 0 0 4px; }
+  .tool-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  @media (min-width: 560px) {
+    .tool-grid { grid-template-columns: 1fr 1fr; }
+    .tool-grid .wide { grid-column: 1 / -1; }
+  }
+  .tool-card {
+    display: block;
+    padding: 16px 18px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .tool-card b { display: block; font-size: 15px; color: var(--ink); }
+  .tool-card span { display: block; margin-top: 4px; font-size: 13.5px; line-height: 1.6; color: #98a3a0; }
+  .tool-card:hover { border-color: var(--line-2); }
+
+  footer.mm-foot { margin-top: 26px; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    max-width: calc(100vw - 32px);
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: var(--mint);
+    color: var(--mint-ink);
+    font-size: 14px;
+    font-weight: 800;
+    text-align: center;
+    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, .7);
+    z-index: 50;
+  }
+
+  /* ---------- print: A4 sheet, answer key on its own page ---------- */
+  @page { size: A4; margin: 18mm; }
+  @media print {
+    body { background: #fff; color: #111; }
+    .glow, .skip, .mm-top, .em-head, .card, .chips-wrap, .settings,
+    .make-btn, .make-msg, .actions, .recents, .tools, .mm-foot, .toast { display: none !important; }
+    .wrap { max-width: none; padding: 0; }
+    #sheetWrap { display: block !important; }
+    .sheet { border: 0; background: #fff; padding: 0; }
+    .sheet-head h2 { color: #111; }
+    .sheet-meta { color: #444; }
+    .q { border-bottom: 1px solid #bbb; }
+    .q-stem { color: #111; }
+    .q-stem .blank { border-bottom-color: #111; color: #111; }
+    .q-hint, .q-answer, .q-mark { color: #333; }
+    .q-blank { border-color: #888; background: #fff; color: #111; }
+    .q-choice { border-color: #888; background: #fff; color: #111; }
+    .ox-btn { border-color: #888; background: #fff; color: #111; }
+    .score { border-color: #111; background: #fff; color: #111; }
+    .score .sub { color: #333; }
+    .answer-key { break-before: page; page-break-before: always; }
+    .answer-key h3, .answer-key ol { color: #111; }
+  }
+</style>
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.1">
+<!-- GA4 — 페이지뷰만 셉니다. 개인정보 없음. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
+<!-- AdSense — 메타 + 스크립트. </head> 직전에 둡니다. -->
+<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
+</head>
+<body>
+
+<a class="skip" href="#main">본문으로</a>
+<div class="glow" aria-hidden="true"></div>
+
+<header class="mm-top">
+  <div class="mm-top-in">
+    <a class="mm-brand" href="../../">
+      <svg class="mm-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f1f5f9"
+              stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36.2" cy="10.6" r="1.9" fill="#38f2c7"/>
+      </svg>
+      <span class="mm-brand-txt">
+        <b>Mono<span>Mint</span></b>
+        <i>NO.06 · EXAM MAKER</i>
+      </span>
+    </a>
+    <div class="mm-top-right">
+      <span class="mm-pill">v1.0.0</span>
+      <a class="mm-navlink" href="guide.html">가이드</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<main id="main">
+
+  <section class="em-head">
+    <p class="em-eyebrow">EXAM MAKER</p>
+    <h1 class="mm-h1">시험지 <span>생성기</span></h1>
+    <p class="lede mm-body">
+      개념 정리나 단어장을 붙여넣으면 10초 만에 <b>빈칸 뚫기·4지선다·OX 시험지</b>가 됩니다.
+      풀고 바로 채점, 오답만 다시, A4 인쇄·PDF까지. 로그인도 서버도 없습니다.
+    </p>
+  </section>
+
+  <section class="card" aria-label="자료 입력">
+    <h2 class="mm-h2">① 자료 붙여넣기</h2>
+    <p class="sec-note">한 줄에 하나씩, <code>용어-설명</code>으로 적습니다. <code>-</code> <code>:</code> <code>|</code> 중 아무거나 써도 됩니다. <code>**단어**</code>로 감싸면 그 단어가 정답이 됩니다.</p>
+    <label class="skip" for="src">자료 입력</label>
+    <textarea id="src" rows="8" placeholder="예) 훈민정음-1443년 세종이 만든 **글자**"></textarea>
+    <div class="row">
+      <button id="sampleBtn" class="mm-btn mm-btn--ghost mm-btn--chip" type="button">예시 자료 넣기</button>
+      <span class="spacer"></span>
+      <span id="lineCount" class="mm-cap" aria-live="polite">0줄</span>
+    </div>
+    <p class="warn mm-cap">교재·기출 원문은 붙여넣지 마세요. 내가 정리한 개념·단어장만 넣어주세요. 입력은 이 기기에만 저장됩니다.</p>
+  </section>
+
+  <section class="chips-wrap" aria-label="프리셋 선택">
+    <h2 class="mm-h2">② 프리셋</h2>
+    <p class="sec-note">골라서 바로 시험지를 만들어 보세요. 자료가 채워집니다.</p>
+    <div class="chips" id="presetChips" role="group" aria-label="프리셋">
+      <button class="chip" type="button" data-preset="0" aria-pressed="false">한국사·수능 개념</button>
+      <button class="chip" type="button" data-preset="1" aria-pressed="false">영어 단어·숙어</button>
+      <button class="chip" type="button" data-preset="2" aria-pressed="false">IT·자격증 OX</button>
+      <button class="chip" type="button" data-preset="3" aria-pressed="false">회의·매뉴얼 점검</button>
+      <button class="chip" type="button" data-preset="4" aria-pressed="false">중·고등 단원 정리</button>
+    </div>
+  </section>
+
+  <section class="card settings" aria-label="시험지 설정">
+    <h2 class="mm-h2">③ 시험지 설정</h2>
+    <span class="seg-label" id="modeLabel">생성 모드</span>
+    <div class="chips" role="group" aria-labelledby="modeLabel" id="modeChips">
+      <button class="chip" type="button" data-mode="blank" aria-pressed="true">빈칸 채우기</button>
+      <button class="chip" type="button" data-mode="mcq" aria-pressed="false">4지선다</button>
+      <button class="chip" type="button" data-mode="ox" aria-pressed="false">OX</button>
+    </div>
+    <span class="seg-label" id="countLabel">문제 수</span>
+    <div class="chips" role="group" aria-labelledby="countLabel" id="countChips">
+      <button class="chip" type="button" data-count="10" aria-pressed="true">10문제</button>
+      <button class="chip" type="button" data-count="20" aria-pressed="false">20문제</button>
+      <button class="chip" type="button" data-count="all" aria-pressed="false">전체</button>
+    </div>
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="optShuffle" checked> 순서 섞기</label>
+      <label class="check"><input type="checkbox" id="optHint" checked> 빈칸 초성 힌트</label>
+      <label class="check"><input type="checkbox" id="optAnswerKey" checked> 정답지 포함</label>
+    </div>
+  </section>
+
+  <button id="makeBtn" class="mm-btn make-btn" type="button">시험지 만들기</button>
+  <p id="makeMsg" class="make-msg mm-cap" role="status"></p>
+
+  <section id="sheetWrap" hidden aria-label="시험지">
+    <div class="sheet-head">
+      <h2 class="mm-h2">시험지</h2>
+      <span id="sheetMeta" class="sheet-meta"></span>
+    </div>
+    <div class="sheet">
+      <ol id="sheet"></ol>
+    </div>
+    <div class="actions">
+      <button id="gradeBtn" class="mm-btn" type="button">채점하기</button>
+      <button id="wrongOnlyBtn" class="mm-btn mm-btn--ghost" type="button" aria-pressed="false">오답만 보기</button>
+      <button id="retryBtn" class="mm-btn mm-btn--ghost" type="button">틀린 것만 다시</button>
+    </div>
+    <div class="actions">
+      <button id="printBtn" class="mm-btn mm-btn--ghost" type="button">인쇄 / PDF</button>
+      <button id="copyLinkBtn" class="mm-btn mm-btn--ghost" type="button">링크 복사</button>
+    </div>
+    <p id="linkMsg" class="make-msg mm-cap" role="status"></p>
+    <div id="score" class="score" hidden></div>
+    <div id="answerKey" class="answer-key" hidden>
+      <h3 class="mm-h3">정답지</h3>
+      <ol id="answerList"></ol>
+    </div>
+  </section>
+
+  <section class="recents" aria-label="최근 시험지">
+    <h2 class="mm-h2">최근 시험지</h2>
+    <p class="sec-note">최근 만든 시험지 3개까지 이 기기에 저장됩니다.</p>
+    <ul id="recentList"></ul>
+    <p id="recentEmpty" class="empty">아직 만든 시험지가 없어요. 위에서 자료를 넣고 만들어 보세요.</p>
+  </section>
+
+  <section class="tools" aria-label="함께 쓰는 도구">
+    <h2 class="mm-h2">함께 쓰는 도구</h2>
+    <div class="tool-grid">
+      <a class="tool-card mm-card" href="../../apps/05-prompt-builder/">
+        <b>AI 프롬프트 조립기</b>
+        <span>공부할 내용을 다섯 칸 프롬프트로 조립해 AI에게 물어봅니다.</span>
+      </a>
+      <a class="tool-card mm-card" href="../../apps/03-five-sec/">
+        <b>5초 감각 챌린지</b>
+        <span>공부 사이 5초 집중 게임으로 머리를 식힙니다.</span>
+      </a>
+      <a class="tool-card mm-card wide" href="guide.html">
+        <b>시험지 생성기 가이드</b>
+        <span>빈칸·4지선다·OX 만드는 법, A4 인쇄·PDF, 오답 노트, 자주 묻는 질문을 모았습니다.</span>
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="mm-foot">
+  <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
+  <p class="mm-foot-note">MonoMint by Carpe.diem · 시험지 생성기 v1.0.0 · 입력은 이 기기에만 저장됩니다.</p>
+  <p class="mm-foot-links">
+    <a href="guide.html">가이드·활용 예시</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../privacy.html">개인정보처리방침</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../terms.html">이용약관</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../">포털</a>
+  </p>
+</footer>
+
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script>
+'use strict';
+
+/* 06-exam-maker v1.0.0 — no server, no login, no external API.
+   State lives in localStorage under monomint.exammaker.v1.
+   Share links carry source + settings in location.hash (#e=) only.
+   Same source + settings always make the same exam: FNV-1a hash -> mulberry32. */
+
+var STORE_KEY = 'monomint.exammaker.v1';
+var RECENT_KEY = 'monomint.exammaker.recents.v1';
+var SHARE_LIMIT = 3000;
+
+/* ---------- tiny utils ---------- */
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function gaEvent(name, params) {
+  try { if (typeof gtag === 'function') gtag('event', name, params || {}); } catch (e) { /* analytics off: the app still works */ }
+}
+var toastTimer = null;
+function showToast(msg) {
+  var t = $('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+}
+
+/* ---------- seeded random: FNV-1a -> mulberry32 ---------- */
+function fnv1a(str) {
+  var h = 0x811c9dc5;
+  for (var i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function shuffleWith(arr, rng) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(rng() * (i + 1));
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+/* ---------- presets: example data written by hand, general knowledge only.
+   No exam questions, no textbook originals. ---------- */
+var PRESETS = [
+  {
+    name: '한국사·수능 개념',
+    mode: 'blank',
+    src: [
+      '훈민정음-1443년 세종이 만든 **글자**',
+      '거북선-임진왜란 때 이순신 장군이 이끈 **배**',
+      '수원 화성-정조가 아버지 사도세자를 기리며 쌓은 **성**',
+      '독립문-1897년 서재필이 세운 **문**',
+      '경복궁-조선의 정궁, 태조가 지은 **궁궐**',
+      '첨성대-신라 선덕여왕 때 지은 천문 **관측대**',
+      '팔만대장경-고려가 몽골 침입 때 만든 **경판**',
+      '상감청자-고려 시대 청자에 무늬를 새긴 **도자기**'
+    ].join('\n')
+  },
+  {
+    name: '영어 단어·숙어',
+    mode: 'mcq',
+    src: [
+      'abundant-**풍부한**',
+      'hesitate-**주저하다**',
+      'inevitable-**피할 수 없는**',
+      'relieve-**덜어주다**',
+      'precise-**정확한**',
+      'benefit-**이익**',
+      'doubt-**의심하다**',
+      'effort-**노력**'
+    ].join('\n')
+  },
+  {
+    name: 'IT·자격증 OX',
+    mode: 'ox',
+    src: [
+      'CPU-컴퓨터의 연산과 제어를 맡은 **장치**',
+      'RAM-실행 중인 프로그램이 머무는 **메모리**',
+      'SSD-움직이는 부품 없이 데이터를 저장하는 **장치**',
+      '방화벽-외부 침입을 막는 네트워크 **장벽**',
+      '백업-자료를 미리 복사해 두는 **작업**',
+      '클라우드-인터넷으로 빌려 쓰는 **컴퓨터**',
+      'HTTPS-암호화로 지키는 웹 **통신**',
+      '캐시-자주 쓰는 자료를 가까이 두는 **저장소**'
+    ].join('\n')
+  },
+  {
+    name: '회의·매뉴얼 점검',
+    mode: 'ox',
+    src: [
+      '회의록-회의 내용을 기록한 **문서**',
+      '안건-회의에서 다룰 **주제**',
+      '의결-회의에서 결정을 내리는 **절차**',
+      '정족수-회의가 성립하는 최소 **인원**',
+      '매뉴얼-업무 순서를 적은 **문서**',
+      '인수인계-업무를 다음 담당자에게 넘기는 **과정**',
+      '보고-결과를 윗사람에게 알리는 **행위**',
+      '결재-문서에 승인을 받는 **절차**'
+    ].join('\n')
+  },
+  {
+    name: '중·고등 단원 정리',
+    mode: 'blank',
+    src: [
+      '광합성-식물이 빛으로 양분을 만드는 **과정**',
+      '중력-물체를 지구로 끌어당기는 **힘**',
+      '증발-액체가 기체로 바뀌는 **현상**',
+      '산성-수소 이온이 많은 **성질**',
+      '분수-전체를 똑같이 나눈 **수**',
+      '함수-입력마다 출력이 하나씩 정해지는 **관계**',
+      '직선-두 점을 가장 짧게 잇는 **선**',
+      '원-중심에서 같은 거리의 점들을 이은 **도형**'
+    ].join('\n')
+  }
+];
+
+/* ---------- parsing: one line = term - : | desc; **word** fixes the answer ---------- */
+function parseSource(text) {
+  var items = [];
+  var lines = String(text || '').split(/\r?\n/);
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (!line) continue;
+    var m = line.match(/^(.+?)\s*[-:|]\s*(.+)$/);
+    if (!m) continue;
+    var term = m[1].trim();
+    var desc = m[2].trim();
+    if (!term || !desc) continue;
+    var wm = desc.match(/\*\*(.+?)\*\*/);
+    items.push({
+      term: term,
+      desc: desc,
+      answer: wm ? wm[1] : term,
+      hasWord: !!wm,
+      raw: line
+    });
+  }
+  return items;
+}
+function descPlain(desc) { return desc.replace(/\*\*/g, ''); }
+
+/* blank stem: word marked -> blank in the description; otherwise the term is blank */
+function blankStem(item) {
+  if (item.hasWord) {
+    var parts = item.desc.split(/\*\*(.+?)\*\*/);
+    var html = '';
+    for (var i = 0; i < parts.length; i++) {
+      if (i % 2 === 1) html += '<span class="blank">＿＿＿</span>';
+      else html += esc(parts[i]);
+    }
+    return esc(item.term) + ': ' + html;
+  }
+  return '<span class="blank">＿＿＿</span>: ' + esc(descPlain(item.desc));
+}
+function oxStatement(item) { return esc(item.term) + ': ' + esc(descPlain(item.desc)); }
+
+/* initial-consonant hint for Hangul answers; first letter otherwise */
+var CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+function hintText(answer) {
+  var out = '';
+  var hasHangul = false;
+  for (var i = 0; i < answer.length; i++) {
+    var code = answer.charCodeAt(i);
+    if (code >= 0xAC00 && code <= 0xD7A3) {
+      hasHangul = true;
+      out += CHO[Math.floor((code - 0xAC00) / 588)];
+    } else if (code === 32) {
+      out += ' ';
+    }
+  }
+  if (hasHangul) return '초성: ' + out;
+  return '첫 글자: ' + answer.charAt(0);
+}
+function normalize(s) {
+  return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+/* ---------- settings ---------- */
+var settings = { mode: 'blank', count: '10', shuffle: true, hint: true, answerKey: true };
+var currentPreset = -1;
+var currentExam = null; /* {questions:[{item, kind, choices?, isTrue?, wrongDesc?, sel?}], mode} */
+var graded = false;
+
+function readSettingsFromUI() {
+  settings.shuffle = $('optShuffle').checked;
+  settings.hint = $('optHint').checked;
+  settings.answerKey = $('optAnswerKey').checked;
+}
+function writeSettingsToUI() {
+  setPressed('modeChips', 'mode', settings.mode);
+  setPressed('countChips', 'count', String(settings.count));
+  $('optShuffle').checked = settings.shuffle;
+  $('optHint').checked = settings.hint;
+  $('optAnswerKey').checked = settings.answerKey;
+}
+function setPressed(groupId, attr, value) {
+  var btns = $(groupId).querySelectorAll('.chip');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].setAttribute('aria-pressed', String(btns[i].getAttribute('data-' + attr) === value));
+  }
+}
+function setPresetPressed(idx) {
+  var btns = $('presetChips').querySelectorAll('.chip');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].setAttribute('aria-pressed', String(i === idx));
+  }
+  currentPreset = idx;
+}
+
+/* ---------- exam generation (seeded: same source + settings = same exam) ---------- */
+function makeMsg(text, isErr) {
+  var el = $('makeMsg');
+  el.textContent = text;
+  el.classList.toggle('err', !!isErr);
+}
+
+function generate() {
+  readSettingsFromUI();
+  var source = $('src').value;
+  var items = parseSource(source);
+  if (items.length === 0) {
+    makeMsg('자료를 먼저 넣어주세요. 한 줄에 용어-설명 하나씩 적습니다.', true);
+    return false;
+  }
+  var mode = settings.mode;
+  var notice = '';
+  if (mode === 'ox' && items.length < 2) {
+    makeMsg('OX는 항목이 2개 이상 필요해요. 자료를 2줄 이상 넣어주세요.', true);
+    return false;
+  }
+  if (mode === 'mcq' && items.length < 4) {
+    mode = 'ox';
+    notice = '항목이 4개 미만이라 4지선다 대신 OX로 만들었어요.';
+  }
+
+  var seed = fnv1a(source + '\n' + settings.mode + '|' + settings.count + '|' +
+    (settings.shuffle ? '1' : '0') + '|' + (settings.hint ? '1' : '0'));
+  var rng = mulberry32(seed);
+
+  var limit = settings.count === 'all' ? items.length : Math.min(parseInt(settings.count, 10), items.length);
+  var picked = settings.shuffle ? shuffleWith(items, rng) : items.slice();
+  picked = picked.slice(0, limit);
+
+  var questions = [];
+  for (var i = 0; i < picked.length; i++) {
+    var item = picked[i];
+    var q = { item: item, kind: mode, sel: null };
+    if (mode === 'mcq') {
+      var pool = [];
+      for (var j = 0; j < items.length; j++) {
+        if (items[j] !== item && pool.indexOf(items[j].answer) === -1 && items[j].answer !== item.answer) {
+          pool.push(items[j].answer);
+        }
+      }
+      if (pool.length < 3) {
+        q.kind = 'ox';
+        q.isTrue = true;
+        q.wrongDesc = null;
+      } else {
+        var distract = shuffleWith(pool, rng).slice(0, 3);
+        q.choices = shuffleWith([item.answer].concat(distract), rng);
+      }
+    }
+    if (q.kind === 'ox') {
+      q.isTrue = rng() < 0.5;
+      if (!q.isTrue) {
+        var others = [];
+        for (var k = 0; k < items.length; k++) {
+          if (items[k] !== item) others.push(items[k]);
+        }
+        var wrong = others[Math.floor(rng() * others.length)];
+        q.wrongDesc = wrong ? descPlain(wrong.desc) : null;
+        if (!q.wrongDesc) q.isTrue = true;
+      }
+    }
+    questions.push(q);
+  }
+
+  currentExam = { questions: questions, mode: mode };
+  graded = false;
+  renderExam(notice);
+  saveDraft();
+  saveRecent(source, items);
+  gaEvent('exam_generate', { mode: mode, count: questions.length });
+  return true;
+}
+
+function renderExam(notice) {
+  var qs = currentExam.questions;
+  var html = '';
+  for (var i = 0; i < qs.length; i++) {
+    var q = qs[i];
+    var num = i + 1;
+    html += '<li class="q" data-qi="' + i + '">';
+    if (q.kind === 'blank') {
+      html += '<p class="q-stem">' + blankStem(q.item) + '</p>';
+      if (settings.hint) html += '<p class="q-hint">' + esc(hintText(q.item.answer)) + '</p>';
+      html += '<input class="q-blank" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="' + num + '번 답">';
+    } else if (q.kind === 'mcq') {
+      html += '<p class="q-stem">' + blankStem(q.item) + '</p>';
+      html += '<div class="q-choices" role="group" aria-label="' + num + '번 보기">';
+      for (var c = 0; c < q.choices.length; c++) {
+        html += '<label class="q-choice"><input type="radio" name="q' + i + '" value="' + esc(q.choices[c]) + '"> <span>' + esc(q.choices[c]) + '</span></label>';
+      }
+      html += '</div>';
+    } else {
+      var stmt = q.isTrue ? oxStatement(q.item) : esc(q.item.term) + ': ' + esc(q.wrongDesc);
+      html += '<p class="q-stem">' + stmt + '</p>';
+      html += '<div class="q-ox" role="group" aria-label="' + num + '번 O X 선택">';
+      html += '<button class="ox-btn" type="button" data-ox="O" aria-pressed="false">O</button>';
+      html += '<button class="ox-btn" type="button" data-ox="X" aria-pressed="false">X</button>';
+      html += '</div>';
+    }
+    html += '<p class="q-mark" hidden></p>';
+    html += '<p class="q-answer" hidden></p>';
+    html += '</li>';
+  }
+  $('sheet').innerHTML = html;
+  var modeName = currentExam.mode === 'blank' ? '빈칸 채우기' : currentExam.mode === 'mcq' ? '4지선다' : 'OX';
+  $('sheetMeta').textContent = modeName + ' · ' + qs.length + '문제';
+  $('sheetWrap').hidden = false;
+  $('score').hidden = true;
+  $('answerKey').hidden = true;
+  $('wrongOnlyBtn').setAttribute('aria-pressed', 'false');
+  $('linkMsg').textContent = '';
+  makeMsg(notice || ('시험지 ' + qs.length + '문제를 만들었어요. 풀고 채점해 보세요.'), false);
+  $('sheetWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ---------- grading ---------- */
+function grade() {
+  if (!currentExam) { showToast('먼저 시험지를 만들어 주세요.'); return; }
+  var qs = currentExam.questions;
+  var correct = 0;
+  var lis = $('sheet').querySelectorAll('.q');
+  for (var i = 0; i < qs.length; i++) {
+    var q = qs[i];
+    var li = lis[i];
+    var ok = false;
+    if (q.kind === 'blank') {
+      var val = li.querySelector('.q-blank').value;
+      ok = normalize(val) !== '' && normalize(val) === normalize(q.item.answer);
+    } else if (q.kind === 'mcq') {
+      var checked = li.querySelector('input[type="radio"]:checked');
+      ok = !!checked && checked.value === q.item.answer;
+    } else {
+      ok = (q.sel === 'O') === q.isTrue;
+    }
+    var mark = li.querySelector('.q-mark');
+    var ans = li.querySelector('.q-answer');
+    li.classList.toggle('correct', ok);
+    li.classList.toggle('wrong', !ok);
+    mark.hidden = false;
+    ans.hidden = false;
+    if (ok) {
+      correct++;
+      mark.textContent = '맞았어요';
+      mark.className = 'q-mark ok';
+      ans.textContent = '정답: ' + q.item.answer;
+    } else {
+      mark.textContent = '틀렸어요';
+      mark.className = 'q-mark no';
+      ans.textContent = '정답: ' + q.item.answer;
+    }
+  }
+  graded = true;
+  var total = qs.length;
+  var pct = total ? Math.round(correct / total * 100) : 0;
+  $('score').hidden = false;
+  $('score').innerHTML = '<p>' + total + '문제 중 ' + correct + '문제 맞혔어요 (' + pct + '점)</p>' +
+    '<p class="sub">틀린 문제는 아래에서 정답을 확인하고, ‘오답만 보기’나 ‘틀린 것만 다시’로 복습해 보세요.</p>';
+  if (settings.answerKey) {
+    var ah = '';
+    for (var j = 0; j < qs.length; j++) {
+      ah += '<li>' + esc(qs[j].item.answer) + '</li>';
+    }
+    $('answerList').innerHTML = ah;
+    $('answerKey').hidden = false;
+  }
+  gaEvent('exam_grade', { correct: correct, total: total });
+  $('score').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/* ---------- wrong-only view / retry wrong only ---------- */
+function toggleWrongOnly() {
+  if (!currentExam) { showToast('먼저 시험지를 만들어 주세요.'); return; }
+  if (!graded) { showToast('먼저 채점해 주세요.'); return; }
+  var btn = $('wrongOnlyBtn');
+  var on = btn.getAttribute('aria-pressed') !== 'true';
+  btn.setAttribute('aria-pressed', String(on));
+  var lis = $('sheet').querySelectorAll('.q');
+  for (var i = 0; i < lis.length; i++) {
+    lis[i].hidden = on && lis[i].classList.contains('correct');
+  }
+  btn.textContent = on ? '전체 보기' : '오답만 보기';
+}
+function retryWrong() {
+  if (!currentExam) { showToast('먼저 시험지를 만들어 주세요.'); return; }
+  if (!graded) { showToast('먼저 채점해 주세요.'); return; }
+  var wrong = [];
+  var lis = $('sheet').querySelectorAll('.q');
+  for (var i = 0; i < currentExam.questions.length; i++) {
+    if (lis[i].classList.contains('wrong')) wrong.push(currentExam.questions[i].item.raw);
+  }
+  if (wrong.length === 0) { showToast('틀린 문제가 없어요. 잘했어요!'); return; }
+  $('src').value = wrong.join('\n');
+  updateLineCount();
+  saveDraft();
+  if (generate()) showToast('틀린 문제 ' + wrong.length + '개로 다시 만들었어요.');
+}
+
+/* ---------- print / share ---------- */
+function doPrint() {
+  if (!currentExam) { showToast('먼저 시험지를 만들어 주세요.'); return; }
+  gaEvent('exam_print', {});
+  window.print();
+}
+function b64urlEncode(str) {
+  var b64 = btoa(unescape(encodeURIComponent(str)));
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlDecode(str) {
+  var b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (b64.length % 4) b64 += '=';
+  return decodeURIComponent(escape(atob(b64)));
+}
+function copyText(text, okMsg) {
+  function done() { showToast(okMsg); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+function fallbackCopy(text, done) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { showToast('복사에 실패했어요. 길게 눌러 직접 복사해 주세요.'); }
+  document.body.removeChild(ta);
+}
+function copyLink() {
+  if (!currentExam) { showToast('먼저 시험지를 만들어 주세요.'); return; }
+  var payload = {
+    v: 1,
+    s: $('src').value,
+    m: settings.mode,
+    n: settings.count,
+    sh: settings.shuffle,
+    h: settings.hint,
+    a: settings.answerKey
+  };
+  var enc = b64urlEncode(JSON.stringify(payload));
+  if (enc.length > SHARE_LIMIT) {
+    $('linkMsg').textContent = '자료가 길어 링크에 다 담지 못했어요. 자료를 복사했으니 받는 분이 붙여넣어 주세요.';
+    copyText($('src').value, '자료를 복사했어요. 붙여넣어 주세요.');
+    return;
+  }
+  var url = location.origin + location.pathname + '#e=' + enc;
+  $('linkMsg').textContent = '';
+  copyText(url, '링크를 복사했어요.');
+  gaEvent('link_copy', {});
+}
+
+/* ---------- draft save / recents ---------- */
+function saveDraft() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      source: $('src').value,
+      settings: settings,
+      preset: currentPreset
+    }));
+  } catch (e) { /* storage unavailable: the app still works */ }
+}
+function loadDraft() {
+  try {
+    var raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return false;
+    var d = JSON.parse(raw);
+    if (!d || typeof d.source !== 'string') return false;
+    $('src').value = d.source;
+    if (d.settings) {
+      settings.mode = d.settings.mode || 'blank';
+      settings.count = d.settings.count || '10';
+      settings.shuffle = d.settings.shuffle !== false;
+      settings.hint = d.settings.hint !== false;
+      settings.answerKey = d.settings.answerKey !== false;
+    }
+    if (typeof d.preset === 'number') setPresetPressed(d.preset);
+    return true;
+  } catch (e) { return false; }
+}
+function loadRecents() {
+  try {
+    var raw = localStorage.getItem(RECENT_KEY);
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+function saveRecent(source, items) {
+  try {
+    var title = currentPreset >= 0
+      ? PRESETS[currentPreset].name
+      : items[0].term + (items.length > 1 ? ' 외 ' + (items.length - 1) + '개' : '');
+    var list = loadRecents();
+    list.unshift({
+      title: title,
+      when: Date.now(),
+      source: source,
+      settings: {
+        mode: settings.mode, count: settings.count,
+        shuffle: settings.shuffle, hint: settings.hint, answerKey: settings.answerKey
+      }
+    });
+    list = list.slice(0, 3);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+    renderRecents();
+  } catch (e) { /* storage unavailable */ }
+}
+function renderRecents() {
+  var list = loadRecents();
+  var ul = $('recentList');
+  $('recentEmpty').hidden = list.length > 0;
+  var html = '';
+  for (var i = 0; i < list.length; i++) {
+    var d = new Date(list[i].when);
+    var date = (d.getMonth() + 1) + '/' + d.getDate() + ' ' +
+      String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    html += '<li><button class="recent-item" type="button" data-recent="' + i + '">' +
+      '<span class="t">' + esc(list[i].title) + '</span>' +
+      '<span class="d">' + esc(date) + '</span></button></li>';
+  }
+  ul.innerHTML = html;
+}
+function restoreRecent(i) {
+  var list = loadRecents();
+  var r = list[i];
+  if (!r) return;
+  $('src').value = r.source;
+  if (r.settings) {
+    settings.mode = r.settings.mode || 'blank';
+    settings.count = r.settings.count || '10';
+    settings.shuffle = r.settings.shuffle !== false;
+    settings.hint = r.settings.hint !== false;
+    settings.answerKey = r.settings.answerKey !== false;
+  }
+  writeSettingsToUI();
+  setPresetPressed(-1);
+  updateLineCount();
+  if (generate()) showToast('최근 시험지를 다시 불러왔어요.');
+}
+
+/* ---------- share restore ---------- */
+function restoreFromHash() {
+  var h = location.hash || '';
+  if (h.indexOf('#e=') !== 0) return false;
+  try {
+    var d = JSON.parse(b64urlDecode(h.slice(3)));
+    if (!d || d.v !== 1 || typeof d.s !== 'string') return false;
+    $('src').value = d.s;
+    settings.mode = d.m || 'blank';
+    settings.count = d.n || '10';
+    settings.shuffle = d.sh !== false;
+    settings.hint = d.h !== false;
+    settings.answerKey = d.a !== false;
+    writeSettingsToUI();
+    setPresetPressed(-1);
+    updateLineCount();
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ---------- UI wiring ---------- */
+function updateLineCount() {
+  var n = parseSource($('src').value).length;
+  $('lineCount').textContent = n + '줄';
+}
+function applyPreset(i) {
+  var p = PRESETS[i];
+  if (!p) return;
+  $('src').value = p.src;
+  settings.mode = p.mode;
+  writeSettingsToUI();
+  setPresetPressed(i);
+  updateLineCount();
+  saveDraft();
+  makeMsg('‘' + p.name + '’ 예시 자료를 넣었어요. 바로 시험지를 만들어 보세요.', false);
+}
+
+$('src').addEventListener('input', function () {
+  updateLineCount();
+  setPresetPressed(-1);
+  saveDraft();
+});
+$('sampleBtn').addEventListener('click', function () {
+  applyPreset(currentPreset >= 0 ? currentPreset : 0);
+});
+$('presetChips').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-preset]');
+  if (!b) return;
+  applyPreset(parseInt(b.getAttribute('data-preset'), 10));
+});
+$('modeChips').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-mode]');
+  if (!b) return;
+  settings.mode = b.getAttribute('data-mode');
+  setPressed('modeChips', 'mode', settings.mode);
+  saveDraft();
+});
+$('countChips').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-count]');
+  if (!b) return;
+  settings.count = b.getAttribute('data-count');
+  setPressed('countChips', 'count', settings.count);
+  saveDraft();
+});
+['optShuffle', 'optHint', 'optAnswerKey'].forEach(function (id) {
+  $(id).addEventListener('change', saveDraft);
+});
+$('makeBtn').addEventListener('click', generate);
+$('gradeBtn').addEventListener('click', grade);
+$('wrongOnlyBtn').addEventListener('click', toggleWrongOnly);
+$('retryBtn').addEventListener('click', retryWrong);
+$('printBtn').addEventListener('click', doPrint);
+$('copyLinkBtn').addEventListener('click', copyLink);
+$('recentList').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-recent]');
+  if (!b) return;
+  restoreRecent(parseInt(b.getAttribute('data-recent'), 10));
+});
+/* OX selection (event delegation) */
+$('sheet').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-ox]');
+  if (!b || !currentExam) return;
+  var li = b.closest('.q');
+  var qi = parseInt(li.getAttribute('data-qi'), 10);
+  currentExam.questions[qi].sel = b.getAttribute('data-ox');
+  var btns = li.querySelectorAll('.ox-btn');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].setAttribute('aria-pressed', String(btns[i] === b));
+  }
+});
+
+/* ---------- init ---------- */
+writeSettingsToUI();
+renderRecents();
+if (restoreFromHash()) {
+  generate();
+} else if (loadDraft()) {
+  writeSettingsToUI();
+  updateLineCount();
+} else {
+  updateLineCount();
+}
+gaEvent('app_start', {});
+</script>
+</body>
+</html>

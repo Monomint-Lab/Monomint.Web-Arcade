@@ -297,11 +297,11 @@
   {
     "id": "20261211-120026-31",
     "cmd": "/improve 04-quick-decision 결과 카드에 이번에 고른 방식과 항목 수를 한 줄로 함께 보여라",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-11T12:00:26",
     "done_at": null,
     "result": null,
-    "started_at": "2026-12-11T12:01:32",
+    "started_at": "2026-12-11T15:07:28",
     "revived_at": "2026-12-11T15:02:42"
   },
   {

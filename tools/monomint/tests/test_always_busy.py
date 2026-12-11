@@ -87,9 +87,10 @@ class ConfigTest(TempState):
 class TargetTest(TempState):
     def test_targets_cover_apps_and_repos(self):
         keys = [t["key"] for t in autoloop.targets()]
-        for slug in ("01-orbit-merge", "02-salary-2027", "03-five-sec", "04-quick-decision"):
+        for slug in ("01-orbit-merge", "03-five-sec", "04-quick-decision"):
             self.assertIn("app:" + slug, keys)
-        for name in ("Monomint.Tools", "Monomint.ReviewReply", "Monomint.ClipBrief"):
+        self.assertNotIn("app:02-salary-2027", keys)
+        for name in ("Monomint.Tools", "Monomint.ReviewReply", "Monomint.ClipBrief", "Monomint.Services"):
             self.assertIn("repo:" + name, keys)
         self.assertNotIn("repo:monomint-lab.github.io", keys)
         self.assertGreaterEqual(len(keys), 7)

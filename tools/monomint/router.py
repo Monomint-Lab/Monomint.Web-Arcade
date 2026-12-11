@@ -24,6 +24,10 @@ PROVIDERS = [
     ("openrouter", "OPENROUTER_API_KEY", "OpenRouter"),
     # Workers AI는 토큰과 계정 ID가 둘 다 있어야 호출된다(무료 일일 할당량).
     ("cloudflare", "CLOUDFLARE_API_TOKEN", "Cloudflare Workers AI"),
+    # Z.ai GLM — 무료 Flash 모델(카드 없이 이메일 가입만). 클라우드의 마지막 줄이고
+    # 로컬(Ollama·Gemini CLI)보다 앞이다. 아래 MODEL_CANDIDATES의 glm-* 이름만 호출한다.
+    #   ZAI_API_KEY   https://z.ai → API Keys → Standard key (Coding Plan 키 아님)
+    ("zai", "ZAI_API_KEY", "Z.ai GLM"),
 ]
 
 # 로컬 추론(맥미니 Ollama)과 맥미니 Gemini CLI. API 키가 없고, 그 기기에
@@ -43,6 +47,10 @@ OSS_SMALL = "openai/gpt-oss-20b"
 OSS_LARGE = "openai/gpt-oss-120b"
 ROUTER_FREE = "openrouter/free"
 CF_LLAMA = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+# Z.ai는 무료 Flash 계열만 쓴다(입력·출력 모두 $0, 기간 제한 없음). 이름은
+# `glm-`으로 시작하고, providers_for()가 이 접두사로 제공자를 고른다.
+ZAI_FLASH = "glm-4.7-flash"
+ZAI_FLASH_SMALL = "glm-4.5-flash"
 
 MODEL_CANDIDATES = {
     "groq": [OSS_LARGE, OSS_SMALL],
@@ -51,6 +59,7 @@ MODEL_CANDIDATES = {
     "ai_studio_3": [GEMINI_LITE],
     "openrouter": [ROUTER_FREE],
     "cloudflare": [CF_LLAMA],
+    "zai": [ZAI_FLASH, ZAI_FLASH_SMALL],
 }
 
 # 예전 버전이 뱉던 이름들. 어느 제공자에서도 404다. 사용자의 models.json에 남아
@@ -499,6 +508,31 @@ def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens
         if isinstance(result, dict):
             return (result.get("response") or "").strip()
         return str(result).strip()
+    if provider == "zai":
+        # Z.ai GLM(OpenAI 호환). 무료 Flash 모델은 생각(reasoning)만 내놓고
+        # content가 빈 경우가 있어 두 자리를 모두 본다.
+        data = _post_json(
+            "https://api.z.ai/api/paas/v4/chat/completions",
+            {
+                "model": model.removeprefix("zai/"),
+                "messages": [{"role": "user", "content": prompt}],
+                "max_tokens": max_tokens,
+                "temperature": temperature,
+                "stream": False,
+            },
+            {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+                "User-Agent": "monomint-cli/1.0",
+                "Accept-Language": "ko-KR",
+            },
+        )
+        choice = (data.get("choices") or [{}])[0] if isinstance(data, dict) else {}
+        msg = (choice or {}).get("message") or {}
+        text = str(msg.get("content") or "").strip()
+        if not text:
+            text = str(msg.get("reasoning_content") or "").strip()
+        return text
     if provider == "groq":
         data = _post_json(
             "https://api.groq.com/openai/v1/chat/completions",
@@ -567,6 +601,8 @@ def providers_for(model: str) -> list[str]:
         return ["groq"]
     if model == CF_LLAMA or model.startswith("@cf/"):
         return ["cloudflare"]
+    if model.startswith("glm-") or model.startswith("zai/"):
+        return ["zai"]
     if model.startswith("openrouter/"):
         return ["openrouter"]
     return []
@@ -626,8 +662,9 @@ DEFAULT_TIERS = {
     "light": [GEMINI_LITE, OSS_SMALL],
     "hard": [OSS_LARGE, GEMINI_LITE, OSS_SMALL],
     # 앞의 두 제공자가 모두 죽었을 때만 닿는 마지막 줄. Cloudflare는 계정 ID가
-    # 있어야 하므로, 없으면 아래 ask()가 조용히 건너뛴다.
-    "fallback": [ROUTER_FREE, CF_LLAMA],
+    # 있어야 하고 Z.ai는 키가 있어야 하므로, 없으면 아래 ask()가 조용히 건너뛴다.
+    # Z.ai(무료 Flash)는 클라우드의 마지막 줄이자 로컬(Ollama·Gemini CLI) 바로 앞이다.
+    "fallback": [ROUTER_FREE, CF_LLAMA, ZAI_FLASH],
 }
 
 

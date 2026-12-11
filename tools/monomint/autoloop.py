@@ -1082,6 +1082,15 @@ def _execute(tgt: Dict[str, Any], instruction: str) -> Dict[str, Any]:
     return out
 
 
+def _touch_cycle(now: Optional[datetime] = None) -> None:
+    """유휴 기준 시각만 새로 잡는다(오류로 끝난 회차가 30초마다 재시도되지 않게)."""
+    now = now or datetime.now()
+    st = _state()
+    al = st.setdefault("auto_loop", {})
+    al["last_cycle_at"] = now.isoformat(timespec="seconds")
+    _save(st)
+
+
 def _mark_cycle(key: str, ok: bool, note: str = "", now: Optional[datetime] = None,
                 ver: str = "", instruction: str = "") -> Dict[str, Any]:
     """회차 결과를 state에 남기고, 연속 실패면 쿨다운을 건다."""
@@ -1212,6 +1221,7 @@ def cycle_once(send: Optional[Callable] = None, now: Optional[datetime] = None,
     except Exception as e:
         rep["note"] = "실행 오류: %s: %s" % (type(e).__name__, str(e)[:140])
         rep["elapsed"] = round(time.time() - started, 1)
+        _touch_cycle(now)          # 같은 오류로 30초마다 재시도하지 않게 유휴 시간을 새로 잡는다
         print("[자율·회전] 오류 — %s" % rep["note"], flush=True)
         return rep
     finally:

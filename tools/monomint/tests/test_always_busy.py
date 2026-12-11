@@ -348,6 +348,14 @@ class CycleTest(TempState):
         self.assertFalse(rep["ok"])
         self.assertIn("boom", rep["note"])
 
+    def test_exception_sets_idle_gap(self):
+        """오류로 끝난 회차도 유휴 시간을 새로 잡아 30초마나 재시도하지 않는다."""
+        autoloop._execute = lambda tgt, instr: (_ for _ in ()).throw(RuntimeError("boom"))
+        now = datetime(2026, 12, 11, 12, 0)
+        autoloop.cycle_once(now=now)
+        self.assertFalse(autoloop.idle_due(now + timedelta(seconds=30)))
+        self.assertTrue(autoloop.idle_due(now + timedelta(minutes=6)))
+
     def test_tick_runs_cycle_when_idle(self):
         now = datetime(2026, 12, 11, 9, 30)
         self.write_state({"last_auto_run": {"date": "2026-12-11", "slot": "08:00",

@@ -39,8 +39,8 @@ PAGES = (
     {"path": "apps/02-salary-2027/guide.html", "label": "/apps/02-salary-2027/guide.html", "pill": "v1.1.6"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.1.0"},
     {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.1.0"},
-    {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.1.3"},
-    {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.1.3"},
+    {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.1.4"},
+    {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.1.4"},
     {"path": "apps/05-prompt-builder/", "label": "/apps/05-prompt-builder/", "pill": "v1.1.0"},
     {"path": "apps/05-prompt-builder/guide.html", "label": "/apps/05-prompt-builder/guide.html", "pill": "v1.1.0"},
 

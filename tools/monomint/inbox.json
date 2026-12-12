@@ -381,5 +381,45 @@
     "done_at": "2026-12-11T12:02:21",
     "result": "QA: 결과를 읽지 못했다",
     "started_at": "2026-12-11T12:02:19"
+  },
+  {
+    "id": "20261213-081715-40",
+    "cmd": "/improve 04-quick-decision 가이드 페이지 맨 아래에 'English summary' 섹션을 더해라 — What it does 1문단·How to use 3단계·FAQ 3문항(영어), 기존 한국어 내용은 그대로 두고 지우지 마라",
+    "status": "pending",
+    "created_at": "2026-12-13T08:17:15",
+    "done_at": null,
+    "result": null
+  },
+  {
+    "id": "20261213-081715-41",
+    "cmd": "/improve 07-sequence-memory 가이드 페이지에 '기억력 훈련을 일상에 쓰는 법' 섹션(문단 3개)과 FAQ 2문항을 더해 검색 유입을 늘려라",
+    "status": "pending",
+    "created_at": "2026-12-13T08:17:15",
+    "done_at": null,
+    "result": null
+  },
+  {
+    "id": "20261213-081715-42",
+    "cmd": "/improve 08-dodge-rush 가이드 페이지 끝에 9:16 세로 영상(릴스·숏폼)으로 찍기 좋은 장면 3개와 플레이 팁 3줄을 더해라",
+    "status": "pending",
+    "created_at": "2026-12-13T08:17:15",
+    "done_at": null,
+    "result": null
+  },
+  {
+    "id": "20261213-081715-43",
+    "cmd": "/improve 03-five-sec 가이드 페이지에 '5초 감각 훈련 3단계' 섹션과 FAQ 2문항을 더해 검색 유입을 늘려라",
+    "status": "pending",
+    "created_at": "2026-12-13T08:17:15",
+    "done_at": null,
+    "result": null
+  },
+  {
+    "id": "20261213-081715-44",
+    "cmd": "/indexnow",
+    "status": "pending",
+    "created_at": "2026-12-13T08:17:15",
+    "done_at": null,
+    "result": null
   }
 ]

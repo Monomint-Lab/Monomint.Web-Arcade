@@ -385,10 +385,10 @@
   {
     "id": "20261213-081715-40",
     "cmd": "/improve 04-quick-decision 가이드 페이지 맨 아래에 'English summary' 섹션을 더해라 — What it does 1문단·How to use 3단계·FAQ 3문항(영어), 기존 한국어 내용은 그대로 두고 지우지 마라",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-13T08:17:15",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-13T08:17:28",
+    "result": "변경 없음: 04-quick-decision (guide.html: find가 0번 나온다)",
     "started_at": "2026-12-13T08:17:20"
   },
   {

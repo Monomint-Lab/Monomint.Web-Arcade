@@ -1,4 +1,4 @@
-/* MonoMint · NO.08 닷지 러시 — Game logic (v1.0.0)
+/* MonoMint · NO.08 닷지 러시 — Game logic (v1.1.0)
    100% vanilla JS, 0 dependencies, localStorage only.
    Loop: idle → countdown → run → (paused) → over.
 
@@ -40,10 +40,19 @@
   var board = document.getElementById('board');
   var layer = document.getElementById('layer');
   var playerEl = document.getElementById('player');
+  var playerInner = playerEl.querySelector('.player-inner');
+  var playerShield = document.getElementById('playerShield');
+  var laneFocus = document.getElementById('laneFocus');
+  var trailLayer = document.getElementById('trailLayer');
+  var threatLine = document.getElementById('threatLine');
+  var flashEl = document.getElementById('flash');
+  var starHost = document.getElementById('stars');
   var scoreVal = document.getElementById('scoreVal');
   var bestVal = document.getElementById('bestVal');
   var speedVal = document.getElementById('speedVal');
   var shieldChip = document.getElementById('shieldChip');
+  var comboChip = document.getElementById('comboChip');
+  var comboVal = document.getElementById('comboVal');
   var soundBtn = document.getElementById('soundBtn');
   var pauseBtn = document.getElementById('pauseBtn');
   var boardOv = document.getElementById('boardOv');
@@ -70,6 +79,7 @@
     elapsed: 0,           // ms of play
     orbs: 0,
     score: 0,
+    combo: 0,             // consecutive orbs collected (display only)
     best: 0,
     plays: 0,
     muted: false,
@@ -88,7 +98,11 @@
     h: 0,
     playerY: 0,
     newBest: false,
-    cardAt: 0
+    cardAt: 0,
+    sparkAt: 0,
+    threatHot: false,
+    rush: -1,
+    tiltTimer: 0
   };
 
   /* ---------- storage ---------- */
@@ -163,9 +177,73 @@
     S.w = r.width;
     S.h = r.height;
     S.playerY = S.h * (1 - PLAYER_FROM_BOTTOM) - 13;
+    if (threatLine) threatLine.style.top = S.playerY + 'px';
   }
 
   function laneWidth() { return S.w / LANES; }
+
+  /* ---------- effects ---------- */
+  function buildStars() {
+    if (!starHost || starHost.childElementCount) return;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < 48; i++) {
+      var s = document.createElement('i');
+      s.className = 'star' + (i % 3 === 0 ? ' star--far' : '');
+      s.style.left = (Math.random() * 100).toFixed(2) + '%';
+      s.style.top = (Math.random() * 100).toFixed(2) + '%';
+      s.style.setProperty('--tw', (2.4 + Math.random() * 3.8).toFixed(2) + 's');
+      s.style.setProperty('--tw-delay', (Math.random() * 4).toFixed(2) + 's');
+      s.style.opacity = (0.16 + Math.random() * 0.5).toFixed(2);
+      frag.appendChild(s);
+    }
+    starHost.appendChild(frag);
+  }
+
+  function ring(x, y, kind) {
+    var r = document.createElement('span');
+    r.className = 'ring' + (kind ? ' ring--' + kind : '');
+    r.style.left = x + 'px';
+    r.style.top = y + 'px';
+    layer.appendChild(r);
+    setTimeout(function () { if (r.parentNode) r.parentNode.removeChild(r); }, 540);
+  }
+
+  function flashBoard(kind) {
+    if (!flashEl) return;
+    flashEl.className = 'flash';
+    void flashEl.offsetWidth;
+    flashEl.className = 'flash flash--' + (kind || 'mint');
+  }
+
+  function ghostAt(lane, tilt) {
+    if (!trailLayer) return;
+    var lw = laneWidth();
+    var g = document.createElement('span');
+    g.className = 'ghost';
+    g.style.left = (lane * lw) + 'px';
+    g.style.width = lw + 'px';
+    g.style.transform = 'rotate(' + (tilt || 0) + 'deg)';
+    trailLayer.appendChild(g);
+    setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 340);
+  }
+
+  function engineSpark() {
+    var s = document.createElement('i');
+    s.className = 'spark';
+    s.style.left = (S.lane * laneWidth() + laneWidth() / 2 + (randInt(11) - 5)).toFixed(1) + 'px';
+    s.style.top = (S.playerY + 14) + 'px';
+    layer.appendChild(s);
+    setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 460);
+  }
+
+  function tiltTo(deg) {
+    if (!playerInner) return;
+    playerInner.style.setProperty('--tilt', deg + 'deg');
+    clearTimeout(S.tiltTimer);
+    S.tiltTimer = setTimeout(function () {
+      if (playerInner) playerInner.style.setProperty('--tilt', '0deg');
+    }, 150);
+  }
 
   /* ---------- entities ---------- */
   function mkBarrier(lanes, y) {
@@ -213,30 +291,38 @@
   }
 
   function collect(p) {
+    var px = p.el.offsetLeft + p.size / 2;
+    var py = p.y + p.size / 2;
     if (p.kind === 'shield') {
       if (!S.shield) {
         S.shield = true;
+        ring(px, py, 'mint');
+        frags(px - 5, py - 5, 6, 'mint');
+        flashBoard('mint');
         if (Sfx) Sfx.shield();
       }
     } else {
       S.orbs += 1;
+      S.combo += 1;
+      ring(px, py, 'mint');
+      if (S.combo >= 3) flashBoard('mint');
       if (Sfx) Sfx.orb();
     }
     renderHud();
   }
 
-  function frags(x, y, n) {
+  function frags(x, y, n, kind) {
     if (!n) n = 6;
     for (var i = 0; i < n; i++) {
       var f = document.createElement('div');
-      f.className = 'frag';
+      f.className = 'frag' + (kind ? ' frag--' + kind : '');
       f.style.left = (x + randInt(18)) + 'px';
       f.style.top = (y + randInt(10)) + 'px';
-      f.style.setProperty('--dx', (randInt(40) - 20) + 'px');
-      f.style.setProperty('--dy', (16 + randInt(26)) + 'px');
+      f.style.setProperty('--dx', (randInt(46) - 23) + 'px');
+      f.style.setProperty('--dy', (14 + randInt(30)) + 'px');
       layer.appendChild(f);
       (function (node) {
-        setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 460);
+        setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 480);
       })(f);
     }
   }
@@ -284,6 +370,7 @@
       e = S.pickups[i];
       e.y += v * dt;
       if (e.y > S.h + 30) {
+        if (e.kind === 'orb' && S.combo > 0) S.combo = 0;   // a missed orb breaks the run of them
         if (e.el.parentNode) e.el.parentNode.removeChild(e.el);
         S.pickups.splice(i, 1);
         continue;
@@ -297,6 +384,27 @@
     }
 
     if (!safe) checkCollisions();
+
+    /* The line in front of the ship lights up when a barrier is about to reach
+       it — coral when that barrier is in the player's own lane. */
+    var nearest = 1e9;
+    var inLane = false;
+    for (i = 0; i < S.barriers.length; i++) {
+      var gap = S.playerY - (S.barriers[i].y + BAR_H);
+      if (gap < nearest) nearest = gap;
+      if (gap < 150 && S.barriers[i].lanes.indexOf(S.lane) >= 0) inLane = true;
+    }
+    var hot = nearest < 150 && nearest > -BAR_H;
+    if (hot !== S.threatHot) {
+      S.threatHot = hot;
+      threatLine.classList.toggle('is-hot', hot);
+    }
+    threatLine.classList.toggle('is-danger', hot && inLane);
+
+    if (!safe && S.elapsed - S.sparkAt >= 85) {
+      S.sparkAt = S.elapsed;
+      engineSpark();
+    }
 
     S.score = Math.floor(S.elapsed / 100) + S.orbs * 3;
   }
@@ -315,13 +423,18 @@
   }
 
   function breakBarrier(b) {
-    frags(b.x + b.w / 2, b.y, 8);
+    var cx = b.x + b.w / 2;
+    var cy = b.y + BAR_H / 2;
+    frags(cx - 12, cy - 4, 12, 'coral');
+    ring(cx, cy, 'coral');
+    flashBoard('mint');
     if (b.el.parentNode) b.el.parentNode.removeChild(b.el);
     var idx = S.barriers.indexOf(b);
     if (idx >= 0) S.barriers.splice(idx, 1);
     S.shield = false;
     S.invincibleUntil = S.elapsed + INVINCIBLE_MS;
     if (Sfx) Sfx.block();
+    shake();
     renderHud();
   }
 
@@ -331,6 +444,7 @@
     S.score = Math.floor(S.elapsed / 100) + S.orbs * 3;
     S.state = 'over';
     S.shield = false;   // a held shield would have broken the barrier, not died
+    S.combo = 0;
     S.newBest = S.score > S.best;
     if (S.newBest) S.best = S.score;
     save();
@@ -338,7 +452,10 @@
     playerEl.classList.add('is-hit');
     if (Sfx) Sfx.crash();
     shake();
-    frags(S.w / 2 - 9, S.playerY, 7);
+    flashBoard('danger');
+    frags(S.w / 2 - 12, S.playerY - 6, 16, 'coral');
+    ring(S.w / 2, S.playerY, 'coral');
+    threatLine.classList.remove('is-hot', 'is-danger');
     liveText.textContent = t('a11y.over', { score: S.score, sec: secs() });
     setTimeout(showResult, 500);
     track('game_end', { app: '08-dodge-rush', score: S.score });
@@ -361,10 +478,28 @@
 
   /* ---------- painting ---------- */
   function renderHud() {
-    scoreVal.textContent = String(S.score);
+    var scoreStr = String(S.score);
+    if (scoreVal.textContent !== scoreStr) {
+      scoreVal.textContent = scoreStr;
+      scoreVal.classList.remove('is-bump');
+      void scoreVal.offsetWidth;
+      scoreVal.classList.add('is-bump');
+    }
     bestVal.textContent = S.best > 0 ? String(S.best) : '—';
-    speedVal.textContent = String(speedLabel());
+    var sp = speedLabel();
+    speedVal.textContent = String(sp);
+    board.classList.toggle('is-fast', sp >= 3);
+
+    var rush = Math.max(0, Math.min(1, (speedNow() - SPEED_BASE) / (SPEED_MAX - SPEED_BASE)));
+    if (Math.abs(rush - S.rush) > 0.02) {
+      S.rush = rush;
+      board.style.setProperty('--rush', rush.toFixed(2));
+    }
+
+    comboChip.hidden = S.combo < 2;
+    comboVal.textContent = '×' + S.combo;
     shieldChip.hidden = !S.shield;
+    if (playerShield) playerShield.hidden = !S.shield;
     if (soundBtn) {
       soundBtn.setAttribute('aria-pressed', S.muted ? 'false' : 'true');
       soundBtn.setAttribute('aria-label', S.muted ? t('a11y.soundOn') : t('a11y.soundOff'));
@@ -420,6 +555,7 @@
     S.elapsed = 0;
     S.orbs = 0;
     S.score = 0;
+    S.combo = 0;
     S.lane = 1;
     S.shield = false;
     S.invincibleUntil = 0;
@@ -427,6 +563,16 @@
     S.orbTimer = 1200;
     S.newBest = false;
     S.cardAt = 0;
+    S.sparkAt = 0;
+    S.threatHot = false;
+    S.rush = -1;
+    if (trailLayer) trailLayer.innerHTML = '';
+    if (threatLine) threatLine.classList.remove('is-hot', 'is-danger');
+    board.style.setProperty('--focus', '1');
+    board.style.setProperty('--rush', '0');
+    board.classList.remove('is-fast');
+    if (playerShield) playerShield.hidden = true;
+    if (playerInner) playerInner.style.setProperty('--tilt', '0deg');
     playerEl.classList.remove('is-hit');
     playerEl.style.transform = 'translateX(100%)';
     layout();
@@ -486,8 +632,12 @@
   function moveTo(lane) {
     var next = Math.max(0, Math.min(LANES - 1, lane));
     if (next === S.lane) return;
+    var dir = next > S.lane ? 1 : -1;
+    ghostAt(S.lane, dir * 7);
     S.lane = next;
     playerEl.style.transform = 'translateX(' + (next * 100) + '%)';
+    board.style.setProperty('--focus', String(next));
+    tiltTo(dir * 14);
     if (Sfx) Sfx.whoosh();
   }
 
@@ -592,6 +742,9 @@
     get state() { return S.state; },
     get lane() { return S.lane; },
     get score() { return S.score; },
+    get combo() { return S.combo; },
+    get orbs() { return S.orbs; },
+    get shield() { return S.shield; },
     get seconds() { return Math.round(S.elapsed / 1000 * 100) / 100; },
     get boardHeight() { return S.h; },
     /* spawn(lane, dy): a barrier in one lane, dy px above the player (0 = on
@@ -605,6 +758,16 @@
       var off = (dy === undefined || dy === null) ? 0 : Number(dy);
       if (isNaN(off)) off = 0;
       mkBarrier([l], S.playerY - off - BAR_H / 2);
+      return true;
+    },
+    /* drop(kind, lane, dy): an orb/shield dy px above the player, for the QA
+       run — the dodge game has no other way to put a pickup where it wants. */
+    drop: function (kind, lane, dy) {
+      if (!S.w) layout();
+      var l = Math.max(0, Math.min(LANES - 1, parseInt(lane, 10) || 0));
+      var off = Number(dy);
+      if (isNaN(off)) off = 20;
+      mkPickup(l, kind === 'shield' ? 'shield' : 'orb', S.playerY - off - 8);
       return true;
     },
     /* tick(ms): fast-forward the simulation without player input. Collisions
@@ -641,7 +804,11 @@
 
   /* ---------- boot ---------- */
   load();
+  buildStars();
   layout();
+  board.style.setProperty('--focus', '1');
+  board.style.setProperty('--rush', '0');
+  threatLine.style.top = S.playerY + 'px';
   if (I18N) {
     I18N.onChange(function () {
       renderHud();

@@ -25,10 +25,13 @@
   var STORE = 'monomint.seqmem.v1';
 
   var START_LEN = 3;      // level 1 sequence length
-  var MAX_LEN = 25;       // the sequence never grows past this
+  var LEN_MAX = 25;       // the sequence never grows past this (a full 5×5 board)
+  var GRID_4_AT = 5;      // 4×4 from this level
+  var GRID_5_AT = 10;     // 5×5 from this level
   var LEAD_MS = 500;      // "잘 보세요" before the first tile lights
-  var ON_BASE = 460;      // tile lit at level 1–9
-  var ON_MIN = 300;       // floor from level 10 on
+  var ON_BASE = 460;      // tile lit at level 1
+  var ON_STEP = 12;       // each level shortens the light by 12ms…
+  var ON_MIN = 300;       // …down to this floor from level 14 on
   var OFF_MS = 150;       // dark gap inside one tile
   var GAP_MS = 60;        // gap between two tiles
   var TAP_MS = 90;        // a tapped tile stays lit this long
@@ -43,6 +46,7 @@
   var board = document.getElementById('board');
   var tiles = [].slice.call(board.querySelectorAll('.tile'));
   var levelVal = document.getElementById('levelVal');
+  var gridBadge = document.getElementById('gridBadge');
   var bestVal = document.getElementById('bestVal');
   var chanceVal = document.getElementById('chanceVal');
   var phaseText = document.getElementById('phaseText');
@@ -83,6 +87,7 @@
     lastReached: 0,
     newBest: false,
     hintUsed: false,
+    nextGrid: 0,
     timers: []
   };
 
@@ -119,10 +124,32 @@
   }
 
   /* ---------- helpers ---------- */
-  function onMs() {
-    if (S.level < 10) return ON_BASE;
-    return Math.max(ON_MIN, ON_BASE - (S.level - 9) * 20);
+  /* The board itself gets harder: 3×3 for levels 1–4, 4×4 for 5–9, 5×5
+     from 10 on. The sequence keeps one tile longer each level, so a wider
+     board makes the same length take longer to scan and remember. */
+  function gridSizeFor(level) {
+    var lv = parseInt(level, 10);
+    if (isNaN(lv) || lv < 1) lv = 1;
+    if (lv >= GRID_5_AT) return 5;
+    if (lv >= GRID_4_AT) return 4;
+    return 3;
   }
+
+  function seqLenFor(level) {
+    var lv = parseInt(level, 10);
+    if (isNaN(lv) || lv < 1) lv = 1;
+    return Math.min(LEN_MAX, START_LEN + lv - 1);
+  }
+
+  function onMsFor(level) {
+    var lv = parseInt(level, 10);
+    if (isNaN(lv) || lv < 1) lv = 1;
+    return Math.max(ON_MIN, ON_BASE - (lv - 1) * ON_STEP);
+  }
+
+  function onMs() { return onMsFor(S.level); }
+
+  function gridNow() { return Math.round(Math.sqrt(tiles.length)) || 3; }
 
   function dots(n) {
     var s = '';
@@ -131,10 +158,11 @@
   }
 
   function randTile(prev) {
-    var n = Math.floor(Math.random() * 9);
+    var count = tiles.length || 9;
+    var n = Math.floor(Math.random() * count);
     var guard = 0;
     while (n === prev && guard < 40) {
-      n = Math.floor(Math.random() * 9);
+      n = Math.floor(Math.random() * count);
       guard += 1;
     }
     return n;
@@ -149,6 +177,47 @@
   function appendTile() {
     var last = S.sequence.length ? S.sequence[S.sequence.length - 1] : -1;
     S.sequence.push(randTile(last));
+  }
+
+  /* At the maximum length the run keeps going: the oldest tile falls off and a
+     new one is appended, so the order is fresh every level and the board is
+     never the same twice. */
+  function growSequence() {
+    if (S.sequence.length < LEN_MAX) {
+      appendTile();
+      return;
+    }
+    S.sequence.shift();
+    appendTile();
+  }
+
+  /* ---------- board ---------- */
+  function wireTile(idx, el) {
+    el.addEventListener('click', function () { tap(idx); });
+  }
+
+  function buildBoard(size) {
+    var want = size * size;
+    if (tiles.length !== want) {
+      board.innerHTML = '';
+      tiles = [];
+      for (var i = 0; i < want; i++) {
+        var el = document.createElement('button');
+        el.className = 'tile';
+        el.type = 'button';
+        el.setAttribute('data-i', String(i));
+        el.setAttribute('data-n', String(i + 1));
+        el.innerHTML = '<span class="num">' + (i + 1) + '</span><span class="dot"></span>';
+        board.appendChild(el);
+        tiles.push(el);
+        wireTile(i, el);
+      }
+      board.classList.remove('is-grow');
+      void board.offsetWidth;
+      board.classList.add('is-grow');
+      setTimeout(function () { board.classList.remove('is-grow'); }, 620);
+    }
+    board.setAttribute('data-grid', String(size));
   }
 
   function reachedNow() {
@@ -203,7 +272,7 @@
       case 'input': return { key: 'phase.yourTurn', cls: 'is-turn', vars: null };
       case 'retry': return { key: 'phase.retry', cls: 'is-miss', vars: null };
       case 'over': return { key: 'phase.over', cls: 'is-miss', vars: { level: S.lastReached || reachedNow() } };
-      case 'clear': return { key: 'phase.cleared', cls: 'is-turn', vars: null };
+      case 'clear': return { key: S.nextGrid ? 'phase.gridUp' : 'phase.cleared', cls: 'is-turn', vars: S.nextGrid ? { n: S.nextGrid + '×' + S.nextGrid } : null };
       default: return { key: 'phase.watch', cls: '', vars: null };
     }
   }
@@ -216,6 +285,12 @@
     var copy = phaseCopy();
     phaseText.textContent = t(copy.key, copy.vars);
     phaseText.className = 'phase' + (copy.cls ? ' ' + copy.cls : '');
+
+    if (gridBadge) {
+      var g = gridNow();
+      gridBadge.textContent = g + '×' + g;
+      gridBadge.setAttribute('aria-label', t('a11y.grid', { n: g + '×' + g }));
+    }
 
     var running = S.phase === 'show' || S.phase === 'input' || S.phase === 'clear' || S.phase === 'retry';
     startBtnTxt.textContent = running ? t('giveUp') : t('start');
@@ -296,6 +371,8 @@
     S.newBest = false;
     S.lastReached = 0;
     S.prevBest = S.best;
+    S.nextGrid = 0;
+    buildBoard(3);
     S.sequence = freshSequence(START_LEN);
     S.plays += 1;
     save();
@@ -308,18 +385,26 @@
 
   function levelCleared() {
     clearTimers();
+    /* clearTimers also cancels the 'tap stays lit' timers, so let the last
+       tap show for a moment and then wipe the board before the next level. */
+    setTimeout(clearBoard, 130);
     S.passed = S.level;
     S.clears += 1;
     if (S.passed > S.best) S.best = S.passed;
     save();
     fillStats();
     if (Sfx) Sfx.clear();
+    /* Announce a wider board before the next level builds it. */
+    var nextSize = gridSizeFor(S.level + 1);
+    S.nextGrid = nextSize !== gridNow() ? nextSize : 0;
     S.phase = 'clear';
     render();
     later(function () {
       S.level += 1;
       S.chances = 2;
-      if (S.sequence.length < MAX_LEN) appendTile();
+      S.nextGrid = 0;
+      buildBoard(gridSizeFor(S.level));
+      growSequence();
       showSequence();
     }, CLEAR_DELAY);
   }
@@ -364,7 +449,7 @@
 
   function tap(i) {
     i = Number(i);
-    if (!(i >= 0 && i < 9)) return;
+    if (!(i >= 0 && i < tiles.length)) return;
     if (S.phase === 'show') { hintBoard(); return; }
     if (S.phase !== 'input') return;
 
@@ -387,8 +472,10 @@
     S.level = 1;
     S.passed = 0;
     S.chances = 2;
+    S.nextGrid = 0;
     S.sequence = [];
     S.inputIndex = 0;
+    buildBoard(3);
     render();
   }
 
@@ -443,19 +530,17 @@
     S.level = 1;
     S.passed = 0;
     S.chances = 2;
+    S.nextGrid = 0;
     S.sequence = [];
     S.inputIndex = 0;
+    buildBoard(3);
     save();
     fillStats();
     render();
   }
 
   /* ---------- wiring ---------- */
-  for (var ti = 0; ti < tiles.length; ti++) {
-    (function (idx) {
-      tiles[idx].addEventListener('click', function () { tap(idx); });
-    })(ti);
-  }
+  for (var wi = 0; wi < tiles.length; wi++) wireTile(wi, tiles[wi]);
 
   startBtn.addEventListener('click', function () {
     var running = S.phase === 'show' || S.phase === 'input' || S.phase === 'clear' || S.phase === 'retry';
@@ -510,7 +595,7 @@
       return;
     }
     var n = parseInt(e.key, 10);
-    if (n >= 1 && n <= 9 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    if (n >= 1 && n <= 9 && tiles.length === 9 && !e.metaKey && !e.ctrlKey && !e.altKey) {
       tap(n - 1);
     }
   });
@@ -522,13 +607,28 @@
     get sequence() { return S.sequence.slice(); },
     get best() { return S.best; },
     get chances() { return S.chances; },
+    get grid() { return gridNow(); },
+    get tileCount() { return tiles.length; },
+    /* difficultyAt(n): the board and timing level n is played at. */
+    difficultyAt: function (level) {
+      return { grid: gridSizeFor(level), len: seqLenFor(level), onMs: onMsFor(level) };
+    },
+    /* QA only: build a 3×3 / 4×4 / 5×5 board to measure it without playing. */
+    setGrid: function (size) {
+      var n = parseInt(size, 10);
+      if (n !== 3 && n !== 4 && n !== 5) return false;
+      buildBoard(n);
+      render();
+      return true;
+    },
     tap: function (i) { tap(i); },
     /* QA only: put a known order on the board instead of waiting for chance. */
     setSequence: function (arr) {
       if (!arr || !arr.length) return;
       S.sequence = [].slice.call(arr).map(function (v) {
         var n = parseInt(v, 10);
-        return ((n % 9) + 9) % 9;
+        var count = tiles.length || 9;
+        return ((n % count) + count) % count;
       });
       S.inputIndex = 0;
       if (S.phase === 'show') {

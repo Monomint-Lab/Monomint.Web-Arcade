@@ -1,4 +1,4 @@
-/* 순서 기억 — v1.0.0
+/* 순서 기억 — v1.1.0
    MonoMint chrome: deep charcoal, one mint accent, coral for a miss.
    Colour, type and shell tokens come from ../../assets/brand.css. */
 
@@ -178,6 +178,25 @@ body {
   font-size: 30px;
   color: var(--ink);
   letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+/* 판 크기 표식 — 3×3 → 4×4 → 5×5 로 넓어질 때 숫자 옆에서 바뀝니다. */
+.grid-badge {
+  font-style: normal;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1;
+  padding: 3px 4px 2px;
+  margin-top: 2px;
+  border: 1px solid rgba(56, 242, 199, .5);
+  border-radius: 5px;
+  color: var(--mint);
+  background: rgba(56, 242, 199, .1);
+  font-variant-numeric: tabular-nums;
 }
 
 .score-v--dots { letter-spacing: .12em; color: var(--mint); }
@@ -194,6 +213,29 @@ body {
   border-radius: 22px;
   background: rgba(255, 255, 255, .02);
   transition: border-color .18s, box-shadow .18s;
+}
+
+/* 판이 넓어질수록 칸 간격·모서리를 줄여 44px 터치 타깃을 지킵니다. */
+.board[data-grid="4"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 7px;
+  border-radius: 20px;
+}
+
+.board[data-grid="5"] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  border-radius: 18px;
+}
+
+.board.is-grow { animation: boardGrow .58s cubic-bezier(.2, .8, .3, 1); }
+
+@keyframes boardGrow {
+  0% { transform: scale(.975); box-shadow: 0 0 0 0 rgba(56, 242, 199, .42); }
+  55% { transform: scale(1.008); box-shadow: 0 0 0 6px rgba(56, 242, 199, .12); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 242, 199, 0); }
 }
 
 .board.is-hint {
@@ -226,6 +268,14 @@ body {
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
+
+.board[data-grid="4"] .tile { border-radius: 13px; }
+.board[data-grid="4"] .tile .num { top: 6px; left: 7px; font-size: 9.5px; }
+.board[data-grid="4"] .tile .dot { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }
+
+.board[data-grid="5"] .tile { border-radius: 10px; }
+.board[data-grid="5"] .tile .num { top: 5px; left: 6px; font-size: 8.5px; }
+.board[data-grid="5"] .tile .dot { width: 10px; height: 10px; margin: -5px 0 0 -5px; }
 
 .tile .dot {
   position: absolute;
@@ -588,6 +638,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .tile, .tile .dot, .board, .action-btn { transition: none; }
   .action-btn:active { transform: none; }
+  .board.is-grow { animation: none; }
 }
 
 html.reduce-motion .tile,

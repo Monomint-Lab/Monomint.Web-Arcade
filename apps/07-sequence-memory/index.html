@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060809">
-<meta name="description" content="순서 기억 — 3×3 타일이 켜진 순서를 그대로 누르는 짧은 기억 게임. 단계마다 한 칸씩 길어지고, 한 단계에 두 번 틀리면 끝. 한 판 40초, 설치·회원가입 없음.">
+<meta name="description" content="순서 기억 — 타일이 켜진 순서를 그대로 누르는 짧은 기억 게임. 1~4단계는 3×3, 5~9단계는 4×4, 10단계부터는 5×5로 판이 넓어지고 순서도 한 칸씩 길어집니다. 한 단계에 두 번 틀리면 끝. 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="순서 기억 · MonoMint">
-<meta property="og:description" content="3×3 타일이 켜진 순서를 그대로. 단계마다 한 칸씩 길어지고, 두 번 틀리면 끝. 한 손, 한 판 40초.">
+<meta property="og:description" content="타일이 켜진 순서를 그대로. 판이 3×3에서 4×4, 5×5로 넓어지고 순서는 한 칸씩 길어집니다. 두 번 틀리면 끝.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/07-sequence-memory/">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="순서 기억 · MonoMint">
-<meta name="twitter:description" content="3×3 타일이 켜진 순서를 그대로. 단계마다 한 칸씩 길어지고, 두 번 틀리면 끝.">
+<meta name="twitter:description" content="타일이 켜진 순서를 그대로. 판이 3×3에서 4×4, 5×5로 넓어지고 순서는 한 칸씩 길어집니다.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <title>순서 기억 · MonoMint</title>
 <link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/07-sequence-memory/">
@@ -27,7 +27,7 @@
    "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/07-sequence-memory/#game",
    "name": "순서 기억",
    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/07-sequence-memory/",
-   "description": "3×3 타일이 켜진 순서를 그대로 누르는 기억 게임. 단계마다 한 칸씩 길어지고, 한 단계에 두 번 틀리면 끝난다.",
+   "description": "타일이 켜진 순서를 그대로 누르는 기억 게임. 판이 3×3에서 4×4, 5×5로 넓어지고 순서는 한 칸씩 길어지며, 한 단계에 두 번 틀리면 끝난다.",
    "applicationCategory": "GameApplication",
    "genre": "Puzzle",
    "gamePlatform": "Web browser",
@@ -59,7 +59,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.0.0">
+<link rel="stylesheet" href="style.css?v=1.1.0">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
@@ -80,7 +80,7 @@
     </a>
 
     <div class="hud-right">
-      <span class="mm-pill hud-pill">v1.0.0</span>
+      <span class="mm-pill hud-pill">v1.1.0</span>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
@@ -104,13 +104,13 @@
 
     <div class="head">
       <h1 class="title" data-i18n="h1">켜진 순서를, 그대로.</h1>
-      <p class="tagline" data-i18n="tagline">3×3 타일 · 단계마다 한 칸씩 · 두 번 틀리면 끝</p>
+      <p class="tagline" data-i18n="tagline">3×3 → 4×4 → 5×5 · 한 칸씩 길어지는 순서 · 두 번 틀리면 끝</p>
     </div>
 
     <div class="scoreline" role="group" aria-label="현재 단계, 최고 기록, 남은 기회" data-i18n-aria-label="a11y.scoreline">
       <div class="score score--level">
         <span class="score-k" data-i18n="hud.level">단계</span>
-        <b class="score-v" id="levelVal">1</b>
+        <b class="score-v"><span id="levelVal">1</span><span class="grid-badge" id="gridBadge" aria-label="현재 판 3×3">3×3</span></b>
       </div>
       <div class="score">
         <span class="score-k" data-i18n="hud.best">최고</span>
@@ -122,7 +122,7 @@
       </div>
     </div>
 
-    <div class="board" id="board" role="group" aria-label="3×3 타일" data-i18n-aria-label="a11y.board">
+    <div class="board" id="board" role="group" aria-label="순서 기억 타일 판" data-i18n-aria-label="a11y.board">
       <button class="tile" type="button" data-i="0" aria-label="1번 칸" data-n="1"><span class="num">1</span><span class="dot"></span></button>
       <button class="tile" type="button" data-i="1" aria-label="2번 칸" data-n="2"><span class="num">2</span><span class="dot"></span></button>
       <button class="tile" type="button" data-i="2" aria-label="3번 칸" data-n="3"><span class="num">3</span><span class="dot"></span></button>
@@ -232,9 +232,9 @@
   </section>
 
 </div>
-<script src="i18n.js?v=1.0.0"></script>
+<script src="i18n.js?v=1.1.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.0.0"></script>
-<script src="game.js?v=1.0.0"></script>
+<script src="audio.js?v=1.1.0"></script>
+<script src="game.js?v=1.1.0"></script>
 </body>
 </html>

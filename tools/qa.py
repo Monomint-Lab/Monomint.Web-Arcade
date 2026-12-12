@@ -43,10 +43,10 @@ PAGES = (
     {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.1.0"},
     {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.1.4"},
     {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.1.4"},
-    {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.0.0"},
-    {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.0.0"},
-    {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.0.0"},
-    {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.1.0"},
+    {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.1.0"},
+    {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.1.0"},
+    {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.1.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -251,7 +251,12 @@ JS_DODGE = r"""
 () => {
   const d = window.__dodgerush;
   if (!d) return null;
-  return {state: d.state, lane: d.lane, score: d.score, seconds: d.seconds, boardHeight: d.boardHeight};
+  return {state: d.state, lane: d.lane, score: d.score, seconds: d.seconds, boardHeight: d.boardHeight,
+          stars: document.querySelectorAll('#stars .star').length,
+          ship: !!document.querySelector('.ship'),
+          gridLayer: !!document.querySelector('.grid'),
+          comboChip: document.getElementById('comboChip') ? !document.getElementById('comboChip').hidden : null,
+          combo: d.combo, orbs: d.orbs, shield: d.shield};
 }
 """
 
@@ -259,7 +264,24 @@ JS_SEQMEM = r"""
 () => {
   const m = window.__seqmem;
   if (!m) return null;
-  return {phase: m.phase, level: m.level, sequence: m.sequence, best: m.best, chances: m.chances};
+  return {phase: m.phase, level: m.level, sequence: m.sequence, best: m.best, chances: m.chances,
+          grid: m.grid, tiles: m.tileCount};
+}
+"""
+
+JS_GRID_PROBE = r"""
+() => {
+  const b = document.getElementById('board');
+  const rects = [...b.querySelectorAll('.tile')].map(t => t.getBoundingClientRect());
+  return {
+    grid: window.__seqmem.grid,
+    count: rects.length,
+    cols: getComputedStyle(b).gridTemplateColumns.split(' ').filter(Boolean).length,
+    minW: rects.length ? Math.min(...rects.map(r => r.width)) : 0,
+    minH: rects.length ? Math.min(...rects.map(r => r.height)) : 0,
+    boardOverflow: b.scrollWidth - b.clientWidth,
+    docOverflow: document.documentElement.scrollWidth - window.innerWidth
+  };
 }
 """
 
@@ -864,6 +886,20 @@ def run(live=False):
                 page.wait_for_timeout(400)
                 sq["hudBest"] = page.locator("#bestVal").inner_text().strip()
                 sq["reload"] = page.evaluate(JS_SEQMEM)
+                # the board itself gets harder: 3×3 → 4×4 → 5×5, measured at
+                # 390 and 320 so a wider grid never costs the 44px tap target.
+                sq["difficulty"] = page.evaluate(
+                    "() => [1, 4, 5, 9, 10, 23, 40].map(n => window.__seqmem.difficultyAt(n))")
+                sq["grids"] = {}
+                for size in (4, 5):
+                    page.evaluate("(n) => window.__seqmem.setGrid(n)", size)
+                    page.wait_for_timeout(90)
+                    sq["grids"][size] = page.evaluate(JS_GRID_PROBE)
+                page.evaluate("() => window.__seqmem.setGrid(3)")
+                page.set_viewport_size({"width": 320, "height": 640})
+                page.evaluate("() => window.__seqmem.setGrid(5)")
+                page.wait_for_timeout(90)
+                sq["grid320"] = page.evaluate(JS_GRID_PROBE)
             except Exception as e:
                 failures.append("SEQMEM: could not observe (%s)" % short_err(str(e)))
                 sq_ok = False
@@ -911,6 +947,36 @@ def run(live=False):
             if sq_errs:
                 failures.append("SEQMEM: %d console/page error(s): %s" % (len(sq_errs), short_err(sq_errs[0])))
                 sq_ok = False
+            diff = sq.get("difficulty") or []
+            want_grid = [3, 3, 4, 4, 5, 5, 5]
+            want_len = [3, 6, 7, 11, 12, 25, 25]
+            if [d.get("grid") for d in diff] != want_grid:
+                failures.append("SEQMEM: board sizes by level are %s, expected %s"
+                                % ([d.get("grid") for d in diff], want_grid))
+                sq_ok = False
+            if [d.get("len") for d in diff] != want_len:
+                failures.append("SEQMEM: sequence lengths by level are %s, expected %s"
+                                % ([d.get("len") for d in diff], want_len))
+                sq_ok = False
+            onms = [d.get("onMs") for d in diff]
+            if onms and (onms[0] != 460 or onms[-1] != 300 or onms[-1] != onms[-2]):
+                failures.append("SEQMEM: light time curve is %s, expected 460ms down to a 300ms floor" % onms)
+                sq_ok = False
+            for label, probe in (("390 4×4", (sq.get("grids") or {}).get(4)),
+                                 ("390 5×5", (sq.get("grids") or {}).get(5)),
+                                 ("320 5×5", sq.get("grid320"))):
+                probe = probe or {}
+                if probe.get("count") != probe.get("grid", 0) ** 2 or probe.get("cols") != probe.get("grid"):
+                    failures.append("SEQMEM %s: %s tiles in %s columns" % (label, probe.get("count"), probe.get("cols")))
+                    sq_ok = False
+                if min(probe.get("minW") or 0, probe.get("minH") or 0) < 43.5:
+                    failures.append("SEQMEM %s: smallest tile is %s×%s, expected ≥44px"
+                                    % (label, round(probe.get("minW") or 0, 1), round(probe.get("minH") or 0, 1)))
+                    sq_ok = False
+                if (probe.get("boardOverflow") or 0) > 1 or (probe.get("docOverflow") or 0) > 0:
+                    failures.append("SEQMEM %s: board/doc overflows by %s/%s px"
+                                    % (label, probe.get("boardOverflow"), probe.get("docOverflow")))
+                    sq_ok = False
             page.close()
             ctx.close()
 
@@ -1033,7 +1099,21 @@ def run(live=False):
                 page.wait_for_timeout(120)
                 dg["afterTick"] = page.evaluate(JS_DODGE)
                 dg["speedHud"] = page.locator("#speedVal").inner_text().strip()
-                # crash on purpose so a best is written
+                # pickups dropped right in front of the ship: one orb, a second
+                # orb (combo shows from ×2), then a shield
+                page.evaluate("() => { const d = window.__dodgerush; d.drop('orb', d.lane, 20); d.tick(16); }")
+                dg["orb1"] = page.evaluate(JS_DODGE)
+                page.evaluate("() => { const d = window.__dodgerush; d.drop('orb', d.lane, 20); d.tick(16); }")
+                dg["orb2"] = page.evaluate(JS_DODGE)
+                dg["comboText"] = page.locator("#comboVal").inner_text().strip()
+                page.evaluate("() => { const d = window.__dodgerush; d.drop('shield', d.lane, 20); d.tick(16); }")
+                dg["shielded"] = page.evaluate(JS_DODGE)
+                # crash on purpose so a best is written — the shield picked up
+                # above eats the first barrier, so break it, wait out the 1s of
+                # invincibility, then hit the second one.
+                page.evaluate("() => { const d = window.__dodgerush; d.spawn(d.lane, 0); }")
+                page.wait_for_timeout(150)
+                page.evaluate("() => window.__dodgerush.tick(1200)")
                 page.evaluate("() => { const d = window.__dodgerush; d.spawn(d.lane, 0); }")
                 page.wait_for_function("() => window.__dodgerush.state === 'over'", timeout=2500)
                 dg["crashed"] = page.evaluate(JS_DODGE)
@@ -1117,6 +1197,35 @@ def run(live=False):
                 dg_ok = False
             if dg.get("hudBest") in (None, "", "—"):
                 failures.append("DODGE: HUD best is %r after a reload" % dg.get("hudBest"))
+                dg_ok = False
+            idle_probe = dg.get("idle") or {}
+            if (idle_probe.get("stars") or 0) < 24:
+                failures.append("DODGE: the starfield has %s stars, expected ≥24" % idle_probe.get("stars"))
+                dg_ok = False
+            if not idle_probe.get("ship") or not idle_probe.get("gridLayer"):
+                failures.append("DODGE: the ship or the perspective grid layer is missing")
+                dg_ok = False
+            if idle_probe.get("comboChip") is not False:
+                failures.append("DODGE: the combo chip is on before any orb (%s)" % idle_probe.get("comboChip"))
+                dg_ok = False
+            orb1 = dg.get("orb1") or {}
+            orb2 = dg.get("orb2") or {}
+            if (orb1.get("combo") or 0) < 1 or (orb1.get("orbs") or 0) < 1:
+                failures.append("DODGE: an orb in front of the ship was not collected (combo=%s orbs=%s)"
+                                % (orb1.get("combo"), orb1.get("orbs")))
+                dg_ok = False
+            if (orb2.get("combo") or 0) < 2 or orb2.get("comboChip") is not True:
+                failures.append("DODGE: a second orb did not raise the combo chip (combo=%s chip=%s)"
+                                % (orb2.get("combo"), orb2.get("comboChip")))
+                dg_ok = False
+            combo_txt = dg.get("comboText") or ""
+            if not combo_txt.startswith("×") or not combo_txt[1:].isdigit() \
+                    or int(combo_txt[1:]) < max(2, orb2.get("combo") or 0):
+                failures.append("DODGE: combo chip reads %r for combo %s"
+                                % (combo_txt, orb2.get("combo")))
+                dg_ok = False
+            if (dg.get("shielded") or {}).get("shield") is not True:
+                failures.append("DODGE: a shield in front of the ship was not picked up")
                 dg_ok = False
             spawns = dg.get("spawns") or []
             if len(spawns) != 100:

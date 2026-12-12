@@ -59,7 +59,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.0.0">
+<link rel="stylesheet" href="style.css?v=1.1.0">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
@@ -80,7 +80,7 @@
     </a>
 
     <div class="hud-right">
-      <span class="mm-pill hud-pill">v1.0.0</span>
+      <span class="mm-pill hud-pill">v1.1.0</span>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
@@ -107,44 +107,94 @@
       <p class="tagline" data-i18n="tagline">탭한 차선으로 즉시 이동 · 떨어지는 장벽을 피하세요</p>
     </div>
 
-    <div class="scoreline" role="group" aria-label="점수, 최고 기록, 속도, 실드" data-i18n-aria-label="a11y.scoreline">
+    <div class="scoreline" role="group" aria-label="점수, 최고 기록, 속도, 콤보, 실드" data-i18n-aria-label="a11y.scoreline">
       <div class="score score--main">
         <span class="score-k" data-i18n="hud.score">점수</span>
         <b class="score-v" id="scoreVal">0</b>
       </div>
-      <div class="score">
-        <span class="score-k" data-i18n="hud.best">최고</span>
-        <b class="score-v" id="bestVal">—</b>
-      </div>
-      <div class="score">
-        <span class="score-k" data-i18n="hud.speed">속도</span>
-        <b class="score-v" id="speedVal">1</b>
-      </div>
-      <div class="score score--shield" id="shieldChip" hidden>
-        <span class="score-k" data-i18n="hud.shield">실드</span>
-        <b class="shield-mark" aria-hidden="true"></b>
+      <div class="score-rail">
+        <div class="score">
+          <span class="score-k" data-i18n="hud.best">최고</span>
+          <b class="score-v" id="bestVal">—</b>
+        </div>
+        <div class="score">
+          <span class="score-k" data-i18n="hud.speed">속도</span>
+          <b class="score-v" id="speedVal">1</b>
+        </div>
+        <div class="score score--combo" id="comboChip" hidden>
+          <span class="score-k" data-i18n="hud.combo">콤보</span>
+          <b class="score-v" id="comboVal">×2</b>
+        </div>
+        <div class="score score--shield" id="shieldChip" hidden>
+          <span class="score-k" data-i18n="hud.shield">실드</span>
+          <b class="shield-mark" aria-hidden="true"></b>
+        </div>
       </div>
     </div>
 
     <div class="board" id="board" role="application" tabindex="0"
          aria-label="세 차선 피하기 무대. 탭해서 차선을 옮깁니다" data-i18n-aria-label="a11y.board">
-      <div class="lane-line lane-line--1" aria-hidden="true"></div>
-      <div class="lane-line lane-line--2" aria-hidden="true"></div>
-      <div class="lane-glow" aria-hidden="true"></div>
-
-      <div class="player" id="player" aria-hidden="true">
-        <svg viewBox="0 0 40 26" aria-hidden="true">
-          <path d="M20 2 37 23H3z" fill="none" stroke="#38f2c7" stroke-width="3.2" stroke-linejoin="round"/>
-          <path d="M20 10.5 29 21H11z" fill="#38f2c7"/>
-        </svg>
+      <div class="bg" aria-hidden="true">
+        <div class="bg-sky"></div>
+        <div class="stars" id="stars"></div>
+        <div class="grid" id="grid"></div>
+        <div class="horizon"></div>
+        <div class="bg-vignette"></div>
       </div>
 
+      <div class="lanes" aria-hidden="true">
+        <div class="lane-focus" id="laneFocus"></div>
+        <div class="lane-line lane-line--1"></div>
+        <div class="lane-line lane-line--2"></div>
+      </div>
+
+      <div class="trail" id="trailLayer" aria-hidden="true"></div>
+
+      <div class="player" id="player" aria-hidden="true">
+        <span class="player-aura"></span>
+        <span class="player-shield" id="playerShield" hidden></span>
+        <span class="player-inner">
+          <svg class="ship" viewBox="0 0 48 56" aria-hidden="true">
+            <defs>
+              <linearGradient id="shipHull" x1="24" y1="2" x2="24" y2="48" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#f2fffb"/>
+                <stop offset=".42" stop-color="#8cf9e2"/>
+                <stop offset="1" stop-color="#17a88b"/>
+              </linearGradient>
+              <linearGradient id="shipFlame" x1="24" y1="44" x2="24" y2="56" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#9dfff0" stop-opacity=".95"/>
+                <stop offset=".55" stop-color="#38f2c7" stop-opacity=".55"/>
+                <stop offset="1" stop-color="#38f2c7" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path class="ship-glow" d="M24 2 43 45 27 37 24 54 21 37 5 45Z" fill="rgba(56,242,199,.14)"/>
+            <path class="ship-hull" d="M24 4 40.5 42 27.2 35.4 24 47 20.8 35.4 7.5 42Z"
+                  fill="url(#shipHull)" stroke="#b8fff1" stroke-width="1" stroke-linejoin="round"/>
+            <path class="ship-cockpit" d="M24 13.5 30 30 24 36.5 18 30Z" fill="#04120e" opacity=".82"/>
+            <path class="ship-cockpit-lit" d="M24 17.5 27.4 28.5 24 32.5 20.6 28.5Z" fill="#38f2c7"/>
+            <path class="ship-ribs" d="M13.6 41 20.8 35.4M34.4 41 27.2 35.4"
+                  fill="none" stroke="rgba(184,255,241,.75)" stroke-width="1" stroke-linecap="round"/>
+            <path class="ship-flame" d="M21.4 44.5h5.2L24 56z" fill="url(#shipFlame)"/>
+          </svg>
+        </span>
+      </div>
+
+      <div class="threat" id="threatLine" aria-hidden="true"><i></i><i></i></div>
+
       <div class="layer" id="layer" aria-hidden="true"></div>
+      <div class="flash" id="flash" aria-hidden="true"></div>
 
       <div class="board-ov" id="boardOv">
         <div class="ov ov--start" id="ovStart">
+          <p class="eyebrow">NO.08</p>
+          <h2 class="ov-game">DODGE <em>RUSH</em></h2>
           <p class="ov-lead" data-i18n="ov.lead">탭한 차선으로 즉시 이동</p>
           <button class="btn btn--primary ov-btn" id="startBtn" type="button" data-i18n="start">시작하기</button>
+          <ul class="ov-tips">
+            <li data-i18n="ov.tipMove">탭 이동</li>
+            <li data-i18n="ov.tipDodge">장벽 회피</li>
+            <li data-i18n="ov.tipOrb">구슬 +3</li>
+          </ul>
           <p class="ov-hint" data-i18n="ov.hint">장벽을 피하고 구슬을 모으세요</p>
         </div>
 
@@ -184,7 +234,7 @@
     <div class="more-grid">
       <a class="more-card" href="../07-sequence-memory/">
         <b data-i18n="more.seq">순서 기억</b>
-        <span data-i18n="more.seqSub">3×3 타일 순서 외우기</span>
+        <span data-i18n="more.seqSub">3×3→5×5 타일 순서</span>
       </a>
       <a class="more-card" href="../01-orbit-merge/">
         <b>Orbit Merge</b>
@@ -207,9 +257,9 @@
   </footer>
 
 </div>
-<script src="i18n.js?v=1.0.0"></script>
+<script src="i18n.js?v=1.1.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.0.0"></script>
-<script src="game.js?v=1.0.0"></script>
+<script src="audio.js?v=1.1.0"></script>
+<script src="game.js?v=1.1.0"></script>
 </body>
 </html>

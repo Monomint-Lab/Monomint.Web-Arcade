@@ -1,4 +1,4 @@
-/* MonoMint · NO.08 닷지 러시 — Audio engine (v1.0.0)
+/* MonoMint · NO.08 닷지 러시 — Audio engine (v1.1.0)
    Web Audio API runtime synthesis only. No external WAV/MP3 files, 0 dependencies.
    The mute flag lives in the game's own record object (monomint.dodgerush.v1);
    this module only follows whatever value game.js hands it. */

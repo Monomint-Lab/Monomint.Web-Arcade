@@ -1,4 +1,4 @@
-/* MonoMint · NO.07 순서 기억 — Audio engine (v1.0.0)
+/* MonoMint · NO.07 순서 기억 — Audio engine (v1.1.0)
    Web Audio API runtime synthesis only. No external WAV/MP3 files, 0 dependencies.
    The mute flag lives in the game's own record object (monomint.seqmem.v1);
    this module only follows whatever value game.js hands it. */
@@ -11,9 +11,14 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  /* Nine fixed notes, one per tile (top-left → bottom-right). A pentatonic
-     ladder keeps any random order pleasant even when two neighbours repeat. */
-  var NOTES = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+  /* One fixed note per tile, top-left → bottom-right, for every board size
+     (3×3 = 9, 4×4 = 16, 5×5 = 25). A pentatonic ladder keeps any random order
+     pleasant even when two neighbours repeat. */
+  var NOTES = [
+    261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99,
+    880.00, 987.77, 1046.50, 1174.66, 1318.51, 1396.91, 1567.98, 1760.00, 1975.53,
+    2093.00, 2349.32, 2637.02, 2793.83, 3135.96, 3520.00, 3951.07
+  ];
 
   var ctx = null;
   var master = null;
@@ -69,7 +74,8 @@
     tile: function (index) {
       unlock();
       if (muted) return;
-      tone(NOTES[index] || NOTES[0], 0.26, 'sine', 0.38);
+      var i = Math.max(0, Math.min(NOTES.length - 1, index | 0));
+      tone(NOTES[i], 0.26, 'sine', 0.38);
     },
 
     /* A level cleared: two rising notes. */

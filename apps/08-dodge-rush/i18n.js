@@ -1,4 +1,4 @@
-/* MonoMint · NO.08 닷지 러시 — KO/EN dictionary (v1.0.0)
+/* MonoMint · NO.08 닷지 러시 — KO/EN dictionary (v1.1.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -14,7 +14,7 @@ window.MM_I18N = {
     'a11y.soundOn': '소리 켜기',
     'a11y.pause': '일시정지',
     'a11y.resume': '계속하기',
-    'a11y.scoreline': '점수, 최고 기록, 속도, 실드 보유',
+    'a11y.scoreline': '점수, 최고 기록, 속도, 콤보, 실드 보유',
     'a11y.board': '세 차선 피하기 무대. 탭해서 차선을 옮깁니다',
     'a11y.boardRun': '세 차선 피하기 무대. {sec}초 버텼고 점수는 {score}입니다',
     'a11y.over': '판이 끝났습니다. 점수 {score}, {sec}초 버텼습니다',
@@ -27,11 +27,15 @@ window.MM_I18N = {
     'resume': '계속하기',
 
     'ov.lead': '탭한 차선으로 즉시 이동',
+    'ov.tipMove': '탭 이동',
+    'ov.tipDodge': '장벽 회피',
+    'ov.tipOrb': '구슬 +3',
     'ov.hint': '장벽을 피하고 구슬을 모으세요',
 
     'hud.score': '점수',
     'hud.best': '최고',
     'hud.speed': '속도',
+    'hud.combo': '콤보',
     'hud.shield': '실드',
 
     'result.score': '점수 {score}',
@@ -47,7 +51,7 @@ window.MM_I18N = {
 
     'more.title': '함께 하는 게임',
     'more.seq': '순서 기억',
-    'more.seqSub': '3×3 타일 순서 외우기',
+    'more.seqSub': '3×3→5×5 타일 순서',
     'more.orbitSub': '코어 합성 퍼즐',
     'more.guideSub': '규칙 · 버티는 요령 · FAQ',
 
@@ -67,7 +71,7 @@ window.MM_I18N = {
     'a11y.soundOn': 'Turn sound on',
     'a11y.pause': 'Pause',
     'a11y.resume': 'Resume',
-    'a11y.scoreline': 'Score, best, speed, shield held',
+    'a11y.scoreline': 'Score, best, speed, combo, shield held',
     'a11y.board': 'Three-lane dodge board. Tap to change lanes',
     'a11y.boardRun': 'Three-lane dodge board. {sec} seconds survived, score {score}',
     'a11y.over': 'Run over. Score {score}, survived {sec} seconds',
@@ -80,11 +84,15 @@ window.MM_I18N = {
     'resume': 'Resume',
 
     'ov.lead': 'Tap a lane to jump there',
+    'ov.tipMove': 'Tap to move',
+    'ov.tipDodge': 'Dodge',
+    'ov.tipOrb': 'Orb +3',
     'ov.hint': 'Dodge the barriers and collect the orbs',
 
     'hud.score': 'Score',
     'hud.best': 'Best',
     'hud.speed': 'Speed',
+    'hud.combo': 'Combo',
     'hud.shield': 'Shield',
 
     'result.score': 'Score {score}',
@@ -100,7 +108,7 @@ window.MM_I18N = {
 
     'more.title': 'More games',
     'more.seq': 'Sequence Memory',
-    'more.seqSub': 'Remember the 3×3 order',
+    'more.seqSub': '3×3→5×5 tile order',
     'more.orbitSub': 'Core-merging puzzle',
     'more.guideSub': 'Rules · survival tips · FAQ',
 

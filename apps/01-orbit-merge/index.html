@@ -164,6 +164,10 @@
           <div class="final-score"><span data-i18n="over.score">점수</span> <span id="finalScore">0</span> <span data-i18n="over.best">· 최고</span> <span id="finalBest">0</span><span class="badge hidden" id="newRecord">NEW</span></div>
         </div>
         <div class="over-primary">
+          <div id="nicknameArea" style="margin-bottom:12px; display:flex; flex-direction:column; align-items:center; gap:6px;">
+            <input type="text" id="playerNickname" placeholder="닉네임 입력" maxlength="12" style="width:100%; max-width:260px; min-height:44px; padding:0 12px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2); border-radius:8px; color:#fff; font-size:16px; text-align:center; box-sizing:border-box;" />
+            <div id="savedNicknameDisplay" style="font-size:14px; color:var(--mm-muted, #94a3b8); display:none;"></div>
+          </div>
           <button class="btn btn--primary" id="againBtn" type="button" data-i18n="over.again">다시 하기</button>
         </div>
         <div class="over-stats" id="overStats" aria-label="이번 판 요약" data-i18n-aria-label="a11y.overStats">

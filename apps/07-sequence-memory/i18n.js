@@ -36,7 +36,7 @@ window.MM_I18N = {
     'hud.level': '단계',
     'hud.best': '최고',
     'hud.chance': '기회',
-    'a11y.grid': '현재 판 {n}',
+    'a11y.grid': '현재 판 크기 {n}',
     'hud.plays': '플레이',
 
     'result.reached': '도달 {level}단계',
@@ -105,7 +105,7 @@ window.MM_I18N = {
     'hud.level': 'Level',
     'hud.best': 'Best',
     'hud.chance': 'Tries',
-    'a11y.grid': 'Current board {n}',
+    'a11y.grid': 'Board size {n}',
     'hud.plays': 'Plays',
 
     'result.reached': 'Reached level {level}',

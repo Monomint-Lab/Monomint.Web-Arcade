@@ -1248,7 +1248,10 @@ PATCH_TOTAL = 26000      # 프롬프트에 넣는 파일 합계 상한(토큰 �
 PATCH_MAX_EDITS = 3      # 한 번에 적용하는 find/replace 최대 개수
 SHELL_MUST = ("google-adsense-account", "G-SLP33NQ8TS")   # 셸에서 사라지면 안 되는 표식
 
-# 지시에 따라 미리 넣을 파일을 고른다(전부 넣으면 토큰이 4배 든다). index.html은 항상 포함.
+# 지시에 따라 미리 넣을 파일을 고른다(전부 넣으면 토큰이 4배 든다). index.html은 기본 포함.
+# 가이드 지시는 guide.html을 먼저 넣는다 — index.html이 예산을 먹어 guide.html이 빠지면
+# "허용 밖 파일"로 아무것도 못 고치고 '변경 없음'으로 끝난다(2026-12-13, 큐 3건 실측).
+_GUIDE_HINT = re.compile(r"가이드|guide|설명|faq|문의")
 _PATCH_HINTS = (
     (r"가이드|guide|설명|faq|문의", ("guide.html",)),
     (r"색|style|css|여백|간격|크기|글자|폰트|레이아웃|버튼|대비|강조|접근성|스크롤", ("style.css",)),
@@ -1260,13 +1263,17 @@ def _patch_files(slug: str, instruction: str = "") -> dict[str, str]:
     """패치 대상 파일과 지금 내용. 지시에 맞는 파일만 골라 토큰을 아끼고, 없으면 있는 것만."""
     d = APPS / slug
     low = str(instruction or "").lower()
-    want = ["index.html"]
+    want: list[str] = []
+    if _GUIDE_HINT.search(low):
+        want.append("guide.html")
+    if "index.html" not in want:
+        want.append("index.html")
     for pattern, names in _PATCH_HINTS:
         if re.search(pattern, low):
             want += [n for n in names if n not in want]
     out: dict[str, str] = {}
     total = 0
-    for name in want + [n for n in PATCH_FILES if n not in want]:
+    for name in want:
         p = d / name
         if not p.exists() or name in out:
             continue

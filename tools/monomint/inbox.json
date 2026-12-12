@@ -412,10 +412,11 @@
   {
     "id": "20261213-081715-43",
     "cmd": "/improve 03-five-sec 가이드 페이지에 '5초 감각 훈련 3단계' 섹션과 FAQ 2문항을 더해 검색 유입을 늘려라",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-13T08:17:15",
     "done_at": null,
-    "result": null
+    "result": null,
+    "started_at": "2026-12-13T08:17:52"
   },
   {
     "id": "20261213-081715-44",

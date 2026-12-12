@@ -202,6 +202,7 @@ SHELL = """<!doctype html>
 <main><p class="lead">5초 감각을 맞혀 보세요.</p>
 <button id="go">시작</button></main>
 <footer>MonoMint</footer>
+<script src="app.js"></script>
 </body></html>
 """
 
@@ -217,7 +218,7 @@ class AppBase(unittest.TestCase):
         d.mkdir(parents=True)
         (d / "index.html").write_text(SHELL, encoding="utf-8")
         (d / "style.css").write_text(".lead { color: #fff; }\n", encoding="utf-8")
-        (d / "app.js").write_text("document.addEventListener('DOMContentLoaded', () => {});\n",
+        (d / "app.js").write_text("document.getElementById('go').addEventListener('click', () => {});\n",
                                   encoding="utf-8")
         (d / "guide.html").write_text(SHELL, encoding="utf-8")
         self._ask = router.ask

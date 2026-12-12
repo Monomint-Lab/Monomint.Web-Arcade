@@ -1490,7 +1490,7 @@ def _static_gates(slug: str, rels: list[str] | None = None,
     """
     d = APPS / slug
     names = list(dict.fromkeys(rels or [n for n in PATCH_FILES if (d / n).exists()]))
-    g1, g2, g3, warn = [], [], [], []
+    g1, g2, g3, warn, g2_warn = [], [], [], [], []
     if not (d / "index.html").exists():
         g1.append("index.html: 파일이 없다")
     for name in names:
@@ -1509,10 +1509,13 @@ def _static_gates(slug: str, rels: list[str] | None = None,
         g2 += [f"{name}: {m}" for m in gate.syntax_problems(name, text)]
         if name.lower().endswith((".html", ".htm")):
             g2 += [f"{name}: {m}" for m in gate.link_problems(d, name, text, orig)]
+            dead_new, dead_old = gate.dead_id_problems(text, gate.page_bundle(d, name), orig)
+            g2 += [f"{name}: {m}" for m in dead_new]
+            g2_warn += [f"{name}: {m}" for m in dead_old]
         g3 += [f"{name}: {m}" for m in gate.forbidden_problems(name, text, orig)]
     gates = [
         gate.gate("G1", "FAIL" if g1 else "PASS", g1, f"파일 {len(names)}개 · 셀 표식 유지", warn),
-        gate.gate("G2", "FAIL" if g2 else "PASS", g2, "구문·태그·내부 링크 0건"),
+        gate.gate("G2", "FAIL" if g2 else "PASS", g2, "구문·태그·내부 링크·죽은 id 0건", g2_warn),
         gate.gate("G3", "FAIL" if g3 else "PASS", g3, "생략 표기·새 외부 요청 0건"),
     ]
     if with_qa_slots:

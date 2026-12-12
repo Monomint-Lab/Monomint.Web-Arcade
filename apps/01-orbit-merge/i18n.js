@@ -5,7 +5,7 @@
 window.MM_I18N = {
   ko: {
     'doc.title': 'Orbit Merge · MonoMint',
-    'doc.description': 'Orbit Merge — 같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 기기 안 기록, 설치·회원가입·광고 없음.',
+    'doc.description': 'Orbit Merge — 같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 기기 안 기록, 설치·회원가입 없음.',
     'og.locale': 'ko_KR',
     'meta.inLanguage': 'ko',
     'meta.appleTitle': 'Orbit Merge',
@@ -159,7 +159,7 @@ window.MM_I18N = {
 
   en: {
     'doc.title': 'Orbit Merge — a one-hand core-merging arcade | MonoMint',
-    'doc.description': 'Orbit Merge — drop cores and merge matching grades into the next one up. Daily challenge, records on your device, no install, no sign-up, no ads.',
+    'doc.description': 'Orbit Merge — drop cores and merge matching grades into the next one up. Daily challenge, records on your device, no install, no sign-up.',
     'og.locale': 'en_US',
     'meta.inLanguage': 'en',
     'meta.appleTitle': 'Orbit Merge',

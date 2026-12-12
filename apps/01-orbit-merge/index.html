@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060809">
-<meta name="description" content="Orbit Merge — 같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 기기 안 기록, 설치·회원가입·광고 없음.">
+<meta name="description" content="Orbit Merge — 같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 기기 안 기록, 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="Orbit Merge · MonoMint">
-<meta property="og:description" content="같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 기기 안 기록, 설치·회원가입·광고 없음.">
+<meta property="og:description" content="같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 기기 안 기록, 설치·회원가입 없음.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Orbit Merge · MonoMint">
-<meta name="twitter:description" content="같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 기기 안 기록, 설치·회원가입·광고 없음.">
+<meta name="twitter:description" content="같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 기기 안 기록, 설치·회원가입 없음.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <title>Orbit Merge · MonoMint</title>
 <link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/">
@@ -60,7 +60,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.9.1">
+<link rel="stylesheet" href="style.css?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
 <script>
   /* v1.7.5 — ?mode=daily opens today's challenge directly. Tagging <html>
@@ -86,7 +86,6 @@
     </div>
     <div class="hud-center">
       <div class="chain" id="chain">CHAIN ×0</div>
-      <div class="hud-label" id="movesLabel" style="font-size:11px; margin-top:2px; color:var(--mm-muted, #94a3b8);">남은 횟수: <span id="moves" style="color:var(--mm-text, #f1f5f9); font-weight:700;">--</span></div>
       <div class="fever" aria-hidden="true"><div class="fever-fill" id="fever"></div></div>
     </div>
     <div class="hud-block hud-block--right">
@@ -112,12 +111,6 @@
     <canvas id="board" role="img" aria-label="오빗 머지 게임 보드. 좌우로 끌어 칸을 고르고 손을 떼면 코어가 떨어집니다." data-i18n-aria-label="a11y.board"></canvas>
 
     <div class="stage-tools" id="stageTools">
-      <button class="icon-btn tool-btn" id="stageShareBtn" type="button" aria-label="현재 스테이지 기록 복사" title="스테이지 기록 복사" style="min-width:44px; min-height:44px; display:flex; align-items:center; justify-content:center;">
-        <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20">
-          <rect x="9" y="9.2" width="10.6" height="10.6" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/>
-          <path d="M14.8 9.2V6.6A2.6 2.6 0 0 0 12.2 4H6.6A2.6 2.6 0 0 0 4 6.6v5.6a2.6 2.6 0 0 0 2.6 2.6h2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-        </svg>
-      </button>
       <button class="icon-btn tool-btn" id="statsBtn" type="button" aria-label="기록과 설정" data-i18n-aria-label="a11y.stats" aria-haspopup="dialog" aria-controls="statsSheet" title="기록 · 설정" data-i18n-title="a11y.statsTitleAttr">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 19.5V11M10 19.5V5.5M15 19.5v-6M20 19.5V8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
@@ -139,7 +132,7 @@
               <i>NO.01 · ORBIT MERGE</i>
             </span>
           </a>
-          <span class="st-ver">v1.9.1</span>
+          <span class="st-ver">v1.9.2</span>
         </div>
         <h1 class="title">ORBIT <span>MERGE</span></h1>
         <p class="tagline" data-i18n-html="tagline">같은 등급 코어를 붙여 합성하라.<br>한 손, 한 번의 탭.</p>
@@ -171,10 +164,6 @@
           <div class="final-score"><span data-i18n="over.score">점수</span> <span id="finalScore">0</span> <span data-i18n="over.best">· 최고</span> <span id="finalBest">0</span><span class="badge hidden" id="newRecord">NEW</span></div>
         </div>
         <div class="over-primary">
-          <div id="nicknameArea" style="margin-bottom:12px; display:flex; flex-direction:column; align-items:center; gap:6px;">
-            <input type="text" id="playerNickname" placeholder="닉네임 입력" maxlength="12" style="width:100%; max-width:260px; min-height:44px; padding:0 12px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2); border-radius:8px; color:#fff; font-size:16px; text-align:center; box-sizing:border-box;" />
-            <div id="savedNicknameDisplay" style="font-size:14px; color:var(--mm-muted, #94a3b8); display:none;"></div>
-          </div>
           <button class="btn btn--primary" id="againBtn" type="button" data-i18n="over.again">다시 하기</button>
         </div>
         <div class="over-stats" id="overStats" aria-label="이번 판 요약" data-i18n-aria-label="a11y.overStats">
@@ -218,9 +207,6 @@
             <span data-i18n="share.button">결과 공유</span>
           </button>
           <a class="btn btn--ghost" href="../../">MonoMint</a>
-        </div>
-        <div style="text-align:center; margin-top:12px;">
-          <a id="tweetLink" href="#" target="_blank" rel="noopener" style="display:inline-block; min-height:44px; min-width:44px; line-height:44px; color:var(--mm-accent, #38f2c7); text-decoration:underline; font-size:14px;">현재 점수를 트윗하기</a>
         </div>
         <textarea class="share-out hidden" id="shareOut" readonly rows="4" aria-label="공유할 결과 텍스트" data-i18n-aria-label="a11y.shareOut"></textarea>
       </div>
@@ -347,7 +333,7 @@
 </div>
 <script src="i18n.js?v=1.9.2"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.9.1"></script>
-<script src="game.js?v=1.9.1"></script>
+<script src="audio.js?v=1.9.2"></script>
+<script src="game.js?v=1.9.2"></script>
 </body>
 </html>

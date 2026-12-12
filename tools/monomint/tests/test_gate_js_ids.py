@@ -100,6 +100,79 @@ class JsSyntaxTest(unittest.TestCase):
         self.assertIn("node --check", text)
 
 
+class DeadIdTest(unittest.TestCase):
+    """G2 보강 — 버튼·입력·출력 id가 JS에서 한 번도 안 불리면 죽은 UI로 본다."""
+
+    def test_new_button_without_js_is_blocked(self):
+        prev = page('<p id="a"></p>')
+        now = page('<p id="a"></p><button id="stageShareBtn">복사</button>')
+        new, old = gate.dead_id_problems(now, "", prev)
+        self.assertTrue(any("stageShareBtn" in m for m in new), new)
+        self.assertEqual(old, [])
+
+    def test_removed_element_is_not_reported(self):
+        prev = page('<button id="stageShareBtn">복사</button>')
+        self.assertEqual(gate.dead_id_problems(page("<p>없음</p>"), "", prev), ([], []))
+
+    def test_wired_button_passes(self):
+        html = page('<button id="startBtn">시작</button>')
+        code = "document.getElementById('startBtn').addEventListener('click', f);"
+        self.assertEqual(gate.dead_id_problems(html, code, ""), ([], []))
+
+    def test_dynamic_prefix_counts_as_reference(self):
+        html = page('<button id="tab-coin">동전</button>')
+        self.assertEqual(gate.dead_id_problems(html, "var tab = el('tab-' + m);", ""), ([], []))
+
+    def test_aria_for_and_svg_url_count_as_reference(self):
+        html = page('<h2 id="statsTitle">기록</h2>'
+                    '<button id="open" aria-controls="statsSheet">열기</button>'
+                    '<section id="statsSheet" aria-labelledby="statsTitle"></section>'
+                    '<svg><linearGradient id="shipHull"></linearGradient></svg>')
+        self.assertEqual(gate.dead_id_problems(html, "document.getElementById('open');", ""), ([], []))
+
+    def test_css_selector_counts_as_reference(self):
+        html = page('<div id="movesLabel">남은 횟수</div>')
+        self.assertEqual(gate.dead_id_problems(html, "#movesLabel { color: #fff }", ""), ([], []))
+
+    def test_existing_dead_id_is_only_a_warning(self):
+        html = page('<div id="movesLabel">남은 횟수</div>')
+        new, old = gate.dead_id_problems(html, "", html)
+        self.assertEqual(new, [])
+        self.assertTrue(any("movesLabel" in m for m in old), old)
+
+    def test_plain_container_is_not_a_candidate(self):
+        html = page('<div id="stageTools"><span>.</span></div>')
+        self.assertEqual(gate.dead_id_problems(html, "", ""), ([], []))
+
+    def test_new_file_reports_every_dead_id(self):
+        new, old = gate.dead_id_problems(page('<button id="copyBtn">복사</button>'), "", None)
+        self.assertTrue(new, new)
+        self.assertEqual(old, [])
+
+    def test_input_and_output_like_ids_are_candidates(self):
+        html = page('<input id="playerNickname"><div id="savedNicknameDisplay"></div>')
+        new, _old = gate.dead_id_problems(html, "", "")
+        self.assertTrue(any("playerNickname" in m for m in new), new)
+        self.assertTrue(any("savedNicknameDisplay" in m for m in new), new)
+
+    def test_page_bundle_reads_linked_js_and_css(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "game.js").write_text("document.getElementById('startBtn');", encoding="utf-8")
+            (root / "style.css").write_text("#movesLabel{color:#fff}", encoding="utf-8")
+            html = page('<button id="startBtn">시작</button><div id="movesLabel"></div>'
+                        '<link rel="stylesheet" href="style.css?v=1.1.1">'
+                        '<script src="game.js?v=1.1.1"></script>')
+            (root / "index.html").write_text(html, encoding="utf-8")
+            code = gate.page_bundle(root, "index.html")
+            self.assertIn("startBtn", code)
+            self.assertIn("movesLabel", code)
+            self.assertEqual(gate.dead_id_problems(html, code, ""), ([], []))
+
+    def test_criteria_mentions_dead_id(self):
+        self.assertIn("죽은 id", gate.criteria_text())
+
+
 class NodeLookupTest(unittest.TestCase):
     def test_falls_back_when_path_has_no_node(self):
         with tempfile.TemporaryDirectory() as d:
@@ -144,6 +217,12 @@ class CommitBlockedTest(unittest.TestCase):
     @unittest.skipUnless(HAS_NODE, "node 없음")
     def test_broken_inline_js_never_commits(self):
         text = self.finish(page('<p id="a">새 내용</p><script>const = ;</script>'))
+        self.assertIn("[실패]", text)
+        self.assertEqual(self.commits, [])
+        self.assertEqual((self.tmp / "index.html").read_text(encoding="utf-8"), self.orig)
+
+    def test_new_dead_button_never_commits(self):
+        text = self.finish(page('<p id="a">새 내용</p><button id="stageShareBtn">복사</button>'))
         self.assertIn("[실패]", text)
         self.assertEqual(self.commits, [])
         self.assertEqual((self.tmp / "index.html").read_text(encoding="utf-8"), self.orig)

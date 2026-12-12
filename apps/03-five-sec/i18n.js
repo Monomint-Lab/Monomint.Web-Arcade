@@ -4,7 +4,7 @@
 window.MM_I18N = {
   ko: {
     'doc.title': '5초 감각 챌린지 · MonoMint',
-    'doc.description': '5초 감각 챌린지 — 한 판 5초, 2.0초 후 블라인드! 오직 감각만으로 정확히 5.000초에 멈추는 초단기 타이밍 아케이드. 설치·회원가입·광고 없음.',
+    'doc.description': '5초 감각 챌린지 — 한 판 5초, 2.0초 후 블라인드! 오직 감각만으로 정확히 5.000초에 멈추는 초단기 타이밍 아케이드. 설치·회원가입 없음.',
     'og.locale': 'ko_KR',
     'meta.inLanguage': 'ko',
     'meta.appleTitle': '5초 감각',

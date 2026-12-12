@@ -281,6 +281,7 @@ def evaluate(root: Path, rels: list[str], originals: dict[str, str | None] | Non
     _QA_CACHE.pop(str(root.resolve()), None)
     g1: list[str] = []
     g2: list[str] = []
+    g2_warn: list[str] = []
     g3: list[str] = []
     for rel in rels:
         text = _read(root, rel)
@@ -289,6 +290,9 @@ def evaluate(root: Path, rels: list[str], originals: dict[str, str | None] | Non
         g2 += [f"{rel}: {m}" for m in gate.syntax_problems(rel, text)]
         if Path(rel).suffix.lower() in (".html", ".htm"):
             g2 += [f"{rel}: {m}" for m in gate.link_problems(root, rel, text, orig)]
+            dead_new, dead_old = gate.dead_id_problems(text, gate.page_bundle(root, rel), orig)
+            g2 += [f"{rel}: {m}" for m in dead_new]
+            g2_warn += [f"{rel}: {m}" for m in dead_old]
         g3 += [f"{rel}: {m}" for m in gate.forbidden_problems(rel, text, orig)]
     # 저장소 전체 회귀 — 손대지 않은 파일이 깨져 있으면 커밋하지 않는다(기존 게이트 유지).
     repo_issues, _checked = _check_all(root)
@@ -299,7 +303,7 @@ def evaluate(root: Path, rels: list[str], originals: dict[str, str | None] | Non
             g2.append(f"{issue} (변경 밖 파일)")
     gates = [
         gate.gate("G1", "FAIL" if g1 else "PASS", g1, f"파일 {len(rels)}개 적용"),
-        gate.gate("G2", "FAIL" if g2 else "PASS", g2, "구문·태그·내부 링크 0건"),
+        gate.gate("G2", "FAIL" if g2 else "PASS", g2, "구문·태그·내부 링크·죽은 id 0건", g2_warn),
         gate.gate("G3", "FAIL" if g3 else "PASS", g3, "생략 표기·새 외부 요청 0건"),
         _g4(root, rels),
         _g5(root),

@@ -6,6 +6,7 @@
 
     G1 편집·무결성        편집 적용(정확히 1회 일치) · 0자 아님 · 원본 대비 60% 이상 · 구조 유지
     G2 JS·HTML 구문       태그 1쌍 이상 · <script>/<style>/<svg> 개수 동일 · .js/.css/.json 문법 · 내부 링크 대상
+                          · 새로 생긴 버튼·입력·출력 id가 JS·CSS·문서에서 한 번도 안 불리면 차단(죽은 id)
     G3 금지문구·생략·급감 생략 표기 0건 · 파일 시작 코드펜스 0건 · 원본에 없던 외부 요청 0건
     G4 레이아웃·콘솔·탭44px 320/390px 가로 스크롤 0px · 콘솔 에러 0건 · 누를 요소 44px 이상
     G5 핵심 기능·QA 스크립트 tools/qa.py result=PASS · fails 0건 (없으면 SKIP + 사유)
@@ -33,7 +34,8 @@ GATES = (
     ("G2", "JS·HTML 구문",
      "<html>/<head>/<body>/</html> 각 1쌍 이상, <script>/<style>/<svg>/<body> 열고 닫는 개수 동일, "
      "<script> 본문과 .js 파일이 node --check 0건 오류, 한 페이지의 인라인 <script>끼리 전역 선언 충돌 0건, "
-     "HTML id 중복 0건, .css 중괄호 개수 동일, .json json.loads 통과, 내부 href 대상 파일이 저장소에 존재"),
+     "HTML id 중복 0건, .css 중괄호 개수 동일, .json json.loads 통과, 내부 href 대상 파일이 저장소에 존재, "
+     "새로 생긴 버튼·입력·출력 id가 JS·CSS·HTML 어느 곳에서도 참조되지 않으면 0건(죽은 id)"),
     ("G3", "금지문구·생략·급감",
      "'기존과 동일'·'내용 생략'·'…(생략)'·'<!-- (본문' 0건, 파일 시작 ``` 0건, "
      "원본에 없던 외부 요청(script src·link href·img src·url()·fetch·import의 http(s)) 0건"),
@@ -63,6 +65,16 @@ ID_ATTR = re.compile(r"(?<![\w:-])id\s*=\s*[\"']([^\"']+)[\"']", re.I)
 SCRIPT_ANY = re.compile(r"<script\b[^>]*>.*?</script>", re.I | re.S)
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 TEMPLATE_BLOCK = re.compile(r"<template\b[^>]*>.*?</template>", re.I | re.S)
+STYLE_ANY = re.compile(r"<style\b[^>]*>.*?</style>", re.I | re.S)
+TAG_OPEN = re.compile(r"<([a-zA-Z][\w:-]*)\b([^>]*)>", re.S)
+SCRIPT_SRC = re.compile(r"<script\b[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"']", re.I)
+INLINE_SCRIPT = re.compile(r"<script\b(?![^>]*\bsrc\s*=)[^>]*>(.*?)</script>", re.I | re.S)
+QUOTED = re.compile(r"[\"'`]([^\"'`\n]{3,60})[\"'`]")
+# 죽은 id 검사 대상 — 스스로 동작을 기대하는 요소(버튼·입력·출력)와 그런 이름의 id
+DEAD_TAGS = ("button", "input", "select", "textarea", "output")
+OUTPUT_ID = re.compile(
+    r"(?:label|value|text|count|score|best|total|result|out|display|timer|time|level|stage"
+    r"|moves|status|msg|message|toast|hint|chip|stat|nickname|name)$", re.I)
 # node가 PATH에 없을 때(launchd·cron 등) 찾아볼 자리
 NODE_FALLBACKS = ("/opt/homebrew/bin/node", "/usr/local/bin/node", "/usr/bin/node")
 VIEWPORT = re.compile(r"<meta[^>]+name\s*=\s*[\"']viewport[\"']", re.I)
@@ -329,6 +341,93 @@ def duplicate_ids(text: str) -> list[str]:
             dup.append(f"id 중복: \"{i}\"")
         seen.add(i)
     return dup
+
+
+# ---------------------------------------------------------------------------
+# G2 — 죽은 id(버튼·입력·출력이 JS와 연결되지 않음)
+# ---------------------------------------------------------------------------
+
+def _markup(text: str) -> str:
+    """주석·<script>·<style>·<template>을 지운 마크업 — id는 실제 요소에서만 센다."""
+    body = HTML_COMMENT.sub(" ", text or "")
+    body = SCRIPT_ANY.sub(" ", body)
+    body = STYLE_ANY.sub(" ", body)
+    return TEMPLATE_BLOCK.sub(" ", body)
+
+
+def html_ids(text: str) -> list[tuple[str, str]]:
+    """실제 요소의 (태그, id) 목록."""
+    out: list[tuple[str, str]] = []
+    for m in TAG_OPEN.finditer(_markup(text)):
+        found = ID_ATTR.search(m.group(2) or "")
+        if found:
+            out.append((m.group(1).lower(), found.group(1)))
+    return out
+
+
+def _doc_refs(text: str) -> str:
+    """id 속성 값을 뺀 마크업 — aria-labelledby·for·url(#…)·href="#…" 참조를 찾는 자리."""
+    return ID_ATTR.sub("id=", _markup(text))
+
+
+def id_referenced(ident: str, code: str = "", doc: str = "") -> bool:
+    """이 id를 부르는 곳이 하나라도 있는가.
+
+    code는 그 페이지가 읽는 JS·CSS 본문, doc은 id 값을 뺀 HTML이다. 코드가
+    `'tab-' + name`처럼 앞부분만 문자열로 갖고 id를 만드는 경우(`el('panel-' + m)`)도
+    참조로 본다 — 문자열 리터럴이 id의 앞부분이면 그 id를 만드는 코드로 본다.
+    """
+    if not ident:
+        return True
+    if ident in (code or ""):
+        return True
+    if re.search(r"(?<![\w:-])" + re.escape(ident) + r"(?![\w-])", doc or ""):
+        return True
+    return any(ident.startswith(frag) for frag in QUOTED.findall(code or ""))
+
+
+def dead_id_problems(text: str, code: str = "",
+                     prev: str | None = None) -> tuple[list[str], list[str]]:
+    """버튼·입력·출력 요소의 id 중 JS·CSS·HTML 어디서도 안 불리는 것.
+
+    (새로 생긴 것, 원래 있던 것) 두 목록을 돌려준다. prev는 같은 파일의 이전 판이고,
+    prev=None은 이전 판이 없다는 뜻이다(새 파일 — 모든 항목이 새로 생긴 것이 된다).
+    호출한 쪽은 새로 생긴 것을 차단하고 원래 있던 것은 경고로 남긴다.
+    """
+    doc = _doc_refs(text)
+    old = set(html_ids(prev or "")) if prev else set()
+    new, kept = [], []
+    for tag, ident in html_ids(text):
+        if tag not in DEAD_TAGS and not OUTPUT_ID.search(ident):
+            continue
+        if id_referenced(ident, code, doc):
+            continue
+        what = f'<{tag} id="{ident}">'
+        msg = f"{what}가 JS·CSS·HTML 어느 곳에서도 불리지 않는다 — 눌러도 보여도 아무 일이 없는 죽은 UI"
+        (kept if (tag, ident) in old else new).append(msg)
+    return list(dict.fromkeys(new)), list(dict.fromkeys(kept))
+
+
+def page_bundle(root: Path, rel: str) -> str:
+    """HTML 한 장이 실제로 읽는 JS·CSS 본문 — 인라인 <script> + 같은 저장소의 src·href."""
+    root, page = Path(root), Path(root) / rel
+    try:
+        text = page.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    out = [m.group(1) or "" for m in INLINE_SCRIPT.finditer(text)]
+    links = SCRIPT_SRC.findall(text) + [h for h in HREF.findall(text) if h.split("?", 1)[0].endswith(".css")]
+    for raw in links:
+        u = raw.strip().split("?", 1)[0].split("#", 1)[0]
+        if not u or u.startswith("//") or re.match(r"^[a-z][a-z0-9+.-]*:", u, re.I):
+            continue
+        target = (root / u.lstrip("/")) if u.startswith("/") else (page.parent / u)
+        try:
+            if target.is_file() and target.stat().st_size < 800_000:
+                out.append(target.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            continue
+    return "\n".join(out)
 
 
 def viewport_problems(text: str) -> list[str]:

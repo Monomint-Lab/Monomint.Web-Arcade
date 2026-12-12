@@ -65,10 +65,10 @@
 | `assets/portal.css?v=` (포털) | `1.9.2` | 사이트 버전 |
 | 01 게임·01 가이드 pill | `v1.9.1` | 01 앱 버전 |
 | 01 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.9.1` | 01 앱 버전 |
-| 03 앱·03 가이드 pill | `v1.1.0` | 03 앱 버전 |
-| 03 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 03 앱 버전 |
-| 04 도구·04 가이드 pill | `v1.1.4` | 04 앱 버전 |
-| 04 `style.css?v=` · `app.js?v=` | `1.1.4` | 04 앱 버전 |
+| 03 앱·03 가이드 pill | `v1.2.1` | 03 앱 버전 |
+| 03 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.1` | 03 앱 버전 |
+| 04 도구·04 가이드 pill | `v1.2.1` | 04 앱 버전 |
+| 04 `style.css?v=` · `app.js?v=` | `1.2.1` | 04 앱 버전 |
 | 07 앱·07 가이드 pill | `v1.1.0` | 07 앱 버전 |
 | 07 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 07 앱 버전 |
 | 08 앱·08 가이드 pill | `v1.1.0` | 08 앱 버전 |

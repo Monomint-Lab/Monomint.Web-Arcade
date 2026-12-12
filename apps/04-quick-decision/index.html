@@ -32,7 +32,7 @@
       "description": "점심 메뉴·주말 계획·업무 우선순위를 룰렛, 동전, 주사위, 제비뽑기 네 가지 방식으로 바로 정하는 무료 결정 도구.",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Any web browser (mobile or desktop)",
-      "softwareVersion": "1.2.0",
+      "softwareVersion": "1.2.1",
       "inLanguage": "ko",
       "isAccessibleForFree": true,
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
@@ -68,7 +68,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="1초 결정기">
-<link rel="stylesheet" href="style.css?v=1.2.0">
+<link rel="stylesheet" href="style.css?v=1.2.1">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
@@ -227,34 +227,8 @@
   <section class="result-card" id="resultCard" aria-live="polite">
     <p class="result-k" id="resultLabel">결과</p>
     <p class="result-v" id="resultText">아직 없음</p>
-    <p class="result-sub" id="resultMeta" style="margin:2px 0 0;font-size:12px;color:var(--mm-dim);">방식과 항목 수를 골라보세요</p>
-    <p class="result-sub" id="resultTime" style="margin:2px 0 0;font-size:11px;color:var(--mm-dim);">예상 독서 시간: 약 1분</p>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--mm-dim);">
-      <span style="padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid var(--mm-line-2);">#1초결정기</span>
-      <span style="padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid var(--mm-line-2);">#랜덤추첨</span>
-      <span style="padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid var(--mm-line-2);">#고민해결</span>
-    </div>
-    <div style="margin-top:12px;">
-      <button class="btn btn--primary" id="copyResultBtn" type="button" style="min-height:44px;width:100%;">결과 클립보드 복사</button>
-    </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;">
       <button class="btn btn--ghost btn--chip" id="copyBtn" type="button" disabled>결과 복사</button>
-      <button class="btn btn--ghost btn--chip" id="copyValueBtn" type="button" disabled>수치 복사</button>
-      <button class="btn btn--ghost btn--chip" id="quoteBtn" type="button" disabled>인용구 변환</button>
-      <script>
-        document.getElementById('quoteBtn').addEventListener('click', function() {
-          const resultText = document.getElementById('resultText');
-          if (!resultText) return;
-          const range = document.createRange();
-          range.selectNodeContents(resultText);
-          const sel = window.getSelection();
-          sel.removeAllRanges();
-          sel.addRange(range);
-        });
-      </script>
-      <a class="btn btn--ghost btn--chip" id="xShareBtn" href="#" target="_blank" rel="noopener" style="display:none;">X 포스팅</a>
-      <a class="btn btn--ghost btn--chip" id="twitterShareBtn" href="#" target="_blank" rel="noopener" style="display:none;">트위터 공유</a>
-      <a class="btn btn--ghost btn--chip" id="kakaoShareBtn" href="#" target="_blank" rel="noopener" style="display:none;">카카오톡 공유</a>
       <a href="https://monomint-lab.github.io/Monomint.Services/" style="margin-left:auto;display:inline-flex;align-items:center;min-height:44px;padding:0 2px;font-size:12px;color:var(--mm-mint);text-decoration:underline;">도구함 둘러보기 →</a>
     </div>
   </section>
@@ -285,7 +259,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=1.2.0" defer></script>
+<script src="app.js?v=1.2.1" defer></script>
 
 </body>
 </html>

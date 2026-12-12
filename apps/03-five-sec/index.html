@@ -59,7 +59,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.1.0">
+<link rel="stylesheet" href="style.css?v=1.2.1">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
 <script>
   try {
@@ -147,7 +147,7 @@
             </span>
           </a>
           <div class="st-right">
-            <span class="st-ver mm-pill">v1.2.0</span>
+            <span class="st-ver mm-pill">v1.2.1</span>
             <span data-lang-slot></span>
           </div>
         </div>
@@ -187,10 +187,6 @@
             <div class="final-diff" id="resultDiff">오차 0ms</div>
             <div class="final-diff" id="resultAvgDiff" style="font-size:0.85rem; opacity:0.8;">평균 오차 —</div>
           </div>
-          <div class="final-diff" id="resultTargetDiff" style="font-size:0.9rem; margin-top:4px; color:var(--mm-accent, #38f2c7);">목표 시간 차이: 0ms</div>
-          <div class="final-diff" id="resultPrevDiff" style="font-size:0.9rem; margin-top:6px; color:var(--mm-accent, #38f2c7);">이전 기록 대비 —</div>
-          <div class="final-diff" id="resultComment" style="font-size:0.9rem; margin-top:6px; opacity:0.9;">한 줄 평: 조금 더 과감하게 멈춰보세요.</div>
-          <div class="final-diff" id="celebrateMsg" style="font-size:0.95rem; font-weight:700; margin-top:8px; color:#38f2c7;" hidden>🎉 기록을 갱신했어요! 방심할 수 없는 완벽한 타이밍에 도전하세요!</div>
           <span class="badge" id="newBestBadge" hidden>NEW BEST</span>
         </div>
 
@@ -211,21 +207,6 @@
           </div>
         </div>
 
-        <div class="error-graph-box" style="margin-top:14px; padding:12px; background:rgba(255,255,255,0.03); border-radius:8px; border:1px solid rgba(255,255,255,0.06);">
-          <div style="font-size:0.75rem; opacity:0.7; margin-bottom:6px; font-weight:700; display:flex; justify-content:space-between;">
-            <span>오차 범위 그래프 (±500ms)</span>
-            <span id="errorGraphVal">0ms</span>
-          </div>
-          <div style="position:relative; height:18px; background:rgba(255,255,255,0.08); border-radius:9px; overflow:hidden;">
-            <div style="position:absolute; top:0; bottom:0; left:50%; width:2px; background:var(--mm-accent, #38f2c7); z-index:2;"></div>
-            <div id="errorGraphBar" style="position:absolute; top:3px; bottom:3px; left:50%; width:0%; border-radius:4px; background:var(--mm-accent, #38f2c7); transition:width 0.3s ease, left 0.3s ease; opacity:0.8;"></div>
-          </div>
-          <div style="display:flex; justify-content:space-between; font-size:0.7rem; opacity:0.6; margin-top:4px;">
-            <span>-0.5s</span>
-            <span>5.000s</span>
-            <span>+0.5s</span>
-          </div>
-        </div>
 
         <p class="daily-badge" id="dailyResultBadge" hidden></p>
         <p class="challenge-result" id="challengeResult" hidden></p>
@@ -233,10 +214,6 @@
         <div class="over-primary">
           <button class="btn btn--primary" id="retryBtn" type="button" data-i18n="retry">다시 하기</button>
           <button class="btn" id="modeSwitchBtn" type="button" data-i18n="daily">오늘의 챌린지</button>
-        </div>
-        <div style="margin-top:12px; padding:12px; background:rgba(255,255,255,0.03); border-radius:8px; border:1px solid rgba(255,255,255,0.06); text-align:left;">
-          <div style="font-size:0.75rem; opacity:0.7; margin-bottom:4px; font-weight:700;">오늘 가장 많이 나온 한 줄 평 순위</div>
-          <div id="topCommentsList" style="font-size:0.85rem; opacity:0.9; line-height:1.4;">1위: 조금 더 과감하게 멈춰보세요.</div>
         </div>
         <div class="over-row">
           <button class="btn" id="shareBtn" type="button">
@@ -316,9 +293,9 @@
   </footer>
 
 </div>
-<script src="i18n.js?v=1.1.0"></script>
+<script src="i18n.js?v=1.2.1"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.1.0"></script>
-<script src="game.js?v=1.1.0"></script>
+<script src="audio.js?v=1.2.1"></script>
+<script src="game.js?v=1.2.1"></script>
 </body>
 </html>

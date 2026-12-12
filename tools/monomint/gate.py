@@ -32,8 +32,8 @@ GATES = (
      "원본에 있던 <main>·class=\"card\"·</html>가 그대로 남아 있다"),
     ("G2", "JS·HTML 구문",
      "<html>/<head>/<body>/</html> 각 1쌍 이상, <script>/<style>/<svg>/<body> 열고 닫는 개수 동일, "
-     "<script> 본문과 .js 파일이 node --check 0건 오류, .css 중괄호 개수 동일, .json json.loads 통과, "
-     "내부 href 대상 파일이 저장소에 존재"),
+     "<script> 본문과 .js 파일이 node --check 0건 오류, 한 페이지의 인라인 <script>끼리 전역 선언 충돌 0건, "
+     "HTML id 중복 0건, .css 중괄호 개수 동일, .json json.loads 통과, 내부 href 대상 파일이 저장소에 존재"),
     ("G3", "금지문구·생략·급감",
      "'기존과 동일'·'내용 생략'·'…(생략)'·'<!-- (본문' 0건, 파일 시작 ``` 0건, "
      "원본에 없던 외부 요청(script src·link href·img src·url()·fetch·import의 http(s)) 0건"),
@@ -58,7 +58,13 @@ CSS_URL = re.compile(r"url\(\s*[\"']?(https?://[^)\"']+)", re.I)
 JS_REMOTE = re.compile(r"\b(?:fetch|import)\s*\(\s*[\"']https?://", re.I)
 SCRIPT_BLOCK = re.compile(r"<script\b(?![^>]*\bsrc\s*=)([^>]*)>(.*?)</script>", re.I | re.S)
 HREF = re.compile(r"\bhref\s*=\s*[\"']([^\"']+)[\"']", re.I)
-ID_ATTR = re.compile(r"\bid\s*=\s*[\"']([^\"']+)[\"']", re.I)
+# `data-id=`·`aria-id=` 같은 다른 속성은 id가 아니다 — 앞 글자가 단어·하이픈이면 제외.
+ID_ATTR = re.compile(r"(?<![\w:-])id\s*=\s*[\"']([^\"']+)[\"']", re.I)
+SCRIPT_ANY = re.compile(r"<script\b[^>]*>.*?</script>", re.I | re.S)
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
+TEMPLATE_BLOCK = re.compile(r"<template\b[^>]*>.*?</template>", re.I | re.S)
+# node가 PATH에 없을 때(launchd·cron 등) 찾아볼 자리
+NODE_FALLBACKS = ("/opt/homebrew/bin/node", "/usr/local/bin/node", "/usr/bin/node")
 VIEWPORT = re.compile(r"<meta[^>]+name\s*=\s*[\"']viewport[\"']", re.I)
 
 
@@ -121,13 +127,24 @@ def detail(rep: dict) -> str:
 # G2 — 구문·태그·링크
 # ---------------------------------------------------------------------------
 
+def node_path() -> str | None:
+    """node 실행 파일. PATH에 없으면 Homebrew·/usr/local 자리를 더 찾아본다."""
+    exe = shutil.which("node")
+    if exe:
+        return exe
+    for cand in NODE_FALLBACKS:
+        if Path(cand).is_file():
+            return cand
+    return None
+
+
 def node_available() -> bool:
-    return shutil.which("node") is not None
+    return node_path() is not None
 
 
 def node_error(code: str, label: str = "script") -> str | None:
     """node --check로 JS 구문만 본다. node가 없으면 None(검사 불가)."""
-    exe = shutil.which("node")
+    exe = node_path()
     if not exe:
         return None
     path = ""
@@ -191,7 +208,7 @@ def _strip_js(code: str) -> str:
 
 def js_problems(code: str, label: str = "script") -> list[str]:
     """node가 있으면 node --check 하나로, 없으면 문자열·주석을 뺀 괄호 개수로 본다."""
-    if shutil.which("node"):
+    if node_available():
         err = node_error(code, label)
         return [err] if err else []
     body = _strip_js(code or "")
@@ -224,6 +241,8 @@ def syntax_problems(rel: str, text: str) -> list[str]:
             open_n, close_n = low.count(f"<{tag}"), low.count(f"</{tag}>")
             if open_n != close_n:
                 out.append(f"<{tag}> 열고 닫는 개수가 다르다({open_n}개/{close_n}개)")
+        classic: list[str] = []
+        js_bad = False
         for i, m in enumerate(SCRIPT_BLOCK.finditer(text), 1):
             body = m.group(2) or ""
             if not body.strip():
@@ -235,11 +254,18 @@ def syntax_problems(rel: str, text: str) -> list[str]:
                 except ValueError as e:
                     out.append(f"{i}번째 <script type=\"application/ld+json\"> JSON 오류: {e}")
                 continue
-            if "json" in kind:
+            if "json" in kind or "text/template" in kind or "text/html" in kind:
                 continue
-            out += js_problems(body, f"{i}번째 <script>")
+            probs = js_problems(body, f"{i}번째 <script>")
+            js_bad = js_bad or bool(probs)
+            out += probs
+            if "module" not in kind:
+                classic.append(body)
+        if not js_bad:
+            out += script_scope_problems(classic)
+        out += duplicate_ids(text)
     elif ext == ".js":
-        out += js_problems(text, "app.js")
+        out += js_problems(text, Path(rel).name or "script")
     elif ext == ".css":
         if text.count("{") != text.count("}"):
             out.append(f"중괄호 짝이 맞지 않는다({{ {text.count('{')}개/}} {text.count('}')}개)")
@@ -277,10 +303,29 @@ def link_problems(root: Path, rel: str, text: str, orig: str | None = None) -> l
     return out
 
 
+def script_scope_problems(bodies: list[str]) -> list[str]:
+    """한 페이지의 클래식(비모듈) 인라인 <script>는 전역 스코프를 함께 쓴다.
+
+    각자는 문법이 맞아도 `const x`를 두 스크립트가 선언하면 브라우저에서
+    "Identifier 'x' has already been declared"로 뒤쪽 스크립트 전체가 죽는다.
+    이어 붙여 node --check 한 번으로 이 충돌을 잡는다(node가 없으면 건너뜀).
+    """
+    if len(bodies) < 2 or not node_available():
+        return []
+    err = node_error("\n;\n".join(bodies), "인라인 <script> 합본")
+    if not err:
+        return []
+    return [f"{err} — 인라인 <script>끼리 전역 선언(const·let·class)이 충돌한다"]
+
+
 def duplicate_ids(text: str) -> list[str]:
+    """HTML id 중복. <script>·<template>·주석 안의 문자열은 실제 요소가 아니므로 뺀다."""
+    body = HTML_COMMENT.sub(" ", text or "")
+    body = SCRIPT_ANY.sub(" ", body)
+    body = TEMPLATE_BLOCK.sub(" ", body)
     seen, dup = set(), []
-    for i in ID_ATTR.findall(text or ""):
-        if i in seen:
+    for i in ID_ATTR.findall(body):
+        if i in seen and f"id 중복: \"{i}\"" not in dup:
             dup.append(f"id 중복: \"{i}\"")
         seen.add(i)
     return dup

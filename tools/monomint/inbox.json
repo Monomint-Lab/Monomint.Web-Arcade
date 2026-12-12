@@ -394,10 +394,10 @@
   {
     "id": "20261213-081715-41",
     "cmd": "/improve 07-sequence-memory 가이드 페이지에 '기억력 훈련을 일상에 쓰는 법' 섹션(문단 3개)과 FAQ 2문항을 더해 검색 유입을 늘려라",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-13T08:17:15",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-13T08:17:40",
+    "result": "변경 없음: 07-sequence-memory (허용 밖 파일: apps/07-sequence-memory/guide.html)",
     "started_at": "2026-12-13T08:17:31"
   },
   {

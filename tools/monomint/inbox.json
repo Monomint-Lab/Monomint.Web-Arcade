@@ -403,10 +403,11 @@
   {
     "id": "20261213-081715-42",
     "cmd": "/improve 08-dodge-rush 가이드 페이지 끝에 9:16 세로 영상(릴스·숏폼)으로 찍기 좋은 장면 3개와 플레이 팁 3줄을 더해라",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-13T08:17:15",
     "done_at": null,
-    "result": null
+    "result": null,
+    "started_at": "2026-12-13T08:17:43"
   },
   {
     "id": "20261213-081715-43",

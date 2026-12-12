@@ -3,3 +3,4 @@ __pycache__/
 .inbox.lock
 tools/monomint/ollama_out/
 tools/monomint/ollama_jobs.json
+tools/monomint/ollama_seed.json

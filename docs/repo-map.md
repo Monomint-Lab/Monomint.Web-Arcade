@@ -42,16 +42,32 @@
 | 일꾼 | 하는 일 | 모델 | 시작 파일 |
 | --- | --- | --- | --- |
 | **수박이** (텔레그램 봇 + 자율 루프) | `/improve`·`/build`·QA·커밋, 큐 회전, 정기 보고 | **클라우드 무료 API만**(Groq·AI Studio×3·OpenRouter·Cloudflare·Z.ai). `autoloop.py`가 `cloud_only=True`로 부른다 | `tools/monomint/tg_bot.py`, `autoloop.py` |
-| **올라마 보조 워커** | ① `check-links` 링크 상태 점검 ② `summarize` 3~5줄 요약 ③ `draft-quiz` StudyQuest 퀴즈 초안 | **로컬 Ollama만**. 서버·모델이 없으면 클라우드로 넘어가지 않고 그 작업을 `error`로 남긴다 | `tools/monomint/ollama_worker.py` |
+| **올라마 보조 워커** | ① `check-links` 링크 상태 점검 ② `summarize` 3~5줄 요약 ③ `draft-quiz` StudyQuest 퀴즈 초안 ④ `audit-copy` 라이브 페이지 KO/EN 문구·SEO 메타 감수 ⑤ `draft-promo` 서비스 홍보 카피 초안 + **자율 순환(큐가 비면 스스로 다음 일)** | **로컬 Ollama만**. 서버·모델이 없으면 클라우드로 넘어가지 않고 그 작업을 `error`로 남긴다 | `tools/monomint/ollama_worker.py` |
+
+- **자율 순환(auto_seed)** — `watch`는 `ollama_jobs.json`에 `pending`이 없으면 로테이션으로 다음 일을
+  만든다: **① StudyQuest 단원별 `draft-quiz`(과목 5 × 학년대 4 = 20개) → ② 라이브 11페이지 `audit-copy`
+  → ③ `draft-promo`(서비스 12종 × 해외/국내 교대) → ④ `check-links`(사이트맵)** → 다시 ①. 순서 커서는
+  `ollama_seed.json`(큐 파일 옆, `.gitignore`)에 남아 재시작해도 이어진다. 끄기: `OLLAMA_WORKER_SEED=0`,
+  `watch --no-seed`, 또는 `STOP` 파일. 한 번만 만들기: `python3 -m tools.monomint.ollama_worker seed`.
+- **절대 멈추지 않게 하는 장치** — ① 일을 만들었으면 15초(`OLLAMA_WORKER_SEED_GAP`)만 쉬고 바로 다음
+  회차로 간다. ② 연속 실패 3회부터 **backoff**(30분 → 60 → 120 … 최대 6시간)로 쉬어 올라마가 죽었을 때
+  빈 작업을 쏟지 않는다(성공 한 번에 해제). ③ 대기 작업 상한 3건 — 큐가 무한히 자라지 않는다.
+  ④ `ollama_out/` 파일 수 상한 400(`OLLAMA_WORKER_OUT_MAX`, 오래된 것부터 삭제).
+- **코드 자동 반영** — `OLLAMA_WORKER_PULL`(기본 600초)마다 `git pull --ff-only origin main`을 하고,
+  HEAD가 바뀌었으면 `os.execv`로 자기를 새 코드로 다시 띄운다(`--pull 0` 또는 `OLLAMA_WORKER_PULL=0`이면 끔).
+  pull이 실패해도 워커는 계속 돈다(로컬 수정이 있는 맥미니 체크아웃에서 안전).
 
 - **왜 나누나**: 16GB 맥미니의 소형 모델은 긴 JSON에서 깨지거나 같은 문장을 반복한다. 그런 실패가
   수박이의 배포 회차에 섞이면 QA·커밋까지 끌고 간다. 반대로 링크 점검·요약·퀴즈 초안은 로컬에서
   돌려도 충분하고, 클라우드 무료 한도를 아낀다.
 - **결과는 검수용 파일로만** 남긴다: `tools/monomint/ollama_out/`(JSON + 마크다운, `.gitignore`).
   퀴즈 초안은 `{id, type, prompt, options, answerIndex, explain, rewatchAtSec}` — StudyQuest
-  `QuizQuestion`과 같은 모양이고, **발행은 꼬망·쪼꼬가 검수한 뒤에 한다**.
-- **큐**: `tools/monomint/ollama_jobs.json`(`pending`/`running`/`done`/`error`). 꼬망·쪼꼬는
-  `enqueue`로 넣기만 하면 되고, 워커가 `run`/`watch`로 집어 간다. `STOP` 파일이 있으면 watch가 멈춘다.
+  `QuizQuestion`과 같은 모양이고, **발행은 꼬망·쪼꼬가 검수한 뒤에 한다**. 감수 리포트는 규칙(모델 없이
+  확정적으로 잡는 SEO·alt·오탈자)과 모델 지적을 `source`로 구분해 한 파일에 담고, 홍보 초안은
+  채널·언어별로 나눠 붙여넣기 좋은 모양으로 남긴다.
+- **큐**: `tools/monomint/ollama_jobs.json`(`pending`/`running`/`done`/`error`, `source`=manual/auto).
+  꼬망·쪼꼬는 `enqueue`로 넣기만 하면 되고, 워커가 `run`/`watch`로 집어 간다. `STOP` 파일이 있으면 watch가 멈춘다.
+  이 파일은 `.gitignore`라 **각 기계에 따로** 있다 — 맥미니가 도는 큐는 맥미니에서 `status`로 본다.
 - **텔레그램 문구는 `tgfmt.py` 하나를 지난다** — `tg_bot._send`·`_tell`·`notify.send`가 보내기 전에
   🍉만 남기고 이모지를 지우며, 한 통(4096자)을 넘으면 **문단 → 줄 → 문장** 경계에서 나눠 보낸다.
   새 보고 문구를 만들 때 이모지를 넣어도 화면에는 나오지 않으니, 상태는 `[완료]`·`[실패]`·`[주의]`처럼
@@ -63,6 +79,10 @@ cp tools/monomint/launchd/com.monomint.ollama-worker.plist ~/Library/LaunchAgent
 ```
 
 - 끄기/재시작: `launchctl remove com.monomint.ollama-worker` / `launchctl kickstart -k gui/$(id -u)/com.monomint.ollama-worker`
+- **지금 도는 워커를 새 코드로 바꾸는 순서**(자율 순환은 새 코드부터): `git pull --ff-only` →
+  `launchctl kickstart -k gui/$(id -u)/com.monomint.ollama-worker` → `python3 -m tools.monomint.ollama_worker status`
+  (자율 순환 켜짐·다음 quiz), `seed`로 첫 일을 바로 만들거나 그냥 두면 1분 안에 스스로 만든다.
+  로그: `tail -n 40 /tmp/ollama-worker.log`.
 - 수박이 쪽을 다시 로컬 폴백까지 허용하려면: `AUTOLOOP_ALLOW_LOCAL=1`(또는 `cli auto-loop --allow-local`).
   기본은 **클라우드 전담**이다(`router.ask(cloud_only=...)`, 전역 기본값은 `MONOMINT_CLOUD_ONLY`).
 - 봇 전체(`/improve`·`/build`·`repo_agent`)까지 클라우드 전담으로 묶으려면 맥미니 `.env`에

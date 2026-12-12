@@ -421,9 +421,10 @@
   {
     "id": "20261213-081715-44",
     "cmd": "/indexnow",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-13T08:17:15",
     "done_at": null,
-    "result": null
+    "result": null,
+    "started_at": "2026-12-13T08:19:56"
   }
 ]

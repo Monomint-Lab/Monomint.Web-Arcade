@@ -80,38 +80,63 @@ def _load() -> list:
         return []
 
 
-def seed(cmds=SEED, push: bool = False, dry_run: bool = False) -> list[str]:
-    """큐에 없는 명령만 pending으로 넣고, 넣은 id 목록을 돌려준다."""
+def seed(cmds=SEED, push: bool = False, dry_run: bool = False, status: str = "pending") -> list[str]:
+    """큐에 없는 명령만 넣고(`status` 기본 pending), 넣은 id 목록을 돌려준다.
+
+    `status="hold"`는 봇이 아직 처리할 수 없는 항목을 미리 적재하는 자리다 — 봇은 pending만
+    집어 가므로 hold는 제자리에 남고, 준비되면 `release()`로 pending으로 푼다.
+    """
     items = _load()
     now = datetime.now().isoformat(timespec="seconds")
     added = []
     for raw in cmds:
         one = " ".join(str(raw).split())
-        if any(str(i.get("status")) in ("pending", "running") and str(i.get("cmd") or "").strip() == one
+        if any(str(i.get("status")) in ("pending", "running", "hold") and str(i.get("cmd") or "").strip() == one
                for i in items):
             print("[seed] 이미 대기 중 — %s" % one)
             continue
         item = {"id": "%s-%d" % (datetime.now().strftime("%Y%m%d-%H%M%S"), len(items) + 1),
-                "cmd": one, "status": "pending", "created_at": now, "done_at": None, "result": None}
+                "cmd": one, "status": status, "created_at": now, "done_at": None, "result": None}
         items.append(item)
         added.append(item["id"])
         print("[seed] %s ← %s" % (item["id"], one))
     if dry_run or not added:
-        print("[seed] 새로 넣을 %d건 / 대기 중 %d건" % (len(added), sum(
-            1 for i in items if str(i.get("status")) == "pending")))
+        print("[seed] 새로 넣을 %d건 / pending %d건 · hold %d건" % (
+            len(added), sum(1 for i in items if str(i.get("status")) == "pending"),
+            sum(1 for i in items if str(i.get("status")) == "hold")))
         return added
     INBOX.write_text(json.dumps(items, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if push:
-        for args in (["add", INBOX_REL],
-                     ["commit", "-m", "chore(inbox): seed %d건 (상시 회전)" % len(added)],
-                     ["push", "origin", "main"]):
-            r = subprocess.run(["git", *args], cwd=str(REPO_ROOT), capture_output=True,
-                               text=True, encoding="utf-8", errors="replace")
-            print("git %s: %s" % (" ".join(args[:2]),
-                                  "ok" if r.returncode == 0 else (r.stderr or r.stdout).strip()[:200]))
-    print("[seed] %d건 적재 · 대기 중 %d건" % (len(added), sum(
-        1 for i in items if str(i.get("status")) == "pending")))
+        _git(f"chore(inbox): seed {len(added)}건 (상시 회전)")
+    print("[seed] %d건 적재 · pending %d건 · hold %d건" % (
+        len(added), sum(1 for i in items if str(i.get("status")) == "pending"),
+        sum(1 for i in items if str(i.get("status")) == "hold")))
     return added
+
+
+def release(push: bool = False, dry_run: bool = False) -> list[str]:
+    """hold 항목을 pending으로 풀고 푼 id를 돌려준다(봇 재시작 직후 한 번)."""
+    items = _load()
+    freed = [i for i in items if str(i.get("status")) == "hold"]
+    for i in freed:
+        i["status"] = "pending"
+        i["done_at"] = None
+        i["result"] = None
+    print("[release] %d건을 pending으로 풀었다" % len(freed))
+    if dry_run or not freed:
+        return [i.get("id") for i in freed]
+    INBOX.write_text(json.dumps(items, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if push:
+        _git(f"chore(inbox): release {len(freed)}건 (hold → pending)")
+    return [i.get("id") for i in freed]
+
+
+def _git(msg: str) -> None:
+    for args in (["add", INBOX_REL], ["commit", "-m", msg], ["push", "origin", "main"]):
+        r = subprocess.run(["git", *args], cwd=str(REPO_ROOT), capture_output=True,
+                           text=True, encoding="utf-8", errors="replace")
+        print("git %s: %s" % (" ".join(args[:2]),
+                              "ok" if r.returncode == 0 else (r.stderr or r.stdout).strip()[:200]))
 
 
 def main(argv=None) -> int:
@@ -119,9 +144,17 @@ def main(argv=None) -> int:
     ap.add_argument("--push", action="store_true", help="inbox.json을 커밋·푸시까지")
     ap.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 미리보기만")
     ap.add_argument("--guide", action="store_true",
-                    help="가이드 SEO·다국어·릴스 큐(GUIDE_SEED)만 넣는다 — 봇 재시작 뒤에 쓴다")
+                    help="가이드 SEO·다국어·릴스 큐(GUIDE_SEED)만 넣는다")
+    ap.add_argument("--hold", action="store_true",
+                    help="pending 대신 hold로 적재한다 — 봇 재시작 전에 미리 채워 둘 때")
+    ap.add_argument("--release", action="store_true",
+                    help="hold 항목을 pending으로 푼다 — 봇이 새 코드로 재시작한 뒤 한 번")
     a = ap.parse_args(argv)
-    seed(cmds=GUIDE_SEED if a.guide else SEED, push=a.push, dry_run=a.dry_run)
+    if a.release:
+        release(push=a.push, dry_run=a.dry_run)
+        return 0
+    seed(cmds=GUIDE_SEED if a.guide else SEED, push=a.push, dry_run=a.dry_run,
+         status="hold" if a.hold else "pending")
     return 0
 
 

@@ -12,7 +12,7 @@
     idle_due(now)         지금 상시 회전을 돌릴 때인가
     next_target(now)      커서 다음 타겟(쿨다운은 건너뛴다)
     command(rest)         `/autoloop [run|cycle|status|on|off|always on|off]`
-    press(token, accept)  보고 메시지의 [🚀 큐에 넣기]/[건너뛰기] 버튼
+    press(token, accept)  보고 메시지의 [큐에 넣기]/[건너뛰기] 버튼
     due_slot(...)         지금 실행할 슬롯(없으면 None) — 중복 실행 방지의 핵심
 
 상시 회전의 순서(Backlog · Round-Robin)
@@ -436,7 +436,7 @@ def pull_repo(repo: Optional[str] = None) -> Dict[str, Any]:
 
 def _clean(text: str, limit: int = 200) -> str:
     s = re.sub(r"\s+", " ", str(text or "")).strip()
-    return s[:limit]
+    return s if len(s) <= limit else s[:limit - 1].rstrip() + "…"
 
 
 def run_qa(repo: Optional[str] = None, live: Optional[bool] = None) -> Dict[str, Any]:
@@ -658,19 +658,19 @@ def _find_run(st: Dict[str, Any], token: str) -> Optional[Dict[str, Any]]:
 def _qa_line(qa: Dict[str, Any], live: bool) -> str:
     mode = "라이브 QA" if live else "로컬 QA"
     if not qa:
-        return "%s ⏭ 건너뜀" % mode
+        return "%s 건너뜀" % mode
     kind = str(qa.get("kind") or ("pass" if qa.get("ok") else "fail"))
     if kind == "pass":
-        return "%s ✅ PASS · %s페이지 · %ss" % (mode, qa.get("pages") or "-", qa.get("duration") or "-")
+        return "%s PASS · %s페이지 · %ss" % (mode, qa.get("pages") or "-", qa.get("duration") or "-")
     if kind == "observe":
-        return "%s ⚠️ %s" % (mode, _clean(qa.get("text"), 200))
+        return "%s [주의] %s" % (mode, _clean(qa.get("text"), 200))
     if kind == "skip":
-        return "%s ℹ️ %s" % (mode, _clean(qa.get("text"), 200) or "건너뜀")
-    return "%s ❌ FAIL · %s건" % (mode, len(qa.get("fails") or []))
+        return "%s 건너뜀 — %s" % (mode, _clean(qa.get("text"), 200) or "이유 없음")
+    return "%s FAIL · %s건" % (mode, len(qa.get("fails") or []))
 
 
 def format_report(rep: Dict[str, Any]) -> str:
-    """텔레그램 한 통(3800자) 분량의 요약."""
+    """텔레그램 보고문. 길면 `tg_bot._send`가 줄 경계에서 나눠 보낸다(내용은 줄이지 않는다)."""
     try:
         now = datetime.fromisoformat(str(rep.get("at")))
     except ValueError:
@@ -683,8 +683,8 @@ def format_report(rep: Dict[str, Any]) -> str:
     lines = [head]
 
     if rep.get("skipped"):
-        lines.append("⏭ 건너뜀 — " + _clean(rep["skipped"], 160))
-        return "\n".join(lines)[:TG_LIMIT]
+        lines.append("건너뜀 — " + _clean(rep["skipped"], 160))
+        return "\n".join(lines)
 
     pull = rep.get("pull") or {}
     repo_name = repos.short(str(rep.get("repo") or ""))
@@ -701,13 +701,13 @@ def format_report(rep: Dict[str, Any]) -> str:
 
     trends = rep.get("trends") or {}
     if trends.get("summary"):
-        lines.append("🧲 " + _clean(trends["summary"], 140))
+        lines.append("트렌드: " + _clean(trends["summary"], 140))
     if rep.get("idea"):
-        lines.append("💡 " + _clean(rep["idea"], 160))
+        lines.append("아이디어: " + _clean(rep["idea"], 160))
     elif rep.get("idea_error"):
-        lines.append("💡 아이디어 없음 — " + _clean(rep["idea_error"], 120))
+        lines.append("아이디어 없음 — " + _clean(rep["idea_error"], 120))
     if rep.get("cmd"):
-        lines.append("▶ " + rep["cmd"])
+        lines.append("명령: " + rep["cmd"])
         lines.append("아래 버튼을 누르면 큐에 넣고 봇이 실행합니다.")
     elif rep.get("idea"):
         lines.append("(큐 명령을 만들지 못했습니다 — /improve·/build 형식 아님)")
@@ -716,21 +716,21 @@ def format_report(rep: Dict[str, Any]) -> str:
     if rep.get("provider"):
         foot += " · " + _clean(rep["provider"], 40)
     lines.append(foot)
-    return "\n".join(lines)[:TG_LIMIT]
+    return "\n".join(lines)
 
 
 def alert_text(rep: Dict[str, Any]) -> str:
     """실패는 요약을 기다리지 않고 바로 한 통 더 보낸다."""
     qa = rep.get("qa") or {}
     repo_name = repos.short(str(rep.get("repo") or ""))
-    lines = ["🚨 자율 점검 실패 — %s" % (repo_name or "저장소"),
+    lines = ["🍉 자율 점검 실패 — %s" % (repo_name or "저장소"),
              "· 점검: %s" % _qa_line(qa, bool(rep.get("live")))]
     for f in (qa.get("fails") or [])[:4]:
         lines.append("· " + _clean(f, 150))
     if (rep.get("pull") or {}).get("ok") is False:
         lines.append("· pull 실패: " + _clean((rep.get("pull") or {}).get("detail"), 140))
     lines.append("이어서 전체 요약을 보냅니다.")
-    return "\n".join(lines)[:TG_LIMIT]
+    return "\n".join(lines)
 
 
 # ---------------------------------------------------------------------------
@@ -835,14 +835,14 @@ def _apps() -> List[str]:
 
 
 def keyboard(rep: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """[🚀 큐에 넣기]/[건너뛰기] — callback_data 64바이트 제한 안쪽."""
+    """[큐에 넣기]/[건너뛰기] — callback_data 64바이트 제한 안쪽."""
     if not rep.get("cmd"):
         return None
     token = str(rep.get("id") or "")[:48]
     if not token:
         return None
     return {"inline_keyboard": [[
-        {"text": "🚀 큐에 넣기", "callback_data": "autoq:%s" % token},
+        {"text": "[큐에 넣기]", "callback_data": "autoq:%s" % token},
         {"text": "건너뛰기", "callback_data": "autox:%s" % token},
     ]]}
 
@@ -878,22 +878,22 @@ def press(token: str, accept: bool = True) -> Tuple[bool, str]:
     st = _state()
     rec = _find_run(st, token)
     if not rec:
-        return False, "⌛ 만료된 버튼입니다. /autoloop 로 다시 실행해 주세요."
+        return False, "만료된 버튼입니다. /autoloop 로 다시 실행해 주세요."
     try:
         at = datetime.fromisoformat(str(rec.get("at") or ""))
     except ValueError:
         at = None
     if at and (datetime.now() - at) > timedelta(hours=PRESS_TTL_HOURS):
-        return False, "⌛ %d시간이 지난 제안입니다. /autoloop 로 새로 뽑아 주세요." % PRESS_TTL_HOURS
+        return False, "%d시간이 지난 제안입니다. /autoloop 로 새로 뽑아 주세요." % PRESS_TTL_HOURS
     if not accept:
-        return True, "❌ 건너뛰었습니다" + ("\n💡 " + _clean(rec.get("idea"), 160) if rec.get("idea") else "")
+        return True, "건너뛰었습니다" + ("\n아이디어: " + _clean(rec.get("idea"), 160) if rec.get("idea") else "")
     cmd = validate_cmd(str(rec.get("cmd") or ""), _apps())
     if not cmd:
         return False, "큐에 넣을 명령이 없습니다. /improve·/build로 직접 지시해 주세요."
     ok, item_id, how = enqueue(cmd)
     if not ok:
-        return False, "⚠️ 큐 등록 실패: %s\n▶ %s" % (_clean(how, 140), cmd)
-    return True, "🚀 큐에 넣었습니다 — %s%s\n▶ %s\n(봇이 30초 안에 실행합니다)" % (
+        return False, "[실패] 큐 등록 실패: %s\n명령: %s" % (_clean(how, 140), cmd)
+    return True, "[큐] 넣었습니다 — %s%s\n명령: %s\n(봇이 30초 안에 실행합니다)" % (
         item_id, " · " + how if how and how != "pushed" else "", cmd)
 
 
@@ -1043,6 +1043,18 @@ def make_task(tgt: Dict[str, Any], state: Optional[Dict[str, Any]] = None) -> Tu
     return pick, "고정"
 
 
+def _is_fail_text(text: str) -> bool:
+    """결과 문구가 실패인가 — `[실패]`(새 표기)와 예전 `❌`를 모두 읽는다."""
+    head = str(text or "").lstrip()
+    return head.startswith(("[실패]", "❌", "⚠"))
+
+
+def _is_ok_text(text: str) -> bool:
+    """결과 문구가 성공인가 — `[완료]`·`QA PASS`(새 표기)와 예전 `✅`를 모두 읽는다."""
+    head = str(text or "").lstrip()
+    return head.startswith(("[완료]", "✅")) or "QA PASS" in head.splitlines()[0]
+
+
 def _baseline_ok(tgt: Dict[str, Any]) -> Tuple[bool, str]:
     """고치기 전 상태가 이미 통과하는가(아니면 이번 타겟은 건너뛴다)."""
     if tgt.get("kind") == "repo":
@@ -1051,7 +1063,7 @@ def _baseline_ok(tgt: Dict[str, Any]) -> Tuple[bool, str]:
             text = repo_agent.check(str(tgt["repo"]))
         except Exception as e:
             return False, "%s: %s" % (type(e).__name__, str(e)[:100])
-        return (not text.lstrip().startswith("❌")), _clean(text.splitlines()[0] if text else "", 120)
+        return (not _is_fail_text(text)), _clean(text.splitlines()[0] if text else "", 120)
     qa = run_qa(repos.ARCADE, qa_live())
     kind = str(qa.get("kind") or ("pass" if qa.get("ok") else "fail"))
     return kind in ("pass", "skip"), _qa_line(qa, qa_live())
@@ -1063,7 +1075,7 @@ def _execute(tgt: Dict[str, Any], instruction: str) -> Dict[str, Any]:
     if tgt.get("kind") == "repo":
         from tools.monomint import repo_agent
         text = repo_agent.improve(str(tgt["repo"]), instruction)
-        out["ok"] = text.lstrip().startswith("✅")
+        out["ok"] = _is_ok_text(text)
         out["note"] = _clean(text, 200)
         return out
     slug = str(tgt.get("slug") or "")
@@ -1177,8 +1189,8 @@ def _cycle_message(tgt: Dict[str, Any], rep: Dict[str, Any], mark: Dict[str, Any
     label = tgt.get("label") or tgt["key"]
     if rep.get("ok"):
         ver = (" " + rep["ver"]) if rep.get("ver") else ""
-        return "🍉 ✅ %s%s · %s" % (label, ver, _clean(rep.get("note") or "개선 완료", 90))
-    return ("🍉 ⚠️ %s %d회 연속 실패 — %s\n%d분 동안 이 타겟은 건너뜁니다."
+        return "🍉 [완료] %s%s · %s" % (label, ver, _clean(rep.get("note") or "개선 완료", 90))
+    return ("🍉 [주의] %s %d회 연속 실패 — %s\n%d분 동안 이 타겟은 건너뜁니다."
             % (label, max(1, int(mark.get("fails") or 1)),
                _clean(rep.get("note") or rep.get("skipped") or "이유 없음", 100), cooldown_min()))
 
@@ -1327,7 +1339,7 @@ def _rec_line(rec: Dict[str, Any]) -> str:
         when = at.strftime("%m-%d %H:%M")
     except ValueError:
         when = str(rec.get("at") or "-")[:16]
-    mark = "✅" if rec.get("ok") else "❌"
+    mark = "[완료]" if rec.get("ok") else "[실패]"
     return "%s %s %s · QA %s%s" % (mark, when, "정기" if rec.get("trigger") == "schedule" else "수동",
                                    rec.get("qa") or "-",
                                    " · " + _clean(rec.get("idea"), 60) if rec.get("idea") else "")
@@ -1351,12 +1363,12 @@ def status_text() -> str:
     cyc = [h for h in ((st.get("auto_loop") or {}).get("cycle_history") or []) if isinstance(h, dict)][-3:]
     if cyc:
         lines.append("최근 회전:")
-        lines += ["  %s %s %s · %s" % ("✅" if c.get("ok") else "❌", str(c.get("at") or "")[5:16].replace("T", " "),
+        lines += ["  %s %s %s · %s" % ("[완료]" if c.get("ok") else "[실패]", str(c.get("at") or "")[5:16].replace("T", " "),
                                       str(c.get("target") or ""), _clean(c.get("note"), 60)) for c in cyc]
     if busy():
         lines.append("지금은 " + busy() + " — 큐가 끝난 뒤 실행합니다")
     lines.append("켜고 끄기: /autoloop off · on · always on|off / 지금 실행: /autoloop run · cycle")
-    return "\n".join(lines)[:TG_LIMIT]
+    return "\n".join(lines)
 
 
 def always_line(st: Optional[Dict[str, Any]] = None) -> str:
@@ -1384,30 +1396,30 @@ def command(rest: str = "") -> str:
         return status_text()
     if arg.replace(" ", "") in ("alwayson", "상시오", "상시켜", "상시회전켜"):
         set_always_on(True)
-        return "✅ 상시 회전을 켰습니다 — " + always_line()
+        return "[완료] 상시 회전을 켰습니다 — " + always_line()
     if arg.replace(" ", "") in ("alwaysoff", "상시오프", "상시꺼", "상시회전꺼"):
         set_always_on(False)
-        return "⏸ 상시 회전을 껐습니다. 다시 켜려면 /autoloop always on"
+        return "상시 회전을 껐습니다. 다시 켜려면 /autoloop always on"
     if arg in ("always", "상시", "상시회전"):
         return "상시 회전: " + always_line() + "\n켜기 /autoloop always on · 끄기 /autoloop always off"
     if arg in ("on", "켜", "켜기", "시작"):
         set_enabled(True)
-        return "✅ 자율 점검을 켰습니다 · 매일 %s · 상시 회전 %s" % (", ".join(slots()), "켜짐" if always_on() else "꺼짐")
+        return "[완료] 자율 점검을 켰습니다 · 매일 %s · 상시 회전 %s" % (", ".join(slots()), "켜짐" if always_on() else "꺼짐")
     if arg in ("off", "꺼", "끄기", "중지", "정지"):
         set_enabled(False)
-        return "⏸ 자율 점검을 껐습니다. 다시 켜려면 /autoloop on"
+        return "자율 점검을 껐습니다. 다시 켜려면 /autoloop on"
     if arg in ("cycle", "회전", "상시실행"):
         rep = cycle_once(force=True)
         if rep.get("skipped"):
-            return "⏭ " + rep["skipped"]
+            return "건너뜀: " + rep["skipped"]
         head = "🍉 상시 회전 1회 — %s" % (rep.get("target") or "-")
         body = []
         if rep.get("instruction"):
-            body.append("▶ " + rep["instruction"])
-        body.append(("✅ " if rep.get("ok") else "⚠️ ") + _clean(rep.get("note") or "-", 200))
+            body.append("지시: " + rep["instruction"])
+        body.append(("[완료] " if rep.get("ok") else "[주의] ") + _clean(rep.get("note") or "-", 200))
         if rep.get("ver"):
             body.append("버전 " + rep["ver"])
-        return "\n".join([head] + body)[:TG_LIMIT]
+        return "\n".join([head] + body)
     if arg not in ("", "run", "now", "지금", "once", "test", "테스트"):
         return "형식: /autoloop [run|cycle|status|on|off|always on|off]"
     rep = run_once(trigger="manual")

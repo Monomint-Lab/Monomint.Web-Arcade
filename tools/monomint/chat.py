@@ -1,7 +1,7 @@
 from tools.monomint import router, agent as ag, notify, cli
 
 def start():
-    print("🤖 MonoMint 한글 명령창 (명령: /측정, /검증, /모델, /build 아이디어 | 종료: 종료)\n")
+    print("🍉 MonoMint 한글 명령창 (명령: /측정, /검증, /모델, /build 아이디어 | 종료: 종료)\n")
     history = []
     while True:
         try: txt = input("나 > ").strip()
@@ -26,7 +26,7 @@ def start():
             if not ok:
                 undone = ag.revert_app(p["slug"], built.get("new_app", True))
                 print("[롤백]", ", ".join(undone) or "없음")
-            msg = f"{'✅ PASS' if ok else '❌ FAIL'}: {p['title']} ({p['slug']})"
+            msg = f"{'PASS' if ok else 'FAIL'}: {p['title']} ({p['slug']})"
             print(msg)
             try: notify.send(msg)
             except Exception: pass

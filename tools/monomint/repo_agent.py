@@ -311,10 +311,10 @@ def check(repo: str) -> str:
     """저장소 전체 점검(텔레그램 /qa — Web-Arcade 밖)."""
     root = _root(repo)
     if not (root / ".git").exists():
-        return f"⚠️ {repo} 로컬 경로가 없다. /repo {repos.short(repo)} 로 먼저 받아라."
+        return f"[주의] {repo} 로컬 경로가 없다. /repo {repos.short(repo)} 로 먼저 받아라."
     issues, checked = _check_all(root)
     i = repos.info(repo)
-    head = f"{'✅' if not issues else '❌'} {repo} 점검 — 파일 {checked}개(전체 {i['files']}개)"
+    head = f"{'[완료]' if not issues else '[실패]'} {repo} 점검 — 파일 {checked}개(전체 {i['files']}개)"
     if not issues:
         return head + f"\nG2·G3 문제 0건 · {i['branch']} · 최근 {i['commits'][0] if i['commits'] else '-'}"
     return head + f"\nG2·G3 항목 {len(issues)}건\n" + "\n".join(f"- {x}" for x in issues[:10])
@@ -576,7 +576,7 @@ def _finish(repo: str, root: Path, data: dict, prov: str, msg: str, verb: str,
     if not edits and not files:
         if out is not None:
             out.update({"ok": False, "fails": [gate.fail_line("G1", "모델 응답에 edits·files가 0건")]})
-        return f"⚠️ {repo} {verb} — 모델이 바꿀 내용을 주지 않았다\n(파일은 그대로입니다)"
+        return f"[주의] {repo} {verb} — 모델이 바꿀 내용을 주지 않았다\n(파일은 그대로입니다)"
     rels: list[str] = []
     for e in edits:
         if isinstance(e, dict):
@@ -590,7 +590,7 @@ def _finish(repo: str, root: Path, data: dict, prov: str, msg: str, verb: str,
         _restore(root, snap)
         if out is not None:
             out.update({"ok": False, "fails": [gate.fail_line("G1", why)]})
-        return f"❌ {verb} 취소 — {gate.fail_line('G1', why)}\n(파일은 그대로입니다)"
+        return f"[실패] {verb} 취소 — {gate.fail_line('G1', why)}\n(파일은 그대로입니다)"
     applied, skipped = apply_edits(root, edits) if edits else ([], [])
     touched = list(dict.fromkeys(written + applied))
     if not touched:
@@ -599,7 +599,7 @@ def _finish(repo: str, root: Path, data: dict, prov: str, msg: str, verb: str,
         if out is not None:
             out.update({"ok": False, "skipped": skipped,
                         "fails": [gate.fail_line("G1", why2)]})
-        return f"⚠️ {repo} {verb} — 적용된 변경 없음: {why2}\n(파일은 그대로입니다)"
+        return f"[주의] {repo} {verb} — 적용된 변경 없음: {why2}\n(파일은 그대로입니다)"
     # patch가 <head>를 건드려도 소유 확인 태그가 빠지지 않게 한 번 더 맞춘다.
     for rel in touched:
         try:
@@ -618,7 +618,7 @@ def _finish(repo: str, root: Path, data: dict, prov: str, msg: str, verb: str,
         undone = _restore(root, snap)
         if out is not None:
             out.update({"ok": False, "fails": rep["failed"], "gates": rep["gates"], "skipped": skipped})
-        return (f"❌ {verb} 취소 — 검증 실패 {len(rep['failed'])}건\n" + gate.detail(rep)
+        return (f"[실패] {verb} 취소 — 검증 실패 {len(rep['failed'])}건\n" + gate.detail(rep)
                 + f"\n(파일 되돌림: {', '.join(undone[:4]) or '없음'})")
     stat = _diff_stat(root)
     ok, how = _commit_push(root, msg)
@@ -626,8 +626,8 @@ def _finish(repo: str, root: Path, data: dict, prov: str, msg: str, verb: str,
         out.update({"ok": bool(ok), "gates": rep["gates"], "skipped": skipped,
                     "terminal": not ok})
     note = str(data.get("note") or "").strip()
-    head = (f"✅ {repo} {verb} 완료 · {', '.join(touched)}" if ok
-            else f"⚠️ {repo} {verb} — 커밋·푸시 실패: {how}")
+    head = (f"[완료] {repo} {verb} 완료 · {', '.join(touched)}" if ok
+            else f"[주의] {repo} {verb} — 커밋·푸시 실패: {how}")
     lines = [head]
     if note:
         lines.append(f"· {note[:200]}")
@@ -654,7 +654,7 @@ def _run(repo: str, root: Path, make_prompt, baseline: dict, msg: str, verb: str
             data, prov = _ask(make_prompt(fails), max_tokens)
         except Exception as e:
             fails = [gate.fail_line("G1", f"모델 응답에 적용 가능한 편집 0건: {type(e).__name__}: {str(e)[:140]}")]
-            text = f"⚠️ 모델 호출 실패: {type(e).__name__}: {str(e)[:180]}"
+            text = f"[실패] 모델 호출 실패: {type(e).__name__}: {str(e)[:180]}"
             continue
         out: dict = {}
         text = _finish(repo, root, data, prov, msg, verb, out)
@@ -666,8 +666,8 @@ def _run(repo: str, root: Path, make_prompt, baseline: dict, msg: str, verb: str
             return text
         fails = list(out.get("fails") or [text.splitlines()[0] if text else "검증 실패"])
     undone = _restore(root, baseline)
-    lines = [f"❌ {repo} {verb} 취소 — 재시도 상한 {MAX_EDIT_RETRIES}회 초과 롤백"]
-    lines += [f"   ↳ {f}" for f in fails[:8]]
+    lines = [f"[실패] {repo} {verb} 취소 — 재시도 상한 {MAX_EDIT_RETRIES}회 초과 롤백"]
+    lines += [f"   - {f}" for f in fails[:8]]
     lines.append(f"(파일 되돌림: {', '.join(undone[:4]) or '없음'} · 마지막 모델 {prov or '-'})")
     return "\n".join(lines)
 
@@ -675,10 +675,10 @@ def _run(repo: str, root: Path, make_prompt, baseline: dict, msg: str, verb: str
 def improve(repo: str, instruction: str) -> str:
     root = _root(repo)
     if not (root / ".git").exists():
-        return f"⚠️ {repo} 로컬 경로가 없다. /repo {repos.short(repo)} 로 먼저 받아라."
+        return f"[주의] {repo} 로컬 경로가 없다. /repo {repos.short(repo)} 로 먼저 받아라."
     picks = _pick(root, instruction)
     if not picks:
-        return f"⚠️ {repo}에 고칠 텍스트 파일이 없다."
+        return f"[주의] {repo}에 고칠 텍스트 파일이 없다."
     blocks, total = [], 0
     for rel in picks:
         text = _window(_read(root, rel), instruction)
@@ -727,7 +727,7 @@ def improve(repo: str, instruction: str) -> str:
 def create(repo: str, instruction: str) -> str:
     root = _root(repo)
     if not (root / ".git").exists():
-        return f"⚠️ {repo} 로컬 경로가 없다. /repo {repos.short(repo)} 로 먼저 받아라."
+        return f"[주의] {repo} 로컬 경로가 없다. /repo {repos.short(repo)} 로 먼저 받아라."
     files = _usable(_tracked(root))
     idx = _window(_read(root, "index.html"), instruction) if "index.html" in files else ""
     sample = ('{"files":[{"path":"새-파일.html","content":"새 파일 전체 내용"}],'

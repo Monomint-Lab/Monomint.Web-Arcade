@@ -275,15 +275,15 @@ class ReportTest(TempState):
         self.assertIn("08:00", text)
         self.assertIn("PASS", text)
         self.assertIn("Show HN 8", text)
-        self.assertIn("💡 연봉 비교 화면", text)
-        self.assertIn("▶ /improve 02-salary-2027", text)
+        self.assertIn("아이디어: 연봉 비교 화면", text)
+        self.assertIn("명령: /improve 02-salary-2027", text)
         self.assertIn("정기", text)
 
     def test_fail_report_lists_fails(self):
         rep = self.base(ok=False, qa={"ok": False, "pages": 11, "duration": 40,
                                       "fails": ["apps/01-orbit-merge 콘솔 에러"], "warns": []})
         text = autoloop.format_report(rep)
-        self.assertIn("❌ FAIL", text)
+        self.assertIn("FAIL", text)
         self.assertIn("apps/01-orbit-merge", text)
 
     def test_observation_failure_uses_text(self):
@@ -291,8 +291,8 @@ class ReportTest(TempState):
                                       "text": "QA 관측 실패: playwright", "fails": []})
         text = autoloop.format_report(rep)
         self.assertIn("playwright", text)
-        self.assertIn("⚠️", text)
-        self.assertNotIn("❌ FAIL", text)
+        self.assertIn("[주의]", text)
+        self.assertNotIn("FAIL", text)
 
     def test_missing_idea_note(self):
         rep = self.base(idea="", cmd="", idea_error="무료 AI 응답 없음")
@@ -357,7 +357,7 @@ class RunOnceTest(TempState):
         rep = autoloop.run_once(trigger="manual", live=True, now=datetime(2026, 12, 11, 8, 0))
         self.assertTrue(rep["ok"])
         self.assertEqual(rep["idea"], "연봉 비교 화면")
-        self.assertIn("▶", rep["text"])
+        self.assertIn("명령:", rep["text"])
         self.assertIsNotNone(autoloop.keyboard(rep))
         self.assertEqual(self.recorded[-1][1], False)   # 수동은 슬롯을 소비하지 않는다
 

@@ -92,7 +92,7 @@ def measure():
     top = ", ".join(f"{r['path']}({r['views']})" for r in g.get("top_pages", [])[:3])
     print(f"[measure 완료] {today}.json (GA4: {top or g})", flush=True)
     qtop = ", ".join(f"{r['query']}({r['clicks']}/{r['impr']})" for r in sc.get("top_queries", [])[:3]) or ("수집 대기중" if sc.get("ok") else "미연결")
-    _notify(f"📊 MonoMint 일일 측정 ({today})\nGA4: {top or g}\nGSC: {qtop}")
+    _notify(f"🍉 MonoMint 일일 측정 ({today})\nGA4: {top or g}\nGSC: {qtop}")
 
 @app.command()
 def agent(idea: str = typer.Option("", "--idea"), dry_run: bool = typer.Option(False, "--dry-run"), ship_pr: bool = typer.Option(False, "--ship")):
@@ -105,10 +105,10 @@ def agent(idea: str = typer.Option("", "--idea"), dry_run: bool = typer.Option(F
     ok = ag.verify_and_heal(plan["slug"])
     if not ok:
         undone = ag.revert_app(plan["slug"], built.get("new_app", True))
-        _notify(f"❌ 에이전트 QA 실패 — 되돌림: {plan['slug']} ({', '.join(undone) or '없음'})")
+        _notify(f"[실패] 에이전트 QA 실패 — 되돌림: {plan['slug']} ({', '.join(undone) or '없음'})")
         print(f"[롤백] {', '.join(undone) or '없음'}", flush=True)
         raise typer.Exit(code=1)
-    _notify(f"✅ 에이전트 빌드 & QA PASS: {plan['title']} ({plan['slug']})")
+    _notify(f"[완료] 에이전트 빌드 & QA PASS: {plan['title']} ({plan['slug']})")
     if ship_pr:
         b = f"agent/{plan['slug']}"
         subprocess.run(["git", "checkout", "-B", b], cwd=REPO_ROOT, check=True)
@@ -132,9 +132,9 @@ def improve(slug: str, instruction: str, verify_after: bool = typer.Option(True,
     if verify_after and not ag.verify_and_heal(slug):
         undone = ag.revert_app(slug, new_app=False, snapshot=snap)
         print(f"[롤백] {', '.join(undone)}", flush=True)
-        _notify(f"❌ 개선 QA 실패 — 되돌림: {slug}")
+        _notify(f"[실패] 개선 QA 실패 — 되돌림: {slug}")
         raise typer.Exit(code=1)
-    _notify(f"✅ 개선 & QA PASS: {slug} → {res.get('version')}")
+    _notify(f"[완료] 개선 & QA PASS: {slug} → {res.get('version')}")
 
 @app.command()
 def chat():
@@ -176,12 +176,12 @@ def auto_loop(status: bool = typer.Option(False, "--status", help="스케줄·�
             raise typer.Exit(code=1)
         rep = autoloop.cycle_once(force=True, target=tgt, instruction=instr)
         if rep.get("skipped"):
-            print("⏭ " + rep["skipped"])
+            print("건너뜀: " + rep["skipped"])
             return
         print("🍉 상시 회전 1회 — %s" % (rep.get("target") or "-"))
         if rep.get("instruction"):
-            print("▶ " + rep["instruction"])
-        print(("✅ " if rep.get("ok") else "⚠️ ") + (rep.get("note") or "-"))
+            print("지시: " + rep["instruction"])
+        print(("[완료] " if rep.get("ok") else "[주의] ") + (rep.get("note") or "-"))
         if notify and rep.get("text"):
             try:
                 notify.send(rep["text"])

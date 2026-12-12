@@ -149,7 +149,7 @@ class FinishEditsTest(Base):
                                     '<p class="lead">도구마다 한 줄 설명.</p>')],
                 "note": "한 줄 설명"}
         text = repo_agent._finish("Monomint-Lab/X", self.tmp, data, "ollama:7b", "feat(x): 테스트", "개선")
-        self.assertIn("✅", text)
+        self.assertIn("[완료]", text)
         self.assertIn("한 줄 설명", text)              # note가 결과에 남는다
         self.assertEqual(len(self.commits), 1)
         self.assertIn("도구마다 한 줄 설명.", self.text())
@@ -158,7 +158,7 @@ class FinishEditsTest(Base):
     def test_ambiguous_edit_leaves_file_and_never_commits(self):
         data = {"edits": [self.edit("도구", "툴")], "note": "중복"}
         text = repo_agent._finish("Monomint-Lab/X", self.tmp, data, "ollama:7b", "feat(x): 테스트", "개선")
-        self.assertIn("⚠️", text)
+        self.assertIn("[주의]", text)
         self.assertIn("적용된 변경 없음", text)
         self.assertEqual(self.commits, [])
         self.assertEqual(self.text(), INDEX)
@@ -168,7 +168,7 @@ class FinishEditsTest(Base):
         data = {"edits": [self.edit("한 줄 설명이 없습니다.", "무료·설치 없음."),
                           self.edit("없는 문장", "새 문장")], "note": ""}
         text = repo_agent._finish("Monomint-Lab/X", self.tmp, data, "ollama:7b", "feat(x): 테스트", "개선")
-        self.assertIn("✅", text)
+        self.assertIn("[완료]", text)
         self.assertIn("건너뜀 1건", text)
         self.assertIn("find가 0번", text)
         self.assertEqual(len(self.commits), 1)
@@ -177,7 +177,7 @@ class FinishEditsTest(Base):
         (self.tmp / "broken.css").write_text(".a { color: red; \n", encoding="utf-8")
         data = {"edits": [self.edit("한 줄 설명이 없습니다.", "무료·설치 없음.")], "note": ""}
         text = repo_agent._finish("Monomint-Lab/X", self.tmp, data, "ollama:7b", "feat(x): 테스트", "개선")
-        self.assertIn("❌", text)
+        self.assertIn("[실패]", text)
         self.assertEqual(self.commits, [])
         self.assertIn("한 줄 설명이 없습니다.", self.text())
 
@@ -188,7 +188,7 @@ class ImproveEditsTest(Base):
         self.fake('{"edits":[{"file":"index.html","find":"한 줄 설명이 없습니다.",'
                   '"replace":"무료·설치 없음."}],"note":"한 줄"}', tokens)
         text = repo_agent.improve("Monomint-Lab/Monomint.Tools", "카드마다 한 줄 효익 문구를 넣어라")
-        self.assertIn("✅", text)
+        self.assertIn("[완료]", text)
         self.assertEqual(tokens, [repo_agent.PATCH_TOKENS])
         prompt = self.prompts[0]
         self.assertIn('"edits"', prompt)
@@ -211,7 +211,7 @@ class ImproveEditsTest(Base):
         new_index = INDEX.replace("한 줄 설명이 없습니다.", "무료·설치 없음.")
         self.fake('{"files":[{"path":"index.html","content":%s}],"note":"전체"}' % _json_str(new_index))
         text = repo_agent.improve("Monomint-Lab/Monomint.Tools", "카드마다 한 줄 효익 문구를 넣어라")
-        self.assertIn("✅", text)
+        self.assertIn("[완료]", text)
         self.assertIn("무료·설치 없음.", self.text())
 
     def test_improve_salvages_truncated_edits(self):
@@ -219,7 +219,7 @@ class ImproveEditsTest(Base):
                '"replace":"무료·설치 없음."},{"file":"index.html","find":"도구 A')
         self.fake(raw)
         text = repo_agent.improve("Monomint-Lab/Monomint.Tools", "카드마다 한 줄 효익 문구를 넣어라")
-        self.assertIn("✅", text)
+        self.assertIn("[완료]", text)
         self.assertIn("무료·설치 없음.", self.text())
 
     def test_improve_reports_non_json_answer(self):
@@ -253,7 +253,7 @@ class CreateTest(Base):
                   '"replace":"<a class=\\"card\\" href=\\"/new-tool.html\\">새 도구</a></main>'
                   '<footer>MonoMint</footer>"}],"note":"새 도구"}' % _json_str(page))
         text = repo_agent.create("Monomint-Lab/Monomint.Tools", "새 도구를 더해라")
-        self.assertIn("✅", text)
+        self.assertIn("[완료]", text)
         self.assertTrue((self.tmp / "new-tool.html").exists())
         self.assertIn("/new-tool.html", self.text())
         self.assertIn("google-adsense-account", (self.tmp / "new-tool.html").read_text(encoding="utf-8"))

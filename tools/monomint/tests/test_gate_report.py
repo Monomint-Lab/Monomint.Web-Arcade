@@ -183,7 +183,7 @@ class EvaluateTest(RepoBase):
         good = '{"edits":[{"file":"app.js","find":"const a = 1;","replace":"const a = 10;"}],"note":"a"}'
         self.sequence([broken, good])
         text = repo_agent.improve("Monomint-Lab/X", "app.js 상수를 바꿔라")
-        self.assertIn("✅", text)
+        self.assertIn("[완료]", text)
         self.assertIn("재시도 2/2", text)
         self.assertEqual(len(self.commits), 1)
         self.assertIn("const a = 10;", self.text("app.js"))

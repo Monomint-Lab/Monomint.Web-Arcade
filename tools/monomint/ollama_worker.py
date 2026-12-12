@@ -220,7 +220,7 @@ def _links_markdown(rep: Dict[str, Any]) -> str:
     else:
         lines.append("문제 없음 — 404·5xx·연결 실패 0건.")
     for err in rep.get("errors") or []:
-        lines.append("- ⚠️ %s" % err)
+        lines.append("- [주의] %s" % err)
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -405,12 +405,12 @@ def _quiz_markdown(rep: Dict[str, Any]) -> str:
              "- 강의 id: %s" % (rep.get("lectureId") or "-"),
              "- 문항 %d개 · 검수 필요(정답·해설·보기 확인)" % len(rep.get("questions") or [])]
     if rep.get("missing"):
-        lines.append("- ⚠️ 모델이 준 문항 중 %d개는 형식이 맞지 않아 뺐다." % rep["missing"])
+        lines.append("- [주의] 모델이 준 문항 중 %d개는 형식이 맞지 않아 뺐다." % rep["missing"])
     lines.append("")
     for i, q in enumerate(rep.get("questions") or [], 1):
         lines.append("## %d. %s" % (i, q["prompt"]))
         for j, opt in enumerate(q["options"]):
-            mark = " ✅" if j == q["answerIndex"] else ""
+            mark = " (정답)" if j == q["answerIndex"] else ""
             lines.append("- %d) %s%s" % (j + 1, opt, mark))
         if q.get("explain"):
             lines.append("- 해설: %s" % q["explain"])

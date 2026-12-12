@@ -9,6 +9,9 @@
     send(text, markup)    설정된 모든 방으로 보낸다(하나라도 성공하면 True)
     send(text, chat="123") 지정한 방 하나로만
 
+보내는 글은 `tgfmt`를 지난다 — 🍉 외 이모지는 지우고, 4096자를 넘으면 줄 경계에서
+나눠 여러 통으로 보낸다(중간에서 글씨가 끊기지 않는다). 버튼은 마지막 통에 붙는다.
+
 방이 하나도 없으면 지금까지처럼 `getUpdates`에서 찾아 `.env`에 고정한다(첫 실행 편의).
 한 방이 실패해도(봇이 나간 방·차단) 나머지 방 전송은 계속하고, 전부 실패했을 때만
 마지막 예외를 올린다 — 호출부(`tg_bot`)의 기존 예외 처리와 호환된다.
@@ -22,7 +25,7 @@ import re
 import urllib.request
 from pathlib import Path
 
-from tools.monomint import router
+from tools.monomint import router, tgfmt
 
 ENV_FILE = Path.home() / ".config" / "monomint" / ".env"
 CID_RE = re.compile(r"-?\d+|@[A-Za-z0-9_]{3,}")
@@ -75,32 +78,39 @@ def _get_chat_id(token: str) -> str:
 
 
 def send(text: str, reply_markup: dict | None = None, chat: str | None = None) -> bool:
-    """설정된 모든 방(또는 `chat` 하나)으로 보낸다. 하나라도 성공하면 True."""
+    """설정된 모든 방(또는 `chat` 하나)으로 보낸다. 하나라도 성공하면 True.
+
+    긴 글은 줄 경계에서 나눠 순서대로 보내고, 버튼은 마지막 통에만 붙인다.
+    """
     env = router.load_env()
     token = env.get("TELEGRAM_BOT_TOKEN") or os.environ.get("TELEGRAM_BOT_TOKEN", "")
     if not token:
+        return False
+    chunks = tgfmt.parts(text)
+    if not chunks:
         return False
     targets = parse_chat_ids(chat) if chat else chat_ids()
     if not targets:
         targets = [_get_chat_id(token)]
     ok, last = False, None
     for cid in targets:
-        payload = {"chat_id": cid, "text": text}
-        if reply_markup:
-            payload["reply_markup"] = reply_markup
-        body = json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=body,
-                                     headers={"Content-Type": "application/json"}, method="POST")
-        try:
-            with urllib.request.urlopen(req, timeout=15) as r:
-                ok = bool(json.loads(r.read().decode()).get("ok", False)) or ok
-        except Exception as e:
-            last = e
-            print(f"[알림 실패] {cid}: {e}", flush=True)
+        for i, chunk in enumerate(chunks):
+            payload = {"chat_id": cid, "text": chunk}
+            if reply_markup and i == len(chunks) - 1:
+                payload["reply_markup"] = reply_markup
+            body = json.dumps(payload).encode("utf-8")
+            req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=body,
+                                         headers={"Content-Type": "application/json"}, method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    ok = bool(json.loads(r.read().decode()).get("ok", False)) or ok
+            except Exception as e:
+                last = e
+                print(f"[알림 실패] {cid}: {e}", flush=True)
     if not ok and last is not None:
         raise last
     return ok
 
 
 if __name__ == "__main__":
-    print("전송 성공!" if send("🚀 MonoMint 알림 연결 완료! 이제 에이전트 보고를 이 톡으로 보내드릴게요.") else "토큰 없음")
+    print("전송 성공!" if send("🍉 MonoMint 알림 연결 완료! 이제 에이전트 보고를 이 톡으로 보내드릴게요.") else "토큰 없음")

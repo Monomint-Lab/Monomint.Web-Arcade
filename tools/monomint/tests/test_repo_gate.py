@@ -35,14 +35,14 @@ class FinishGateTest(unittest.TestCase):
                                   self.data("index.html",
                                             "<!doctype html>\n<html><body><p>새 내용</p></body></html>\n"),
                                   "groq", "feat(x): 테스트", "개선")
-        self.assertIn("✅", text)
+        self.assertIn("[완료]", text)
         self.assertEqual(len(self.commits), 1)
 
     def test_broken_syntax_never_commits(self):
         text = repo_agent._finish("Monomint-Lab/X", self.tmp,
                                   self.data("app.js", "function f( { \n"),
                                   "groq", "feat(x): 테스트", "개선")
-        self.assertIn("❌", text)
+        self.assertIn("[실패]", text)
         self.assertEqual(self.commits, [])
         self.assertEqual((self.tmp / "app.js").read_text(encoding="utf-8"), "const a = 1;\n")
 
@@ -55,7 +55,7 @@ class FinishGateTest(unittest.TestCase):
                                   self.data("index.html",
                                             "<!doctype html>\n<html><body><p>새 내용</p></body></html>\n"),
                                   "groq", "feat(x): 테스트", "개선")
-        self.assertIn("❌", text)
+        self.assertIn("[실패]", text)
         self.assertEqual(self.commits, [])
         self.assertIn("원래 내용", (self.tmp / "index.html").read_text(encoding="utf-8"))
 

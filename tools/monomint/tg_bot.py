@@ -5,7 +5,7 @@
     /psi [url]  /indexnow [url…] [--dry-run]  /collect  /models  /help
     /muse [n|status|check] — 쪼꼬(뮤즈) 작업 기록 최근 n건(기본 5)·감시 상태·지금 확인
     /repo [이름·별칭] — 활성 저장소(사이트) 전환
-    그 밖의 문장 → 실행 의도로 읽어 [🚀 바로 실행]/[❌ 취소] 버튼, 잡담이면 전략 대화
+    그 밖의 문장 → 실행 의도로 읽어 [바로 실행]/[취소] 버튼, 잡담이면 전략 대화
 
 방(개인방·단톡방)
     `TELEGRAM_CHAT_ID`에 쉼표로 여러 ID를 넣으면 그 방 전부로 보고한다
@@ -39,7 +39,7 @@
 자율 루프
     큐가 비어 있어도 두 갈래로 움직인다. ① **정기 회차** — `AUTONOMOUS_HOURS`(기본 08:00,20:00)에
     pull → 라이브 QA → 트렌드 수집 → 오늘의 아이디어를 돌리고 텔레그램으로 한 통 보고한다.
-    보고의 [🚀 큐에 넣기]를 누르면 그 명령이 큐에 들어가 30초 뒤 실행된다.
+    보고의 [큐에 넣기]를 누르면 그 명령이 큐에 들어가 30초 뒤 실행된다.
     ② **상시 회전(always-busy)** — 큐가 비고 `AUTOLOOP_IDLE_MIN`(기본 5분)이 지나면 앱·저장소를
     순환하며 개선 1건을 **실제로 실행**한다(`autoloop.cycle_once`). 앱은 qa.py, 저장소는
     문법·구조 점검을 통과해야만 커밋·푸시되고, 실패하면 스냅샷으로 되돌린 뒤 같은 타겟을
@@ -68,7 +68,7 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
-from tools.monomint import router, notify, agent as ag, cli
+from tools.monomint import router, notify, tgfmt, agent as ag, cli
 from tools.monomint import repos, intent as nlu, repo_agent, muse
 
 HIST = Path.home() / ".config" / "monomint" / "chat_history.json"
@@ -100,7 +100,7 @@ HELP = """🍉 수박이 (MonoMint 텔레그램 봇)
 /autoloop — 자율 점검(정기 QA·트렌드·아이디어) 상태·지금 실행·켜고 끄기
            /autoloop run · status · on · off · always on|off · cycle
 
-/ 없이 보내면 실행 의도로 읽어 [🚀 바로 실행] 버튼을 띄웁니다.
+/ 없이 보내면 실행 의도로 읽어 [바로 실행] 버튼을 띄웁니다.
 예: "03 버튼 좀 키워줘" · "Tools 저장소로 바꿔" · "지금 사이트 괜찮아?"
 그 밖의 잡담은 수박이가 전략 대화로 답합니다.
 단톡방에서도 /명령@봇이름 으로 쓸 수 있습니다."""
@@ -128,9 +128,12 @@ def _api(tok, m, p=None, timeout=35):
 
 
 def _tell(text: str, markup: dict | None = None) -> None:
-    """텔레그램 전송(토큰을 직접 다루지 않는 경로). 실패해도 예외를 던지지 않는다."""
+    """텔레그램 전송(토큰을 직접 다루지 않는 경로). 실패해도 예외를 던지지 않는다.
+
+    `notify.send`가 🍉 외 이모지를 정리하고, 긴 글은 줄 경계에서 나눠 보낸다.
+    """
     try:
-        notify.send(text[:TG_LIMIT], markup)
+        notify.send(text, markup)
     except Exception as e:
         print(f"[알림 실패] {e}", flush=True)
 
@@ -162,27 +165,29 @@ def _allowed(my, cid: str) -> bool:
 def _send(tok: str, text: str, markup: dict | None = None, chat: str = "") -> bool:
     """sendMessage. chat을 주면 그 방 하나, 안 주면 설정된 모든 방으로 보낸다.
 
-    reply_markup을 실어 인라인 버튼을 함께 보낸다. 한 방이 실패해도 나머지는 보낸다.
+    🍉 외 이모지는 지우고, 긴 글은 줄 경계에서 나눠 보낸다(글씨가 중간에서 끊기지 않게).
+    인라인 버튼은 마지막 통에만 실어 카드가 글 끝에 붙게 한다. 한 방이 실패해도 나머지는 보낸다.
     """
-    text = (text or "")[:TG_LIMIT]
-    if not text:
+    chunks = tgfmt.parts(text, TG_LIMIT)
+    if not chunks:
         return False
     targets = notify.parse_chat_ids(chat) if chat else _chat_ids()
     if not tok or not targets:
-        _tell(text, markup)
+        _tell("\n\n".join(chunks), markup)
         return False
     ok = False
     for cid in targets:
-        payload = {"chat_id": cid, "text": text}
-        if markup:
-            payload["reply_markup"] = markup
-        try:
-            _api(tok, "sendMessage", payload, timeout=20)
-            ok = True
-        except Exception as e:
-            print(f"[전송 실패] {cid}: {e}", flush=True)
+        for i, chunk in enumerate(chunks):
+            payload = {"chat_id": cid, "text": chunk}
+            if markup and i == len(chunks) - 1:
+                payload["reply_markup"] = markup
+            try:
+                _api(tok, "sendMessage", payload, timeout=20)
+                ok = True
+            except Exception as e:
+                print(f"[전송 실패] {cid}: {e}", flush=True)
     if not ok:
-        _tell(text, markup)
+        _tell("\n\n".join(chunks), markup)
     return ok
 
 
@@ -192,7 +197,7 @@ def _answer(tok: str, cqid: str, text: str = "", alert: bool = False) -> None:
         return
     try:
         _api(tok, "answerCallbackQuery",
-             {"callback_query_id": cqid, "text": (text or "")[:190], "show_alert": bool(alert)}, timeout=15)
+             {"callback_query_id": cqid, "text": tgfmt.fit(tgfmt.clean(text), 190), "show_alert": bool(alert)}, timeout=15)
     except Exception as e:
         print(f"[콜백 응답 실패] {e}", flush=True)
 
@@ -201,7 +206,7 @@ def _edit(tok: str, cid: str, mid, text: str, markup: dict | None = None) -> Non
     """카드 문구를 바꾸고 버튼을 걷어낸다(markup 없이 부르면 버튼만 지운다)."""
     if not (cid and mid):
         return
-    payload = {"chat_id": cid, "message_id": mid, "text": (text or "")[:TG_LIMIT],
+    payload = {"chat_id": cid, "message_id": mid, "text": tgfmt.fit(tgfmt.clean(text), 4000),
                "reply_markup": markup or {"inline_keyboard": []}}
     try:
         _api(tok, "editMessageText", payload, timeout=15)
@@ -354,13 +359,13 @@ def _status_text() -> str:
     keys = router.get_key_status()
     counts = state.get("daily_counts") or {}
     used = ", ".join(f"{pid} {counts.get(pid, 0)}" for pid, _, _ in router.ALL_PROVIDERS)
-    key_line = " · ".join(f"{label.split()[0]}{'✓' if keys.get(pid) else '✗'}"
+    key_line = " · ".join(f"{label.split()[0]} {'O' if keys.get(pid) else 'X'}"
                           for pid, _, label in router.PROVIDERS)
     cool = router.active_cooldowns()
     items = _load_inbox()
     pending = sum(1 for i in items if str(i.get("status")) == "pending")
     lines = [
-        f"📊 MonoMint 상태 ({counts.get('date') or '-'})",
+        f"🍉 MonoMint 상태 ({counts.get('date') or '-'})",
         repos.status_line(),
         f"앱 {len(ag._apps())}: {', '.join(ag._apps()) or '없음'}",
         f"오늘 사용: {used}",
@@ -399,7 +404,7 @@ def _qa_text() -> str:
     res = subprocess.run([sys.executable, "tools/qa.py", "--json"], cwd=REPO_ROOT,
                          capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=400)
     if res.returncode == 2:
-        return "❌ QA 관측 실패: " + (res.stderr or res.stdout).strip()[-300:]
+        return "[실패] QA 관측 실패: " + (res.stderr or res.stdout).strip()[-300:]
     try:
         rep = json.loads(res.stdout)
     except ValueError:
@@ -407,7 +412,7 @@ def _qa_text() -> str:
         why = (res.stderr or res.stdout or "").strip()[-250:] or "출력 없음"
         head = "QA: " + ("\n".join(tail[:10]) or "결과를 읽지 못했다")
         return f"{head}\n(exit {res.returncode}) {why}"
-    out = [f"{'✅' if rep.get('result') == 'PASS' else '❌'} QA {rep.get('result')} ({rep.get('duration_s')}s)"]
+    out = [f"QA {rep.get('result')} ({rep.get('duration_s')}s)"]
     bad = [(p.get("path"), p.get("views") or {}) for p in rep.get("pages", [])
            if "FAIL" in (p.get("views") or {}).values()]
     for path, views in bad[:4]:
@@ -454,7 +459,7 @@ def _collect_text(rest: str) -> str:
         out.append(collector.collect_trends().splitlines()[0])
     except Exception as e:
         out.append(f"트렌드 실패: {type(e).__name__}: {str(e)[:80]}")
-    return "🧲 수집\n" + "\n".join(f"- {o}" for o in out)
+    return "수집\n" + "\n".join(f"- {o}" for o in out)
 
 
 def _build_text(idea: str) -> str:
@@ -467,13 +472,13 @@ def _build_text(idea: str) -> str:
     if ag.verify_and_heal(plan["slug"]):
         ok, how = _commit_paths(f"feat({plan['slug']}): {plan.get('title') or idea[:40]} (신규)",
                                 f"apps/{plan['slug']}", "tools/qa.py", "sitemap.xml", "index.html")
-        tail = "" if ok else f"\n⚠️ 커밋·푸시 실패: {how}"
-        return f"✅ {plan['title']} ({plan['slug']}) QA PASS · {plan['provider']}{tail}"
+        tail = "" if ok else f"\n커밋·푸시 실패: {how}"
+        return f"🍉 {plan['title']} ({plan['slug']}) QA PASS · {plan['provider']}{tail}"
     undone = ag.revert_app(plan["slug"], built.get("new_app", True))
     rep = ag.last_report(plan["slug"])
     why = (rep.get("failed") or ["사유 미기록"])[0]
-    return (f"❌ 재시도 상한 {ag.MAX_HEAL_ROUNDS}회 초과 롤백: {plan['slug']} "
-            f"({', '.join(undone) or '변경 없음'})\n↳ {why}")
+    return (f"[실패] 재시도 상한 {ag.MAX_HEAL_ROUNDS}회 초과 롤백: {plan['slug']} "
+            f"({', '.join(undone) or '변경 없음'})\n- {why}")
 
 
 def _improve_text(rest: str) -> str:
@@ -483,7 +488,7 @@ def _improve_text(rest: str) -> str:
         token, _, instr = rest[5:].strip().partition(" ")
         repo = repos.resolve(token)
         if not repo:
-            return f"❓ `{token}` 를 저장소 이름으로 읽지 못했다. /repo 로 이름을 확인해라."
+            return f"[?] `{token}` 를 저장소 이름으로 읽지 못했다. /repo 로 이름을 확인해라."
         if not instr.strip():
             return "형식: /improve repo:<이름> <지시>"
         repos.sync(repo)
@@ -505,7 +510,7 @@ def _improve_text(rest: str) -> str:
         else:
             res = ag.improve_app(slug, instruction)
     except Exception as e:
-        return f"⚠️ 개선 실패: {type(e).__name__}: {str(e)[:180]}"
+        return f"[실패] 개선 실패: {type(e).__name__}: {str(e)[:180]}"
     if not res.get("changed"):
         why = "; ".join(res.get("skipped") or [])[:120]
         return f"변경 없음: {slug}" + (f" ({why})" if why else "")
@@ -513,15 +518,15 @@ def _improve_text(rest: str) -> str:
         undone = ag.revert_app(slug, False, snap)
         rep = ag.last_report(slug)
         why = (rep.get("failed") or ["사유 미기록"])[0]
-        return (f"❌ 재시도 상한 {ag.MAX_HEAL_ROUNDS}회 초과 롤백: {slug} "
-                f"({', '.join(undone)})\n↳ {why}")
+        return (f"[실패] 재시도 상한 {ag.MAX_HEAL_ROUNDS}회 초과 롤백: {slug} "
+                f"({', '.join(undone)})\n- {why}")
     ok, how = _commit_paths(f"feat({slug}): {instruction[:60]} ({res.get('version') or 'v?'})",
                              f"apps/{slug}", "tools/qa.py", "sitemap.xml", "index.html")
-    head = f"✅ {slug} {res.get('version') or ''} QA PASS · {', '.join(res['changed'])}".strip()
+    head = f"{slug} {res.get('version') or ''} QA PASS · {', '.join(res['changed'])}".strip()
     if res.get("note"):
         head += f"\n· {res['note']}"
     if not ok:
-        head += f"\n⚠️ 커밋·푸시 실패: {how}"
+        head += f"\n커밋·푸시 실패: {how}"
     return head
 
 
@@ -567,7 +572,7 @@ def dispatch(txt: str) -> str:
         if repos.active() != repos.ARCADE:
             return f"측정은 Web-Arcade 전용입니다(지금 활성: {repos.active()}). /repo arcade 로 바꿔 실행하세요."
         cli.measure()
-        return "📊 GA4·GSC 측정을 저장했습니다."
+        return "GA4·GSC 측정을 저장했습니다."
     if t.startswith(("/models", "/모델")):
         return router.MODELS_FILE.read_text(encoding="utf-8") if router.MODELS_FILE.exists() else "기본 티어 사용 중:\n" + json.dumps(router.DEFAULT_TIERS, ensure_ascii=False, indent=1)
     if t.startswith(("/psi", "/페이지스피드")):
@@ -620,20 +625,20 @@ def _cmd_of(it: dict) -> str:
 
 
 def _confirm(it: dict) -> tuple[str, dict | None]:
-    """짧은 확인 카드 + [🚀 바로 실행]/[❌ 취소]. 바로 실행하지 않는다."""
+    """짧은 확인 카드 + [바로 실행]/[취소] 버튼. 바로 실행하지 않는다."""
     cmd = _cmd_of(it)
     if not cmd:
         return dispatch(str(it.get("args") or "")), None
     aid = _new_pending(cmd, it)
-    lines = [f"🧭 {nlu.LABELS.get(it.get('intent'), it.get('intent'))} 요청으로 읽었습니다",
+    lines = [f"🍉 {nlu.LABELS.get(it.get('intent'), it.get('intent'))} 요청으로 읽었습니다",
              f"▶ {cmd}",
              f"저장소: {repos.active()}"]
     if it.get("by") == "keyword":
         lines.append("(모델 대신 키워드로 분류)")
     lines.append("아래 버튼으로 실행하거나 취소하세요.")
     kb = {"inline_keyboard": [[
-        {"text": "🚀 바로 실행", "callback_data": f"act:{aid}"},
-        {"text": "❌ 취소", "callback_data": f"cancel:{aid}"},
+        {"text": "[바로 실행]", "callback_data": f"act:{aid}"},
+        {"text": "[취소]", "callback_data": f"cancel:{aid}"},
     ]]}
     return "\n".join(lines), kb
 
@@ -643,7 +648,7 @@ def _run_cmd(tok: str, cmd: str) -> str:
     try:
         reply = dispatch(cmd)
     except Exception as e:
-        reply = f"⚠️ {cmd.split()[0]} 실패: {type(e).__name__}: {str(e)[:200]}"
+        reply = f"[실패] {cmd.split()[0]} 실행: {type(e).__name__}: {str(e)[:200]}"
         print(f"[실행 오류] {e}", flush=True)
     if reply:
         _send(tok, reply)
@@ -665,21 +670,21 @@ def _handle_callback(tok: str, cq: dict, my) -> None:
     if kind == "cancel":
         ref = PENDING.pop(val, None)
         _answer(tok, cqid, "취소했습니다")
-        _edit(tok, cid, mid, "❌ 취소했습니다" + (f"\n{ref['summary']}" if ref else ""))
+        _edit(tok, cid, mid, "취소했습니다" + (f"\n{ref['summary']}" if ref else ""))
         return
 
     if kind == "act":
         ref = PENDING.pop(val, None)
         if not ref:
             _answer(tok, cqid, "이미 처리했거나 만료된 버튼입니다", alert=True)
-            _edit(tok, cid, mid, "⌛ 만료된 버튼입니다. 다시 요청해 주세요.")
+            _edit(tok, cid, mid, "만료된 버튼입니다. 다시 요청해 주세요.")
             return
         if time.time() - float(ref.get("at") or 0) > PENDING_TTL:
             _answer(tok, cqid, "만료된 버튼입니다", alert=True)
-            _edit(tok, cid, mid, f"⌛ {PENDING_TTL // 60}분이 지나 실행하지 않았습니다. 다시 요청해 주세요.\n{ref.get('summary', '')}")
+            _edit(tok, cid, mid, f"{PENDING_TTL // 60}분이 지나 실행하지 않았습니다. 다시 요청해 주세요.\n{ref.get('summary', '')}")
             return
         _answer(tok, cqid, "실행합니다…")
-        _edit(tok, cid, mid, f"🚀 실행 · {ref.get('summary') or ref['cmd']}")
+        _edit(tok, cid, mid, f"실행 · {ref.get('summary') or ref['cmd']}")
         _run_cmd(tok, ref["cmd"])
         return
 
@@ -696,7 +701,7 @@ def _handle_callback(tok: str, cq: dict, my) -> None:
         try:
             text, kb = repos.switch(val)
         except Exception as e:
-            text, kb = f"⚠️ 저장소 전환 실패: {type(e).__name__}: {str(e)[:160]}", None
+            text, kb = f"[실패] 저장소 전환 실패: {type(e).__name__}: {str(e)[:160]}", None
         _send(tok, text, kb, cid)
         return
 
@@ -801,16 +806,16 @@ def _process_inbox() -> None:
             try:
                 result = dispatch(str(item.get("cmd") or "")) or "완료"
                 # 실패 문구로 끝난 항목은 done이 아니라 error로 남긴다(대기열에서 바로 보이게).
-                item["status"] = "error" if str(result).lstrip().startswith(("❌", "⚠️")) else "done"
+                item["status"] = "error" if str(result).lstrip().startswith(("[실패]", "[주의]", "❌", "⚠")) else "done"
             except Exception as e:
                 item["status"] = "error"
                 result = f"{type(e).__name__}: {e}"
             item["done_at"] = _now()
-            item["result"] = str(result)[:500]
+            item["result"] = tgfmt.fit(str(result), 1200)
             _save_inbox(items)
             done, how = _commit_inbox(f"chore(inbox): {item['status']} {item.get('id')}")
             print(f"[인박스] {item.get('id')} {item['status']} — push {'ok' if done else '실패(' + how + ')'}", flush=True)
-            _tell(f"📥 인박스 {item.get('id')} — {item['status']}\n{str(result)[:1500]}")
+            _tell(f"🍉 인박스 {item.get('id')} — {item['status']}\n{result}")
     finally:
         _release_lock()
 
@@ -961,7 +966,7 @@ def run():
     off, last_pull = 0, 0.0
     print(f"[시작] 텔레그램 원격 에이전트 · 방 {len(allowed)}개"
           f"{'' if not username else ' · @' + username}", flush=True)
-    _tell(f"🤖 {'@' + username + ' ' if username else ''}수박이 online — 명령은 /help, 저장소 전환은 /repo,"
+    _tell(f"🍉 {'@' + username + ' ' if username else ''}수박이 online — 명령은 /help, 저장소 전환은 /repo,"
           " 작업 큐는 30초마다 확인합니다.")
 
     # 예전 코드(patches 이전)에서 "템플릿 마커가 없어" 실패한 개선 항목을 한 번만 다시 대기로.
@@ -971,7 +976,7 @@ def run():
         if revived:
             ok, how = _commit_inbox(f"chore(inbox): revive {len(revived)}건 (코드 업데이트)")
             print(f"[부활] 예전 코드 실패 {len(revived)}건 → pending · 커밋 {'ok' if ok else how}", flush=True)
-            _tell(f"♻️ 예전 코드에서 실패한 개선 {len(revived)}건을 다시 대기로 돌렸습니다 — 이제 처리됩니다.")
+            _tell(f"[복구] 예전 코드에서 실패한 개선 {len(revived)}건을 다시 대기로 돌렸습니다 — 이제 처리됩니다.")
     except Exception as e:
         print(f"[부활 오류] {e}", flush=True)
 
@@ -985,18 +990,18 @@ def run():
             _process_inbox()      # 큐가 우선이다
         except Exception as e:
             print(f"[인박스 오류] {e}", flush=True)
-            _warn("inbox", f"⚠️ 인박스 처리 오류: {type(e).__name__}: {str(e)[:160]}")
+            _warn("inbox", f"[주의] 인박스 처리 오류: {type(e).__name__}: {str(e)[:160]}")
         try:
             muse.tick(send=lambda text, markup=None: _send(tok, text, markup))
         except Exception as e:
             print(f"[쪼꼬 감시 오류] {e}", flush=True)
-            _warn("muse", f"⚠️ 쪼꼬 감시 오류: {type(e).__name__}: {str(e)[:160]}")
+            _warn("muse", f"[주의] 쪼꼬 감시 오류: {type(e).__name__}: {str(e)[:160]}")
         try:
             from tools.monomint import autoloop
             autoloop.tick(send=lambda text, markup=None: _send(tok, text, markup))
         except Exception as e:
             print(f"[자율 루프 오류] {e}", flush=True)
-            _warn("autoloop", f"⚠️ 자율 점검 오류: {type(e).__name__}: {str(e)[:160]}")
+            _warn("autoloop", f"[주의] 자율 점검 오류: {type(e).__name__}: {str(e)[:160]}")
 
     while not cli.is_stopped():
         try:
@@ -1009,7 +1014,7 @@ def run():
                     _handle_update(tok, u, allowed, username)
                 except Exception as e:
                     print(f"[업데이트 오류] {e}", flush=True)
-                    _warn("update", f"⚠️ 텔레그램 처리 오류: {type(e).__name__}: {str(e)[:160]}")
+                    _warn("update", f"[주의] 텔레그램 처리 오류: {type(e).__name__}: {str(e)[:160]}")
         except Exception as e:
             kind, wait = _telegram_error(e)
             if kind == "rate_limit":
@@ -1021,7 +1026,7 @@ def run():
                 print(f"[텔레그램 장애] {int(wait)}초 쉬고 다시 붙는다 — {type(e).__name__}: {e}", flush=True)
             else:
                 print(f"[텔레그램 오류] {e}", flush=True)
-                _warn("telegram", f"⚠️ 텔레그램 연결 오류: {type(e).__name__}: {str(e)[:160]}")
+                _warn("telegram", f"[주의] 텔레그램 연결 오류: {type(e).__name__}: {str(e)[:160]}")
             _rest(wait, periodic)
             continue
 

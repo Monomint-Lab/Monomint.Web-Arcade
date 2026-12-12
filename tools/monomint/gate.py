@@ -110,10 +110,10 @@ def detail(rep: dict) -> str:
     """리포트를 텔레그램·로그용 여러 줄로."""
     lines = [f"· {ln}" for ln in rep.get("table") or []]
     for f in rep.get("failed") or []:
-        lines.append(f"   ↳ {f}")
+        lines.append(f"   - {f}")
     for g in rep.get("gates") or []:
         for w in g.get("warns") or []:
-            lines.append(f"   ⚠ {g['id']} {w}")
+            lines.append(f"   [주의] {g['id']} {w}")
     return "\n".join(lines)
 
 

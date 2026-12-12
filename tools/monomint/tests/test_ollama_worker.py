@@ -281,7 +281,7 @@ class DraftQuizTest(Base):
         self.assertEqual(data["lectureId"], "lec_frac_basics")
         md = Path(rep["files"]["md"]).read_text(encoding="utf-8")
         self.assertIn("검수 필요", md)
-        self.assertIn("✅", md)
+        self.assertIn("(정답)", md)
 
     def test_non_json_answer_is_saved_for_review(self):
         with mock.patch.object(w, "ask_local", return_value=("qwen2.5:7b", "죄송하지만 못 만들겠습니다.")):

@@ -125,8 +125,8 @@ class FingerprintTest(unittest.TestCase):
 class FormatTest(unittest.TestCase):
     def test_new_report_header_and_footer(self):
         text = muse.format_new([entry(), entry(title="둘")], total=6, updated_at="2026-12-11T09:31:00+09:00")
-        self.assertIn("🍫 쪼꼬 새 작업 보고 (2건)", text)
-        self.assertIn("· ✅ 공유 시스템 만들기", text)
+        self.assertIn("🍉 쪼꼬 새 작업 보고 (2건)", text)
+        self.assertIn("· [완료] 공유 시스템 만들기", text)
         self.assertIn("inbox.json을 만들었다", text)
         self.assertIn("전체 6건", text)
         self.assertIn("마지막 12-11 09:31", text)
@@ -142,8 +142,8 @@ class FormatTest(unittest.TestCase):
         self.assertEqual(muse.format_new([], total=3), "")
 
     def test_status_icon(self):
-        self.assertEqual(muse.status_label("done"), "✅")
-        self.assertEqual(muse.status_label("DRAFT"), "📝")
+        self.assertEqual(muse.status_label("done"), "[완료]")
+        self.assertEqual(muse.status_label("DRAFT"), "[초안]")
         self.assertEqual(muse.status_label("모름"), "·")
         self.assertEqual(muse.status_label(None), "·")
 
@@ -158,8 +158,8 @@ class FormatTest(unittest.TestCase):
         p = muse.parse(payload([entry(title="1"), entry(title="2"), entry(title="3")]))
         text = muse.format_recent(p, 2)
         self.assertIn("최근 2건 (전체 3건)", text)
-        self.assertIn("1. ✅ 1", text)
-        self.assertIn("2. ✅ 2", text)
+        self.assertIn("1. [완료] 1", text)
+        self.assertIn("2. [완료] 2", text)
         self.assertNotIn("3. ", text)
 
     def test_recent_n_larger_than_entries(self):
@@ -219,7 +219,7 @@ class CheckTest(TempState):
         rep = self.run_check(data, sent)
         self.assertEqual([e["title"] for e in rep["new"]], ["새 작업"])
         self.assertTrue(rep["sent"])
-        self.assertIn("🍫 쪼꼬 새 작업 보고 (1건)", sent[-1])
+        self.assertIn("🍉 쪼꼬 새 작업 보고 (1건)", sent[-1])
         self.assertIn("단톡방 지원", sent[-1])
         same = self.run_check(data, sent)
         self.assertEqual(same["new"], [])
@@ -365,7 +365,7 @@ class CommandTest(TempState):
 
     def test_recent_default(self):
         text = muse.command("")
-        self.assertIn("🍫 쪼꼬 작업 기록 최근 2건", text)
+        self.assertIn("🍉 쪼꼬 작업 기록 최근 2건", text)
 
     def test_recent_with_count(self):
         self.assertIn("최근 1건", muse.command("1"))

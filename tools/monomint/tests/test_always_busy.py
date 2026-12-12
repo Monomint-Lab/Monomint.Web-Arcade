@@ -273,7 +273,7 @@ class ReportTest(TempState):
     def test_success_line_is_short(self):
         tgt = autoloop.targets()[0]
         text = autoloop._cycle_message(tgt, {"ok": True, "ver": "v1.0.1", "note": "공유 버튼"}, {})
-        self.assertIn("✅", text)
+        self.assertIn("[완료]", text)
         self.assertIn("v1.0.1", text)
         self.assertLess(len(text), 120)
 
@@ -281,7 +281,7 @@ class ReportTest(TempState):
         tgt = autoloop.targets()[0]
         text = autoloop._cycle_message(tgt, {"ok": False, "note": "QA 실패"},
                                        {"fails": 2, "entered_cooldown": True})
-        self.assertIn("⚠️", text)
+        self.assertIn("[주의]", text)
         self.assertIn("건너뜁니다", text)
 
     def test_tg_budget_caps_per_hour(self):
@@ -298,7 +298,7 @@ class CycleTest(TempState):
         self._patched = {}
         for name, value in (
             ("pull_repo", lambda repo=None: {"ok": True, "detail": "최신", "action": "pull"}),
-            ("_baseline_ok", lambda tgt: (True, "✅ PASS")),
+            ("_baseline_ok", lambda tgt: (True, "[완료] PASS")),
             ("make_task", lambda tgt, state=None: ("공유 버튼을 넣어라", "groq")),
             ("_execute", lambda tgt, instr: {"ok": True, "ver": "v1.0.1", "note": "공유 버튼", "changed": ["index.html"]}),
             ("_apps", lambda: ["01-orbit-merge"]),
@@ -333,7 +333,7 @@ class CycleTest(TempState):
         self.assertIn("건너뜁니다", self.sent[0])
 
     def test_baseline_failure_skips_without_model_work(self):
-        autoloop._baseline_ok = lambda tgt: (False, "❌ FAIL 2건")
+        autoloop._baseline_ok = lambda tgt: (False, "[실패] FAIL 2건")
         calls = []
         autoloop._execute = lambda tgt, instr: calls.append(instr) or {"ok": True}
         rep = autoloop.cycle_once(now=datetime(2026, 12, 11, 12, 0))
@@ -413,7 +413,7 @@ class ExecuteTest(TempState):
     def test_repo_success(self):
         from tools.monomint import repo_agent
         self._saved[(repo_agent, "improve")] = repo_agent.improve
-        repo_agent.improve = lambda repo, instr: "✅ %s 개선 완료 · index.html" % repo
+        repo_agent.improve = lambda repo, instr: "[완료] %s 개선 완료 · index.html" % repo
         res = autoloop._execute({"kind": "repo", "repo": "Monomint-Lab/X", "key": "repo:X"}, "지시")
         self.assertTrue(res["ok"])
         self.assertIn("개선 완료", res["note"])
@@ -421,7 +421,7 @@ class ExecuteTest(TempState):
     def test_repo_failure(self):
         from tools.monomint import repo_agent
         self._saved[(repo_agent, "improve")] = repo_agent.improve
-        repo_agent.improve = lambda repo, instr: "❌ 개선 취소 — 파일 밖 경로"
+        repo_agent.improve = lambda repo, instr: "[실패] 개선 취소 — 파일 밖 경로"
         res = autoloop._execute({"kind": "repo", "repo": "Monomint-Lab/X", "key": "repo:X"}, "지시")
         self.assertFalse(res["ok"])
 
@@ -594,7 +594,7 @@ class CommandTest(TempState):
         finally:
             autoloop.cycle_once = old
         self.assertIn("상시 회전 1회", text)
-        self.assertIn("✅", text)
+        self.assertIn("[완료]", text)
 
 
 if __name__ == "__main__":

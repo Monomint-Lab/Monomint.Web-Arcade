@@ -57,13 +57,13 @@ CACHE_MAX = 10           # `/muse`가 오프라인일 때 보여줄 최근 기�
 MAX_ITEMS = 6            # 한 통에 담는 새 기록 수
 TG_LIMIT = 3800
 
-STATUS_ICON = {
-    "done": "✅", "완료": "✅",
-    "draft": "📝", "초안": "📝",
-    "pending": "⏳", "대기": "⏳",
-    "running": "🔄", "진행": "🔄",
-    "error": "❌", "실패": "❌",
-    "blocked": "⛔",
+STATUS_LABEL = {
+    "done": "[완료]", "완료": "[완료]",
+    "draft": "[초안]", "초안": "[초안]",
+    "pending": "[대기]", "대기": "[대기]",
+    "running": "[진행]", "진행": "[진행]",
+    "error": "[실패]", "실패": "[실패]",
+    "blocked": "[보류]",
 }
 
 
@@ -224,7 +224,7 @@ def _merge_seen(fresh: List[str], old) -> List[str]:
 
 def status_label(status: Any) -> str:
     s = str(status or "").strip()
-    return STATUS_ICON.get(s.lower(), STATUS_ICON.get(s, "·"))
+    return STATUS_LABEL.get(s.lower(), STATUS_LABEL.get(s, "·"))
 
 
 def format_new(items: List[Dict[str, Any]], total: int = 0,
@@ -233,7 +233,7 @@ def format_new(items: List[Dict[str, Any]], total: int = 0,
     items = [e for e in (items or []) if isinstance(e, dict)]
     if not items:
         return ""
-    lines = ["🍫 쪼꼬 새 작업 보고 (%d건)" % len(items)]
+    lines = ["🍉 쪼꼬 새 작업 보고 (%d건)" % len(items)]
     for e in items[:MAX_ITEMS]:
         title = _clean(e.get("title"), 60) or "(제목 없음)"
         lines.append("· %s %s" % (status_label(e.get("status")), title))
@@ -249,23 +249,23 @@ def format_new(items: List[Dict[str, Any]], total: int = 0,
         foot.append("마지막 %s" % _when(updated_at))
     foot.append("/muse 로 최근 기록")
     lines.append(" · ".join(foot))
-    return "\n".join(lines)[:TG_LIMIT]
+    return "\n".join(lines)
 
 
 def format_connected(total: int, updated_at: str = "") -> str:
     """첫 확인에서 한 번만 보내는 연동 안내."""
     tail = " (마지막 기록 %s)" % _when(updated_at) if updated_at else ""
-    return ("🔗 쪼꼬(뮤즈) 작업 기록 연동 — 지금까지 %d건%s\n"
-            "새 기록이 올라오면 이 대화로 바로 알려드립니다. 최근 것은 /muse" % (total, tail))[:TG_LIMIT]
+    return ("🍉 쪼꼬(뮤즈) 작업 기록 연동 — 지금까지 %d건%s\n"
+            "새 기록이 올라오면 이 대화로 바로 알려드립니다. 최근 것은 /muse" % (total, tail))
 
 
 def format_recent(parsed: Dict[str, Any], n: int = 5) -> str:
     """`/muse` — 최근 n건을 제목·상태·날짜·내용으로."""
     entries = (parsed or {}).get("entries") or []
     if not entries:
-        return "🍫 쪼꼬 작업 기록이 아직 없습니다. (inbox.json entries 비어 있음)"
+        return "🍉 쪼꼬 작업 기록이 아직 없습니다. (inbox.json entries 비어 있음)"
     n = max(1, min(int(n or 5), 20, len(entries)))
-    lines = ["🍫 쪼꼬 작업 기록 최근 %d건 (전체 %d건)" % (n, len(entries))]
+    lines = ["🍉 쪼꼬 작업 기록 최근 %d건 (전체 %d건)" % (n, len(entries))]
     for i, e in enumerate(entries[:n], 1):
         lines.append("%d. %s %s" % (i, status_label(e.get("status")), _clean(e.get("title"), 60) or "(제목 없음)"))
         meta = " · ".join(x for x in (str(e.get("date") or ""), str(e.get("status") or "")) if x)
@@ -279,7 +279,7 @@ def format_recent(parsed: Dict[str, Any], n: int = 5) -> str:
             lines.append("   " + link)
     if (parsed or {}).get("updated_at"):
         lines.append("마지막 갱신 %s" % _when(parsed["updated_at"]))
-    return "\n".join(lines)[:TG_LIMIT]
+    return "\n".join(lines)
 
 
 # ---------------------------------------------------------------------------
@@ -393,7 +393,7 @@ def recent(n: int = 5) -> str:
     cached = (_state().get(STATE_KEY) or {}).get("cache") or []
     if cached:
         return format_recent({"entries": cached}, n) + "\n(지금은 못 읽어 마지막으로 확인한 기록입니다)"
-    return "🍫 쪼꼬 작업 기록을 못 읽었습니다" + (": " + err if err else " (연결 확인 필요)")
+    return "🍉 쪼꼬 작업 기록을 못 읽었습니다" + (": " + err if err else " (연결 확인 필요)")
 
 
 # ---------------------------------------------------------------------------
@@ -411,7 +411,7 @@ def status_line() -> str:
                                   _when(str(prev.get("checked_at") or "")) if prev.get("checked_at") else "아직"))
     if prev.get("last_error"):
         bits.append("오류 %s" % _clean(prev["last_error"], 60))
-    return "🍫 쪼꼬 기록: " + " · ".join(bits)
+    return "🍉 쪼꼬 기록: " + " · ".join(bits)
 
 
 def status_text() -> str:
@@ -423,7 +423,7 @@ def status_text() -> str:
         when = "다음 확인 %s" % (last + timedelta(seconds=interval())).strftime("%H:%M")
     else:
         when = "다음 확인 곧"
-    lines = ["🍫 쪼꼬(뮤즈) 작업 기록 감시",
+    lines = ["🍉 쪼꼬(뮤즈) 작업 기록 감시",
              "%s · %d분마다 · %s" % ("켜짐" if watch_on() else "꺼짐", interval() // 60, when),
              "기록 %s건 · 마지막 기록 %s" % (prev.get("count") if prev.get("count") is not None else "-",
                                        _when(str(prev.get("last_muse_updated_at") or "")) or "-"),
@@ -433,7 +433,7 @@ def status_text() -> str:
     if prev.get("last_error"):
         lines.append("최근 오류: " + _clean(prev["last_error"], 160))
     lines.append("지금 확인: /muse check · 최근 기록: /muse or /muse 10")
-    return "\n".join(lines)[:TG_LIMIT]
+    return "\n".join(lines)
 
 
 def command(rest: str = "") -> str:
@@ -449,7 +449,7 @@ def command(rest: str = "") -> str:
         if rep.get("first") and rep.get("text"):
             return rep["text"]
         if not rep.get("ok"):
-            return "🍫 쪼꼬 기록을 못 읽었습니다" + (": " + _clean(rep.get("error"), 120) if rep.get("error") else "")
+            return "🍉 쪼꼬 기록을 못 읽었습니다" + (": " + _clean(rep.get("error"), 120) if rep.get("error") else "")
         return "새 기록이 없습니다 · 전체 %d건 (마지막 갱신 %s)" % (rep.get("total") or 0,
                                                         _when(str(rep.get("updated_at") or "")) or "-")
     n = 5

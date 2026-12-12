@@ -193,7 +193,7 @@ def keyboard(cur: str | None = None) -> dict:
     cur = cur or active()
     btns = []
     for r in KNOWN_REPOS:
-        mark = "✔ " if r["name"] == cur else ""
+        mark = "* " if r["name"] == cur else ""
         btns.append({"text": mark + short(r["name"]),
                      "callback_data": "repo:" + r["aliases"][0]})
     rows = [btns[i:i + 2] for i in range(0, len(btns), 2)]
@@ -208,7 +208,7 @@ def panel(note: str = "") -> tuple[str, dict]:
     if note:
         lines.append(note.rstrip())
         lines.append("")
-    lines.append(f"🗂 활성 저장소: {cur}")
+    lines.append(f"🍉 활성 저장소: {cur}")
     if i["exists"]:
         line = f"{_pretty(i['path'])} · {i['branch']} · 파일 {i['files']}개"
         if i["dirty"]:
@@ -220,7 +220,7 @@ def panel(note: str = "") -> tuple[str, dict]:
         lines.append("아직 받지 않았습니다 — 버튼을 누르면 clone합니다.")
     lines.append("")
     for r in KNOWN_REPOS:
-        mark = "✔ " if r["name"] == cur else "· "
+        mark = "* " if r["name"] == cur else "· "
         lines.append(f"{mark}{short(r['name'])} — {r['label']} ({', '.join(r['aliases'][:2])})")
     lines.append("")
     lines.append("/repo owner/name 으로 등록 밖 저장소도 전환합니다.")
@@ -228,7 +228,7 @@ def panel(note: str = "") -> tuple[str, dict]:
 
 
 def status_line() -> str:
-    return f"🗂 리포: {active()}"
+    return f"🍉 리포: {active()}"
 
 
 def switch(token: str) -> tuple[str, dict | None]:
@@ -239,14 +239,14 @@ def switch(token: str) -> tuple[str, dict | None]:
     repo = resolve(arg)
     if not repo:
         text, kb = panel()
-        return f"❓ `{arg}` 를 저장소 이름으로 읽지 못했습니다. `owner/name` 형식으로 보내주세요.\n\n{text}", kb
+        return f"[?] `{arg}` 를 저장소 이름으로 읽지 못했습니다. `owner/name` 형식으로 보내주세요.\n\n{text}", kb
     prev = active()
     set_active(repo)
     sy = sync(repo)
     i = info(repo)
-    head = f"↪️ 활성 저장소: {repo}" + (f" ({prev} → {short(repo)})" if prev != repo else "")
+    head = f"저장소: {repo}" + (f" ({prev} → {short(repo)})" if prev != repo else "")
     if not sy["ok"]:
-        lines = [f"⚠️ {repo} {sy['action']} 실패: {sy['detail']}"]
+        lines = [f"[실패] {repo} {sy['action']} 실패: {sy['detail']}"]
         if i["exists"]:
             lines.insert(0, head)
             lines.append("로컬 사본은 그대로라 이 저장소에서 계속 작업할 수 있습니다.")
@@ -254,7 +254,7 @@ def switch(token: str) -> tuple[str, dict | None]:
             # 받지도 못한 저장소를 활성으로 두면 이후 작업이 모두 실패한다 — 이전으로 되돌린다.
             if prev != repo:
                 set_active(prev)
-            lines.insert(0, f"↪️ 활성 저장소: {prev} (전환 취소 · {repo} 로컬 사본 없음)")
+            lines.insert(0, f"저장소: {prev} (전환 취소 · {repo} 로컬 사본 없음)")
         return panel("\n".join(lines))
     lines = [head, f"{sy['action']} 완료 · {_pretty(i['path'])}",
              f"{i['branch']} · 파일 {i['files']}개" + (f" · 커밋 안 한 변경 {i['dirty']}개" if i["dirty"] else "")]

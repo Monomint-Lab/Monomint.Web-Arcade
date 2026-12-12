@@ -33,6 +33,8 @@
     AUTOLOOP_IDLE_MIN=5            큐가 빈 뒤 다음 작업까지 기다리는 분
     AUTOLOOP_FAIL_LIMIT=2          같은 타겟 연속 실패 한도 → 쿨다운
     AUTOLOOP_COOLDOWN_MIN=120      쿨다운 분
+    AUTOLOOP_ALLOW_LOCAL=0         기본 0 = 클라우드 무료 API 전담(올라마·Gemini CLI로 안 떨어짐)
+                                   1이면 로컬까지 허용(예전 동작) — `cli auto-loop --allow-local`도 같은 뜻
 
 `/autoloop off`(또는 `on`)는 `state.json`의 `auto_loop.enabled`에, `/autoloop always off`는
 `auto_loop.always_on`에 남겨 환경변수보다 우선한다. 재시작해도 유지되고, 환경변수는 건드리지 않는다.
@@ -578,9 +580,33 @@ def validate_cmd(cmd: str, apps: Optional[List[str]] = None) -> str:
     return ""
 
 
+# 모델 범위 — 수박이는 기본으로 클라우드 무료 API만 쓴다. 로컬 소형 모델(올라마)로
+# 떨어지면 JSON이 깨지고 같은 문장을 반복하는 일이 있어, 그런 작업은 `ollama_worker.py`가
+# 따로 맡는다. 1이면 예전처럼 로컬 폴백까지 허용한다.
+ALLOW_LOCAL_ENV = "AUTOLOOP_ALLOW_LOCAL"
+
+
+def allow_local() -> bool:
+    """AUTOLOOP_ALLOW_LOCAL=1이면 로컬(올라마·Gemini CLI)까지 허용. 기본은 클라우드 전담."""
+    return _truthy(cfg(ALLOW_LOCAL_ENV, ""), default=False)
+
+
+def ask_cloud(prompt: str, max_tokens: int, temperature: float, use_cache: bool,
+              tier: str = "light", thinking_level: str = "LOW") -> Tuple[str, str]:
+    """수박이의 모델 호출 — 기본은 클라우드 무료 API만(로컬 올라마로 떨어지지 않는다).
+
+    `--allow-local`/`AUTOLOOP_ALLOW_LOCAL=1`일 때만 로컬 폴백을 허용한다.
+    """
+    return router.ask(prompt, max_tokens, temperature, use_cache, tier=tier,
+                      thinking_level=thinking_level, cloud_only=not allow_local())
+
+
 def make_idea(apps: Optional[List[str]] = None,
               trend_titles: Optional[List[str]] = None) -> Tuple[str, str, str]:
-    """무료 AI/올라마로 오늘의 아이디어 1건 → (아이디어, 명령, 모델). 실패하면 빈 값."""
+    """무료 클라우드 AI로 오늘의 아이디어 1건 → (아이디어, 명령, 모델). 실패하면 빈 값.
+
+    기본은 클라우드 전담이고 `--allow-local`일 때만 올라마까지 닿는다.
+    """
     if not idea_on():
         return "", "", ""
     titles = list(trend_titles or [])
@@ -589,7 +615,7 @@ def make_idea(apps: Optional[List[str]] = None,
         trends=" · ".join(titles) or "수집된 트렌드 없음",
     )
     try:
-        prov, raw = router.ask(prompt, 700, 0.5, True, tier="light", thinking_level="LOW")
+        prov, raw = ask_cloud(prompt, 700, 0.5, True)
     except Exception as e:
         print("[자율] 아이디어 생성 실패: %s" % e, flush=True)
         return "", "", ""
@@ -760,7 +786,7 @@ def run_once(trigger: str = "manual", slot: str = "", live: Optional[bool] = Non
             idea, cmd, prov = make_idea(apps, (rep["trends"] or {}).get("titles"))
             rep["idea"], rep["cmd"], rep["provider"] = idea, cmd, prov
             if not idea:
-                rep["idea_error"] = "무료 AI 응답 없음(한도·올라마 상태 확인)"
+                rep["idea_error"] = "무료 클라우드 AI 응답 없음(키·한도 확인 · 로컬은 --allow-local)"
         else:
             rep["idea_error"] = "AUTONOMOUS_IDEA=0"
 
@@ -1004,7 +1030,7 @@ def make_task(tgt: Dict[str, Any], state: Optional[Dict[str, Any]] = None) -> Tu
                                     focus=tgt.get("focus") or "수익화", history=recent,
                                     nodup=NO_DUP_RULE)
         try:
-            prov, raw = router.ask(prompt, 200, 0.6, False, tier="light", thinking_level="LOW")
+            prov, raw = ask_cloud(prompt, 200, 0.6, False)
             idea = _clean_task(raw)
             if 8 <= len(idea) <= 120:
                 return idea, str(prov or "")
@@ -1317,6 +1343,7 @@ def status_text() -> str:
              "%s · 매일 %s · 다음 %s" % ("켜짐" if on else "꺼짐", ", ".join(lst), next_slot(state=st)),
              "라이브 QA: %s · 아이디어: %s" % ("켜짐" if qa_live() else "로컬", "켜짐" if idea_on() else "꺼짐"),
              "상시 회전: " + always_line(st),
+             "모델: " + ("로컬까지 허용(--allow-local)" if allow_local() else "클라우드 무료 API 전담"),
              "마지막 정기: " + (_rec_line(last) if last else "없음")]
     if hist:
         lines.append("최근 기록:")

@@ -1,4 +1,4 @@
-import json, subprocess, sys
+import json, os, subprocess, sys
 from datetime import date, datetime
 from pathlib import Path
 import typer
@@ -161,10 +161,14 @@ def auto_loop(status: bool = typer.Option(False, "--status", help="스케줄·�
               target: str = typer.Option("", "--target", help="회전 타겟 키(예: app:02-salary-2027)"),
               instr: str = typer.Option("", "--instr", help="지시를 직접 넣어 회전 1회"),
               local: bool = typer.Option(False, "--local", help="라이브 대신 로컬 서버로 검증"),
+              allow_local: bool = typer.Option(False, "--allow-local", help="모델을 로컬 올라마·Gemini CLI까지 허용(기본은 클라우드 무료 API 전담)"),
               force: bool = typer.Option(False, "--force", help="인박스·락 확인을 무시(중복 실행 주의)"),
               notify: bool = typer.Option(False, "--notify", help="같은 내용을 텔레그램으로도 보낸다")):
     """자율 점검 — 정기 회차(품질·트렌드·아이디어)와 상시 회전(타겟 1개 개선)."""
     from tools.monomint import autoloop
+    if allow_local:
+        # 수박이의 기본은 클라우드 전담. 이 플래그 한 번으로만 로컬 폴백을 허용한다.
+        os.environ[autoloop.ALLOW_LOCAL_ENV] = "1"
     if cycle or instr or target:
         tgt = autoloop._target_by_key(target.strip()) if target.strip() else None
         if target.strip() and not tgt:

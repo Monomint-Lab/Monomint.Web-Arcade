@@ -2,7 +2,7 @@
 
 **읽는 사람**: 꼬망(피클) · 쪼꼬(메타 뮤즈) · 수박이(텔레그램 봇) 공용.
 **쓰는 법**: 저장소를 열기 전에 아래 표에서 한 줄 고른다. 표를 통째로 읽지 않고, 필요한 행의 "핵심 파일"만 연다.
-**확인일**: 2026-12-11. 라이브 URL 6개 HTTP 200 확인, QA 명령은 각 저장소에 실제로 있는 파일 기준.
+**확인일**: 2026-12-12(에이전트 분리 반영). 라이브 URL 6개 HTTP 200 확인, QA 명령은 각 저장소에 실제로 있는 파일 기준.
 **값이 갈릴 때**: `Monomint.Web-Arcade/assets/brand.css`(코드) > `Monomint.Web-Arcade/DESIGN.md` > 이 문서.
 
 ## 1. 저장소 6개
@@ -33,3 +33,33 @@
 | 색·버튼·카드 모양 바꾸기 | Web-Arcade(원본) → 나머지 복사 | `assets/brand.css` → `DESIGN.md` |
 | 포털 도구 카드·문구 | root | `index.html`(KO/EN 사전 포함) |
 | 봇이 쓸 참고 소스 찾기 | root / Web-Arcade `docs/` | `sources-index.md` |
+
+## 4. 두 일꾼의 분리 — 수박이(클라우드 전담) · 올라마 보조 워커(로컬 전담)
+
+같은 `tools/monomint/` 안에 있지만 **모델을 부르는 자리가 다르다**. 한 사람이 둘 다 돌려도 되고,
+맥미니에서는 `launchd`로 따로 띄운다.
+
+| 일꾼 | 하는 일 | 모델 | 시작 파일 |
+| --- | --- | --- | --- |
+| **수박이** (텔레그램 봇 + 자율 루프) | `/improve`·`/build`·QA·커밋, 큐 회전, 정기 보고 | **클라우드 무료 API만**(Groq·AI Studio×3·OpenRouter·Cloudflare·Z.ai). `autoloop.py`가 `cloud_only=True`로 부른다 | `tools/monomint/tg_bot.py`, `autoloop.py` |
+| **올라마 보조 워커** | ① `check-links` 링크 상태 점검 ② `summarize` 3~5줄 요약 ③ `draft-quiz` StudyQuest 퀴즈 초안 | **로컬 Ollama만**. 서버·모델이 없으면 클라우드로 넘어가지 않고 그 작업을 `error`로 남긴다 | `tools/monomint/ollama_worker.py` |
+
+- **왜 나누나**: 16GB 맥미니의 소형 모델은 긴 JSON에서 깨지거나 같은 문장을 반복한다. 그런 실패가
+  수박이의 배포 회차에 섞이면 QA·커밋까지 끌고 간다. 반대로 링크 점검·요약·퀴즈 초안은 로컬에서
+  돌려도 충분하고, 클라우드 무료 한도를 아낀다.
+- **결과는 검수용 파일로만** 남긴다: `tools/monomint/ollama_out/`(JSON + 마크다운, `.gitignore`).
+  퀴즈 초안은 `{id, type, prompt, options, answerIndex, explain, rewatchAtSec}` — StudyQuest
+  `QuizQuestion`과 같은 모양이고, **발행은 꼬망·쪼꼬가 검수한 뒤에 한다**.
+- **큐**: `tools/monomint/ollama_jobs.json`(`pending`/`running`/`done`/`error`). 꼬망·쪼꼬는
+  `enqueue`로 넣기만 하면 되고, 워커가 `run`/`watch`로 집어 간다. `STOP` 파일이 있으면 watch가 멈춘다.
+
+```bash
+# 맥미니에서 올라마 워커만 따로 띄우기 — 저장소 루트에서 이 한 줄(로그 /tmp/ollama-worker.log)
+cp tools/monomint/launchd/com.monomint.ollama-worker.plist ~/Library/LaunchAgents/ && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.monomint.ollama-worker.plist
+```
+
+- 끄기/재시작: `launchctl remove com.monomint.ollama-worker` / `launchctl kickstart -k gui/$(id -u)/com.monomint.ollama-worker`
+- 수박이 쪽을 다시 로컬 폴백까지 허용하려면: `AUTOLOOP_ALLOW_LOCAL=1`(또는 `cli auto-loop --allow-local`).
+  기본은 **클라우드 전담**이다(`router.ask(cloud_only=...)`, 전역 기본값은 `MONOMINT_CLOUD_ONLY`).
+- 봇 전체(`/improve`·`/build`·`repo_agent`)까지 클라우드 전담으로 묶으려면 맥미니 `.env`에
+  `MONOMINT_CLOUD_ONLY=1` 한 줄을 더한다(기본값은 꺼짐 — 코드·테스트의 예전 동작을 바꾸지 않기 위해).

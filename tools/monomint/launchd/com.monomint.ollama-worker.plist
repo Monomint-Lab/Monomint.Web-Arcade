@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  올라마 보조 워커 — 수박이(com.monomint.subaki)와 별개로 도는 로컬 전담 일꾼.
+  설치는 저장소 루트에서 한 줄:
+    cp tools/monomint/launchd/com.monomint.ollama-worker.plist ~/Library/LaunchAgents/ && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.monomint.ollama-worker.plist
+  끄기: launchctl remove com.monomint.ollama-worker
+  로그: tail -n 30 /tmp/ollama-worker.log
+  저장소가 ~/Monomint/Monomint.Web-Arcade가 아니면 아래 cd 경로만 고친다.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.monomint.ollama-worker</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>-c</string>
+    <string>cd "$HOME/Monomint/Monomint.Web-Arcade" || exit 1; exec .venv/bin/python3 -m tools.monomint.ollama_worker watch</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>StandardOutPath</key>
+  <string>/tmp/ollama-worker.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/ollama-worker.log</string>
+</dict>
+</plist>

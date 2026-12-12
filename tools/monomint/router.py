@@ -33,12 +33,20 @@ PROVIDERS = [
 
 # 로컬 추론(맥미니 Ollama)과 맥미니 Gemini CLI. API 키가 없고, 그 기기에
 # 설치된 경우에만 쓰인다. 상태·사용량 출력은 PROVIDERS + LOCAL_PROVIDERS를 함께 본다.
+#
+# 클라우드 전담 모드: 수박이(autoloop)처럼 로컬 소형 모델의 JSON 깨짐·반복 루프를
+# 피해야 하는 일은 이 두 제공자를 체인에서 아예 뺀다. 기본은 꺼짐(예전 동작 그대로)이고,
+# ask(cloud_only=True) 또는 MONOMINT_CLOUD_ONLY=1로 켠다. 로컬 작업은 ollama_worker.py가
+# 따로 맡는다(수박이의 클라우드 무료 한도를 나눠 쓰지 않는다).
+CLOUD_ONLY_ENV = "MONOMINT_CLOUD_ONLY"
+
 OLLAMA_ID = "ollama"
 OLLAMA_LABEL = "Ollama (로컬)"
 GEMINI_CLI_ID = "gemini_cli"
 GEMINI_CLI_LABEL = "Gemini CLI (로컬)"
 LOCAL_PROVIDERS = [(OLLAMA_ID, "", OLLAMA_LABEL), (GEMINI_CLI_ID, "", GEMINI_CLI_LABEL)]
 ALL_PROVIDERS = PROVIDERS + LOCAL_PROVIDERS
+LOCAL_IDS = (OLLAMA_ID, GEMINI_CLI_ID)
 
 # --- 무료 모델 함대 -----------------------------------------------------------
 # 여기 있는 이름만 남긴다. 한 번도 응답을 못 받은 이름을 넣으면 호출마다 404가
@@ -265,6 +273,11 @@ def _post_json(url: str, payload: dict, headers: dict[str, str], timeout: float 
 
 def _env(name: str) -> str:
     return load_env().get(name) or os.environ.get(name, "")
+
+
+def cloud_only_default() -> bool:
+    """환경변수 기본값. MONOMINT_CLOUD_ONLY=1/true/on/yes면 클라우드 전담."""
+    return (_env(CLOUD_ONLY_ENV) or "").strip().lower() in ("1", "true", "on", "yes", "y")
 
 
 # --- 로컬 Ollama (맥미니) -----------------------------------------------------
@@ -766,7 +779,7 @@ def load_tiers() -> dict[str, list[str]]:
     return tiers
 
 
-def _tier_chain(tier: str, prompt: str, max_tokens: int) -> list[tuple[str, str]]:
+def _tier_chain(tier: str, prompt: str, max_tokens: int, cloud_only: bool = False) -> list[tuple[str, str]]:
     cfg = load_tiers()
     if tier == "auto":
         kw = ("전략", "분석", "추천", "개선", "코드", "기획", "만들", "왜", "비교", "고칠", "수익")
@@ -778,6 +791,10 @@ def _tier_chain(tier: str, prompt: str, max_tokens: int) -> list[tuple[str, str]
         for pid in providers_for(m):
             if (pid, m) not in chain:
                 chain.append((pid, m))
+    if cloud_only:
+        # 클라우드 전담 — 로컬 추론은 한 줄도 넣지 않는다. 수박이가 소형 모델에서
+        # JSON을 깨거나 같은 문장을 반복하는 일을 원천적으로 막는다.
+        return [c for c in chain if c[0] not in LOCAL_IDS]
     # 로컬 제공자(gemini_cli, ollama)는 모델 이름을 여기서 정하지 않는다(빈 이름 = 닿을 때 확인).
     # gemini_cli 기본 자리는 클라우드 다음·Ollama 앞: API 키가 없거나 모두 소진·쿨다운이어도
     # 계정 한도로 이어서 답한다. GEMINI_CLI_PRIORITY로 맨 앞(first)·맨 끝(last)으로 옮긴다.
@@ -798,10 +815,18 @@ def _tier_chain(tier: str, prompt: str, max_tokens: int) -> list[tuple[str, str]
     return chain
 
 
-def ask(prompt: str, max_tokens: int = 2048, temperature: float = 0.3, use_cache: bool = True, tier: str = "auto", thinking_level: str = "MEDIUM", want_json: bool = False) -> tuple[str, str]:
+def ask(prompt: str, max_tokens: int = 2048, temperature: float = 0.3, use_cache: bool = True, tier: str = "auto", thinking_level: str = "MEDIUM", want_json: bool = False, cloud_only: bool | None = None) -> tuple[str, str]:
+    """무료 모델 체인에 한 번 묻는다 → ("제공자:모델", 본문).
+
+    cloud_only=True면 클라우드 무료 제공자만 쓴다(Ollama·Gemini CLI 제외).
+    None이면 MONOMINT_CLOUD_ONLY 환경변수를 따른다(기본 꺼짐 = 예전 동작).
+    """
+    if cloud_only is None:
+        cloud_only = cloud_only_default()
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     # want_json이 아닐 때의 키는 예전과 같게 둔다(기존 캐시를 버리지 않는다).
-    cache_key = f"{tier}:{max_tokens}:{temperature}:{prompt}" + (":json" if want_json else "")
+    # 클라우드 전담 응답은 따로 둔다 — 로컬 소형 모델이 만든 답을 재사용하지 않는다.
+    cache_key = f"{tier}:{max_tokens}:{temperature}:{prompt}" + (":json" if want_json else "") + (":cloud" if cloud_only else "")
     cf = CACHE_DIR / f"{hashlib.sha256(cache_key.encode()).hexdigest()}.json"
     if use_cache and cf.exists():
         return "cache", json.loads(cf.read_text(encoding="utf-8"))["text"]
@@ -810,7 +835,7 @@ def ask(prompt: str, max_tokens: int = 2048, temperature: float = 0.3, use_cache
     keys.setdefault(OLLAMA_ID, "")
     keys.setdefault(GEMINI_CLI_ID, "")
     errs = []
-    for pid, model in _tier_chain(tier, prompt, max_tokens):
+    for pid, model in _tier_chain(tier, prompt, max_tokens, cloud_only=cloud_only):
         if pid == GEMINI_CLI_ID and not model:
             model = gemini_cli_model() or GEMINI_CLI_DEFAULT_MODEL
             if not gemini_cli_bin():

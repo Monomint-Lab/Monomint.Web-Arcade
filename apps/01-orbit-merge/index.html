@@ -111,6 +111,12 @@
     <canvas id="board" role="img" aria-label="오빗 머지 게임 보드. 좌우로 끌어 칸을 고르고 손을 떼면 코어가 떨어집니다." data-i18n-aria-label="a11y.board"></canvas>
 
     <div class="stage-tools" id="stageTools">
+      <button class="icon-btn tool-btn" id="stageShareBtn" type="button" aria-label="현재 스테이지 기록 복사" title="스테이지 기록 복사" style="min-width:44px; min-height:44px; display:flex; align-items:center; justify-content:center;">
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20">
+          <rect x="9" y="9.2" width="10.6" height="10.6" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/>
+          <path d="M14.8 9.2V6.6A2.6 2.6 0 0 0 12.2 4H6.6A2.6 2.6 0 0 0 4 6.6v5.6a2.6 2.6 0 0 0 2.6 2.6h2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
       <button class="icon-btn tool-btn" id="statsBtn" type="button" aria-label="기록과 설정" data-i18n-aria-label="a11y.stats" aria-haspopup="dialog" aria-controls="statsSheet" title="기록 · 설정" data-i18n-title="a11y.statsTitleAttr">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 19.5V11M10 19.5V5.5M15 19.5v-6M20 19.5V8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>

@@ -4,6 +4,11 @@
     python3 -m tools.monomint.queue_seed            # 미리보기(실제로 넣는다) — 커밋은 안 함
     python3 -m tools.monomint.queue_seed --push     # inbox.json을 커밋·푸시까지
     python3 -m tools.monomint.queue_seed --dry-run  # 무엇이 들어갈지만 본다
+    python3 -m tools.monomint.queue_seed --guide --push  # 가이드 SEO·다국어·릴스 큐 4건(2026-12-13)
+
+`--guide`는 봇이 가이드 편집을 할 수 있게 된 뒤(agent._patch_files가 guide.html을 프롬프트에
+넣는 커밋 fef74be)부터 쓴다. 그 전 코드는 index.html이 예산을 먹어 guide.html이 빠지고
+"허용 밖 파일"로 끝나므로, 봇 재시작 전에는 넣지 않는다.
 
 이미 `pending`/`running`으로 같은 명령이 있으면 건너뛴다(두 번 넣어도 안전).
 각 명령은 봇이 실제로 처리할 수 있는 형태만 쓴다:
@@ -56,6 +61,16 @@ SEED = (
     "/qa",
 )
 
+# 가이드 지시 전용 시드 — 가이드 페이지의 첫 H2 **앞**을 앵커로 쓴다.
+# 봇 프롬프트에는 파일당 앞 12,000자가 들어가므로, 첫 H2(8.5k~9.8k)보다 뒤쪽 앵커는
+# 모델이 원문을 못 보고 실패한다. 그래서 "맨 끝"·"첫 H2 뒤쪽"은 쓰지 않는다.
+GUIDE_SEED = (
+    "/improve 04-quick-decision 가이드 페이지의 첫 H2 '01 · 네 가지 방식' 바로 앞에 'English summary' 섹션을 넣어라 — 영어 H2 하나, What it does 1문단, How to use 3단계 목록, FAQ 3문항(영어). 기존 한국어 본문은 지우거나 바꾸지 마라",
+    "/improve 07-sequence-memory 가이드 페이지의 첫 H2 '01 · 순서 기억 게임이란' 바로 앞에 '기억력 훈련을 일상에 쓰는 법' 섹션을 넣어라 — H2 하나, 문단 3개(아침 준비·장보기·공부 순서), 끝에 짧은 FAQ 2문항",
+    "/improve 08-dodge-rush 가이드 페이지의 첫 H2 '01 · 닷지 러시란' 바로 앞에 '9:16 세로 영상으로 찍기 좋은 장면 3가지' 섹션을 넣어라 — H2 하나, 장면마다 H3 소제목과 2~3줄 설명(무엇을 몇 초부터 녹화하면 되는지)",
+    "/improve 03-five-sec 가이드 페이지의 첫 H2 '01 · 게임 방법' 바로 앞에 '5초 감각 훈련 3단계' 섹션을 넣어라 — H2 하나, 3단계 목록(각 2줄)과 짧은 FAQ 2문항",
+)
+
 
 def _load() -> list:
     try:
@@ -103,8 +118,10 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="수박이 작업 큐 시드")
     ap.add_argument("--push", action="store_true", help="inbox.json을 커밋·푸시까지")
     ap.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 미리보기만")
+    ap.add_argument("--guide", action="store_true",
+                    help="가이드 SEO·다국어·릴스 큐(GUIDE_SEED)만 넣는다 — 봇 재시작 뒤에 쓴다")
     a = ap.parse_args(argv)
-    seed(push=a.push, dry_run=a.dry_run)
+    seed(cmds=GUIDE_SEED if a.guide else SEED, push=a.push, dry_run=a.dry_run)
     return 0
 
 

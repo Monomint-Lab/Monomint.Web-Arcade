@@ -208,6 +208,16 @@
           </div>
         </div>
 
+        <div class="bar-box" style="margin-top:14px; background:var(--mm-surface-2, #13171a); border:1px solid var(--mm-border, #222d35); border-radius:10px; padding:12px;" aria-label="시각적 비율 막대" data-i18n-aria-label="a11y.barBox">
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--mm-muted, #94a3b8); margin-bottom:6px;">
+            <span data-i18n="barLabel">시각적 비율 (0 ~ 10s)</span>
+            <span id="resultBarPct">50%</span>
+          </div>
+          <div style="width:100%; height:8px; background:var(--mm-bg, #060809); border-radius:4px; overflow:hidden;">
+            <div id="resultBarFill" style="width:50%; height:100%; background:var(--mm-accent, #38f2c7); transition:width 0.4s ease;"></div>
+          </div>
+        </div>
+
 
         <p class="daily-badge" id="dailyResultBadge" hidden></p>
         <p class="challenge-result" id="challengeResult" hidden></p>

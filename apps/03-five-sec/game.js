@@ -10,8 +10,16 @@
   var I18N = window.MonoMintI18n || null;
   function t(key, vars) {
     if (I18N) return I18N.t(key, vars);
+    /* the shared switch failed to load: answer from the local dictionary, and
+       still fill {vars} so no raw template reaches the screen */
     var d = window.MM_I18N && window.MM_I18N.ko;
-    return (d && d[key]) || '';
+    var str = (d && d[key]) || '';
+    if (vars) {
+      str = String(str).replace(/\{(\w+)\}/g, function (m, k) {
+        return (vars[k] === undefined || vars[k] === null) ? m : String(vars[k]);
+      });
+    }
+    return str;
   }
 
   var Sfx = window.FiveSecAudio;
@@ -26,6 +34,8 @@
   var TARGET_TIME_MS = 5000;
   var BLIND_TIME_MS = 2000;
   var MAX_TIMEOUT_MS = 9000;
+  var BLIND_FADE_MS = 260;   // how long the visible number takes to fade out
+  var COUNT_STEP = 620;      // 3 → 2 → 1 → START!, then the clock starts
 
   var TIERS = [
     { name: 'PERFECT', maxErr: 50, color: 'var(--mm-mint)', badge: '✦ PERFECT' },
@@ -47,6 +57,8 @@
   var statsBtn = document.getElementById('statsBtn');
   var bestValEl = document.getElementById('bestVal');
   var modeLabelEl = document.getElementById('modeLabel');
+  var countDownEl = document.getElementById('countDown');
+  var countDownNumEl = document.getElementById('countDownNum');
 
   // Overlays & Sheets
   var startOverlay = document.getElementById('startOverlay');
@@ -85,7 +97,7 @@
   // Runtime State
   var S = {
     mode: 'normal', // 'normal' | 'daily'
-    state: 'idle',  // 'idle' | 'running' | 'stopped'
+    state: 'idle',  // 'idle' | 'countdown' | 'running' | 'stopped'
     startTime: 0,
     stopTime: 0,
     elapsed: 0,
@@ -99,6 +111,8 @@
     todayTarget: 100,
     animFrame: null,
     lastTickedSec: 0,
+    blindAt: false,
+    cdTimers: [],
     a11y: {
       reduceMotion: false
     }
@@ -347,12 +361,23 @@
         if (Sfx) Sfx.tick(intSec);
       }
     } else {
-      // 2.0s ~ : Blind Mode
-      if (blindBadgeEl.hidden) {
+      // 2.0s ~ : Blind Mode. The last visible number fades out (260ms) before
+      // the mask appears, so "the numbers disappear" is something the player
+      // sees happen rather than a jump they have to explain to themselves.
+      if (!S.blindAt) {
+        S.blindAt = true;
         blindBadgeEl.hidden = false;
+        timeDisplayEl.classList.add('is-fading');
         if (Sfx) Sfx.blindNotice();
+        setTimeout(function () {
+          if (S.state !== 'running') return;
+          timeDisplayEl.classList.remove('is-fading');
+          timeDisplayEl.textContent = '?.??s';
+        }, BLIND_FADE_MS);
       }
-      timeDisplayEl.textContent = '?.??s';
+      if (!timeDisplayEl.classList.contains('is-fading')) {
+        timeDisplayEl.textContent = '?.??s';
+      }
       // keep ring progress hidden/dormant or show faint blind pulse
       setRingProgress(2000 / TARGET_TIME_MS);
     }
@@ -372,9 +397,9 @@
     if (S.animFrame) cancelAnimationFrame(S.animFrame);
 
     S.mode = isDaily ? 'daily' : 'normal';
-    S.state = 'running';
     S.lastTickedSec = 0;
     S.todayTarget = getDailyTarget(dayKey(new Date()));
+    S.blindAt = false;
 
     // Hide overlays
     startOverlay.classList.add('hidden');
@@ -386,19 +411,67 @@
       : t('mode.normal');
 
     timeDisplayEl.textContent = '0.00s';
+    timeDisplayEl.classList.remove('is-fading');
     blindBadgeEl.hidden = true;
     setRingProgress(0);
     if (challengeStrip) challengeStrip.classList.toggle('hidden', S.challenge === null);
     if (challengeResultEl) challengeResultEl.hidden = true;
 
-    actionBtn.classList.add('is-running');
-    actionBtnTxt.textContent = t('action.stop');
-    actionBtn.setAttribute('aria-label', t('a11y.actionStop'));
-
-    if (Sfx) Sfx.start();
+    actionBtn.classList.remove('is-running');
+    actionBtnTxt.textContent = t('action.countdown');
+    actionBtn.setAttribute('aria-label', t('a11y.countdown'));
 
     track('game_start', { app_id: '03-five-sec', mode: S.mode });
 
+    beginCountdown();
+  }
+
+  /* 3 → 2 → 1 → START! until the clock actually starts. Without it a tap on
+     시작하기 began timing on the same frame, so the first half second was gone
+     before the player had even moved a finger off the button. A tap during the
+     countdown is ignored on purpose: it is short, and letting it start or stop
+     the clock would bring the same surprise back. */
+  function beginCountdown() {
+    clearCountdown();
+    S.state = 'countdown';
+    if (!countDownEl || !countDownNumEl) { beginRun(); return; }
+
+    var steps = ['3', '2', '1', t('countdown.start')];
+    countDownEl.classList.remove('hidden');
+    actionBtn.classList.add('is-counting');
+    if (stageEl) { stageEl.classList.add('is-counting'); }
+    for (var i = 0; i < steps.length; i++) {
+      (function (idx) {
+        S.cdTimers.push(setTimeout(function () {
+          countDownNumEl.textContent = steps[idx];
+          countDownNumEl.classList.toggle('is-go', idx === steps.length - 1);
+          countDownEl.classList.remove('is-pop');
+          void countDownEl.offsetWidth;
+          countDownEl.classList.add('is-pop');
+        }, COUNT_STEP * idx));
+      })(i);
+    }
+    S.cdTimers.push(setTimeout(function () {
+      clearCountdown();
+      beginRun();
+    }, COUNT_STEP * steps.length));
+  }
+
+  function clearCountdown() {
+    for (var i = 0; i < S.cdTimers.length; i++) { clearTimeout(S.cdTimers[i]); }
+    S.cdTimers = [];
+    if (countDownEl) { countDownEl.classList.add('hidden'); }
+    if (stageEl) { stageEl.classList.remove('is-counting'); }
+  }
+
+  function beginRun() {
+    S.state = 'running';
+    stageEl.classList.remove('is-counting');
+    actionBtn.classList.remove('is-counting');
+    actionBtn.classList.add('is-running');
+    actionBtnTxt.textContent = t('action.stop');
+    actionBtn.setAttribute('aria-label', t('a11y.actionStop'));
+    if (Sfx) Sfx.start();
     S.startTime = performance.now();
     S.animFrame = requestAnimationFrame(tick);
   }
@@ -406,6 +479,8 @@
   function stopRun(forcedElapsed) {
     if (S.state !== 'running') return;
     if (S.animFrame) cancelAnimationFrame(S.animFrame);
+    clearCountdown();
+    actionBtn.classList.remove('is-counting');
     S.state = 'stopped';
     S.stopTime = performance.now();
 
@@ -416,6 +491,7 @@
     S.tier = getTier(S.errorMs);
 
     var secFormatted = (elapsed / 1000).toFixed(3) + 's';
+    timeDisplayEl.classList.remove('is-fading');
     timeDisplayEl.textContent = secFormatted;
     blindBadgeEl.hidden = true;
     setRingProgress(Math.min(1, elapsed / TARGET_TIME_MS));
@@ -651,6 +727,8 @@
     function handleAction() {
       if (S.state === 'running') {
         stopRun();
+      } else if (S.state === 'countdown') {
+        return;   // the countdown is short — a tap must not start or cut it
       } else if (S.state === 'stopped') {
         startRun(S.mode === 'daily');
       } else if (S.state === 'idle') {
@@ -755,6 +833,9 @@
       }
       modeLabelEl.textContent = t('mode.normal');
       if (dailyTargetText) { dailyTargetText.textContent = t('dailyTarget', { ms: S.todayTarget }); }
+    } else if (S.state === 'countdown') {
+      actionBtnTxt.textContent = t('action.countdown');
+      actionBtn.setAttribute('aria-label', t('a11y.countdown'));
     } else if (S.state === 'running') {
       actionBtnTxt.textContent = t('action.stop');
       actionBtn.setAttribute('aria-label', t('a11y.actionStop'));
@@ -813,9 +894,12 @@
   // Expose snapshot for QA
   window.fivesecSnapshot = function () {
     return {
-      version: '1.1.0',
+      version: '1.2.0',
       mode: S.mode,
       state: S.state,
+      countdown: countDownNumEl ? countDownNumEl.textContent : null,
+      blindAt: S.blindAt,
+      countdownVisible: !!countDownEl && !countDownEl.classList.contains('hidden'),
       elapsed: S.elapsed,
       errorMs: S.errorMs,
       diffMs: S.diffMs,

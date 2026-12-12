@@ -214,6 +214,55 @@ html[data-boot="daily"] #startOverlay { display: none !important; }
   line-height: 1;
 }
 
+/* ---------- 3 · 2 · 1 · START countdown ----------
+   Sits over the timer while the clock is still at 0.00s, so the very first tap
+   reads as "get ready" instead of "you already lost half a second". */
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 6;
+}
+.countdown.hidden { display: none; }
+/* while the countdown runs the live clock steps back: it is still at 0.00s, so
+   showing it under the number only invites people to read the wrong thing */
+.stage.is-counting .timer-display { opacity: 0; transition: opacity .15s; }
+.stage.is-counting .blind-badge { opacity: 0; }
+.stage.is-counting .mode-label,
+.stage.is-counting .stage-hint { opacity: .55; transition: opacity .15s; }
+.cd-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: clamp(72px, 24vw, 128px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.04em;
+  color: var(--ink);
+  text-shadow: 0 0 42px rgba(56, 242, 199, .55);
+  opacity: .95;
+}
+.cd-num.is-go {
+  font-size: clamp(34px, 11vw, 58px);
+  letter-spacing: .06em;
+  color: var(--mint);
+}
+.countdown.is-pop .cd-num { animation: cdPop .6s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes cdPop {
+  0% { opacity: 0; transform: scale(1.7); }
+  32% { opacity: 1; transform: scale(1); }
+  100% { opacity: .92; transform: scale(.98); }
+}
+
+/* the last visible number fades out at 2.00s instead of snapping to ?.??s */
+.timer-display.is-fading { animation: blindFade .26s ease-out forwards; }
+@keyframes blindFade {
+  0% { opacity: 1; filter: blur(0); }
+  60% { opacity: .35; filter: blur(2px); }
+  100% { opacity: 0; filter: blur(4px); }
+}
+
 .blind-badge {
   font-size: 10.5px;
   font-weight: 800;
@@ -773,4 +822,9 @@ html[data-boot="daily"] #startOverlay { display: none !important; }
 html.reduce-motion .ring-progress,
 html.reduce-motion .action-btn {
   transition: none;
+}
+/* the countdown still counts, it just does not zoom or blur */
+html.reduce-motion .countdown.is-pop .cd-num,
+html.reduce-motion .timer-display.is-fading {
+  animation: none;
 }

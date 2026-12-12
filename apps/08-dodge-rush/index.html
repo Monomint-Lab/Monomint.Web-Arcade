@@ -80,7 +80,7 @@
     </a>
 
     <div class="hud-right">
-      <span class="mm-pill hud-pill">v1.1.0</span>
+      <span class="mm-pill hud-pill">v1.2.0</span>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
@@ -103,14 +103,15 @@
   <main class="stage">
 
     <div class="head">
-      <h1 class="title" data-i18n="h1">세 차선, 한 손.</h1>
-      <p class="tagline" data-i18n="tagline">탭한 차선으로 즉시 이동 · 떨어지는 장벽을 피하세요</p>
+      <h1 class="title" data-i18n="h1">차선은 늘고, 속도는 빨라진다.</h1>
+      <p class="tagline" data-i18n="tagline">3차선 → 4차선 → 5차선 · 탭한 차선으로 즉시 이동</p>
     </div>
 
     <div class="scoreline" role="group" aria-label="점수, 최고 기록, 속도, 콤보, 실드" data-i18n-aria-label="a11y.scoreline">
       <div class="score score--main">
         <span class="score-k" data-i18n="hud.score">점수</span>
         <b class="score-v" id="scoreVal">0</b>
+        <span class="stage-line" id="stageLine">STAGE 1 · 3차선</span>
       </div>
       <div class="score-rail">
         <div class="score">
@@ -133,7 +134,7 @@
     </div>
 
     <div class="board" id="board" role="application" tabindex="0"
-         aria-label="세 차선 피하기 무대. 탭해서 차선을 옮깁니다" data-i18n-aria-label="a11y.board">
+         aria-label="차선 피하기 무대. 탭해서 차선을 옮깁니다" data-i18n-aria-label="a11y.board">
       <div class="bg" aria-hidden="true">
         <div class="bg-sky"></div>
         <div class="stars" id="stars"></div>

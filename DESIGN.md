@@ -92,21 +92,21 @@ layout:
 
 | 페이지 | 파일 | 최대 폭 | 셸 | pill |
 | --- | --- | --- | --- | --- |
-| 포털 | `index.html` | 880px | 상단 바 + 푸터 | `v1.9.1` (사이트) |
+| 포털 | `index.html` | 880px | 상단 바 + 푸터, 카드 5장 동일 높이(96px CSS 아트·3줄 설명·칩 3개·한 줄 메타) | `v1.9.3` (사이트) |
 | 01 게임 | `apps/01-orbit-merge/index.html` | 560px | 전체 화면, 플레이 중 상단 바 없음, 축약 푸터 | `v1.8.0` |
 | 01 가이드 | `apps/01-orbit-merge/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.8.0` |
 | 02 계산기 | `apps/02-salary-2027/index.html` | — | **이전** — `Monomint.Services`의 같은 경로로 넘기는 리다이렉트 스텁(내용은 그쪽 저장소) |
 | 02 가이드 | `apps/02-salary-2027/guide.html` | — | **이전** — 도구함 가이드로 넘기는 리다이렉트 스텁 |
-| 03 게임 | `apps/03-five-sec/index.html` | 560px | 전체 화면, 플레이 중 상단 바 없음, 축약 푸터 | `v1.0.2` |
-| 03 가이드 | `apps/03-five-sec/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.0.2` |
-| 04 도구 | `apps/04-quick-decision/index.html` | 720px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.0` |
-| 04 가이드 | `apps/04-quick-decision/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.0` |
+| 03 게임 | `apps/03-five-sec/index.html` | 560px | 전체 화면, 3·2·1·START 카운트다운, 플레이 중 상단 바 없음, 축약 푸터 | `v1.2.0` |
+| 03 가이드 | `apps/03-five-sec/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.2.0` |
+| 04 도구 | `apps/04-quick-decision/index.html` | 720px | 상단 바 + 본문 + 도크 + 푸터, 동전 선택지 입력·3D 동전/주사위·제비뽑기 감속 연출 | `v1.2.0` |
+| 04 가이드 | `apps/04-quick-decision/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.2.0` |
 | 05 조립기 | `apps/05-prompt-builder/index.html` | — | **이전** — `Monomint.Services`로 넘기는 리다이렉트 스텁 |
 | 05 가이드 | `apps/05-prompt-builder/guide.html` | — | **이전** — 도구함 가이드로 넘기는 리다이렉트 스텁 |
-| 07 게임 | `apps/07-sequence-memory/index.html` | 560px | 플로우 레이아웃, 판 3×3→4×4→5×5 확장, 하단 고정 도크, 축약 푸터 | `v1.1.0` |
-| 07 가이드 | `apps/07-sequence-memory/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.0` |
-| 08 게임 | `apps/08-dodge-rush/index.html` | 560px | 플로우 레이아웃, 네온 원근 무대(CSS/SVG), 보드 위 오버레이(시작·카운트다운·일시정지·결과), 축약 푸터 | `v1.1.0` |
-| 08 가이드 | `apps/08-dodge-rush/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.0` |
+| 07 게임 | `apps/07-sequence-memory/index.html` | 560px | 플로우 레이아웃, 판 3×3→4×4→5×5 확장, 하단 고정 도크, 축약 푸터 | `v1.1.1` |
+| 07 가이드 | `apps/07-sequence-memory/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.1` |
+| 08 게임 | `apps/08-dodge-rush/index.html` | 560px | 플로우 레이아웃, 네온 원근 무대(CSS/SVG), 3→4→5차선 스테이지, 보드 위 오버레이(시작·카운트다운·일시정지·결과), 축약 푸터 | `v1.2.0` |
+| 08 가이드 | `apps/08-dodge-rush/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.2.0` |
 | 개인정보처리방침 | `privacy.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 | 이용약관 | `terms.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 
@@ -205,7 +205,7 @@ motion:
 
 ## Version rules
 
-- **포털 pill = 사이트 버전** (지금 `v1.9.1`). `assets/portal.css?v=`와 `assets/brand.css?v=`도 사이트 버전.
+- **포털 pill = 사이트 버전** (지금 `v1.9.3`). `assets/portal.css?v=`와 `assets/brand.css?v=`도 사이트 버전.
 - **앱·가이드 pill = 그 앱의 버전** (게임 `v1.8.0`, 02 앱 `v1.1.1`, 03 앱 `v1.0.2`, 04 도구 `v1.1.0`). 그 페이지의 `style.css`·`app.js`/`game.js` 쿼리도 같은 값.
 - `brand.css`는 모든 페이지가 함께 쓰므로 항상 사이트 버전으로 부릅니다.
 - 버전은 `vMAJOR.MINOR.PATCH`. 화면에 보이는 pill과 `CHANGELOG.md`의 절 제목이 같아야 합니다.

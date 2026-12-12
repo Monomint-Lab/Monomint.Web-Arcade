@@ -114,6 +114,10 @@
 
     <div class="mode-label" id="modeLabel" data-i18n="mode.normal">일반 모드 · 목표 5.000s</div>
 
+    <div class="countdown hidden" id="countDown" aria-hidden="true">
+      <span class="cd-num" id="countDownNum">3</span>
+    </div>
+
     <div class="timer-wrap">
       <svg class="timer-svg" viewBox="0 0 320 320" aria-hidden="true">
         <circle class="ring-track" cx="160" cy="160" r="140"/>
@@ -125,7 +129,7 @@
       </div>
     </div>
 
-    <p class="stage-hint" data-i18n="stageHint">2.0초 후 시간이 가려집니다. 마음속으로 5.000초를 세어 멈추세요.</p>
+    <p class="stage-hint" data-i18n="stageHint">2초 뒤 숫자가 사라집니다! 마음속으로 세서 5.00초에 멈추세요.</p>
 
     <section class="overlay" id="startOverlay">
       <div class="panel">
@@ -143,7 +147,7 @@
             </span>
           </a>
           <div class="st-right">
-            <span class="st-ver mm-pill">v1.1.0</span>
+            <span class="st-ver mm-pill">v1.2.0</span>
             <span data-lang-slot></span>
           </div>
         </div>

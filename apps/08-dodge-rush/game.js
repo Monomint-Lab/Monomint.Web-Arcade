@@ -24,7 +24,14 @@
   var Sfx = window.DodgeAudio || null;
   var STORE = 'monomint.dodgerush.v1';
 
-  var LANES = 3;
+  /* The board itself gets wider: stage 1 is 3 lanes, stage 2 is 4, stage 3 is
+     5, and each new stage also steps the fall speed and the spawn rate up, so
+     surviving longer is not just the same game faster — there is more board to
+     read and one more place a barrier can come from. */
+  var LANES_BY_STAGE = [3, 4, 5];
+  var STAGE_AFTER_MS = 20000;    // 20s per stage
+  var STAGE_SPEED = 55;          // px/s added to the fall speed per stage
+  var STAGE_SPAWN = 60;          // ms taken off the spawn gap per stage
   var SPAWN_BASE = 900, SPAWN_MIN = 360, SPAWN_STEP = 60, SPAWN_EVERY = 8;   // ms
   var SPEED_BASE = 360, SPEED_MAX = 760, SPEED_STEP = 25, SPEED_EVERY = 5;   // px/s
   var ORB_EVERY = 2600;          // ms
@@ -43,6 +50,8 @@
   var playerInner = playerEl.querySelector('.player-inner');
   var playerShield = document.getElementById('playerShield');
   var laneFocus = document.getElementById('laneFocus');
+  var laneHost = document.querySelector('.lanes');
+  var stageLine = document.getElementById('stageLine');
   var trailLayer = document.getElementById('trailLayer');
   var threatLine = document.getElementById('threatLine');
   var flashEl = document.getElementById('flash');
@@ -76,11 +85,15 @@
   var S = {
     state: 'idle',        // idle | countdown | run | paused | over
     lane: 1,
+    lanes: 3,
+    stage: 1,
+    stageAt: 0,           // elapsed ms when the current stage began (for the flash)
     elapsed: 0,           // ms of play
     orbs: 0,
     score: 0,
     combo: 0,             // consecutive orbs collected (display only)
     best: 0,
+    bestStage: 1,
     plays: 0,
     muted: false,
     shield: false,
@@ -111,6 +124,7 @@
     try { raw = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { raw = null; }
     if (raw && typeof raw === 'object') {
       S.best = Math.max(0, parseInt(raw.best, 10) || 0);
+      S.bestStage = Math.max(1, Math.min(LANES_BY_STAGE.length, parseInt(raw.stage, 10) || 1));
       S.plays = Math.max(0, parseInt(raw.plays, 10) || 0);
       S.muted = !!raw.muted;
     }
@@ -119,7 +133,7 @@
 
   function save() {
     try {
-      localStorage.setItem(STORE, JSON.stringify({ best: S.best, plays: S.plays, muted: S.muted }));
+      localStorage.setItem(STORE, JSON.stringify({ best: S.best, stage: S.bestStage, plays: S.plays, muted: S.muted }));
     } catch (e) { /* private mode: the run still plays, it just is not kept */ }
   }
 
@@ -134,12 +148,25 @@
     return Math.round(S.elapsed / 100) / 10;
   }
 
+  function stageNow(ms) {
+    var t = (ms === undefined || ms === null) ? S.elapsed : ms;
+    return Math.min(LANES_BY_STAGE.length, 1 + Math.floor(t / STAGE_AFTER_MS));
+  }
+
+  function lanesFor(stage) {
+    return LANES_BY_STAGE[Math.max(0, Math.min(LANES_BY_STAGE.length - 1, stage - 1))];
+  }
+
   function speedNow() {
-    return Math.min(SPEED_MAX, SPEED_BASE + Math.floor(S.elapsed / 1000 / SPEED_EVERY) * SPEED_STEP);
+    return Math.min(SPEED_MAX, SPEED_BASE
+      + Math.floor(S.elapsed / 1000 / SPEED_EVERY) * SPEED_STEP
+      + (S.stage - 1) * STAGE_SPEED);
   }
 
   function spawnIntervalNow() {
-    return Math.max(SPAWN_MIN, SPAWN_BASE - Math.floor(S.elapsed / 1000 / SPAWN_EVERY) * SPAWN_STEP);
+    return Math.max(SPAWN_MIN, SPAWN_BASE
+      - Math.floor(S.elapsed / 1000 / SPAWN_EVERY) * SPAWN_STEP
+      - (S.stage - 1) * STAGE_SPAWN);
   }
 
   function speedLabel() {
@@ -156,8 +183,10 @@
 
   /* One or two lanes, always leaving at least one open; two only when adjacent. */
   function randomSet() {
-    if (Math.random() < 0.5) return [randInt(LANES)];
-    var start = Math.random() < 0.5 ? 0 : 1;
+    var n = S.lanes;
+    if (Math.random() < 0.5) return [randInt(n)];
+    // two adjacent lanes only, and never so many that the board has no way out
+    var start = randInt(n - 1);
     return [start, start + 1];
   }
 
@@ -168,7 +197,51 @@
       if (p1 && p2 && sameSet(c, p1) && sameSet(c, p2)) continue;   // never 3 in a row
       return c;
     }
-    return [randInt(LANES)];
+    return [randInt(S.lanes)];
+  }
+
+  /* ---------- lanes ---------- */
+  /* The dividers are rebuilt from the lane count instead of living in the
+     markup as two fixed lines at 33% and 66%. */
+  function buildLanes() {
+    board.style.setProperty('--lanes', String(S.lanes));
+    if (!laneHost) return;
+    var old = laneHost.querySelectorAll('.lane-line');
+    for (var i = 0; i < old.length; i++) {
+      if (old[i].parentNode) old[i].parentNode.removeChild(old[i]);
+    }
+    for (var k = 1; k < S.lanes; k++) {
+      var el = document.createElement('div');
+      el.className = 'lane-line';
+      el.style.left = (k * 100 / S.lanes) + '%';
+      laneHost.appendChild(el);
+    }
+  }
+
+  /* A stage change widens the board and carries the ship to the same relative
+     place on it (lane 1 of 3 → lane 1 or 2 of 4), so the player never lands
+     under a barrier that was in another lane a frame earlier. */
+  function enterStage(stage) {
+    var prev = S.lanes;
+    S.stage = stage;
+    S.stageAt = S.elapsed;
+    S.lanes = lanesFor(stage);
+    if (S.lanes !== prev) {
+      var ratio = (S.lane + 0.5) / prev;
+      S.lane = Math.max(0, Math.min(S.lanes - 1, Math.floor(ratio * S.lanes)));
+      playerEl.style.transform = 'translateX(' + (S.lane * 100) + '%)';
+      board.style.setProperty('--focus', String(S.lane));
+      buildLanes();
+    }
+    renderHud();
+    flashBoard('mint');
+    board.classList.remove('is-stageup');
+    void board.offsetWidth;
+    board.classList.add('is-stageup');
+    setTimeout(function () { board.classList.remove('is-stageup'); }, 700);
+    if (liveText) liveText.textContent = t('a11y.stage', { n: S.stage, lanes: S.lanes });
+    if (Sfx && Sfx.block) Sfx.block();
+    track('stage_up', { app: '08-dodge-rush', stage: S.stage, lanes: S.lanes });
   }
 
   /* ---------- board geometry ---------- */
@@ -180,7 +253,7 @@
     if (threatLine) threatLine.style.top = S.playerY + 'px';
   }
 
-  function laneWidth() { return S.w / LANES; }
+  function laneWidth() { return S.w / S.lanes; }
 
   /* ---------- effects ---------- */
   function buildStars() {
@@ -285,7 +358,7 @@
   }
 
   function spawnPickup() {
-    var lane = randInt(LANES);
+    var lane = randInt(S.lanes);
     var kind = (Math.random() < SHIELD_CHANCE) ? 'shield' : 'orb';
     mkPickup(lane, kind, -16);
   }
@@ -339,6 +412,9 @@
   function advance(dtMs, safe) {
     var dt = dtMs / 1000;
     S.elapsed += dtMs;
+
+    var stage = stageNow();
+    if (stage !== S.stage) enterStage(stage);
 
     S.spawnTimer -= dtMs;
     if (S.spawnTimer <= 0) {
@@ -447,6 +523,7 @@
     S.combo = 0;
     S.newBest = S.score > S.best;
     if (S.newBest) S.best = S.score;
+    if (S.stage > S.bestStage) S.bestStage = S.stage;
     save();
     renderHud();
     playerEl.classList.add('is-hit');
@@ -489,6 +566,10 @@
     var sp = speedLabel();
     speedVal.textContent = String(sp);
     board.classList.toggle('is-fast', sp >= 3);
+    if (stageLine) {
+      stageLine.textContent = t('hud.stageLine', { n: S.stage, lanes: S.lanes });
+    }
+    board.setAttribute('data-stage', String(S.stage));
 
     var rush = Math.max(0, Math.min(1, (speedNow() - SPEED_BASE) / (SPEED_MAX - SPEED_BASE)));
     if (Math.abs(rush - S.rush) > 0.02) {
@@ -556,6 +637,9 @@
     S.orbs = 0;
     S.score = 0;
     S.combo = 0;
+    S.stage = 1;
+    S.lanes = lanesFor(1);
+    S.stageAt = 0;
     S.lane = 1;
     S.shield = false;
     S.invincibleUntil = 0;
@@ -574,7 +658,10 @@
     if (playerShield) playerShield.hidden = true;
     if (playerInner) playerInner.style.setProperty('--tilt', '0deg');
     playerEl.classList.remove('is-hit');
-    playerEl.style.transform = 'translateX(100%)';
+    board.classList.remove('is-stageup');
+    buildLanes();
+    playerEl.style.transform = 'translateX(' + (S.lane * 100) + '%)';
+    board.style.setProperty('--focus', String(S.lane));
     layout();
     renderHud();
   }
@@ -630,7 +717,7 @@
   }
 
   function moveTo(lane) {
-    var next = Math.max(0, Math.min(LANES - 1, lane));
+    var next = Math.max(0, Math.min(S.lanes - 1, lane));
     if (next === S.lane) return;
     var dir = next > S.lane ? 1 : -1;
     ghostAt(S.lane, dir * 7);
@@ -649,7 +736,7 @@
     }
     if (S.state !== 'run') return;
     var r = board.getBoundingClientRect();
-    var lane = Math.floor((x - r.left) / (r.width / LANES));
+    var lane = Math.floor((x - r.left) / (r.width / S.lanes));
     moveTo(lane);
   }
 
@@ -741,6 +828,9 @@
   window.__dodgerush = {
     get state() { return S.state; },
     get lane() { return S.lane; },
+    get lanes() { return S.lanes; },
+    get stage() { return S.stage; },
+    get lanesAt() { return lanesFor; },
     get score() { return S.score; },
     get combo() { return S.combo; },
     get orbs() { return S.orbs; },
@@ -754,7 +844,7 @@
       if (!S.w) layout();
       if (lane === undefined || lane === null) return naturalSpawn();
       var l = parseInt(lane, 10);
-      l = Math.max(0, Math.min(LANES - 1, isNaN(l) ? 0 : l));
+      l = Math.max(0, Math.min(S.lanes - 1, isNaN(l) ? 0 : l));
       var off = (dy === undefined || dy === null) ? 0 : Number(dy);
       if (isNaN(off)) off = 0;
       mkBarrier([l], S.playerY - off - BAR_H / 2);
@@ -764,7 +854,7 @@
        run — the dodge game has no other way to put a pickup where it wants. */
     drop: function (kind, lane, dy) {
       if (!S.w) layout();
-      var l = Math.max(0, Math.min(LANES - 1, parseInt(lane, 10) || 0));
+      var l = Math.max(0, Math.min(S.lanes - 1, parseInt(lane, 10) || 0));
       var off = Number(dy);
       if (isNaN(off)) off = 20;
       mkPickup(l, kind === 'shield' ? 'shield' : 'orb', S.playerY - off - 8);

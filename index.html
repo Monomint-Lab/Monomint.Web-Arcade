@@ -109,7 +109,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.9.2</span>
+      <span class="mm-pill">v1.9.3</span>
       <a class="mm-navlink" href="https://monomint-lab.github.io/Monomint.Services/">도구함</a>
     </div>
   </div>
@@ -130,7 +130,7 @@
 
     <div class="card card--live">
       <a class="card-main" href="apps/01-orbit-merge/" data-app-id="01-orbit-merge">
-        <div class="card-art" aria-hidden="true">
+        <div class="card-art card-art--orbit" aria-hidden="true">
           <span class="orb orb--1"></span>
           <span class="orb orb--2"></span>
           <span class="orb orb--3"></span>
@@ -139,31 +139,16 @@
         <div class="card-body">
           <p class="kicker"><span class="dot"></span>NO.01 · PLAYABLE</p>
           <h2>Orbit Merge</h2>
-          <p class="desc">같은 등급 코어를 붙여 한 단계 위로. 중력 낙하와 슬램 착지, 양쪽에 끼워 한 번에 합치는 더블·트리플 합체, 코어 보류와 두 수 미리보기, 천장 경고, 일정 수마다 한 줄씩 솟는 바닥, 콤보와 FEVER, 매일 바뀌는 일일 챌린지가 있는 5×8 합성 아케이드.</p>
+          <p class="desc">같은 등급 코어를 붙여 위로. 동시 합체와 코어 보류, 콤보 FEVER, 매일 바뀌는 일일 챌린지가 있는 5×8 합성 퍼즐.</p>
           <div class="tags">
-            <span>합성 퍼즐</span><span>동시 합체</span><span>코어 보류</span><span>바닥 상승</span><span>8비트 BGM</span><span>매일 챌린지</span><span>기록·공유</span>
+            <span>합성 퍼즐</span><span>동시 합체</span><span>매일 챌린지</span>
           </div>
-          <div class="card-state" aria-live="polite">
-            <span class="state"><span class="state-k">최고</span><b id="omBest">—</b></span>
-            <span class="state" id="omDaily">
-              <span class="state-mk" aria-hidden="true"></span>
-              <span id="omDailyTxt">오늘 미완료</span>
-            </span>
-            <span class="state state--streak" id="omStreak" hidden>
-              <span class="state-mk" aria-hidden="true"></span>
-              <span id="omStreakTxt">0일 연속</span>
-            </span>
-            <span class="state" id="omWeek">
-              <span class="state-k">이번 주</span>
-              <b id="omWeekTxt">0/7</b>
-            </span>
-            <span class="state" id="omGames" hidden>
-              <span class="state-k">총</span>
-              <b id="omGamesTxt">0</b>
-              <span class="state-u">판</span>
-            </span>
-          </div>
-          <span class="cta">지금 플레이 <i aria-hidden="true">→</i></span>
+          <p class="card-meta" aria-live="polite">
+            <span><i>최고</i> <b id="omBest">—</b></span>
+            <span id="omDaily"><i>오늘</i> <b id="omDailyTxt">미완료</b></span>
+            <span><i>이번 주</i> <b id="omWeekTxt">0/7</b></span>
+          </p>
+          <span class="cta">바로 하기 <i aria-hidden="true">→</i></span>
         </div>
       </a>
       <div class="card-aux">
@@ -171,7 +156,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
           </svg>
-          <span>가이드·공략</span>
+          <span>가이드</span>
         </a>
         <a class="card-daily" id="omDailyLink" href="apps/01-orbit-merge/?mode=daily"
            title="오늘의 챌린지를 바로 시작">
@@ -183,14 +168,22 @@
 
     <div class="card card--live">
       <a class="card-main" href="apps/03-five-sec/" data-app-id="03-five-sec">
+        <div class="card-art card-art--five" aria-hidden="true">
+          <span class="art-ring"></span><b class="art-txt">5.00</b>
+        </div>
         <div class="card-body">
           <p class="kicker"><span class="dot"></span>NO.03 · PLAYABLE</p>
           <h2>5초 감각 챌린지</h2>
-          <p class="desc">한 판 5초, 2.0초 후 블라인드! 숫자가 가려진 뒤 오직 마음속 감각만으로 정확히 5.000초에 멈추는 초단기 타이밍 아케이드.</p>
+          <p class="desc">한 판 5초. 2초 뒤 숫자가 사라지면 마음속으로 세어 5.000초에 멈춥니다. 매일 목표와 등급표가 있습니다.</p>
           <div class="tags">
-            <span>5초 챌린지</span><span>블라인드</span><span>매일 목표</span><span>기록 공유</span>
+            <span>5초 챌린지</span><span>블라인드</span><span>등급표</span>
           </div>
-          <span class="cta">지금 플레이 <i aria-hidden="true">→</i></span>
+          <p class="card-meta" id="fsMeta" aria-live="polite">
+            <span><i>최고 오차</i> <b id="fsBest">—</b></span>
+            <span><i>오늘</i> <b id="fsDaily">미완료</b></span>
+            <span><i>총</i> <b id="fsPlays">0</b><b class="u">판</b></span>
+          </p>
+          <span class="cta">바로 하기 <i aria-hidden="true">→</i></span>
         </div>
       </a>
       <div class="card-aux">
@@ -198,7 +191,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
           </svg>
-          <span>가이드·등급표</span>
+          <span>가이드</span>
         </a>
         <a class="card-daily" href="apps/03-five-sec/?mode=daily">
           <span>오늘의 챌린지</span> <i aria-hidden="true">→</i>
@@ -209,14 +202,23 @@
     <!--MM:CARD:04-quick-decision-->
     <div class="card card--live">
       <a class="card-main" href="apps/04-quick-decision/" data-app-id="04-quick-decision">
+        <div class="card-art card-art--coin" aria-hidden="true">
+          <span class="art-coin art-coin--back"></span>
+          <span class="art-coin art-coin--front"></span>
+        </div>
         <div class="card-body">
           <p class="kicker"><span class="dot"></span>NO.04 · PLAYABLE</p>
           <h2>1초 결정기</h2>
-          <p class="desc">점심 메뉴, 주말 계획, 발표 순서까지. 항목을 넣고 룰렛을 돌리거나 동전·주사위·제비뽑기로 바로 정합니다. 결과는 한 줄로 복사해 단체 채팅방에 붙여 넣을 수 있습니다.</p>
+          <p class="desc">점심 메뉴부터 발표 순서까지. 룰렛·동전·주사위·제비뽑기로 1초에 정하고 결과는 한 줄로 복사합니다.</p>
           <div class="tags">
-            <span>룰렛</span><span>동전</span><span>주사위</span><span>제비뽑기</span><span>결과 복사</span>
+            <span>룰렛</span><span>동전·주사위</span><span>결과 복사</span>
           </div>
-          <span class="cta">바로 쓰기 <i aria-hidden="true">→</i></span>
+          <p class="card-meta" aria-live="polite">
+            <span><i>최근 방식</i> <b id="qdMode">룰렛</b></span>
+            <span><i>항목</i> <b id="qdItems">6</b><b class="u">개</b></span>
+            <span><i>저장</i> <b>이 기기에만</b></span>
+          </p>
+          <span class="cta">바로 하기 <i aria-hidden="true">→</i></span>
         </div>
       </a>
       <div class="card-aux">
@@ -224,9 +226,9 @@
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
           </svg>
-          <span>가이드·활용 예시</span>
+          <span>가이드</span>
         </a>
-        <a class="card-daily" href="apps/04-quick-decision/"><span>바로 쓰기</span> <i aria-hidden="true">→</i></a>
+        <a class="card-daily" href="apps/04-quick-decision/"><span>바로 하기</span> <i aria-hidden="true">→</i></a>
       </div>
     </div>
     <!--/MM:CARD:04-quick-decision-->
@@ -234,13 +236,25 @@
     <!--MM:CARD:07-sequence-memory-->
     <div class="card card--live">
       <a class="card-main" href="apps/07-sequence-memory/" data-app-id="07-sequence-memory">
+        <div class="card-art card-art--grid" aria-hidden="true">
+          <span class="art-grid">
+            <i></i><i class="on"></i><i></i>
+            <i class="on"></i><i></i><i></i>
+            <i></i><i></i><i class="on"></i>
+          </span>
+        </div>
         <div class="card-body">
           <p class="kicker"><span class="dot"></span>NO.07 · PLAYABLE</p>
           <h2>순서 기억</h2>
-          <p class="desc">타일이 켜지는 순서를 그대로 누릅니다. 판이 3×3에서 4×4, 5×5로 넓어지고 순서는 단계마다 한 칸씩 길어지며, 한 단계에 두 번 틀리면 끝. 누르는 데 시간 제한이 없어 천천히 외워도 되고, 실패하면 같은 순서를 한 번 더 보여 줍니다.</p>
+          <p class="desc">타일이 켜진 순서를 그대로. 판이 3×3에서 4×4, 5×5로 넓어지고 순서는 한 칸씩 길어집니다. 두 번 틀리면 끝.</p>
           <div class="tags">
-            <span>순서 기억</span><span>3×3→5×5</span><span>단계 도전</span><span>두 번의 기회</span><span>한 손 플레이</span>
+            <span>순서 기억</span><span>3×3→5×5</span><span>두 번의 기회</span>
           </div>
+          <p class="card-meta" aria-live="polite">
+            <span><i>최고</i> <b id="sqBest">—</b><b class="u">단계</b></span>
+            <span><i>플레이</i> <b id="sqPlays">0</b><b class="u">회</b></span>
+            <span><i>클리어</i> <b id="sqClears">0</b><b class="u">단계</b></span>
+          </p>
           <span class="cta">바로 하기 <i aria-hidden="true">→</i></span>
         </div>
       </a>
@@ -259,13 +273,23 @@
     <!--MM:CARD:08-dodge-rush-->
     <div class="card card--live">
       <a class="card-main" href="apps/08-dodge-rush/" data-app-id="08-dodge-rush">
+        <div class="card-art card-art--lanes" aria-hidden="true">
+          <span class="art-lane-lines"></span>
+          <span class="art-bar"></span>
+          <span class="art-ship"></span>
+        </div>
         <div class="card-body">
           <p class="kicker"><span class="dot"></span>NO.08 · PLAYABLE</p>
           <h2>닷지 러시</h2>
-          <p class="desc">세 차선 사이를 탭으로 오가며 위에서 떨어지는 장벽을 피합니다. 버틴 시간이 점수가 되고, 20초를 넘기면 장벽이 빨라지고 촘촘해집니다. 구슬을 모아 점수를 올리고, 가끔 나오는 실드로 한 번은 버틸 수 있습니다.</p>
+          <p class="desc">세 차선에서 시작해 4차선, 5차선으로 넓어지는 무대. 떨어지는 장벽을 피하고 구슬을 모아 점수를 올립니다.</p>
           <div class="tags">
-            <span>차선 회피</span><span>반사신경</span><span>구슬 수집</span><span>실드</span><span>한 손 플레이</span>
+            <span>차선 회피</span><span>3→4→5차선</span><span>구슬·실드</span>
           </div>
+          <p class="card-meta" aria-live="polite">
+            <span><i>최고</i> <b id="dgBest">—</b><b class="u">점</b></span>
+            <span><i>플레이</i> <b id="dgPlays">0</b><b class="u">회</b></span>
+            <span><i>최고 스테이지</i> <b id="dgStage">1</b></span>
+          </p>
           <span class="cta">바로 하기 <i aria-hidden="true">→</i></span>
         </div>
       </a>
@@ -307,30 +331,11 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-/* Today's daily-challenge status, read from the same-device localStorage the
-   game writes. Nothing is sent anywhere; if storage is empty the card simply
-   shows the unfinished state. The streak badge stays visible while the day
-   is still open (yesterday's streak), so a returning player sees the run they
-   are keeping alive before they tap in. */
+/* Every game card carries one meta line, read from the same-device
+   localStorage the game itself writes. Nothing is sent anywhere; an empty
+   store simply shows "—". One line, one height, on all five cards. */
 (function () {
   'use strict';
-  var KEY_DAILY = 'orbitmerge.daily';
-  var KEY_STREAK = 'orbitmerge.streak';
-  var KEY_BEST = 'orbitmerge.best';
-  var KEY_STATS = 'orbitmerge.stats';
-  var TARGETS = [3000, 3400, 3800, 4200, 4600, 5000];
-
-  var bestEl = document.getElementById('omBest');
-  var dailyEl = document.getElementById('omDaily');
-  var txtEl = document.getElementById('omDailyTxt');
-  var streakEl = document.getElementById('omStreak');
-  var streakTxtEl = document.getElementById('omStreakTxt');
-  var weekEl = document.getElementById('omWeek');
-  var weekTxtEl = document.getElementById('omWeekTxt');
-  var gamesEl = document.getElementById('omGames');
-  var gamesTxtEl = document.getElementById('omGamesTxt');
-  var dailyLinkEl = document.getElementById('omDailyLink');
-  var dailyLinkTxtEl = document.getElementById('omDailyLinkTxt');
 
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
   function dayKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
@@ -342,6 +347,18 @@
     return isFinite(n) && n > 0 ? n : 0;
   }
   function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function set(id, text) {
+    var el = document.getElementById(id);
+    if (el && typeof text === 'string') { el.textContent = text; }
+  }
+  function mark(id, on) {
+    var el = document.getElementById(id);
+    if (el) { el.classList.toggle('is-on', !!on); }
+  }
+  function yesterdayKey() {
+    var n = new Date();
+    return dayKey(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1));
+  }
   function hashSeed(str) {
     var h = 2166136261;
     for (var i = 0; i < str.length; i++) {
@@ -350,29 +367,25 @@
     }
     return h >>> 0;
   }
+  var TARGETS = [3000, 3400, 3800, 4200, 4600, 5000];
   function targetFor(k) { return TARGETS[hashSeed(k) % TARGETS.length]; }
 
-  function clearedToday() {
-    var raw = read(KEY_DAILY);
-    var k = dayKey(new Date());
+  /* A daily store is either an array of {date, clear} records or one record. */
+  function dayCleared(raw, key) {
     if (Array.isArray(raw)) {
       for (var i = 0; i < raw.length; i++) {
-        if (raw[i] && raw[i].date === k) { return !!raw[i].clear; }
+        if (raw[i] && raw[i].date === key) { return !!raw[i].clear; }
       }
       return false;
     }
-    return !!(raw && raw.date === k && raw.clear);
+    return !!(raw && raw.date === key && raw.clear);
   }
-
-  /* Clears over the last seven local days, the same window the game's own
-     daily bar counts, so the portal and the game never disagree. */
-  function weekClears() {
-    var raw = read(KEY_DAILY);
+  /* Clears over the last seven local days — the same window both games count. */
+  function weekClears(raw) {
     var done = {};
     if (Array.isArray(raw)) {
       for (var i = 0; i < raw.length; i++) {
-        var r = raw[i];
-        if (r && typeof r.date === 'string' && r.clear) { done[r.date] = true; }
+        if (raw[i] && typeof raw[i].date === 'string' && raw[i].clear) { done[raw[i].date] = true; }
       }
     } else if (raw && typeof raw.date === 'string' && raw.clear) {
       done[raw.date] = true;
@@ -385,79 +398,90 @@
     }
     return n;
   }
-
-  function streakNow() {
-    var st = read(KEY_STREAK);
+  function streakOf(st) {
     if (!st || !st.count) { return 0; }
-    var now = new Date();
-    var y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-    if (st.last === dayKey(now) || st.last === dayKey(y)) { return num(st.count); }
-    return 0;
+    var today = dayKey(new Date());
+    return (st.last === today || st.last === yesterdayKey()) ? num(st.count) : 0;
+  }
+
+  /* NO.01 — 최고 · 오늘 목표/클리어 · 이번 주 */
+  function renderOrbit() {
+    var best = 0;
+    try { best = num(localStorage.getItem('orbitmerge.best')); } catch (e) { best = 0; }
+    set('omBest', best > 0 ? fmt(best) : '—');
+
+    var raw = read('orbitmerge.daily');
+    var today = dayKey(new Date());
+    var cleared = dayCleared(raw, today);
+    var target = targetFor(today);
+    set('omDailyTxt', cleared ? '클리어' : '목표 ' + fmt(target));
+    mark('omDaily', cleared);
+    set('omWeekTxt', weekClears(raw) + '/7');
+
+    /* The shortcut bar under the card opens the daily board straight away
+       (?mode=daily) and reads the same flag as the meta line above. */
+    var link = document.getElementById('omDailyLink');
+    var linkTxt = document.getElementById('omDailyLinkTxt');
+    if (link && linkTxt) {
+      linkTxt.textContent = cleared ? '✓ 오늘 챌린지' : '오늘의 챌린지';
+      link.classList.toggle('is-clear', cleared);
+      link.setAttribute('title', cleared
+        ? '오늘의 챌린지 클리어 · 다시 플레이'
+        : '오늘의 챌린지 바로 시작 · 오늘 목표 ' + fmt(target) + '점');
+    }
+  }
+
+  /* NO.03 — 최고 오차 · 오늘 · 총 판 */
+  function renderFive() {
+    var rawBest = null;
+    try { rawBest = localStorage.getItem('fivesec.best'); } catch (e) { rawBest = null; }
+    var best = num(rawBest);
+    set('fsBest', rawBest === null ? '—' : (best === 0 ? '0ms' : '±' + best + 'ms'));
+
+    var cleared = dayCleared(read('fivesec.daily'), dayKey(new Date()));
+    set('fsDaily', cleared ? '클리어' : '미완료');
+    mark('fsDaily', cleared);
+
+    var stats = read('fivesec.stats');
+    set('fsPlays', fmt(stats ? num(stats.games) : 0));
+
+    var meta = document.getElementById('fsMeta');
+    if (meta) {
+      var streak = streakOf(read('fivesec.streak'));
+      if (streak >= 2) { meta.setAttribute('title', streak + '일 연속 클리어 중'); }
+    }
+  }
+
+  /* NO.04 — 최근 방식 · 항목 수 (both from the tool's own 저장값) */
+  function renderQuick() {
+    var labels = { roulette: '룰렛', coin: '동전', dice: '주사위', lots: '제비뽑기' };
+    var raw = read('quickdecision.v1');
+    set('qdMode', (raw && labels[raw.mode]) || '룰렛');
+    set('qdItems', String(raw && Array.isArray(raw.items) ? raw.items.length : 6));
+  }
+
+  /* NO.07 — 최고 단계 · 플레이 · 클리어 단계 */
+  function renderSeq() {
+    var raw = read('monomint.seqmem.v1');
+    var best = raw ? num(raw.best) : 0;
+    set('sqBest', best > 0 ? String(best) : '—');
+    set('sqPlays', fmt(raw ? num(raw.plays) : 0));
+    set('sqClears', fmt(raw ? num(raw.clears) : 0));
+  }
+
+  /* NO.08 — 최고 점수 · 플레이 · 최고 스테이지 */
+  function renderDodge() {
+    var raw = read('monomint.dodgerush.v1');
+    var best = raw ? num(raw.best) : 0;
+    set('dgBest', best > 0 ? fmt(best) : '—');
+    set('dgPlays', fmt(raw ? num(raw.plays) : 0));
+    set('dgStage', String(raw && num(raw.stage) > 0 ? num(raw.stage) : 1));
   }
 
   function render() {
-    var best = 0;
-    try { best = num(localStorage.getItem(KEY_BEST)); } catch (e) { best = 0; }
-    if (bestEl) { bestEl.textContent = best > 0 ? fmt(best) : '—'; }
-
-    var week = weekClears();
-    if (weekEl && weekTxtEl) {
-      weekTxtEl.textContent = week + '/7';
-      weekEl.classList.toggle('is-full', week >= 7);
-      weekEl.setAttribute('title', '최근 7일 중 일일 챌린지 클리어 ' + week + '일');
-    }
-
-    /* Lifetime run count from the same stats key the records sheet reads —
-       no new storage key. Hidden until the device has finished a run. */
-    var stats = read(KEY_STATS);
-    var games = (stats && typeof stats === 'object') ? num(stats.games) : 0;
-    if (gamesEl && gamesTxtEl) {
-      gamesEl.hidden = games < 1;
-      if (games > 0) {
-        gamesTxtEl.textContent = fmt(games);
-        gamesEl.setAttribute('title', '이 기기에서 시작한 총 ' + fmt(games) + '판');
-      }
-    }
-
-    if (!dailyEl || !txtEl) { return; }
-
-    var today = dayKey(new Date());
-    var cleared = clearedToday();
-    var streak = streakNow();
-    var target = targetFor(today);
-
-    if (cleared) {
-      txtEl.textContent = '✓ 오늘 클리어';
-      dailyEl.classList.add('is-clear');
-      dailyEl.setAttribute('title', '오늘의 목표 ' + fmt(target) + '점 · 클리어');
-    } else {
-      txtEl.textContent = '오늘 미완료 · 목표 ' + fmt(target);
-      dailyEl.classList.remove('is-clear');
-      dailyEl.setAttribute('title', '오늘의 일일 챌린지 목표 ' + fmt(target) + '점');
-    }
-
-    /* The shortcut bar under the card opens the daily board straight away
-       (?mode=daily). It reads the same cleared flag as the chip above, so the
-       bar and the chip never disagree about today. */
-    if (dailyLinkEl && dailyLinkTxtEl) {
-      dailyLinkTxtEl.textContent = cleared ? '✓ 오늘 챌린지' : '오늘의 챌린지';
-      dailyLinkEl.classList.toggle('is-clear', cleared);
-      dailyLinkEl.setAttribute('title', cleared
-        ? '오늘의 챌린지 클리어 · 다시 플레이'
-        : '오늘의 챌린지 바로 시작 · 목표 ' + fmt(target) + '점');
-    }
-
-    /* The streak badge lives in its own chip so it reads the same whether or
-       not today is already done: '3일 연속' when today is in, '3일 연속 중'
-       while today is still open. No duplicate streak text on the daily chip. */
-    if (streakEl && streakTxtEl) {
-      streakEl.hidden = streak < 1;
-      if (streak >= 1) {
-        streakTxtEl.textContent = cleared ? streak + '일 연속' : streak + '일 연속 중';
-        streakEl.setAttribute('title', cleared
-          ? '오늘까지 ' + streak + '일 연속 클리어'
-          : '어제까지 ' + streak + '일 연속 · 오늘 클리어하면 ' + (streak + 1) + '일');
-      }
+    var jobs = [renderOrbit, renderFive, renderQuick, renderSeq, renderDodge];
+    for (var i = 0; i < jobs.length; i++) {
+      try { jobs[i](); } catch (e) { /* one card's store must not blank the rest */ }
     }
   }
 

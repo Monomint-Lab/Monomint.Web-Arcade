@@ -37,7 +37,7 @@ window.MM_I18N = {
     'challengeGo': '바로 도전',
     'mode.normal': '일반 모드 · 목표 5.000s',
     'mode.daily': '일일 챌린지 · 목표 ±{ms}ms',
-    'stageHint': '2.0초 후 시간이 가려집니다. 마음속으로 5.000초를 세어 멈추세요.',
+    'stageHint': '2초 뒤 숫자가 사라집니다! 마음속으로 세서 5.00초에 멈추세요.',
 
     'result.time': '{sec}초',
     'result.diffZero': '오차 0ms 정확!',
@@ -82,6 +82,9 @@ window.MM_I18N = {
     'action.stop': '멈춤 (STOP)',
     'action.retry': '다시 하기',
     'action.challenge': '도전장에 도전',
+    'action.countdown': '준비…',
+    'countdown.start': 'START!',
+    'a11y.countdown': '카운트다운 중',
     'foot.guide': '가이드·등급표',
     'foot.kb': '· Space / Enter 시작·멈춤 · M 음소거',
 
@@ -137,7 +140,7 @@ window.MM_I18N = {
     'challengeGo': 'Take it on',
     'mode.normal': 'Normal mode · target 5.000s',
     'mode.daily': 'Daily challenge · target ±{ms}ms',
-    'stageHint': 'The clock hides after 2.0 seconds. Count to 5.000 in your head and stop.',
+    'stageHint': 'The numbers vanish after 2 seconds! Count in your head and stop at 5.00s.',
 
     'result.time': '{sec}s',
     'result.diffZero': 'Off by 0ms — exact!',
@@ -182,6 +185,9 @@ window.MM_I18N = {
     'action.stop': 'Stop',
     'action.retry': 'Play again',
     'action.challenge': 'Take the challenge',
+    'action.countdown': 'Ready…',
+    'countdown.start': 'START!',
+    'a11y.countdown': 'Counting down',
     'foot.guide': 'Guide · tiers',
     'foot.kb': '· Space / Enter start · stop · M mute',
 

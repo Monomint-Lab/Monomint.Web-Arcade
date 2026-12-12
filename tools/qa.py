@@ -36,17 +36,17 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.2"},
+    {"path": "", "label": "/", "pill": "v1.9.3"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.9.1"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.9.1"},
-    {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.1.0"},
-    {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.1.0"},
-    {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.1.12"},
-    {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.1.12"},
-    {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.1.0"},
-    {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.1.0"},
-    {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.1.0"},
-    {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.1.0"},
+    {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.2.0"},
+    {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.2.0"},
+    {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.2.0"},
+    {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.2.0"},
+    {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.1.1"},
+    {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.1.1"},
+    {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.2.0"},
+    {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.2.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -251,7 +251,12 @@ JS_DODGE = r"""
 () => {
   const d = window.__dodgerush;
   if (!d) return null;
-  return {state: d.state, lane: d.lane, score: d.score, seconds: d.seconds, boardHeight: d.boardHeight,
+  return {state: d.state, lane: d.lane, lanes: d.lanes, stage: d.stage,
+          score: d.score, seconds: d.seconds, boardHeight: d.boardHeight,
+          laneLines: document.querySelectorAll('.lane-line').length,
+          stageText: document.getElementById('stageLine') ? document.getElementById('stageLine').textContent.trim() : null,
+          focusW: document.getElementById('laneFocus') ? Math.round(document.getElementById('laneFocus').getBoundingClientRect().width) : 0,
+          boardW: document.getElementById('board') ? Math.round(document.getElementById('board').getBoundingClientRect().width) : 0,
           stars: document.querySelectorAll('#stars .star').length,
           ship: !!document.querySelector('.ship'),
           gridLayer: !!document.querySelector('.grid'),
@@ -290,7 +295,16 @@ JS_QD = r"""
   const s = window.quickDecisionSnapshot ? window.quickDecisionSnapshot() : null;
   if (!s) return null;
   return {mode: s.mode, busy: s.busy, last: s.last, items: (s.items || []).length,
-          heads: s.heads, tails: s.tails};
+          heads: s.heads, tails: s.tails,
+          coinFaces: s.coinFaces, dice: s.dice, diceCubes: s.diceCubes, dicePips: s.dicePips,
+          lotTotal: s.lotTotal, lotPick: s.lotPick, lotCards: s.lotCards,
+          lotWins: s.lotWins, lotNames: s.lotNames, lotScans: s.lotScans,
+          coinDeg: s.coinDeg,
+          resultText: document.getElementById('resultText') ? document.getElementById('resultText').textContent.trim() : null,
+          resultLabel: document.getElementById('resultLabel') ? document.getElementById('resultLabel').textContent.trim() : null,
+          faceA: document.getElementById('coinHeadFace') ? document.getElementById('coinHeadFace').textContent.trim() : null,
+          faceB: document.getElementById('coinTailFace') ? document.getElementById('coinTailFace').textContent.trim() : null,
+          lotBox: document.getElementById('lotsGrid') ? document.getElementById('lotsGrid').children.length : 0};
 }
 """
 
@@ -298,8 +312,10 @@ JS_FIVESEC = r"""
 () => {
   const card = document.getElementById('challengeCard');
   const cardTxt = document.getElementById('challengeCardTxt');
-  const strip = document.getElementById('challengeStrip');
   const snap = window.fivesecSnapshot ? window.fivesecSnapshot() : null;
+  const td = document.getElementById('timeDisplay');
+  const bb = document.getElementById('blindBadge');
+  const cd = document.getElementById('countDown');
   return {
     card: !!card && card.getBoundingClientRect().height > 0,
     cardText: cardTxt ? cardTxt.textContent.trim() : null,
@@ -308,6 +324,12 @@ JS_FIVESEC = r"""
       return !!o && o.getBoundingClientRect().height > 0;
     })(),
     state: snap ? snap.state : null,
+    countdown: snap ? snap.countdown : null,
+    countdownVisible: snap ? snap.countdownVisible : null,
+    blindAt: snap ? snap.blindAt : null,
+    timeText: td ? td.textContent.trim() : null,
+    blindBadge: !!bb && !bb.hidden,
+    countdownBox: !!cd && cd.getBoundingClientRect().height > 0,
     challenge: snap ? snap.challenge : null,
     best: localStorage.getItem('fivesec.best')
   };
@@ -327,11 +349,29 @@ JS_CARDS = r"""
   const r1 = n => Math.round(n * 10) / 10;
   const cards = [...document.querySelectorAll('.card')];
   const out = {count: cards.length, widths: [], row_delta: 0, equal: true,
-               overflow: [], clipped: [], wrapped: []};
+               overflow: [], clipped: [], wrapped: [], heights: [], descs: []};
   const rows = new Map();
   cards.forEach((card, i) => {
     const c = card.getBoundingClientRect();
     out.widths.push(r1(c.width));
+    out.heights.push(Math.round(c.height));
+    const d = card.querySelector('.desc');
+    const meta = card.querySelector('.card-meta');
+    if (d) {
+      const lh = parseFloat(getComputedStyle(d).lineHeight) || 20;
+      out.descs.push({
+        card: i,
+        lines: Math.round(d.getBoundingClientRect().height / lh * 10) / 10,
+        chars: d.textContent.trim().length,
+        tags: card.querySelectorAll('.tags span').length,
+        tagRows: (function () {
+          const ts = [...card.querySelectorAll('.tags span')].map(t => Math.round(t.getBoundingClientRect().top));
+          return ts.length ? new Set(ts).size : 0;
+        })(),
+        metaRows: meta ? Math.round(meta.getBoundingClientRect().height) : null,
+        descTop: Math.round(d.getBoundingClientRect().top - c.top)
+      });
+    }
     const key = Math.round(c.top / 4) * 4;
     if (!rows.has(key)) rows.set(key, []);
     rows.get(key).push(c.width);
@@ -677,21 +717,44 @@ def run(live=False):
                 page.wait_for_timeout(400)
                 fs["before"] = page.evaluate(JS_FIVESEC)
                 page.locator("#challengeStartBtn").click()
-                page.wait_for_timeout(700)
+                page.wait_for_timeout(250)
+                # v1.2.0 — a tap now runs 3 · 2 · 1 · START! first
+                fs["countdown"] = page.evaluate(JS_FIVESEC)
+                page.wait_for_function(
+                    "() => window.fivesecSnapshot && window.fivesecSnapshot().state === 'running'",
+                    timeout=6000)
                 fs["after"] = page.evaluate(JS_FIVESEC)
+                # the visible number must fade out at 2.00s and leave the blind mask
+                page.wait_for_timeout(2600)
+                fs["blind"] = page.evaluate(JS_FIVESEC)
             except Exception as e:
                 failures.append("FIVESEC ?challenge=20: could not observe (%s)" % short_err(str(e)))
             before, after = fs.get("before") or {}, fs.get("after") or {}
+            cf = fs.get("countdown") or {}
+            bl = fs.get("blind") or {}
             fs_ok = bool(before.get("card")) and before.get("cardText") == FIVESEC_EXPECT \
                 and bool(before.get("startVisible")) \
+                and cf.get("state") == "countdown" and cf.get("countdownVisible") is True \
+                and cf.get("countdownBox") is True \
+                and (cf.get("countdown") or "").strip() in ("3", "2", "1", "START!") \
                 and after.get("state") == "running" \
-                and (before.get("best") or "") == (after.get("best") or "")
+                and (before.get("best") or "") == (after.get("best") or "") \
+                and bl.get("blindAt") is True and bl.get("blindBadge") is True \
+                and bl.get("timeText") == "?.??s"
             if before and not before.get("card"):
                 failures.append("FIVESEC ?challenge=20: challenge card is not visible on the start screen")
             if before and before.get("cardText") != FIVESEC_EXPECT:
                 failures.append("FIVESEC ?challenge=20: card text %r != %r" % (before.get("cardText"), FIVESEC_EXPECT))
+            if cf and cf.get("state") != "countdown":
+                failures.append("FIVESEC ?challenge=20: 바로 도전 did not enter the 3·2·1 countdown (state=%s)" % cf.get("state"))
+            if cf and not (cf.get("countdown") or "").strip():
+                failures.append("FIVESEC ?challenge=20: the countdown number is empty")
             if after and after.get("state") != "running":
-                failures.append("FIVESEC ?challenge=20: 바로 도전 did not start a run (state=%s)" % after.get("state"))
+                failures.append("FIVESEC ?challenge=20: the countdown never started the run (state=%s)" % after.get("state"))
+            if bl and bl.get("timeText") != "?.??s":
+                failures.append("FIVESEC: after 2.00s the clock reads %r, expected the blind mask" % bl.get("timeText"))
+            if bl and bl.get("blindAt") is not True:
+                failures.append("FIVESEC: the 2-second blind fade never ran")
             if before and after and (before.get("best") or "") != (after.get("best") or ""):
                 failures.append("FIVESEC ?challenge=20: best record was overwritten (%s -> %s)" % (before.get("best"), after.get("best")))
             if fs_errs:
@@ -701,9 +764,12 @@ def run(live=False):
             page.close()
             ctx.close()
 
-            # 4c. 04-quick-decision smoke: the tool actually runs (v1.1.0 replaced
-            #     the static shell) — switch to the coin and one flip must leave a
-            #     concrete result, not just an animation.
+            # 4c. 04-quick-decision smoke: the three new draws must really run.
+            #     Coin: the player types the two options, they are painted on the
+            #     two faces, the coin turns a full 3D flip and the result is one
+            #     of those two texts. Dice: a 1~6 pip cube is on the board and a
+            #     roll gives a face. Lots: 1~10 cards with names, the highlight
+            #     races and stops on exactly one winner.
             ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
             page = ctx.new_page()
             qd_errs = []
@@ -714,24 +780,107 @@ def run(live=False):
                 page.goto(base + QD_PATH, wait_until="load", timeout=30000)
                 page.wait_for_timeout(300)
                 qd["before"] = page.evaluate(JS_QD)
+                # --- coin with the player's own two options
                 page.locator("#tab-coin").click()
+                page.locator("#coinOptA").fill("김치찌개")
+                page.locator("#coinOptB").fill("된장찌개")
+                page.locator("#coinOptB").dispatch_event("input")
+                page.wait_for_timeout(120)
+                qd["coinReady"] = page.evaluate(JS_QD)
                 page.locator("#actionBtn").click()
                 page.wait_for_timeout(1600)
                 qd["after"] = page.evaluate(JS_QD)
                 qd["text"] = page.locator("#resultText").inner_text().strip()
+                # --- dice (6 faces → real pip cube)
+                page.locator("#tab-dice").click()
+                page.wait_for_timeout(120)
+                qd["diceReady"] = page.evaluate(JS_QD)
+                page.locator("#actionBtn").click()
+                page.wait_for_timeout(1450)
+                qd["diceRolled"] = page.evaluate(JS_QD)
+                qd["diceText"] = page.locator("#resultText").inner_text().strip()
+                # two dice at once
+                page.locator("[data-count='2']").click()
+                page.wait_for_timeout(120)
+                page.locator("#actionBtn").click()
+                page.wait_for_timeout(1450)
+                qd["diceTwo"] = page.evaluate(JS_QD)
+                page.locator("[data-count='1']").click()
+                # --- lots: 6 lots with names, highlight decelerates to a stop
+                page.locator("#tab-lots").click()
+                page.locator("#lotTotal").fill("6")
+                page.locator("#lotTotal").dispatch_event("change")
+                page.locator("#lotNames").fill("김치찌개\n된장찌개\n제육볶음\n김밥")
+                page.locator("#lotNames").dispatch_event("input")
+                page.wait_for_timeout(150)
+                qd["lotsReady"] = page.evaluate(JS_QD)
+                page.locator("#actionBtn").click()
+                page.wait_for_timeout(220)
+                qd["lotsScan"] = page.evaluate(JS_QD)
+                page.wait_for_function("() => window.quickDecisionSnapshot().busy === false", timeout=20000)
+                qd["lotsDone"] = page.evaluate(JS_QD)
+                qd["lotsText"] = page.locator("#resultText").inner_text().strip()
+                qd["lotsLabel"] = page.locator("#resultLabel").inner_text().strip()
             except Exception as e:
                 failures.append("QUICKDECISION: could not observe (%s)" % short_err(str(e)))
-            qd_before, qd_after = qd.get("before") or {}, qd.get("after") or {}
+            qd_before = qd.get("before") or {}
+            qd_after = qd.get("after") or {}
+            qd_coin = qd.get("coinReady") or {}
             qd_ok = (
                 qd_before.get("mode") == "roulette"
+                and qd_coin.get("faceA") == "김치찌개" and qd_coin.get("faceB") == "된장찌개"
                 and qd_after.get("mode") == "coin"
                 and qd_after.get("busy") is False
-                and (qd.get("text") or "") in QD_RESULTS
+                and (qd.get("text") or "") in ("김치찌개", "된장찌개")
+                and (qd_after.get("resultLabel") or "").startswith("동전")
                 and (qd_after.get("heads", 0) + qd_after.get("tails", 0)) == 1
+                and abs(qd_after.get("coinDeg") or 0) >= 1800
             )
             if qd and not qd_ok:
-                failures.append("QUICKDECISION: coin flip did not produce a result (text=%r after=%r)"
+                failures.append("QUICKDECISION: coin flip did not produce a custom-option result (text=%r after=%r)"
                                 % (qd.get("text"), qd_after))
+            dready = qd.get("diceReady") or {}
+            rolled = qd.get("diceRolled") or {}
+            if dready.get("diceCubes") != 1 or (dready.get("dicePips") or 0) != 21:
+                failures.append("QUICKDECISION: the 6-sided die is not a 6-face pip cube (cubes=%s pips=%s)"
+                                % (dready.get("diceCubes"), dready.get("dicePips")))
+                qd_ok = False
+            if not re.match(r"^\d+ \(6면\)$", qd.get("diceText") or ""):
+                failures.append("QUICKDECISION: dice result reads %r" % qd.get("diceText"))
+                qd_ok = False
+            if (rolled.get("dice") or [0])[0] not in range(1, 7):
+                failures.append("QUICKDECISION: the rolled face is %s" % rolled.get("dice"))
+                qd_ok = False
+            two = qd.get("diceTwo") or {}
+            if two.get("diceCubes") != 2 or len(two.get("dice") or []) != 2:
+                failures.append("QUICKDECISION: two dice did not render two cubes (%s / %s)"
+                                % (two.get("diceCubes"), two.get("dice")))
+                qd_ok = False
+            lots_ready = qd.get("lotsReady") or {}
+            lots_scan = qd.get("lotsScan") or {}
+            lots_done = qd.get("lotsDone") or {}
+            if lots_ready.get("lotCards") != 6:
+                failures.append("QUICKDECISION: lots grid has %s cards, expected 6" % lots_ready.get("lotCards"))
+                qd_ok = False
+            if (lots_ready.get("lotNames") or [])[:4] != ["김치찌개", "된장찌개", "제육볶음", "김밥"]:
+                failures.append("QUICKDECISION: lot names read %s" % (lots_ready.get("lotNames"),))
+                qd_ok = False
+            if (lots_done.get("lotScans") or 0) < 3:
+                failures.append("QUICKDECISION: the draw only moved the highlight %s time(s)"
+                                % lots_done.get("lotScans"))
+                qd_ok = False
+            if (lots_scan.get("lotScan") or 0) and not (lots_done.get("lotScans") or 0) >= 3:
+                qd_ok = False
+            if lots_done.get("lotWins") != 1:
+                failures.append("QUICKDECISION: the draw ended with %s winning cards, expected 1"
+                                % lots_done.get("lotWins"))
+                qd_ok = False
+            if (qd.get("lotsLabel") or "") != "제비뽑기 (당첨 번호)":
+                failures.append("QUICKDECISION: lots label reads %r" % qd.get("lotsLabel"))
+                qd_ok = False
+            if not re.match(r"^\d+번( .+)?$", qd.get("lotsText") or ""):
+                failures.append("QUICKDECISION: lots result reads %r" % qd.get("lotsText"))
+                qd_ok = False
             if qd_errs:
                 failures.append("QUICKDECISION: %d console/page error(s): %s" % (len(qd_errs), short_err(qd_errs[0])))
                 qd_ok = False
@@ -815,6 +964,26 @@ def run(live=False):
                     continue
                 if rec.get("count", 0) < 3:
                     failures.append("CARDS %dpx: found %s cards, expected 3" % (width, rec.get("count")))
+                    card_detail["ok"] = False
+                # v1.9.3 — every card: 2~3 line description, 3 chips on one row,
+                # one meta row, and the same card height in a one-column layout.
+                for d in rec.get("descs", []):
+                    if d["tags"] != 3 or d["tagRows"] != 1:
+                        failures.append("CARDS %dpx: card %d has %s chips on %s row(s), expected 3 on 1"
+                                        % (width, d["card"], d["tags"], d["tagRows"]))
+                        card_detail["ok"] = False
+                    if not (1.9 <= d["lines"] <= 3.05):
+                        failures.append("CARDS %dpx: card %d description is %s lines (%s chars), expected 2~3"
+                                        % (width, d["card"], d["lines"], d["chars"]))
+                        card_detail["ok"] = False
+                    if d["metaRows"] is not None and d["metaRows"] > 16:
+                        failures.append("CARDS %dpx: card %d meta line is %spx tall, expected one 15px row"
+                                        % (width, d["card"], d["metaRows"]))
+                        card_detail["ok"] = False
+                hs = rec.get("heights") or []
+                if width < 600 and hs and (max(hs) - min(hs)) > 1:
+                    failures.append("CARDS %dpx: card heights differ by %spx %s"
+                                    % (width, max(hs) - min(hs), hs))
                     card_detail["ok"] = False
                 if not rec.get("equal"):
                     failures.append("CARDS %dpx: card widths in one row differ by %spx %s"
@@ -1099,6 +1268,7 @@ def run(live=False):
                 page.wait_for_timeout(120)
                 dg["afterTick"] = page.evaluate(JS_DODGE)
                 dg["speedHud"] = page.locator("#speedVal").inner_text().strip()
+
                 # pickups dropped right in front of the ship: one orb, a second
                 # orb (combo shows from ×2), then a shield
                 page.evaluate("() => { const d = window.__dodgerush; d.drop('orb', d.lane, 20); d.tick(16); }")
@@ -1108,6 +1278,14 @@ def run(live=False):
                 dg["comboText"] = page.locator("#comboVal").inner_text().strip()
                 page.evaluate("() => { const d = window.__dodgerush; d.drop('shield', d.lane, 20); d.tick(16); }")
                 dg["shielded"] = page.evaluate(JS_DODGE)
+                # stage 1 → 2 → 3 while the run is still live: the board widens
+                # (3 → 4 → 5 lanes), the dividers are rebuilt, the ship keeps a
+                # lane inside the new board and the HUD stage line follows.
+                for key, target_ms in (("stage1", 1500), ("stage2", 21000), ("stage3", 41000)):
+                    page.evaluate("(ms) => window.__dodgerush.tick(ms - window.__dodgerush.seconds * 1000)", target_ms)
+                    page.wait_for_timeout(120)
+                    dg[key] = page.evaluate(JS_DODGE)
+
                 # crash on purpose so a best is written — the shield picked up
                 # above eats the first barrier, so break it, wait out the 1s of
                 # invincibility, then hit the second one.
@@ -1187,6 +1365,48 @@ def run(live=False):
             if dg.get("speedHud") != "2":
                 failures.append("DODGE: HUD speed reads %r after 10s, expected '2'" % dg.get("speedHud"))
                 dg_ok = False
+            # stage 1 → 2 → 3: the board really widens and the HUD says so.
+            for key, want_stage, want_lanes in (("stage1", 1, 3), ("stage2", 2, 4), ("stage3", 3, 5)):
+                probe = dg.get(key) or {}
+                if probe.get("stage") != want_stage or probe.get("lanes") != want_lanes:
+                    failures.append("DODGE %s: stage %s / %s lanes (want %s / %s)"
+                                    % (key, probe.get("stage"), probe.get("lanes"), want_stage, want_lanes))
+                    dg_ok = False
+                if (probe.get("laneLines") or 0) != want_lanes - 1:
+                    failures.append("DODGE %s: %s lane dividers for %s lanes"
+                                    % (key, probe.get("laneLines"), want_lanes))
+                    dg_ok = False
+                if not (0 <= (probe.get("lane") if probe.get("lane") is not None else -1) < want_lanes):
+                    failures.append("DODGE %s: the ship sits in lane %s of %s"
+                                    % (key, probe.get("lane"), want_lanes))
+                    dg_ok = False
+                want_txt = "STAGE %d · %d차선" % (want_stage, want_lanes)
+                if probe.get("stageText") != want_txt:
+                    failures.append("DODGE %s: HUD stage line reads %r, expected %r"
+                                    % (key, probe.get("stageText"), want_txt))
+                    dg_ok = False
+                if probe.get("focusW") and probe.get("boardW") and \
+                        abs(probe["focusW"] - round(probe["boardW"] / want_lanes)) > 2:
+                    failures.append("DODGE %s: lane band is %spx on a %spx board with %s lanes"
+                                    % (key, probe["focusW"], probe["boardW"], want_lanes))
+                    dg_ok = False
+            # spawn rule with 5 lanes: never more than 2 blocked, always adjacent
+            five = dg.get("stage3") or {}
+            if five.get("lanes") == 5:
+                lanes5 = page.evaluate(
+                    "() => { const d = window.__dodgerush; const out = []; "
+                    "for (let i = 0; i < 60; i++) out.push(d.spawn()); return out; }")
+                dg["spawns5"] = lanes5
+                for i, ls in enumerate(lanes5):
+                    ls = [int(x) for x in (ls or [])]
+                    if not ls or len(ls) > 2 or len(set(ls)) != len(ls) or any(x < 0 or x > 4 for x in ls):
+                        failures.append("DODGE 5-lane spawn %d blocks %s" % (i, ls))
+                        dg_ok = False
+                        break
+                    if len(ls) == 2 and abs(ls[0] - ls[1]) != 1:
+                        failures.append("DODGE 5-lane spawn %d blocks non-adjacent lanes %s" % (i, ls))
+                        dg_ok = False
+                        break
             crashed = dg.get("crashed") or {}
             if crashed.get("state") != "over" or (crashed.get("score") or 0) <= 90:
                 failures.append("DODGE: the fast-forwarded run did not end with its score (state=%s score=%s)"

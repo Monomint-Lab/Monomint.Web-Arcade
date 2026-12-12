@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060809">
-<meta name="description" content="한 손 피하기 게임 가이드 — 닷지 러시의 세 차선 규칙, 시간대별 속도와 장벽 간격 표, 오래 버티는 5가지 요령, 실드·구슬 규칙, 점수 구간, 자주 묻는 질문 6문항까지 한 페이지에 정리했습니다.">
+<meta name="description" content="한 손 피하기 게임 가이드 — 닷지 러시의 3→4→5차선 스테이지 규칙, 스테이지별 속도와 장벽 간격 표, 오래 버티는 5가지 요령, 실드·구슬 규칙, 점수 구간, 자주 묻는 질문 6문항까지 한 페이지에 정리했습니다.">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="한 손 피하기 게임 — 닷지 러시 (3차선 반사신경, 무료) | MonoMint">
-<meta property="og:description" content="세 차선만 보면 되는 한 손 피하기 게임. 시간대별 속도·장벽 간격, 오래 버티는 요령, 실드 규칙, FAQ.">
+<meta property="og:title" content="한 손 피하기 게임 — 닷지 러시 (3→5차선 반사신경, 무료) | MonoMint">
+<meta property="og:description" content="3차선에서 시작해 5차선까지 넓어지는 한 손 피하기 게임. 스테이지별 속도·장벽 간격, 오래 버티는 요령, 실드 규칙, FAQ.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/08-dodge-rush/guide.html">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="한 손 피하기 게임 — 닷지 러시 (3차선 반사신경, 무료) | MonoMint">
-<meta name="twitter:description" content="세 차선만 보면 되는 한 손 피하기 게임. 시간대별 속도·장벽 간격, 오래 버티는 요령, 실드 규칙, FAQ.">
+<meta name="twitter:title" content="한 손 피하기 게임 — 닷지 러시 (3→5차선 반사신경, 무료) | MonoMint">
+<meta name="twitter:description" content="3차선에서 시작해 5차선까지 넓어지는 한 손 피하기 게임. 스테이지별 속도·장벽 간격, 오래 버티는 요령, 실드 규칙, FAQ.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
-<title>한 손 피하기 게임 — 닷지 러시 (3차선 반사신경, 무료) | MonoMint</title>
+<title>한 손 피하기 게임 — 닷지 러시 (3→5차선 반사신경, 무료) | MonoMint</title>
 <link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/08-dodge-rush/guide.html">
 <script type="application/ld+json">
 {
@@ -28,7 +28,7 @@
       "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/08-dodge-rush/#game",
       "name": "닷지 러시",
       "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/08-dodge-rush/",
-      "description": "세 차선 사이를 탭으로 오가며 위에서 떨어지는 장벽을 피하는 한 손 회피 게임. 버틴 시간이 점수가 된다.",
+      "description": "차선 사이를 탭으로 오가며 위에서 떨어지는 장벽을 피하는 한 손 회피 게임. 20초마다 차선이 3→4→5로 늘고 속도도 올라간다. 버틴 시간이 점수가 된다.",
       "applicationCategory": "GameApplication",
       "genre": "Arcade",
       "gamePlatform": "Web browser",
@@ -207,7 +207,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.1.0</span>
+      <span class="mm-pill">v1.2.0</span>
       <a class="mm-navlink mm-navlink--mint" href="./">지금 플레이</a>
     </div>
   </div>
@@ -221,34 +221,29 @@
 
   <div class="hero">
     <p class="mm-cap mm-cap--tint">GUIDE · 닷지 러시</p>
-    <h1 class="mm-h1">한 손 피하기 게임 — 세 차선만 보면 됩니다</h1>
-    <p class="mm-body">위에서 장벽이 떨어지고, 아래에 있는 내 표식은 탭한 차선으로 즉시 이동합니다. 세 차선 중 항상 최소 한 차선은 비어 있으니, 비어 있는 곳을 찾아 옮겨 타기만 하면 됩니다. 규칙·시간대별 난이도·버티는 요령·실드 규칙을 이 페이지에 정리했습니다.</p>
+    <h1 class="mm-h1">한 손 피하기 게임 — 3차선에서 5차선까지</h1>
+    <p class="mm-body">위에서 장벽이 떨어지고, 아래에 있는 내 표식은 탭한 차선으로 즉시 이동합니다. 무대는 20초마다 한 차선씩 넓어져 <b>1스테이지 3차선 → 2스테이지 4차선 → 3스테이지 5차선</b>이 되고, 스테이지가 바뀔 때마다 낙하 속도와 장벽 간격도 함께 빨라집니다. 어느 순간에도 최소 한 차선은 비어 있으니, 비어 있는 곳을 찾아 옮겨 타기만 하면 됩니다. 규칙·스테이지별 난이도·버티는 요령·실드 규칙을 이 페이지에 정리했습니다.</p>
   </div>
 
   <section>
     <h2 class="mm-h2">01 · 닷지 러시란</h2>
     <div class="card">
-      <p><b>조작은 하나입니다.</b> 무대 어디를 탭해도 그 x 위치가 속한 차선으로 즉시 이동합니다. 드래그나 스와이프가 아니라 한 번의 탭이고, 이미 끝 차선에 있을 때 바깥으로 밀면 그대로 멈춥니다. 그래서 한 손 엄지로도 세 차선을 모두 커버할 수 있습니다. PC에서는 <b>←/→</b> 또는 <b>A/D</b> 키로 한 칸씩 옮깁니다.</p>
-      <p><b>장벽은 항상 한 차선 이상을 비웁니다.</b> 한 번에 한 차선만 막거나, 두 차선을 막을 때는 반드시 붙어 있는 두 차선을 막습니다. 세 차선이 동시에 막히는 일은 없으므로, 어느 순간에도 지나갈 길은 하나 이상 남아 있습니다. 같은 차선이 세 번 연속으로 막히지도 않습니다.</p>
+      <p><b>조작은 하나입니다.</b> 무대 어디를 탭해도 그 x 위치가 속한 차선으로 즉시 이동합니다. 드래그나 스와이프가 아니라 한 번의 탭이고, 이미 끝 차선에 있을 때 바깥으로 밀면 그대로 멈춥니다. 그래서 한 손 엄지로도 5차선까지 모두 커버할 수 있습니다. PC에서는 <b>←/→</b> 또는 <b>A/D</b> 키로 한 칸씩 옮깁니다.</p>
+      <p><b>장벽은 항상 한 차선 이상을 비웁니다.</b> 한 번에 한 차선만 막거나, 두 차선을 막을 때는 반드시 붙어 있는 두 차선을 막습니다. 차선이 4개, 5개로 늘어난 뒤에도 한 번에 막는 차선은 두 개까지이므로, 어느 순간에도 지나갈 길은 둘 이상 남아 있습니다. 같은 차선이 세 번 연속으로 막히지도 않습니다.</p>
       <p><b>점수는 버틴 시간입니다.</b> 점수 = 버틴 시간(초) × 10 + 모은 구슬 × 3. 그래서 10초를 버티면 100점 안팎, 30초를 넘기면 350점 안팎이 됩니다. 구슬을 놓치지 않고 모으면 같은 시간이라도 점수가 더 올라갑니다. 충돌하면 그 자리에서 판이 끝나고 0.6초 뒤 바로 다시 시작할 수 있습니다.</p>
     </div>
     <div class="card">
       <table>
         <thead>
-          <tr><th>경과 시간</th><th>낙하 속도</th><th>장벽 간격</th><th>한 번에 막는 차선</th></tr>
+          <tr><th>스테이지</th><th>차선</th><th>낙하 속도</th><th>장벽 간격</th></tr>
         </thead>
         <tbody>
-          <tr><td class="mint">0 ~ 4초</td><td>360 px/s</td><td>0.90초</td><td>1~2차선</td></tr>
-          <tr><td>5 ~ 9초</td><td>385 px/s</td><td>0.90초</td><td>1~2차선</td></tr>
-          <tr><td>10 ~ 14초</td><td>410 px/s</td><td>0.84초</td><td>1~2차선</td></tr>
-          <tr><td>20 ~ 24초</td><td>460 px/s</td><td>0.78초</td><td>1~2차선</td></tr>
-          <tr><td>30 ~ 34초</td><td>510 px/s</td><td>0.72초</td><td>1~2차선</td></tr>
-          <tr><td>40 ~ 44초</td><td>560 px/s</td><td>0.60초</td><td>1~2차선</td></tr>
-          <tr><td>60 ~ 64초</td><td>660 px/s</td><td>0.48초</td><td>1~2차선</td></tr>
-          <tr><td class="mint">80초 이후</td><td>760 px/s (최대)</td><td>0.36초 (최소)</td><td>1~2차선</td></tr>
+          <tr><td class="mint">1 · 0~19초</td><td>3차선</td><td>360~435 px/s</td><td>0.90~0.84초</td></tr>
+          <tr><td class="mint">2 · 20~39초</td><td>4차선</td><td>515~565 px/s</td><td>0.72~0.66초</td></tr>
+          <tr><td class="mint">3 · 40초~</td><td>5차선</td><td>670~760 px/s</td><td>0.54~0.36초</td></tr>
         </tbody>
-      </table>
-      <p style="margin-top:10px">낙하 속도는 5초마다 25px/s씩, 장벽 간격은 8초마다 0.06초씩 좁아집니다. 속도는 80초 부근에서, 간격은 72초 부근에서 각각 하한에 닿고 그 뒤로는 더 어려워지지 않습니다. 화면 위의 <b>속도</b> 표시는 10초마다 1씩 올라가 0~9초가 1, 10~19초가 2, 20초부터 3이 됩니다.</p>
+        </table>
+      <p style="margin-top:10px">낙하 속도는 5초마다 25px/s씩, 장벽 간격은 8초마다 0.06초씩 좁아지고, 스테이지가 바뀔 때마다 속도는 55px/s, 간격은 0.06초가 한 번에 더해집니다. 속도는 60초 부근에서 상한 760px/s에, 간격은 80초 부근에서 하한 0.36초에 닿고 그 뒤로는 더 어려워지지 않습니다. 화면 위의 <b>속도</b> 표시는 10초마다 1씩 올라가 0~9초가 1, 10~19초가 2, 20초부터 3이 되고, 점수 아래에는 <b>STAGE 1 · 3차선</b>처럼 지금 스테이지와 차선 수가 함께 표시됩니다.</p>
     </div>
   </section>
 
@@ -333,7 +328,7 @@
 
 <footer class="mm-foot">
   <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
-  <p class="mm-foot-note">닷지 러시 GUIDE v1.1.0 · 기록은 기기에만 저장됩니다.</p>
+  <p class="mm-foot-note">닷지 러시 GUIDE v1.2.0 · 기록은 기기에만 저장됩니다.</p>
   <p class="mm-foot-links">
     <a href="../../privacy.html">개인정보처리방침</a>
     <span aria-hidden="true">·</span>

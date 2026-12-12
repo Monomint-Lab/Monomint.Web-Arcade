@@ -12,6 +12,11 @@
     dice: '주사위 굴리기',
     lots: '제비뽑기'
   };
+  var COIN_PRESETS = {
+    food: ['김치찌개', '된장찌개'],
+    yesno: ['한다', '안 한다'],
+    nowlater: ['지금', '나중에']
+  };
   var PRESETS = {
     lunch: ['김치찌개', '된장찌개', '제육볶음', '김밥', '파스타', '샐러드'],
     weekend: ['등산', '영화', '집에서 휴식', '카페 투어', '드라이브', '전시회'],
@@ -36,8 +41,17 @@
     last: null,
     angle: 0,
     coinDeg: 0,
+    coinX: 0,
+    coinA: '',
+    coinB: '',
     heads: 0,
-    tails: 0
+    tails: 0,
+    dieTurn: [0, 0],
+    dice: [1],
+    lotTotal: 10,
+    lotPick: 1,
+    lotNames: [],
+    lotScans: 0
   };
 
   var toastTimer = 0;
@@ -87,7 +101,9 @@
   function save() {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify({
-        items: state.items, mode: state.mode, sides: state.sides, count: state.count
+        items: state.items, mode: state.mode, sides: state.sides, count: state.count,
+        coinA: state.coinA, coinB: state.coinB,
+        lotTotal: state.lotTotal, lotPick: state.lotPick, lotNames: state.lotNames
       }));
     } catch (e) { /* 저장이 막힌 브라우저는 이번 판만 */ }
   }
@@ -107,6 +123,15 @@
       if (raw.mode && MODE_LABEL[raw.mode]) { state.mode = raw.mode; }
       if (raw.sides === 6 || raw.sides === 12 || raw.sides === 20) { state.sides = raw.sides; }
       if (raw.count === 1 || raw.count === 2) { state.count = raw.count; }
+      if (typeof raw.coinA === 'string') { state.coinA = raw.coinA.slice(0, 14); }
+      if (typeof raw.coinB === 'string') { state.coinB = raw.coinB.slice(0, 14); }
+      if (raw.lotTotal >= 1 && raw.lotTotal <= 10) { state.lotTotal = raw.lotTotal; }
+      if (raw.lotPick >= 1 && raw.lotPick <= 5) { state.lotPick = raw.lotPick; }
+      if (Array.isArray(raw.lotNames)) {
+        state.lotNames = raw.lotNames.slice(0, 10).map(function (x) {
+          return typeof x === 'string' ? x.slice(0, 14) : '';
+        });
+      }
     } catch (e) { /* 깨진 저장값은 무시하고 기본값으로 */ }
   }
 
@@ -305,23 +330,52 @@
   }
 
   /* ---------- 동전 ---------- */
+  /* The two faces carry the player's own two options. Empty options fall back
+     to 앞면/뒷면, so the flip still reads correctly for someone who just wants
+     a plain coin toss. */
+  function coinText(side) {
+    var raw = side === 'heads' ? state.coinA : state.coinB;
+    var fallback = side === 'heads' ? '앞면' : '뒷면';
+    return (raw || '').trim() || fallback;
+  }
+
+  function paintCoinFaces() {
+    var a = el('coinHeadFace');
+    var b = el('coinTailFace');
+    if (a) { a.textContent = coinText('heads'); }
+    if (b) { b.textContent = coinText('tails'); }
+  }
+
+  function readCoinInputs() {
+    var a = el('coinOptA');
+    var b = el('coinOptB');
+    state.coinA = a ? a.value.trim().slice(0, 14) : state.coinA;
+    state.coinB = b ? b.value.trim().slice(0, 14) : state.coinB;
+    paintCoinFaces();
+    save();
+  }
+
   function flipCoin() {
     if (state.busy) { return; }
+    readCoinInputs();
     var back = randInt(2) === 1;
-    var cur = state.coinDeg;
+    var cur = Math.abs(state.coinDeg);
     var base = Math.round(cur / 360) * 360 + 360 * 5;
     var target = base + (back ? 180 : 0);
     state.coinDeg = target;
+    state.coinX = state.coinX === 0 ? 7 : 0;   // a little tilt so it reads as 3D
     state.busy = true;
     setAction(false);
 
     var coin = el('coin');
     if (coin) {
-      coin.style.transitionDuration = reduceMotion() ? '1ms' : '1150ms';
-      coin.style.transform = 'rotateY(' + target + 'deg)';
+      coin.classList.remove('is-landed');
+      coin.style.transitionDuration = reduceMotion() ? '1ms' : '1250ms';
+      coin.style.transform = 'rotateX(' + state.coinX + 'deg) rotateY(' + target + 'deg)';
     }
 
     setTimeout(function () {
+      if (coin) { coin.classList.add('is-landed'); }
       state.busy = false;
       setAction(true);
       if (back) { state.tails += 1; } else { state.heads += 1; }
@@ -329,34 +383,93 @@
       var t = el('coinTails');
       if (h) { h.textContent = String(state.heads); }
       if (t) { t.textContent = String(state.tails); }
-      showResult(MODE_LABEL.coin, back ? '뒷면' : '앞면');
-    }, reduceMotion() ? 60 : 1180);
+      showResult(MODE_LABEL.coin + ' (' + (back ? '뒷면' : '앞면') + ')', coinText(back ? 'tails' : 'heads'));
+    }, reduceMotion() ? 60 : 1280);
   }
 
   /* ---------- 주사위 ---------- */
+  /* 6면은 진짜 주사위입니다: 여섯 면에 1~6 눈금을 그린 정육면체를 CSS 3D로
+     세워 두고, 굴릴 때마다 목표 면이 앞을 보도록 통째로 회전시킵니다.
+     12·20면은 눈금을 그릴 수 없어 숫자 카드로 보여 줍니다. */
+  var DIE_ROT = {
+    1: 'rotateY(0deg)',
+    6: 'rotateY(180deg)',
+    3: 'rotateY(90deg)',
+    4: 'rotateY(-90deg)',
+    2: 'rotateX(90deg)',
+    5: 'rotateX(-90deg)'
+  };
+  /* which cube rotation brings face n to the front */
+  var DIE_LAND = {
+    1: { x: 0, y: 0 },
+    2: { x: -90, y: 0 },
+    3: { x: 0, y: -90 },
+    4: { x: 0, y: 90 },
+    5: { x: 90, y: 0 },
+    6: { x: 0, y: 180 }
+  };
+  var DIE_HALF = 42;   // half the cube's edge (84px)
+
+  function pipCells(v) {
+    var out = '';
+    for (var i = 1; i <= 9; i++) {
+      out += '<i class="pip' + (PIPS[v].indexOf(i) >= 0 ? '' : ' pip--off') + '"></i>';
+    }
+    return out;
+  }
+
+  function dieFaceHTML(v) {
+    return '<span class="df" style="transform:' + DIE_ROT[v] + ' translateZ(' + DIE_HALF + 'px)">'
+      + '<span class="df-grid">' + pipCells(v) + '</span></span>';
+  }
+
+  function buildDice(n) {
+    var host = el('diceRow');
+    if (!host) { return; }
+    var html = '';
+    for (var d = 0; d < n; d++) {
+      var faces = '';
+      for (var v = 1; v <= 6; v++) { faces += dieFaceHTML(v); }
+      html += '<div class="die3d"><div class="die3d-inner">' + faces + '</div></div>';
+    }
+    host.innerHTML = html;
+  }
+
+  /* n full tumbles per roll, then the landing rotation for the rolled face */
+  function landTransform(v, spin) {
+    var l = DIE_LAND[v] || DIE_LAND[1];
+    var turns = 3 + (spin % 3);
+    return 'rotateX(' + (360 * turns + l.x) + 'deg) rotateY(' + (360 * (turns + 1) + l.y) + 'deg)';
+  }
+
+  function setDiceFaces(values, animate) {
+    var inners = document.querySelectorAll('.die3d-inner');
+    for (var i = 0; i < inners.length; i++) {
+      var v = values[i] || 1;
+      state.dieTurn[i] = (state.dieTurn[i] || 0) + 1;
+      inners[i].style.transitionDuration = animate ? (reduceMotion() ? '1ms' : '1150ms') : '0ms';
+      inners[i].style.transform = landTransform(v, state.dieTurn[i] + i);
+    }
+  }
+
   function renderDice(values) {
     var host = el('diceRow');
     if (!host) { return; }
+    state.dice = values.slice();
+    if (state.sides === 6) {
+      if (host.querySelectorAll('.die3d').length !== state.count) { buildDice(state.count); }
+      setDiceFaces(values, false);
+      return;
+    }
     host.innerHTML = '';
     values.forEach(function (v) {
       var die = document.createElement('div');
       die.className = 'die';
-      if (state.sides === 6 && PIPS[v]) {
-        die.classList.add('die--pips');
-        PIPS[v].forEach(function (pos) {
-          var pip = document.createElement('span');
-          pip.className = 'pip';
-          pip.style.gridRow = String(Math.ceil(pos / 3));
-          pip.style.gridColumn = String(((pos - 1) % 3) + 1);
-          die.appendChild(pip);
-        });
-        die.setAttribute('aria-label', v + '');
-      } else {
-        var num = document.createElement('span');
-        num.className = 'die-num';
-        num.textContent = String(v);
-        die.appendChild(num);
-      }
+      var num = document.createElement('span');
+      num.className = 'die-num';
+      num.textContent = String(v);
+      die.appendChild(num);
+      die.setAttribute('aria-label', v + '');
       host.appendChild(die);
     });
   }
@@ -366,71 +479,148 @@
     state.busy = true;
     setAction(false);
     var host = el('diceRow');
-    if (host) { host.classList.add('is-rolling'); }
 
     var values = [];
     for (var i = 0; i < state.count; i++) { values.push(randInt(state.sides) + 1); }
 
+    if (state.sides === 6) {
+      if (host && host.querySelectorAll('.die3d').length !== state.count) { buildDice(state.count); }
+      setDiceFaces(values, true);
+    } else if (host) {
+      host.classList.add('is-rolling');
+    }
+
     setTimeout(function () {
       if (host) { host.classList.remove('is-rolling'); }
-      renderDice(values);
+      if (state.sides !== 6) { renderDice(values); }
+      else { state.dice = values.slice(); }
       state.busy = false;
       setAction(true);
       var sum = values.reduce(function (a, b) { return a + b; }, 0);
-      var value = state.count === 1 ? values[0] + ' (' + state.sides + '면)' : values.join(' + ') + ' = ' + sum;
+      var value = state.count === 1
+        ? values[0] + ' (' + state.sides + '면)'
+        : values.join(' + ') + ' = ' + sum;
       showResult(MODE_LABEL.dice, value);
-    }, reduceMotion() ? 40 : 620);
+    }, reduceMotion() ? 40 : 1220);
   }
 
   /* ---------- 제비뽑기 ---------- */
-  function drawLots() {
-    if (state.busy) { return; }
+  function lotNamesFromInput() {
+    var box = el('lotNames');
+    var lines = box ? box.value.split('\n') : [];
+    var out = [];
+    for (var i = 0; i < state.lotTotal; i++) {
+      out.push((lines[i] || '').trim().slice(0, 14));
+    }
+    state.lotNames = out;
+    return out;
+  }
+
+  function readLotSettings() {
     var totalEl = el('lotTotal');
     var pickEl = el('lotPick');
-    var total = clamp(parseInt(totalEl ? totalEl.value : 10, 10) || 10, 2, 30);
-    var pick = clamp(parseInt(pickEl ? pickEl.value : 1, 10) || 1, 1, Math.min(5, total));
+    var total = clamp(parseInt(totalEl ? totalEl.value : state.lotTotal, 10) || state.lotTotal, 1, 10);
+    var pick = clamp(parseInt(pickEl ? pickEl.value : state.lotPick, 10) || 1, 1, Math.min(5, total));
+    state.lotTotal = total;
+    state.lotPick = pick;
     if (totalEl) { totalEl.value = String(total); }
     if (pickEl) { pickEl.value = String(pick); }
+    return { total: total, pick: pick, names: lotNamesFromInput() };
+  }
 
+  function buildLotCards(cfg) {
     var host = el('lotsGrid');
-    if (!host) { return; }
+    if (!host) { return []; }
     host.innerHTML = '';
     var cards = [];
-    for (var i = 1; i <= total; i++) {
+    for (var i = 0; i < cfg.total; i++) {
       var card = document.createElement('div');
       card.className = 'lot';
-      card.textContent = String(i);
+      var num = document.createElement('b');
+      num.className = 'lot-n';
+      num.textContent = String(i + 1);
+      card.appendChild(num);
+      if (cfg.names[i]) {
+        var nm = document.createElement('span');
+        nm.className = 'lot-name';
+        nm.textContent = cfg.names[i];
+        card.appendChild(nm);
+      }
       host.appendChild(card);
       cards.push(card);
     }
+    return cards;
+  }
+
+  function drawLots() {
+    if (state.busy) { return; }
+    var cfg = readLotSettings();
+    var cards = buildLotCards(cfg);
+    if (!cards.length) { return; }
 
     var pool = [];
-    for (var j = 0; j < total; j++) { pool.push(j); }
+    for (var j = 0; j < cfg.total; j++) { pool.push(j); }
     var wins = [];
-    for (var k = 0; k < pick; k++) { wins.push(pool.splice(randInt(pool.length), 1)[0]); }
+    for (var k = 0; k < cfg.pick; k++) { wins.push(pool.splice(randInt(pool.length), 1)[0]); }
 
     state.busy = true;
     setAction(false);
-    var step = 0;
-    var gap = reduceMotion() ? 100 : 420;
 
-    function reveal() {
-      if (step < wins.length) {
-        var card = cards[wins[step]];
-        if (card) { card.classList.add('lot--win'); }
-        step += 1;
-        setTimeout(reveal, gap);
+    function highlight(idx) {
+      for (var c = 0; c < cards.length; c++) { cards[c].classList.remove('lot--scan'); }
+      if (cards[idx]) { cards[idx].classList.add('lot--scan'); }
+      state.lotScans += 1;
+    }
+
+    function finish() {
+      for (var c = 0; c < cards.length; c++) {
+        cards[c].classList.remove('lot--scan');
+        if (wins.indexOf(c) < 0) { cards[c].classList.add('lot--out'); }
+      }
+      var delay = 0;
+      wins.forEach(function (w) {
+        setTimeout(function () {
+          if (cards[w]) { cards[w].classList.add('lot--win'); }
+        }, delay);
+        delay += 240;
+      });
+      setTimeout(function () {
+        state.busy = false;
+        setAction(true);
+        var nums = wins.map(function (x) { return x + 1; }).sort(function (a, b) { return a - b; });
+        var labels = nums.map(function (n) {
+          var nm = cfg.names[n - 1];
+          return nm ? n + '번 ' + nm : n + '번';
+        });
+        showResult(MODE_LABEL.lots + ' (당첨 번호)', labels.join(', '));
+      }, delay);
+    }
+
+    if (reduceMotion() || cfg.total < 2) {
+      highlight(wins[0]);
+      finish();
+      return;
+    }
+
+    /* The highlight runs across 1~N fast, then each step is a little longer, and
+       the number of steps is chosen so it happens to stop on the winner. */
+    var steps = cfg.total + 6;
+    steps += ((wins[0] - (steps % cfg.total)) + cfg.total) % cfg.total;
+    var step = 0;
+    var lastShown = -1;
+    function scan() {
+      var idx = step % cfg.total;
+      if (idx !== lastShown) { highlight(idx); lastShown = idx; }
+      if (step >= steps) {
+        highlight(wins[0]);
+        finish();
         return;
       }
-      for (var m = 0; m < cards.length; m++) {
-        if (wins.indexOf(m) < 0) { cards[m].classList.add('lot--out'); }
-      }
-      state.busy = false;
-      setAction(true);
-      var nums = wins.map(function (x) { return x + 1; }).sort(function (a, b) { return a - b; });
-      showResult(MODE_LABEL.lots + ' (당첨 번호)', nums.join(', ') + '번');
+      var p = step / steps;
+      step += 1;
+      setTimeout(scan, 55 + Math.pow(p, 2.7) * 330);
     }
-    setTimeout(reveal, reduceMotion() ? 40 : 240);
+    scan();
   }
 
   /* ---------- 화면 ---------- */
@@ -456,6 +646,15 @@
     var btn = el('actionBtn');
     if (btn) { btn.textContent = MODE_ACTION[mode]; }
     if (mode === 'roulette') { drawWheel(); }
+    if (mode === 'coin') {
+      var ca = el('coinOptA');
+      var cb = el('coinOptB');
+      if (ca) { ca.value = state.coinA; }
+      if (cb) { cb.value = state.coinB; }
+      paintCoinFaces();
+    }
+    if (mode === 'dice') { renderDice(state.dice.length ? state.dice : [1]); }
+    if (mode === 'lots') { buildLotCards(readLotSettings()); }
     save();
     track('decide_mode', { mode: mode });
   }
@@ -536,7 +735,9 @@
       var n = parseInt(v, 10);
       if (n === 6 || n === 12 || n === 20) {
         state.sides = n;
-        renderDice([state.sides]);
+        state.dice = [1];
+        state.dieTurn = [0, 0];
+        renderDice(state.count === 1 ? [1] : [1, 1]);
         save();
       }
     });
@@ -544,9 +745,47 @@
       var n = parseInt(v, 10);
       if (n === 1 || n === 2) {
         state.count = n;
-        renderDice([1]);
+        state.dieTurn = [0, 0];
+        renderDice(n === 1 ? [1] : [1, 1]);
         save();
       }
+    });
+
+    /* 동전 선택지 — 화면의 앞뒤 글자가 입력한 값을 그대로 따라갑니다 */
+    ['coinOptA', 'coinOptB'].forEach(function (id) {
+      var input = el(id);
+      if (!input) { return; }
+      input.addEventListener('input', readCoinInputs);
+      input.addEventListener('change', readCoinInputs);
+    });
+    var coinPresets = document.querySelectorAll('[data-coin-preset]');
+    for (var cp = 0; cp < coinPresets.length; cp++) {
+      (function (node) {
+        node.addEventListener('click', function () {
+          if (state.busy) { return; }
+          var pair = COIN_PRESETS[node.getAttribute('data-coin-preset')];
+          if (!pair) { return; }
+          var a = el('coinOptA');
+          var b = el('coinOptB');
+          if (a) { a.value = pair[0]; }
+          if (b) { b.value = pair[1]; }
+          readCoinInputs();
+          toast('선택지를 채웠습니다');
+        });
+      })(coinPresets[cp]);
+    }
+
+    /* 제비뽑기 — 개수·항목을 바꾸면 카드가 바로 다시 그려집니다 */
+    ['lotTotal', 'lotPick', 'lotNames'].forEach(function (id) {
+      var input = el(id);
+      if (!input) { return; }
+      var onChange = function () {
+        if (state.busy) { return; }
+        buildLotCards(readLotSettings());
+        save();
+      };
+      input.addEventListener('change', onChange);
+      if (id === 'lotNames') { input.addEventListener('input', onChange); }
     });
 
     var copy = el('copyBtn');
@@ -566,8 +805,18 @@
     }
 
     renderItems();
-    renderDice([1]);
+    renderDice(state.count === 1 ? [1] : [1, 1]);
     drawWheel();
+    var ca = el('coinOptA');
+    var cb = el('coinOptB');
+    if (ca) { ca.value = state.coinA; }
+    if (cb) { cb.value = state.coinB; }
+    paintCoinFaces();
+    var lt = el('lotTotal');
+    var lp = el('lotPick');
+    if (lt) { lt.value = String(state.lotTotal); }
+    if (lp) { lp.value = String(state.lotPick); }
+    buildLotCards(readLotSettings());
     setMode(state.mode);
     track('decide_open', { mode: state.mode });
   }
@@ -585,7 +834,19 @@
       last: state.last,
       items: state.items.slice(),
       heads: state.heads,
-      tails: state.tails
+      tails: state.tails,
+      coinFaces: [coinText('heads'), coinText('tails')],
+      coinDeg: state.coinDeg,
+      dice: state.dice.slice(),
+      diceCubes: document.querySelectorAll('.die3d').length,
+      dicePips: document.querySelectorAll('.die3d .df .pip:not(.pip--off)').length,
+      lotTotal: state.lotTotal,
+      lotPick: state.lotPick,
+      lotCards: document.querySelectorAll('#lotsGrid .lot').length,
+      lotWins: document.querySelectorAll('#lotsGrid .lot--win').length,
+      lotScan: document.querySelectorAll('#lotsGrid .lot--scan').length,
+      lotScans: state.lotScans,
+      lotNames: state.lotNames.slice()
     };
   };
 

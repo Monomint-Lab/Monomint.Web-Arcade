@@ -109,6 +109,7 @@ body {
   flex-direction: column;
   min-width: 0;
   width: 100%;
+  height: 100%;
   border: 1px solid var(--line);
   border-radius: 22px;
   background: linear-gradient(172deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .008));
@@ -128,7 +129,7 @@ body {
 /* orbital artwork — mono greys with one mint core */
 .card-art {
   position: relative;
-  height: 148px;
+  height: 96px;
   flex: 0 0 auto;
   background:
     radial-gradient(58% 86% at 50% 122%, rgba(56, 242, 199, .16), transparent 72%),
@@ -178,6 +179,118 @@ body {
   width: 26px; height: 26px;
   background: linear-gradient(145deg, #aebbb7, #232b29);
   box-shadow: 0 0 20px rgba(255, 255, 255, .14);
+}
+
+/* v1.9.3 — every live card carries one 96px art band, drawn in CSS (no image
+   files). Orbit Merge used to be the only card with artwork: it made that card
+   ~148px taller than its neighbours and left the rest of the row empty under
+   their bottom buttons. */
+.card-art--orbit .ring {
+  width: 132px; height: 132px;
+  margin: -66px 0 0 -66px;
+  top: 62%;
+}
+.card-art--orbit .ring::after { inset: 18px; }
+.card-art--orbit .orb--1 {
+  width: 38px; height: 38px;
+  margin: -19px 0 0 -19px;
+  top: 62%;
+  box-shadow: 0 0 26px rgba(56, 242, 199, .6);
+}
+.card-art--orbit .orb--2 { left: 21%; top: 22%; width: 14px; height: 14px; }
+.card-art--orbit .orb--3 { right: 17%; bottom: 16%; width: 18px; height: 18px; }
+
+/* NO.03 — a timer ring that stops short of the top, with the 5.00 target */
+.card-art--five { display: grid; place-items: center; grid-template-areas: "a"; }
+.card-art--five > * { grid-area: a; }
+.art-ring {
+  width: 62px; height: 62px;
+  border-radius: 50%;
+  background: conic-gradient(from -90deg, var(--mint) 0 78%, rgba(255, 255, 255, .07) 78% 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+}
+.art-txt {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  color: #cff7ee;
+  font-variant-numeric: tabular-nums;
+}
+
+/* NO.04 — two coin faces, one mint, one dashed: 앞 or 뒤 */
+.art-coin {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 44px; height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+}
+.art-coin--back {
+  transform: translateX(16px) rotate(11deg);
+  border: 1.5px dashed rgba(255, 255, 255, .22);
+  background: #0b1112;
+}
+.art-coin--front {
+  transform: translateX(-16px) rotate(-9deg);
+  border: 1.5px solid #6dffe0;
+  background: radial-gradient(circle at 36% 30%, #c9fff4, #1d9b80 76%);
+  box-shadow: 0 0 24px rgba(56, 242, 199, .45);
+}
+.art-coin--front::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1px solid rgba(4, 18, 14, .45);
+}
+
+/* NO.07 — a 3×3 board with three tiles lit, the first three of a sequence */
+.card-art--grid { display: grid; place-items: center; }
+.art-grid { display: grid; grid-template-columns: repeat(3, 15px); gap: 5px; }
+.art-grid i {
+  display: block;
+  width: 15px; height: 15px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, .06);
+  background: rgba(255, 255, 255, .06);
+}
+.art-grid i.on {
+  border-color: var(--mint);
+  background: var(--mint);
+  box-shadow: 0 0 10px rgba(56, 242, 199, .7);
+}
+
+/* NO.08 — three lanes, a barrier up top and the ship in the left lane */
+.art-lane-lines {
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(180deg, rgba(56, 242, 199, .34) 0 7px, transparent 7px 16px),
+    repeating-linear-gradient(180deg, rgba(56, 242, 199, .34) 0 7px, transparent 7px 16px);
+  background-size: 1px 100%, 1px 100%;
+  background-position: 33.33% 0, 66.66% 0;
+  background-repeat: no-repeat;
+}
+.art-bar {
+  position: absolute;
+  top: 22px;
+  left: 5%;
+  width: 56%;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #ff9a8c, #d64b3a);
+  box-shadow: 0 0 12px rgba(255, 122, 107, .35);
+}
+.art-ship {
+  position: absolute;
+  bottom: 18px;
+  left: calc(50% - 9px);
+  width: 0; height: 0;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-bottom: 18px solid #9dffe9;
+  filter: drop-shadow(0 0 8px rgba(56, 242, 199, .75));
 }
 
 /* v1.8.0 — NO.02 salary artwork: two plain bars, the 2027 one mint and a step
@@ -240,28 +353,54 @@ body {
   font-size: 22px;
   font-weight: 800;
   letter-spacing: -.015em;
+  /* a fixed line box: "Orbit Merge" (Latin) and "5초 감각 챌린지" (Hangul) fall
+     back to different fonts, and their default line heights differ by ~6px,
+     which was enough to make one card taller than the rest at 390px. */
+  line-height: 30px;
 }
 
+/* v1.9.3 — every description is written to the same 2~3 line length, and the
+   box below reserves the same three lines whatever the text needs. Long copy
+   is clamped instead of pushing its own card taller than its neighbours. */
 .desc {
   margin: 8px 0 0;
   font-size: 12.5px;
   line-height: 1.65;
   color: #97a29f;
+  min-height: 4.95em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 
-.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
+/* exactly three chips per card, always on one row (v1.9.3) */
+.tags {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: 14px 0 0;
+  min-height: 26px;
+  overflow: hidden;
+}
 .tags span {
+  flex: 0 0 auto;
   font-size: 10px;
   padding: 4px 9px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, .095);
   color: #b3bebb;
   background: rgba(255, 255, 255, .03);
+  white-space: nowrap;
 }
 
 .cta {
   margin-top: auto;
-  padding-top: 16px;
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding-top: 14px;
   font-size: 13px;
   font-weight: 700;
   color: var(--mint);
@@ -270,65 +409,36 @@ body {
   gap: 7px;
 }
 
-/* live per-game state read from localStorage (best score, today's challenge) */
-.card-state {
+/* live per-game state: one meta line per card (v1.9.3).
+   The five cards used to show different numbers of chips (Orbit Merge had five,
+   the rest none), which made that card taller and left its neighbours with an
+   empty gap. Every card now paints exactly one non-wrapping line here, so the
+   description, the chips and the CTA below land on the same rows at 390 and
+   1280 alike. */
+.card-meta {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  margin: 13px 0 0;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-height: 15px;
+  margin: 12px 0 0;
   font-size: 10.5px;
-  color: #8b9693;
-}
-.card-state[hidden] { display: none; }
-.state {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, .075);
-  background: rgba(255, 255, 255, .028);
-  color: #a7b2af;
+  line-height: 15px;
+  color: #7f8b88;
   white-space: nowrap;
+  overflow: hidden;
 }
-.state-k { font-size: 9px; letter-spacing: .1em; color: var(--dim); }
-.state b { color: #e2e9e6; font-weight: 700; font-variant-numeric: tabular-nums; }
-.state-u { font-size: 9px; color: var(--dim); margin-left: -3px; }
-/* a hidden chip must not be forced back to inline-flex by .state */
-.state[hidden] { display: none; }
-.state-mk {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #55605d;
+.card-meta > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.card-meta > span + span::before {
+  content: "·";
+  margin-right: 8px;
+  color: #46504e;
 }
-/* streak chip — neutral, so the mint "cleared" chips stay the only colour */
-.state--streak {
-  border-color: rgba(255, 255, 255, .15);
-  background: rgba(255, 255, 255, .05);
-  color: #dfe7e4;
-}
-.state--streak .state-mk {
-  background: #eef3f1;
-  box-shadow: 0 0 8px rgba(255, 255, 255, .55);
-}
-/* cleared = inverted mint chip (dark type on mint), the page's loudest accent */
-#omDaily.is-clear {
-  border-color: var(--mint);
-  background: var(--mint);
-  color: #04120e;
-  font-weight: 700;
-}
-#omDaily.is-clear .state-mk {
-  background: #04120e;
-  box-shadow: none;
-}
-#omWeek.is-full {
-  border-color: rgba(56, 242, 199, .5);
-  background: rgba(56, 242, 199, .1);
-}
-#omWeek.is-full b { color: var(--mint); }
+.card-meta i { font-style: normal; letter-spacing: .02em; }
+.card-meta b { color: #dbe4e1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.card-meta b.u { color: #7f8b88; font-weight: 500; margin-left: 1px; }
+.card-meta .is-on b { color: var(--mint); }
+
 .cta i { font-style: normal; transition: transform .18s ease; }
 .card--live:hover .cta i { transform: translateX(4px); }
 

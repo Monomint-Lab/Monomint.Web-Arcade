@@ -235,9 +235,34 @@ input[type="text"]:focus, input[type="number"]:focus {
   border-radius: 50%;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  font-size: 34px;
+  transform-style: preserve-3d;
+}
+/* the face is a real coin drawing: rim, inner ring, then the player's option */
+.coin-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.coin-txt {
+  position: relative;
+  max-width: 74%;
+  font-size: 17px;
   font-weight: 800;
-  letter-spacing: .04em;
+  line-height: 1.15;
+  letter-spacing: .01em;
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .18);
+}
+.coin-front .coin-txt { color: var(--mm-mint-ink); }
+.coin-back .coin-txt { color: var(--mm-mint); }
+.coin.is-landed { animation: coinLand .28s ease-out; }
+@keyframes coinLand {
+  0% { filter: brightness(1.35); }
+  100% { filter: brightness(1); }
 }
 .coin-front {
   background: radial-gradient(circle at 34% 28%, #4dffdb, var(--mm-mint) 58%, #17b492 100%);
@@ -307,6 +332,51 @@ input[type="text"]:focus, input[type="number"]:focus {
   font-variant-numeric: tabular-nums;
   letter-spacing: -.02em;
 }
+/* Real 6-sided die: a CSS 3D cube with a 1~6 pip face on each side. The
+   rolling animation is the cube turning to bring the rolled face to the front;
+   the extra full turns make it tumble instead of snapping. */
+.die3d {
+  width: 84px;
+  height: 84px;
+  perspective: 620px;
+}
+.die3d-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 1150ms cubic-bezier(.22, .7, .24, 1);
+  will-change: transform;
+}
+.df {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 14px;
+  background: linear-gradient(158deg, #f7fcfa, #ccd9d5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .75), inset 0 -6px 12px rgba(9, 22, 19, .18);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.df-grid {
+  position: absolute;
+  inset: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 2px;
+}
+.pip {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #10201c;
+  justify-self: center;
+  align-self: center;
+  box-shadow: inset 0 -1px 1px rgba(255, 255, 255, .25);
+}
+.pip--off { opacity: 0; }
+
 .dice-row.is-rolling .die { animation: qd-shake 520ms ease-in-out infinite; }
 @keyframes qd-shake {
   0%, 100% { transform: rotate(-6deg) scale(.97); }
@@ -329,6 +399,27 @@ input[type="text"]:focus, input[type="number"]:focus {
   gap: 10px;
   margin-bottom: 12px;
 }
+.field-hint {
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--mm-dim);
+  text-transform: none;
+  margin-left: 4px;
+}
+textarea#lotNames {
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--mm-line);
+  background: rgba(255, 255, 255, .03);
+  color: var(--mm-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+textarea#lotNames:focus { outline: 2px solid rgba(56, 242, 199, .55); outline-offset: 1px; }
 .lot-fields .field { flex: 1 1 0; margin-top: 0; }
 
 .lots {
@@ -338,9 +429,12 @@ input[type="text"]:focus, input[type="number"]:focus {
 }
 .lot {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1px;
   min-height: 46px;
+  padding: 4px 2px;
   border: 1px solid var(--mm-line);
   border-radius: 12px;
   background: rgba(255, 255, 255, .03);
@@ -349,11 +443,36 @@ input[type="text"]:focus, input[type="number"]:focus {
   font-variant-numeric: tabular-nums;
   transition: transform 220ms ease, background 220ms ease, color 220ms ease, border-color 220ms ease;
 }
+.lot-n { font-size: 14px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.lot-name {
+  max-width: 100%;
+  font-size: 9px;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: .8;
+}
+/* the racing highlight of the draw: 1~N in turn, slowing down to a stop */
+.lot--scan {
+  border-color: var(--mm-mint);
+  color: var(--mm-ink);
+  background: rgba(56, 242, 199, .18);
+  box-shadow: 0 0 0 2px rgba(56, 242, 199, .35), 0 0 18px -4px rgba(56, 242, 199, .8);
+  transform: translateY(-1px) scale(1.04);
+}
 .lot--win {
   background: var(--mm-mint);
   border-color: var(--mm-mint);
   color: var(--mm-mint-ink);
   transform: translateY(-2px);
+  animation: lotWin .42s cubic-bezier(.2, .9, .3, 1.1);
+}
+.lot--win .lot-name { opacity: .92; }
+@keyframes lotWin {
+  0% { transform: translateY(0) scale(.86); }
+  60% { transform: translateY(-3px) scale(1.08); }
+  100% { transform: translateY(-2px) scale(1); }
 }
 .lot--out { opacity: .38; }
 

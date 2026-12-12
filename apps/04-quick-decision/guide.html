@@ -32,7 +32,7 @@
       "description": "점심 메뉴·주말 계획·업무 우선순위를 룰렛, 동전, 주사위, 제비뽑기 네 가지 방식으로 바로 정하는 무료 결정 도구.",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Any web browser (mobile or desktop)",
-      "softwareVersion": "1.1.0",
+      "softwareVersion": "1.2.0",
       "inLanguage": "ko",
       "isAccessibleForFree": true,
       "publisher": {
@@ -207,7 +207,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.1.12</span>
+      <span class="mm-pill">v1.2.0</span>
       <a class="mm-navlink mm-navlink--mint" href="./">바로 쓰기</a>
     </div>
   </div>
@@ -235,24 +235,24 @@
           </tr>
           <tr>
             <td><b>동전</b></td>
-            <td>둘 중 하나만 고르면 될 때. 찬성/반대, A/B</td>
-            <td>앞면 또는 뒷면</td>
+            <td>둘 중 하나만 고르면 될 때. 찬성/반대, A/B — 두 선택지를 직접 넣을 수 있습니다</td>
+            <td>넣은 선택지 중 하나(앞면/뒷면)</td>
           </tr>
           <tr>
             <td><b>주사위</b></td>
-            <td>숫자로 정할 때. 6·12·20면, 한 번에 1~2개</td>
+            <td>숫자로 정할 때. 6·12·20면, 한 번에 1~2개. 6면은 눈금 주사위가 실제로 구릅니다</td>
             <td>눈 또는 숫자(두 개면 합계)</td>
           </tr>
           <tr>
             <td><b>제비뽑기</b></td>
-            <td>여러 명 중 순서·당첨자를 정할 때. 2~30개 중 1~5개</td>
-            <td>당첨 번호</td>
+            <td>여러 명 중 순서·당첨자를 정할 때. 1~10개 중 1~5개, 항목 이름도 직접 지정</td>
+            <td>당첨 번호(추첨 하이라이트가 점점 느려지며 멈춘 칸)</td>
           </tr>
         </tbody>
       </table>
     </div>
     <div class="card">
-      <p><b>사용 순서:</b> 위쪽 탭에서 방식을 고르고, 화면 아래 초록 버튼을 누릅니다. 룰렛은 항목을 먼저 넣어야 하고(2개 이상), 동전·주사위·제비뽑기는 바로 눌러도 됩니다.</p>
+      <p><b>사용 순서:</b> 위쪽 탭에서 방식을 고르고, 화면 아래 초록 버튼을 누릅니다. 룰렛은 항목을 먼저 넣어야 하고(2개 이상), 동전은 앞면·뒷면에 넣을 선택지를, 제비뽑기는 제비 개수와 항목 이름을 먼저 정해 두면 결과가 그대로 나옵니다. 비워 두면 기본값(앞면/뒷면, 1번~N번)으로 던집니다.</p>
       <p>결과는 카드에 크게 남고, <b>결과 복사</b>를 누르면 “1초 결정기 — 룰렛: 김치찌개”처럼 한 줄로 복사됩니다. 단체 채팅방에 붙여 넣기 좋습니다.</p>
     </div>
   </section>
@@ -288,7 +288,7 @@
       <span class="step-k">EXAMPLE 4</span>
       <h3 class="mm-h3">회의 발표 순서 정하기</h3>
       <p><b>상황:</b> 주간 회의에서 먼저 발표할 사람을 자원받았지만 아무도 나서지 않아 어색한 침묵이 흐릅니다.</p>
-      <p><b>쓰는 법:</b> <b>제비뽑기</b> 탭에서 팀원 인원수만큼 제비 개수를 맞추고, 뽑을 개수를 1로 둡니다. 화면 아래 버튼을 눌러 번호를 공개합니다.</p>
+      <p><b>쓰는 법:</b> <b>제비뽑기</b> 탭에서 팀원 인원수만큼 제비 개수(최대 10개)를 맞추고, 항목 이름 칸에 이름을 한 줄에 하나씩 적고, 뽑을 개수를 1로 둡니다. 화면 아래 버튼을 누르면 하이라이트가 1~N번을 오가다 점점 느려지며 한 칸에서 멈춥니다.</p>
       <p><b>결과:</b> 호명된 팀원이 바로 순서대로 발표를 시작해 회의 시작 지연을 막습니다.</p>
     </div>
 
@@ -322,7 +322,7 @@
     </details>
     <details>
       <summary>넣은 항목이 사라졌어요. 저장되나요?</summary>
-      <p>항목 목록, 마지막으로 쓰던 모드, 주사위 면 수와 개수만 이 브라우저(<code>localStorage</code>, <code>quickdecision.v1</code>)에 저장됩니다. 시크릿 창이나 저장소를 지운 브라우저에서는 기본 예시 항목으로 돌아갑니다. 다른 기기와 동기화되지는 않습니다.</p>
+      <p>항목 목록, 마지막으로 쓰던 모드, 주사위 면 수와 개수, 동전 선택지, 제비 개수와 항목 이름만 이 브라우저(<code>localStorage</code>, <code>quickdecision.v1</code>)에 저장됩니다. 시크릿 창이나 저장소를 지운 브라우저에서는 기본 예시 항목으로 돌아갑니다. 다른 기기와 동기화되지는 않습니다.</p>
     </details>
     <details>
       <summary>설치나 회원가입이 필요한가요?</summary>
@@ -365,7 +365,7 @@
 
 <footer class="mm-foot">
   <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
-  <p class="mm-foot-note">1초 결정기 GUIDE v1.1.12 · 항목과 기록은 이 기기에만 저장됩니다.</p>
+  <p class="mm-foot-note">1초 결정기 GUIDE v1.2.0 · 항목과 기록은 이 기기에만 저장됩니다.</p>
   <p class="mm-foot-links">
     <a href="../../privacy.html">개인정보처리방침</a>
     <span aria-hidden="true">·</span>

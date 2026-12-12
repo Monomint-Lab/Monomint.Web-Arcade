@@ -32,7 +32,7 @@
       "description": "점심 메뉴·주말 계획·업무 우선순위를 룰렛, 동전, 주사위, 제비뽑기 네 가지 방식으로 바로 정하는 무료 결정 도구.",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Any web browser (mobile or desktop)",
-      "softwareVersion": "1.1.0",
+      "softwareVersion": "1.2.0",
       "inLanguage": "ko",
       "isAccessibleForFree": true,
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
@@ -68,7 +68,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="1초 결정기">
-<link rel="stylesheet" href="style.css?v=1.1.4">
+<link rel="stylesheet" href="style.css?v=1.2.0">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
@@ -91,7 +91,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.1.12</span>
+      <span class="mm-pill">v1.2.0</span>
       <a class="mm-navlink" href="guide.html">가이드</a>
     </div>
   </div>
@@ -146,11 +146,40 @@
   <section class="card hidden" id="panel-coin" role="tabpanel" aria-labelledby="tab-coin">
     <div class="coin-stage">
       <div class="coin" id="coin" role="img" aria-label="동전">
-        <div class="coin-face coin-front"><span>앞</span></div>
-        <div class="coin-face coin-back"><span>뒤</span></div>
+        <div class="coin-face coin-front">
+          <svg class="coin-art" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="47.5" fill="none" stroke="rgba(4,18,14,.34)" stroke-width="2.4"/>
+            <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(4,18,14,.2)" stroke-width="1.6"/>
+            <path d="M50 26 60 45 50 74 40 45Z" fill="rgba(4,18,14,.14)"/>
+            <path d="M36 50h28" stroke="rgba(4,18,14,.22)" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span class="coin-txt" id="coinHeadFace">앞면</span>
+        </div>
+        <div class="coin-face coin-back">
+          <svg class="coin-art" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="47.5" fill="none" stroke="rgba(56,242,199,.42)" stroke-width="2.4"/>
+            <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(56,242,199,.22)" stroke-width="1.6"/>
+            <path d="M50 30v40M30 50h40M36 36l28 28M64 36 36 64" stroke="rgba(56,242,199,.34)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span class="coin-txt" id="coinTailFace">뒷면</span>
+        </div>
       </div>
     </div>
-    <p class="note">던지면 앞면·뒷면이 반반 확률로 나옵니다. 연속 기록은 이 화면에서만 셉니다.</p>
+
+    <div class="field">
+      <label for="coinOptA">앞면에 넣을 선택지</label>
+      <div class="input-row">
+        <input type="text" id="coinOptA" maxlength="14" placeholder="예: 김치찌개" autocomplete="off" enterkeyhint="done">
+        <input type="text" id="coinOptB" maxlength="14" placeholder="예: 된장찌개" autocomplete="off" enterkeyhint="done" aria-label="뒷면에 넣을 선택지">
+      </div>
+    </div>
+    <div class="presets" aria-label="동전 예시 선택지">
+      <button class="chip" type="button" data-coin-preset="food">점심 메뉴</button>
+      <button class="chip" type="button" data-coin-preset="yesno">할까 말까</button>
+      <button class="chip" type="button" data-coin-preset="nowlater">지금 할까 나중에</button>
+    </div>
+
+    <p class="note">두 선택지를 넣으면 동전 앞뒤에 그대로 새겨집니다. 비워 두면 앞면·뒷면으로 던집니다.</p>
     <div class="tally">
       <span>앞면<b id="coinHeads">0</b></span>
       <span>뒷면<b id="coinTails">0</b></span>
@@ -171,23 +200,28 @@
       <button class="chip chip--on" type="button" data-count="1">1개</button>
       <button class="chip" type="button" data-count="2">2개</button>
     </div>
-    <p class="note">6면은 눈으로, 12·20면은 숫자로 보여 줍니다. 두 개를 굴리면 합계도 함께 나옵니다.</p>
+    <p class="note">6면은 눈금이 그려진 주사위가 실제로 구르고, 12·20면은 숫자로 보여 줍니다. 두 개를 굴리면 합계도 함께 나옵니다.</p>
   </section>
 
   <!-- 제비뽑기 -->
   <section class="card hidden" id="panel-lots" role="tabpanel" aria-labelledby="tab-lots">
     <div class="lot-fields">
       <div class="field">
-        <label for="lotTotal">제비 개수</label>
-        <input type="number" id="lotTotal" min="2" max="30" step="1" value="10" inputmode="numeric">
+        <label for="lotTotal">제비 개수 (1~10)</label>
+        <input type="number" id="lotTotal" min="1" max="10" step="1" value="10" inputmode="numeric">
       </div>
       <div class="field">
         <label for="lotPick">뽑을 개수</label>
         <input type="number" id="lotPick" min="1" max="5" step="1" value="1" inputmode="numeric">
       </div>
     </div>
+    <div class="field">
+      <label for="lotNames">항목 이름 <span class="field-hint">한 줄에 하나 · 비우면 번호</span></label>
+      <textarea id="lotNames" rows="3" maxlength="220" autocomplete="off"
+                placeholder="예:&#10;김치찌개&#10;된장찌개&#10;제육볶음"></textarea>
+    </div>
     <div class="lots" id="lotsGrid" aria-live="polite"></div>
-    <p class="note">카드 번호가 제비입니다. 아래 버튼을 누르면 정한 개수만큼 당첨 번호가 열립니다.</p>
+    <p class="note">추첨하면 1~N번 칸이 빠르게 오가다 점점 느려지며 한 칸에서 멈춥니다. 그 칸이 당첨입니다.</p>
   </section>
 
   <section class="result-card" id="resultCard" aria-live="polite">
@@ -233,7 +267,7 @@
 <div class="footwrap">
   <footer class="mm-foot">
     <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
-    <p class="mm-foot-note">MonoMint by Carpe.diem · 1초 결정기 v1.1.12 · 항목은 이 기기에만 저장됩니다.</p>
+    <p class="mm-foot-note">MonoMint by Carpe.diem · 1초 결정기 v1.2.0 · 항목은 이 기기에만 저장됩니다.</p>
     <p class="mm-foot-links">
       <a href="guide.html">가이드·활용 예시</a>
       <span aria-hidden="true">·</span>
@@ -248,7 +282,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=1.1.4" defer></script>
+<script src="app.js?v=1.2.0" defer></script>
 
 </body>
 </html>

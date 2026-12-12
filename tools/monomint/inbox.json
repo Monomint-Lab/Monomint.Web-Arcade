@@ -430,10 +430,11 @@
   {
     "id": "20261213-082039-45",
     "cmd": "/improve 04-quick-decision 가이드 페이지의 첫 H2 '01 · 네 가지 방식' 바로 앞에 'English summary' 섹션을 넣어라 — 영어 H2 하나, What it does 1문단, How to use 3단계 목록, FAQ 3문항(영어). 기존 한국어 본문은 지우거나 바꾸지 마라",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-13T08:20:39",
     "done_at": null,
-    "result": null
+    "result": null,
+    "started_at": "2026-12-13T08:21:09"
   },
   {
     "id": "20261213-082039-46",

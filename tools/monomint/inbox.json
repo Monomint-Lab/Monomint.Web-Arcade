@@ -426,5 +426,37 @@
     "done_at": "2026-12-13T08:19:59",
     "result": "IndexNow 접수 완료: URL 13개 (HTTP 200)",
     "started_at": "2026-12-13T08:19:56"
+  },
+  {
+    "id": "20261213-082039-45",
+    "cmd": "/improve 04-quick-decision 가이드 페이지의 첫 H2 '01 · 네 가지 방식' 바로 앞에 'English summary' 섹션을 넣어라 — 영어 H2 하나, What it does 1문단, How to use 3단계 목록, FAQ 3문항(영어). 기존 한국어 본문은 지우거나 바꾸지 마라",
+    "status": "pending",
+    "created_at": "2026-12-13T08:20:39",
+    "done_at": null,
+    "result": null
+  },
+  {
+    "id": "20261213-082039-46",
+    "cmd": "/improve 07-sequence-memory 가이드 페이지의 첫 H2 '01 · 순서 기억 게임이란' 바로 앞에 '기억력 훈련을 일상에 쓰는 법' 섹션을 넣어라 — H2 하나, 문단 3개(아침 준비·장보기·공부 순서), 끝에 짧은 FAQ 2문항",
+    "status": "pending",
+    "created_at": "2026-12-13T08:20:39",
+    "done_at": null,
+    "result": null
+  },
+  {
+    "id": "20261213-082039-47",
+    "cmd": "/improve 08-dodge-rush 가이드 페이지의 첫 H2 '01 · 닷지 러시란' 바로 앞에 '9:16 세로 영상으로 찍기 좋은 장면 3가지' 섹션을 넣어라 — H2 하나, 장면마다 H3 소제목과 2~3줄 설명(무엇을 몇 초부터 녹화하면 되는지)",
+    "status": "pending",
+    "created_at": "2026-12-13T08:20:39",
+    "done_at": null,
+    "result": null
+  },
+  {
+    "id": "20261213-082039-48",
+    "cmd": "/improve 03-five-sec 가이드 페이지의 첫 H2 '01 · 게임 방법' 바로 앞에 '5초 감각 훈련 3단계' 섹션을 넣어라 — H2 하나, 3단계 목록(각 2줄)과 짧은 FAQ 2문항",
+    "status": "pending",
+    "created_at": "2026-12-13T08:20:39",
+    "done_at": null,
+    "result": null
   }
 ]

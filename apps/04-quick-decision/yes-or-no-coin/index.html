@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- 자동 생성: tools/build_qd_landings.py — 이 파일은 고치지 말고 presets.js·index.html을 고친 뒤 다시 실행 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060809">
+<meta name="description" content="할까 말까 망설여질 때 동전을 던져 보세요. 앞면은 &#x27;한다&#x27;, 뒷면은 &#x27;안 한다&#x27;로 새겨져 있고, 두 선택지를 직접 바꿔 넣을 수도 있습니다. 설치·회원가입 없음.">
+<meta name="robots" content="index,follow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="할까 말까 동전 던지기 — 예/아니오 1초 결정 · MonoMint">
+<meta property="og:description" content="할까 말까 망설여질 때 동전을 던져 보세요. 앞면은 &#x27;한다&#x27;, 뒷면은 &#x27;안 한다&#x27;로 새겨져 있고, 두 선택지를 직접 바꿔 넣을 수도 있습니다. 설치·회원가입 없음.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/04-quick-decision/yes-or-no-coin/">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="할까 말까 동전 던지기 — 예/아니오 1초 결정 · MonoMint">
+<meta name="twitter:description" content="할까 말까 망설여질 때 동전을 던져 보세요. 앞면은 &#x27;한다&#x27;, 뒷면은 &#x27;안 한다&#x27;로 새겨져 있고, 두 선택지를 직접 바꿔 넣을 수도 있습니다. 설치·회원가입 없음.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>할까 말까 동전 던지기 — 예/아니오 1초 결정 · MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/04-quick-decision/yes-or-no-coin/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/04-quick-decision/yes-or-no-coin/#app",
+      "name": "할까 말까 동전 던지기",
+      "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/04-quick-decision/yes-or-no-coin/",
+      "description": "할까 말까 망설여질 때 동전을 던져 보세요. 앞면은 '한다', 뒷면은 '안 한다'로 새겨져 있고, 두 선택지를 직접 바꿔 넣을 수도 있습니다. 설치·회원가입 없음.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any web browser (mobile or desktop)",
+      "softwareVersion": "1.3.0",
+      "inLanguage": "ko",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+      "publisher": {
+        "@type": "Organization",
+        "name": "MonoMint",
+        "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "MonoMint", "item": "https://monomint-lab.github.io/Monomint.Web-Arcade/" },
+        { "@type": "ListItem", "position": 2, "name": "1초 결정기", "item": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/04-quick-decision/" },
+        { "@type": "ListItem", "position": 3, "name": "할까 말까 동전 던지기", "item": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/04-quick-decision/yes-or-no-coin/" }
+      ]
+    }
+  ]
+}
+</script>
+<!-- Google Analytics 4 (G-SLP33NQ8TS): 익명 페이지뷰와 앱 이벤트만 집계합니다. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
+<link rel="icon" type="image/svg+xml" href="../../../assets/icon.svg?v=1.9.2">
+<link rel="icon" type="image/png" sizes="192x192" href="../../../assets/icon-192.png?v=1.9.2">
+<link rel="apple-touch-icon" href="../../../assets/icon-192.png?v=1.9.2">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="1초 결정기">
+<link rel="stylesheet" href="../style.css?v=1.3.0">
+<link rel="stylesheet" href="../../../assets/brand.css?v=1.9.2">
+<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
+<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
+</head>
+<body data-qd-landing="yes-or-no-coin">
+
+<header class="mm-top">
+  <div class="mm-top-in">
+    <a class="mm-brand" href="../../../">
+      <svg class="mm-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f1f5f9"
+              stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36.2" cy="10.6" r="1.9" fill="#38f2c7"/>
+      </svg>
+      <span class="mm-brand-txt">
+        <b>Mono<span>Mint</span></b>
+        <i>NO.04 · QUICK DECISION</i>
+      </span>
+    </a>
+    <div class="mm-top-right">
+      <span class="mm-pill">v1.3.0</span>
+      <a class="mm-navlink" href="../guide.html">가이드</a>
+    </div>
+  </div>
+</header>
+
+<main class="mm-main" id="app">
+
+  <section class="qd-head">
+    <p class="qd-eyebrow">YES OR NO</p>
+    <h1 class="mm-h1">할까 말까 동전 던지기</h1>
+    <p class="mm-body">앞면 &#x27;한다&#x27;, 뒷면 &#x27;안 한다&#x27;가 새겨진 동전입니다. 아래 버튼을 누르면 동전이 돌고 결과가 나옵니다.</p>
+  </section>
+
+  <div class="mode-tabs" role="tablist" aria-label="결정 방식">
+    <button class="chip chip--on" id="tab-roulette" type="button" role="tab"
+            aria-selected="true" aria-controls="panel-roulette" data-mode="roulette">룰렛</button>
+    <button class="chip" id="tab-coin" type="button" role="tab"
+            aria-selected="false" aria-controls="panel-coin" tabindex="-1">동전</button>
+    <button class="chip" id="tab-dice" type="button" role="tab"
+            aria-selected="false" aria-controls="panel-dice" tabindex="-1">주사위</button>
+    <button class="chip" id="tab-lots" type="button" role="tab"
+            aria-selected="false" aria-controls="panel-lots" tabindex="-1">제비뽑기</button>
+  </div>
+
+  <!-- 룰렛 -->
+  <section class="card" id="panel-roulette" role="tabpanel" aria-labelledby="tab-roulette">
+    <div class="wheel-wrap">
+      <canvas id="wheel" width="360" height="360" role="img" aria-label="룰렛 판"></canvas>
+      <div class="wheel-pin" aria-hidden="true"></div>
+    </div>
+
+    <div class="field">
+      <label for="rouletteInput">항목 추가</label>
+      <div class="input-row">
+        <input type="text" id="rouletteInput" maxlength="20" placeholder="예: 김치찌개" autocomplete="off" enterkeyhint="done">
+        <button class="btn btn--ghost" id="rouletteAdd" type="button">추가</button>
+      </div>
+    </div>
+
+    <div class="presets" aria-label="예시 항목">
+      <button class="chip" type="button" data-preset="lunch">점심 메뉴</button>
+      <button class="chip" type="button" data-preset="weekend">주말 계획</button>
+      <button class="chip" type="button" data-preset="work">업무 우선순위</button>
+    </div>
+
+    <ul class="items" id="rouletteItems" aria-live="polite"></ul>
+    <p class="note" id="rouletteNote">항목 2~12개 · 항목을 누르면 뺍니다</p>
+  </section>
+
+  <!-- 동전 -->
+  <section class="card hidden" id="panel-coin" role="tabpanel" aria-labelledby="tab-coin">
+    <div class="coin-stage">
+      <div class="coin" id="coin" role="img" aria-label="동전">
+        <div class="coin-face coin-front">
+          <svg class="coin-art" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="47.5" fill="none" stroke="rgba(4,18,14,.34)" stroke-width="2.4"/>
+            <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(4,18,14,.2)" stroke-width="1.6"/>
+            <path d="M50 26 60 45 50 74 40 45Z" fill="rgba(4,18,14,.14)"/>
+            <path d="M36 50h28" stroke="rgba(4,18,14,.22)" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span class="coin-txt" id="coinHeadFace">앞면</span>
+        </div>
+        <div class="coin-face coin-back">
+          <svg class="coin-art" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="47.5" fill="none" stroke="rgba(56,242,199,.42)" stroke-width="2.4"/>
+            <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(56,242,199,.22)" stroke-width="1.6"/>
+            <path d="M50 30v40M30 50h40M36 36l28 28M64 36 36 64" stroke="rgba(56,242,199,.34)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span class="coin-txt" id="coinTailFace">뒷면</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="coinOptA">앞면에 넣을 선택지</label>
+      <div class="input-row">
+        <input type="text" id="coinOptA" maxlength="14" placeholder="예: 김치찌개" autocomplete="off" enterkeyhint="done">
+        <input type="text" id="coinOptB" maxlength="14" placeholder="예: 된장찌개" autocomplete="off" enterkeyhint="done" aria-label="뒷면에 넣을 선택지">
+      </div>
+    </div>
+    <div class="presets" aria-label="동전 예시 선택지">
+      <button class="chip" type="button" data-coin-preset="food">점심 메뉴</button>
+      <button class="chip" type="button" data-coin-preset="yesno">할까 말까</button>
+      <button class="chip" type="button" data-coin-preset="nowlater">지금 할까 나중에</button>
+    </div>
+
+    <p class="note">두 선택지를 넣으면 동전 앞뒤에 그대로 새겨집니다. 비워 두면 앞면·뒷면으로 던집니다.</p>
+    <div class="tally">
+      <span>앞면<b id="coinHeads">0</b></span>
+      <span>뒷면<b id="coinTails">0</b></span>
+    </div>
+  </section>
+
+  <!-- 주사위 -->
+  <section class="card hidden" id="panel-dice" role="tabpanel" aria-labelledby="tab-dice">
+    <div class="dice-row" id="diceRow" aria-live="polite"></div>
+    <div class="chips chips--label" role="group" aria-label="주사위 면 수">
+      <span class="chips-k">면</span>
+      <button class="chip chip--on" type="button" data-sides="6">6면</button>
+      <button class="chip" type="button" data-sides="12">12면</button>
+      <button class="chip" type="button" data-sides="20">20면</button>
+    </div>
+    <div class="chips chips--label" role="group" aria-label="주사위 개수">
+      <span class="chips-k">개수</span>
+      <button class="chip chip--on" type="button" data-count="1">1개</button>
+      <button class="chip" type="button" data-count="2">2개</button>
+    </div>
+    <p class="note">6면은 눈금이 그려진 주사위가 실제로 구르고, 12·20면은 숫자로 보여 줍니다. 두 개를 굴리면 합계도 함께 나옵니다.</p>
+  </section>
+
+  <!-- 제비뽑기 -->
+  <section class="card hidden" id="panel-lots" role="tabpanel" aria-labelledby="tab-lots">
+    <div class="lot-fields">
+      <div class="field">
+        <label for="lotTotal">제비 개수 (1~10)</label>
+        <input type="number" id="lotTotal" min="1" max="10" step="1" value="10" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="lotPick">뽑을 개수</label>
+        <input type="number" id="lotPick" min="1" max="5" step="1" value="1" inputmode="numeric">
+      </div>
+    </div>
+    <div class="field">
+      <label for="lotNames">항목 이름 <span class="field-hint">한 줄에 하나 · 비우면 번호</span></label>
+      <textarea id="lotNames" rows="3" maxlength="220" autocomplete="off"
+                placeholder="예:&#10;김치찌개&#10;된장찌개&#10;제육볶음"></textarea>
+    </div>
+    <div class="lots" id="lotsGrid" aria-live="polite"></div>
+    <p class="note">추첨하면 1~N번 칸이 빠르게 오가다 점점 느려지며 한 칸에서 멈춥니다. 그 칸이 당첨입니다.</p>
+  </section>
+
+  <section class="result-card" id="resultCard" aria-live="polite">
+    <p class="result-k" id="resultLabel">결과</p>
+    <p class="result-v" id="resultText">아직 없음</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;">
+      <button class="btn btn--ghost btn--chip" id="copyBtn" type="button" style="min-height:44px;" disabled>결과 복사</button>
+      <div id="copyToast" style="font-size:12px;color:var(--mm-mint);display:none;align-items:center;padding:0 4px;">결과가 복사되었습니다! 친구들과 공유해 보세요.</div>
+      <a href="https://monomint-lab.github.io/Monomint.Services/" style="margin-left:auto;display:inline-flex;align-items:center;min-height:44px;padding:0 2px;font-size:12px;color:var(--mm-mint);text-decoration:underline;">도구함 둘러보기 →</a>
+    </div>
+  </section>
+
+  <section class="card qd-landing" aria-labelledby="qdLandingTitle">
+    <h2 class="mm-h2" id="qdLandingTitle">이렇게 써 보세요</h2>
+    <ul class="qd-landing-tips">
+      <li>동전이 도는 동안 &#x27;이쪽이 나왔으면&#x27; 하고 바란 쪽이 마음속 답인 경우가 많습니다.</li>
+      <li>두 칸에 다른 선택지를 넣으면 어떤 두 갈래 고민에도 쓸 수 있습니다.</li>
+      <li>앞면·뒷면이 몇 번 나왔는지 아래에 함께 셉니다.</li>
+    </ul>
+    <a class="qd-landing-link" href="../">룰렛·동전·주사위·제비뽑기 전체 보기 →</a>
+  </section>
+
+</main>
+
+<div class="dockwrap">
+  <div class="mm-dock">
+    <button class="mm-btn" id="actionBtn" type="button">룰렛 돌리기</button>
+  </div>
+</div>
+
+<div class="footwrap">
+  <footer class="mm-foot">
+    <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
+    <p class="mm-foot-note">MonoMint by Carpe.diem · 1초 결정기 v1.3.0 · 이 페이지는 기기에 아무것도 저장하지 않습니다.</p>
+    <p class="mm-foot-links">
+      <a href="../guide.html">가이드·활용 예시</a>
+      <span aria-hidden="true">·</span>
+      <a href="../../../privacy.html">개인정보처리방침</a>
+      <span aria-hidden="true">·</span>
+      <a href="../../../terms.html">이용약관</a>
+      <span aria-hidden="true">·</span>
+      <a href="../../../">포털</a>
+    </p>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../presets.js?v=1.3.0" defer></script>
+<script src="../app.js?v=1.3.0" defer></script>
+
+</body>
+</html>

@@ -550,6 +550,21 @@ textarea#lotNames:focus { outline: 2px solid rgba(56, 242, 199, .55); outline-of
 }
 .toast--show { opacity: 1; transform: translate(-50%, 0); }
 
+/* v1.3.0 — 프리셋 랜딩(lunch-roulette/ 등)에만 있는 "이렇게 써 보세요" 카드 */
+.qd-landing { margin-top: 14px; }
+.qd-landing .mm-h2 { margin: 0 0 8px; }
+.qd-landing-tips { margin: 0 0 6px; padding-left: 18px; display: grid; gap: 6px; }
+.qd-landing-tips li { line-height: 1.55; overflow-wrap: anywhere; }
+.qd-landing-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--mm-mint);
+  font-weight: 700;
+  text-decoration: none;
+}
+.qd-landing-link:hover, .qd-landing-link:focus-visible { text-decoration: underline; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .001ms !important;

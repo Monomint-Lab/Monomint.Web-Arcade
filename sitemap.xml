@@ -55,6 +55,24 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://monomint-lab.github.io/Monomint.Web-Arcade/apps/04-quick-decision/lunch-roulette/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://monomint-lab.github.io/Monomint.Web-Arcade/apps/04-quick-decision/weekend-roulette/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://monomint-lab.github.io/Monomint.Web-Arcade/apps/04-quick-decision/yes-or-no-coin/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://monomint-lab.github.io/Monomint.Web-Arcade/apps/07-sequence-memory/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>

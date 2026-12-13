@@ -1,10 +1,9 @@
 /* 1초 결정기 — 룰렛 · 동전 · 주사위 · 제비뽑기
    외부 라이브러리 없음. 무작위는 crypto.getRandomValues, 저장은 이 기기의
-   localStorage 한 곳(quickdecision.v1)뿐입니다. 서버로 보내는 값은 없습니다. */
+   localStorage 한 곳(quickdecision.v1)뿐이고, 프리셋 랜딩 페이지는 아무것도 저장하지 않습니다. 서버로 보내는 값은 없습니다. */
 (function () {
   'use strict';
 
-  var LS_KEY = 'quickdecision.v1';
   var MODE_LABEL = { roulette: '룰렛', coin: '동전', dice: '주사위', lots: '제비뽑기' };
   var MODE_ACTION = {
     roulette: '룰렛 돌리기',
@@ -12,16 +11,62 @@
     dice: '주사위 굴리기',
     lots: '제비뽑기'
   };
-  var COIN_PRESETS = {
-    food: ['김치찌개', '된장찌개'],
-    yesno: ['한다', '안 한다'],
-    nowlater: ['지금', '나중에']
-  };
-  var PRESETS = {
+  /* 예시 항목과 프리셋 랜딩은 presets.js(window.QD_CONFIG) 한 곳에서 읽습니다.
+     그 파일이 없거나 값이 깨졌을 때만 아래 기본값을 씁니다. */
+  var CONFIG = (window.QD_CONFIG && typeof window.QD_CONFIG === 'object') ? window.QD_CONFIG : {};
+  var DEFAULT_ROULETTE = {
     lunch: ['김치찌개', '된장찌개', '제육볶음', '김밥', '파스타', '샐러드'],
     weekend: ['등산', '영화', '집에서 휴식', '카페 투어', '드라이브', '전시회'],
     work: ['긴급 메일 답장', '보고서 마감', '회의 준비', '자료 조사', '정리·문서화', '내일 할 일']
   };
+  var DEFAULT_COIN = {
+    food: ['김치찌개', '된장찌개'],
+    yesno: ['한다', '안 한다'],
+    nowlater: ['지금', '나중에']
+  };
+
+  function cleanList(list, max, chars) {
+    var out = [];
+    if (!Array.isArray(list)) { return out; }
+    for (var i = 0; i < list.length && out.length < max; i++) {
+      if (typeof list[i] === 'string' && list[i].trim()) { out.push(list[i].trim().slice(0, chars)); }
+    }
+    return out;
+  }
+
+  function readSets(src, field, fallback, max, chars) {
+    var out = {};
+    var k;
+    for (k in fallback) { if (Object.prototype.hasOwnProperty.call(fallback, k)) { out[k] = fallback[k].slice(); } }
+    if (!src || typeof src !== 'object') { return out; }
+    for (k in src) {
+      if (!Object.prototype.hasOwnProperty.call(src, k) || !src[k]) { continue; }
+      var list = cleanList(src[k][field], max, chars);
+      if (list.length >= 2) { out[k] = list; }
+    }
+    return out;
+  }
+
+  var PRESETS = readSets(CONFIG.roulette, 'items', DEFAULT_ROULETTE, 12, 20);
+  var COIN_PRESETS = readSets(CONFIG.coin, 'pair', DEFAULT_COIN, 2, 14);
+
+  /* 프리셋 랜딩(예: lunch-roulette/)은 <body data-qd-landing="slug">로 자기를 알립니다.
+     랜딩은 열 때마다 그 랜딩의 방식·항목으로 시작하고 저장하지 않으므로,
+     본 도구에서 쓰던 항목(quickdecision.v1)을 건드리지 않습니다. */
+  function findLanding(slug) {
+    if (!slug || !Array.isArray(CONFIG.landings)) { return null; }
+    for (var i = 0; i < CONFIG.landings.length; i++) {
+      var L = CONFIG.landings[i];
+      if (!L || L.slug !== slug) { continue; }
+      if (L.mode === 'roulette' && PRESETS[L.preset]) { return L; }
+      if (L.mode === 'coin' && COIN_PRESETS[L.coin]) { return L; }
+    }
+    return null;
+  }
+
+  var LANDING = findLanding(document.body ? document.body.getAttribute('data-qd-landing') : '');
+  var LS_KEY = 'quickdecision.v1';
+
   var WHEEL_COLORS = [
     { bg: '#38f2c7', fg: '#04120e' },
     { bg: '#0f1f1b', fg: '#e8f6f2' },
@@ -99,6 +144,7 @@
 
   /* ---------- 저장 ---------- */
   function save() {
+    if (LANDING) { return; }
     try {
       localStorage.setItem(LS_KEY, JSON.stringify({
         items: state.items, mode: state.mode, sides: state.sides, count: state.count,
@@ -111,7 +157,7 @@
   function load() {
     try {
       var raw = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-      if (!raw || typeof raw !== 'object') { return; }
+      if (!raw || typeof raw !== 'object') { return false; }
       if (Array.isArray(raw.items)) {
         var items = [];
         for (var i = 0; i < raw.items.length && items.length < 12; i++) {
@@ -132,7 +178,19 @@
           return typeof x === 'string' ? x.slice(0, 14) : '';
         });
       }
-    } catch (e) { /* 깨진 저장값은 무시하고 기본값으로 */ }
+    } catch (e) { /* 깨진 저장값은 무시하고 기본값으로 */ return false; }
+    return true;
+  }
+
+  /* 랜딩 페이지는 저장값을 읽지 않고 그 랜딩의 방식·항목으로 시작합니다. */
+  function applyLanding() {
+    if (!LANDING) { return; }
+    state.mode = LANDING.mode;
+    if (LANDING.mode === 'roulette') { state.items = PRESETS[LANDING.preset].slice(); }
+    if (LANDING.mode === 'coin') {
+      state.coinA = COIN_PRESETS[LANDING.coin][0];
+      state.coinB = COIN_PRESETS[LANDING.coin][1];
+    }
   }
 
   /* ---------- 결과 ---------- */
@@ -682,7 +740,7 @@
   }
 
   function init() {
-    load();
+    if (LANDING) { applyLanding(); } else { load(); }
 
     var tabs = ['roulette', 'coin', 'dice', 'lots'];
     tabs.forEach(function (m) {
@@ -818,7 +876,7 @@
     if (lp) { lp.value = String(state.lotPick); }
     buildLotCards(readLotSettings());
     setMode(state.mode);
-    track('decide_open', { mode: state.mode });
+    track('decide_open', LANDING ? { mode: state.mode, landing: LANDING.slug } : { mode: state.mode });
   }
 
   function focusTab(m) {
@@ -830,6 +888,8 @@
   window.quickDecisionSnapshot = function () {
     return {
       mode: state.mode,
+      landing: LANDING ? LANDING.slug : '',
+      presetKeys: Object.keys(PRESETS),
       busy: state.busy,
       last: state.last,
       items: state.items.slice(),

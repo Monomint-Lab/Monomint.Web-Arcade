@@ -249,6 +249,8 @@ JS_HANGUL = r"""
 
 SEQ_PATH = "apps/07-sequence-memory/"
 DODGE_PATH = "apps/08-dodge-rush/"
+# 맥미니 부하(올라마·봇 동시 실행) 때 rAF가 늦어 2.5초 대기가 가끔 넘친다 → 판정 기준은 그대로, 기다림만 늘린다.
+DODGE_WAIT_MS = 8000
 
 JS_DODGE = r"""
 () => {
@@ -1259,7 +1261,7 @@ def run(live=False):
                 dg["resumed"] = page.evaluate(JS_DODGE)
                 # a barrier placed on the player ends the run
                 page.evaluate("() => { const d = window.__dodgerush; d.spawn(d.lane, 0); }")
-                page.wait_for_function("() => window.__dodgerush.state === 'over'", timeout=2500)
+                page.wait_for_function("() => window.__dodgerush.state === 'over'", timeout=DODGE_WAIT_MS)
                 dg["over"] = page.evaluate(JS_DODGE)
                 page.wait_for_function("() => { const o = document.getElementById('ovResult'); return !!o && !o.classList.contains('hidden'); }", timeout=3000)
                 dg["card"] = page.locator("#resultScore").inner_text().strip()
@@ -1296,7 +1298,7 @@ def run(live=False):
                 page.wait_for_timeout(150)
                 page.evaluate("() => window.__dodgerush.tick(1200)")
                 page.evaluate("() => { const d = window.__dodgerush; d.spawn(d.lane, 0); }")
-                page.wait_for_function("() => window.__dodgerush.state === 'over'", timeout=2500)
+                page.wait_for_function("() => window.__dodgerush.state === 'over'", timeout=DODGE_WAIT_MS)
                 dg["crashed"] = page.evaluate(JS_DODGE)
                 page.wait_for_timeout(600)
                 page.reload(wait_until="load")

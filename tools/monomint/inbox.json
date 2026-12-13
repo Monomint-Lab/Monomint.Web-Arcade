@@ -498,10 +498,10 @@
   {
     "id": "20261213-100853-53",
     "cmd": "/status",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-13T10:08:53",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-13T10:09:59",
+    "result": "🍉 MonoMint 상태 (2026-12-13)\n🍉 리포: Monomint-Lab/Monomint.Web-Arcade\n앱 7: 01-orbit-merge, 02-salary-2027, 03-five-sec, 04-quick-decision, 05-prompt-builder, 07-sequence-memory, 08-dodge-rush\n오늘 사용: groq 0, ai_studio_1 239, ai_studio_2 1, ai_studio_3 0, openrouter 0, cloudflare 0, zai 0, ollama 0, gemini_cli 0\n키: Groq O · AI O · AI O · AI O · OpenRouter O · Cloudflare X · Z.ai O\n로컬: qwen2.5-coder:7b (자동) · 모델 1개 · 우선순위 fallback\nGemini CLI: 미설치 (gemini 없음 → 건너뜀)\n서킷: 없음\n인박스: 대기 0 / 전체 53\n🍉 쪼꼬 기록: 전체 6건 · 마지막 기록 12-11 20:20 · 감시 5분 · 확인 12-13 10:06\n자율 점검: 켜짐 · 08:00, 20:00 · 다음 12-13 20:00 · 마지막 2026-12-13 08:00 PASS\n상시 회전: 켜짐 · 큐 빈 뒤 5분마다 1건 · 다음 Monomint.ReviewReply (계약서 검사) · 쿨다운 Monomint.Tools 54분, 01-orbit-merge 107분, Monomint.Services 33분, 04-quick-decision 118분 · 마지막 12-13 10:07\nIndexNow 키: 15b7855f8f4b5076b53c6797fe3271aa.txt (있음)",
     "by": "kkomang",
     "note": "G(주간 소진율): 이번 주 무료 AI 사용량을 1줄 숫자로 남기고, 목표(리셋 전 전량 소진)보다 낮으면 hold 4건(가이드 SEO·다국어·릴스)을 queue_seed --release --push로 풀어 백로그를 당긴다",
     "started_at": "2026-12-13T10:09:57"

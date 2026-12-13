@@ -60,7 +60,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.9.2">
+<link rel="stylesheet" href="style.css?v=1.9.3">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
 <script>
   /* v1.7.5 — ?mode=daily opens today's challenge directly. Tagging <html>
@@ -111,7 +111,8 @@
     <canvas id="board" role="img" aria-label="오빗 머지 게임 보드. 좌우로 끌어 칸을 고르고 손을 떼면 코어가 떨어집니다." data-i18n-aria-label="a11y.board"></canvas>
 
     <div class="stage-tools" id="stageTools">
-      <button class="icon-btn tool-btn" id="statsBtn" type="button" aria-label="기록과 설정" data-i18n-aria-label="a11y.stats" aria-haspopup="dialog" aria-controls="statsSheet" title="기록 · 설정" data-i18n-title="a11y.statsTitleAttr">
+      <div class="daily-best-banner" id="dailyBestBanner" style="display:none;background:var(--mm-card,#12181d);border:1px solid var(--mm-border,#25303b);border-radius:10px;padding:6px 12px;font-size:12px;color:var(--mm-muted,#94a3b8);text-align:center;margin-bottom:8px;">오늘 최고 기록: <strong id="dailyBestVal" style="color:var(--mm-text,#f1f5f9);">0</strong>점</div>
+      <button class="icon-btn tool-btn" id="statsBtn" type="button" aria-label="기록과 설정" data-i18n-aria-label="a11y.stats" aria-haspopup="dialog" aria-controls="statsSheet" title="기록 · 설정" data-i18n-title="a11y.statsTitleAttr" style="min-width:44px;min-height:44px;">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 19.5V11M10 19.5V5.5M15 19.5v-6M20 19.5V8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
         </svg>
@@ -132,7 +133,7 @@
               <i>NO.01 · ORBIT MERGE</i>
             </span>
           </a>
-          <span class="st-ver">v1.9.2</span>
+          <span class="st-ver">v1.9.3</span>
         </div>
         <h1 class="title">ORBIT <span>MERGE</span></h1>
         <p class="tagline" data-i18n-html="tagline">같은 등급 코어를 붙여 합성하라.<br>한 손, 한 번의 탭.</p>
@@ -209,6 +210,7 @@
           <a class="btn btn--ghost" href="../../">MonoMint</a>
         </div>
         <textarea class="share-out hidden" id="shareOut" readonly rows="4" aria-label="공유할 결과 텍스트" data-i18n-aria-label="a11y.shareOut"></textarea>
+        <div data-mm-cross></div>
       </div>
     </section>
 
@@ -331,9 +333,10 @@
   </footer>
 
 </div>
-<script src="i18n.js?v=1.9.2"></script>
+<script src="i18n.js?v=1.9.3"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.9.2"></script>
-<script src="game.js?v=1.9.2"></script>
+<script src="audio.js?v=1.9.3"></script>
+<script src="game.js?v=1.9.3"></script>
+<script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

@@ -494,5 +494,15 @@
     "created_at": "2026-12-13T08:22:37",
     "done_at": null,
     "result": null
+  },
+  {
+    "id": "20261213-100853-53",
+    "cmd": "/status",
+    "status": "pending",
+    "created_at": "2026-12-13T10:08:53",
+    "done_at": null,
+    "result": null,
+    "by": "kkomang",
+    "note": "G(주간 소진율): 이번 주 무료 AI 사용량을 1줄 숫자로 남기고, 목표(리셋 전 전량 소진)보다 낮으면 hold 4건(가이드 SEO·다국어·릴스)을 queue_seed --release --push로 풀어 백로그를 당긴다"
   }
 ]

@@ -46,6 +46,7 @@ MAX_HEAL_ROUNDS = 2       # G1~G5 평가 횟수 상한(최초 1회 + 수리 1회
 BASE = "https://monomint-lab.github.io/Monomint.Web-Arcade"
 BRAND_VER = "1.9.1"   # assets/brand.css · 아이콘 쿼리 (사이트 버전)
 APP_VER = "v1.0.0"    # 새 앱의 첫 버전
+KIT_VER = "1.0.0"     # assets/mm-kit.js (리텐션·공유 모듈) 쿼리 — 파일 머리 주석 버전과 같게
 
 BODY_OPEN, BODY_CLOSE = "<!--MM:BODY-->", "<!--/MM:BODY-->"
 CSS_OPEN, CSS_CLOSE = "/* MM:EXTRA */", "/* /MM:EXTRA */"
@@ -287,6 +288,9 @@ details p { margin: 8px 0 0; color: var(--mm-soft); font-size: 14px; }
   transition: opacity 180ms ease, transform 180ms ease;
 }
 .toast--show { opacity: 1; transform: translate(-50%, 0); }
+/* 결과 공유 줄 — assets/mm-kit.js 의 MMKit.shareBar 가 버튼 2개를 채운다 (320px에서 한 줄) */
+.mm-share { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.mm-share .btn { flex: 1 1 132px; min-width: 0; }
 code, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
 pre {
   max-width: 100%; overflow-x: auto; margin: 0 0 10px;
@@ -358,6 +362,7 @@ INDEX_TPL = """<!doctype html>
 {{FOOT}}
 </div>
 
+<script src="../../assets/mm-kit.js?v={{KITV}}" defer></script>
 <script src="app.js?v={{VER}}" defer></script>
 
 </body>
@@ -638,7 +643,7 @@ def _render_index(plan: dict, parts: dict, ver: str) -> str:
     return _fill(
         INDEX_TPL,
         SLUG=slug, TITLE=_text(title), DESC=_attr(desc),
-        NO=_no_of(slug), NAME=_name_of(slug), VER=ver, BRANDV=BRAND_VER,
+        NO=_no_of(slug), NAME=_name_of(slug), VER=ver, BRANDV=BRAND_VER, KITV=KIT_VER,
         BASE=BASE, MARK=MARK_SVG, GA4=GA4, ADSENSE=ADSENSE,
         ICONS=_fill(ICONS, BRANDV=BRAND_VER),
         JSONLD=_jsonld(plan.get("kind", "app"), title, desc, slug),
@@ -977,7 +982,9 @@ CLASS_MENU = """- 카드: `.card` / 강조 `.card--mint` / 안쪽 2단 `.row`
 - 플레이 영역: `.board`(테두리·라운드·안쪽 배경) / `.hud-row`(위쪽 정보 줄)
 - 목록: `<ul class="list">` / 라벨 `.tag` / 작은 안내 `.note`
 - 표: `table`·`th`·`td` 기본 스타일 있음 / 접이식: `details`+`summary`
-- 유틸: `.center` / `.hidden` / `.toast`+`.toast--show` / `.mono` / `code`·`pre`"""
+- 유틸: `.center` / `.hidden` / `.toast`+`.toast--show` / `.mono` / `code`·`pre`
+- 결과 공유: 결과 영역에 빈 `<div class="mm-share"></div>` 1개 → app_js에서 `MMKit.shareBar(그 요소, function () { return {title, big, lines, text}; })` 1회 호출(이미지 저장·공유 버튼과 워터마크 이미지는 셸이 만든다)
+- 최근 기록·연속 사용: `var log = MMKit.log('앱 슬러그')` → 한 판 끝에 `log.add(점수)`, 화면에는 `log.recent(5)`·`log.best()`·`log.streak()`(낮을수록 좋은 점수는 `MMKit.log(슬러그, {lowerIsBetter: true})`)"""
 
 RULES = """1. UI 문구는 한국어 짧은 문장(과장·감탄·마케팅 형용사 0개), 영어는 라벨·버전에만 쓴다.
 2. 색은 민트 계열(--mm-mint) 하나를 쓰고, 게임 연출에만 금색 #ffd76a·코랄 #ff7a6b를 더한다.
@@ -985,7 +992,7 @@ RULES = """1. UI 문구는 한국어 짧은 문장(과장·감탄·마케팅 형
 4. 320px에서 가로 스크롤 0px(document.scrollWidth = clientWidth).
 5. 누를 수 있는 요소는 너비·높이 각각 44px 이상.
 6. 콘솔 에러 0건: querySelector 결과는 null을 확인한 뒤 쓰고, 모든 변수는 선언한 뒤 쓴다.
-7. 기록은 localStorage 키 1개에 JSON으로 저장한다.
+7. 기록은 localStorage 키 1개에 JSON으로 저장한다(최근 기록·최고 기록·연속 사용일은 MMKit.log가 따로 맡으니 직접 만들지 않는다).
 8. 주 액션은 1개: 첫 화면에서 무엇을 하는 앱인지 바로 보이게 한다.
 9. 조작 요소에는 id를 준다(예: id="start", id="score")."""
 
@@ -1024,7 +1031,7 @@ G1~G5를 모두 충족하는 최종 결과물을 낸다.
 
 - css_extra: 기존 클래스로 부족한 부분만 담고, 색은 var(--mm-*) 토큰만 쓴다.
 - body_html: `<main>` 안쪽 마크업만 담는다. 문서 뼈대(`<html>`·`<head>`·`<body>`·`<style>`·`<script>`·`<link>`·`<meta>`)·`<footer>`·상단 바는 고정 템플릿이 담당한다. 인라인 style 속성은 0개.
-- app_js: `document.addEventListener('DOMContentLoaded', ...)` 안에서 초기화하고, 브라우저 기본 API만으로 동작한다.
+- app_js: `document.addEventListener('DOMContentLoaded', ...)` 안에서 초기화하고, 브라우저 기본 API만으로 동작한다. 셸이 `window.MMKit`을 app.js보다 먼저 불러온다(`if (window.MMKit)`로 확인 후 쓴다).
 - guide_intro: 무슨 앱이고 한 판이 어떻게 흘러가는지 1~2문장.
 - guide_steps: 3~6개, 각 40자 이내, 동작 순서대로.
 - faq: 3~4개, 실제로 궁금할 것만.

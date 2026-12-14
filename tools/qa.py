@@ -36,7 +36,7 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.3"},
+    {"path": "", "label": "/", "pill": "v1.9.4"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.9.3"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.9.3"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.2.3"},
@@ -50,6 +50,8 @@ PAGES = (
     {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.3.0"},
     {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.2.1"},
     {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.2.1"},
+    {"path": "apps/09-mint-runner/", "label": "/apps/09-mint-runner/", "pill": "v1.0.0"},
+    {"path": "apps/09-mint-runner/guide.html", "label": "/apps/09-mint-runner/guide.html", "pill": "v1.0.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -72,6 +74,7 @@ EN_TARGETS = (
     ("apps/03-five-sec/?lang=en", "#startBtn", "Start"),
     ("apps/07-sequence-memory/?lang=en", "#startBtn", "Start"),
     ("apps/08-dodge-rush/?lang=en", "#startBtn", "Start"),
+    ("apps/09-mint-runner/?lang=en", "#startBtn", "Start"),
 )
 
 # Moved apps (2026-12-11): 02 and 05 now live on Monomint.Services. The old
@@ -251,6 +254,37 @@ SEQ_PATH = "apps/07-sequence-memory/"
 DODGE_PATH = "apps/08-dodge-rush/"
 # 맥미니 부하(올라마·봇 동시 실행) 때 rAF가 늦어 2.5초 대기가 가끔 넘친다 → 판정 기준은 그대로, 기다림만 늘린다.
 DODGE_WAIT_MS = 8000
+
+RUNNER_PATH = "apps/09-mint-runner/"
+RUNNER_WAIT_MS = 8000
+
+JS_RUNNER = r"""
+() => {
+  const r = window.__runner;
+  if (!r) return null;
+  return {state: r.state, speed: r.speed, speedLevel: r.speedLevel, score: r.score,
+          coins: r.coins, gauge: r.gauge, fever: r.fever, distance: r.distance,
+          seconds: r.seconds, y: r.y, ground: r.ground, onGround: r.onGround,
+          jumps: r.jumps, sliding: r.sliding, cause: r.cause, best: r.best};
+}
+"""
+
+# One scripted scene inside a single evaluate, so the page's own frame loop
+# cannot move the world between the steps. Returns the state after the scene.
+JS_RUNNER_SCENE = r"""
+(scene) => {
+  const r = window.__runner;
+  for (let i = 0; i < 40 && r.fever; i++) r.tick(250);   // FEVER smashes obstacles; let it end first
+  r.clear();
+  if (scene === 'spikeJump') { r.spawn('spike', 60); r.tick(60, true); r.jump(); r.tick(1500, true); }
+  if (scene === 'pitJump') { r.spawn('pit', 60); r.tick(60, true); r.jump(); r.tick(1500, true); }
+  if (scene === 'barSlide') { r.spawn('bar', 80); r.slide(true); r.tick(1200, true); r.slide(false); r.tick(300, true); }
+  if (scene === 'doubleOne') { r.spawn('double', 200); r.tick(200, true); r.jump(); r.tick(1600, true); }
+  if (scene === 'doubleTwo') { r.spawn('double', 200); r.tick(350, true); r.jump(); r.tick(200, true); r.jump(); r.tick(1500, true); }
+  if (scene === 'spikeStand') { r.spawn('spike', 40); r.tick(1000, true); }
+  return {state: r.state, cause: r.cause, score: r.score, coins: r.coins, fever: r.fever};
+}
+"""
 
 JS_DODGE = r"""
 () => {
@@ -1587,6 +1621,119 @@ def run(live=False):
             ctx.close()
 
             detail["dodge"] = {"ok": dg_ok, **dg, "errors": [short_err(e) for e in dg_errs]}
+
+            # 4i. 09 민트 러너 smoke: start → countdown → run, a tap on the board
+            #     jumps, holding the slide button slides, and the four obstacles
+            #     behave as the guide says (one jump clears a spike and a pit,
+            #     sliding passes under the bar, the 2-tier spike needs the double
+            #     jump), standing still on a spike ends the run with a result
+            #     card and a saved best, FEVER starts at 30 coins, a long
+            #     fast-forward steps the speed up, and 한 번 더 restarts.
+            rn = {}
+            rn_errs = []
+            rn_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: rn_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: rn_errs.append(str(e)))
+            try:
+                page.goto(base + RUNNER_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                rn["idle"] = page.evaluate(JS_RUNNER)
+                rn["startText"] = page.locator("#startBtn").inner_text().strip()
+                page.locator("#startBtn").click()
+                page.wait_for_function("() => window.__runner.state === 'run'", timeout=RUNNER_WAIT_MS)
+                page.evaluate("() => { window.__runner.setSeed(3); window.__runner.clear(); }")
+                # a real tap on the board jumps
+                box = page.locator("#world").bounding_box()
+                page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+                page.wait_for_timeout(120)
+                rn["tapped"] = page.evaluate(JS_RUNNER)
+                page.wait_for_function("() => window.__runner.onGround", timeout=3000)
+                # holding the slide button slides, letting go stands up
+                sb = page.locator("#slideBtn").bounding_box()
+                page.mouse.move(sb["x"] + sb["width"] / 2, sb["y"] + sb["height"] / 2)
+                page.mouse.down()
+                page.wait_for_timeout(120)
+                rn["slideDown"] = page.evaluate(JS_RUNNER)
+                page.mouse.up()
+                page.wait_for_timeout(120)
+                rn["slideUp"] = page.evaluate(JS_RUNNER)
+                for scene in ("spikeJump", "pitJump", "barSlide", "doubleTwo"):
+                    rn[scene] = page.evaluate(JS_RUNNER_SCENE, scene)
+                # FEVER at 30 coins
+                rn["fever"] = page.evaluate(
+                    "() => { const r = window.__runner; r.clear(); r.spawn('fever', 0); r.tick(400); "
+                    "return {fever: r.fever, coins: r.coins, speed: r.speed}; }")
+                page.evaluate("() => { const r = window.__runner; r.tick(7000); }")
+                # 30 s later the speed has stepped up twice
+                rn["fast"] = page.evaluate(
+                    "() => { const r = window.__runner; const s0 = r.seconds; r.clear(); r.tick(30500); "
+                    "return {from: s0, seconds: r.seconds, speedLevel: r.speedLevel, fever: r.fever}; }")
+                # a single jump never clears the 2-tier spike
+                rn["doubleOne"] = page.evaluate(JS_RUNNER_SCENE, "doubleOne")
+                page.wait_for_function("() => { const o = document.getElementById('ovResult'); return !!o && !o.classList.contains('hidden'); }", timeout=3000)
+                rn["card"] = page.locator("#resultScore").inner_text().strip()
+                rn["store"] = page.evaluate("() => localStorage.getItem('monomint.runner.v1')")
+                page.wait_for_timeout(350)
+                page.locator("#againBtn").click()
+                page.wait_for_function("() => window.__runner.state === 'run'", timeout=RUNNER_WAIT_MS)
+                rn["again"] = page.evaluate(JS_RUNNER)
+                rn["spikeStand"] = page.evaluate(JS_RUNNER_SCENE, "spikeStand")
+                page.evaluate("() => window.__runner.reset()")
+            except Exception as e:
+                failures.append("RUNNER: could not observe (%s)" % short_err(str(e)))
+                rn_ok = False
+
+            def rn_fail(msg):
+                failures.append("RUNNER: " + msg)
+
+            idle = rn.get("idle") or {}
+            if rn and idle.get("state") != "idle":
+                rn_fail("page did not start idle (state=%s)" % idle.get("state")); rn_ok = False
+            if rn.get("startText") is not None and rn.get("startText") != "시작하기":
+                rn_fail("start button reads %r, expected '시작하기'" % rn.get("startText")); rn_ok = False
+            tapped = rn.get("tapped")
+            if tapped is not None and not (tapped.get("jumps", 0) >= 1 and tapped.get("y", 999) < tapped.get("ground", 0) - 20):
+                rn_fail("a tap on the board did not jump (jumps %s, y %s)" % (tapped.get("jumps"), tapped.get("y"))); rn_ok = False
+            if rn.get("slideDown") is not None and not rn["slideDown"].get("sliding"):
+                rn_fail("holding the slide button did not slide"); rn_ok = False
+            if rn.get("slideUp") is not None and rn["slideUp"].get("sliding"):
+                rn_fail("letting go of the slide button did not stand up"); rn_ok = False
+            for scene in ("spikeJump", "pitJump", "barSlide", "doubleTwo"):
+                got = rn.get(scene)
+                if got is not None and got.get("state") != "run":
+                    rn_fail("%s ended the run (cause %s)" % (scene, got.get("cause"))); rn_ok = False
+            fv = rn.get("fever")
+            if fv is not None and not (fv.get("fever") and fv.get("coins", 0) >= 1):
+                rn_fail("the 30th coin did not start FEVER (%s)" % fv); rn_ok = False
+            fast = rn.get("fast")
+            if fast is not None and not (fast.get("speedLevel", 0) >= 3):
+                rn_fail("30 s fast-forward left the speed at level %s" % fast.get("speedLevel")); rn_ok = False
+            d1 = rn.get("doubleOne")
+            if d1 is not None and not (d1.get("state") == "over" and d1.get("cause") == "double"):
+                rn_fail("one jump cleared the 2-tier spike (state %s, cause %s)" % (d1.get("state"), d1.get("cause"))); rn_ok = False
+            if rn.get("card") is not None and not rn["card"].startswith("점수"):
+                rn_fail("result card reads %r" % rn.get("card")); rn_ok = False
+            if "store" in rn:
+                try:
+                    rec = json.loads(rn["store"] or "{}")
+                except ValueError:
+                    rec = {}
+                if not (int(rec.get("best", 0)) > 0 and int(rec.get("plays", 0)) >= 1):
+                    rn_fail("monomint.runner.v1 did not keep the best (%s)" % rn.get("store")); rn_ok = False
+            ag = rn.get("again")
+            if ag is not None and not (ag.get("state") == "run" and ag.get("score", 1) < 50):
+                rn_fail("한 번 더 did not start a fresh run (%s)" % ag); rn_ok = False
+            st = rn.get("spikeStand")
+            if st is not None and not (st.get("state") == "over" and st.get("cause") == "spike"):
+                rn_fail("standing on a spike did not end the run (%s)" % st); rn_ok = False
+            if rn_errs:
+                rn_fail("%d console/page error(s): %s" % (len(rn_errs), short_err(rn_errs[0]))); rn_ok = False
+            page.close()
+            ctx.close()
+
+            detail["runner"] = {"ok": rn_ok, **rn, "errors": [short_err(e) for e in rn_errs]}
         finally:
             browser.close()
             pw.stop()
@@ -1607,6 +1754,7 @@ def run(live=False):
         "quickdecision": detail.get("quickdecision", {}),
         "seqmem": detail.get("seqmem", {}),
         "dodge": detail.get("dodge", {}),
+        "runner": detail.get("runner", {}),
         "en": detail.get("en", {}),
         "cards": detail.get("cards", {}),
         "legacy": detail.get("legacy", {}),
@@ -1640,6 +1788,8 @@ def print_table(rep):
     lines.append("SEQMEM sequence      %s" % ("ok" if sq.get("ok") else "FAIL"))
     dg = rep.get("dodge", {})
     lines.append("DODGE rush           %s" % ("ok" if dg.get("ok") else "FAIL"))
+    rr = rep.get("runner", {})
+    lines.append("RUNNER mint          %s" % ("ok" if rr.get("ok") else "FAIL"))
     en = rep.get("en", {})
     if en.get("pages"):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None

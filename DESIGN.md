@@ -107,6 +107,8 @@ layout:
 | 07 가이드 | `apps/07-sequence-memory/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.1.1` |
 | 08 게임 | `apps/08-dodge-rush/index.html` | 560px | 플로우 레이아웃, 네온 원근 무대(CSS/SVG), 3→4→5차선 스테이지, 보드 위 오버레이(시작·카운트다운·일시정지·결과), 축약 푸터 | `v1.2.0` |
 | 08 가이드 | `apps/08-dodge-rush/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.2.0` |
+| 09 게임 | `apps/09-mint-runner/index.html` | 560px | 플로우 레이아웃, Canvas 밤거리 러너 무대(4:3), 보드 아래 슬라이드·점프 버튼, 보드 위 오버레이(시작·카운트다운·일시정지·결과), 축약 푸터 | `v1.0.0` |
+| 09 가이드 | `apps/09-mint-runner/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.0.0` |
 | 개인정보처리방침 | `privacy.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 | 이용약관 | `terms.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 

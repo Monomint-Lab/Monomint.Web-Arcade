@@ -85,6 +85,8 @@
     busy: false,
     last: null,
     angle: 0,
+    wheelWin: -1,
+    fxBursts: 0,
     coinDeg: 0,
     coinX: 0,
     coinA: '',
@@ -126,6 +128,53 @@
   }
 
   function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
+
+  /* ---------- 결과 연출 (v1.4.0) ----------
+     No image files: the sparks are small CSS dots flung out of the stage, the
+     card pops once, and Android phones get one short buzz (iPhone has no
+     vibration API, so it relies on the visual pop alone). Reduced motion keeps
+     only the static highlight. */
+  var SPARK_COLORS = ['#38f2c7', '#4dffdb', '#f1f5f9', '#ffd166', '#9fe9d9'];
+
+  function restartClass(node, cls) {
+    if (!node) { return; }
+    node.classList.remove(cls);
+    void node.offsetWidth;   // reflow so the animation plays again
+    node.classList.add(cls);
+  }
+
+  function burst(host) {
+    if (!host || reduceMotion()) { return; }
+    state.fxBursts += 1;
+    var n = 18;
+    for (var i = 0; i < n; i++) {
+      var sp = document.createElement('span');
+      sp.className = 'qd-spark';
+      sp.setAttribute('aria-hidden', 'true');
+      var ang = (i / n) * Math.PI * 2 + (randInt(100) / 100) * 0.35;
+      var dist = 70 + randInt(60);
+      sp.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
+      sp.style.setProperty('--dy', Math.round(Math.sin(ang) * dist) + 'px');
+      sp.style.background = SPARK_COLORS[i % SPARK_COLORS.length];
+      sp.style.animationDelay = (randInt(60)) + 'ms';
+      host.appendChild(sp);
+      (function (node) {
+        setTimeout(function () { if (node.parentNode) { node.parentNode.removeChild(node); } }, 900);
+      })(sp);
+    }
+  }
+
+  function buzz(pattern) {
+    try {
+      if (navigator.vibrate && !reduceMotion()) { navigator.vibrate(pattern); }
+    } catch (e) { /* 진동이 없는 기기 */ }
+  }
+
+  function celebrate(host) {
+    burst(host);
+    restartClass(el('resultCard'), 'result-card--pop');
+    buzz([18, 40, 26]);
+  }
 
   function track(name, params) {
     try {
@@ -271,6 +320,10 @@
       ctx.lineWidth = 2;
       ctx.strokeStyle = 'rgba(6,8,9,.6)';
       ctx.stroke();
+      if (state.wheelWin >= 0 && i !== state.wheelWin) {
+        ctx.fillStyle = 'rgba(6,8,9,.42)';   // dim the losers so the winner stands out
+        ctx.fill();
+      }
 
       ctx.save();
       ctx.translate(cx, cy);
@@ -281,6 +334,18 @@
       ctx.font = '700 ' + Math.round(fontSize) + 'px ui-sans-serif, system-ui, -apple-system, "Noto Sans KR", sans-serif';
       ctx.fillText(trim(state.items[i] || '', n > 8 ? 5 : 7), r - 14, 0);
       ctx.restore();
+    }
+
+    if (state.wheelWin >= 0 && state.wheelWin < n) {
+      var w0 = (base + state.wheelWin * seg) * Math.PI / 180;
+      var w1 = (base + (state.wheelWin + 1) * seg) * Math.PI / 180;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r - 2, w0, w1);
+      ctx.closePath();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.stroke();
     }
 
     ctx.beginPath();
@@ -300,6 +365,9 @@
   function renderItems() {
     var host = el('rouletteItems');
     if (!host) { return; }
+    state.wheelWin = -1;   // the list changed, so the last winner no longer applies
+    var wrapped = document.querySelector('.wheel-wrap');
+    if (wrapped) { wrapped.classList.remove('is-win'); }
     host.innerHTML = '';
     state.items.forEach(function (name, idx) {
       var li = document.createElement('li');
@@ -345,6 +413,23 @@
     return true;
   }
 
+  /* which item sits under the pin at the top for a given wheel angle */
+  function pointerIndex(angle, n) {
+    var seg = 360 / n;
+    var off = (((-angle) % 360) + 360) % 360;
+    return Math.floor(off / seg) % n;
+  }
+
+  function easeOutQuint(t) { return 1 - Math.pow(1 - t, 5); }
+  function easeInOutSine(t) { return -(Math.cos(Math.PI * t) - 1) / 2; }
+
+  /* v1.4.0 spin: five turns, a long tense slow-down, a small overshoot past the
+     winner's centre and a spring back onto it. The overshoot is under a quarter
+     of a slice, so the pin never leaves the winning slice. The pin flicks on
+     every slice it passes, and the winner lights up when the wheel settles. */
+  var SPIN_MS = 4200;
+  var SETTLE_AT = 0.86;
+
   function spinRoulette() {
     if (state.busy) { return; }
     if (state.items.length < 2) { toast('항목을 2개 이상 넣어 주세요'); return; }
@@ -353,35 +438,51 @@
     var idx = randInt(n);
     var current = ((state.angle % 360) + 360) % 360;
     var need = ((-(idx * seg + seg / 2) - current) % 360 + 360) % 360;
-    var total = 360 * 4 + need;
+    var total = 360 * 5 + need;
     var from = state.angle;
+    var over = Math.min(seg * 0.22, 7);
+    var wrap = document.querySelector('.wheel-wrap');
+    var pin = document.querySelector('.wheel-pin');
 
     state.busy = true;
+    state.wheelWin = -1;
     setAction(false);
+    if (wrap) { wrap.classList.remove('is-win'); wrap.classList.add('is-spinning'); }
 
-    if (reduceMotion()) {
+    function done() {
       state.angle = (from + total) % 360;
+      state.wheelWin = idx;
       drawWheel();
+      if (wrap) { wrap.classList.remove('is-spinning'); restartClass(wrap, 'is-win'); }
       state.busy = false;
       setAction(true);
       showResult(MODE_LABEL.roulette, state.items[idx]);
-      return;
+      celebrate(wrap);
     }
 
+    if (reduceMotion()) { done(); return; }
+
     var start = 0;
+    var lastSlice = pointerIndex(from, n);
+    var lastTick = 0;
     function frame(now) {
       if (!start) { start = now; }
-      var t = clamp((now - start) / 3000, 0, 1);
-      var ease = 1 - Math.pow(1 - t, 3);
-      state.angle = from + total * ease;
+      var t = clamp((now - start) / SPIN_MS, 0, 1);
+      if (t < SETTLE_AT) {
+        state.angle = from + (total + over) * easeOutQuint(t / SETTLE_AT);
+      } else {
+        state.angle = from + total + over * (1 - easeInOutSine((t - SETTLE_AT) / (1 - SETTLE_AT)));
+      }
       drawWheel();
+      var slice = pointerIndex(state.angle, n);
+      if (slice !== lastSlice) {
+        lastSlice = slice;
+        if (now - lastTick > 45) { lastTick = now; restartClass(pin, 'is-tick'); }
+      }
       if (t < 1) {
         requestAnimationFrame(frame);
       } else {
-        state.angle = (from + total) % 360;
-        state.busy = false;
-        setAction(true);
-        showResult(MODE_LABEL.roulette, state.items[idx]);
+        done();
       }
     }
     requestAnimationFrame(frame);
@@ -418,7 +519,7 @@
     readCoinInputs();
     var back = randInt(2) === 1;
     var cur = Math.abs(state.coinDeg);
-    var base = Math.round(cur / 360) * 360 + 360 * 5;
+    var base = Math.round(cur / 360) * 360 + 360 * 6;
     var target = base + (back ? 180 : 0);
     state.coinDeg = target;
     state.coinX = state.coinX === 0 ? 7 : 0;   // a little tilt so it reads as 3D
@@ -426,14 +527,20 @@
     setAction(false);
 
     var coin = el('coin');
+    var stage = document.querySelector('.coin-stage');
     if (coin) {
       coin.classList.remove('is-landed');
       coin.style.transitionDuration = reduceMotion() ? '1ms' : '1250ms';
       coin.style.transform = 'rotateX(' + state.coinX + 'deg) rotateY(' + target + 'deg)';
     }
+    // v1.4.0: the coin is thrown up and falls back while it turns (CSS
+    // `translate`/`scale`, separate from the turning `transform`), its shadow
+    // shrinks while it is high, and a sheen runs over the faces.
+    if (stage && !reduceMotion()) { stage.classList.remove('is-landed'); restartClass(stage, 'is-tossing'); }
 
     setTimeout(function () {
-      if (coin) { coin.classList.add('is-landed'); }
+      if (coin) { restartClass(coin, 'is-landed'); }
+      if (stage) { stage.classList.remove('is-tossing'); restartClass(stage, 'is-landed'); }
       state.busy = false;
       setAction(true);
       if (back) { state.tails += 1; } else { state.heads += 1; }
@@ -442,6 +549,7 @@
       if (h) { h.textContent = String(state.heads); }
       if (t) { t.textContent = String(state.tails); }
       showResult(MODE_LABEL.coin + ' (' + (back ? '뒷면' : '앞면') + ')', coinText(back ? 'tails' : 'heads'));
+      celebrate(stage);
     }, reduceMotion() ? 60 : 1280);
   }
 
@@ -897,6 +1005,9 @@
       tails: state.tails,
       coinFaces: [coinText('heads'), coinText('tails')],
       coinDeg: state.coinDeg,
+      wheelWin: state.wheelWin,
+      wheelPointer: state.items.length ? pointerIndex(state.angle, state.items.length) : -1,
+      fxBursts: state.fxBursts,
       dice: state.dice.slice(),
       diceCubes: document.querySelectorAll('.die3d').length,
       dicePips: document.querySelectorAll('.die3d .df .pip:not(.pip--off)').length,

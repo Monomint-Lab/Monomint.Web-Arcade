@@ -554,10 +554,10 @@
   {
     "id": "20261214-225211-59",
     "cmd": "/indexnow (MintDungeon v2.0.0·CommandCenter v3.8.0 라이브 200 스모크·색인 필요 여부 — CommandCenter는 내부 대시보드면 색인 제외, 실측 안 된 페이지는 미확인 표기)",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-14T22:52:11",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-14T22:52:35",
+    "result": "IndexNow 접수 완료: URL 26개 (HTTP 200)",
     "started_at": "2026-12-14T22:52:32"
   }
 ]

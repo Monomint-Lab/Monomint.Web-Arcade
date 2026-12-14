@@ -37,7 +37,7 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.6"},
+    {"path": "", "label": "/", "pill": "v1.9.7"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.9.3"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.9.3"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.2.3"},
@@ -57,6 +57,8 @@ PAGES = (
     {"path": "apps/10-perfect-circle/guide.html", "label": "/apps/10-perfect-circle/guide.html", "pill": "v1.0.0"},
     {"path": "apps/11-chosung-speed/", "label": "/apps/11-chosung-speed/", "pill": "v1.0.0"},
     {"path": "apps/11-chosung-speed/guide.html", "label": "/apps/11-chosung-speed/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/12-odd-color/", "label": "/apps/12-odd-color/", "pill": "v1.0.0"},
+    {"path": "apps/12-odd-color/guide.html", "label": "/apps/12-odd-color/guide.html", "pill": "v1.0.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -82,6 +84,7 @@ EN_TARGETS = (
     ("apps/09-mint-runner/?lang=en", "#startBtn", "Start"),
     ("apps/10-perfect-circle/?lang=en", "#startBtn", "Start"),
     ("apps/11-chosung-speed/?lang=en", "#startBtn", "Start"),
+    ("apps/12-odd-color/?lang=en", "#startBtn", "Start"),
 )
 
 # Moved apps (2026-12-11): 02 and 05 now live on Monomint.Services. The old
@@ -322,6 +325,26 @@ JS_CHOSUNG = r"""
           plays: c.plays, total: c.total, lit: c.lit, tiles: tiles,
           panel: !!rp && !rp.hidden,
           value: document.getElementById('answerIn') ? document.getElementById('answerIn').value : null,
+          resultScore: document.getElementById('resultScore') ? document.getElementById('resultScore').textContent.trim() : null};
+}
+"""
+
+ODD_PATH = "apps/12-odd-color/"
+ODD_WAIT_MS = 8000
+
+JS_ODD = r"""
+() => {
+  const o = window.__oddcolor;
+  if (!o) return null;
+  const rp = document.getElementById('resultPanel');
+  const b = document.getElementById('board');
+  const tiles = b ? b.querySelectorAll('.tile') : [];
+  const box = b ? b.getBoundingClientRect() : {width: 0, height: 0};
+  return {state: o.state, left: o.left, level: o.level, score: o.score, n: o.n, odd: o.odd,
+          gap: o.gap, mistakes: o.mistakes, best: o.best, plays: o.plays, total: o.total,
+          tiles: tiles.length, boardW: Math.round(box.width), boardH: Math.round(box.height),
+          reveal: !!(tiles[o.odd] && tiles[o.odd].classList.contains('is-reveal')),
+          panel: !!rp && !rp.hidden,
           resultScore: document.getElementById('resultScore') ? document.getElementById('resultScore').textContent.trim() : null};
 }
 """
@@ -1963,6 +1986,96 @@ def run(live=False):
             ctx.close()
 
             detail["chosung"] = {"ok": cs_ok, **cs, "errors": [short_err(e) for e in cs_errs]}
+
+            # --- 4l. NO.12 다른 색 찾기: 시작하기 runs the 3·2·1 count and the
+            #     clock; a real click on the odd tile moves to a bigger board;
+            #     a real click on another tile costs 3 s and keeps the board;
+            #     the board stays square; the clock running out outlines the
+            #     odd tile, shows the result, saves, and 한 판 더 restarts.
+            oc = {}
+            oc_errs = []
+            oc_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: oc_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: oc_errs.append(str(e)))
+            try:
+                page.goto(base + ODD_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                oc["idle"] = page.evaluate(JS_ODD)
+                oc["startText"] = page.locator("#startBtn").inner_text().strip()
+                page.evaluate("() => window.__oddcolor.setSeed(12)")
+                page.locator("#startBtn").click()
+                oc["count"] = page.evaluate(JS_ODD)
+                page.wait_for_function("() => window.__oddcolor.state === 'play'", timeout=ODD_WAIT_MS)
+                oc["play"] = page.evaluate(JS_ODD)
+                odd = page.evaluate("() => window.__oddcolor.odd")
+                page.locator('#board .tile[data-i="%d"]' % odd).click()
+                page.wait_for_timeout(250)
+                oc["found"] = page.evaluate(JS_ODD)
+                for _ in range(3):
+                    page.evaluate("() => window.__oddcolor.hit()")
+                oc["hooked"] = page.evaluate(JS_ODD)
+                page.wait_for_timeout(250)
+                odd = page.evaluate("() => window.__oddcolor.odd")
+                other = 0 if odd != 0 else 1
+                oc["preMiss"] = page.evaluate("() => window.__oddcolor.left")
+                page.locator('#board .tile[data-i="%d"]' % other).click()
+                oc["miss"] = page.evaluate(JS_ODD)
+                page.evaluate("() => window.__oddcolor.tick(70000)")
+                page.wait_for_timeout(300)
+                oc["over"] = page.evaluate(JS_ODD)
+                oc["store"] = page.evaluate("() => localStorage.getItem('monomint.oddcolor.v1')")
+                page.wait_for_timeout(500)
+                page.locator("#againBtn").click()
+                oc["again"] = page.evaluate(JS_ODD)
+                page.evaluate("() => window.__oddcolor.reset()")
+            except Exception as e:
+                failures.append("ODD: could not observe (%s)" % short_err(str(e)))
+                oc_ok = False
+
+            def oc_fail(msg):
+                failures.append("ODD: " + msg)
+
+            idle = oc.get("idle") or {}
+            if oc and idle.get("state") != "idle":
+                oc_fail("page did not start idle (state=%s)" % idle.get("state")); oc_ok = False
+            if oc.get("startText") is not None and oc.get("startText") != "시작하기":
+                oc_fail("start button reads %r, expected '시작하기'" % oc.get("startText")); oc_ok = False
+            co = oc.get("count")
+            if co is not None and co.get("state") != "count":
+                oc_fail("시작하기 did not begin the 3-2-1 count (%s)" % co.get("state")); oc_ok = False
+            pl = oc.get("play")
+            if pl is not None and not (pl.get("state") == "play" and pl.get("n") == 2 and pl.get("tiles") == 4 and pl.get("boardW", 0) > 200 and abs(pl.get("boardW", 0) - pl.get("boardH", 0)) <= 2):
+                oc_fail("level 1 is not a square 2x2 board (%s)" % pl); oc_ok = False
+            fd = oc.get("found")
+            if fd is not None and not (fd.get("score") == 1 and fd.get("level") == 2 and fd.get("n") == 3 and fd.get("tiles") == 9):
+                oc_fail("a click on the odd tile did not move to a 3x3 board (%s)" % fd); oc_ok = False
+            hk = oc.get("hooked")
+            if hk is not None and not (hk.get("score") == 4 and hk.get("n") == 4 and hk.get("tiles") == 16 and hk.get("gap", 99) < 22):
+                oc_fail("boards did not grow and tighten after 4 finds (%s)" % hk); oc_ok = False
+            ms = oc.get("miss")
+            if ms is not None and oc.get("preMiss") is not None and not (ms.get("mistakes") == 1 and ms.get("score") == 4 and ms.get("left") <= oc["preMiss"] - 2.9 and ms.get("state") == "play"):
+                oc_fail("a wrong tile did not cost 3 s and keep the board (%s, before %s)" % (ms, oc.get("preMiss"))); oc_ok = False
+            ov = oc.get("over")
+            if ov is not None and not (ov.get("state") == "over" and ov.get("panel") and ov.get("reveal") and ov.get("plays") == 1 and ov.get("best") == 4):
+                oc_fail("the clock running out did not show the result and the odd tile (%s)" % ov); oc_ok = False
+            if "store" in oc:
+                try:
+                    rec = json.loads(oc["store"] or "{}")
+                except ValueError:
+                    rec = {}
+                if not (int(rec.get("best", 0)) == 4 and int(rec.get("plays", 0)) == 1 and int(rec.get("total", 0)) == 4):
+                    oc_fail("monomint.oddcolor.v1 did not keep best/plays/total (%s)" % oc.get("store")); oc_ok = False
+            ag = oc.get("again")
+            if ag is not None and not (ag.get("state") == "count" and not ag.get("panel") and ag.get("score") == 0 and ag.get("n") == 2):
+                oc_fail("한 판 더 did not start a new round (%s)" % ag); oc_ok = False
+            if oc_errs:
+                oc_fail("%d console/page error(s): %s" % (len(oc_errs), short_err(oc_errs[0]))); oc_ok = False
+            page.close()
+            ctx.close()
+
+            detail["odd"] = {"ok": oc_ok, **oc, "errors": [short_err(e) for e in oc_errs]}
         finally:
             browser.close()
             pw.stop()
@@ -1986,6 +2099,7 @@ def run(live=False):
         "runner": detail.get("runner", {}),
         "circle": detail.get("circle", {}),
         "chosung": detail.get("chosung", {}),
+        "odd": detail.get("odd", {}),
         "en": detail.get("en", {}),
         "cards": detail.get("cards", {}),
         "legacy": detail.get("legacy", {}),
@@ -2025,6 +2139,8 @@ def print_table(rep):
     lines.append("CIRCLE perfect       %s" % ("ok" if pcr.get("ok") else "FAIL"))
     csr = rep.get("chosung", {})
     lines.append("CHOSUNG speed        %s" % ("ok" if csr.get("ok") else "FAIL"))
+    ocr = rep.get("odd", {})
+    lines.append("ODD color            %s" % ("ok" if ocr.get("ok") else "FAIL"))
     en = rep.get("en", {})
     if en.get("pages"):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None

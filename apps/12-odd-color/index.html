@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff3dc">
+<meta name="description" content="다른 색 찾기 — 같은 색 칸들 사이에서 딱 하나 다른 색을 60초 동안 몇 번이나 찾는지 겨루는 색감 테스트 게임. 칸은 2×2에서 8×8까지 늘고 색 차이는 점점 줄어듭니다. 틀리면 −3초, 친구에게 보내는 도전장 링크. 설치·회원가입 없음.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="다른 색 찾기 · MonoMint">
+<meta property="og:description" content="딱 하나 다른 색, 60초 동안 몇 번이나 찾을까? 칸은 늘고 색 차이는 줄어드는 색감 테스트. 친구에게 도전장 보내기.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/12-odd-color/">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="다른 색 찾기 · MonoMint">
+<meta name="twitter:description" content="같은 색 사이의 딱 하나 다른 색, 60초 동안 몇 번이나 찾을 수 있을까요?">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>다른 색 찾기 · MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/12-odd-color/">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "VideoGame",
+   "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/12-odd-color/#game",
+   "name": "다른 색 찾기",
+   "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/12-odd-color/",
+   "description": "같은 색 칸들 사이에서 딱 하나 다른 색을 60초 동안 찾는 색감 테스트 게임. 2×2부터 8×8까지 커지는 판, 친구 도전장 링크.",
+   "applicationCategory": "GameApplication",
+   "genre": "Puzzle",
+   "gamePlatform": "Web browser",
+   "operatingSystem": "Any web browser (mobile or desktop)",
+   "inLanguage": "ko",
+   "isAccessibleForFree": true,
+   "publisher": {
+    "@type": "Organization",
+    "name": "MonoMint",
+    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+   }
+  }
+ ]
+}
+</script>
+<!-- Google Analytics 4 (G-SLP33NQ8TS) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="다른 색 찾기" data-i18n-content="meta.appleTitle">
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
+<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
+</head>
+<body>
+<div class="app">
+
+  <header class="hud">
+    <a class="hud-brand" href="../../" aria-label="MonoMint 포털로 이동" data-i18n-aria-label="a11y.portal">
+      <svg class="hud-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#111111" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#ff4fa3"
+              stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36.2" cy="10.6" r="2.4" fill="#2b59ff"/>
+      </svg>
+      <span class="hud-title">Mono<span>Mint</span></span>
+    </a>
+
+    <div class="hud-right">
+      <span class="mm-pill hud-pill">v1.0.0</span>
+      <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
+        <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
+          <path d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8M18.2 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
+          <path d="M16 9.6l4.4 4.8M20.4 9.6L16 14.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <span data-lang-slot></span>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <div class="head">
+      <p class="kicker">NO.12 · COLOR</p>
+      <h1 class="title" data-i18n="h1">다른 색 찾기</h1>
+      <p class="tagline" data-i18n="tagline">딱 하나 다른 색, 60초 동안 몇 번이나 찾을까</p>
+    </div>
+
+    <p class="vs-banner" id="vsBanner" hidden></p>
+
+    <div class="scoreline" role="group" aria-label="최고 기록, 판 수, 누적 찾은 수" data-i18n-aria-label="a11y.scoreline">
+      <div class="chip chip--best">
+        <span class="chip-k" data-i18n="hud.best">최고</span>
+        <b class="chip-v" id="bestVal">—</b>
+      </div>
+      <div class="chip">
+        <span class="chip-k" data-i18n="hud.plays">판 수</span>
+        <b class="chip-v" id="playsVal">0</b>
+      </div>
+      <div class="chip">
+        <span class="chip-k" data-i18n="hud.total">누적 찾음</span>
+        <b class="chip-v" id="totalVal">0</b>
+      </div>
+    </div>
+
+    <section class="stage" id="stage" aria-label="색 찾기 판" data-i18n-aria-label="a11y.stage">
+      <div class="board-top">
+        <div class="clock">
+          <b class="clock-num" id="timeVal">60</b>
+          <span class="clock-unit" data-i18n="sec">초</span>
+        </div>
+        <div class="bar" aria-hidden="true"><i class="bar-fill" id="timeBar"></i></div>
+        <div class="now">
+          <b class="now-num" id="scoreNow">0</b>
+        </div>
+      </div>
+
+      <div class="meta-row">
+        <span class="meta-chip meta-chip--lv" id="levelVal">LV 1</span>
+        <span class="meta-chip" id="diffVal"></span>
+        <p class="feed" id="feed" aria-hidden="true"></p>
+      </div>
+
+      <div class="board-wrap">
+        <div class="board" id="board" role="group" aria-label=""></div>
+        <p class="countdown" id="countdown" aria-hidden="true" hidden>3</p>
+      </div>
+
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+
+      <div class="ov" id="ovStart">
+        <p class="ov-eyebrow">NO.12 · 60 SEC</p>
+        <div class="ov-demo" aria-hidden="true">
+          <i></i><i></i><i></i><i class="is-odd"></i>
+        </div>
+        <h2 class="ov-game">ODD<br><em>COLOR!</em></h2>
+        <p class="ov-lead" data-i18n="ov.lead">색이 하나만 다른 칸을 눌러요</p>
+        <button class="pop-btn pop-btn--primary" id="startBtn" type="button" data-i18n="start">시작하기</button>
+        <ul class="ov-tips">
+          <li data-i18n="ov.tip1">찾을수록 칸은 늘고 차이는 줄어요</li>
+          <li data-i18n="ov.tip2">틀린 칸을 누르면 3초가 줄어요</li>
+          <li data-i18n="ov.tip3">10개 찾을 때마다 +3초</li>
+        </ul>
+        <p class="ov-hint" data-i18n="ov.hint">화면 밝기를 올리면 더 잘 보여요</p>
+      </div>
+
+      <p class="sr-only" id="liveText" aria-live="polite"></p>
+    </section>
+
+    <section class="result" id="resultPanel" hidden>
+      <div class="result-top">
+        <p class="result-score" id="resultScore">0개</p>
+        <span class="badge" id="newBestBadge" data-i18n="result.newBest" hidden>NEW BEST</span>
+      </div>
+      <p class="result-label" data-i18n="result.label">60초 동안 찾은 다른 색</p>
+      <p class="result-grade" id="resultGrade"></p>
+      <p class="result-vs" id="resultVs" hidden></p>
+      <p class="result-best" id="resultBest"></p>
+      <p class="result-finest" id="resultFinest" hidden></p>
+      <p class="result-reveal" id="resultReveal"></p>
+      <div class="result-row">
+        <button class="pop-btn pop-btn--primary" id="againBtn" type="button" data-i18n="again">한 판 더</button>
+        <button class="pop-btn" id="shareBtn" type="button" data-i18n="share">도전장 보내기</button>
+      </div>
+    </section>
+
+    <div data-mm-cross data-mm-cross-watch="resultPanel" hidden></div>
+
+    <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
+  </main>
+
+  <section class="more" aria-labelledby="moreTitle">
+    <h2 class="more-title" id="moreTitle" data-i18n="more.title">함께 하는 게임</h2>
+    <div class="more-grid">
+      <a class="more-card" href="../11-chosung-speed/">
+        <b data-i18n="more.chosung">초성 스피드 60초</b>
+        <span data-i18n="more.chosungSub">초성 보고 단어 맞히기</span>
+      </a>
+      <a class="more-card" href="../10-perfect-circle/">
+        <b data-i18n="more.circle">완벽한 원 그리기</b>
+        <span data-i18n="more.circleSub">한 번에 원 그리기 채점</span>
+      </a>
+      <a class="more-card more-card--wide" href="guide.html">
+        <b data-i18n="guide">가이드</b>
+        <span data-i18n="more.guideSub">규칙 · 색 차이 표 · 잘 찾는 법 · FAQ</span>
+      </a>
+    </div>
+  </section>
+
+  <footer class="mm-foot mm-foot--compact foot">
+    <p class="mm-foot-links">
+      <a href="../../">← MonoMint</a>
+      <span aria-hidden="true">·</span>
+      <a href="guide.html" data-i18n="guide">가이드</a>
+    </p>
+    <p class="mm-foot-note" data-i18n="disclaimer">재미로 하는 게임이며 시력 검사가 아닙니다</p>
+  </footer>
+
+</div>
+<script src="i18n.js?v=1.0.0"></script>
+<script src="../../assets/i18n.js?v=1.9.2"></script>
+<script src="audio.js?v=1.0.0"></script>
+<script src="game.js?v=1.0.0"></script>
+<script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
+</body>
+</html>

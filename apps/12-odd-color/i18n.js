@@ -1,0 +1,150 @@
+/* MonoMint · NO.12 다른 색 찾기 — KO/EN dictionary (v1.0.0)
+   Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
+   failed load shows exactly the Korean page even without this file. */
+window.MM_I18N = {
+  ko: {
+    'doc.title': '다른 색 찾기 · MonoMint',
+    'doc.description': '다른 색 찾기 — 같은 색 칸들 사이에서 딱 하나 다른 색을 60초 동안 몇 번이나 찾는지 겨루는 색감 테스트 게임. 칸은 2×2에서 8×8까지 늘고 색 차이는 점점 줄어듭니다. 틀리면 −3초, 친구에게 보내는 도전장 링크. 설치·회원가입 없음.',
+    'og.locale': 'ko_KR',
+    'meta.inLanguage': 'ko',
+    'meta.appleTitle': '다른 색 찾기',
+
+    'a11y.portal': 'MonoMint 포털로 이동',
+    'a11y.soundOff': '소리 끄기',
+    'a11y.soundOn': '소리 켜기',
+    'a11y.scoreline': '최고 기록, 판 수, 누적 찾은 수',
+    'a11y.stage': '색 찾기 판',
+    'a11y.board': '{n}×{n} 색 칸, 하나만 색이 달라요',
+    'a11y.tile': '{r}행 {c}열',
+    'a11y.found': '찾았어요. 레벨 {n}',
+    'a11y.wrong': '그 칸이 아니에요. 3초 줄었어요',
+    'a11y.over': '끝. {n}개 찾았습니다',
+
+    'h1': '다른 색 찾기',
+    'tagline': '딱 하나 다른 색, 60초 동안 몇 번이나 찾을까',
+    'start': '시작하기',
+    'again': '한 판 더',
+
+    'ov.lead': '색이 하나만 다른 칸을 눌러요',
+    'ov.tip1': '찾을수록 칸은 늘고 차이는 줄어요',
+    'ov.tip2': '틀린 칸을 누르면 3초가 줄어요',
+    'ov.tip3': '10개 찾을 때마다 +3초',
+    'ov.hint': '화면 밝기를 올리면 더 잘 보여요',
+
+    'sec': '초',
+    'level': 'LV {n}',
+    'diff': '색 차이 {d}%',
+    'bonus': '+3초',
+    'found': '찾았다!',
+    'wrongFeed': '−3초',
+
+    'hud.best': '최고',
+    'hud.plays': '판 수',
+    'hud.total': '누적 찾음',
+
+    'result.count': '{n}개',
+    'result.label': '60초 동안 찾은 다른 색',
+    'result.best': '최고 {best}개',
+    'result.noBest': '아직 기록이 없어요',
+    'result.newBest': 'NEW BEST',
+    'result.finest': '가장 작은 색 차이 {d}% · 가장 큰 판 {n}×{n}',
+    'result.reveal': '마지막 판의 다른 색은 테두리 친 칸이었어요',
+    'grade.hawk': '매의 눈. 픽셀까지 보여요',
+    'grade.pro': '컬러리스트 눈',
+    'grade.good': '색감 좋은 눈',
+    'grade.ok': '평범한 눈',
+    'grade.tired': '눈이 조금 피곤해요',
+
+    'vs.banner': '도전장: 친구의 {vs}개를 넘어 보세요',
+    'vs.win': '친구의 {vs}개를 이겼어요!',
+    'vs.tie': '친구와 똑같이 {vs}개',
+    'vs.lose': '친구의 {vs}개까지 {gap}개 남았어요',
+    'share': '도전장 보내기',
+    'copied': '링크를 복사했어요',
+    'share.text': '다른 색 찾기 {n}개 · {grade}. 내 눈보다 좋아요?',
+    'guide': '가이드',
+
+    'more.title': '함께 하는 게임',
+    'more.chosung': '초성 스피드 60초',
+    'more.chosungSub': '초성 보고 단어 맞히기',
+    'more.circle': '완벽한 원 그리기',
+    'more.circleSub': '한 번에 원 그리기 채점',
+    'more.guideSub': '규칙 · 색 차이 표 · 잘 찾는 법 · FAQ',
+
+    'fine': '서버 없음 · 기록은 이 브라우저에만',
+    'disclaimer': '재미로 하는 게임이며 시력 검사가 아닙니다'
+  },
+
+  en: {
+    'doc.title': 'Odd Color · MonoMint',
+    'doc.description': 'Odd Color — find the one tile whose color is slightly different, as many times as you can in 60 seconds. The grid grows from 2×2 to 8×8 while the difference shrinks. A wrong tap costs 3 seconds. Dare links for friends. No install, no sign-up.',
+    'og.locale': 'en_US',
+    'meta.inLanguage': 'en',
+    'meta.appleTitle': 'Odd Color',
+
+    'a11y.portal': 'Go to the MonoMint portal',
+    'a11y.soundOff': 'Turn sound off',
+    'a11y.soundOn': 'Turn sound on',
+    'a11y.scoreline': 'Best, rounds played, total found',
+    'a11y.stage': 'Color board',
+    'a11y.board': '{n} by {n} color tiles, one is different',
+    'a11y.tile': 'Row {r}, column {c}',
+    'a11y.found': 'Found it. Level {n}',
+    'a11y.wrong': 'Not that one. 3 seconds off',
+    'a11y.over': 'Time. {n} found',
+
+    'h1': 'Odd Color',
+    'tagline': 'One tile is off. How many can you find in 60 seconds?',
+    'start': 'Start',
+    'again': 'One more',
+
+    'ov.lead': 'Tap the one tile with a different color',
+    'ov.tip1': 'The grid grows and the difference shrinks',
+    'ov.tip2': 'A wrong tap costs 3 seconds',
+    'ov.tip3': '+3 s for every 10 found',
+    'ov.hint': 'Turn your screen brightness up',
+
+    'sec': 's',
+    'level': 'LV {n}',
+    'diff': 'Gap {d}%',
+    'bonus': '+3 s',
+    'found': 'Found!',
+    'wrongFeed': '−3 s',
+
+    'hud.best': 'Best',
+    'hud.plays': 'Rounds',
+    'hud.total': 'Total',
+
+    'result.count': '{n}',
+    'result.label': 'odd tiles found in 60 seconds',
+    'result.best': 'Best {best}',
+    'result.noBest': 'No record yet',
+    'result.newBest': 'NEW BEST',
+    'result.finest': 'Smallest gap {d}% · biggest grid {n}×{n}',
+    'result.reveal': 'The outlined tile was the odd one on the last board',
+    'grade.hawk': 'Hawk eyes. You see pixels',
+    'grade.pro': 'Colorist eyes',
+    'grade.good': 'Good color sense',
+    'grade.ok': 'Everyday eyes',
+    'grade.tired': 'Your eyes look a bit tired',
+
+    'vs.banner': 'Dare: beat your friend\'s {vs}',
+    'vs.win': 'You beat your friend\'s {vs}!',
+    'vs.tie': 'Tied with your friend at {vs}',
+    'vs.lose': '{gap} short of your friend\'s {vs}',
+    'share': 'Send a dare',
+    'copied': 'Link copied',
+    'share.text': 'Odd Color: {n} found · {grade}. Are your eyes better?',
+    'guide': 'Guide',
+
+    'more.title': 'More games',
+    'more.chosung': 'Chosung Speed 60',
+    'more.chosungSub': 'Korean initials word quiz',
+    'more.circle': 'Perfect Circle',
+    'more.circleSub': 'Draw one circle, get a score',
+    'more.guideSub': 'Rules · gap table · tips · FAQ',
+
+    'fine': 'No server · records stay in this browser',
+    'disclaimer': 'Just a game for fun, not an eye test'
+  }
+};

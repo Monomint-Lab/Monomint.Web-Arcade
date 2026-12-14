@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060809">
+<meta name="description" content="좌우로 움직이는 블록을 탭 한 번으로 떨어뜨려 탑을 쌓는 무료 타이밍 게임 가이드 — 잘림과 PERFECT 규칙, 연속 PERFECT로 블록이 넓어지는 법, 층별 속도 표, 등급표, 잘 쌓는 요령, 친구에게 도전장 보내기, 자주 묻는 질문까지 정리했습니다.">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="퍼펙트 타워 게임 — 탭 한 번 탑 쌓기 (규칙·속도 표·요령·FAQ) | MonoMint">
+<meta property="og:description" content="탭 한 번으로 블록을 떨어뜨려 쌓는 타이밍 게임. 규칙, 속도 표, 등급표, 요령, FAQ.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/13-perfect-tower/guide.html">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="퍼펙트 타워 게임 — 탭 한 번 탑 쌓기 (규칙·속도 표·요령·FAQ) | MonoMint">
+<meta name="twitter:description" content="탭 한 번으로 블록을 떨어뜨려 쌓는 타이밍 게임. 규칙, 속도 표, 등급표, 요령, FAQ.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>퍼펙트 타워 게임 — 탭 한 번 탑 쌓기 (규칙·속도 표·요령·FAQ) | MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/13-perfect-tower/guide.html">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "VideoGame",
+      "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/13-perfect-tower/#game",
+      "name": "퍼펙트 타워",
+      "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/13-perfect-tower/",
+      "description": "움직이는 블록을 탭 한 번으로 떨어뜨려 탑을 쌓는 타이밍 게임. 딱 맞추면 PERFECT, 친구 도전장 링크.",
+      "applicationCategory": "GameApplication",
+      "genre": "Arcade",
+      "gamePlatform": "Web browser",
+      "operatingSystem": "Any web browser (mobile or desktop)",
+      "inLanguage": "ko",
+      "isAccessibleForFree": true,
+      "publisher": {
+        "@type": "Organization",
+        "name": "MonoMint",
+        "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/13-perfect-tower/guide.html#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "점수는 어떻게 매기나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "블록을 하나 쌓을 때마다 1층이 올라가고, 끝났을 때의 층수가 점수입니다. 블록이 아래 탑에 조금이라도 걸치면 잘린 채로 쌓이고, 전혀 걸치지 않으면 그대로 떨어지며 판이 끝납니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "PERFECT는 언제 나오나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "떨어뜨린 블록이 아래 블록과 4칸(게임 화면 폭의 약 1.3%) 이내로 맞으면 PERFECT입니다. PERFECT이면 블록이 아래 블록에 딱 맞게 정렬되고 너비가 줄지 않습니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "줄어든 블록을 다시 넓힐 수 있나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. PERFECT를 연속 3번 낼 때마다 블록이 10만큼 넓어집니다(3·6·9번째 연속마다). 처음 블록 너비보다 넓어지지는 않습니다. 중간에 한 번이라도 잘리면 연속이 0으로 돌아갑니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "높이 올라갈수록 무엇이 달라지나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "블록이 좌우로 움직이는 속도가 한 층마다 조금씩 빨라져 40층쯤에서 가장 빨라집니다. 하늘도 노을에서 보랏빛 저녁, 별이 뜨는 밤으로 바뀝니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "PC에서도 할 수 있나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. 마우스로 화면을 클릭하거나 스페이스 키, 엔터 키로 블록을 떨어뜨릴 수 있습니다. 아주 짧은 시간 안에 두 번 누른 것은 한 번으로 칩니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "기록은 어디에 저장되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "최고 층수, 판 수, 누적 PERFECT 수, 음소거 설정이 이 기기 브라우저의 localStorage(monomint.tower.v1)에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--mm-bg);
+    color: var(--mm-ink);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue",
+      Arial, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.7;
+  }
+  a { color: #9fe9d9; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 24px 18px 64px; }
+  .hero { padding: 12px 0 24px; border-bottom: 1px solid var(--mm-line); margin-bottom: 28px; }
+  .hero h1 { margin: 8px 0 10px; }
+  .hero p { margin: 0; color: var(--mm-soft); }
+  section { margin-bottom: 30px; }
+  section h2 { margin: 0 0 12px; color: var(--mm-ink); }
+  .card {
+    background: var(--mm-card);
+    border: 1px solid var(--mm-line);
+    border-radius: 20px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+  }
+  .card p { margin: 0 0 10px; color: var(--mm-soft); }
+  .card p:last-child { margin-bottom: 0; }
+  .card b { color: var(--mm-ink); }
+  .card ul, .card ol { margin: 4px 0 0; padding-left: 20px; }
+  .card li { color: var(--mm-soft); margin-bottom: 10px; }
+  .card li:last-child { margin-bottom: 0; }
+  .card li b { color: var(--mm-ink); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--mm-line); }
+  th { color: var(--mm-dim); font-size: 12px; font-weight: 700; }
+  td { color: var(--mm-soft); }
+  tr:last-child td { border-bottom: none; }
+  .mint { color: var(--mm-mint); font-weight: 800; }
+  .coral { color: var(--mm-coral); font-weight: 800; }
+  @media (max-width: 420px) {
+    table { font-size: 12.5px; }
+    th, td { padding: 9px 5px; }
+    td:first-child { white-space: nowrap; }
+  }
+  details {
+    background: var(--mm-card);
+    border: 1px solid var(--mm-line);
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-bottom: 10px;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--mm-ink);
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  details p { margin: 8px 0 0; color: var(--mm-soft); font-size: 14px; }
+  .more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 460px) { .more-grid { grid-template-columns: 1fr; } }
+  .more-card {
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    min-height: 56px; padding: 12px 14px; border: 1px solid var(--mm-line);
+    border-radius: 14px; background: rgba(255, 255, 255, .025);
+    text-decoration: none; color: var(--mm-ink);
+  }
+  .more-card b { font-size: 13.5px; font-weight: 800; }
+  .more-card span { font-size: 11.5px; color: var(--mm-dim); }
+</style>
+<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
+<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
+</head>
+<body>
+
+<header class="mm-top">
+  <div class="mm-top-in">
+    <a class="mm-brand" href="../../">
+      <svg class="mm-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f1f5f9"
+              stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36.2" cy="10.6" r="1.9" fill="#38f2c7"/>
+      </svg>
+      <span class="mm-brand-txt">
+        <b>Mono<span>Mint</span></b>
+        <i>NO.13 · STACK</i>
+      </span>
+    </a>
+    <div class="mm-top-right">
+      <span class="mm-pill">v1.0.0</span>
+      <a class="mm-navlink mm-navlink--mint" href="./">지금 하기</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Shown only to an English visitor: the guide itself is Korean for now. -->
+  <div id="enNotice" hidden style="margin:0 0 18px;padding:11px 14px;border:1px solid rgba(56,242,199,.35);border-left:3px solid #38f2c7;border-radius:10px;background:rgba(56,242,199,.07);color:#cfe9e2;font-size:12.5px;line-height:1.6;">
+    This guide is written in Korean for now. <a href="./">Back to the game →</a>
+  </div>
+
+  <div class="hero">
+    <p class="mm-cap mm-cap--tint">GUIDE · 퍼펙트 타워</p>
+    <h1 class="mm-h1">퍼펙트 타워 — 탭 한 번 탑 쌓기 게임</h1>
+    <p class="mm-body">좌우로 움직이는 블록을 <b>탭 한 번으로 떨어뜨려</b> 탑을 쌓습니다. 아래 블록 밖으로 삐져나온 부분은 잘려 떨어지고, 탑은 점점 좁아집니다. 딱 맞추면 PERFECT라서 너비가 그대로이고, PERFECT를 연속 3번 내면 블록이 다시 넓어집니다. 블록이 탑을 완전히 벗어나면 끝, 쌓은 층수가 점수입니다. 설치·회원가입 없이 브라우저에서 바로 됩니다.</p>
+  </div>
+
+  <section>
+    <h2 class="mm-h2">01 · 하는 법</h2>
+    <div class="card">
+      <p><b>시작하기</b>를 누르면 바닥 위에서 첫 블록이 왼쪽에서 오른쪽으로 미끄러지기 시작합니다. 아래 블록과 겹치는 순간에 화면을 탭하세요. PC에서는 클릭, 스페이스 키, 엔터 키도 됩니다.</p>
+      <p>블록은 한 층마다 왼쪽과 오른쪽에서 번갈아 나오고, 화면 끝을 조금 지나 되돌아옵니다. 탑이 높아지면 화면이 따라 올라가고, 하늘은 노을에서 보랏빛 저녁을 지나 별이 뜨는 밤으로 바뀝니다.</p>
+      <p>블록이 아래 탑에 전혀 걸치지 않으면 그대로 떨어지며 판이 끝납니다. 결과 화면에 쌓은 층수, 등급, PERFECT 횟수와 가장 긴 연속 기록이 나옵니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">02 · 잘림과 PERFECT 규칙</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>떨어진 자리</th><th>결과</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mint">4칸 이내로 딱 맞음</td><td>PERFECT, 아래 블록에 맞춰 정렬, 너비 그대로</td></tr>
+          <tr><td class="mint">PERFECT 3연속</td><td>블록 너비 +10 (처음 너비까지)</td></tr>
+          <tr><td>조금 어긋남</td><td>삐져나온 부분이 잘려 떨어지고, 남은 너비로 다음 블록</td></tr>
+          <tr><td class="coral">전혀 안 걸침</td><td>블록이 떨어지며 판 끝</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px">게임 화면의 폭을 300칸으로 보면 첫 블록은 180칸, PERFECT 범위는 좌우 4칸입니다. 한 번 잘린 너비는 PERFECT 연속으로만 되찾을 수 있어서, 초반에 조금씩 잘리는 것이 뒤로 갈수록 크게 돌아옵니다. 아주 짧은 시간(0.11초) 안에 두 번 누른 것은 한 번으로 칩니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">03 · 층별 블록 속도</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>층</th><th>속도 (칸/초)</th><th>화면 한 번 가로지르는 시간</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mint">1층</td><td>156</td><td>약 2.4초</td></tr>
+          <tr><td class="mint">10층</td><td>210</td><td>약 1.8초</td></tr>
+          <tr><td class="mint">20층</td><td>270</td><td>약 1.4초</td></tr>
+          <tr><td>30층</td><td>330</td><td>약 1.1초</td></tr>
+          <tr><td class="coral">40층 이상</td><td>390 (최고)</td><td>약 1.0초</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px">속도는 한 층마다 6칸/초씩 빨라지고 40층부터는 더 빨라지지 않습니다. 가로지르는 시간은 화면 폭 300칸과 양쪽으로 넘어가는 40칸씩을 더한 380칸 기준입니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">04 · 등급표</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>층수</th><th>등급</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mint">60층 이상</td><td>하늘에 닿았어요. 전설의 건축가</td></tr>
+          <tr><td class="mint">40층 이상</td><td>랜드마크 완성</td></tr>
+          <tr><td class="mint">25층 이상</td><td>제법 높은 타워</td></tr>
+          <tr><td>12층 이상</td><td>튼튼한 빌딩</td></tr>
+          <tr><td class="coral">12층 미만</td><td>이제 막 기초 공사</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px">화면 위 점수 줄에는 <b>최고</b> 층수, <b>판 수</b>, 지금까지의 <b>누적 PERFECT</b>가 나옵니다. 최고 기록을 새로 세우면 결과 화면에 NEW BEST 표시가 뜹니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">05 · 더 높이 쌓는 요령 4가지</h2>
+    <div class="card">
+      <ul>
+        <li><b>1. 움직이는 블록이 아니라 아래 블록의 모서리를 보기.</b> 눈을 아래 블록의 한쪽 끝에 고정하고, 위 블록의 같은 끝이 그 선에 닿는 순간 누르면 훨씬 정확합니다.</li>
+        <li><b>2. 리듬을 세기.</b> 블록은 같은 속도로 오가므로 한 번 지나가는 것을 보고 "하나, 둘" 박자를 맞추면 손이 먼저 나갑니다.</li>
+        <li><b>3. 초반에 PERFECT를 쌓기.</b> 속도가 느린 처음 10층은 PERFECT를 노리기 가장 좋은 구간입니다. 여기서 너비를 지키면 빨라진 뒤에도 버틸 여유가 생깁니다.</li>
+        <li><b>4. 너무 좁아지면 욕심 버리기.</b> 블록이 아주 좁아지면 PERFECT보다 "어쨌든 걸치기"가 중요합니다. 가운데를 노리고 일찍 누르세요.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">06 · 친구에게 도전장 보내기</h2>
+    <div class="card">
+      <p>결과 화면의 <b>도전장 보내기</b>를 누르면, 휴대폰에서는 공유 창이 열리고 PC에서는 내 층수가 담긴 링크가 복사됩니다. 친구가 그 링크로 들어오면 화면 위에 "친구의 ○○층을 넘어 보세요"라는 도전장이 뜨고, 판이 끝나면 결과 화면에 넘었는지, 똑같은지, 몇 층이 모자랐는지가 나옵니다.</p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2 class="mm-h2">07 · 자주 묻는 질문</h2>
+    <details>
+      <summary>점수는 어떻게 매기나요?</summary>
+      <p>블록을 하나 쌓을 때마다 1층이 올라가고, 끝났을 때의 층수가 점수입니다. 블록이 아래 탑에 조금이라도 걸치면 잘린 채로 쌓이고, 전혀 걸치지 않으면 그대로 떨어지며 판이 끝납니다.</p>
+    </details>
+    <details>
+      <summary>PERFECT는 언제 나오나요?</summary>
+      <p>떨어뜨린 블록이 아래 블록과 4칸(게임 화면 폭의 약 1.3%) 이내로 맞으면 PERFECT입니다. PERFECT이면 블록이 아래 블록에 딱 맞게 정렬되고 너비가 줄지 않습니다.</p>
+    </details>
+    <details>
+      <summary>줄어든 블록을 다시 넓힐 수 있나요?</summary>
+      <p>네. PERFECT를 연속 3번 낼 때마다 블록이 10만큼 넓어집니다(3·6·9번째 연속마다). 처음 블록 너비보다 넓어지지는 않습니다. 중간에 한 번이라도 잘리면 연속이 0으로 돌아갑니다.</p>
+    </details>
+    <details>
+      <summary>높이 올라갈수록 무엇이 달라지나요?</summary>
+      <p>블록이 좌우로 움직이는 속도가 한 층마다 조금씩 빨라져 40층쯤에서 가장 빨라집니다. 하늘도 노을에서 보랏빛 저녁, 별이 뜨는 밤으로 바뀝니다.</p>
+    </details>
+    <details>
+      <summary>PC에서도 할 수 있나요?</summary>
+      <p>네. 마우스로 화면을 클릭하거나 스페이스 키, 엔터 키로 블록을 떨어뜨릴 수 있습니다. 아주 짧은 시간 안에 두 번 누른 것은 한 번으로 칩니다.</p>
+    </details>
+    <details>
+      <summary>기록은 어디에 저장되나요?</summary>
+      <p>최고 층수, 판 수, 누적 PERFECT 수, 음소거 설정이 이 기기 브라우저의 localStorage(monomint.tower.v1)에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다.</p>
+    </details>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">함께 하는 게임</h2>
+    <div class="more-grid">
+      <a class="more-card" href="../12-odd-color/">
+        <b>다른 색 찾기</b>
+        <span>같은 색 칸들 사이에서 딱 하나 다른 색을 60초 동안 찾는 색감 테스트</span>
+      </a>
+      <a class="more-card" href="../10-perfect-circle/">
+        <b>완벽한 원 그리기</b>
+        <span>점 하나를 중심으로 한 번에 원을 그리면 0.1% 단위로 채점</span>
+      </a>
+    </div>
+  </section>
+
+  <div class="mm-dock">
+    <a class="mm-btn" href="./">▶ 지금 하기</a>
+  </div>
+</main>
+
+<footer class="mm-foot">
+  <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
+  <p class="mm-foot-note">퍼펙트 타워 GUIDE v1.0.0 · 기록은 기기에만 저장됩니다.</p>
+  <p class="mm-foot-links">
+    <a href="../../privacy.html">개인정보처리방침</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../terms.html">이용약관</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../">포털</a>
+  </p>
+</footer>
+
+<script src="../../assets/i18n.js?v=1.9.2"></script>
+<script>
+  /* English visitors land here from the game's English UI; say so plainly
+     instead of letting them guess why the page is Korean. */
+  (function () {
+    try {
+      if (window.MonoMintI18n && window.MonoMintI18n.lang === 'en') {
+        var n = document.getElementById('enNotice');
+        if (n) { n.hidden = false; }
+      }
+    } catch (e) { /* no banner is better than a broken page */ }
+  })();
+</script>
+</body>
+</html>

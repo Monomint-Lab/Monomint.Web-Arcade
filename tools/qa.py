@@ -37,7 +37,7 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.7"},
+    {"path": "", "label": "/", "pill": "v1.9.8"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.9.3"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.9.3"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.2.3"},
@@ -59,6 +59,8 @@ PAGES = (
     {"path": "apps/11-chosung-speed/guide.html", "label": "/apps/11-chosung-speed/guide.html", "pill": "v1.0.0"},
     {"path": "apps/12-odd-color/", "label": "/apps/12-odd-color/", "pill": "v1.0.0"},
     {"path": "apps/12-odd-color/guide.html", "label": "/apps/12-odd-color/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/13-perfect-tower/", "label": "/apps/13-perfect-tower/", "pill": "v1.0.0"},
+    {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.0.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -85,6 +87,7 @@ EN_TARGETS = (
     ("apps/10-perfect-circle/?lang=en", "#startBtn", "Start"),
     ("apps/11-chosung-speed/?lang=en", "#startBtn", "Start"),
     ("apps/12-odd-color/?lang=en", "#startBtn", "Start"),
+    ("apps/13-perfect-tower/?lang=en", "#startBtn", "Start"),
 )
 
 # Moved apps (2026-12-11): 02 and 05 now live on Monomint.Services. The old
@@ -344,6 +347,24 @@ JS_ODD = r"""
           gap: o.gap, mistakes: o.mistakes, best: o.best, plays: o.plays, total: o.total,
           tiles: tiles.length, boardW: Math.round(box.width), boardH: Math.round(box.height),
           reveal: !!(tiles[o.odd] && tiles[o.odd].classList.contains('is-reveal')),
+          panel: !!rp && !rp.hidden,
+          resultScore: document.getElementById('resultScore') ? document.getElementById('resultScore').textContent.trim() : null};
+}
+"""
+
+TOWER_PATH = "apps/13-perfect-tower/"
+
+JS_TOWER = r"""
+() => {
+  const t = window.__tower;
+  if (!t) return null;
+  const rp = document.getElementById('resultPanel');
+  const c = document.getElementById('tower');
+  const box = c ? c.getBoundingClientRect() : {width: 0, height: 0};
+  return {state: t.state, floors: t.floors, score: t.score, perfects: t.perfects, combo: t.combo,
+          topW: t.topW, width: t.width, best: t.best, plays: t.plays, perfTotal: t.perfTotal,
+          canvasW: Math.round(box.width), canvasH: Math.round(box.height),
+          backing: c ? c.width : 0,
           panel: !!rp && !rp.hidden,
           resultScore: document.getElementById('resultScore') ? document.getElementById('resultScore').textContent.trim() : null};
 }
@@ -2076,6 +2097,88 @@ def run(live=False):
             ctx.close()
 
             detail["odd"] = {"ok": oc_ok, **oc, "errors": [short_err(e) for e in oc_errs]}
+
+            # --- 4m. NO.13 퍼펙트 타워: 시작하기 starts sliding at once; a real
+            #     click on the canvas drops the slab (one floor); three perfect
+            #     drops keep (or widen) the width; an off-line drop is cut;
+            #     a drop with nothing under it ends the round, shows the
+            #     result, saves, and 한 판 더 restarts. The canvas keeps 3:4.
+            pt = {}
+            pt_errs = []
+            pt_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: pt_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: pt_errs.append(str(e)))
+            try:
+                page.goto(base + TOWER_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                pt["idle"] = page.evaluate(JS_TOWER)
+                pt["startText"] = page.locator("#startBtn").inner_text().strip()
+                page.evaluate("() => window.__tower.setSeed(13)")
+                page.locator("#startBtn").click()
+                pt["play"] = page.evaluate(JS_TOWER)
+                page.locator("#tower").click()
+                page.wait_for_timeout(200)
+                pt["clicked"] = page.evaluate(JS_TOWER)
+                for _ in range(3):
+                    page.evaluate("() => window.__tower.perfect()")
+                pt["perfect"] = page.evaluate(JS_TOWER)
+                page.evaluate("() => window.__tower.dropAt(40)")
+                pt["cut"] = page.evaluate(JS_TOWER)
+                page.evaluate("() => window.__tower.dropAt(999)")
+                page.wait_for_timeout(300)
+                pt["over"] = page.evaluate(JS_TOWER)
+                pt["store"] = page.evaluate("() => localStorage.getItem('monomint.tower.v1')")
+                page.wait_for_timeout(500)
+                page.locator("#againBtn").click()
+                pt["again"] = page.evaluate(JS_TOWER)
+                page.evaluate("() => window.__tower.reset()")
+            except Exception as e:
+                failures.append("TOWER: could not observe (%s)" % short_err(str(e)))
+                pt_ok = False
+
+            def pt_fail(msg):
+                failures.append("TOWER: " + msg)
+
+            idle = pt.get("idle") or {}
+            if pt and idle.get("state") != "idle":
+                pt_fail("page did not start idle (state=%s)" % idle.get("state")); pt_ok = False
+            if pt and not (idle.get("canvasW", 0) > 200 and abs(idle.get("canvasW", 0) * 4 - idle.get("canvasH", 0) * 3) <= 12 and idle.get("backing", 0) >= idle.get("canvasW", 0)):
+                pt_fail("the canvas is not a sharp 3:4 stage (%s)" % idle); pt_ok = False
+            if pt.get("startText") is not None and pt.get("startText") != "시작하기":
+                pt_fail("start button reads %r, expected '시작하기'" % pt.get("startText")); pt_ok = False
+            pl = pt.get("play")
+            if pl is not None and not (pl.get("state") == "play" and pl.get("floors") == 0 and pl.get("width") == 180):
+                pt_fail("시작하기 did not start a fresh tower (%s)" % pl); pt_ok = False
+            ck = pt.get("clicked")
+            if ck is not None and not (ck.get("state") == "play" and ck.get("floors") == 1 and 0 < ck.get("topW", 0) <= 180):
+                pt_fail("a real click on the stage did not drop one slab (%s)" % ck); pt_ok = False
+            pf = pt.get("perfect")
+            if pf is not None and ck is not None and not (pf.get("floors") == 4 and pf.get("perfects") >= 3 and pf.get("combo") >= 3 and pf.get("topW", 0) >= ck.get("topW", 999)):
+                pt_fail("three perfect drops lost width (%s, before %s)" % (pf, ck)); pt_ok = False
+            cu = pt.get("cut")
+            if cu is not None and pf is not None and not (cu.get("floors") == 5 and abs(cu.get("topW", 0) - (pf.get("topW", 0) - 40)) < 0.01 and cu.get("combo") == 0):
+                pt_fail("an off-line drop was not cut by its overhang (%s, before %s)" % (cu, pf)); pt_ok = False
+            ov = pt.get("over")
+            if ov is not None and not (ov.get("state") == "over" and ov.get("panel") and ov.get("plays") == 1 and ov.get("best") == 5 and ov.get("resultScore") == "5층"):
+                pt_fail("a drop with nothing under it did not end and show the result (%s)" % ov); pt_ok = False
+            if "store" in pt:
+                try:
+                    rec = json.loads(pt["store"] or "{}")
+                except ValueError:
+                    rec = {}
+                if not (int(rec.get("best", 0)) == 5 and int(rec.get("plays", 0)) == 1 and int(rec.get("perfects", 0)) >= 3):
+                    pt_fail("monomint.tower.v1 did not keep best/plays/perfects (%s)" % pt.get("store")); pt_ok = False
+            ag = pt.get("again")
+            if ag is not None and not (ag.get("state") == "play" and not ag.get("panel") and ag.get("floors") == 0):
+                pt_fail("한 판 더 did not start a new round (%s)" % ag); pt_ok = False
+            if pt_errs:
+                pt_fail("%d console/page error(s): %s" % (len(pt_errs), short_err(pt_errs[0]))); pt_ok = False
+            page.close()
+            ctx.close()
+
+            detail["tower"] = {"ok": pt_ok, **pt, "errors": [short_err(e) for e in pt_errs]}
         finally:
             browser.close()
             pw.stop()
@@ -2100,6 +2203,7 @@ def run(live=False):
         "circle": detail.get("circle", {}),
         "chosung": detail.get("chosung", {}),
         "odd": detail.get("odd", {}),
+        "tower": detail.get("tower", {}),
         "en": detail.get("en", {}),
         "cards": detail.get("cards", {}),
         "legacy": detail.get("legacy", {}),
@@ -2141,6 +2245,8 @@ def print_table(rep):
     lines.append("CHOSUNG speed        %s" % ("ok" if csr.get("ok") else "FAIL"))
     ocr = rep.get("odd", {})
     lines.append("ODD color            %s" % ("ok" if ocr.get("ok") else "FAIL"))
+    ptr = rep.get("tower", {})
+    lines.append("TOWER perfect        %s" % ("ok" if ptr.get("ok") else "FAIL"))
     en = rep.get("en", {})
     if en.get("pages"):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None

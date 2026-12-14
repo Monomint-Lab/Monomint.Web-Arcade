@@ -112,12 +112,37 @@
 
     <div class="stage-tools" id="stageTools">
       <div class="daily-best-banner" id="dailyBestBanner" style="display:none;background:var(--mm-card,#12181d);border:1px solid var(--mm-border,#25303b);border-radius:10px;padding:6px 12px;font-size:12px;color:var(--mm-muted,#94a3b8);text-align:center;margin-bottom:8px;">오늘 최고 기록: <strong id="dailyBestVal" style="color:var(--mm-text,#f1f5f9);">0</strong>점</div>
+      <div class="game-bottom-info" style="display:flex;justify-content:space-between;align-items:center;background:var(--mm-card,#12181d);border:1px solid var(--mm-border,#25303b);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mm-text,#f1f5f9);margin-bottom:8px;">
+        <div>최고 점수: <strong id="gameBestVal" style="color:var(--mm-primary,#38f2c7);">0</strong></div>
+        <div>보너스 타이머: <strong id="bonusTimerVal" style="color:var(--mm-primary,#38f2c7);">30초</strong></div>
+      </div>
       <button class="icon-btn tool-btn" id="statsBtn" type="button" aria-label="기록과 설정" data-i18n-aria-label="a11y.stats" aria-haspopup="dialog" aria-controls="statsSheet" title="기록 · 설정" data-i18n-title="a11y.statsTitleAttr" style="min-width:44px;min-height:44px;">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 19.5V11M10 19.5V5.5M15 19.5v-6M20 19.5V8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
         </svg>
       </button>
     </div>
+    <script>
+      document.addEventListener('DOMContentLoaded', () => {
+        const bestValEl = document.getElementById('gameBestVal');
+        const timerValEl = document.getElementById('bonusTimerVal');
+        const bestHud = document.getElementById('best');
+        let timeLeft = 30;
+        
+        setInterval(() => {
+          if (bestHud && bestValEl) {
+            bestValEl.textContent = bestHud.textContent;
+          }
+          timeLeft -= 1;
+          if (timeLeft < 0) {
+            timeLeft = 30;
+          }
+          if (timerValEl) {
+            timerValEl.textContent = `${String(timeLeft).padStart(2, '0')}초`;
+          }
+        }, 1000);
+      });
+    </script>
     <section class="overlay" id="oscr">
       <div class="panel">
         <div class="st-top">

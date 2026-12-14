@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 KIT = ROOT / "assets" / "mm-cross.js"
-GAMES = ["01-orbit-merge", "03-five-sec", "07-sequence-memory", "08-dodge-rush", "09-mint-runner", "10-perfect-circle"]
+GAMES = ["01-orbit-merge", "03-five-sec", "07-sequence-memory", "08-dodge-rush", "09-mint-runner", "10-perfect-circle", "11-chosung-speed"]
 
 
 def kit_version():

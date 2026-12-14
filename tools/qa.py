@@ -37,7 +37,7 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.5"},
+    {"path": "", "label": "/", "pill": "v1.9.6"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.9.3"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.9.3"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.2.3"},
@@ -55,6 +55,8 @@ PAGES = (
     {"path": "apps/09-mint-runner/guide.html", "label": "/apps/09-mint-runner/guide.html", "pill": "v1.0.0"},
     {"path": "apps/10-perfect-circle/", "label": "/apps/10-perfect-circle/", "pill": "v1.0.0"},
     {"path": "apps/10-perfect-circle/guide.html", "label": "/apps/10-perfect-circle/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/11-chosung-speed/", "label": "/apps/11-chosung-speed/", "pill": "v1.0.0"},
+    {"path": "apps/11-chosung-speed/guide.html", "label": "/apps/11-chosung-speed/guide.html", "pill": "v1.0.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -79,6 +81,7 @@ EN_TARGETS = (
     ("apps/08-dodge-rush/?lang=en", "#startBtn", "Start"),
     ("apps/09-mint-runner/?lang=en", "#startBtn", "Start"),
     ("apps/10-perfect-circle/?lang=en", "#startBtn", "Start"),
+    ("apps/11-chosung-speed/?lang=en", "#startBtn", "Start"),
 )
 
 # Moved apps (2026-12-11): 02 and 05 now live on Monomint.Services. The old
@@ -301,6 +304,24 @@ JS_CIRCLE = r"""
   return {state: c.state, score: c.score, reason: c.reason, best: c.best, plays: c.plays,
           n90: c.n90, turn: c.turn, live: c.live,
           panel: !!rp && !rp.hidden,
+          resultScore: document.getElementById('resultScore') ? document.getElementById('resultScore').textContent.trim() : null};
+}
+"""
+
+CHOSUNG_PATH = "apps/11-chosung-speed/"
+CHOSUNG_WAIT_MS = 8000
+
+JS_CHOSUNG = r"""
+() => {
+  const c = window.__chosung;
+  if (!c) return null;
+  const rp = document.getElementById('resultPanel');
+  const tiles = document.querySelectorAll('#tiles .tile').length;
+  return {state: c.state, left: c.left, score: c.score, combo: c.combo, topic: c.topic,
+          cho: c.cho, word: c.word, passes: c.passes, missed: c.missed, best: c.best,
+          plays: c.plays, total: c.total, lit: c.lit, tiles: tiles,
+          panel: !!rp && !rp.hidden,
+          value: document.getElementById('answerIn') ? document.getElementById('answerIn').value : null,
           resultScore: document.getElementById('resultScore') ? document.getElementById('resultScore').textContent.trim() : null};
 }
 """
@@ -1848,6 +1869,100 @@ def run(live=False):
             ctx.close()
 
             detail["circle"] = {"ok": pc_ok, **pc, "errors": [short_err(e) for e in pc_errs]}
+
+            # --- 4k. NO.11 초성 스피드 60초: 시작하기 runs the 3·2·1 count and
+            #     the clock; the hook's answer() and a real keyboard typing the
+            #     word both score without Enter; a pass costs 3 s and the combo;
+            #     a wrong word + Enter changes nothing; the clock running out
+            #     shows the result panel, saves the store, and 한 판 더 restarts.
+            cs = {}
+            cs_errs = []
+            cs_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: cs_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: cs_errs.append(str(e)))
+            try:
+                page.goto(base + CHOSUNG_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                cs["idle"] = page.evaluate(JS_CHOSUNG)
+                cs["startText"] = page.locator("#startBtn").inner_text().strip()
+                page.evaluate("() => window.__chosung.setSeed(7)")
+                page.locator("#startBtn").click()
+                cs["count"] = page.evaluate(JS_CHOSUNG)
+                page.wait_for_function("() => window.__chosung.state === 'play'", timeout=CHOSUNG_WAIT_MS)
+                cs["play"] = page.evaluate(JS_CHOSUNG)
+                page.evaluate("() => window.__chosung.answer()")
+                cs["hook"] = page.evaluate(JS_CHOSUNG)
+                page.wait_for_timeout(450)
+                word = page.evaluate("() => window.__chosung.word")
+                page.locator("#answerIn").focus()
+                page.keyboard.type(word, delay=30)
+                page.wait_for_timeout(150)
+                cs["typed"] = page.evaluate(JS_CHOSUNG)
+                page.wait_for_timeout(450)
+                cs["wrong"] = page.evaluate("() => window.__chosung.type('아무말대잔치', true)")
+                cs["wrongView"] = page.evaluate(JS_CHOSUNG)
+                cs["prePass"] = page.evaluate("() => window.__chosung.left")
+                page.locator("#passBtn").click()
+                cs["pass"] = page.evaluate(JS_CHOSUNG)
+                page.evaluate("() => window.__chosung.tick(70000)")
+                page.wait_for_timeout(300)
+                cs["over"] = page.evaluate(JS_CHOSUNG)
+                cs["store"] = page.evaluate("() => localStorage.getItem('monomint.chosung.v1')")
+                page.wait_for_timeout(500)
+                page.locator("#againBtn").click()
+                cs["again"] = page.evaluate(JS_CHOSUNG)
+                page.evaluate("() => window.__chosung.reset()")
+            except Exception as e:
+                failures.append("CHOSUNG: could not observe (%s)" % short_err(str(e)))
+                cs_ok = False
+
+            def cs_fail(msg):
+                failures.append("CHOSUNG: " + msg)
+
+            idle = cs.get("idle") or {}
+            if cs and idle.get("state") != "idle":
+                cs_fail("page did not start idle (state=%s)" % idle.get("state")); cs_ok = False
+            if cs.get("startText") is not None and cs.get("startText") != "시작하기":
+                cs_fail("start button reads %r, expected '시작하기'" % cs.get("startText")); cs_ok = False
+            co = cs.get("count")
+            if co is not None and co.get("state") != "count":
+                cs_fail("시작하기 did not begin the 3-2-1 count (%s)" % co.get("state")); cs_ok = False
+            pl = cs.get("play")
+            if pl is not None and not (pl.get("state") == "play" and pl.get("score") == 0 and pl.get("cho") and pl.get("tiles", 0) >= 2):
+                cs_fail("play did not show a topic and 초성 tiles (%s)" % pl); cs_ok = False
+            hk = cs.get("hook")
+            if hk is not None and not (hk.get("score") == 1 and hk.get("combo") == 1 and hk.get("value") == ""):
+                cs_fail("answer() did not score and clear the box (%s)" % hk); cs_ok = False
+            ty = cs.get("typed")
+            if ty is not None and not (ty.get("score") == 2 and ty.get("combo") == 2):
+                cs_fail("typing the word on a keyboard did not score without Enter (%s)" % ty); cs_ok = False
+            wv = cs.get("wrongView")
+            if wv is not None and not (wv.get("score") == 2 and wv.get("state") == "play"):
+                cs_fail("a wrong word + Enter changed the score or state (%s)" % wv); cs_ok = False
+            ps = cs.get("pass")
+            if ps is not None and cs.get("prePass") is not None and not (ps.get("passes") == 1 and ps.get("combo") == 0 and ps.get("left") <= cs["prePass"] - 2.9 and len(ps.get("missed") or []) == 1):
+                cs_fail("pass did not cost 3 s, reset the combo and note the word (%s, before %s)" % (ps, cs.get("prePass"))); cs_ok = False
+            ov = cs.get("over")
+            if ov is not None and not (ov.get("state") == "over" and ov.get("panel") and ov.get("resultScore") and ov.get("plays") == 1 and ov.get("best") == 2):
+                cs_fail("the clock running out did not show the result (%s)" % ov); cs_ok = False
+            if "store" in cs:
+                try:
+                    rec = json.loads(cs["store"] or "{}")
+                except ValueError:
+                    rec = {}
+                if not (int(rec.get("best", 0)) == 2 and int(rec.get("plays", 0)) == 1 and int(rec.get("total", 0)) == 2):
+                    cs_fail("monomint.chosung.v1 did not keep best/plays/total (%s)" % cs.get("store")); cs_ok = False
+            ag = cs.get("again")
+            if ag is not None and not (ag.get("state") == "count" and not ag.get("panel") and ag.get("score") == 0):
+                cs_fail("한 판 더 did not start a new round (%s)" % ag); cs_ok = False
+            if cs_errs:
+                cs_fail("%d console/page error(s): %s" % (len(cs_errs), short_err(cs_errs[0]))); cs_ok = False
+            page.close()
+            ctx.close()
+
+            detail["chosung"] = {"ok": cs_ok, **cs, "errors": [short_err(e) for e in cs_errs]}
         finally:
             browser.close()
             pw.stop()
@@ -1870,6 +1985,7 @@ def run(live=False):
         "dodge": detail.get("dodge", {}),
         "runner": detail.get("runner", {}),
         "circle": detail.get("circle", {}),
+        "chosung": detail.get("chosung", {}),
         "en": detail.get("en", {}),
         "cards": detail.get("cards", {}),
         "legacy": detail.get("legacy", {}),
@@ -1907,6 +2023,8 @@ def print_table(rep):
     lines.append("RUNNER mint          %s" % ("ok" if rr.get("ok") else "FAIL"))
     pcr = rep.get("circle", {})
     lines.append("CIRCLE perfect       %s" % ("ok" if pcr.get("ok") else "FAIL"))
+    csr = rep.get("chosung", {})
+    lines.append("CHOSUNG speed        %s" % ("ok" if csr.get("ok") else "FAIL"))
     en = rep.get("en", {})
     if en.get("pages"):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None

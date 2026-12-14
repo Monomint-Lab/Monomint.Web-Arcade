@@ -71,7 +71,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="assets/portal.css?v=1.9.5">
+<link rel="stylesheet" href="assets/portal.css?v=1.9.6">
 <link rel="stylesheet" href="assets/brand.css?v=1.9.2">
 <style>
   /* 검은망고 제휴 배지 — 푸터 문구·링크 아래 한 줄. 페이지 CSS에만 두어(portal.css·
@@ -109,7 +109,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.9.5</span>
+      <span class="mm-pill">v1.9.6</span>
       <a class="mm-navlink" href="https://monomint-lab.github.io/Monomint.Services/">도구함</a>
     </div>
   </div>
@@ -380,6 +380,41 @@
     </div>
     <!--/MM:CARD:10-perfect-circle-->
 
+    <!--MM:CARD:11-chosung-speed-->
+    <div class="card card--live">
+      <a class="card-main" href="apps/11-chosung-speed/" data-app-id="11-chosung-speed">
+        <div class="card-art card-art--chosung" aria-hidden="true">
+          <span class="art-bulbs"></span>
+          <span class="art-tiles"><b>ㅊ</b><b>ㅅ</b></span>
+          <span class="art-clock">60</span>
+        </div>
+        <div class="card-body">
+          <p class="kicker"><span class="dot"></span>NO.11 · PLAYABLE</p>
+          <h2>초성 스피드 60초</h2>
+          <p class="desc">주제와 초성만 보고 단어를 맞히는 60초 퀴즈. 다 치면 엔터 없이 바로 다음 문제로 넘어가요.</p>
+          <div class="tags">
+            <span>초성 퀴즈</span><span>60초</span><span>친구 도전장</span>
+          </div>
+          <p class="card-meta" aria-live="polite">
+            <span><i>최고</i> <b id="csBest">—</b><b class="u">개</b></span>
+            <span><i>판 수</i> <b id="csPlays">0</b><b class="u">판</b></span>
+            <span><i>누적</i> <b id="csTotal">0</b><b class="u">개</b></span>
+          </p>
+          <span class="cta">바로 하기 <i aria-hidden="true">→</i></span>
+        </div>
+      </a>
+      <div class="card-aux">
+        <a class="card-guide mm-btn mm-btn--ghost mm-btn--chip" href="apps/11-chosung-speed/guide.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span>가이드</span>
+        </a>
+        <a class="card-daily" href="apps/11-chosung-speed/"><span>바로 하기</span> <i aria-hidden="true">→</i></a>
+      </div>
+    </div>
+    <!--/MM:CARD:11-chosung-speed-->
+
   </section>
 
   <footer class="mm-foot">
@@ -571,8 +606,17 @@
     set('pcN90', fmt(raw ? num(raw.n90) : 0));
   }
 
+  /* NO.11 — 최고 정답 수 · 판 수 · 누적 정답 */
+  function renderChosung() {
+    var raw = read('monomint.chosung.v1');
+    var best = raw ? num(raw.best) : 0;
+    set('csBest', best > 0 ? fmt(Math.min(best, 999)) : '—');
+    set('csPlays', fmt(raw ? num(raw.plays) : 0));
+    set('csTotal', fmt(raw ? num(raw.total) : 0));
+  }
+
   function render() {
-    var jobs = [renderOrbit, renderFive, renderQuick, renderSeq, renderDodge, renderRunner, renderCircle];
+    var jobs = [renderOrbit, renderFive, renderQuick, renderSeq, renderDodge, renderRunner, renderCircle, renderChosung];
     for (var i = 0; i < jobs.length; i++) {
       try { jobs[i](); } catch (e) { /* one card's store must not blank the rest */ }
     }

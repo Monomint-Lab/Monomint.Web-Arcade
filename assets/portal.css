@@ -362,6 +362,49 @@ body {
 .art-coin--2 { left: calc(50% + 20px); bottom: 56px; }
 .art-coin--3 { left: calc(50% + 36px); bottom: 40px; }
 
+/* v1.9.8 — NO.13 perfect tower: a dusk sky with a low sun, five pastel slabs
+   stacked a little off-line and one more sliding in. CSS only. */
+.card-art--tower {
+  background:
+    radial-gradient(70% 80% at 50% 120%, rgba(255, 179, 138, .55), transparent 70%),
+    linear-gradient(180deg, #2b1a4c 0%, #7a4a9a 55%, #ff9fb8 100%);
+}
+.art-sun {
+  position: absolute;
+  right: calc(50% - 86px); bottom: 10px;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: #ffe2b8;
+  box-shadow: 0 0 18px rgba(255, 226, 184, .8);
+}
+.art-stack {
+  position: absolute;
+  left: 50%; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+}
+.art-stack i {
+  display: block;
+  height: 12px;
+  border-radius: 2px;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, .35), inset 0 -2px 0 rgba(0, 0, 0, .12);
+}
+.art-stack .s1 { width: 92px; background: #6f3e7a; }
+.art-stack .s2 { width: 84px; margin-left: 6px; background: #ff9fb8; }
+.art-stack .s3 { width: 78px; margin-left: 2px; background: #ffb38a; }
+.art-stack .s4 { width: 74px; margin-left: -2px; background: #ffd36e; }
+.art-stack .s5 { width: 74px; margin-left: -2px; background: #b8f0a0; }
+.art-slide {
+  position: absolute;
+  left: calc(50% - 74px); bottom: 70px;
+  width: 74px; height: 12px;
+  border-radius: 2px;
+  background: #8fd8ff;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, .4);
+}
+
 /* v1.9.7 — NO.12 odd color: a Memphis-pop 3×3 board on cream, one tile a
    shade lighter, with a pink and a blue dot. CSS only. */
 .card-art--odd {

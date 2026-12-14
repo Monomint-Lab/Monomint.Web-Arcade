@@ -226,7 +226,21 @@
         <div class="over-primary">
           <button class="btn btn--primary" id="retryBtn" type="button" data-i18n="retry">다시 하기</button>
           <button class="btn" id="modeSwitchBtn" type="button" data-i18n="daily">오늘의 챌린지</button>
+          <button class="btn" id="copyRecordBtn" type="button" style="min-height:44px;">기록 복사</button>
         </div>
+        <script>
+          document.getElementById('copyRecordBtn')?.addEventListener('click', () => {
+            const timeTxt = document.getElementById('resultTime')?.textContent || '';
+            const tierTxt = document.getElementById('resultTier')?.textContent || '';
+            const diffTxt = document.getElementById('resultDiff')?.textContent || '';
+            const text = `[5초 감각 챌린지] 기록: ${timeTxt} (${tierTxt}, ${diffTxt})`;
+            navigator.clipboard.writeText(text).then(() => {
+              alert('기록이 클립보드에 복사되었습니다!');
+            }).catch(() => {
+              alert('복사에 실패했습니다.');
+            });
+          });
+        </script>
         <div class="over-row">
           <button class="btn" id="shareBtn" type="button">
             <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true">

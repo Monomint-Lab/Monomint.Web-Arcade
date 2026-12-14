@@ -178,6 +178,29 @@ input[type="text"]:focus, input[type="number"]:focus {
   border-right: 9px solid transparent;
   border-top: 16px solid var(--mm-mint);
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6));
+  transform-origin: 50% 0;
+  z-index: 2;
+}
+/* v1.4.0 roulette: the pin flicks on every slice it passes, the rim glows
+   while spinning and the wheel pulses once when it settles on the winner. */
+.wheel-pin.is-tick { animation: pinTick 120ms ease-out; }
+@keyframes pinTick {
+  0% { transform: translateX(-50%) rotate(0deg); }
+  40% { transform: translateX(-50%) rotate(-16deg); }
+  100% { transform: translateX(-50%) rotate(0deg); }
+}
+#wheel { transition: box-shadow 260ms ease; }
+.wheel-wrap.is-spinning #wheel {
+  box-shadow: 0 0 0 2px rgba(56, 242, 199, .55), 0 0 34px -6px rgba(56, 242, 199, .7);
+}
+.wheel-wrap.is-win #wheel {
+  box-shadow: 0 0 0 3px #f1f5f9, 0 0 44px -4px rgba(56, 242, 199, .9);
+  animation: wheelWin 520ms cubic-bezier(.3, 1.6, .5, 1);
+}
+@keyframes wheelWin {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.045); }
+  100% { transform: scale(1); }
 }
 
 .items {
@@ -211,6 +234,7 @@ input[type="text"]:focus, input[type="number"]:focus {
 
 /* ---------- 동전 ---------- */
 .coin-stage {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -218,13 +242,65 @@ input[type="text"]:focus, input[type="number"]:focus {
   padding: 10px 0 4px;
   perspective: 900px;
 }
+/* shadow on the table: shrinks and fades while the coin is in the air */
+.coin-stage::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 110px;
+  height: 14px;
+  margin-left: -55px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .55), transparent);
+  pointer-events: none;
+}
+.coin-stage.is-tossing::after { animation: coinShadow 1250ms cubic-bezier(.3, .7, .4, 1); }
+@keyframes coinShadow {
+  0% { transform: scale(1); opacity: 1; }
+  45% { transform: scale(.45); opacity: .35; }
+  100% { transform: scale(1); opacity: 1; }
+}
 .coin {
   position: relative;
   width: 136px;
   height: 136px;
   transform-style: preserve-3d;
-  transition: transform 1150ms cubic-bezier(.25, .8, .3, 1);
+  transition: transform 1150ms cubic-bezier(.2, .7, .25, 1);
   will-change: transform;
+}
+/* v1.4.0 coin: thrown up and back down while it turns. `translate`/`scale`
+   are separate properties, so they stack on the turning `transform`. */
+.coin-stage.is-tossing .coin { animation: coinToss 1250ms cubic-bezier(.3, .7, .4, 1); }
+@keyframes coinToss {
+  0% { translate: 0 0; scale: 1; }
+  12% { translate: 0 6px; scale: .96; }
+  45% { translate: 0 -96px; scale: 1.12; }
+  100% { translate: 0 0; scale: 1; }
+}
+.coin-stage.is-landed .coin { animation: coinBounce 440ms cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes coinBounce {
+  0% { translate: 0 0; scale: 1.06 .9; }
+  35% { translate: 0 -14px; scale: .98 1.03; }
+  65% { translate: 0 0; scale: 1.02 .97; }
+  82% { translate: 0 -3px; scale: 1; }
+  100% { translate: 0 0; scale: 1; }
+}
+/* a sheen runs across each face while the coin flies */
+.coin-face { overflow: hidden; }
+.coin-face::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .55) 50%, transparent 62%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.coin-stage.is-tossing .coin-face::after { animation: coinSheen 620ms ease-in-out 2; }
+.coin-stage.is-landed .coin-face::after { animation: coinSheen 520ms ease-out 1; }
+@keyframes coinSheen {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
 }
 .coin-face {
   position: absolute;
@@ -259,9 +335,9 @@ input[type="text"]:focus, input[type="number"]:focus {
 }
 .coin-front .coin-txt { color: var(--mm-mint-ink); }
 .coin-back .coin-txt { color: var(--mm-mint); }
-.coin.is-landed { animation: coinLand .28s ease-out; }
+.coin.is-landed .coin-face { animation: coinLand .5s ease-out; }
 @keyframes coinLand {
-  0% { filter: brightness(1.35); }
+  0% { filter: brightness(1.5); }
   100% { filter: brightness(1); }
 }
 .coin-front {
@@ -490,6 +566,39 @@ textarea#lotNames:focus { outline: 2px solid rgba(56, 242, 199, .55); outline-of
   border-color: rgba(56, 242, 199, .42);
   background: rgba(56, 242, 199, .07);
 }
+/* v1.4.0: the result card pops once and flashes its border when a draw lands */
+.result-card--pop { animation: resultPop 520ms cubic-bezier(.3, 1.5, .5, 1); }
+.result-card--pop .result-v { animation: resultText 520ms ease-out; }
+@keyframes resultPop {
+  0% { transform: scale(.96); box-shadow: 0 0 0 0 rgba(56, 242, 199, .7); }
+  45% { transform: scale(1.025); box-shadow: 0 0 0 6px rgba(56, 242, 199, .25); }
+  100% { transform: scale(1); box-shadow: 0 0 0 12px rgba(56, 242, 199, 0); }
+}
+@keyframes resultText {
+  0% { opacity: .2; letter-spacing: .06em; }
+  100% { opacity: 1; letter-spacing: -.02em; }
+}
+
+/* sparks flung out of the wheel or coin when a result lands (no image files) */
+.qd-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  animation: qdSpark 720ms cubic-bezier(.15, .7, .3, 1) forwards;
+}
+.qd-spark:nth-child(3n) { width: 5px; height: 12px; border-radius: 3px; }
+@keyframes qdSpark {
+  0% { transform: translate(0, 0) scale(.6); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(.2) rotate(200deg); opacity: 0; }
+}
 .result-k {
   margin: 0;
   font-size: 11.5px;
@@ -566,6 +675,7 @@ textarea#lotNames:focus { outline: 2px solid rgba(56, 242, 199, .55); outline-of
 .qd-landing-link:hover, .qd-landing-link:focus-visible { text-decoration: underline; }
 
 @media (prefers-reduced-motion: reduce) {
+  .qd-spark { display: none; }
   *, *::before, *::after {
     animation-duration: .001ms !important;
     transition-duration: .001ms !important;

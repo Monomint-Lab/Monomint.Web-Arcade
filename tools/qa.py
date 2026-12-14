@@ -41,11 +41,11 @@ PAGES = (
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.9.3"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.2.3"},
     {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.2.3"},
-    {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.3.3"},
-    {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.3.3"},
-    {"path": "apps/04-quick-decision/lunch-roulette/", "label": "/apps/04-quick-decision/lunch-roulette/", "pill": "v1.3.3"},
-    {"path": "apps/04-quick-decision/weekend-roulette/", "label": "/apps/04-quick-decision/weekend-roulette/", "pill": "v1.3.3"},
-    {"path": "apps/04-quick-decision/yes-or-no-coin/", "label": "/apps/04-quick-decision/yes-or-no-coin/", "pill": "v1.3.3"},
+    {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.4.0"},
+    {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.4.0"},
+    {"path": "apps/04-quick-decision/lunch-roulette/", "label": "/apps/04-quick-decision/lunch-roulette/", "pill": "v1.4.0"},
+    {"path": "apps/04-quick-decision/weekend-roulette/", "label": "/apps/04-quick-decision/weekend-roulette/", "pill": "v1.4.0"},
+    {"path": "apps/04-quick-decision/yes-or-no-coin/", "label": "/apps/04-quick-decision/yes-or-no-coin/", "pill": "v1.4.0"},
     {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.2.0"},
     {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.2.0"},
     {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.2.1"},
@@ -304,7 +304,9 @@ JS_QD = r"""
           coinFaces: s.coinFaces, dice: s.dice, diceCubes: s.diceCubes, dicePips: s.dicePips,
           lotTotal: s.lotTotal, lotPick: s.lotPick, lotCards: s.lotCards,
           lotWins: s.lotWins, lotNames: s.lotNames, lotScans: s.lotScans,
-          coinDeg: s.coinDeg,
+          coinDeg: s.coinDeg, wheelWin: s.wheelWin, wheelPointer: s.wheelPointer,
+          fxBursts: s.fxBursts, itemNames: (s.items || []).slice(),
+          wheelWinClass: !!document.querySelector('.wheel-wrap.is-win'),
           resultText: document.getElementById('resultText') ? document.getElementById('resultText').textContent.trim() : null,
           resultLabel: document.getElementById('resultLabel') ? document.getElementById('resultLabel').textContent.trim() : null,
           faceA: document.getElementById('coinHeadFace') ? document.getElementById('coinHeadFace').textContent.trim() : null,
@@ -838,6 +840,16 @@ def run(live=False):
                 page.goto(base + QD_PATH, wait_until="load", timeout=30000)
                 page.wait_for_timeout(300)
                 qd["before"] = page.evaluate(JS_QD)
+                # --- roulette (v1.4.0): long tense spin with an overshoot that
+                #     springs back; the pin must end on the announced winner,
+                #     the winner slice is marked and the result fires one burst.
+                page.locator("#actionBtn").click()
+                page.wait_for_timeout(200)
+                qd["spinMid"] = page.evaluate(JS_QD)
+                page.wait_for_function("() => window.quickDecisionSnapshot().busy === false", timeout=9000)
+                page.wait_for_timeout(120)
+                qd["spun"] = page.evaluate(JS_QD)
+                qd["spunText"] = page.locator("#resultText").inner_text().strip()
                 # --- coin with the player's own two options
                 page.locator("#tab-coin").click()
                 page.locator("#coinOptA").fill("김치찌개")
@@ -846,7 +858,8 @@ def run(live=False):
                 page.wait_for_timeout(120)
                 qd["coinReady"] = page.evaluate(JS_QD)
                 page.locator("#actionBtn").click()
-                page.wait_for_timeout(1600)
+                page.wait_for_function("() => window.quickDecisionSnapshot().busy === false", timeout=4000)
+                page.wait_for_timeout(120)
                 qd["after"] = page.evaluate(JS_QD)
                 qd["text"] = page.locator("#resultText").inner_text().strip()
                 # --- dice (6 faces → real pip cube)
@@ -897,6 +910,24 @@ def run(live=False):
             if qd and not qd_ok:
                 failures.append("QUICKDECISION: coin flip did not produce a custom-option result (text=%r after=%r)"
                                 % (qd.get("text"), qd_after))
+            spun = qd.get("spun") or {}
+            spin_mid = qd.get("spinMid") or {}
+            names = spun.get("itemNames") or []
+            win = spun.get("wheelWin")
+            if qd and not (
+                spin_mid.get("busy") is True
+                and spun.get("busy") is False
+                and isinstance(win, int) and 0 <= win < len(names)
+                and spun.get("wheelPointer") == win
+                and qd.get("spunText") == names[win]
+                and spun.get("wheelWinClass") is True
+                and (spun.get("fxBursts") or 0) >= 1
+            ):
+                failures.append("QUICKDECISION: roulette did not land on its announced winner "
+                                "(text=%r mid=%r spun=%r)" % (qd.get("spunText"), spin_mid, spun))
+            if qd and (qd_after.get("fxBursts") or 0) < 2:
+                failures.append("QUICKDECISION: the coin result fired no result burst (fxBursts=%s)"
+                                % qd_after.get("fxBursts"))
             dready = qd.get("diceReady") or {}
             rolled = qd.get("diceRolled") or {}
             if dready.get("diceCubes") != 1 or (dready.get("dicePips") or 0) != 21:

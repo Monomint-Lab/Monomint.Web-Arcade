@@ -418,6 +418,44 @@ class ObservationError(Exception):
     pass
 
 
+# 0-token static checks (A1, 2026-12-13): what qa.py's browser pass and gate.py
+# G1–G5 did not cover yet — the share/search head and leftover placeholder text.
+# 320px scroll and 44px taps are already measured below, so they are not repeated.
+HEAD_META = (
+    ("name", "description"),
+    ("property", "og:title"),
+    ("property", "og:description"),
+    ("property", "og:url"),
+    ("property", "og:image"),
+)
+PLACEHOLDER_RE = re.compile(r"lorem ipsum|\bTBD\b|\bTODO\b|\bFIXME\b", re.I)
+
+
+def _meta_content(head, attr, key):
+    for tag in re.findall(r"<meta\b[^>]*>", head, re.I):
+        if re.search(r'\b%s\s*=\s*["\']%s["\']' % (attr, re.escape(key)), tag, re.I):
+            m = re.search(r'\bcontent\s*=\s*"([^"]*)"|\bcontent\s*=\s*\'([^\']*)\'', tag, re.I)
+            return ((m.group(1) or m.group(2) or "") if m else "").strip()
+    return None
+
+
+def static_problems(html):
+    """Return P0 lines for one page: missing/empty head meta, placeholder text."""
+    out = []
+    head = re.split(r"</head\s*>", html, maxsplit=1, flags=re.I)[0]
+    for attr, key in HEAD_META:
+        val = _meta_content(head, attr, key)
+        if val is None:
+            out.append("meta %s missing" % key)
+        elif not val:
+            out.append("meta %s is empty" % key)
+    text = re.sub(r"(?is)<(script|style)\b.*?</\1\s*>|<!--.*?-->", " ", html)
+    found = sorted({m.group(0) for m in PLACEHOLDER_RE.finditer(text)})
+    if found:
+        out.append("placeholder text left: %s" % ", ".join(found))
+    return out
+
+
 def prepare_env():
     dirs = [d for d in LIB_DIRS if os.path.isdir(d)]
     extra = os.environ.get("QA_LD_LIBRARY_PATH", "")
@@ -535,6 +573,21 @@ def run(live=False):
                 legacy["ok"] = False
                 failures.append("LEGACY %s: canonical does not point at %s" % (path, target))
         detail["legacy"] = legacy
+
+        # 1c. Static head/text — meta description + OG tags, no TBD/Lorem/TODO.
+        static = {}
+        for p in PAGES:
+            try:
+                req = urllib.request.Request(base + p["path"], headers={"User-Agent": "MonoMint-QA/1.0 (+tools/qa.py)"})
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    body = r.read().decode("utf-8", "replace")
+            except Exception:  # unreachable pages already failed in step 1
+                continue
+            probs = static_problems(body)
+            static[p["label"]] = probs
+            for prob in probs:
+                failures.append("STATIC %s: %s" % (p["label"], prob))
+        detail["static"] = static
 
         # 2. Browser observation.
         try:

@@ -1,5 +1,7 @@
 # MonoMint QA 기준표 (v1.0)
 
+> **PR 게이트(2026-12-13)** — `main`으로 가는 모든 PR은 `.github/workflows/pr-qa.yml`이 `tools/qa.py`를 돌린다. `auto-merge` 라벨이 붙은 같은 저장소 PR만 **QA PASS일 때 자동 squash merge**, FAIL이면 머지되지 않는다. 라벨 없는 PR은 검증만 한다.
+
 `DESIGN.md`가 "어떻게 보여야 하는가"를 정하면, 이 문서는 **"무엇을 통과해야 올리는가"**를 정한다. 판정은 추측이 아니라 라이브에서 잰 값으로 한다. 대상은 **아홉 페이지** — 포털 `/` · 01 게임 · 01 가이드 · 03 게임 · 03 가이드 · 04 도구 · 04 가이드 · 개인정보처리방침 · 이용약관 — 이고, 재는 곳은 `https://monomint-lab.github.io/Monomint.Web-Arcade/`(로컬 파일 아님)다.
 
 > **2026-12-11 저장소 분리** — 계산기(`02-salary-2027`)와 프롬프트 조립기(`05-prompt-builder`)는 `Monomint.Services`(도구함)로 옮겼다. 이 사이트에는 게임과 결정 도구만 남는다. 옛 주소 `apps/02-salary-2027/`·`apps/05-prompt-builder/`(+각 가이드)는 **리다이렉트 스텁**으로 남겨 404가 되지 않게 했고, 그 4주소의 검사는 §6.8이다. 계산기 회귀값(§2)·조립 동작(§6.6)은 이제 도구함의 `tools/qa.py`가 잰다.

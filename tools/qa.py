@@ -46,8 +46,8 @@ PAGES = (
     {"path": "apps/04-quick-decision/lunch-roulette/", "label": "/apps/04-quick-decision/lunch-roulette/", "pill": "v1.3.2"},
     {"path": "apps/04-quick-decision/weekend-roulette/", "label": "/apps/04-quick-decision/weekend-roulette/", "pill": "v1.3.2"},
     {"path": "apps/04-quick-decision/yes-or-no-coin/", "label": "/apps/04-quick-decision/yes-or-no-coin/", "pill": "v1.3.2"},
-    {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.1.2"},
-    {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.1.2"},
+    {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.2.0"},
+    {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.2.0"},
     {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.2.1"},
     {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.2.1"},
 
@@ -1088,7 +1088,8 @@ def run(live=False):
                 page.locator("#startBtn").click()
                 page.wait_for_timeout(120)
                 sq["afterStart"] = page.evaluate(JS_SEQMEM)
-                page.wait_for_function("() => window.__seqmem && window.__seqmem.phase === 'input'", timeout=4500)
+                # v1.2.0: level 1 shows slowly (0.9s lead-in + 3 × (0.65s light + 0.30s gap)).
+                page.wait_for_function("() => window.__seqmem && window.__seqmem.phase === 'input'", timeout=6500)
                 sq["lvl1"] = page.evaluate(JS_SEQMEM)
                 page.evaluate("() => window.__seqmem.setSequence([0, 4, 8])")
                 page.evaluate("() => [0, 4, 8].forEach(i => window.__seqmem.tap(i))")
@@ -1096,7 +1097,7 @@ def run(live=False):
                 sq["lvl2"] = page.evaluate(JS_SEQMEM)
                 page.wait_for_function("() => window.__seqmem.phase === 'show'", timeout=3500)
                 sq["lvl2show"] = page.evaluate(JS_SEQMEM)
-                page.wait_for_function("() => window.__seqmem.phase === 'input'", timeout=6000)
+                page.wait_for_function("() => window.__seqmem.phase === 'input'", timeout=8000)
                 sq["lvl2input"] = page.evaluate(JS_SEQMEM)
                 page.evaluate("() => { const m = window.__seqmem; m.tap((m.sequence[0] + 1) % 9); }")
                 page.wait_for_function("() => window.__seqmem.phase === 'retry'", timeout=2000)
@@ -1116,7 +1117,7 @@ def run(live=False):
                 # the board itself gets harder: 3×3 → 4×4 → 5×5, measured at
                 # 390 and 320 so a wider grid never costs the 44px tap target.
                 sq["difficulty"] = page.evaluate(
-                    "() => [1, 4, 5, 9, 10, 23, 40].map(n => window.__seqmem.difficultyAt(n))")
+                    "() => [1, 5, 6, 7, 13, 14, 23, 40].map(n => window.__seqmem.difficultyAt(n))")
                 sq["grids"] = {}
                 for size in (4, 5):
                     page.evaluate("(n) => window.__seqmem.setGrid(n)", size)
@@ -1175,8 +1176,9 @@ def run(live=False):
                 failures.append("SEQMEM: %d console/page error(s): %s" % (len(sq_errs), short_err(sq_errs[0])))
                 sq_ok = False
             diff = sq.get("difficulty") or []
-            want_grid = [3, 3, 4, 4, 5, 5, 5]
-            want_len = [3, 6, 7, 11, 12, 25, 25]
+            # v1.2.0 easier curve: 4×4 from level 7, 5×5 from level 14.
+            want_grid = [3, 3, 3, 4, 4, 5, 5, 5]
+            want_len = [3, 7, 8, 9, 15, 16, 25, 25]
             if [d.get("grid") for d in diff] != want_grid:
                 failures.append("SEQMEM: board sizes by level are %s, expected %s"
                                 % ([d.get("grid") for d in diff], want_grid))
@@ -1186,8 +1188,16 @@ def run(live=False):
                                 % ([d.get("len") for d in diff], want_len))
                 sq_ok = False
             onms = [d.get("onMs") for d in diff]
-            if onms and (onms[0] != 460 or onms[-1] != 300 or onms[-1] != onms[-2]):
-                failures.append("SEQMEM: light time curve is %s, expected 460ms down to a 300ms floor" % onms)
+            want_on = [650, 650, 630, 610, 490, 470, 320, 320]
+            if onms != want_on:
+                failures.append("SEQMEM: light time curve is %s, expected %s (650ms held to level 5, 320ms floor)"
+                                % (onms, want_on))
+                sq_ok = False
+            gaps = [d.get("gapMs") for d in diff]
+            want_gap = [300, 300, 290, 280, 220, 210, 210, 210]
+            if gaps != want_gap:
+                failures.append("SEQMEM: gap between tiles is %s, expected %s (300ms held to level 5, 210ms floor)"
+                                % (gaps, want_gap))
                 sq_ok = False
             for label, probe in (("390 4×4", (sq.get("grids") or {}).get(4)),
                                  ("390 5×5", (sq.get("grids") or {}).get(5)),
@@ -1221,7 +1231,8 @@ def run(live=False):
                 sq_en["h1"] = page.locator("h1").first.inner_text().strip()
                 sq_en["startText"] = page.locator("#startBtn").inner_text().strip()
                 page.locator("#startBtn").click()
-                page.wait_for_function("() => window.__seqmem && window.__seqmem.phase === 'input'", timeout=4500)
+                # v1.2.0: level 1 shows slowly (0.9s lead-in + 3 × (0.65s light + 0.30s gap)).
+                page.wait_for_function("() => window.__seqmem && window.__seqmem.phase === 'input'", timeout=6500)
                 page.evaluate("() => window.__seqmem.setSequence([0, 1, 2])")
                 page.evaluate("() => window.__seqmem.tap(1)")
                 page.wait_for_function("() => window.__seqmem.phase === 'input'", timeout=8000)

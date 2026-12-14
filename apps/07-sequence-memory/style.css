@@ -255,7 +255,12 @@ body {
   color: var(--ink);
   font: inherit;
   cursor: pointer;
-  transition: background-color .09s, border-color .09s, box-shadow .09s;
+  /* v1.2.0: no double-tap zoom delay and no grey flash on mobile taps. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background-color .09s, border-color .09s, box-shadow .09s, transform .09s;
 }
 
 .tile .num {
@@ -292,7 +297,8 @@ body {
 .tile.is-lit {
   background: var(--mint);
   border-color: var(--mint);
-  box-shadow: 0 0 24px -4px rgba(56, 242, 199, .8);
+  box-shadow: 0 0 28px -2px rgba(56, 242, 199, .9);
+  transform: scale(1.04);
 }
 .tile.is-lit .dot { background: var(--mint-ink); box-shadow: none; }
 .tile.is-lit .num { color: rgba(4, 18, 14, .62); }
@@ -639,9 +645,11 @@ body {
   .tile, .tile .dot, .board, .action-btn { transition: none; }
   .action-btn:active { transform: none; }
   .board.is-grow { animation: none; }
+  .tile.is-lit { transform: none; }
 }
 
 html.reduce-motion .tile,
 html.reduce-motion .tile .dot,
 html.reduce-motion .board,
 html.reduce-motion .action-btn { transition: none; }
+html.reduce-motion .tile.is-lit { transform: none; }

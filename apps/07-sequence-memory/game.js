@@ -26,14 +26,16 @@
 
   var START_LEN = 3;      // level 1 sequence length
   var LEN_MAX = 25;       // the sequence never grows past this (a full 5×5 board)
-  var GRID_4_AT = 5;      // 4×4 from this level
-  var GRID_5_AT = 10;     // 5×5 from this level
-  var LEAD_MS = 500;      // "잘 보세요" before the first tile lights
-  var ON_BASE = 460;      // tile lit at level 1
-  var ON_STEP = 12;       // each level shortens the light by 12ms…
-  var ON_MIN = 300;       // …down to this floor from level 14 on
-  var OFF_MS = 150;       // dark gap inside one tile
-  var GAP_MS = 60;        // gap between two tiles
+  var GRID_4_AT = 7;      // 4×4 from this level (was 5 before v1.2.0)
+  var GRID_5_AT = 14;     // 5×5 from this level (was 10 before v1.2.0)
+  var LEAD_MS = 900;      // "잘 보세요" before the first tile lights
+  var EASY_UNTIL = 5;     // levels 1–5 keep the slowest light and the widest gap
+  var ON_BASE = 650;      // tile lit at levels 1–5
+  var ON_STEP = 20;       // each level after 5 shortens the light by 20ms…
+  var ON_MIN = 320;       // …down to this floor from level 22 on
+  var GAP_BASE = 300;     // dark time between two tiles at levels 1–5
+  var GAP_STEP = 10;      // each level after 5 trims the gap by 10ms…
+  var GAP_MIN = 210;      // …down to this floor from level 14 on
   var TAP_MS = 90;        // a tapped tile stays lit this long
   var WRONG_MS = 700;     // the wrong tile stays coral this long
   var ECHO_STEP = 250;    // the right tile is echoed 3× at this interval
@@ -124,9 +126,10 @@
   }
 
   /* ---------- helpers ---------- */
-  /* The board itself gets harder: 3×3 for levels 1–4, 4×4 for 5–9, 5×5
-     from 10 on. The sequence keeps one tile longer each level, so a wider
-     board makes the same length take longer to scan and remember. */
+  /* The board itself gets harder: 3×3 for levels 1–6, 4×4 for 7–13, 5×5
+     from 14 on. The sequence keeps one tile longer each level, so a wider
+     board makes the same length take longer to scan and remember. Levels 1–5
+     are played slow on purpose (long light, wide gap, long lead-in). */
   function gridSizeFor(level) {
     var lv = parseInt(level, 10);
     if (isNaN(lv) || lv < 1) lv = 1;
@@ -144,7 +147,15 @@
   function onMsFor(level) {
     var lv = parseInt(level, 10);
     if (isNaN(lv) || lv < 1) lv = 1;
-    return Math.max(ON_MIN, ON_BASE - (lv - 1) * ON_STEP);
+    if (lv <= EASY_UNTIL) return ON_BASE;
+    return Math.max(ON_MIN, ON_BASE - (lv - EASY_UNTIL) * ON_STEP);
+  }
+
+  function gapMsFor(level) {
+    var lv = parseInt(level, 10);
+    if (isNaN(lv) || lv < 1) lv = 1;
+    if (lv <= EASY_UNTIL) return GAP_BASE;
+    return Math.max(GAP_MIN, GAP_BASE - (lv - EASY_UNTIL) * GAP_STEP);
   }
 
   function onMs() { return onMsFor(S.level); }
@@ -192,8 +203,21 @@
   }
 
   /* ---------- board ---------- */
+  /* Touch and mouse answer on pointerdown, so a fast finger is not held back
+     by the click that follows touchend. The click that follows is skipped;
+     a keyboard press (Enter / Space) still arrives as a plain click. */
   function wireTile(idx, el) {
-    el.addEventListener('click', function () { tap(idx); });
+    var pressedAt = 0;
+    el.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pressedAt = Date.now();
+      tap(idx);
+    });
+    el.addEventListener('click', function () {
+      if (pressedAt && Date.now() - pressedAt < 800) { pressedAt = 0; return; }
+      pressedAt = 0;
+      tap(idx);
+    });
   }
 
   function buildBoard(size) {
@@ -344,6 +368,7 @@
     render();
 
     var on = onMs();
+    var gap = gapMsFor(S.level);
     var at = LEAD_MS;
     for (var k = 0; k < S.sequence.length; k++) {
       (function (idx, startAt) {
@@ -353,7 +378,7 @@
         }, startAt);
         later(function () { setLit(idx, false); }, startAt + on);
       })(S.sequence[k], at);
-      at += on + OFF_MS + GAP_MS;
+      at += on + gap;
     }
     later(function () {
       S.phase = 'input';
@@ -611,7 +636,10 @@
     get tileCount() { return tiles.length; },
     /* difficultyAt(n): the board and timing level n is played at. */
     difficultyAt: function (level) {
-      return { grid: gridSizeFor(level), len: seqLenFor(level), onMs: onMsFor(level) };
+      return {
+        grid: gridSizeFor(level), len: seqLenFor(level),
+        onMs: onMsFor(level), gapMs: gapMsFor(level)
+      };
     },
     /* QA only: build a 3×3 / 4×4 / 5×5 board to measure it without playing. */
     setGrid: function (size) {

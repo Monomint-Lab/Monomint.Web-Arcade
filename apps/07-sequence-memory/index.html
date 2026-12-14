@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060809">
-<meta name="description" content="순서 기억 — 타일이 켜진 순서를 그대로 누르는 짧은 기억 게임. 1~6단계는 3×3, 7~13단계는 4×4, 14단계부터는 5×5로 판이 넓어지고 순서도 한 칸씩 길어집니다. 한 단계에 두 번 틀리면 끝. 설치·회원가입 없음.">
+<meta name="description" content="순서 기억 — 타일이 켜진 순서를 그대로 누르는 짧은 기억 게임. 1~6단계는 3×3, 7~13단계는 4×4, 14단계부터는 5×5로 판이 넓어지고, 넓어질 때마다 순서는 세 칸부터 다시 한 칸씩 길어집니다. 한 단계에 두 번 틀리면 끝. 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
@@ -27,7 +27,7 @@
    "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/07-sequence-memory/#game",
    "name": "순서 기억",
    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/07-sequence-memory/",
-   "description": "타일이 켜진 순서를 그대로 누르는 기억 게임. 판이 3×3에서 4×4, 5×5로 넓어지고 순서는 한 칸씩 길어지며, 한 단계에 두 번 틀리면 끝난다.",
+   "description": "타일이 켜진 순서를 그대로 누르는 기억 게임. 판이 3×3에서 4×4, 5×5로 넓어질 때마다 순서는 세 칸부터 다시 한 칸씩 길어지며, 한 단계에 두 번 틀리면 끝난다.",
    "applicationCategory": "GameApplication",
    "genre": "Puzzle",
    "gamePlatform": "Web browser",
@@ -59,7 +59,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.2.0">
+<link rel="stylesheet" href="style.css?v=1.3.0">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
@@ -80,7 +80,7 @@
     </a>
 
     <div class="hud-right">
-      <span class="mm-pill hud-pill">v1.2.0</span>
+      <span class="mm-pill hud-pill">v1.3.0</span>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
@@ -233,10 +233,10 @@
   </section>
 
 </div>
-<script src="i18n.js?v=1.2.0"></script>
+<script src="i18n.js?v=1.3.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.2.0"></script>
-<script src="game.js?v=1.2.0"></script>
+<script src="audio.js?v=1.3.0"></script>
+<script src="game.js?v=1.3.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

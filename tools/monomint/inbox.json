@@ -563,9 +563,10 @@
   {
     "id": "20261214-235541-60",
     "cmd": "/qa (MintDungeon v2.0.0·CommandCenter v3.8.0 라이브 200 스모크·색인 필요 여부, IndexNow 재접수 금지)",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-14T23:55:41",
     "done_at": null,
-    "result": null
+    "result": null,
+    "started_at": "2026-12-15T00:03:40"
   }
 ]

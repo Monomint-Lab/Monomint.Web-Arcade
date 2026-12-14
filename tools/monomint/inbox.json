@@ -536,10 +536,10 @@
   {
     "id": "20261214-194057-57",
     "cmd": "/build Monomint.Tools N빵 정산 계산기 1종 — 1차 개발 PR(브랜치+PR만, main 직접 푸시 금지, 기존 도구 패턴·KO/EN·GA4·AdSense 유지)",
-    "status": "running",
+    "status": "error",
     "created_at": "2026-12-14T19:40:57",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-14T19:45:36",
+    "result": "[실패] 재시도 상한 2회 초과 롤백: 14-nppang-calc (apps/14-nppang-calc/ 삭제, qa.py 등록 해제, sitemap.xml 해제, 포털 카드 제거)\n- [검증 실패 · G5 핵심 기능·QA 스크립트] result=FAIL",
     "started_at": "2026-12-14T19:41:36"
   }
 ]

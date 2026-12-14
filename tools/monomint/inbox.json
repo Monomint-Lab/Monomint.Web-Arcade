@@ -509,9 +509,10 @@
   {
     "id": "20261214-112258-54",
     "cmd": "/indexnow monomint-lab.github.io 블로그 /blog/ + 신규 글 3편 색인 요청 (루트 PR #6 머지 후속, qa_blog --live 확인 포함)",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-14T11:22:58",
     "done_at": null,
-    "result": null
+    "result": null,
+    "started_at": "2026-12-14T11:24:56"
   }
 ]

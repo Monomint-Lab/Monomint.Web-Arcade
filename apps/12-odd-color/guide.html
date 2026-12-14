@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060809">
+<meta name="description" content="같은 색 칸들 사이에서 딱 하나 다른 색을 60초 동안 찾는 무료 색감 테스트 게임 가이드 — 판 크기와 색 차이가 레벨마다 어떻게 바뀌는지, 틀리면 −3초와 10개마다 +3초 규칙, 10초 힌트, 등급표, 잘 찾는 요령, 친구에게 도전장 보내기, 자주 묻는 질문까지 정리했습니다.">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="다른 색 찾기 게임 — 색감 테스트 (규칙·색 차이 표·요령·FAQ) | MonoMint">
+<meta property="og:description" content="딱 하나 다른 색을 60초 동안 찾는 색감 테스트. 판 크기·색 차이 표, 규칙, 등급표, 요령, FAQ.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/12-odd-color/guide.html">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="다른 색 찾기 게임 — 색감 테스트 (규칙·색 차이 표·요령·FAQ) | MonoMint">
+<meta name="twitter:description" content="딱 하나 다른 색을 60초 동안 찾는 색감 테스트. 판 크기·색 차이 표, 규칙, 등급표, 요령, FAQ.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>다른 색 찾기 게임 — 색감 테스트 (규칙·색 차이 표·요령·FAQ) | MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/12-odd-color/guide.html">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "VideoGame",
+      "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/12-odd-color/#game",
+      "name": "다른 색 찾기",
+      "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/12-odd-color/",
+      "description": "같은 색 칸들 사이에서 딱 하나 다른 색을 60초 동안 찾는 색감 테스트 게임. 2×2부터 8×8까지 커지는 판, 친구 도전장 링크.",
+      "applicationCategory": "GameApplication",
+      "genre": "Puzzle",
+      "gamePlatform": "Web browser",
+      "operatingSystem": "Any web browser (mobile or desktop)",
+      "inLanguage": "ko",
+      "isAccessibleForFree": true,
+      "publisher": {
+        "@type": "Organization",
+        "name": "MonoMint",
+        "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/12-odd-color/guide.html#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "시력 검사나 색약 검사인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. 재미로 하는 게임이며 의학적인 검사가 아닙니다. 점수는 화면 밝기, 기기의 색 표현, 주변 조명, 그날의 피로에 따라 크게 달라집니다. 눈 건강이 걱정되면 안과에서 검사를 받으세요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "점수는 어떻게 매기나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "60초 동안 다른 색 칸을 찾은 개수가 점수입니다. 하나 찾을 때마다 레벨이 1 오르고, 다음 판은 칸이 더 많고 색 차이가 더 작습니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "틀리면 어떻게 되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "다른 칸을 누르면 남은 시간이 3초 줄고 판이 흔들립니다. 판은 그대로라서 같은 판에서 다시 찾으면 됩니다. 남은 시간이 3초보다 적을 때 틀리면 그 자리에서 끝납니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "색 차이 %는 무슨 뜻인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "다른 칸이 나머지 칸보다 얼마나 밝거나 어두운지를 HSL 밝기(0~100%) 차이로 나타낸 값입니다. 1레벨은 22%로 한눈에 보이고, 레벨마다 12%씩 줄어 20레벨 무렵부터는 가장 작은 2%에 머뭅니다. 색상(빨강·파랑 같은)과 채도는 같은 판 안에서 모두 같습니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "시간을 늘리는 방법이 있나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "10개를 찾을 때마다 3초가 늘어납니다(10·20·30개째). 한 판에 10초가 지나도 못 찾으면 다른 색 칸이 살짝 커졌다 작아지며 힌트를 줍니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "기록은 어디에 저장되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "최고 기록, 판 수, 누적 찾은 수, 음소거 설정이 이 기기 브라우저의 localStorage(monomint.oddcolor.v1)에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--mm-bg);
+    color: var(--mm-ink);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue",
+      Arial, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.7;
+  }
+  a { color: #9fe9d9; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 24px 18px 64px; }
+  .hero { padding: 12px 0 24px; border-bottom: 1px solid var(--mm-line); margin-bottom: 28px; }
+  .hero h1 { margin: 8px 0 10px; }
+  .hero p { margin: 0; color: var(--mm-soft); }
+  section { margin-bottom: 30px; }
+  section h2 { margin: 0 0 12px; color: var(--mm-ink); }
+  .card {
+    background: var(--mm-card);
+    border: 1px solid var(--mm-line);
+    border-radius: 20px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+  }
+  .card p { margin: 0 0 10px; color: var(--mm-soft); }
+  .card p:last-child { margin-bottom: 0; }
+  .card b { color: var(--mm-ink); }
+  .card ul, .card ol { margin: 4px 0 0; padding-left: 20px; }
+  .card li { color: var(--mm-soft); margin-bottom: 10px; }
+  .card li:last-child { margin-bottom: 0; }
+  .card li b { color: var(--mm-ink); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--mm-line); }
+  th { color: var(--mm-dim); font-size: 12px; font-weight: 700; }
+  td { color: var(--mm-soft); }
+  tr:last-child td { border-bottom: none; }
+  .mint { color: var(--mm-mint); font-weight: 800; }
+  .coral { color: var(--mm-coral); font-weight: 800; }
+  @media (max-width: 420px) {
+    table { font-size: 12.5px; }
+    th, td { padding: 9px 5px; }
+    td:first-child { white-space: nowrap; }
+  }
+  details {
+    background: var(--mm-card);
+    border: 1px solid var(--mm-line);
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-bottom: 10px;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--mm-ink);
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  details p { margin: 8px 0 0; color: var(--mm-soft); font-size: 14px; }
+  .more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 460px) { .more-grid { grid-template-columns: 1fr; } }
+  .more-card {
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    min-height: 56px; padding: 12px 14px; border: 1px solid var(--mm-line);
+    border-radius: 14px; background: rgba(255, 255, 255, .025);
+    text-decoration: none; color: var(--mm-ink);
+  }
+  .more-card b { font-size: 13.5px; font-weight: 800; }
+  .more-card span { font-size: 11.5px; color: var(--mm-dim); }
+</style>
+<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
+<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
+</head>
+<body>
+
+<header class="mm-top">
+  <div class="mm-top-in">
+    <a class="mm-brand" href="../../">
+      <svg class="mm-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f1f5f9"
+              stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36.2" cy="10.6" r="1.9" fill="#38f2c7"/>
+      </svg>
+      <span class="mm-brand-txt">
+        <b>Mono<span>Mint</span></b>
+        <i>NO.12 · COLOR</i>
+      </span>
+    </a>
+    <div class="mm-top-right">
+      <span class="mm-pill">v1.0.0</span>
+      <a class="mm-navlink mm-navlink--mint" href="./">지금 하기</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Shown only to an English visitor: the guide itself is Korean for now. -->
+  <div id="enNotice" hidden style="margin:0 0 18px;padding:11px 14px;border:1px solid rgba(56,242,199,.35);border-left:3px solid #38f2c7;border-radius:10px;background:rgba(56,242,199,.07);color:#cfe9e2;font-size:12.5px;line-height:1.6;">
+    This guide is written in Korean for now. <a href="./">Back to the game →</a>
+  </div>
+
+  <div class="hero">
+    <p class="mm-cap mm-cap--tint">GUIDE · 다른 색 찾기</p>
+    <h1 class="mm-h1">다른 색 찾기 — 60초 색감 테스트 게임</h1>
+    <p class="mm-body">같은 색 칸들 사이에 <b>딱 하나만 색이 조금 다른 칸</b>이 있습니다. 그 칸을 누르면 다음 판으로 넘어가고, 판은 2×2에서 8×8까지 커지며 색 차이는 점점 줄어듭니다. 60초 동안 몇 개나 찾는지가 점수입니다. 틀린 칸을 누르면 3초가 줄고, 10개 찾을 때마다 3초가 늘어납니다. 설치·회원가입 없이 브라우저에서 바로 됩니다.</p>
+  </div>
+
+  <section>
+    <h2 class="mm-h2">01 · 하는 법</h2>
+    <div class="card">
+      <p><b>시작하기</b>를 누르면 3·2·1 카운트다운 동안 판이 흐려졌다가 60초가 흐르기 시작합니다.</p>
+      <p>판의 칸들은 모두 같은 색인데, 한 칸만 조금 더 밝거나 어둡습니다. 그 칸을 손가락이나 마우스로 누르세요. 맞으면 "찾았다!"와 함께 바로 다음 판이 나옵니다. 판마다 색상이 바뀌어서, 대개 빨강 계열 다음에는 파랑이나 초록 계열처럼 앞 판과 다른 색이 나옵니다.</p>
+      <p>시간이 끝나면 마지막 판에서 다른 색이었던 칸에 굵은 테두리가 쳐지고, 결과 화면에 찾은 개수, 등급, 가장 작았던 색 차이와 가장 컸던 판 크기가 나옵니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">02 · 시간 규칙</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>일</th><th>시간</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mint">한 판</td><td>60초 (시작 전 3초 카운트다운)</td></tr>
+          <tr><td class="coral">틀린 칸</td><td>−3초, 판은 그대로</td></tr>
+          <tr><td class="mint">10개 찾기</td><td>+3초 (20·30개째마다 또)</td></tr>
+          <tr><td class="mint">한 판에 10초</td><td>다른 색 칸이 살짝 움찔거리는 힌트</td></tr>
+          <tr><td class="coral">마지막 5초</td><td>시계가 빨개지고 째깍 소리</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px">남은 시간이 3초보다 적을 때 틀리면 그 자리에서 끝납니다. 새 판이 뜬 직후 0.14초 안의 두 번째 탭은 앞 판을 누르던 손가락으로 보고 무시하므로, 빠르게 두 번 눌러 엉뚱한 칸이 틀리는 일은 없습니다. 다른 탭으로 옮겨 가면 시계도 멈춥니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">03 · 레벨별 판 크기와 색 차이</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>레벨</th><th>판 크기</th><th>색 차이</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mint">LV 1</td><td>2×2 (4칸)</td><td>22.0%</td></tr>
+          <tr><td class="mint">LV 2</td><td>3×3 (9칸)</td><td>19.4%</td></tr>
+          <tr><td class="mint">LV 4</td><td>4×4 (16칸)</td><td>15.0%</td></tr>
+          <tr><td class="mint">LV 6</td><td>5×5 (25칸)</td><td>11.6%</td></tr>
+          <tr><td class="mint">LV 8</td><td>6×6 (36칸)</td><td>9.0%</td></tr>
+          <tr><td class="mint">LV 10</td><td>7×7 (49칸)</td><td>7.0%</td></tr>
+          <tr><td class="mint">LV 12</td><td>8×8 (64칸)</td><td>5.4%</td></tr>
+          <tr><td class="mint">LV 15</td><td>8×8 (64칸)</td><td>3.7%</td></tr>
+          <tr><td class="mint">LV 20</td><td>8×8 (64칸)</td><td>2.0%</td></tr>
+          <tr><td class="mint">LV 25</td><td>8×8 (64칸)</td><td>2.0%</td></tr>
+          <tr><td class="mint">LV 30</td><td>8×8 (64칸)</td><td>2.0%</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px">색 차이는 다른 칸과 나머지 칸의 HSL 밝기 차이입니다. 1레벨 22%에서 시작해 레벨마다 12%씩 줄고, 가장 작을 때도 2%는 남겨 둡니다. 판은 두 레벨마다 한 줄씩 커져 12레벨부터 8×8(64칸)에 머뭅니다. 색상과 채도는 한 판 안에서 모두 같아서, 오직 밝기만 보면 됩니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">04 · 등급표</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>찾은 개수</th><th>등급</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mint">30개 이상</td><td>매의 눈. 픽셀까지 보여요</td></tr>
+          <tr><td class="mint">22개 이상</td><td>컬러리스트 눈</td></tr>
+          <tr><td class="mint">15개 이상</td><td>색감 좋은 눈</td></tr>
+          <tr><td>8개 이상</td><td>평범한 눈</td></tr>
+          <tr><td class="coral">8개 미만</td><td>눈이 조금 피곤해요</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px">화면 위 점수 줄에는 <b>최고</b> 기록, <b>판 수</b>, 지금까지의 <b>누적 찾음</b>이 나옵니다. 최고 기록을 새로 세우면 결과 화면에 표시가 뜨고, 두 번째 판부터는 색종이도 날립니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">05 · 더 잘 찾는 요령 4가지</h2>
+    <div class="card">
+      <ul>
+        <li><b>1. 화면 밝기를 올리기.</b> 어두운 화면에서는 2~3% 차이가 거의 보이지 않습니다. 밝기를 최대로 올리고, 화면에 조명이 비치지 않게 하세요.</li>
+        <li><b>2. 한 칸을 보지 말고 판 전체를 보기.</b> 눈의 초점을 판 가운데에 두고 넓게 보면, 혼자 튀는 칸이 먼저 눈에 걸립니다. 칸을 하나씩 훑으면 오히려 느립니다.</li>
+        <li><b>3. 눈을 살짝 가늘게 뜨기.</b> 경계가 흐려지면 밝기 차이만 남아서 다른 칸이 더 잘 보일 때가 있습니다.</li>
+        <li><b>4. 모르겠으면 찍지 말고 기다리기.</b> 틀리면 3초가 줄지만, 10초를 기다리면 힌트가 나옵니다. 마지막 몇 초가 아니라면 찍기보다 한 번 더 보는 편이 낫습니다.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">06 · 친구에게 도전장 보내기</h2>
+    <div class="card">
+      <p>결과 화면의 <b>도전장 보내기</b>를 누르면, 휴대폰에서는 공유 창이 열리고 PC에서는 내 기록이 담긴 링크가 복사됩니다. 친구가 그 링크로 들어오면 화면 위에 "친구의 ○○개를 넘어 보세요"라는 도전장이 뜨고, 판이 끝나면 결과 화면에 이겼는지, 비겼는지, 몇 개가 모자랐는지가 나옵니다. 같은 기기, 같은 밝기에서 겨루면 더 공정합니다.</p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2 class="mm-h2">07 · 자주 묻는 질문</h2>
+    <details>
+      <summary>시력 검사나 색약 검사인가요?</summary>
+      <p>아니요. 재미로 하는 게임이며 의학적인 검사가 아닙니다. 점수는 화면 밝기, 기기의 색 표현, 주변 조명, 그날의 피로에 따라 크게 달라집니다. 눈 건강이 걱정되면 안과에서 검사를 받으세요.</p>
+    </details>
+    <details>
+      <summary>점수는 어떻게 매기나요?</summary>
+      <p>60초 동안 다른 색 칸을 찾은 개수가 점수입니다. 하나 찾을 때마다 레벨이 1 오르고, 다음 판은 칸이 더 많고 색 차이가 더 작습니다.</p>
+    </details>
+    <details>
+      <summary>틀리면 어떻게 되나요?</summary>
+      <p>다른 칸을 누르면 남은 시간이 3초 줄고 판이 흔들립니다. 판은 그대로라서 같은 판에서 다시 찾으면 됩니다. 남은 시간이 3초보다 적을 때 틀리면 그 자리에서 끝납니다.</p>
+    </details>
+    <details>
+      <summary>색 차이 %는 무슨 뜻인가요?</summary>
+      <p>다른 칸이 나머지 칸보다 얼마나 밝거나 어두운지를 HSL 밝기(0~100%) 차이로 나타낸 값입니다. 1레벨은 22%로 한눈에 보이고, 레벨마다 12%씩 줄어 20레벨 무렵부터는 가장 작은 2%에 머뭅니다. 색상(빨강·파랑 같은)과 채도는 같은 판 안에서 모두 같습니다.</p>
+    </details>
+    <details>
+      <summary>시간을 늘리는 방법이 있나요?</summary>
+      <p>10개를 찾을 때마다 3초가 늘어납니다(10·20·30개째). 한 판에 10초가 지나도 못 찾으면 다른 색 칸이 살짝 커졌다 작아지며 힌트를 줍니다.</p>
+    </details>
+    <details>
+      <summary>기록은 어디에 저장되나요?</summary>
+      <p>최고 기록, 판 수, 누적 찾은 수, 음소거 설정이 이 기기 브라우저의 localStorage(monomint.oddcolor.v1)에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다.</p>
+    </details>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">함께 하는 게임</h2>
+    <div class="more-grid">
+      <a class="more-card" href="../11-chosung-speed/">
+        <b>초성 스피드 60초</b>
+        <span>주제와 초성만 보고 60초 동안 단어를 맞히는 초성 퀴즈</span>
+      </a>
+      <a class="more-card" href="../10-perfect-circle/">
+        <b>완벽한 원 그리기</b>
+        <span>점 하나를 중심으로 한 번에 원을 그리면 0.1% 단위로 채점</span>
+      </a>
+    </div>
+  </section>
+
+  <div class="mm-dock">
+    <a class="mm-btn" href="./">▶ 지금 하기</a>
+  </div>
+</main>
+
+<footer class="mm-foot">
+  <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
+  <p class="mm-foot-note">다른 색 찾기 GUIDE v1.0.0 · 기록은 기기에만 저장됩니다.</p>
+  <p class="mm-foot-links">
+    <a href="../../privacy.html">개인정보처리방침</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../terms.html">이용약관</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../">포털</a>
+  </p>
+</footer>
+
+<script src="../../assets/i18n.js?v=1.9.2"></script>
+<script>
+  /* English visitors land here from the game's English UI; say so plainly
+     instead of letting them guess why the page is Korean. */
+  (function () {
+    try {
+      if (window.MonoMintI18n && window.MonoMintI18n.lang === 'en') {
+        var n = document.getElementById('enNotice');
+        if (n) { n.hidden = false; }
+      }
+    } catch (e) { /* no banner is better than a broken page */ }
+  })();
+</script>
+</body>
+</html>

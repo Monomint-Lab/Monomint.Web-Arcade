@@ -71,7 +71,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="assets/portal.css?v=1.9.6">
+<link rel="stylesheet" href="assets/portal.css?v=1.9.7">
 <link rel="stylesheet" href="assets/brand.css?v=1.9.2">
 <style>
   /* 검은망고 제휴 배지 — 푸터 문구·링크 아래 한 줄. 페이지 CSS에만 두어(portal.css·
@@ -109,7 +109,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.9.6</span>
+      <span class="mm-pill">v1.9.7</span>
       <a class="mm-navlink" href="https://monomint-lab.github.io/Monomint.Services/">도구함</a>
     </div>
   </div>
@@ -415,6 +415,41 @@
     </div>
     <!--/MM:CARD:11-chosung-speed-->
 
+    <!--MM:CARD:12-odd-color-->
+    <div class="card card--live">
+      <a class="card-main" href="apps/12-odd-color/" data-app-id="12-odd-color">
+        <div class="card-art card-art--odd" aria-hidden="true">
+          <span class="art-grid"><i></i><i></i><i></i><i></i><i></i><i class="is-odd"></i><i></i><i></i><i></i></span>
+          <span class="art-dot art-dot--a"></span>
+          <span class="art-dot art-dot--b"></span>
+        </div>
+        <div class="card-body">
+          <p class="kicker"><span class="dot"></span>NO.12 · PLAYABLE</p>
+          <h2>다른 색 찾기</h2>
+          <p class="desc">같은 색 사이에 딱 하나 다른 색을 60초 동안 찾는 색감 테스트. 판은 커지고 차이는 줄어요.</p>
+          <div class="tags">
+            <span>색감 테스트</span><span>60초</span><span>친구 도전장</span>
+          </div>
+          <p class="card-meta" aria-live="polite">
+            <span><i>최고</i> <b id="ocBest">—</b><b class="u">개</b></span>
+            <span><i>판 수</i> <b id="ocPlays">0</b><b class="u">판</b></span>
+            <span><i>누적</i> <b id="ocTotal">0</b><b class="u">개</b></span>
+          </p>
+          <span class="cta">바로 하기 <i aria-hidden="true">→</i></span>
+        </div>
+      </a>
+      <div class="card-aux">
+        <a class="card-guide mm-btn mm-btn--ghost mm-btn--chip" href="apps/12-odd-color/guide.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span>가이드</span>
+        </a>
+        <a class="card-daily" href="apps/12-odd-color/"><span>바로 하기</span> <i aria-hidden="true">→</i></a>
+      </div>
+    </div>
+    <!--/MM:CARD:12-odd-color-->
+
   </section>
 
   <footer class="mm-foot">
@@ -615,8 +650,17 @@
     set('csTotal', fmt(raw ? num(raw.total) : 0));
   }
 
+  /* NO.12 — 최고 찾은 수 · 판 수 · 누적 찾은 수 */
+  function renderOddColor() {
+    var raw = read('monomint.oddcolor.v1');
+    var best = raw ? num(raw.best) : 0;
+    set('ocBest', best > 0 ? fmt(Math.min(best, 999)) : '—');
+    set('ocPlays', fmt(raw ? num(raw.plays) : 0));
+    set('ocTotal', fmt(raw ? num(raw.total) : 0));
+  }
+
   function render() {
-    var jobs = [renderOrbit, renderFive, renderQuick, renderSeq, renderDodge, renderRunner, renderCircle, renderChosung];
+    var jobs = [renderOrbit, renderFive, renderQuick, renderSeq, renderDodge, renderRunner, renderCircle, renderChosung, renderOddColor];
     for (var i = 0; i < jobs.length; i++) {
       try { jobs[i](); } catch (e) { /* one card's store must not blank the rest */ }
     }

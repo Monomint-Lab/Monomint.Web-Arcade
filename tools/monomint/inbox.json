@@ -541,5 +541,13 @@
     "done_at": "2026-12-14T19:45:36",
     "result": "[실패] 재시도 상한 2회 초과 롤백: 14-nppang-calc (apps/14-nppang-calc/ 삭제, qa.py 등록 해제, sitemap.xml 해제, 포털 카드 제거)\n- [검증 실패 · G5 핵심 기능·QA 스크립트] result=FAIL",
     "started_at": "2026-12-14T19:41:36"
+  },
+  {
+    "id": "20261214-204312-58",
+    "cmd": "/indexnow (Services 신규 4종 마음 노동 영수증·연금저축 IRP ISA 절세·청약 가점·경조사비 명절 용돈 — 라이브 200 스모크 후 색인 접수, 실측 안 된 페이지는 미확인)",
+    "status": "pending",
+    "created_at": "2026-12-14T20:43:12",
+    "done_at": null,
+    "result": null
   }
 ]

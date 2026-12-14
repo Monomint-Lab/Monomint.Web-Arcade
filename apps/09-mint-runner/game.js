@@ -1,0 +1,1339 @@
+/* MonoMint · NO.09 민트 러너 — Game logic (v1.0.0)
+   100% vanilla JS + one <canvas>, 0 dependencies, localStorage only.
+   Loop: idle → countdown → run → (paused) → over.
+
+   The world runs on a fixed 60 Hz step in logical units: the board is always
+   300 units tall and as wide as its aspect allows, so a phone and a desktop
+   see the same jump arc and the same reaction window.
+
+   KO/EN: every dynamic string goes through the shared switch
+   (../../assets/i18n.js); if that file is missing the Korean dictionary in
+   i18n.js still answers, and the markup keeps its own Korean text. */
+(function () {
+  'use strict';
+
+  var I18N = window.MonoMintI18n || null;
+  function t(key, vars) {
+    if (I18N) return I18N.t(key, vars);
+    var d = window.MM_I18N && window.MM_I18N.ko;
+    var s = (d && d[key] != null) ? d[key] : key;
+    if (vars) {
+      s = String(s).replace(/\{(\w+)\}/g, function (m, k) {
+        return (vars[k] === undefined || vars[k] === null) ? m : String(vars[k]);
+      });
+    }
+    return s;
+  }
+
+  var Sfx = window.RunnerAudio || null;
+  var STORE = 'monomint.runner.v1';
+  var APP = '09-mint-runner';
+
+  /* ---------- tuning (logical units, seconds) ---------- */
+  var H = 300;                 // logical board height
+  var GY = 236;                // ground line
+  var X0 = 64;                 // the runner's left edge
+  var STEP = 1 / 60;           // fixed physics step
+  var GRAVITY = 2200;
+  var JUMP_V = 720;            // first jump: apex ~118 units, ~0.65 s in the air
+  var DJUMP_V = 620;           // second jump from wherever the first one is
+  var DIVE_V = 760;            // slide pressed in the air: drop fast
+  var COYOTE = 0.09;           // a jump still counts this long after leaving the edge
+  var BUFFER = 0.12;           // a tap this long before landing jumps on landing
+  var RUN_W = 26, RUN_H = 34;  // standing box
+  var SLIDE_W = 34, SLIDE_H = 16;
+  var SPEED_BASE = 260, SPEED_STEP = 30, SPEED_EVERY = 15, SPEED_MAX = 560;
+  var SPIKE_ONLY_FOR = 10;     // the first 10 s are low spikes only
+  var DOUBLE_FROM = 25;        // the tall 2-tier spike appears after 25 s
+  var COIN_PTS = 10;
+  var FEVER_AT = 30;           // coins for one FEVER
+  var FEVER_FOR = 6;           // seconds
+  var FEVER_SPEED = 1.3;
+  var SMASH_PTS = 20;          // an obstacle broken during FEVER
+  var COUNT_STEP = 1000;       // 3 · 2 · 1
+  var CARD_TAP_MS = 600;       // a tap restarts only this long after the card
+  var M_PER_UNIT = 1 / 40;     // distance shown in metres
+  var PTS_PER_UNIT = 1 / 10;   // distance points
+
+  /* obstacle shapes */
+  var SPIKE = { w: 24, h: 22 };
+  var BAR_GAP = 24;            // the hanging bar stops 24 units above the ground: slide under
+  var BAR_W = 56;
+  var DOUBLE = { w: 28, h: 128 }; // taller than one jump's apex (~118): needs the second jump
+  var PIT_MIN = 72;
+
+  /* DOM */
+  var board = document.getElementById('board');
+  var canvas = document.getElementById('world');
+  var ctx = canvas.getContext('2d');
+  var flashEl = document.getElementById('flash');
+  var scoreVal = document.getElementById('scoreVal');
+  var distLine = document.getElementById('distLine');
+  var bestVal = document.getElementById('bestVal');
+  var coinVal = document.getElementById('coinVal');
+  var coinChip = document.getElementById('coinChip');
+  var speedVal = document.getElementById('speedVal');
+  var feverChip = document.getElementById('feverChip');
+  var soundBtn = document.getElementById('soundBtn');
+  var pauseBtn = document.getElementById('pauseBtn');
+  var boardOv = document.getElementById('boardOv');
+  var ovStart = document.getElementById('ovStart');
+  var ovCount = document.getElementById('ovCount');
+  var countNum = document.getElementById('countNum');
+  var ovPause = document.getElementById('ovPause');
+  var ovResult = document.getElementById('ovResult');
+  var startBtn = document.getElementById('startBtn');
+  var resumeBtn = document.getElementById('resumeBtn');
+  var againBtn = document.getElementById('againBtn');
+  var copyBtn = document.getElementById('copyBtn');
+  var jumpBtn = document.getElementById('jumpBtn');
+  var slideBtn = document.getElementById('slideBtn');
+  var resultScore = document.getElementById('resultScore');
+  var resultDist = document.getElementById('resultDist');
+  var resultCoins = document.getElementById('resultCoins');
+  var resultBest = document.getElementById('resultBest');
+  var newBestBadge = document.getElementById('newBestBadge');
+  var overHint = document.getElementById('overHint');
+  var liveText = document.getElementById('liveText');
+
+  var S = {
+    state: 'idle',        // idle | countdown | run | paused | over
+    elapsed: 0,           // seconds of play
+    dist: 0,              // logical units run
+    coins: 0,             // coins this run
+    coinPts: 0,
+    smashPts: 0,
+    feverGauge: 0,        // coins toward the next FEVER
+    feverLeft: 0,         // seconds of FEVER left
+    fevers: 0,
+    score: 0,
+    best: 0,
+    bestDist: 0,
+    plays: 0,
+    muted: false,
+    newBest: false,
+    cause: '',
+    /* runner */
+    y: GY,                // feet (bottom of the box)
+    vy: 0,
+    onGround: true,
+    jumps: 0,             // 0 on the ground, 1 after the first jump, 2 after the second
+    coyote: 0,
+    buffer: 0,
+    slideHeld: false,
+    sliding: false,
+    squash: 0,            // landing squash, decays
+    phase: 0,             // run cycle
+    /* world */
+    obstacles: [],
+    coinsList: [],
+    parts: [],
+    pops: [],
+    cursor: 0,            // right edge of the last placed pattern (screen units)
+    lastType: '',
+    W: 400,
+    scale: 1,
+    dpr: 1,
+    acc: 0,
+    lastTs: 0,
+    raf: 0,
+    cdTimers: [],
+    countVal: 3,
+    cardAt: 0,
+    shake: 0,
+    seed: 0,
+    skyline: null,
+    scroll: 0
+  };
+
+  /* ---------- seeded random (setSeed for QA; Math.random otherwise) ---------- */
+  var rngState = 0;
+  function rand() {
+    if (!S.seed) return Math.random();
+    rngState = (rngState + 0x6D2B79F5) | 0;
+    var r = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  }
+  function seedRng(n) { S.seed = n >>> 0; rngState = S.seed; }
+
+  /* ---------- storage ---------- */
+  function load() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { raw = null; }
+    if (raw && typeof raw === 'object') {
+      S.best = Math.max(0, parseInt(raw.best, 10) || 0);
+      S.bestDist = Math.max(0, parseInt(raw.dist, 10) || 0);
+      S.plays = Math.max(0, parseInt(raw.plays, 10) || 0);
+      S.muted = !!raw.muted;
+    }
+    if (Sfx) Sfx.setMuted(S.muted);
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({ best: S.best, dist: S.bestDist, plays: S.plays, muted: S.muted }));
+    } catch (e) { /* private mode: the run still plays, it just is not kept */ }
+  }
+
+  /* ---------- helpers ---------- */
+  function track(name, params) {
+    try {
+      if (typeof window.gtag === 'function') window.gtag('event', name, params);
+    } catch (e) { /* analytics must never break a run */ }
+  }
+
+  function buzz(p) {
+    try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* not on this device */ }
+  }
+
+  function metres() { return Math.floor(S.dist * M_PER_UNIT); }
+
+  function baseSpeed() {
+    return Math.min(SPEED_MAX, SPEED_BASE + SPEED_STEP * Math.floor(S.elapsed / SPEED_EVERY));
+  }
+  function speedNow() { return baseSpeed() * (S.feverLeft > 0 ? FEVER_SPEED : 1); }
+  /* 1 at the start, +1 every 15 s — what the HUD shows */
+  function speedLevel() { return 1 + Math.round((baseSpeed() - SPEED_BASE) / SPEED_STEP); }
+
+  function calcScore() {
+    S.score = Math.floor(S.dist * PTS_PER_UNIT) + S.coinPts + S.smashPts;
+    return S.score;
+  }
+
+  function runnerBox() {
+    var w = S.sliding ? SLIDE_W : RUN_W;
+    var h = S.sliding ? SLIDE_H : RUN_H;
+    return { x: X0, y: S.y - h, w: w, h: h };
+  }
+
+  /* Is there ground under the feet? A pit only swallows the runner once both
+     feet are past its near edge, so clipping a corner is still a landing. */
+  function supported() {
+    if (S.feverLeft > 0) return true;   // FEVER bridges every pit
+    var box = runnerBox();
+    var a = box.x + 5, b = box.x + box.w - 5;
+    for (var i = 0; i < S.obstacles.length; i++) {
+      var o = S.obstacles[i];
+      if (o.type !== 'pit' || o.dead) continue;
+      if (a >= o.x && b <= o.x + o.w) return false;
+    }
+    return true;
+  }
+
+  /* ---------- layout ---------- */
+  function layout() {
+    var r = board.getBoundingClientRect();
+    var cw = Math.max(1, Math.round(r.width));
+    var ch = Math.max(1, Math.round(r.height));
+    S.dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(cw * S.dpr);
+    canvas.height = Math.round(ch * S.dpr);
+    canvas.style.width = cw + 'px';
+    canvas.style.height = ch + 'px';
+    S.scale = ch / H;
+    S.W = cw / S.scale;
+    buildSkyline();
+    draw();
+  }
+
+  /* Two layers of night-city blocks, built once per layout from a fixed seed
+     so the skyline is the same every visit (it is scenery, not the course). */
+  function buildSkyline() {
+    var keep = rngState, keepSeed = S.seed;
+    seedRng(9091);
+    var layers = [];
+    for (var L = 0; L < 2; L++) {
+      var list = [], x = 0, span = Math.max(600, S.W * 2);
+      while (x < span) {
+        var w = 26 + Math.floor(rand() * (L ? 46 : 34));
+        var h = (L ? 70 : 100) + Math.floor(rand() * (L ? 70 : 60));
+        var lit = [];
+        for (var k = 0; k < 18; k++) lit.push(rand() < (L ? 0.32 : 0.2));
+        list.push({ x: x, w: w, h: h, lit: lit, sign: L === 1 && rand() < 0.18 });
+        x += w + 4 + Math.floor(rand() * 10);
+      }
+      layers.push({ list: list, span: x, k: L ? 0.34 : 0.14 });
+    }
+    S.skyline = layers;
+    S.seed = keepSeed;
+    rngState = keep;
+  }
+
+  /* ---------- spawning ---------- */
+  function addCoin(x, y) {
+    S.coinsList.push({ x: x, y: y, taken: false, spin: rand() * 6.28 });
+  }
+
+  function coinLine(x0, n, y) {
+    for (var i = 0; i < n; i++) addCoin(x0 + i * 20, y);
+  }
+
+  /* coins along the arc a jump started `lead` units before cx would take */
+  function coinArc(cx, rise) {
+    for (var i = -2; i <= 2; i++) {
+      addCoin(cx + i * 22, GY - 22 - rise + i * i * (rise / 5.5));
+    }
+  }
+
+  function pickType() {
+    var tSec = S.elapsed;
+    if (tSec < SPIKE_ONLY_FOR) return 'spike';
+    var r = rand();
+    if (tSec < DOUBLE_FROM) return r < 0.4 ? 'spike' : (r < 0.7 ? 'bar' : 'pit');
+    return r < 0.28 ? 'spike' : (r < 0.52 ? 'bar' : (r < 0.76 ? 'pit' : 'double'));
+  }
+
+  /* place one obstacle (+ its coins) with its left edge at x; returns its right edge */
+  function placeAt(type, x) {
+    var o;
+    if (type === 'bar') {
+      o = { type: 'bar', x: x, w: BAR_W, top: 0, bottom: GY - BAR_GAP };
+      S.obstacles.push(o);
+      if (rand() < 0.75) coinLine(x - 6, 4, GY - 9);
+    } else if (type === 'pit') {
+      var w = Math.round(PIT_MIN + Math.min(40, (baseSpeed() - SPEED_BASE) * 0.1) + rand() * 18);
+      o = { type: 'pit', x: x, w: w };
+      S.obstacles.push(o);
+      if (rand() < 0.7) coinArc(x + w / 2, 88);
+    } else if (type === 'double') {
+      o = { type: 'double', x: x, w: DOUBLE.w, h: DOUBLE.h };
+      S.obstacles.push(o);
+      if (rand() < 0.6) coinArc(x + DOUBLE.w / 2, 150);
+    } else {
+      o = { type: 'spike', x: x, w: SPIKE.w, h: SPIKE.h };
+      S.obstacles.push(o);
+      if (rand() < 0.65) coinArc(x + SPIKE.w / 2, 74);
+    }
+    return x + o.w;
+  }
+
+  /* gap before the next pattern: never less than ~0.95 s of running, so every
+     obstacle can be read and answered after landing from the one before. */
+  function gapNow() {
+    var sp = speedNow();
+    return Math.round(sp * (0.95 + rand() * 0.55));
+  }
+
+  function spawnAhead() {
+    while (S.cursor < S.W + 60) {
+      /* a 2-tier spike or a pit keeps the runner in the air longer: more room after it */
+      var extra = (S.lastType === 'double' || S.lastType === 'pit') ? Math.round(speedNow() * 0.3) : 0;
+      var x = Math.max(S.cursor + gapNow() + extra, S.W + 20);
+      var type = pickType();
+      S.lastType = type;
+      var right = placeAt(type, x);
+      /* sometimes a run of loose coins in the open stretch after it */
+      if (rand() < 0.35) coinLine(right + 60, 5, GY - 9);
+      S.cursor = right;
+    }
+  }
+
+  /* ---------- particles ---------- */
+  function burst(x, y, n, kind) {
+    for (var i = 0; i < n; i++) {
+      var a = rand() * Math.PI * 2, v = 60 + rand() * 180;
+      S.parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60,
+        life: 0.5 + rand() * 0.3, max: 0.8, kind: kind, size: 2 + rand() * 2.5 });
+    }
+  }
+  function dust(x, y) {
+    for (var i = 0; i < 5; i++) {
+      S.parts.push({ x: x + rand() * 14, y: y, vx: -40 - rand() * 80, vy: -20 - rand() * 50,
+        life: 0.3 + rand() * 0.2, max: 0.5, kind: 'dust', size: 1.5 + rand() * 2 });
+    }
+  }
+  function pop(x, y, text, kind) {
+    S.pops.push({ x: x, y: y, text: text, life: 0.7, kind: kind || 'mint' });
+  }
+
+  function flashBoard(kind) {
+    flashEl.className = 'flash';
+    void flashEl.offsetWidth;
+    flashEl.className = 'flash flash--' + kind;
+  }
+
+  /* ---------- actions ---------- */
+  function pressJump() {
+    if (S.state !== 'run') return;
+    S.buffer = BUFFER;
+  }
+
+  function setSlide(on) {
+    S.slideHeld = !!on;
+    if (S.state === 'run' && on && !S.onGround && S.vy < DIVE_V) S.vy = DIVE_V;
+  }
+
+  function doJump(second) {
+    S.vy = second ? -DJUMP_V : -JUMP_V;
+    S.onGround = false;
+    S.coyote = 0;
+    S.buffer = 0;
+    S.jumps = second ? 2 : 1;
+    S.sliding = false;
+    S.squash = -0.35;
+    if (second) {
+      burst(X0 + RUN_W / 2, S.y - 4, 8, 'mint');
+      if (Sfx) Sfx.djump();
+      buzz(8);
+    } else {
+      dust(X0, S.y);
+      if (Sfx) Sfx.jump();
+    }
+  }
+
+  function collectCoin(c) {
+    c.taken = true;
+    S.coins += 1;
+    var pts = COIN_PTS * (S.feverLeft > 0 ? 2 : 1);
+    S.coinPts += pts;
+    pop(c.x, c.y - 10, '+' + pts);
+    S.parts.push({ x: c.x, y: c.y, vx: 0, vy: 0, life: 0.25, max: 0.25, kind: 'ring', size: 8 });
+    if (Sfx) Sfx.coin(S.feverLeft > 0);
+    if (S.feverLeft <= 0) {
+      S.feverGauge += 1;
+      if (S.feverGauge >= FEVER_AT) startFever();
+    }
+  }
+
+  function startFever() {
+    S.feverGauge = 0;
+    S.feverLeft = FEVER_FOR;
+    S.fevers += 1;
+    flashBoard('mint');
+    board.classList.add('is-fever');
+    pop(X0 + 30, S.y - 60, 'FEVER!', 'fever');
+    if (Sfx) Sfx.fever();
+    buzz([20, 30, 20]);
+  }
+
+  function endFever() {
+    S.feverLeft = 0;
+    board.classList.remove('is-fever');
+  }
+
+  function smash(o) {
+    o.dead = true;
+    S.smashPts += SMASH_PTS;
+    var cx = o.x + o.w / 2, cy = o.type === 'bar' ? o.bottom - 20 : GY - 20;
+    burst(cx, cy, 14, 'coral');
+    pop(cx, cy - 16, '+' + SMASH_PTS);
+    if (Sfx) Sfx.smash();
+    buzz(12);
+  }
+
+  function crash(cause) {
+    if (S.state !== 'run') return;
+    S.cause = cause;
+    S.state = 'over';
+    stopLoop();
+    calcScore();
+    burst(X0 + RUN_W / 2, S.y - RUN_H / 2, 22, 'coral');
+    S.shake = 0.35;
+    flashBoard('danger');
+    if (Sfx) Sfx.crash();
+    buzz([30, 40, 70]);
+    S.newBest = S.score > S.best;
+    if (S.newBest) S.best = S.score;
+    if (metres() > S.bestDist) S.bestDist = metres();
+    save();
+    track('game_over', { app: APP, score: S.score, distance_m: metres(), coins: S.coins, cause: cause });
+    liveText.textContent = t('a11y.over', { score: S.score, m: metres() });
+    /* let the burst play for a beat before the card covers it */
+    var settle = 0, last = performance.now();
+    function settleLoop(ts) {
+      var dt = Math.min(0.05, (ts - last) / 1000);
+      last = ts;
+      settle += dt;
+      stepFx(dt);
+      draw();
+      if (settle < 0.45 && S.state === 'over') requestAnimationFrame(settleLoop);
+    }
+    requestAnimationFrame(settleLoop);
+    setTimeout(function () { if (S.state === 'over') showResult(); }, 420);
+    renderHud();
+  }
+
+  /* ---------- simulation ---------- */
+  function stepFx(dt) {
+    for (var i = S.parts.length - 1; i >= 0; i--) {
+      var p = S.parts[i];
+      p.life -= dt;
+      if (p.life <= 0) { S.parts.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.kind !== 'ring') p.vy += 500 * dt;
+    }
+    for (var j = S.pops.length - 1; j >= 0; j--) {
+      var q = S.pops[j];
+      q.life -= dt;
+      q.y -= 40 * dt;
+      if (q.life <= 0) S.pops.splice(j, 1);
+    }
+    if (S.shake > 0) S.shake = Math.max(0, S.shake - dt);
+  }
+
+  /* one fixed step; safe = no deaths (QA fast-forward) */
+  function step(dt, safe) {
+    var sp = speedNow();
+    var dx = sp * dt;
+    S.elapsed += dt;
+    S.dist += dx;
+    S.scroll += dx;
+    S.phase += dt * (sp / 26);
+
+    if (S.feverLeft > 0) {
+      S.feverLeft -= dt;
+      if (S.feverLeft <= 0) endFever();
+    }
+
+    /* world scroll */
+    for (var i = 0; i < S.obstacles.length; i++) S.obstacles[i].x -= dx;
+    for (var c = 0; c < S.coinsList.length; c++) { S.coinsList[c].x -= dx; S.coinsList[c].spin += dt * 6; }
+    for (var p = 0; p < S.parts.length; p++) if (S.parts[p].kind === 'dust') S.parts[p].x -= dx * 0.6;
+    S.cursor -= dx;
+    while (S.obstacles.length && S.obstacles[0].x + S.obstacles[0].w < -40) S.obstacles.shift();
+    while (S.coinsList.length && S.coinsList[0].x < -20) S.coinsList.shift();
+    spawnAhead();
+
+    /* input timers */
+    if (S.buffer > 0) S.buffer -= dt;
+    if (S.coyote > 0) S.coyote -= dt;
+
+    /* jump: ground (or coyote) first, else the one jump left in the air */
+    if (S.buffer > 0) {
+      if (S.onGround || S.coyote > 0) doJump(false);
+      else if (S.jumps < 2 && S.y <= GY + 4) doJump(true);
+    }
+
+    /* vertical motion */
+    if (!S.onGround) {
+      S.vy += GRAVITY * dt;
+      if (S.slideHeld && S.vy < DIVE_V) S.vy = Math.max(S.vy, DIVE_V * 0.6);
+      var prevY = S.y;
+      S.y += S.vy * dt;
+      if (S.vy >= 0 && S.y >= GY && prevY <= GY + 6 && supported()) {
+        S.y = GY;
+        S.vy = 0;
+        S.onGround = true;
+        S.jumps = 0;
+        S.squash = Math.min(0.45, 0.18 + (prevY < GY - 60 ? 0.22 : 0.08));
+        dust(X0, GY);
+        if (Sfx) Sfx.land();
+      }
+    } else if (!supported()) {
+      S.onGround = false;
+      S.coyote = COYOTE;   // walking off an edge: the ground jump still counts for 90 ms
+    }
+
+    var wantSlide = S.slideHeld && S.onGround;
+    if (wantSlide && !S.sliding && Sfx) Sfx.slide();
+    S.sliding = wantSlide;
+    if (S.squash > 0) S.squash = Math.max(0, S.squash - dt * 2.4);
+    else if (S.squash < 0) S.squash = Math.min(0, S.squash + dt * 2);
+
+    /* coins */
+    var box = runnerBox();
+    for (var k = 0; k < S.coinsList.length; k++) {
+      var cn = S.coinsList[k];
+      if (cn.taken) continue;
+      if (cn.x + 8 > box.x - 4 && cn.x - 8 < box.x + box.w + 4 && cn.y + 8 > box.y - 4 && cn.y - 8 < box.y + box.h + 4) {
+        collectCoin(cn);
+      }
+    }
+
+    /* obstacles */
+    for (var m = 0; m < S.obstacles.length; m++) {
+      var o = S.obstacles[m];
+      if (o.dead || o.type === 'pit') continue;
+      if (hits(box, o)) {
+        if (S.feverLeft > 0) smash(o);
+        else if (!safe) { crash(o.type); return; }
+      }
+    }
+
+    /* falling into a pit */
+    if (S.y > GY + 26) {
+      if (safe || S.feverLeft > 0) { S.y = GY; S.vy = 0; S.onGround = true; S.jumps = 0; }
+      else { crash('pit'); return; }
+    }
+
+    if (S.feverLeft > 0 && (S.phase * 10) % 1 < 0.5) {
+      S.parts.push({ x: X0 + 2, y: S.y - 8 - rand() * 20, vx: -sp * 0.5, vy: 0,
+        life: 0.25, max: 0.25, kind: 'trail', size: 3 });
+    }
+    stepFx(dt);
+    calcScore();
+  }
+
+  function hits(b, o) {
+    var ax = b.x + 3, aw = b.w - 6, ay = b.y + 3, ah = b.h - 4;
+    var ox, ow, oy, oh;
+    if (o.type === 'spike') { ox = o.x + 5; ow = o.w - 10; oy = GY - o.h + 7; oh = o.h - 7; }
+    else if (o.type === 'double') { ox = o.x + 4; ow = o.w - 8; oy = GY - o.h + 8; oh = o.h - 8; }
+    else { ox = o.x + 2; ow = o.w - 4; oy = 0; oh = o.bottom; }
+    return ax < ox + ow && ax + aw > ox && ay < oy + oh && ay + ah > oy;
+  }
+
+  function loop(ts) {
+    if (S.state !== 'run') { S.raf = 0; return; }
+    var dt = (ts - S.lastTs) / 1000;
+    S.lastTs = ts;
+    if (!(dt > 0)) dt = 0;
+    if (dt > 0.1) dt = 0.1;   // a stalled tab must not teleport the world
+    S.acc += dt;
+    while (S.acc >= STEP && S.state === 'run') {
+      step(STEP, false);
+      S.acc -= STEP;
+    }
+    if (S.state !== 'run') { S.raf = 0; return; }
+    draw();
+    renderHud();
+    S.raf = requestAnimationFrame(loop);
+  }
+
+  function stopLoop() {
+    if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; }
+  }
+
+  /* ---------- drawing ---------- */
+  var C = {
+    mint: '#38f2c7', mintDeep: '#14b896', mintSoft: '#a6fbe8',
+    coral: '#ff7a6b', coralSoft: '#ffb3a8',
+    ink: '#f1f5f9', night: '#050a0c'
+  };
+
+  function draw() {
+    var s = S.scale * S.dpr;
+    var shx = S.shake > 0 ? (Math.random() - 0.5) * 8 * S.shake / 0.35 : 0;
+    var shy = S.shake > 0 ? (Math.random() - 0.5) * 6 * S.shake / 0.35 : 0;
+    ctx.setTransform(s, 0, 0, s, shx * s, shy * s);
+    var W = S.W;
+
+    /* sky */
+    var g = ctx.createLinearGradient(0, 0, 0, GY);
+    g.addColorStop(0, '#050b10');
+    g.addColorStop(0.65, '#0a1a1d');
+    g.addColorStop(1, '#0f2a28');
+    ctx.fillStyle = g;
+    ctx.fillRect(-10, -10, W + 20, H + 20);
+
+    /* moon */
+    ctx.fillStyle = 'rgba(166, 251, 232, .12)';
+    ctx.beginPath(); ctx.arc(W - 62, 54, 30, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(166, 251, 232, .5)';
+    ctx.beginPath(); ctx.arc(W - 62, 54, 16, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#081416';
+    ctx.beginPath(); ctx.arc(W - 55, 49, 14, 0, 6.283); ctx.fill();
+
+    /* skyline, far then near */
+    if (S.skyline) {
+      for (var L = 0; L < S.skyline.length; L++) drawLayer(S.skyline[L], L, W);
+    }
+
+    /* ground */
+    var gg = ctx.createLinearGradient(0, GY, 0, H);
+    gg.addColorStop(0, '#0b1f1d');
+    gg.addColorStop(1, '#040809');
+    ctx.fillStyle = gg;
+    ctx.fillRect(-10, GY, W + 20, H - GY + 10);
+    /* moving floor stripes */
+    ctx.strokeStyle = 'rgba(56, 242, 199, .1)';
+    ctx.lineWidth = 1;
+    var off = S.scroll % 40;
+    ctx.beginPath();
+    for (var x = -off; x < W + 40; x += 40) {
+      ctx.moveTo(x, GY + 2);
+      ctx.lineTo(x - 30, H);
+    }
+    ctx.moveTo(0, GY + 22); ctx.lineTo(W, GY + 22);
+    ctx.stroke();
+
+    /* pits cut the floor */
+    for (var i = 0; i < S.obstacles.length; i++) {
+      var o = S.obstacles[i];
+      if (o.type !== 'pit') continue;
+      if (S.feverLeft > 0) {
+        ctx.fillStyle = 'rgba(56, 242, 199, .22)';
+        ctx.fillRect(o.x, GY, o.w, 6);
+        continue;
+      }
+      ctx.fillStyle = C.night;
+      ctx.fillRect(o.x, GY - 1, o.w, H - GY + 2);
+      ctx.fillStyle = C.coral;
+      ctx.fillRect(o.x - 2, GY - 1, 3, 12);
+      ctx.fillRect(o.x + o.w - 1, GY - 1, 3, 12);
+      ctx.fillStyle = 'rgba(255, 122, 107, .16)';
+      ctx.fillRect(o.x, GY + 10, o.w, H - GY);
+    }
+
+    /* the neon ground line, broken over each pit */
+    ctx.strokeStyle = C.mint;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = C.mint;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    var cx = -10;
+    var pits = [];
+    for (var p = 0; p < S.obstacles.length; p++) if (S.obstacles[p].type === 'pit' && S.feverLeft <= 0) pits.push(S.obstacles[p]);
+    pits.sort(function (a, b) { return a.x - b.x; });
+    for (var q = 0; q < pits.length; q++) {
+      ctx.moveTo(cx, GY); ctx.lineTo(pits[q].x, GY);
+      cx = pits[q].x + pits[q].w;
+    }
+    ctx.moveTo(cx, GY); ctx.lineTo(W + 10, GY);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    /* coins */
+    for (var c = 0; c < S.coinsList.length; c++) {
+      var cn = S.coinsList[c];
+      if (cn.taken || cn.x < -12 || cn.x > W + 12) continue;
+      var sx = Math.abs(Math.cos(cn.spin)) * 0.75 + 0.25;
+      ctx.save();
+      ctx.translate(cn.x, cn.y);
+      ctx.scale(sx, 1);
+      ctx.fillStyle = 'rgba(56, 242, 199, .22)';
+      ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, 6.283); ctx.fill();
+      ctx.fillStyle = C.mint;
+      ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#0a2c25';
+      ctx.fillRect(-1.2, -3.5, 2.4, 7);
+      ctx.restore();
+    }
+
+    /* obstacles */
+    for (var k = 0; k < S.obstacles.length; k++) {
+      var ob = S.obstacles[k];
+      if (ob.dead || ob.x > W + 60 || ob.x + ob.w < -60) continue;
+      if (ob.type === 'spike') drawSpikes(ob.x, GY, ob.w, ob.h, 2);
+      else if (ob.type === 'double') {
+        drawPillar(ob.x, GY - ob.h / 2, ob.w, ob.h / 2);
+        drawSpikes(ob.x, GY - ob.h / 2, ob.w, ob.h / 2 - 8, 2);
+        drawPillar(ob.x, GY - 4, ob.w, 4);
+        drawSpikes(ob.x - 2, GY, ob.w + 4, 20, 3);
+      } else if (ob.type === 'bar') drawBar(ob);
+    }
+
+    /* fever speed lines */
+    if (S.feverLeft > 0) {
+      ctx.strokeStyle = 'rgba(166, 251, 232, .35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (var n = 0; n < 7; n++) {
+        var ly = 30 + ((n * 53 + Math.floor(S.scroll)) % 190);
+        var lx = (W - ((S.scroll * 1.6 + n * 97) % (W + 120)));
+        ctx.moveTo(lx, ly); ctx.lineTo(lx + 46, ly);
+      }
+      ctx.stroke();
+    }
+
+    /* particles behind the runner */
+    drawParts('trail');
+    drawRunner();
+    drawParts('fx');
+
+    /* score pops */
+    ctx.textAlign = 'center';
+    ctx.font = '800 12px ui-sans-serif, system-ui, sans-serif';
+    for (var r = 0; r < S.pops.length; r++) {
+      var pp = S.pops[r];
+      ctx.globalAlpha = Math.max(0, Math.min(1, pp.life / 0.4));
+      if (pp.kind === 'fever') {
+        ctx.font = '900 20px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = C.mintSoft;
+      } else {
+        ctx.font = '800 12px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = C.mint;
+      }
+      ctx.fillText(pp.text, pp.x, pp.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawLayer(layer, L, W) {
+    var shift = (S.scroll * layer.k) % layer.span;
+    var base = GY;
+    for (var rep = 0; rep < 2; rep++) {
+      var ox = -shift + rep * layer.span;
+      for (var i = 0; i < layer.list.length; i++) {
+        var b = layer.list[i];
+        var x = ox + b.x;
+        if (x > W + 4 || x + b.w < -4) continue;
+        ctx.fillStyle = L ? '#0c1c1f' : '#091417';
+        ctx.fillRect(x, base - b.h, b.w, b.h);
+        ctx.fillStyle = L ? 'rgba(56, 242, 199, .1)' : 'rgba(56, 242, 199, .06)';
+        ctx.fillRect(x, base - b.h, b.w, 1.5);
+        /* windows */
+        var cols = Math.max(1, Math.floor((b.w - 6) / 8));
+        var rows = Math.min(6, Math.floor((b.h - 12) / 12));
+        var n = 0;
+        for (var r = 0; r < rows; r++) {
+          for (var c = 0; c < cols; c++) {
+            if (b.lit[(n++) % b.lit.length]) {
+              ctx.fillStyle = L ? 'rgba(166, 251, 232, .42)' : 'rgba(166, 251, 232, .2)';
+              ctx.fillRect(x + 4 + c * 8, base - b.h + 8 + r * 12, 3, 4);
+            }
+          }
+        }
+        if (b.sign) {
+          ctx.strokeStyle = 'rgba(255, 122, 107, .55)';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(x + 4, base - b.h - 10, Math.min(24, b.w - 8), 7);
+        }
+      }
+    }
+  }
+
+  function drawSpikes(x, baseY, w, h, n) {
+    ctx.fillStyle = C.coral;
+    ctx.shadowColor = C.coral;
+    ctx.shadowBlur = 6;
+    ctx.beginPath();
+    var sw = w / n;
+    for (var i = 0; i < n; i++) {
+      ctx.moveTo(x + i * sw, baseY);
+      ctx.lineTo(x + i * sw + sw / 2, baseY - h);
+      ctx.lineTo(x + (i + 1) * sw, baseY);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255, 210, 203, .75)';
+    for (var j = 0; j < n; j++) {
+      ctx.beginPath();
+      ctx.moveTo(x + j * sw + sw / 2, baseY - h + 2);
+      ctx.lineTo(x + j * sw + sw / 2 - 2, baseY - h * 0.45);
+      ctx.lineTo(x + j * sw + sw / 2, baseY - h * 0.45);
+      ctx.fill();
+    }
+  }
+
+  function drawPillar(x, y, w, h) {
+    ctx.fillStyle = '#2a0f0c';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(255, 122, 107, .7)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5);
+  }
+
+  function drawBar(o) {
+    var x = o.x, w = o.w, bot = o.bottom;
+    /* chains from the top */
+    ctx.strokeStyle = 'rgba(255, 179, 168, .45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x + 8, 0); ctx.lineTo(x + 8, bot - 34);
+    ctx.moveTo(x + w - 8, 0); ctx.lineTo(x + w - 8, bot - 34);
+    ctx.stroke();
+    /* the sign itself */
+    ctx.fillStyle = '#2a0f0c';
+    ctx.fillRect(x, bot - 34, w, 34);
+    ctx.shadowColor = C.coral;
+    ctx.shadowBlur = 8;
+    ctx.strokeStyle = C.coral;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, bot - 33, w - 2, 32);
+    ctx.shadowBlur = 0;
+    /* hazard stripes along the bottom edge */
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x + 2, bot - 10, w - 4, 8);
+    ctx.clip();
+    ctx.fillStyle = C.coral;
+    for (var i = -10; i < w; i += 10) {
+      ctx.beginPath();
+      ctx.moveTo(x + i, bot - 2);
+      ctx.lineTo(x + i + 5, bot - 2);
+      ctx.lineTo(x + i + 11, bot - 10);
+      ctx.lineTo(x + i + 6, bot - 10);
+      ctx.fill();
+    }
+    ctx.restore();
+    /* a down arrow: "go under" */
+    ctx.fillStyle = C.coralSoft;
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2 - 6, bot - 27);
+    ctx.lineTo(x + w / 2 + 6, bot - 27);
+    ctx.lineTo(x + w / 2, bot - 18);
+    ctx.fill();
+  }
+
+  function drawParts(which) {
+    for (var i = 0; i < S.parts.length; i++) {
+      var p = S.parts[i];
+      var isTrail = p.kind === 'trail' || p.kind === 'dust';
+      if ((which === 'trail') !== isTrail) continue;
+      var a = Math.max(0, p.life / p.max);
+      ctx.globalAlpha = a;
+      if (p.kind === 'ring') {
+        ctx.strokeStyle = C.mintSoft;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size + (1 - a) * 10, 0, 6.283); ctx.stroke();
+      } else {
+        ctx.fillStyle = p.kind === 'coral' ? C.coral : (p.kind === 'dust' ? 'rgba(166, 251, 232, .5)' : C.mint);
+        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* Minto: an original mint jelly — a soft rounded body, two eyes and a leaf.
+     Squash on landing, stretch on the way up, a flat dash while sliding. */
+  function drawRunner() {
+    var hit = S.state === 'over' && S.cause;
+    var w = S.sliding ? SLIDE_W : RUN_W;
+    var h = S.sliding ? SLIDE_H : RUN_H;
+    var sq = S.squash;
+    if (!S.onGround && !S.sliding) {
+      var st = Math.max(-0.18, Math.min(0.12, -S.vy / 4200));
+      sq = Math.min(sq, -st);
+    }
+    var dw = w * (1 + sq * 0.5);
+    var dh = h * (1 - sq * 0.5);
+    var bob = (S.onGround && !S.sliding && S.state === 'run') ? Math.abs(Math.sin(S.phase)) * 1.6 : 0;
+    var x = X0 + (w - dw) / 2;
+    var y = S.y - dh - bob;
+
+    /* shadow on the floor */
+    if (S.y <= GY + 2 || supported()) {
+      var air = Math.max(0, GY - S.y);
+      ctx.fillStyle = 'rgba(0, 0, 0, ' + Math.max(0.12, 0.4 - air / 400).toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.ellipse(X0 + w / 2, GY + 2, Math.max(6, w / 2 - air / 12), 3, 0, 0, 6.283);
+      ctx.fill();
+    }
+
+    /* fever glow */
+    if (S.feverLeft > 0) {
+      ctx.fillStyle = 'rgba(56, 242, 199, .22)';
+      ctx.beginPath(); ctx.arc(x + dw / 2, y + dh / 2, Math.max(dw, dh) * 0.95, 0, 6.283); ctx.fill();
+    }
+
+    /* feet (running) */
+    if (S.onGround && !S.sliding) {
+      var f = Math.sin(S.phase * 2);
+      ctx.fillStyle = hit ? '#b24a3f' : C.mintDeep;
+      ctx.beginPath(); ctx.ellipse(x + dw * 0.3 + f * 3, S.y - 1.5, 5, 3, 0, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x + dw * 0.72 - f * 3, S.y - 1.5, 5, 3, 0, 0, 6.283); ctx.fill();
+    }
+
+    /* body */
+    var body = ctx.createLinearGradient(0, y, 0, y + dh);
+    if (hit) {
+      body.addColorStop(0, '#ffd2cb');
+      body.addColorStop(1, C.coral);
+    } else {
+      body.addColorStop(0, '#e9fffa');
+      body.addColorStop(0.45, '#8cf9e2');
+      body.addColorStop(1, C.mintDeep);
+    }
+    ctx.fillStyle = body;
+    var rad = Math.min(dw, dh) * 0.42;
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + dw - rad, y);
+    ctx.quadraticCurveTo(x + dw, y, x + dw, y + rad);
+    ctx.lineTo(x + dw, y + dh - 3);
+    ctx.quadraticCurveTo(x + dw, y + dh, x + dw - 4, y + dh);
+    ctx.lineTo(x + 4, y + dh);
+    ctx.quadraticCurveTo(x, y + dh, x, y + dh - 3);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.fill();
+    ctx.strokeStyle = hit ? '#ffb3a8' : '#c9fff3';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    /* jelly shine */
+    ctx.fillStyle = 'rgba(255, 255, 255, .55)';
+    ctx.beginPath(); ctx.ellipse(x + dw * 0.28, y + dh * 0.22, dw * 0.1, dh * 0.08, -0.5, 0, 6.283); ctx.fill();
+
+    /* eyes look ahead; closed lines on a crash */
+    var ey = y + dh * (S.sliding ? 0.42 : 0.4);
+    var ex1 = x + dw * 0.52, ex2 = x + dw * 0.8;
+    if (hit) {
+      ctx.strokeStyle = '#2a0f0c';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(ex1 - 2.5, ey - 2.5); ctx.lineTo(ex1 + 2.5, ey + 2.5);
+      ctx.moveTo(ex1 + 2.5, ey - 2.5); ctx.lineTo(ex1 - 2.5, ey + 2.5);
+      ctx.moveTo(ex2 - 2.5, ey - 2.5); ctx.lineTo(ex2 + 2.5, ey + 2.5);
+      ctx.moveTo(ex2 + 2.5, ey - 2.5); ctx.lineTo(ex2 - 2.5, ey + 2.5);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#04120e';
+      var eh = S.sliding ? 2.6 : 4;
+      ctx.beginPath(); ctx.ellipse(ex1, ey, 2.4, eh, 0, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(ex2, ey, 2.4, eh, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(ex1 + 0.4, ey - eh + 1, 1.2, 1.4);
+      ctx.fillRect(ex2 + 0.4, ey - eh + 1, 1.2, 1.4);
+    }
+
+    /* leaf on top, swaying with the run */
+    var lx = x + dw * 0.42, ly = y + 1;
+    var sway = Math.sin(S.phase * 1.3) * 0.25 - (S.onGround ? 0 : S.vy / 2400);
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(-0.5 + sway);
+    ctx.fillStyle = hit ? C.coral : C.mint;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-3, -9, 2, -13);
+    ctx.quadraticCurveTo(7, -8, 0, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* ---------- HUD ---------- */
+  function renderHud() {
+    var scoreStr = String(S.score);
+    if (scoreVal.textContent !== scoreStr) {
+      scoreVal.textContent = scoreStr;
+      scoreVal.classList.remove('is-bump');
+      void scoreVal.offsetWidth;
+      scoreVal.classList.add('is-bump');
+    }
+    distLine.textContent = t('hud.dist', { m: metres() });
+    bestVal.textContent = S.best > 0 ? String(S.best) : '—';
+    speedVal.textContent = String(speedLevel());
+    coinVal.textContent = String(S.coins);
+    var fv = S.feverLeft > 0 ? (S.feverLeft / FEVER_FOR) : (S.feverGauge / FEVER_AT);
+    coinChip.style.setProperty('--fv', fv.toFixed(3));
+    coinChip.classList.toggle('is-fever', S.feverLeft > 0);
+    feverChip.hidden = !(S.feverLeft > 0);
+    if (soundBtn) {
+      soundBtn.setAttribute('aria-pressed', S.muted ? 'false' : 'true');
+      soundBtn.setAttribute('aria-label', S.muted ? t('a11y.soundOn') : t('a11y.soundOff'));
+      soundBtn.classList.toggle('is-muted', S.muted);
+    }
+  }
+
+  function showOnly(kind) {
+    boardOv.classList.toggle('hidden', !kind);
+    ovStart.classList.toggle('hidden', kind !== 'start');
+    ovCount.classList.toggle('hidden', kind !== 'count');
+    ovPause.classList.toggle('hidden', kind !== 'pause');
+    ovResult.classList.toggle('hidden', kind !== 'result');
+  }
+
+  function renderCount() { countNum.textContent = String(S.countVal); }
+
+  function fillResult() {
+    resultScore.textContent = t('result.score', { score: S.score });
+    resultDist.textContent = t('result.dist', { m: metres() });
+    resultCoins.textContent = t('result.coins', { n: S.coins });
+    resultBest.textContent = t('result.best', { best: S.best });
+    newBestBadge.textContent = t('result.newBest');
+    newBestBadge.hidden = !S.newBest;
+    overHint.textContent = t('over.hint');
+  }
+
+  function showResult() {
+    fillResult();
+    showOnly('result');
+    againBtn.disabled = true;
+    setTimeout(function () { againBtn.disabled = false; }, 300);
+    S.cardAt = Date.now();
+  }
+
+  /* ---------- flow ---------- */
+  function resetWorld() {
+    S.elapsed = 0;
+    S.dist = 0;
+    S.scroll = 0;
+    S.coins = 0;
+    S.coinPts = 0;
+    S.smashPts = 0;
+    S.score = 0;
+    S.feverGauge = 0;
+    S.feverLeft = 0;
+    S.fevers = 0;
+    S.newBest = false;
+    S.cause = '';
+    S.y = GY;
+    S.vy = 0;
+    S.onGround = true;
+    S.jumps = 0;
+    S.coyote = 0;
+    S.buffer = 0;
+    S.slideHeld = false;
+    S.sliding = false;
+    S.squash = 0;
+    S.phase = 0;
+    S.obstacles = [];
+    S.coinsList = [];
+    S.parts = [];
+    S.pops = [];
+    S.cursor = S.W + 120;   // the first stretch is empty floor
+    S.lastType = '';
+    S.acc = 0;
+    S.shake = 0;
+    S.cardAt = 0;
+    board.classList.remove('is-fever');
+    if (S.seed) rngState = S.seed;
+    if (jumpBtn) jumpBtn.classList.remove('is-down');
+    if (slideBtn) slideBtn.classList.remove('is-down');
+    draw();
+    renderHud();
+  }
+
+  function clearCd() {
+    for (var i = 0; i < S.cdTimers.length; i++) clearTimeout(S.cdTimers[i]);
+    S.cdTimers = [];
+  }
+
+  function beginCountdown() {
+    clearCd();
+    showOnly('count');
+    S.state = 'countdown';
+    S.countVal = 3;
+    renderCount();
+    if (Sfx) Sfx.unlock();
+    S.cdTimers.push(setTimeout(function () { S.countVal = 2; renderCount(); }, COUNT_STEP));
+    S.cdTimers.push(setTimeout(function () { S.countVal = 1; renderCount(); }, COUNT_STEP * 2));
+    S.cdTimers.push(setTimeout(function () { clearCd(); beginRun(); }, COUNT_STEP * 3));
+  }
+
+  function beginRun() {
+    S.state = 'run';
+    S.lastTs = performance.now();
+    S.acc = 0;
+    showOnly(null);
+    renderHud();
+    liveText.textContent = t('a11y.boardRun');
+    if (!S.raf) S.raf = requestAnimationFrame(loop);
+  }
+
+  function startRun() {
+    resetWorld();
+    S.plays += 1;
+    save();
+    if (Sfx) Sfx.unlock();
+    beginCountdown();
+    track('game_start', { app: APP });
+  }
+
+  function pauseGame() {
+    if (S.state !== 'run') return;
+    stopLoop();
+    S.state = 'paused';
+    S.slideHeld = false;
+    showOnly('pause');
+    pauseBtn.setAttribute('aria-pressed', 'true');
+    renderHud();
+  }
+
+  function resumeGame() {
+    if (S.state !== 'paused') return;
+    pauseBtn.setAttribute('aria-pressed', 'false');
+    beginCountdown();
+  }
+
+  /* ---------- input ---------- */
+  board.addEventListener('pointerdown', function (e) {
+    if (e.target && e.target.closest && e.target.closest('button, a')) return;
+    if (S.state === 'over') {
+      if (Date.now() - S.cardAt >= CARD_TAP_MS && !ovResult.classList.contains('hidden')) startRun();
+      return;
+    }
+    if (S.state === 'run') { e.preventDefault(); pressJump(); }
+  });
+
+  function holdButton(btn, down, up) {
+    if (!btn) return;
+    btn.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
+      btn.classList.add('is-down');
+      down();
+    });
+    var release = function () {
+      if (!btn.classList.contains('is-down')) return;
+      btn.classList.remove('is-down');
+      if (up) up();
+    };
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('lostpointercapture', release);
+    /* keyboard / screen-reader activation */
+    btn.addEventListener('click', function (e) {
+      if (e.detail === 0) { down(); if (up) setTimeout(up, 260); }
+    });
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+  holdButton(jumpBtn, pressJump, null);
+  holdButton(slideBtn, function () { setSlide(true); }, function () { setSlide(false); });
+
+  function isJumpKey(k) { return k === ' ' || k === 'Spacebar' || k === 'ArrowUp' || k === 'w' || k === 'W'; }
+  function isSlideKey(k) { return k === 'ArrowDown' || k === 's' || k === 'S'; }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (S.state === 'run') pauseGame();
+      else if (S.state === 'paused') resumeGame();
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var onButton = e.target && e.target.closest && e.target.closest('button, a');
+    if (isJumpKey(e.key)) {
+      if (S.state === 'run') {
+        e.preventDefault();
+        if (!e.repeat) pressJump();
+      } else if ((S.state === 'idle' || (S.state === 'over' && Date.now() - S.cardAt >= CARD_TAP_MS)) && !onButton) {
+        e.preventDefault();
+        if (!e.repeat) startRun();
+      }
+    } else if (isSlideKey(e.key)) {
+      if (S.state === 'run') { e.preventDefault(); if (!S.slideHeld) setSlide(true); }
+    }
+  });
+  document.addEventListener('keyup', function (e) {
+    if (isSlideKey(e.key)) setSlide(false);
+  });
+
+  window.addEventListener('blur', function () { if (S.state === 'run') pauseGame(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && S.state === 'run') pauseGame();
+  });
+  window.addEventListener('resize', function () { layout(); });
+
+  startBtn.addEventListener('click', function () { if (S.state === 'idle' || S.state === 'over') startRun(); });
+  againBtn.addEventListener('click', function () {
+    if (againBtn.disabled) return;
+    startRun();
+  });
+  resumeBtn.addEventListener('click', resumeGame);
+  pauseBtn.addEventListener('click', function () {
+    if (S.state === 'run') pauseGame();
+    else if (S.state === 'paused') resumeGame();
+  });
+
+  if (soundBtn) {
+    soundBtn.addEventListener('click', function () {
+      S.muted = !S.muted;
+      if (Sfx) { Sfx.unlock(); Sfx.setMuted(S.muted); }
+      save();
+      renderHud();
+    });
+  }
+
+  /* ---------- result actions ---------- */
+  function shareUrl() {
+    try { return window.location.origin + window.location.pathname; }
+    catch (e) { return 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/09-mint-runner/'; }
+  }
+
+  function copyResult() {
+    var text = t('share.text', { score: S.score, m: metres(), url: shareUrl() });
+    var done = function () {
+      var old = copyBtn.textContent;
+      copyBtn.textContent = t('copied');
+      setTimeout(function () { copyBtn.textContent = old; }, 1600);
+      track('share_result', { app: APP, method: 'clipboard' });
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      done();
+    } catch (e) { /* nothing else to try; the card stays on screen */ }
+  }
+
+  copyBtn.addEventListener('click', copyResult);
+
+  /* ---------- QA hook (no visible UI) ---------- */
+  window.__runner = {
+    get state() { return S.state; },
+    get speed() { return Math.round(speedNow()); },
+    get speedLevel() { return speedLevel(); },
+    get score() { return S.score; },
+    get coins() { return S.coins; },
+    get gauge() { return S.feverGauge; },
+    get fever() { return S.feverLeft > 0; },
+    get feverLeft() { return Math.round(S.feverLeft * 100) / 100; },
+    get distance() { return metres(); },
+    get seconds() { return Math.round(S.elapsed * 100) / 100; },
+    get y() { return Math.round(S.y * 10) / 10; },
+    get ground() { return GY; },
+    get onGround() { return S.onGround; },
+    get jumps() { return S.jumps; },
+    get sliding() { return S.sliding; },
+    get cause() { return S.cause; },
+    get best() { return S.best; },
+    get obstacles() {
+      return S.obstacles.filter(function (o) { return !o.dead; })
+        .map(function (o) { return { type: o.type, x: Math.round(o.x), w: o.w }; });
+    },
+    jump: function () { pressJump(); return true; },
+    slide: function (on) { setSlide(on !== false); return true; },
+    setSeed: function (n) { seedRng(parseInt(n, 10) || 0); return S.seed; },
+    /* spawn(pattern, dx): one obstacle whose left edge is dx units ahead of the
+       runner (default 90). pattern: spike | bar | pit | double | coins | fever */
+    spawn: function (pattern, dx) {
+      var off = (dx === undefined || dx === null) ? 90 : Number(dx);
+      if (isNaN(off)) off = 90;
+      var x = X0 + RUN_W + off;
+      if (pattern === 'coins') { coinLine(x, 5, GY - 9); return true; }
+      if (pattern === 'fever') { S.feverGauge = FEVER_AT - 1; coinLine(x, 1, GY - 9); return true; }
+      var type = (pattern === 'bar' || pattern === 'pit' || pattern === 'double') ? pattern : 'spike';
+      var keepLen = S.coinsList.length;
+      placeAt(type, x);
+      S.coinsList.length = keepLen;   // a QA spawn carries no coins of its own
+      return true;
+    },
+    /* clear(): drop every obstacle and coin on screen (QA starts from a clean floor) */
+    clear: function () {
+      S.obstacles = []; S.coinsList = []; S.cursor = S.W + 1500; return true;
+    },
+    /* tick(ms, live): fast-forward the simulation. By default deaths are off so a
+       long jump measures time and score; live=true runs the real rules. */
+    tick: function (ms, live) {
+      if (S.state !== 'run') return false;
+      var n = Math.max(0, Math.round((Number(ms) || 0) / 1000 / STEP));
+      for (var i = 0; i < n && S.state === 'run'; i++) step(STEP, !live);
+      if (S.state === 'run') { draw(); renderHud(); }
+      return true;
+    },
+    reset: function () {
+      clearCd();
+      stopLoop();
+      S.state = 'idle';
+      resetWorld();
+      assumeIdle();
+      return true;
+    }
+  };
+
+  function assumeIdle() {
+    showOnly('start');
+    pauseBtn.setAttribute('aria-pressed', 'false');
+    renderHud();
+  }
+
+  /* ---------- boot ---------- */
+  load();
+  layout();
+  resetWorld();
+  if (I18N) {
+    I18N.onChange(function () {
+      renderHud();
+      if (!ovResult.classList.contains('hidden')) fillResult();
+    });
+  }
+  assumeIdle();
+})();

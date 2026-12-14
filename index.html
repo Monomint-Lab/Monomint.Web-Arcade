@@ -71,7 +71,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="assets/portal.css?v=1.9.3">
+<link rel="stylesheet" href="assets/portal.css?v=1.9.4">
 <link rel="stylesheet" href="assets/brand.css?v=1.9.2">
 <style>
   /* 검은망고 제휴 배지 — 푸터 문구·링크 아래 한 줄. 페이지 CSS에만 두어(portal.css·
@@ -109,7 +109,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.9.3</span>
+      <span class="mm-pill">v1.9.4</span>
       <a class="mm-navlink" href="https://monomint-lab.github.io/Monomint.Services/">도구함</a>
     </div>
   </div>
@@ -305,6 +305,45 @@
     </div>
     <!--/MM:CARD:08-dodge-rush-->
 
+    <!--MM:CARD:09-mint-runner-->
+    <div class="card card--live">
+      <a class="card-main" href="apps/09-mint-runner/" data-app-id="09-mint-runner">
+        <div class="card-art card-art--runner" aria-hidden="true">
+          <span class="art-skyline"></span>
+          <span class="art-ground"></span>
+          <span class="art-coin art-coin--1"></span>
+          <span class="art-coin art-coin--2"></span>
+          <span class="art-coin art-coin--3"></span>
+          <span class="art-spike"></span>
+          <span class="art-runner"></span>
+        </div>
+        <div class="card-body">
+          <p class="kicker"><span class="dot"></span>NO.09 · PLAYABLE</p>
+          <h2>민트 러너</h2>
+          <p class="desc">민트 젤리 캐릭터가 밤거리를 달립니다. 가시는 뛰어넘고 간판 밑은 미끄러지며 코인 30개로 FEVER를 켭니다.</p>
+          <div class="tags">
+            <span>횡스크롤 러너</span><span>2단 점프·슬라이드</span><span>FEVER</span>
+          </div>
+          <p class="card-meta" aria-live="polite">
+            <span><i>최고</i> <b id="rnBest">—</b><b class="u">점</b></span>
+            <span><i>플레이</i> <b id="rnPlays">0</b><b class="u">회</b></span>
+            <span><i>최장</i> <b id="rnDist">0</b><b class="u">m</b></span>
+          </p>
+          <span class="cta">바로 하기 <i aria-hidden="true">→</i></span>
+        </div>
+      </a>
+      <div class="card-aux">
+        <a class="card-guide mm-btn mm-btn--ghost mm-btn--chip" href="apps/09-mint-runner/guide.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span>가이드</span>
+        </a>
+        <a class="card-daily" href="apps/09-mint-runner/"><span>바로 하기</span> <i aria-hidden="true">→</i></a>
+      </div>
+    </div>
+    <!--/MM:CARD:09-mint-runner-->
+
   </section>
 
   <footer class="mm-foot">
@@ -333,7 +372,7 @@
 <script>
 /* Every game card carries one meta line, read from the same-device
    localStorage the game itself writes. Nothing is sent anywhere; an empty
-   store simply shows "—". One line, one height, on all five cards. */
+   store simply shows "—". One line, one height, on every card. */
 (function () {
   'use strict';
 
@@ -478,8 +517,17 @@
     set('dgStage', String(raw && num(raw.stage) > 0 ? num(raw.stage) : 1));
   }
 
+  /* NO.09 — 최고 점수 · 플레이 · 가장 멀리 달린 거리 */
+  function renderRunner() {
+    var raw = read('monomint.runner.v1');
+    var best = raw ? num(raw.best) : 0;
+    set('rnBest', best > 0 ? fmt(best) : '—');
+    set('rnPlays', fmt(raw ? num(raw.plays) : 0));
+    set('rnDist', fmt(raw ? num(raw.dist) : 0));
+  }
+
   function render() {
-    var jobs = [renderOrbit, renderFive, renderQuick, renderSeq, renderDodge];
+    var jobs = [renderOrbit, renderFive, renderQuick, renderSeq, renderDodge, renderRunner];
     for (var i = 0; i < jobs.length; i++) {
       try { jobs[i](); } catch (e) { /* one card's store must not blank the rest */ }
     }

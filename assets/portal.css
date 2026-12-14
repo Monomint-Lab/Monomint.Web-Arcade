@@ -293,6 +293,75 @@ body {
   filter: drop-shadow(0 0 8px rgba(56, 242, 199, .75));
 }
 
+/* v1.9.4 — NO.09 runner: a night skyline, the mint jelly mid-jump over a
+   coral spike, three coins on the arc. CSS only, no image files. */
+.art-skyline {
+  position: absolute;
+  left: 0; right: 0; bottom: 22px;
+  height: 34px;
+  background:
+    linear-gradient(#14201d, #14201d) 6% 100% / 9% 62% no-repeat,
+    linear-gradient(#14201d, #14201d) 18% 100% / 7% 92% no-repeat,
+    linear-gradient(#14201d, #14201d) 33% 100% / 11% 48% no-repeat,
+    linear-gradient(#14201d, #14201d) 58% 100% / 8% 80% no-repeat,
+    linear-gradient(#14201d, #14201d) 76% 100% / 12% 58% no-repeat,
+    linear-gradient(#14201d, #14201d) 93% 100% / 8% 88% no-repeat;
+}
+.art-ground {
+  position: absolute;
+  left: 0; right: 0; bottom: 21px;
+  height: 2px;
+  background: var(--mint);
+  box-shadow: 0 0 10px rgba(56, 242, 199, .6);
+}
+.art-spike {
+  position: absolute;
+  bottom: 23px;
+  left: calc(50% - 8px);
+  width: 0; height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 15px solid #ff7a6b;
+  filter: drop-shadow(0 0 6px rgba(255, 122, 107, .45));
+}
+.art-runner {
+  position: absolute;
+  bottom: 50px;
+  left: calc(50% - 34px);
+  width: 22px; height: 24px;
+  border-radius: 10px 10px 8px 8px;
+  background: linear-gradient(180deg, #9dffe9, #38f2c7);
+  box-shadow: 0 0 14px rgba(56, 242, 199, .55);
+  transform: rotate(-8deg);
+}
+.art-runner::before {
+  content: "";
+  position: absolute;
+  top: 8px; right: 4px;
+  width: 3px; height: 5px;
+  border-radius: 2px;
+  background: #0a0d0e;
+  box-shadow: -6px 0 0 #0a0d0e;
+}
+.art-runner::after {
+  content: "";
+  position: absolute;
+  top: -6px; left: 8px;
+  width: 8px; height: 7px;
+  border-radius: 8px 0;
+  background: #38f2c7;
+}
+.art-coin {
+  position: absolute;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  border: 2px solid #9dffe9;
+  background: rgba(56, 242, 199, .25);
+}
+.art-coin--1 { left: calc(50% + 2px); bottom: 66px; }
+.art-coin--2 { left: calc(50% + 20px); bottom: 56px; }
+.art-coin--3 { left: calc(50% + 36px); bottom: 40px; }
+
 /* v1.8.0 — NO.02 salary artwork: two plain bars, the 2027 one mint and a step
    shorter, so the card reads "next year is a little lower" before any text. */
 .card-art--calc {

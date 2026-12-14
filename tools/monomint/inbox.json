@@ -523,5 +523,13 @@
     "done_at": "2026-12-14T12:27:44",
     "result": "[실패] 재시도 상한 2회 초과 롤백: 09-planet-jump (apps/09-planet-jump/ 삭제, qa.py 등록 해제, sitemap.xml 해제, 포털 카드 제거)\n- [검증 실패 · G5 핵심 기능·QA 스크립트] result=FAIL",
     "started_at": "2026-12-14T12:25:22"
+  },
+  {
+    "id": "20261214-183937-56",
+    "cmd": "/indexnow",
+    "status": "pending",
+    "created_at": "2026-12-14T18:39:37",
+    "done_at": null,
+    "result": null
   }
 ]

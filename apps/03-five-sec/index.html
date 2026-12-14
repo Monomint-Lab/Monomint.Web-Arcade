@@ -227,8 +227,21 @@
           <button class="btn btn--primary" id="retryBtn" type="button" data-i18n="retry">다시 하기</button>
           <button class="btn" id="modeSwitchBtn" type="button" data-i18n="daily">오늘의 챌린지</button>
           <button class="btn" id="copyRecordBtn" type="button" style="min-height:44px;">기록 복사</button>
+          <button class="btn" id="kakaoShareBtn" type="button" style="min-height:44px; background:#fee500; color:#191919; border-color:#fee500;">카카오톡 공유</button>
         </div>
         <script>
+          document.getElementById('kakaoShareBtn')?.addEventListener('click', () => {
+            const timeTxt = document.getElementById('resultTime')?.textContent || '';
+            const tierTxt = document.getElementById('resultTier')?.textContent || '';
+            const shareText = `[5초 감각 챌린지] 기록 경신!\n기록: ${timeTxt}\n등급: ${tierTxt}\n지금 도전해 보세요!`;
+            if (navigator.share) {
+              navigator.share({ title: '5초 감각 챌린지', text: shareText, url: window.location.href }).catch(() => {});
+            } else {
+              const url = `https://sharer.kakao.com/talk/friends/picker/link?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(shareText)}`;
+              window.open(url, '_blank');
+            }
+          });
+
           document.getElementById('copyRecordBtn')?.addEventListener('click', () => {
             const timeTxt = document.getElementById('resultTime')?.textContent || '';
             const tierTxt = document.getElementById('resultTier')?.textContent || '';

@@ -362,6 +362,57 @@ body {
 .art-coin--2 { left: calc(50% + 20px); bottom: 56px; }
 .art-coin--3 { left: calc(50% + 36px); bottom: 40px; }
 
+/* v1.9.5 — NO.10 perfect circle: a tilted sheet of graph paper with a hand
+   drawn pink loop around an ink dot and the score scribbled beside it.
+   CSS only, no image files. */
+.art-paper {
+  position: absolute;
+  left: calc(50% - 46px); top: 8px;
+  width: 92px; height: 80px;
+  border-radius: 4px 6px 5px 3px;
+  background:
+    linear-gradient(rgba(29, 36, 51, .09) 1px, transparent 1px) 0 0 / 10px 10px,
+    linear-gradient(90deg, rgba(29, 36, 51, .09) 1px, transparent 1px) 0 0 / 10px 10px,
+    #fbf7ee;
+  box-shadow: 3px 4px 0 rgba(255, 61, 127, .55);
+  transform: rotate(-3deg);
+}
+.art-loop {
+  position: absolute;
+  left: calc(50% - 27px); top: 21px;
+  width: 54px; height: 52px;
+  border: 3px solid #ff3d7f;
+  border-top-color: transparent;
+  border-radius: 52% 48% 50% 50% / 50% 52% 48% 50%;
+  transform: rotate(-38deg);
+}
+.art-loop::after {
+  content: "";
+  position: absolute;
+  top: -3px; left: 9px;
+  width: 22px; height: 12px;
+  border-top: 3px solid #0b8a4a;
+  border-radius: 50% 50% 0 0;
+  transform: rotate(4deg);
+}
+.art-center {
+  position: absolute;
+  left: calc(50% - 3px); top: 44px;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #1d2433;
+}
+.art-score {
+  position: absolute;
+  right: calc(50% - 86px); bottom: 10px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #ffd23f;
+  color: #1d2433;
+  font: 800 11px/1.4 ui-sans-serif, system-ui, sans-serif;
+  transform: rotate(4deg);
+}
+
 /* v1.8.0 — NO.02 salary artwork: two plain bars, the 2027 one mint and a step
    shorter, so the card reads "next year is a little lower" before any text. */
 .card-art--calc {

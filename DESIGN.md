@@ -109,6 +109,8 @@ layout:
 | 08 가이드 | `apps/08-dodge-rush/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.2.0` |
 | 09 게임 | `apps/09-mint-runner/index.html` | 560px | 플로우 레이아웃, Canvas 밤거리 러너 무대(4:3), 보드 아래 슬라이드·점프 버튼, 보드 위 오버레이(시작·카운트다운·일시정지·결과), 축약 푸터 | `v1.0.0` |
 | 09 가이드 | `apps/09-mint-runner/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터 | `v1.0.0` |
+| 10 게임 | `apps/10-perfect-circle/index.html` | 560px | 플로우 레이아웃, 스케치북 톤(크림 모눈종이·잉크·형광 분홍, 게임 고유 색), 1:1 Canvas 그리기 판, 판 위 시작 오버레이, 판 아래 결과 카드·도전장 버튼, 축약 푸터 | `v1.0.0` |
+| 10 가이드 | `apps/10-perfect-circle/guide.html` | 880px | 상단 바 + 본문 + 도크 + 푸터(소개 페이지는 MonoMint 공통 톤) | `v1.0.0` |
 | 개인정보처리방침 | `privacy.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 | 이용약관 | `terms.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 

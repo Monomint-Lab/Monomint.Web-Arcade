@@ -16,6 +16,7 @@ Needs only Python 3 and Playwright (sync API, Chromium); no other package.
 import argparse
 import functools
 import json
+import math
 import os
 import re
 import sys
@@ -36,7 +37,7 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.4"},
+    {"path": "", "label": "/", "pill": "v1.9.5"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.9.3"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.9.3"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.2.3"},
@@ -52,6 +53,8 @@ PAGES = (
     {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.2.1"},
     {"path": "apps/09-mint-runner/", "label": "/apps/09-mint-runner/", "pill": "v1.0.0"},
     {"path": "apps/09-mint-runner/guide.html", "label": "/apps/09-mint-runner/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/10-perfect-circle/", "label": "/apps/10-perfect-circle/", "pill": "v1.0.0"},
+    {"path": "apps/10-perfect-circle/guide.html", "label": "/apps/10-perfect-circle/guide.html", "pill": "v1.0.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -75,6 +78,7 @@ EN_TARGETS = (
     ("apps/07-sequence-memory/?lang=en", "#startBtn", "Start"),
     ("apps/08-dodge-rush/?lang=en", "#startBtn", "Start"),
     ("apps/09-mint-runner/?lang=en", "#startBtn", "Start"),
+    ("apps/10-perfect-circle/?lang=en", "#startBtn", "Start"),
 )
 
 # Moved apps (2026-12-11): 02 and 05 now live on Monomint.Services. The old
@@ -283,6 +287,21 @@ JS_RUNNER_SCENE = r"""
   if (scene === 'doubleTwo') { r.spawn('double', 200); r.tick(350, true); r.jump(); r.tick(200, true); r.jump(); r.tick(1500, true); }
   if (scene === 'spikeStand') { r.spawn('spike', 40); r.tick(1000, true); }
   return {state: r.state, cause: r.cause, score: r.score, coins: r.coins, fever: r.fever};
+}
+"""
+
+CIRCLE_PATH = "apps/10-perfect-circle/"
+CIRCLE_WAIT_MS = 8000
+
+JS_CIRCLE = r"""
+() => {
+  const c = window.__circle;
+  if (!c) return null;
+  const rp = document.getElementById('resultPanel');
+  return {state: c.state, score: c.score, reason: c.reason, best: c.best, plays: c.plays,
+          n90: c.n90, turn: c.turn, live: c.live,
+          panel: !!rp && !rp.hidden,
+          resultScore: document.getElementById('resultScore') ? document.getElementById('resultScore').textContent.trim() : null};
 }
 """
 
@@ -1734,6 +1753,101 @@ def run(live=False):
             ctx.close()
 
             detail["runner"] = {"ok": rn_ok, **rn, "errors": [short_err(e) for e in rn_errs]}
+
+            # 4j. 10 완벽한 원 그리기 smoke: start → ready, a machine circle
+            #     scores ≥ 99 %, a 1.2 ellipse scores lower, a stroke into the
+            #     dot fails with 'close', a stroke released early fails with
+            #     'short', the result panel and the saved store follow, 다시
+            #     그리기 returns to ready, and a real mouse drag round the dot
+            #     on the canvas is scored.
+            pc = {}
+            pc_errs = []
+            pc_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: pc_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: pc_errs.append(str(e)))
+            try:
+                page.goto(base + CIRCLE_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                pc["idle"] = page.evaluate(JS_CIRCLE)
+                pc["startText"] = page.locator("#startBtn").inner_text().strip()
+                page.locator("#startBtn").click()
+                page.wait_for_function("() => window.__circle.state === 'ready'", timeout=CIRCLE_WAIT_MS)
+                pc["perfect"] = page.evaluate("() => window.__circle.circle({r: 300})")
+                pc["after"] = page.evaluate(JS_CIRCLE)
+                pc["store"] = page.evaluate("() => localStorage.getItem('monomint.circle.v1')")
+                pc["ellipse"] = page.evaluate("() => { window.__circle.ready(); return window.__circle.circle({r: 300, sx: 1.2}); }")
+                pc["close"] = page.evaluate("() => { window.__circle.ready(); return window.__circle.circle({r: 40}); }")
+                pc["short"] = page.evaluate("() => { window.__circle.ready(); return window.__circle.circle({r: 300, turns: 0.5}); }")
+                pc["failView"] = page.evaluate(JS_CIRCLE)
+                page.wait_for_timeout(400)
+                page.locator("#againBtn").click()
+                pc["again"] = page.evaluate(JS_CIRCLE)
+                # a real mouse drag: 1.1 turns round the dot at 30 % of the board
+                box = page.locator("#paper").bounding_box()
+                cx = box["x"] + box["width"] / 2
+                cy = box["y"] + box["height"] / 2
+                rad = box["width"] * 0.3
+                steps = 72
+                page.mouse.move(cx + rad, cy)
+                page.mouse.down()
+                for i in range(1, int(steps * 1.1) + 1):
+                    a = 2 * math.pi * i / steps
+                    page.mouse.move(cx + rad * math.cos(a), cy + rad * math.sin(a))
+                page.mouse.up()
+                page.wait_for_timeout(150)
+                pc["drag"] = page.evaluate(JS_CIRCLE)
+                page.evaluate("() => window.__circle.reset()")
+            except Exception as e:
+                failures.append("CIRCLE: could not observe (%s)" % short_err(str(e)))
+                pc_ok = False
+
+            def pc_fail(msg):
+                failures.append("CIRCLE: " + msg)
+
+            idle = pc.get("idle") or {}
+            if pc and idle.get("state") != "idle":
+                pc_fail("page did not start idle (state=%s)" % idle.get("state")); pc_ok = False
+            if pc.get("startText") is not None and pc.get("startText") != "시작하기":
+                pc_fail("start button reads %r, expected '시작하기'" % pc.get("startText")); pc_ok = False
+            pf = pc.get("perfect")
+            if pf is not None and not (pf.get("state") == "over" and pf.get("reason") == "done" and (pf.get("score") or 0) >= 99):
+                pc_fail("a machine circle did not score 99 %% or more (%s)" % pf); pc_ok = False
+            af = pc.get("after")
+            if af is not None and not (af.get("panel") and (af.get("resultScore") or "").endswith("%") and af.get("turn") == 360):
+                pc_fail("result panel after a circle is wrong (%s)" % af); pc_ok = False
+            if "store" in pc:
+                try:
+                    rec = json.loads(pc["store"] or "{}")
+                except ValueError:
+                    rec = {}
+                if not (int(rec.get("best", 0)) >= 990 and int(rec.get("plays", 0)) == 1 and int(rec.get("n90", 0)) == 1):
+                    pc_fail("monomint.circle.v1 did not keep best/plays/n90 (%s)" % pc.get("store")); pc_ok = False
+            el = pc.get("ellipse")
+            if el is not None and pf is not None and not (el.get("reason") == "done" and (el.get("score") or 100) < (pf.get("score") or 0) - 5):
+                pc_fail("a 1.2 ellipse did not score clearly lower (%s)" % el); pc_ok = False
+            cl = pc.get("close")
+            if cl is not None and cl.get("reason") != "close":
+                pc_fail("a stroke into the dot did not fail with 'close' (%s)" % cl); pc_ok = False
+            sh = pc.get("short")
+            if sh is not None and sh.get("reason") != "short":
+                pc_fail("a half loop released early did not fail with 'short' (%s)" % sh); pc_ok = False
+            fvw = pc.get("failView")
+            if fvw is not None and not (fvw.get("panel") and fvw.get("plays") == 2):
+                pc_fail("a failed try showed no panel or counted as a play (%s)" % fvw); pc_ok = False
+            ag = pc.get("again")
+            if ag is not None and not (ag.get("state") == "ready" and not ag.get("panel")):
+                pc_fail("다시 그리기 did not return to ready (%s)" % ag); pc_ok = False
+            dr = pc.get("drag")
+            if dr is not None and not (dr.get("state") == "over" and dr.get("reason") == "done" and (dr.get("score") or 0) >= 90):
+                pc_fail("a mouse drag round the dot was not scored (%s)" % dr); pc_ok = False
+            if pc_errs:
+                pc_fail("%d console/page error(s): %s" % (len(pc_errs), short_err(pc_errs[0]))); pc_ok = False
+            page.close()
+            ctx.close()
+
+            detail["circle"] = {"ok": pc_ok, **pc, "errors": [short_err(e) for e in pc_errs]}
         finally:
             browser.close()
             pw.stop()
@@ -1755,6 +1869,7 @@ def run(live=False):
         "seqmem": detail.get("seqmem", {}),
         "dodge": detail.get("dodge", {}),
         "runner": detail.get("runner", {}),
+        "circle": detail.get("circle", {}),
         "en": detail.get("en", {}),
         "cards": detail.get("cards", {}),
         "legacy": detail.get("legacy", {}),
@@ -1790,6 +1905,8 @@ def print_table(rep):
     lines.append("DODGE rush           %s" % ("ok" if dg.get("ok") else "FAIL"))
     rr = rep.get("runner", {})
     lines.append("RUNNER mint          %s" % ("ok" if rr.get("ok") else "FAIL"))
+    pcr = rep.get("circle", {})
+    lines.append("CIRCLE perfect       %s" % ("ok" if pcr.get("ok") else "FAIL"))
     en = rep.get("en", {})
     if en.get("pages"):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None

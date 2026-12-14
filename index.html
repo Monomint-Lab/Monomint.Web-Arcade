@@ -71,7 +71,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="assets/portal.css?v=1.9.4">
+<link rel="stylesheet" href="assets/portal.css?v=1.9.5">
 <link rel="stylesheet" href="assets/brand.css?v=1.9.2">
 <style>
   /* 검은망고 제휴 배지 — 푸터 문구·링크 아래 한 줄. 페이지 CSS에만 두어(portal.css·
@@ -109,7 +109,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.9.4</span>
+      <span class="mm-pill">v1.9.5</span>
       <a class="mm-navlink" href="https://monomint-lab.github.io/Monomint.Services/">도구함</a>
     </div>
   </div>
@@ -344,6 +344,42 @@
     </div>
     <!--/MM:CARD:09-mint-runner-->
 
+    <!--MM:CARD:10-perfect-circle-->
+    <div class="card card--live">
+      <a class="card-main" href="apps/10-perfect-circle/" data-app-id="10-perfect-circle">
+        <div class="card-art card-art--circle" aria-hidden="true">
+          <span class="art-paper"></span>
+          <span class="art-loop"></span>
+          <span class="art-center"></span>
+          <span class="art-score">97.3%</span>
+        </div>
+        <div class="card-body">
+          <p class="kicker"><span class="dot"></span>NO.10 · PLAYABLE</p>
+          <h2>완벽한 원 그리기</h2>
+          <p class="desc">점 하나를 중심으로 한 번에 원을 그리면 0.1% 단위로 채점합니다. 친구에게 점수 도전장도 보내요.</p>
+          <div class="tags">
+            <span>원 그리기</span><span>0.1% 채점</span><span>친구 도전장</span>
+          </div>
+          <p class="card-meta" aria-live="polite">
+            <span><i>최고</i> <b id="pcBest">—</b><b class="u">%</b></span>
+            <span><i>그린 원</i> <b id="pcPlays">0</b><b class="u">개</b></span>
+            <span><i>90%+</i> <b id="pcN90">0</b><b class="u">개</b></span>
+          </p>
+          <span class="cta">바로 하기 <i aria-hidden="true">→</i></span>
+        </div>
+      </a>
+      <div class="card-aux">
+        <a class="card-guide mm-btn mm-btn--ghost mm-btn--chip" href="apps/10-perfect-circle/guide.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span>가이드</span>
+        </a>
+        <a class="card-daily" href="apps/10-perfect-circle/"><span>바로 하기</span> <i aria-hidden="true">→</i></a>
+      </div>
+    </div>
+    <!--/MM:CARD:10-perfect-circle-->
+
   </section>
 
   <footer class="mm-foot">
@@ -526,8 +562,17 @@
     set('rnDist', fmt(raw ? num(raw.dist) : 0));
   }
 
+  /* NO.10 — 최고 % · 그린 원 · 90% 이상 원 (best is kept in tenths of a percent) */
+  function renderCircle() {
+    var raw = read('monomint.circle.v1');
+    var best = raw ? num(raw.best) : 0;
+    set('pcBest', best > 0 ? (Math.min(best, 1000) / 10).toFixed(1) : '—');
+    set('pcPlays', fmt(raw ? num(raw.plays) : 0));
+    set('pcN90', fmt(raw ? num(raw.n90) : 0));
+  }
+
   function render() {
-    var jobs = [renderOrbit, renderFive, renderQuick, renderSeq, renderDodge, renderRunner];
+    var jobs = [renderOrbit, renderFive, renderQuick, renderSeq, renderDodge, renderRunner, renderCircle];
     for (var i = 0; i < jobs.length; i++) {
       try { jobs[i](); } catch (e) { /* one card's store must not blank the rest */ }
     }

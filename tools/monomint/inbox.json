@@ -514,5 +514,13 @@
     "done_at": "2026-12-14T11:24:59",
     "result": "IndexNow 접수 완료: URL 16개 (HTTP 200)",
     "started_at": "2026-12-14T11:24:56"
+  },
+  {
+    "id": "20261214-122511-55",
+    "cmd": "/build GA4(G-SLP33NQ8TS)·AdSense(ca-pub-4329093663684341) 태그 실제 삽입 실측표 — 6개 사이트 주요 페이지 라이브 HTML에서 로드·config·메타 유무 확인, 실측 못 한 페이지는 미확인 표기, 코드 변경 없이 표만 보고",
+    "status": "pending",
+    "created_at": "2026-12-14T12:25:11",
+    "done_at": null,
+    "result": null
   }
 ]

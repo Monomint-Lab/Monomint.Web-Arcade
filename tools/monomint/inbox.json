@@ -536,9 +536,10 @@
   {
     "id": "20261214-194057-57",
     "cmd": "/build Monomint.Tools N빵 정산 계산기 1종 — 1차 개발 PR(브랜치+PR만, main 직접 푸시 금지, 기존 도구 패턴·KO/EN·GA4·AdSense 유지)",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-14T19:40:57",
     "done_at": null,
-    "result": null
+    "result": null,
+    "started_at": "2026-12-14T19:41:36"
   }
 ]

@@ -505,5 +505,13 @@
     "by": "kkomang",
     "note": "G(주간 소진율): 이번 주 무료 AI 사용량을 1줄 숫자로 남기고, 목표(리셋 전 전량 소진)보다 낮으면 hold 4건(가이드 SEO·다국어·릴스)을 queue_seed --release --push로 풀어 백로그를 당긴다",
     "started_at": "2026-12-13T10:09:57"
+  },
+  {
+    "id": "20261214-112258-54",
+    "cmd": "/indexnow monomint-lab.github.io 블로그 /blog/ + 신규 글 3편 색인 요청 (루트 PR #6 머지 후속, qa_blog --live 확인 포함)",
+    "status": "pending",
+    "created_at": "2026-12-14T11:22:58",
+    "done_at": null,
+    "result": null
   }
 ]

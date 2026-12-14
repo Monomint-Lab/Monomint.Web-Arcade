@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf7ee">
+<meta name="description" content="완벽한 원 그리기 — 가운데 점을 중심으로 손가락이나 마우스로 한 번에 원을 그리면 얼마나 동그란지 0.1% 단위로 채점합니다. 그리는 동안 실시간 점수, 친구에게 보내는 도전장 링크. 설치·회원가입 없음.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="완벽한 원 그리기 · MonoMint">
+<meta property="og:description" content="점 하나를 중심으로 한 번에 원을 그려 보세요. 내 원은 몇 % 동그랄까? 그리는 동안 실시간 채점, 친구에게 도전장 보내기.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/10-perfect-circle/">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="완벽한 원 그리기 · MonoMint">
+<meta name="twitter:description" content="한 번에 그린 원이 몇 % 동그란지 0.1% 단위로 채점합니다.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>완벽한 원 그리기 · MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/10-perfect-circle/">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "VideoGame",
+   "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/10-perfect-circle/#game",
+   "name": "완벽한 원 그리기",
+   "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/10-perfect-circle/",
+   "description": "가운데 점을 중심으로 한 번에 원을 그리면 얼마나 동그란지 0.1% 단위로 채점하는 드로잉 게임. 실시간 점수와 친구 도전장 링크.",
+   "applicationCategory": "GameApplication",
+   "genre": "Casual",
+   "gamePlatform": "Web browser",
+   "operatingSystem": "Any web browser (mobile or desktop)",
+   "inLanguage": "ko",
+   "isAccessibleForFree": true,
+   "publisher": {
+    "@type": "Organization",
+    "name": "MonoMint",
+    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+   }
+  }
+ ]
+}
+</script>
+<!-- Google Analytics 4 (G-SLP33NQ8TS) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="완벽한 원" data-i18n-content="meta.appleTitle">
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
+<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
+</head>
+<body>
+<div class="app">
+
+  <header class="hud">
+    <a class="hud-brand" href="../../" aria-label="MonoMint 포털로 이동" data-i18n-aria-label="a11y.portal">
+      <svg class="hud-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#1d2433" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#1d2433"
+              stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36.2" cy="10.6" r="2.4" fill="#ff3d7f"/>
+      </svg>
+      <span class="hud-title">Mono<span>Mint</span></span>
+    </a>
+
+    <div class="hud-right">
+      <span class="mm-pill hud-pill">v1.0.0</span>
+      <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
+        <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
+          <path d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8M18.2 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
+          <path d="M16 9.6l4.4 4.8M20.4 9.6L16 14.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <span data-lang-slot></span>
+    </div>
+  </header>
+
+  <main class="stage">
+
+    <div class="head">
+      <p class="kicker">NO.10 · DRAW</p>
+      <h1 class="title" data-i18n="h1">한 번에, 완벽한 원.</h1>
+      <p class="tagline" data-i18n="tagline">가운데 점을 중심으로 한 바퀴 · 그리는 동안 실시간 채점 · 0.1% 단위</p>
+    </div>
+
+    <p class="vs-banner" id="vsBanner" hidden></p>
+
+    <div class="scoreline" role="group" aria-label="최고 점수, 그린 횟수, 90점 넘긴 횟수" data-i18n-aria-label="a11y.scoreline">
+      <div class="chip chip--best">
+        <span class="chip-k" data-i18n="hud.best">최고</span>
+        <b class="chip-v" id="bestVal">—</b>
+      </div>
+      <div class="chip">
+        <span class="chip-k" data-i18n="hud.plays">그린 원</span>
+        <b class="chip-v" id="playsVal">0</b>
+      </div>
+      <div class="chip">
+        <span class="chip-k" data-i18n="hud.n90">90%+</span>
+        <b class="chip-v" id="n90Val">0</b>
+      </div>
+    </div>
+
+    <div class="board" id="board" role="application"
+         aria-label="원 그리기 종이. 가운데 점을 중심으로 손가락이나 마우스로 한 바퀴 그리세요" data-i18n-aria-label="a11y.board">
+      <canvas class="paper" id="paper"></canvas>
+      <p class="live" id="liveVal" aria-hidden="true" hidden>0.0%</p>
+      <p class="draw-hint" id="drawHint" data-i18n="draw.hint" hidden>아무 데서나 눌러서 그리기 시작</p>
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+
+      <div class="ov" id="ovStart">
+        <p class="ov-eyebrow">NO.10</p>
+        <h2 class="ov-game">PERFECT<br><em>CIRCLE</em></h2>
+        <p class="ov-lead" data-i18n="ov.lead">점을 중심으로 한 번에 원을 그려 보세요</p>
+        <button class="sk-btn sk-btn--primary" id="startBtn" type="button" data-i18n="start">시작하기</button>
+        <ul class="ov-tips">
+          <li data-i18n="ov.tip1">점에 너무 가까우면 실패</li>
+          <li data-i18n="ov.tip2">10초 안에 한 바퀴</li>
+          <li data-i18n="ov.tip3">한 방향으로만</li>
+        </ul>
+        <p class="ov-hint" data-i18n="ov.hint">한 바퀴를 다 돌면 손을 떼지 않아도 바로 채점돼요</p>
+      </div>
+
+      <p class="sr-only" id="liveText" aria-live="polite"></p>
+    </div>
+
+    <section class="result" id="resultPanel" hidden>
+      <div class="result-top">
+        <p class="result-score" id="resultScore">0.0%</p>
+        <span class="badge" id="newBestBadge" data-i18n="result.newBest" hidden>NEW BEST</span>
+      </div>
+      <p class="result-grade" id="resultGrade"></p>
+      <p class="result-vs" id="resultVs" hidden></p>
+      <p class="result-best" id="resultBest"></p>
+      <div class="result-row">
+        <button class="sk-btn sk-btn--primary" id="againBtn" type="button" data-i18n="again">다시 그리기</button>
+        <button class="sk-btn" id="shareBtn" type="button" data-i18n="share">도전장 보내기</button>
+      </div>
+    </section>
+
+    <div data-mm-cross data-mm-cross-watch="resultPanel" hidden></div>
+
+    <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
+  </main>
+
+  <section class="more" aria-labelledby="moreTitle">
+    <h2 class="more-title" id="moreTitle" data-i18n="more.title">함께 하는 게임</h2>
+    <div class="more-grid">
+      <a class="more-card" href="../09-mint-runner/">
+        <b data-i18n="more.runner">민트 러너</b>
+        <span data-i18n="more.runnerSub">점프·슬라이드 러너</span>
+      </a>
+      <a class="more-card" href="../07-sequence-memory/">
+        <b data-i18n="more.seq">순서 기억</b>
+        <span data-i18n="more.seqSub">타일 순서 기억 게임</span>
+      </a>
+      <a class="more-card more-card--wide" href="guide.html">
+        <b data-i18n="guide">가이드</b>
+        <span data-i18n="more.guideSub">채점 방식 · 실패 규칙 · 잘 그리는 법 · FAQ</span>
+      </a>
+    </div>
+  </section>
+
+  <footer class="mm-foot mm-foot--compact foot">
+    <p class="mm-foot-links">
+      <a href="../../">← MonoMint</a>
+      <span aria-hidden="true">·</span>
+      <a href="guide.html" data-i18n="guide">가이드</a>
+    </p>
+    <p class="mm-foot-note" data-i18n="disclaimer">재미로 하는 게임입니다</p>
+  </footer>
+
+</div>
+<script src="i18n.js?v=1.0.0"></script>
+<script src="../../assets/i18n.js?v=1.9.2"></script>
+<script src="audio.js?v=1.0.0"></script>
+<script src="game.js?v=1.0.0"></script>
+<script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
+</body>
+</html>

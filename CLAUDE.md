@@ -91,6 +91,7 @@ apps/05-prompt-builder/        ⚠ 리다이렉트 스텁 (실제 앱은 Monomin
 apps/07-sequence-memory/       순서 기억 게임 + guide.html
 apps/08-dodge-rush/            닷지 러시 게임 + guide.html
 apps/09-mint-runner/           민트 러너(횡스크롤 러너) 게임 + guide.html
+apps/10-perfect-circle/        완벽한 원 그리기(한 번에 원 그리기 채점) 게임 + guide.html
 assets/brand.css · portal.css · legal.css · i18n.js
 tools/qa.py                    배포 전 검증 (Playwright)
 tools/monomint/                수박이 봇 운영 코드 (inbox.json 큐)

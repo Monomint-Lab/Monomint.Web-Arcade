@@ -62,12 +62,12 @@
 
 | 위치 | 지금 값 | 무엇을 따르나 |
 | --- | --- | --- |
-| 포털 pill `.mm-pill` | `v1.9.4` | 사이트 버전 |
-| `assets/portal.css?v=` (포털) | `1.9.4` | 사이트 버전(1.9.4에서 09 카드 아트가 더해짐) |
+| 포털 pill `.mm-pill` | `v1.9.5` | 사이트 버전 |
+| `assets/portal.css?v=` (포털) | `1.9.5` | 사이트 버전(1.9.4에서 09, 1.9.5에서 10 카드 아트가 더해짐) |
 | `assets/brand.css?v=` (모든 페이지 공통) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
 | `assets/legal.css?v=` (법적 문서 두 장) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
-| `assets/i18n.js?v=` (01·03·07·08·09 + 그 가이드) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
-| `assets/mm-cross.js?v=` (01·03·07·08·09 결과 화면, B1 교차 유입 배너) | `1.0.0` | 이 파일의 머리 주석·`VERSION`(바꾸면 둘을 함께, 부르는 네 페이지의 `?v=`도) |
+| `assets/i18n.js?v=` (01·03·07·08·09·10 + 그 가이드) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
+| `assets/mm-cross.js?v=` (01·03·07·08·09·10 결과 화면, B1 교차 유입 배너) | `1.0.0` | 이 파일의 머리 주석·`VERSION`(바꾸면 둘을 함께, 부르는 네 페이지의 `?v=`도) |
 | `assets/mm-kit.js?v=` (봇이 새로 만드는 앱의 셸) | `1.0.0` | 이 파일의 머리 주석·`VERSION`(= `agent.KIT_VER`, 바꾸면 셋을 함께) |
 | 01 게임·01 가이드 pill | `v1.9.3` | 01 앱 버전 |
 | 01 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.9.3` | 01 앱 버전 |
@@ -81,6 +81,8 @@
 | 08 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.1` | 08 앱 버전 |
 | 09 앱·09 가이드 pill | `v1.0.0` | 09 앱 버전 |
 | 09 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.0.0` | 09 앱 버전 |
+| 10 앱·10 가이드 pill | `v1.0.0` | 10 앱 버전 |
+| 10 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.0.0` | 10 앱 버전 |
 
 - **포털 pill = 사이트 버전, 앱·가이드 pill = 그 앱의 버전, 공용 `assets/*.css`·`assets/i18n.js`의 `?v=` = 그 파일을 마지막으로 바꾼 버전.**
 - 앱을 고치면 그 앱 버전과 `CHANGELOG.md` 절 제목을 함께 올리고, 사이트 공통(포털·`brand.css`)을 고치면 사이트 버전을 올린다.
@@ -111,6 +113,7 @@ for p in "" apps/01-orbit-merge/ apps/01-orbit-merge/guide.html \
          apps/07-sequence-memory/ apps/07-sequence-memory/guide.html \
          apps/08-dodge-rush/ apps/08-dodge-rush/guide.html \
          apps/09-mint-runner/ apps/09-mint-runner/guide.html \
+         apps/10-perfect-circle/ apps/10-perfect-circle/guide.html \
          privacy.html terms.html; do
   printf "%-34s " "/$p"
   curl -s -o /dev/null -w "%{http_code}\n" "https://monomint-lab.github.io/Monomint.Web-Arcade/$p"

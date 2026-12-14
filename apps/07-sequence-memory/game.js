@@ -138,10 +138,20 @@
     return 3;
   }
 
+  /* v1.3.0: every wider board starts over at 3 tiles, then grows by one tile
+     a level again (3×3: levels 1–6 → 3–8, 4×4: levels 7–13 → 3–9,
+     5×5: level 14 on → 3, 4, … up to 25). */
+  function gridStartLevel(level) {
+    var size = gridSizeFor(level);
+    if (size === 5) return GRID_5_AT;
+    if (size === 4) return GRID_4_AT;
+    return 1;
+  }
+
   function seqLenFor(level) {
     var lv = parseInt(level, 10);
     if (isNaN(lv) || lv < 1) lv = 1;
-    return Math.min(LEN_MAX, START_LEN + lv - 1);
+    return Math.min(LEN_MAX, START_LEN + lv - gridStartLevel(lv));
   }
 
   function onMsFor(level) {
@@ -428,8 +438,12 @@
       S.level += 1;
       S.chances = 2;
       S.nextGrid = 0;
-      buildBoard(gridSizeFor(S.level));
-      growSequence();
+      var size = gridSizeFor(S.level);
+      var widened = size !== gridNow();
+      buildBoard(size);
+      /* A wider board resets the order to 3 fresh tiles on the new board. */
+      if (widened) S.sequence = freshSequence(seqLenFor(S.level));
+      else growSequence();
       showSequence();
     }, CLEAR_DELAY);
   }
@@ -650,6 +664,19 @@
       return true;
     },
     tap: function (i) { tap(i); },
+    /* QA only: start a run at level n (board and length as difficultyAt(n))
+       so the reset on a wider board can be checked without playing 6 levels. */
+    playFrom: function (level) {
+      var lv = parseInt(level, 10);
+      if (isNaN(lv) || lv < 1) lv = 1;
+      startRun();
+      clearTimers();
+      S.level = lv;
+      buildBoard(gridSizeFor(lv));
+      S.sequence = freshSequence(seqLenFor(lv));
+      showSequence();
+      return true;
+    },
     /* QA only: put a known order on the board instead of waiting for chance. */
     setSequence: function (arr) {
       if (!arr || !arr.length) return;

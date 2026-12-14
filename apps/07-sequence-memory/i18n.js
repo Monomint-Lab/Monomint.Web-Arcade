@@ -4,7 +4,7 @@
 window.MM_I18N = {
   ko: {
     'doc.title': '순서 기억 · MonoMint',
-    'doc.description': '순서 기억 — 3×3 타일이 켜진 순서를 그대로 누르는 짧은 기억 게임. 1~6단계는 3×3, 7~13단계는 4×4, 14단계부터는 5×5로 판이 넓어지고, 순서도 한 칸씩 길어집니다. 한 단계에 두 번 틀리면 끝. 설치·회원가입 없음.',
+    'doc.description': '순서 기억 — 3×3 타일이 켜진 순서를 그대로 누르는 짧은 기억 게임. 1~6단계는 3×3, 7~13단계는 4×4, 14단계부터는 5×5로 판이 넓어지고, 넓어질 때마다 순서는 세 칸부터 다시 한 칸씩 길어집니다. 한 단계에 두 번 틀리면 끝. 설치·회원가입 없음.',
     'og.locale': 'ko_KR',
     'meta.inLanguage': 'ko',
     'meta.appleTitle': '순서 기억',
@@ -73,7 +73,7 @@ window.MM_I18N = {
 
   en: {
     'doc.title': 'Sequence Memory · MonoMint',
-    'doc.description': 'Sequence Memory — a short memory game: watch which tiles light up and tap them in the same order. The board grows from 3×3 (levels 1–6) to 4×4 (7–13) to 5×5 (14+), and the order gets one tile longer every level. Two misses end the run.',
+    'doc.description': 'Sequence Memory — a short memory game: watch which tiles light up and tap them in the same order. The board grows from 3×3 (levels 1–6) to 4×4 (7–13) to 5×5 (14+), and each wider board starts the order over at 3 tiles, then adds one tile every level. Two misses end the run.',
     'og.locale': 'en_US',
     'meta.inLanguage': 'en',
     'meta.appleTitle': 'Sequence Memory',

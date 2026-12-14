@@ -46,8 +46,8 @@ PAGES = (
     {"path": "apps/04-quick-decision/lunch-roulette/", "label": "/apps/04-quick-decision/lunch-roulette/", "pill": "v1.4.0"},
     {"path": "apps/04-quick-decision/weekend-roulette/", "label": "/apps/04-quick-decision/weekend-roulette/", "pill": "v1.4.0"},
     {"path": "apps/04-quick-decision/yes-or-no-coin/", "label": "/apps/04-quick-decision/yes-or-no-coin/", "pill": "v1.4.0"},
-    {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.2.0"},
-    {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.2.0"},
+    {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.3.0"},
+    {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.3.0"},
     {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.2.1"},
     {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.2.1"},
 
@@ -1159,6 +1159,16 @@ def run(live=False):
                 page.evaluate("() => window.__seqmem.setGrid(5)")
                 page.wait_for_timeout(90)
                 sq["grid320"] = page.evaluate(JS_GRID_PROBE)
+                # v1.3.0: clearing level 6 (3×3) opens 4×4 with a fresh 3-tile order.
+                page.set_viewport_size({"width": 390, "height": 844})
+                page.evaluate("() => window.__seqmem.playFrom(6)")
+                page.wait_for_function("() => window.__seqmem.phase === 'input'", timeout=12000)
+                page.evaluate("() => { const m = window.__seqmem; const s = [0, 1, 2, 3, 4, 5, 6, 7];"
+                              " m.setSequence(s); s.forEach(i => m.tap(i)); }")
+                page.wait_for_function("() => window.__seqmem.level === 7 && window.__seqmem.phase === 'show'",
+                                       timeout=4000)
+                sq["reset4"] = page.evaluate(JS_SEQMEM)
+                page.wait_for_function("() => window.__seqmem.phase === 'input'", timeout=8000)
             except Exception as e:
                 failures.append("SEQMEM: could not observe (%s)" % short_err(str(e)))
                 sq_ok = False
@@ -1208,8 +1218,13 @@ def run(live=False):
                 sq_ok = False
             diff = sq.get("difficulty") or []
             # v1.2.0 easier curve: 4×4 from level 7, 5×5 from level 14.
+            # v1.3.0: each wider board starts the order over at 3 tiles.
             want_grid = [3, 3, 3, 4, 4, 5, 5, 5]
-            want_len = [3, 7, 8, 9, 15, 16, 25, 25]
+            want_len = [3, 7, 8, 3, 9, 3, 12, 25]
+            r4 = sq.get("reset4") or {}
+            if r4.get("grid") != 4 or len(r4.get("sequence") or []) != 3 or r4.get("tiles") != 16:
+                failures.append("SEQMEM: clearing level 6 did not open 4×4 with a 3-tile order (%s)" % r4)
+                sq_ok = False
             if [d.get("grid") for d in diff] != want_grid:
                 failures.append("SEQMEM: board sizes by level are %s, expected %s"
                                 % ([d.get("grid") for d in diff], want_grid))

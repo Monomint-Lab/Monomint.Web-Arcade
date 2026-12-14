@@ -123,7 +123,7 @@ button, input { font: inherit; }
   margin: 0 0 6px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--red);
+  background: #c4221a; /* deeper than --red so white 11px text keeps 4.5:1 */
   color: #fff;
   font-size: 11px;
   font-weight: 900;

@@ -545,9 +545,10 @@
   {
     "id": "20261214-204312-58",
     "cmd": "/indexnow (Services 신규 4종 마음 노동 영수증·연금저축 IRP ISA 절세·청약 가점·경조사비 명절 용돈 — 라이브 200 스모크 후 색인 접수, 실측 안 된 페이지는 미확인)",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-14T20:43:12",
     "done_at": null,
-    "result": null
+    "result": null,
+    "started_at": "2026-12-14T20:43:34"
   }
 ]

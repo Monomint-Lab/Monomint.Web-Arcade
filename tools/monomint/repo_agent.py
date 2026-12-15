@@ -231,6 +231,10 @@ def _qa_report(root: Path) -> dict | None:
                            capture_output=True, text=True, encoding="utf-8", errors="replace",
                            timeout=600)
         rep = json.loads(r.stdout)
+        # Monomint.Tools의 qa.py는 pass(bool)·failures로 답한다 — result·fails로 맞춘다.
+        if isinstance(rep, dict) and "result" not in rep and isinstance(rep.get("pass"), bool):
+            rep["result"] = "PASS" if rep["pass"] else "FAIL"
+            rep.setdefault("fails", rep.get("failures") or [])
     except (OSError, ValueError, subprocess.SubprocessError):
         rep = None
     _QA_CACHE[key] = rep

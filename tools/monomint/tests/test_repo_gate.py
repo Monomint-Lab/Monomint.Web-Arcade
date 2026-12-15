@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import tempfile
 import unittest
@@ -61,6 +62,25 @@ class FinishGateTest(unittest.TestCase):
         self.assertIn("[실패]", text)
         self.assertEqual(self.commits, [])
         self.assertIn("원래 내용", (self.tmp / "index.html").read_text(encoding="utf-8"))
+
+
+class QaReportFormatTest(unittest.TestCase):
+    """qa.py마다 다른 결과 양식(result·fails / pass·failures)을 같은 판정으로 읽는다."""
+
+    def verdict(self, payload):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "tools").mkdir()
+            (root / "tools" / "qa.py").write_text("print(%r)" % json.dumps(payload), encoding="utf-8")
+            repo_agent._QA_CACHE.clear()
+            return repo_agent._g5(root)["status"]
+
+    def test_formats(self):
+        self.assertEqual(self.verdict({"result": "PASS", "fails": []}), "PASS")
+        self.assertEqual(self.verdict({"pass": True, "failures": []}), "PASS")
+        self.assertEqual(self.verdict({"pass": False, "failures": ["x"]}), "FAIL")
+        self.assertEqual(self.verdict({"result": "FAIL", "fails": ["x"]}), "FAIL")
 
 
 if __name__ == "__main__":

@@ -90,10 +90,11 @@ class TargetTest(TempState):
         for slug in ("01-orbit-merge", "03-five-sec", "04-quick-decision"):
             self.assertIn("app:" + slug, keys)
         self.assertNotIn("app:02-salary-2027", keys)
-        for name in ("Monomint.Tools", "Monomint.ReviewReply", "Monomint.ClipBrief", "Monomint.Services"):
+        for name in ("Monomint.Tools", "Monomint.ClipBrief", "Monomint.Services"):
             self.assertIn("repo:" + name, keys)
         self.assertNotIn("repo:monomint-lab.github.io", keys)
-        self.assertGreaterEqual(len(keys), 7)
+        self.assertNotIn("repo:Monomint.ReviewReply", keys)  # 법률 문구라 자동 순환 제외
+        self.assertGreaterEqual(len(keys), 6)
 
     def test_every_target_has_fallback_ideas(self):
         for t in autoloop.targets():
@@ -399,6 +400,9 @@ class ExecuteTest(TempState):
         self._saved = {}
 
     def patch_agent(self, **kw):
+        from tools.monomint import pr_gate
+        self._saved.setdefault((pr_gate, "blocked"), pr_gate.blocked)
+        pr_gate.blocked = lambda root: ""
         from tools.monomint import agent as ag
         for name, value in kw.items():
             self._saved[(ag, name)] = getattr(ag, name)

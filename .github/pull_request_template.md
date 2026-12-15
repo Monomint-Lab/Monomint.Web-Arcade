@@ -6,6 +6,6 @@
 ## 무엇 / 왜
 
 ## 검증
-<!-- 실행한 명령과 결과(RESULT PASS 등). auto-merge 라벨을 달면 QA PASS 때 자동 squash merge 됩니다. -->
+<!-- 실행한 명령과 결과(RESULT PASS 등). -->
 
 참고 레퍼런스:

@@ -1,6 +1,6 @@
 # MonoMint QA 기준표 (v1.0)
 
-> **PR 게이트(2026-12-13)** — `main`으로 가는 모든 PR은 `.github/workflows/pr-qa.yml`이 `tools/qa.py`를 돌린다. `auto-merge` 라벨이 붙은 같은 저장소 PR만 **QA PASS일 때 자동 squash merge**, FAIL이면 머지되지 않는다. 라벨 없는 PR은 검증만 한다.
+> **PR 게이트** — `main`으로 가는 모든 PR은 `.github/workflows/pr-qa.yml`이 `tools/qa.py`를 돌린다. 검증만 하고 머지하지 않는다. FAIL인 PR은 머지하지 않는다.
 
 `DESIGN.md`가 "어떻게 보여야 하는가"를 정하면, 이 문서는 **"무엇을 통과해야 올리는가"**를 정한다. 판정은 추측이 아니라 라이브에서 잰 값으로 한다. 대상은 **아홉 페이지** — 포털 `/` · 01 게임 · 01 가이드 · 03 게임 · 03 가이드 · 04 도구 · 04 가이드 · 개인정보처리방침 · 이용약관 — 이고, 재는 곳은 `https://monomint-lab.github.io/Monomint.Web-Arcade/`(로컬 파일 아님)다.
 

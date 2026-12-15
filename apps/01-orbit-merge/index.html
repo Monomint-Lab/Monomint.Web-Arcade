@@ -131,6 +131,19 @@
         const bestHud = document.getElementById('best');
         const scoreHud = document.getElementById('score');
         let timeLeft = 30;
+        let playTime = 0;
+        
+        // 게임 화면 배경에 현재 체류 시간을 실시간 표시
+        let timeDisplay = document.getElementById('playTimeVal');
+        if (!timeDisplay) {
+          const infoBar = document.querySelector('.game-bottom-info');
+          if (infoBar) {
+            const timeDiv = document.createElement('div');
+            timeDiv.innerHTML = '체류 시간: <strong id="playTimeVal" style="color:var(--mm-primary,#38f2c7);">0초</strong>';
+            infoBar.appendChild(timeDiv);
+            timeDisplay = document.getElementById('playTimeVal');
+          }
+        }
         
         setInterval(() => {
           if (bestHud && bestValEl) {
@@ -145,6 +158,12 @@
           }
           if (timerValEl) {
             timerValEl.textContent = `${String(timeLeft).padStart(2, '0')}초`;
+          }
+          playTime += 1;
+          if (timeDisplay) {
+            const mins = Math.floor(playTime / 60);
+            const secs = playTime % 60;
+            timeDisplay.textContent = mins > 0 ? `${mins}분 ${secs}초` : `${secs}초`;
           }
         }, 1000);
       });

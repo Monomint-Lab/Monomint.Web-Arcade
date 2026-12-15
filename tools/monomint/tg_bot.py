@@ -69,7 +69,7 @@ from datetime import datetime
 from pathlib import Path
 
 from tools.monomint import router, notify, tgfmt, agent as ag, cli
-from tools.monomint import repos, intent as nlu, pr_gate, repo_agent, muse
+from tools.monomint import repos, intent as nlu, pr_gate, repo_agent, muse, order
 
 HIST = Path.home() / ".config" / "monomint" / "chat_history.json"
 HERE = Path(__file__).resolve().parent
@@ -85,6 +85,7 @@ _lh = lambda: json.loads(HIST.read_text(encoding="utf-8"))[-20:] if HIST.exists(
 _sh = lambda h: HIST.write_text(json.dumps(h[-20:], ensure_ascii=False, indent=2), encoding="utf-8")
 
 HELP = """🍉 수박이 (MonoMint 텔레그램 봇)
+/지시 <내용> — 노션 작업 기록에 지시 1줄 등록(대표님 개인 대화에서만)
 /status — 사용량·키·서킷·앱·인박스·활성 저장소
 /repo — 활성 저장소 안내 + 저장소 전환 버튼
 /repo tools — 이름·별칭으로 전환(등록 밖은 owner/name)
@@ -571,6 +572,8 @@ def dispatch(txt: str) -> str:
         return ""
     low = t.lower()
     head = low.split(maxsplit=1)[0]
+    if order.is_order(t):   # 인박스·버튼·단톡방은 여기로 온다
+        return "/지시는 대표님 개인 대화에서만 됩니다."
     if head in ("/repo", "/리포"):
         return repos.switch(t.split(maxsplit=1)[1] if " " in t else "")[0]
     if low in ("/status", "/상태"):
@@ -760,6 +763,9 @@ def _handle_update(tok: str, u: dict, my, username: str = "") -> None:
     if not cmd or not respond:
         return
     print(f"[수신] {cid} {txt}", flush=True)
+    if order.is_order(cmd) and chat.get("type") == "private" and str((m.get("from") or {}).get("id") or "") == cid:
+        _send(tok, order.register(cmd), None, cid)
+        return
     reply, kb = _respond(cmd)
     if reply:
         _send(tok, reply, kb, cid)

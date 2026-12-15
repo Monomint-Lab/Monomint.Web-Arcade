@@ -43,6 +43,7 @@ class TempState(unittest.TestCase):
         for k, v in self._old.items():
             setattr(autoloop, k, v)
         for k, v in self._env.items():
+            os.environ.pop(k, None)              # 테스트가 새로 넣은 값이 다음 테스트로 새지 않게
             if v is not None:
                 os.environ[k] = v
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -431,6 +432,9 @@ class RunOnceTest(TempState):
         autoloop.run_qa = self._patched["run_qa"]
 
     def test_tick_runs_only_when_due(self):
+        # 정기 슬롯만 본다 — 상시 회전(always-busy)은 슬롯 밖에서도 돌므로 끈다.
+        # 끄지 않으면 07:00에 상시 회전이 돌아 실제 git·gh를 부른다(test_always_busy가 따로 검사).
+        autoloop.set_always_on(False)
         sent = []
         self.assertIsNone(autoloop.tick(send=lambda t, m=None: sent.append(t),
                                         now=datetime(2026, 12, 11, 7, 0)))
@@ -507,8 +511,10 @@ class StatePressTest(TempState):
         self.assertEqual(len(st["auto_history"]), 1)
 
     def test_press_enqueues_once(self):
+        # at은 지금 기준 1시간 전 — 고정 날짜는 PRESS_TTL_HOURS(72시간)가 지나면 만료돼 실패한다
+        recent = (datetime.now() - timedelta(hours=1)).isoformat(timespec="seconds")
         autoloop._record({"id": "2026-12-11T08:00", "date": "2026-12-11", "slot": "08:00",
-                          "at": "2026-12-11T08:00:00", "trigger": "schedule", "ok": True,
+                          "at": recent, "trigger": "schedule", "ok": True,
                           "qa": "PASS", "idea": "연봉 비교", "cmd": "/improve 02-salary-2027 토글"}, True)
         calls = []
         old = autoloop.enqueue
@@ -527,7 +533,8 @@ class StatePressTest(TempState):
             autoloop.enqueue = old
 
     def test_press_rejects_bad_cmd(self):
-        autoloop._record({"id": "z", "at": "2026-12-11T08:00:00", "trigger": "manual",
+        recent = (datetime.now() - timedelta(hours=1)).isoformat(timespec="seconds")
+        autoloop._record({"id": "z", "at": recent, "trigger": "manual",
                           "cmd": "/measure"}, False)
         ok, text = autoloop.press("z")
         self.assertFalse(ok)

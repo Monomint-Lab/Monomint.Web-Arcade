@@ -25,6 +25,9 @@ PROVIDERS = [
     ("openrouter", "OPENROUTER_API_KEY", "OpenRouter"),
     # Workers AI는 토큰과 계정 ID가 둘 다 있어야 호출된다(무료 일일 할당량).
     ("cloudflare", "CLOUDFLARE_API_TOKEN", "Cloudflare Workers AI"),
+    # 맥미니 로컬 게이트웨이(FreeLLMAPI). 키가 없으면 건너뛴다. models.json에
+    # `freellm/auto:<프로필>`을 넣은 티어에서만 호출한다(빼면 즉시 예전 동작).
+    ("freellm", "FREELLM_API_KEY", "FreeLLMAPI (로컬)"),
     # Z.ai GLM — 무료 Flash 모델(카드 없이 이메일 가입만). 클라우드의 마지막 줄이고
     # 로컬(Ollama·Gemini CLI)보다 앞이다. 아래 MODEL_CANDIDATES의 glm-* 이름만 호출한다.
     #   ZAI_API_KEY   https://z.ai → API Keys → Standard key (Coding Plan 키 아님)
@@ -609,6 +612,24 @@ def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens
         if not text:
             text = str(msg.get("reasoning_content") or "").strip()
         return text
+    if provider == "freellm":
+        base = (_env("FREELLM_BASE_URL") or "http://127.0.0.1:3001/v1").rstrip("/")
+        data = _post_json(
+            f"{base}/chat/completions",
+            {
+                "model": model.removeprefix("freellm/"),
+                "messages": [{"role": "user", "content": prompt}],
+                "max_tokens": max_tokens,
+                "temperature": temperature,
+                "stream": False,
+            },
+            {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+                "User-Agent": "monomint-cli/1.0",
+            },
+        )
+        return (data["choices"][0]["message"].get("content") or "").strip()
     if provider == "groq":
         data = _post_json(
             "https://api.groq.com/openai/v1/chat/completions",
@@ -662,6 +683,8 @@ def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens
 
 
 def providers_for(model: str) -> list[str]:
+    if model.startswith("freellm/"):
+        return ["freellm"]
     if model.startswith("gemini-"):
         return ["ai_studio_1", "ai_studio_2", "ai_studio_3"]
     if model.startswith(("openai/", "qwen/")):

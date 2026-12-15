@@ -20,11 +20,14 @@ class FinishGateTest(unittest.TestCase):
             "<!doctype html>\n<html><head></head><body><p>원래 내용</p></body></html>\n", encoding="utf-8")
         (self.tmp / "app.js").write_text("const a = 1;\n", encoding="utf-8")
         self._commit = repo_agent._commit_push
+        self._blocked = repo_agent.pr_gate.blocked
+        repo_agent.pr_gate.blocked = lambda root: ""
         self.commits = []
         repo_agent._commit_push = lambda root, msg: self.commits.append(msg) or (True, "pushed")
 
     def tearDown(self):
         repo_agent._commit_push = self._commit
+        repo_agent.pr_gate.blocked = self._blocked
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def data(self, path, content):

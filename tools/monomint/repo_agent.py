@@ -1,5 +1,5 @@
 """Web-Arcade 밖 저장소(Monomint.Tools·ReviewReply·ClipBrief·루트 포털)의 파일을
-무료 모델로 고치고, 문법을 확인한 뒤 커밋·푸시한다.
+무료 모델로 고치고, 문법을 확인한 뒤 PR로 올린다(main 직접 푸시 없음).
 
 `agent.py`는 Web-Arcade의 앱 템플릿(`apps/{slug}/` 4개 파일·qa.py 등록)에 맞춰져 있어
 그 밖 저장소에는 쓸 수 없다. 여기서는 저장소 안의 **이미 있는 텍스트 파일**에
@@ -14,7 +14,7 @@
 JSON이 잘리므로, 고칠 때는 짧은 find/replace만 받는다(`_salvage()`가 잘린 응답에서
 완성된 edits만 건져내는 안전망).
 
-    improve(repo, 지시)   기존 파일 수정 → 최종 결과 G1~G5 일괄 판정 → commit·push
+    improve(repo, 지시)   기존 파일 수정 → 최종 결과 G1~G5 일괄 판정 → PR
     create(repo, 지시)    새 파일(필요하면 index.html 연결) → 같은 절차
     check(repo)           손대지 않고 저장소 전체 문법·구조만 점검(텔레그램 /qa)
 
@@ -33,7 +33,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tools.monomint import agent, gate, repos, router
+from tools.monomint import agent, gate, pr_gate, repos, router
 
 TEXT_EXT = {".html", ".htm", ".css", ".js", ".json", ".md", ".py", ".txt", ".xml", ".yml", ".yaml"}
 FILE_LIMIT = 12000       # 프롬프트에 넣는 파일 1개 최대 글자
@@ -68,6 +68,7 @@ RULES = """1. UI 문구는 한국어 짧은 문장으로 쓴다(감탄·마케�
 7. find는 그 파일에 있는 글자를 공백·들여쓰기·따옴표까지 그대로 옮겨 400자 이내로 쓴다.
 8. 출력은 완전한 실행 코드다: 파일의 시작부터 끝까지 실제 코드를 쓰고, '…'·'(생략)'·'기존과 동일' 표기는 0개다.
 9. 이미 화면에 있는 버튼·기능·문구는 다시 넣지 않는다: 같은 동작의 버튼·링크·안내문 중복 0개. 지시가 이미 있는 기능을 가리키면 새 복사본을 만들지 말고 그 요소의 문구·위치만 다듬는다.
+10. 법률·세금·금액·통계·시점(이번 주·최신·연도) 문구와 검색 키워드 나열을 새로 쓰지 않는다. 확인할 근거가 없는 숫자·사실 0개.
 
 [G1~G5 판정 기준 — 이 다섯 줄을 모두 충족한 결과만 적용된다]
 """ + gate.criteria_text()
@@ -453,19 +454,8 @@ def _apply(root: Path, changes: list) -> tuple[list[str], str | None]:
 
 
 def _commit_push(root: Path, msg: str) -> tuple[bool, str]:
-    repos.git("add", "-A", cwd=root)
-    if repos.git("diff", "--cached", "--quiet", cwd=root).returncode == 0:
-        return True, "변경 없음"
-    r = repos.git("-c", "user.name=MonoMint Bot", "-c", "user.email=monomint.lab@gmail.com",
-                  "commit", "-m", msg, cwd=root)
-    if r.returncode != 0:
-        return False, (r.stderr or r.stdout).strip()[:200]
-    repos.git("pull", "--rebase", "--autostash", "origin", "main", cwd=root)
-    p = repos.git("push", "origin", "main", cwd=root)
-    if p.returncode != 0:
-        repos.git("pull", "--rebase", "--autostash", "origin", "main", cwd=root)
-        p = repos.git("push", "origin", "main", cwd=root)
-    return p.returncode == 0, ((p.stderr or p.stdout).strip()[:160] or "pushed")
+    """화면 변경은 main에 직접 올리지 않는다 — `bot/…` 브랜치 PR로만 낸다."""
+    return pr_gate.propose(root, msg)
 
 
 def _diff_stat(root: Path) -> str:
@@ -631,8 +621,10 @@ def _finish(repo: str, root: Path, data: dict, prov: str, msg: str, verb: str,
                     "terminal": not ok})
     note = str(data.get("note") or "").strip()
     head = (f"[완료] {repo} {verb} 완료 · {', '.join(touched)}" if ok
-            else f"[주의] {repo} {verb} — 커밋·푸시 실패: {how}")
+            else f"[주의] {repo} {verb} — PR 올리기 실패: {how}")
     lines = [head]
+    if ok and "/pull/" in how:
+        lines.append(f"· 확인 후 머지: {how}")
     if note:
         lines.append(f"· {note[:200]}")
     counts = rep["counts"]
@@ -680,6 +672,9 @@ def improve(repo: str, instruction: str) -> str:
     root = _root(repo)
     if not (root / ".git").exists():
         return f"[주의] {repo} 로컬 경로가 없다. /repo {repos.short(repo)} 로 먼저 받아라."
+    why = pr_gate.blocked(root)
+    if why:
+        return f"[주의] {repo} 새 작업 보류 — {why}"
     picks = _pick(root, instruction)
     if not picks:
         return f"[주의] {repo}에 고칠 텍스트 파일이 없다."
@@ -732,6 +727,9 @@ def create(repo: str, instruction: str) -> str:
     root = _root(repo)
     if not (root / ".git").exists():
         return f"[주의] {repo} 로컬 경로가 없다. /repo {repos.short(repo)} 로 먼저 받아라."
+    why = pr_gate.blocked(root)
+    if why:
+        return f"[주의] {repo} 새 작업 보류 — {why}"
     files = _usable(_tracked(root))
     idx = _window(_read(root, "index.html"), instruction) if "index.html" in files else ""
     sample = ('{"files":[{"path":"새-파일.html","content":"새 파일 전체 내용"}],'

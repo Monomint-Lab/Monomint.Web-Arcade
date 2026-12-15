@@ -38,7 +38,8 @@ GATES = (
      "새로 생긴 버튼·입력·출력 id가 JS·CSS·HTML 어느 곳에서도 참조되지 않으면 0건(죽은 id)"),
     ("G3", "금지문구·생략·급감",
      "'기존과 동일'·'내용 생략'·'…(생략)'·'<!-- (본문' 0건, 파일 시작 ``` 0건, "
-     "원본에 없던 외부 요청(script src·link href·img src·url()·fetch·import의 http(s)) 0건"),
+     "원본에 없던 외부 요청(script src·link href·img src·url()·fetch·import의 http(s)) 0건, "
+     "원본에 없던 법률·세금·금액·통계·시점(이번 주·최신·2026년 등) 문구와 검색 키워드 나열 0건"),
     ("G4", "레이아웃·콘솔·탭44px",
      "320px·390px에서 가로 스크롤 0px, 콘솔 에러 0건, 누를 수 있는 요소(a·button·summary·[role=button])의 "
      "너비와 높이 각각 44px 이상, <meta name=\"viewport\"> 1개"),
@@ -455,6 +456,42 @@ def _requests(text: str) -> set[str]:
     return urls
 
 
+# 봇이 새로 쓰면 안 되는 주장: 법률·세금·금액·통계·시점. 사람이 확인할 근거가 없으면 사실처럼 보인다.
+CLAIM_PATTERNS = (
+    ("법률", re.compile(r"제\s*\d+\s*조|판례|대법원|법원|법령|법률|법적|소멸시효|근로기준법|임대차보호법|민법|상법|무효|위법|불법|합법|개정")),
+    ("세금·요율", re.compile(r"세율|세액|소득세|지방세|부가세|양도세|상속세|증여세|공제|과세|절세|환급|요율|4대\s*보험|국민연금|건강보험|고용보험|최저임금|연말정산")),
+    ("금액", re.compile(r"\d[\d,.]*\s*(?:십|백|천|만|억|조)*\s*(?:원(?![가-힣])|원(?=[을이은의에으로까부])|달러)|[₩$]\s*\d")),
+    ("수치·통계", re.compile(r"\d[\d.,]*\s*(?:%|퍼센트)|통계|평균\s*\d|\d[\d,]*\s*건\s*중|\d[\d,]*\s*명이")),
+    ("시점", re.compile(r"(?:이번|지난)\s*(?:주|달)|올해|최신|최근|20\d\d\s*년")),
+    ("검색용 나열", re.compile(r"검색\s*키워드|SEO|검색\s*유입|체류\s*시간")),
+)
+_HANGUL = re.compile(r"[가-힣]")
+_CLAIM_EXT = (".html", ".htm", ".js", ".json", ".md", ".txt", ".xml")
+
+
+def _copy_lines(text: str) -> set[str]:
+    """사람이 읽는 문구 조각(한글이 든 것). 태그·주석은 지우고 title·alt 같은 속성 문구는 남긴다."""
+    text = HTML_COMMENT.sub(" ", text or "")
+    attrs = re.findall(r"(?:title|alt|content|placeholder|aria-label|data-text)\s*=\s*\"([^\"]*)\"", text, re.I)
+    body = re.sub(r"<[^<>]*>", "\n", text)
+    parts = re.split(r"[\n\"'`]|\\n", body) + attrs
+    return {re.sub(r"\s+", " ", p).strip() for p in parts if _HANGUL.search(p)}
+
+
+def claim_problems(rel: str, text: str, orig: str | None = None) -> list[str]:
+    """원본에 없던 문구에 법률·세금·금액·통계·시점 주장이 있으면 불합격."""
+    if not str(rel).lower().endswith(_CLAIM_EXT):
+        return []
+    out = []
+    for line in sorted(_copy_lines(text) - _copy_lines(orig or "")):
+        for name, pat in CLAIM_PATTERNS:
+            m = pat.search(line)
+            if m:
+                out.append(f"새 {name} 문구 \"{m.group(0)}\": {line[:60]}")
+                break
+    return out[:8]
+
+
 def forbidden_problems(rel: str, text: str, orig: str | None = None) -> list[str]:
     out = []
     text = text or ""
@@ -466,6 +503,7 @@ def forbidden_problems(rel: str, text: str, orig: str | None = None) -> list[str
     if orig is not None:
         for url in sorted(_requests(text) - _requests(orig)):
             out.append(f"원본에 없던 외부 요청: {url}")
+        out += claim_problems(rel, text, orig)
     return out
 
 

@@ -124,6 +124,8 @@ class RepoBase(unittest.TestCase):
         (self.tmp / "index.html").write_text(INDEX, encoding="utf-8")
         (self.tmp / "app.js").write_text(JS, encoding="utf-8")
         self._commit = repo_agent._commit_push
+        self._blocked = repo_agent.pr_gate.blocked
+        repo_agent.pr_gate.blocked = lambda root: ""
         self._root = repo_agent._root
         self._ask = router.ask
         self.commits = []
@@ -133,6 +135,7 @@ class RepoBase(unittest.TestCase):
 
     def tearDown(self):
         repo_agent._commit_push = self._commit
+        repo_agent.pr_gate.blocked = self._blocked
         repo_agent._root = self._root
         router.ask = self._ask
         shutil.rmtree(self.tmp, ignore_errors=True)

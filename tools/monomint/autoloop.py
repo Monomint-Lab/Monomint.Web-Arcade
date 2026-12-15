@@ -117,11 +117,7 @@ TARGETS: Tuple[Dict[str, Any], ...] = (
      "ideas": ("결과 리포트의 복사·공유 안내 문구를 한 줄 더 명확하게 다듬어라",
                "체크리스트 상단 힌트 문구를 더 읽기 쉽게 다듬어라",
                "자주 묻는 질문(FAQ) 답변 문구 중 한 줄을 더 구체적으로 보강하라")},
-    {"key": "repo:Monomint.ReviewReply", "kind": "repo", "repo": "%s/Monomint.ReviewReply" % repos.OWNER,
-     "label": "Monomint.ReviewReply (계약서 검사)", "focus": "계약서 독소조항 체크기(ClauseGuard)의 수익화·체류시간·SEO",
-     "ideas": ("위험 조항 검사 결과 아래 주의 문구를 한 줄 보강하라",
-               "계약서 점검 팁(FAQ) 문장을 한 줄 더 실용적으로 다듬어라",
-               "협상 문구 복사 안내를 더 직관적으로 다듬어라")},
+    # ReviewReply(계약서 검사)는 문구 하나하나가 법률 조언이라 자동 순환에서 제외(2026-12-15)
     {"key": "repo:Monomint.ClipBrief", "kind": "repo", "repo": "%s/Monomint.ClipBrief" % repos.OWNER,
      "label": "Monomint.ClipBrief (회의비용)", "focus": "회의 비용 타이머·내 진짜 시급 계산기의 체류시간·검색 유입·공유",
      "ideas": ("회의 비용 타이머 결과 공유 안내 문구를 한 줄 보강하라",
@@ -1006,7 +1002,7 @@ TASK_PROMPT = """너는 1인 웹창업가 Monomint-Lab의 수익 담당이다. �
 {history}
 지금 바로 실행할 개선 지시를 한국어 한 문장(60자 이내)으로 써라.
 조건: 한 번에 코드 몇 줄로 끝나는 작은 변경, 모바일 한 화면에서 확인 가능, 서버·로그인·결제·외부 요청 없음, 과장·감탄 표현 없음.
-금지: {nodup}
+금지: {nodup} 법률·세금·금액·통계·시점(이번 주·최신·연도) 문구, 검색 키워드 나열, 근거 없는 숫자.
 출력은 지시 문장 한 줄만. 머리말·번호·따옴표·설명 금지."""
 
 
@@ -1088,6 +1084,11 @@ def _execute(tgt: Dict[str, Any], instruction: str) -> Dict[str, Any]:
     if not snap:
         out["note"] = "apps/%s/ 가 없다" % slug
         return out
+    from tools.monomint import pr_gate
+    why = pr_gate.blocked(REPO_ROOT)
+    if why:
+        out["note"] = "새 작업 보류 — %s" % why
+        return out
     try:
         if ag._read_parts(slug) is None:
             res = ag.patch_app(slug, instruction, snap)
@@ -1120,8 +1121,10 @@ def _execute(tgt: Dict[str, Any], instruction: str) -> Dict[str, Any]:
     except Exception as e:
         ok, how = False, "%s: %s" % (type(e).__name__, str(e)[:100])
     out["ok"] = bool(ok)
+    if ok and "/pull/" in how:
+        out["note"] = _clean(out["note"], 80) + " · 확인 후 머지: " + how
     if not ok:
-        out["note"] = "QA PASS했지만 커밋·푸시 실패: %s" % _clean(how, 100)
+        out["note"] = "QA PASS했지만 PR 올리기 실패: %s" % _clean(how, 100)
     return out
 
 

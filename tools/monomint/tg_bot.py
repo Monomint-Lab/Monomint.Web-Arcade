@@ -42,7 +42,7 @@
     보고의 [큐에 넣기]를 누르면 그 명령이 큐에 들어가 30초 뒤 실행된다.
     ② **상시 회전(always-busy)** — 큐가 비고 `AUTOLOOP_IDLE_MIN`(기본 5분)이 지나면 앱·저장소를
     순환하며 개선 1건을 **실제로 실행**한다(`autoloop.cycle_once`). 앱은 qa.py, 저장소는
-    문법·구조 점검을 통과해야만 커밋·푸시되고, 실패하면 스냅샷으로 되돌린 뒤 같은 타겟을
+    문법·구조 점검을 통과해야만 PR로 올라가고(머지는 사람이 한다), 실패하면 스냅샷으로 되돌린 뒤 같은 타겟을
     `AUTOLOOP_FAIL_LIMIT`(2)회 연속 실패 시 `AUTOLOOP_COOLDOWN_MIN`(120분) 쉽다.
     성공은 짧은 1줄만 보내고(1시간 최대 6통), 실패는 콘솔에만 남기되 쿨다운에 들어갈 때만 알린다.
 
@@ -69,7 +69,7 @@ from datetime import datetime
 from pathlib import Path
 
 from tools.monomint import router, notify, tgfmt, agent as ag, cli
-from tools.monomint import repos, intent as nlu, repo_agent, muse
+from tools.monomint import repos, intent as nlu, pr_gate, repo_agent, muse
 
 HIST = Path.home() / ".config" / "monomint" / "chat_history.json"
 HERE = Path(__file__).resolve().parent
@@ -281,7 +281,13 @@ def _pull() -> tuple[bool, str]:
 
 
 def _commit_paths(msg: str, *paths: str) -> tuple[bool, str]:
-    """정해진 경로만 커밋·푸시한다(다른 로컬 변경·state.json은 건드리지 않는다)."""
+    """앱·화면 변경은 PR로만 올린다(main 직접 푸시 없음)."""
+    targets = [p for p in paths if (REPO_ROOT / p).exists()]
+    return pr_gate.propose(REPO_ROOT, msg, targets) if targets else (True, "변경 없음")
+
+
+def _push_ledger(msg: str, *paths: str) -> tuple[bool, str]:
+    """작업 큐 기록(inbox.json)만 main에 올린다. 화면 파일에는 쓰지 않는다."""
     targets = [p for p in paths if (REPO_ROOT / p).exists()]
     if not targets:
         return True, "변경 없음"
@@ -303,7 +309,7 @@ def _commit_paths(msg: str, *paths: str) -> tuple[bool, str]:
 
 
 def _commit_inbox(msg: str) -> tuple[bool, str]:
-    return _commit_paths(msg, INBOX_REL)
+    return _push_ledger(msg, INBOX_REL)
 
 
 # ---------------------------------------------------------------------------
@@ -467,12 +473,15 @@ def _build_text(idea: str) -> str:
         if not idea.strip():
             return "형식: /build <만들 것>"
         return repo_agent.create(repos.active(), idea)
+    why = pr_gate.blocked(REPO_ROOT)
+    if why:
+        return f"[주의] 새 작업 보류 — {why}"
     plan = ag.plan_app(idea)
     built = ag.build_app(plan)
     if ag.verify_and_heal(plan["slug"]):
         ok, how = _commit_paths(f"feat({plan['slug']}): {plan.get('title') or idea[:40]} (신규)",
                                 f"apps/{plan['slug']}", "tools/qa.py", "sitemap.xml", "index.html")
-        tail = "" if ok else f"\n커밋·푸시 실패: {how}"
+        tail = f"\n확인 후 머지: {how}" if ok else f"\nPR 올리기 실패: {how}"
         return f"🍉 {plan['title']} ({plan['slug']}) QA PASS · {plan['provider']}{tail}"
     undone = ag.revert_app(plan["slug"], built.get("new_app", True))
     rep = ag.last_report(plan["slug"])
@@ -504,6 +513,9 @@ def _improve_text(rest: str) -> str:
     snap = ag.snapshot_app(slug)
     if not snap:
         return f"apps/{slug}/ 를 찾지 못했다"
+    why = pr_gate.blocked(REPO_ROOT)
+    if why:
+        return f"[주의] 새 작업 보류 — {why}"
     try:
         if ag._read_parts(slug) is None:
             res = ag.patch_app(slug, instruction, snap)
@@ -525,8 +537,7 @@ def _improve_text(rest: str) -> str:
     head = f"{slug} {res.get('version') or ''} QA PASS · {', '.join(res['changed'])}".strip()
     if res.get("note"):
         head += f"\n· {res['note']}"
-    if not ok:
-        head += f"\n커밋·푸시 실패: {how}"
+    head += f"\n확인 후 머지: {how}" if ok else f"\nPR 올리기 실패: {how}"
     return head
 
 

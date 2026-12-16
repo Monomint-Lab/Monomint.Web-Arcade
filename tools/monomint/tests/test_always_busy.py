@@ -40,6 +40,7 @@ class TempState(unittest.TestCase):
         for k, v in self._paths.items():
             setattr(autoloop, k, v)
         for k, v in self._env.items():
+            os.environ.pop(k, None)              # 테스트가 새로 넣은 값이 다음 테스트로 새지 않게
             if v is not None:
                 os.environ[k] = v
         shutil.rmtree(self.tmp, ignore_errors=True)

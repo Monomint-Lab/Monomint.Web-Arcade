@@ -348,6 +348,7 @@ button { font: inherit; }
 .sk-btn--primary { background: var(--pink); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
 .sk-btn--primary:hover { background: #ff2a70; }
 .sk-btn:not(.sk-btn--primary):hover { background: #fff6cf; }
+.sk-btn[hidden] { display: none; }   /* 실패한 판에는 도전장 버튼을 숨김 */
 
 /* ---------- result card ---------- */
 .result {

@@ -1,4 +1,4 @@
-/* MonoMint · NO.10 완벽한 원 그리기 — Game logic (v1.0.0)
+/* MonoMint · NO.10 완벽한 원 그리기 — Game logic (v1.1.0)
    100% vanilla JS + one <canvas>, 0 dependencies, localStorage only.
    Loop: idle → ready → draw → over (→ draw again straight from the board).
 
@@ -9,6 +9,9 @@
    Score = how round the stroke is around the dot. Every segment is weighted by
    its length, the mean radius R is the radius of the "ideal" circle, and the
    score is 100 × (1 − 3 × RMS(r − R) / R), floored at 0, one decimal.
+   The score does not depend on size: any circle that goes round the dot is
+   scored. A failed try still shows a percentage: the roundness of what was
+   drawn times how much of the turn was done (half a loop → at most 50%).
 
    KO/EN: every dynamic string goes through the shared switch
    (../../assets/i18n.js); if that file is missing the Korean dictionary in
@@ -39,8 +42,7 @@
   /* ---------- tuning (logical units, ms) ---------- */
   var SZ = 1000;               // the board is SZ × SZ logical units
   var CX = SZ / 2, CY = SZ / 2;
-  var CLOSE = 70;              // a point this near the dot ends the try
-  var SMALL = 140;             // a finished circle smaller than this is "too small"
+  var CLOSE = 30;              // a point this near the dot (touching it) ends the try
   var SLOW_MS = 10000;         // one full turn must take less than this
   var BACK = Math.PI / 4;      // turning back more than 45° ends the try
   var FULL = Math.PI * 2;
@@ -91,7 +93,8 @@
     live: null,             // live score while drawing
     score: null,            // last finished score (null after a failed try)
     R: 0,
-    reason: '',             // '' | done | close | slow | short | back | small
+    partial: 0,             // a failed try's percentage in tenths (roundness × turn done)
+    reason: '',             // '' | done | close | slow | short | back
     best: 0,                // in tenths (942 = 94.2%)
     plays: 0,
     n90: 0,
@@ -170,6 +173,14 @@
     return { tenths: tenths, R: R, rel: rel };
   }
 
+  /* a failed try still gets a percentage: the roundness of what was drawn,
+     scaled by how much of the full turn it covered */
+  function partialTenths() {
+    if (S.sumL <= 0) return 0;
+    var done = Math.max(0, Math.min(1, S.maxProg / FULL));
+    return Math.max(0, Math.min(1000, Math.floor(scoreFromSums(S.sumL, S.sumRL, S.sumR2L).tenths * done + 1e-6)));
+  }
+
   /* a segment's colour: green where its radius matches the mean, through
      amber to a deep pink where it strays. Dark enough to read on paper. */
   function segColor(err) {
@@ -207,6 +218,7 @@
     S.sumL = 0; S.sumRL = 0; S.sumR2L = 0;
     S.live = null;
     S.score = null;
+    S.partial = 0;
     S.reason = '';
     S.newBest = false;
     resultPanel.hidden = true;
@@ -295,7 +307,6 @@
   function finish() {
     var res = scoreFromSums(S.sumL, S.sumRL, S.sumR2L);
     S.R = res.R;
-    if (res.R < SMALL) { fail('small'); return; }
     S.state = 'over';
     S.overAt = Date.now();
     S.reason = 'done';
@@ -324,6 +335,7 @@
     S.overAt = Date.now();
     S.reason = reason;
     S.score = null;
+    S.partial = partialTenths();
     S.newBest = false;
     board.classList.remove('is-drawing');
     board.classList.add('is-over', 'is-fail');
@@ -431,7 +443,7 @@
       liveEl.style.color = scoreColor(S.score);
       liveEl.hidden = false;
     } else if (S.state === 'over') {
-      liveEl.textContent = '✕';
+      liveEl.textContent = pct(S.partial) + '%';
       liveEl.style.color = 'var(--bad)';
       liveEl.hidden = false;
     } else {
@@ -450,10 +462,10 @@
       liveText.textContent = t('a11y.done', { score: pct(S.score) });
       shareBtn.hidden = false;
     } else {
-      resultScore.textContent = t('fail.title');
-      resultScore.style.color = '';
-      resultGrade.textContent = t('fail.' + S.reason);
-      liveText.textContent = t('fail.' + S.reason);
+      resultScore.textContent = pct(S.partial) + '%';
+      resultScore.style.color = 'var(--bad)';
+      resultGrade.textContent = t('fail.title') + ' ' + t('fail.' + S.reason);
+      liveText.textContent = t('a11y.fail', { score: pct(S.partial), why: t('fail.' + S.reason) });
       shareBtn.hidden = true;
     }
     resultBest.textContent = S.best > 0 ? t('result.best', { best: pct(S.best) }) : t('result.noBest');
@@ -656,6 +668,7 @@
     get state() { return S.state; },
     get live() { return S.live === null ? null : S.live / 10; },
     get score() { return S.score === null ? null : S.score / 10; },
+    get partial() { return S.partial / 10; },
     get reason() { return S.reason; },
     get best() { return S.best / 10; },
     get plays() { return S.plays; },

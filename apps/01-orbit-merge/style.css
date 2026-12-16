@@ -957,6 +957,13 @@ body.a11y-contrast .dq.is-zero .dq-v { color: #b6c1be; }
 }
 .over-copy:active { background: rgba(56, 242, 199, .13); border-color: rgba(56, 242, 199, .45); }
 .over-copy svg { width: 14px; height: 14px; flex: 0 0 auto; }
+/* v1.10.0 — the score copy and the score card sit side by side, so the
+   result panel gains no height (RESULTCARD: no inner scroll at 390·320). */
+.over-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 6px; }
+.over-tools > :not(.over-copy) { grid-column: 1 / -1; }
+.over-tools > .over-copy { padding: 0 6px; line-height: 1.2; text-align: center; }
+/* v1.10.0 — hub links hidden on a game portal (portal.js) */
+[data-offsite][hidden] { display: none !important; }
 .over-merge {
   list-style: none;
   display: grid;

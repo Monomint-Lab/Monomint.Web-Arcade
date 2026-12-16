@@ -212,6 +212,7 @@ class RunLoop(Backoff):
                 mock.patch.object(tg_bot, "_api", side_effect=error), \
                 mock.patch.object(tg_bot, "_rest", side_effect=fake_rest), \
                 mock.patch.object(tg_bot, "_process_inbox", side_effect=fake_inbox), \
+                mock.patch.object(tg_bot, "_sitecheck_tick"), \
                 mock.patch.object(tg_bot, "_warn") as warn, \
                 mock.patch.object(tg_bot.muse, "tick"), \
                 mock.patch.object(autoloop, "tick"), \

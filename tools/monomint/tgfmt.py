@@ -133,3 +133,33 @@ def has_emoji(text) -> bool:
     """🍉 말고 이모지가 남아 있는가(점검·테스트용)."""
     src = "" if text is None else str(text)
     return any(ch != KEEP for run in _EMOJI_RUN.findall(src) for ch in run)
+
+
+# ---------------------------------------------------------------------------
+# 결과 판정 — 인박스 항목을 done으로 둘지 error로 둘지
+# ---------------------------------------------------------------------------
+# 예전에는 결과가 `[실패]`·`❌` 등으로 *시작할 때만* error였다. 그래서
+# "PageSpeed 실패: …", "QA FAIL (…)", "QA: 결과를 읽지 못했다",
+# "변경 없음: 04 (guide.html: find가 0번 나온다)"처럼 실패인데 done으로 적힌 항목이 쌓였다.
+# 첫 줄만 본다 — 성공 결과의 뒷줄(예: "PR 올리기 실패")이나 대화 답변은 건드리지 않는다.
+
+FAIL_PREFIXES = ("[실패]", "[주의]", "[?]", "\u274c", "\u26a0", "형식:")
+_FAIL_WORDS = re.compile(r"실패|\bFAIL(?:ED)?\b|못\s*했|못\s*읽|찾지 못|오류|에러|\bError\b")
+_PROVIDER_TAG = re.compile(r"^\[[\w.\-]+:[^\]]+\]")     # 대화 답변 머리표 [제공자:모델]
+_NO_CHANGE_WHY = re.compile(r"^변경 없음:.*\(.+\)")        # 이유가 붙은 '변경 없음' = 지시를 못 함
+
+
+def is_failure(result) -> bool:
+    """인박스 결과 글이 실패인가(첫 줄 기준)."""
+    lines = [ln.strip() for ln in str(result or "").splitlines() if ln.strip()]
+    if not lines:
+        return False
+    first = lines[0]
+    if first.startswith(FAIL_PREFIXES):
+        return True
+    bare = _EMOJI_RUN.sub("", first).strip()
+    if _PROVIDER_TAG.match(bare):
+        return False
+    if _NO_CHANGE_WHY.match(bare):
+        return True
+    return bool(_FAIL_WORDS.search(bare))

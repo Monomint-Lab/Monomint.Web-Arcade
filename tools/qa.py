@@ -42,11 +42,11 @@ PAGES = (
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.9.3"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.2.3"},
     {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.2.3"},
-    {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.4.4"},
-    {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.4.4"},
-    {"path": "apps/04-quick-decision/lunch-roulette/", "label": "/apps/04-quick-decision/lunch-roulette/", "pill": "v1.4.4"},
-    {"path": "apps/04-quick-decision/weekend-roulette/", "label": "/apps/04-quick-decision/weekend-roulette/", "pill": "v1.4.4"},
-    {"path": "apps/04-quick-decision/yes-or-no-coin/", "label": "/apps/04-quick-decision/yes-or-no-coin/", "pill": "v1.4.4"},
+    {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.5.0"},
+    {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.5.0"},
+    {"path": "apps/04-quick-decision/lunch-roulette/", "label": "/apps/04-quick-decision/lunch-roulette/", "pill": "v1.5.0"},
+    {"path": "apps/04-quick-decision/weekend-roulette/", "label": "/apps/04-quick-decision/weekend-roulette/", "pill": "v1.5.0"},
+    {"path": "apps/04-quick-decision/yes-or-no-coin/", "label": "/apps/04-quick-decision/yes-or-no-coin/", "pill": "v1.5.0"},
     {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.3.0"},
     {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.3.0"},
     {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.2.1"},
@@ -421,7 +421,7 @@ JS_QD = r"""
           heads: s.heads, tails: s.tails,
           coinFaces: s.coinFaces, dice: s.dice, diceCubes: s.diceCubes, dicePips: s.dicePips,
           lotTotal: s.lotTotal, lotPick: s.lotPick, lotCards: s.lotCards,
-          lotWins: s.lotWins, lotNames: s.lotNames, lotScans: s.lotScans,
+          lotWins: s.lotWins, lotNames: s.lotNames, lotScans: s.lotScans, lotBadges: s.lotBadges,
           coinDeg: s.coinDeg, wheelWin: s.wheelWin, wheelPointer: s.wheelPointer,
           fxBursts: s.fxBursts, itemNames: (s.items || []).slice(),
           wheelWinClass: !!document.querySelector('.wheel-wrap.is-win'),
@@ -994,6 +994,14 @@ def run(live=False):
                 page.locator("#actionBtn").click()
                 page.wait_for_timeout(1450)
                 qd["diceTwo"] = page.evaluate(JS_QD)
+                # v1.5.0: 20 faces -> a canvas icosahedron per die that tumbles
+                #         and lands with the rolled number facing the player
+                page.locator("[data-sides='20']").click()
+                page.wait_for_timeout(120)
+                page.locator("#actionBtn").click()
+                page.wait_for_function("() => window.quickDecisionSnapshot().busy === false", timeout=5000)
+                qd["diceD20"] = page.evaluate("() => window.quickDecisionSnapshot()")
+                page.locator("[data-sides='6']").click()
                 page.locator("[data-count='1']").click()
                 # --- lots: 6 lots with names, highlight decelerates to a stop
                 page.locator("#tab-lots").click()
@@ -1063,6 +1071,14 @@ def run(live=False):
                 failures.append("QUICKDECISION: two dice did not render two cubes (%s / %s)"
                                 % (two.get("diceCubes"), two.get("dice")))
                 qd_ok = False
+            d20 = qd.get("diceD20") or {}
+            if d20.get("dicePoly") != 2 or (d20.get("polyFrames") or 0) < 5 \
+                    or d20.get("polyFront") != d20.get("dice") \
+                    or not all(1 <= v <= 20 for v in (d20.get("dice") or [0])):
+                failures.append("QUICKDECISION: 20-sided dice did not tumble onto the rolled face "
+                                "(poly=%s frames=%s dice=%s front=%s)"
+                                % (d20.get("dicePoly"), d20.get("polyFrames"), d20.get("dice"), d20.get("polyFront")))
+                qd_ok = False
             lots_ready = qd.get("lotsReady") or {}
             lots_scan = qd.get("lotsScan") or {}
             lots_done = qd.get("lotsDone") or {}
@@ -1077,6 +1093,10 @@ def run(live=False):
                                 % lots_done.get("lotScans"))
                 qd_ok = False
             if (lots_scan.get("lotScan") or 0) and not (lots_done.get("lotScans") or 0) >= 3:
+                qd_ok = False
+            if lots_done.get("lotBadges") != 1:
+                failures.append("QUICKDECISION: the winning lot got %s '당첨' ribbon(s), expected 1"
+                                % lots_done.get("lotBadges"))
                 qd_ok = False
             if lots_done.get("lotWins") != 1:
                 failures.append("QUICKDECISION: the draw ended with %s winning cards, expected 1"

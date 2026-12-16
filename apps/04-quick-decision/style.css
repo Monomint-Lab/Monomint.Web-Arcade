@@ -408,6 +408,19 @@ input[type="text"]:focus, input[type="number"]:focus {
   font-variant-numeric: tabular-nums;
   letter-spacing: -.02em;
 }
+/* v1.5.0 12·20-sided dice: a dodecahedron / icosahedron drawn on a canvas
+   (app.js drawPoly), tumbling and landing with the rolled number in front. */
+.dice-row { position: relative; }
+.die-poly {
+  width: 112px;
+  height: 112px;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .55));
+  will-change: transform;
+}
+.die-poly-c { display: block; width: 112px; height: 112px; }
+@media (max-width: 340px) {
+  .die-poly, .die-poly-c { width: 100px; height: 100px; }
+}
 /* Real 6-sided die: a CSS 3D cube with a 1~6 pip face on each side. The
    rolling animation is the cube turning to bring the rolled face to the front;
    the extra full turns make it tumble instead of snapping. */
@@ -502,6 +515,7 @@ textarea#lotNames:focus { outline: 2px solid rgba(56, 242, 199, .55); outline-of
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
   gap: 6px;
+  padding-top: 10px;   /* room for the "당첨" ribbon */
 }
 .lot {
   display: flex;
@@ -551,6 +565,46 @@ textarea#lotNames:focus { outline: 2px solid rgba(56, 242, 199, .55); outline-of
   100% { transform: translateY(-2px) scale(1); }
 }
 .lot--out { opacity: .38; }
+/* v1.5.0 draw effects: the grid shivers while the highlight races, the
+   winner flips over with a "당첨" ribbon and sparks fly out of it. */
+.lot { position: relative; }
+.lots--shuffle { animation: lotsShiver 260ms ease-in-out 3; }
+@keyframes lotsShiver {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
+}
+.lot--win {
+  z-index: 2;
+  box-shadow: 0 0 0 2px rgba(241, 245, 249, .9), 0 0 22px -2px rgba(56, 242, 199, .95);
+  animation-name: lotFlip;
+  animation-duration: .56s;
+}
+@keyframes lotFlip {
+  0% { transform: perspective(300px) rotateY(90deg) scale(.9); }
+  55% { transform: perspective(300px) rotateY(-12deg) scale(1.14); }
+  100% { transform: perspective(300px) rotateY(0deg) translateY(-2px) scale(1); }
+}
+.lot-badge {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #0b1412;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: lotBadge .4s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+@keyframes lotBadge {
+  0% { transform: translate(-50%, 6px) scale(.4); opacity: 0; }
+  100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+}
 
 /* ---------- 결과 ---------- */
 .result-card {
@@ -675,9 +729,16 @@ textarea#lotNames:focus { outline: 2px solid rgba(56, 242, 199, .55); outline-of
 .qd-landing-link:hover, .qd-landing-link:focus-visible { text-decoration: underline; }
 
 @media (prefers-reduced-motion: reduce) {
-  .qd-spark { display: none; }
   *, *::before, *::after {
     animation-duration: .001ms !important;
     transition-duration: .001ms !important;
   }
+  /* v1.5.0: Android's "remove animations" / battery saver turns this on, and
+     the draws used to jump straight to the answer with nothing to see. The
+     result moments keep a short, small version instead of none. */
+  .die3d-inner { transition-duration: 480ms !important; }
+  .coin { transition-duration: 520ms !important; }
+  .qd-spark { animation-duration: 420ms !important; }
+  .lot--win, .lot-badge { animation-duration: 300ms !important; }
+  .result-card--pop, .result-card--pop .result-v { animation-duration: 360ms !important; }
 }

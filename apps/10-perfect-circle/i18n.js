@@ -1,4 +1,4 @@
-/* MonoMint · NO.10 완벽한 원 그리기 — KO/EN dictionary (v1.0.0)
+/* MonoMint · NO.10 완벽한 원 그리기 — KO/EN dictionary (v1.1.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -15,6 +15,7 @@ window.MM_I18N = {
     'a11y.scoreline': '최고 점수, 그린 횟수, 90점 넘긴 횟수',
     'a11y.board': '원 그리기 종이. 가운데 점을 중심으로 손가락이나 마우스로 한 바퀴 그리세요',
     'a11y.done': '원을 다 그렸습니다. {score}퍼센트',
+    'a11y.fail': '{score}퍼센트. {why}',
 
     'h1': '한 번에, 완벽한 원.',
     'tagline': '가운데 점을 중심으로 한 바퀴 · 그리는 동안 실시간 채점 · 0.1% 단위',
@@ -22,7 +23,7 @@ window.MM_I18N = {
     'again': '다시 그리기',
 
     'ov.lead': '점을 중심으로 한 번에 원을 그려 보세요',
-    'ov.tip1': '점에 너무 가까우면 실패',
+    'ov.tip1': '점에 닿으면 실패',
     'ov.tip2': '10초 안에 한 바퀴',
     'ov.tip3': '한 방향으로만',
     'ov.hint': '한 바퀴를 다 돌면 손을 떼지 않아도 바로 채점돼요',
@@ -40,11 +41,10 @@ window.MM_I18N = {
     'grade.egg': '찌그러진 달걀',
 
     'fail.title': '다시!',
-    'fail.close': '점에 너무 가까워요. 조금 더 크게 그려요',
+    'fail.close': '점에 닿았어요. 점 둘레를 돌아요',
     'fail.slow': '너무 느려요. 10초 안에 한 바퀴를 돌아요',
     'fail.short': '한 바퀴를 끝까지 이어서 그려요',
     'fail.back': '거꾸로 돌았어요. 한 방향으로만 그려요',
-    'fail.small': '원이 너무 작아요. 조금 더 크게 그려요',
 
     'result.best': '최고 {best}%',
     'result.noBest': '아직 기록이 없어요',
@@ -82,6 +82,7 @@ window.MM_I18N = {
     'a11y.scoreline': 'Best score, circles drawn, circles over 90%',
     'a11y.board': 'Drawing paper. Draw one loop around the centre dot with your finger or mouse',
     'a11y.done': 'Circle finished. {score} percent',
+    'a11y.fail': '{score} percent. {why}',
 
     'h1': 'One stroke. One perfect circle.',
     'tagline': 'One loop around the dot · live score while you draw · to 0.1%',
@@ -89,7 +90,7 @@ window.MM_I18N = {
     'again': 'Draw again',
 
     'ov.lead': 'Draw one circle around the dot in a single stroke',
-    'ov.tip1': 'Too close to the dot fails',
+    'ov.tip1': 'Touching the dot fails',
     'ov.tip2': 'One loop within 10 s',
     'ov.tip3': 'One direction only',
     'ov.hint': 'The score comes the moment you close the loop, no need to lift',
@@ -107,11 +108,10 @@ window.MM_I18N = {
     'grade.egg': 'A squashed egg',
 
     'fail.title': 'Again!',
-    'fail.close': 'Too close to the dot. Draw a bit bigger',
+    'fail.close': 'You touched the dot. Go round it',
     'fail.slow': 'Too slow. Close the loop within 10 seconds',
     'fail.short': 'Keep going until the loop is closed',
     'fail.back': 'You turned back. Go one way only',
-    'fail.small': 'Too small. Draw a bit bigger',
 
     'result.best': 'Best {best}%',
     'result.noBest': 'No record yet',

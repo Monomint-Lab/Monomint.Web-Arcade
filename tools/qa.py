@@ -53,8 +53,8 @@ PAGES = (
     {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.2.1"},
     {"path": "apps/09-mint-runner/", "label": "/apps/09-mint-runner/", "pill": "v1.0.0"},
     {"path": "apps/09-mint-runner/guide.html", "label": "/apps/09-mint-runner/guide.html", "pill": "v1.0.0"},
-    {"path": "apps/10-perfect-circle/", "label": "/apps/10-perfect-circle/", "pill": "v1.0.0"},
-    {"path": "apps/10-perfect-circle/guide.html", "label": "/apps/10-perfect-circle/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/10-perfect-circle/", "label": "/apps/10-perfect-circle/", "pill": "v1.1.0"},
+    {"path": "apps/10-perfect-circle/guide.html", "label": "/apps/10-perfect-circle/guide.html", "pill": "v1.1.0"},
     {"path": "apps/11-chosung-speed/", "label": "/apps/11-chosung-speed/", "pill": "v1.0.0"},
     {"path": "apps/11-chosung-speed/guide.html", "label": "/apps/11-chosung-speed/guide.html", "pill": "v1.0.0"},
     {"path": "apps/12-odd-color/", "label": "/apps/12-odd-color/", "pill": "v1.0.0"},
@@ -307,7 +307,7 @@ JS_CIRCLE = r"""
   const c = window.__circle;
   if (!c) return null;
   const rp = document.getElementById('resultPanel');
-  return {state: c.state, score: c.score, reason: c.reason, best: c.best, plays: c.plays,
+  return {state: c.state, score: c.score, partial: c.partial, reason: c.reason, best: c.best, plays: c.plays,
           n90: c.n90, turn: c.turn, live: c.live,
           panel: !!rp && !rp.hidden,
           resultScore: document.getElementById('resultScore') ? document.getElementById('resultScore').textContent.trim() : null};
@@ -1820,9 +1820,12 @@ def run(live=False):
             detail["runner"] = {"ok": rn_ok, **rn, "errors": [short_err(e) for e in rn_errs]}
 
             # 4j. 10 완벽한 원 그리기 smoke: start → ready, a machine circle
-            #     scores ≥ 99 %, a 1.2 ellipse scores lower, a stroke into the
-            #     dot fails with 'close', a stroke released early fails with
-            #     'short', the result panel and the saved store follow, 다시
+            #     scores ≥ 99 %, a 1.2 ellipse scores lower, a small circle
+            #     (r 40) and a big one (r 470) are both scored (v1.1.0: size is
+            #     no fail rule), a stroke into the dot fails with 'close' and a
+            #     stroke released early fails with 'short' yet both still show
+            #     a percentage (roundness × turn done), the result panel and
+            #     the saved store follow, 다시
             #     그리기 returns to ready, and a real mouse drag round the dot
             #     on the canvas is scored.
             pc = {}
@@ -1843,8 +1846,10 @@ def run(live=False):
                 pc["after"] = page.evaluate(JS_CIRCLE)
                 pc["store"] = page.evaluate("() => localStorage.getItem('monomint.circle.v1')")
                 pc["ellipse"] = page.evaluate("() => { window.__circle.ready(); return window.__circle.circle({r: 300, sx: 1.2}); }")
-                pc["close"] = page.evaluate("() => { window.__circle.ready(); return window.__circle.circle({r: 40}); }")
-                pc["short"] = page.evaluate("() => { window.__circle.ready(); return window.__circle.circle({r: 300, turns: 0.5}); }")
+                pc["tiny"] = page.evaluate("() => { window.__circle.ready(); return window.__circle.circle({r: 40}); }")
+                pc["huge"] = page.evaluate("() => { window.__circle.ready(); return window.__circle.circle({r: 470}); }")
+                pc["close"] = page.evaluate("() => { window.__circle.ready(); window.__circle.stroke([[800, 500, 0], [650, 500, 50], [500, 500, 100]]); return {state: window.__circle.state, reason: window.__circle.reason, partial: window.__circle.partial}; }")
+                pc["short"] = page.evaluate("() => { window.__circle.ready(); window.__circle.circle({r: 300, turns: 0.5}); return {state: window.__circle.state, reason: window.__circle.reason, partial: window.__circle.partial}; }")
                 pc["failView"] = page.evaluate(JS_CIRCLE)
                 page.wait_for_timeout(400)
                 page.locator("#againBtn").click()
@@ -1892,14 +1897,18 @@ def run(live=False):
             el = pc.get("ellipse")
             if el is not None and pf is not None and not (el.get("reason") == "done" and (el.get("score") or 100) < (pf.get("score") or 0) - 5):
                 pc_fail("a 1.2 ellipse did not score clearly lower (%s)" % el); pc_ok = False
+            for key in ("tiny", "huge"):
+                sz = pc.get(key)
+                if sz is not None and not (sz.get("reason") == "done" and (sz.get("score") or 0) >= 95):
+                    pc_fail("a %s machine circle was not scored ≥ 95 %% (%s)" % (key, sz)); pc_ok = False
             cl = pc.get("close")
             if cl is not None and cl.get("reason") != "close":
                 pc_fail("a stroke into the dot did not fail with 'close' (%s)" % cl); pc_ok = False
             sh = pc.get("short")
-            if sh is not None and sh.get("reason") != "short":
-                pc_fail("a half loop released early did not fail with 'short' (%s)" % sh); pc_ok = False
+            if sh is not None and not (sh.get("reason") == "short" and 40 <= (sh.get("partial") or 0) <= 50):
+                pc_fail("a half loop released early did not fail with 'short' at 40-50 %% (%s)" % sh); pc_ok = False
             fvw = pc.get("failView")
-            if fvw is not None and not (fvw.get("panel") and fvw.get("plays") == 2):
+            if fvw is not None and not (fvw.get("panel") and (fvw.get("resultScore") or "").endswith("%") and fvw.get("score") is None and fvw.get("plays") == 4):
                 pc_fail("a failed try showed no panel or counted as a play (%s)" % fvw); pc_ok = False
             ag = pc.get("again")
             if ag is not None and not (ag.get("state") == "ready" and not ag.get("panel")):

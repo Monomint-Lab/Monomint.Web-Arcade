@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.9.1
+ * Orbit Merge — game.js — v1.10.0
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -97,6 +97,9 @@
   var DIST_BINS = 5;                       // lifetime score bands for the histogram
   var DIST_TOP = [999, 2999, 4999, 7999];  // upper edge of bins 0-3; bin 4 is 8,000+
   var LIVE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/';
+  /* v1.10.0 — which web-game portal we run on (../../assets/portal.js).
+     'web' is our own site; a failed load keeps the game exactly as before. */
+  var P = window.MMPortal || { id: 'web', onPortal: false, pageUrl: null };
   /* v1.7.5 — a deep link opens today's challenge straight away:
      apps/01-orbit-merge/?mode=daily skips the start overlay and deals the
      seeded daily board in the same tick. Any other value (or a query string
@@ -222,6 +225,7 @@
   var shareBtn = document.getElementById('shareBtn');
   var shareOutEl = document.getElementById('shareOut');
   var copyScoreBtn = document.getElementById('copyScoreBtn');
+  var cardBtn = document.getElementById('cardBtn');
 
   var statsBtn = document.getElementById('statsBtn');
   var statsSheet = document.getElementById('statsSheet');
@@ -3363,8 +3367,91 @@
     /* v1.7.5 — a shared daily run opens the same challenge for the friend who
        taps it; a normal run keeps the plain game URL. Both are built from the
        one LIVE_URL prefix, so a future domain move stays a single replace. */
-    lines.push(t('share.play', { url: LIVE_URL + (S.dailyRun ? '?mode=daily' : '') }));
+    lines.push(t('share.play', { url: shareUrl() }));
     return lines.join('\n');
+  }
+
+  /* v1.10.0 — on a portal the link is the portal's game page (a ?mode=daily
+     would not reach the game frame there), on our own site it is unchanged. */
+  function shareUrl() {
+    if (P.onPortal) { return P.pageUrl || LIVE_URL; }
+    return LIVE_URL + (S.dailyRun ? '?mode=daily' : '');
+  }
+  function cardHost() {
+    var u = (P.onPortal && P.pageUrl) ? P.pageUrl : LIVE_URL.replace(/apps\/01-orbit-merge\/$/, '');
+    var h = u.replace(/^https?:\/\//, '').replace(/[?#].*$/, '').replace(/\/$/, '');
+    return h.length > 46 ? h.slice(0, 45) + '\u2026' : h;   // a long portal path must not reach the brand
+  }
+
+  /* ------------------------------------------------------------------ *
+   * v1.10.0 — score card: an inline SVG drawn from the finished run in the
+   * language on screen (KO or EN), saved or shared as a 1200×630 PNG where
+   * the browser can draw one, as the SVG file otherwise. No image file, no
+   * network request, nothing stored.
+   * ------------------------------------------------------------------ */
+  function xml(v) {
+    return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function cardSvg() {
+    var head = S.dailyRun ? t('card.daily', { day: S.dailyRun.date || dateKey() }) : t('card.normal');
+    var big = t('share.score', { score: fmt(S.score) });
+    var best = t('card.best', { best: fmt(Math.max(S.best, S.score)) });
+    var bits = [];
+    if (S.run && S.run.bestChain >= 2) { bits.push(t('share.combo', { n: S.run.bestChain })); }
+    if (S.run && S.run.bursts > 0) { bits.push(t('share.bursts', { n: S.run.bursts })); }
+    var line = S.dailyRun ? shareChallengeLine() : bits.join(' \u00b7 ');
+    var sub = S.dailyRun ? bits.join(' \u00b7 ') : '';
+    var cores = '';
+    ['#38f2c7', '#6aa7e8', '#a98ae8', '#e8c46a', '#e86a6a'].forEach(function (c, i) {
+      cores += '<circle cx="' + (452 + i * 26) + '" cy="52" r="' + (7 + i) + '" fill="' + c + '"/>';
+    });
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 315" width="1200" height="630" role="img" aria-label="' +
+      xml('Orbit Merge \u00b7 ' + head + ' \u00b7 ' + big) + '">' +
+      '<style>text{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif}</style>' +
+      '<rect width="600" height="315" rx="24" fill="#0b1220"/>' +
+      '<rect x="12" y="12" width="576" height="291" rx="16" fill="none" stroke="#38f2c7" stroke-opacity=".45" stroke-width="2"/>' +
+      cores +
+      '<text x="40" y="58" fill="#38f2c7" font-size="15" font-weight="700" letter-spacing="2">ORBIT MERGE</text>' +
+      '<text x="40" y="96" fill="#d9f5ec" font-size="20" font-weight="600">' + xml(head) + '</text>' +
+      '<text x="40" y="162" fill="#ffffff" font-size="54" font-weight="800">' + xml(big) + '</text>' +
+      '<text x="40" y="200" fill="#38f2c7" font-size="22" font-weight="700">' + xml(best) + '</text>' +
+      (line ? '<text x="40" y="234" fill="#b7d9cf" font-size="16">' + xml(line) + '</text>' : '') +
+      (sub ? '<text x="40" y="258" fill="#b7d9cf" font-size="16">' + xml(sub) + '</text>' : '') +
+      '<text x="40" y="283" fill="#7fa89c" font-size="13" font-weight="700">MonoMint</text>' +
+      '<text x="560" y="283" fill="#7fa89c" font-size="13" text-anchor="end">' + xml(cardHost()) + '</text>' +
+      '</svg>';
+  }
+  /* PNG via canvas where the browser has one; the SVG file otherwise */
+  function cardBlob(cb) {
+    var svg = cardSvg();
+    var svgBlob = new Blob([svg], { type: 'image/svg+xml' });
+    var cv = document.createElement('canvas');
+    if (!window.Image || typeof cv.toBlob !== 'function') { cb(svgBlob, 'svg'); return; }
+    var img = new Image();
+    img.onload = function () {
+      cv.width = 1200; cv.height = 630;
+      var g = cv.getContext('2d');
+      if (!g) { cb(svgBlob, 'svg'); return; }
+      g.drawImage(img, 0, 0, 1200, 630);
+      cv.toBlob(function (b) { cb(b || svgBlob, b ? 'png' : 'svg'); }, 'image/png');
+    };
+    img.onerror = function () { cb(svgBlob, 'svg'); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  function cardName(ext) {
+    return 'orbit-merge-' + (S.dailyRun ? (S.dailyRun.date || dateKey()) : String(Math.round(S.score))) + '.' + ext;
+  }
+  function saveCard() {
+    if (S.mode !== 'over') { return; }
+    cardBlob(function (blob, ext) {
+      var a = document.createElement('a');
+      var url = URL.createObjectURL(blob);
+      a.href = url; a.download = cardName(ext);
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast(t('toast.cardSaved'));
+      track('share_result', { app_id: APP_ID, mode: trackMode(), method: 'card' });
+    });
   }
 
   function legacyCopy(text) {
@@ -3413,18 +3500,28 @@
     track('share_result', { app_id: APP_ID, mode: trackMode() });
     var text = sharePayload();
     if (navigator.share) {
-      var p = null;
-      try {
-        p = navigator.share({ title: t('share.title', { score: fmt(S.score) }), text: text });
-      } catch (e) { p = null; }
-      if (p && p.then) {
-        p.then(function () { toast(t('toast.shared')); }, function (err) {
-          if (err && err.name === 'AbortError') { return; }
+      var data = { title: t('share.title', { score: fmt(S.score) }), text: text };
+      var go = function (d) {
+        var p = null;
+        try { p = navigator.share(d); } catch (e) { p = null; }
+        if (p && p.then) {
+          p.then(function () { toast(t('toast.shared')); }, function (err) {
+            if (err && err.name === 'AbortError') { return; }
+            copyResult(text);
+          });
+        } else {
           copyResult(text);
-        });
-      } else {
-        copyResult(text);
-      }
+        }
+      };
+      /* v1.10.0 — the score card goes along where the share sheet takes
+         files (most phones); the text alone everywhere else, as before. */
+      if (!navigator.canShare || typeof File !== 'function') { go(data); return; }
+      cardBlob(function (blob, ext) {
+        var file = null;
+        try { file = new File([blob], cardName(ext), { type: blob.type }); } catch (e) { file = null; }
+        if (file && navigator.canShare({ files: [file] })) { data.files = [file]; }
+        go(data);
+      });
       return;
     }
     copyResult(text);
@@ -3501,6 +3598,23 @@
     });
   }
   if (shareBtn) { shareBtn.addEventListener('click', shareResult); }
+  if (cardBtn) { cardBtn.addEventListener('click', saveCard); }
+
+  /* v1.10.0 — portals ask for no links out to other game sites, so on a
+     portal the MonoMint hub links and the other-game banner go away (the
+     brand stays as a plain label). The guide link stays. */
+  (function portalLinks() {
+    document.body.setAttribute('data-portal', P.id);
+    if (!P.onPortal) { return; }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-offsite]'), function (e) { e.hidden = true; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mm-cross]'), function (e) { e.parentNode.removeChild(e); });
+    var brand = document.querySelector('.st-brand');
+    if (brand) {
+      brand.removeAttribute('href');
+      brand.removeAttribute('data-i18n-aria-label');
+      brand.removeAttribute('aria-label');
+    }
+  })();
 
   /* v1.9.1 — the result panel's copy button. One tap puts today's score (this
      run) and the device's best on the clipboard as a single line, in the

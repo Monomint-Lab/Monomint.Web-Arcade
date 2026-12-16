@@ -38,8 +38,8 @@ LIB_DIRS = (
 
 PAGES = (
     {"path": "", "label": "/", "pill": "v1.9.8"},
-    {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.9.3"},
-    {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.9.3"},
+    {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.10.0"},
+    {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.10.0"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.2.3"},
     {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.2.3"},
     {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.4.4"},
@@ -245,6 +245,10 @@ JS_RESULT_CARD = r"""
     overlay_scroll: over.scrollHeight - over.clientHeight,
     btn_w: Math.round(b.width), btn_h: Math.round(b.height),
     btn_text: (btn.textContent || '').trim(),
+    card_btn: (() => { const cb = document.getElementById('cardBtn'); if (!cb) return null;
+      const r = cb.getBoundingClientRect(); const sp = cb.querySelector('span');
+      return {w: Math.round(r.width), h: Math.round(r.height), inside: inside(r),
+              clipped: !!sp && (sp.scrollWidth > sp.clientWidth + 1 || r.height > 64)}; })(),
     cells: cells.length,
     cells_clipped: cells.filter(li => li.scrollWidth > li.clientWidth + 1).map(li => li.textContent.trim())
   };
@@ -868,6 +872,15 @@ def run(live=False):
                     if (rc.get("btn_w") or 0) < 44 or (rc.get("btn_h") or 0) < 44:
                         warnings.append("RESULTCARD %dpx: copy button %sx%s is under 44px"
                                         % (width, rc.get("btn_w"), rc.get("btn_h")))
+                    # v1.10.0 — the score card button sits beside the copy button
+                    cb = rc.get("card_btn")
+                    if not cb:
+                        failures.append("RESULTCARD %dpx: #cardBtn (score card) missing" % width)
+                        rc_detail["ok"] = False
+                    elif not cb.get("inside") or cb.get("clipped") or (cb.get("h") or 0) < 44:
+                        failures.append("RESULTCARD %dpx: #cardBtn %sx%s clipped or under 44px"
+                                        % (width, cb.get("w"), cb.get("h")))
+                        rc_detail["ok"] = False
                     if rc.get("cells") != 6:
                         failures.append("RESULTCARD %dpx: merge ladder has %s cells, expected 6"
                                         % (width, rc.get("cells")))
@@ -880,6 +893,43 @@ def run(live=False):
                 page.close()
                 ctx.close()
             detail["resultcard"] = rc_detail
+
+            # 4a. 01 v1.10.0 PortalAdapter (assets/portal.js): ?portal=itch hides
+            #     the MonoMint hub links and the other-game banner, and our own
+            #     site (no param) keeps them.
+            pt_detail = {"ok": True}
+            for q, want in (("?portal=itch", "itch"), ("", "web")):
+                ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+                page = ctx.new_page()
+                try:
+                    page.goto(base + "apps/01-orbit-merge/" + q, wait_until="load", timeout=30000)
+                    page.wait_for_timeout(500)
+                    pt = page.evaluate("""() => ({
+                      id: document.body.getAttribute('data-portal'),
+                      offsite: [...document.querySelectorAll('[data-offsite]')].length,
+                      offsiteShown: [...document.querySelectorAll('[data-offsite]')].filter(e => !e.hidden).length,
+                      cross: document.querySelectorAll('[data-mm-cross]').length,
+                      brandHref: !!(document.querySelector('.st-brand') || {}).getAttribute && document.querySelector('.st-brand').hasAttribute('href')
+                    })""")
+                except Exception as e:
+                    failures.append("PORTAL 01 %s: could not observe (%s)" % (want, short_err(str(e))))
+                    pt_detail["ok"] = False
+                    page.close()
+                    ctx.close()
+                    continue
+                pt_detail[want] = pt
+                if pt.get("id") != want:
+                    failures.append("PORTAL 01: data-portal=%s, expected %s" % (pt.get("id"), want))
+                    pt_detail["ok"] = False
+                if want == "web" and (pt.get("offsiteShown") != pt.get("offsite") or pt.get("cross") != 1 or not pt.get("brandHref")):
+                    failures.append("PORTAL 01 web: hub links or banner missing on our own site (%s)" % pt)
+                    pt_detail["ok"] = False
+                if want != "web" and (pt.get("offsite", 0) < 3 or pt.get("offsiteShown") or pt.get("cross") or pt.get("brandHref")):
+                    failures.append("PORTAL 01 %s: hub links still shown on a portal (%s)" % (want, pt))
+                    pt_detail["ok"] = False
+                page.close()
+                ctx.close()
+            detail["portal01"] = pt_detail
 
             # 4b. Five-sec challenge link smoke (?challenge=20): the start screen
             #     shows the challenge card, one tap starts a run, and the
@@ -2204,6 +2254,7 @@ def run(live=False):
         "rows": rows,
         "game": detail["game"],
         "resultcard": detail.get("resultcard", {}),
+        "portal01": detail.get("portal01", {}),
         "fivesec": detail.get("fivesec", {}),
         "quickdecision": detail.get("quickdecision", {}),
         "seqmem": detail.get("seqmem", {}),
@@ -2238,6 +2289,9 @@ def print_table(rep):
     if rc.get("views"):
         lines.append("RESULTCARD 01        %s (%s)" % ("ok" if rc.get("ok") else "FAIL",
                                                       "/".join(str(v.get("width")) for v in rc["views"])))
+    pt = rep.get("portal01")
+    if pt:
+        lines.append("PORTAL 01            %s" % ("ok" if pt.get("ok") else "FAIL"))
     f = rep.get("fivesec", {})
     lines.append("FIVESEC challenge    %s" % ("ok" if f.get("ok") else "FAIL"))
     q = rep.get("quickdecision", {})

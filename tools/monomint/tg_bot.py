@@ -97,6 +97,7 @@ HELP = """🍉 수박이 (MonoMint 텔레그램 봇)
 /indexnow [url…] — IndexNow 즉시 색인
 /psi [url] — PageSpeed 모바일 점수
 /measure — GA4·GSC 일일 측정
+/sitecheck [이름] — 공개 서비스 1개 점검(열림·깨진 링크와 그림·검색 제목과 설명·가이드). 09~22시 매시 자동
 /muse — 쪼꼬(뮤즈) 작업 기록 최근 5건 · /muse 10 · /muse status · /muse check
 /autoloop — 자율 점검(정기 QA·트렌드·아이디어) 상태·지금 실행·켜고 끄기
            /autoloop run · status · on · off · always on|off · cycle
@@ -601,6 +602,9 @@ def dispatch(txt: str) -> str:
         return _improve_text(t.split(maxsplit=1)[1] if " " in t else "")
     if t.startswith(("/muse", "/쪼꼬", "/뮤즈")):
         return muse.command(t.split(maxsplit=1)[1] if " " in t else "")
+    if t.startswith(("/sitecheck", "/점검")):
+        from tools.monomint import sitecheck
+        return sitecheck.command(t.split(maxsplit=1)[1] if " " in t else "")
     if t.startswith(("/autoloop", "/자동점검", "/auto_run")):
         from tools.monomint import autoloop
         return autoloop.command(t.split(maxsplit=1)[1] if " " in t else "")
@@ -823,7 +827,7 @@ def _process_inbox() -> None:
             try:
                 result = dispatch(str(item.get("cmd") or "")) or "완료"
                 # 실패 문구로 끝난 항목은 done이 아니라 error로 남긴다(대기열에서 바로 보이게).
-                item["status"] = "error" if str(result).lstrip().startswith(("[실패]", "[주의]", "❌", "⚠")) else "done"
+                item["status"] = "error" if tgfmt.is_failure(result) else "done"
             except Exception as e:
                 item["status"] = "error"
                 result = f"{type(e).__name__}: {e}"
@@ -832,9 +836,27 @@ def _process_inbox() -> None:
             _save_inbox(items)
             done, how = _commit_inbox(f"chore(inbox): {item['status']} {item.get('id')}")
             print(f"[인박스] {item.get('id')} {item['status']} — push {'ok' if done else '실패(' + how + ')'}", flush=True)
-            _tell(f"🍉 인박스 {item.get('id')} — {item['status']}\n{result}")
+            if item.get("quiet"):
+                # 매시간 점검처럼 조용한 항목: 정상은 보내지 않고(21시 하루치 1줄), 고장만 1줄.
+                if item["status"] == "error":
+                    _tell("🍉 " + str(result).strip().splitlines()[0])
+            else:
+                _tell(f"🍉 인박스 {item.get('id')} — {item['status']}\n{result}")
     finally:
         _release_lock()
+
+
+def _sitecheck_tick(send) -> None:
+    """매시간 서비스 점검 차례면 인박스에 `/sitecheck`를 넣는다(큐가 비었을 때만).
+
+    넣은 항목은 다음 `_process_inbox`가 실행한다 — 결과는 inbox.json에 남는다.
+    21시 이후 하루치 1줄도 여기서 보낸다.
+    """
+    from tools.monomint import sitecheck
+    items = _load_inbox()
+    if sitecheck.tick(items, send=send):
+        _save_inbox(items)
+        _commit_inbox("chore(inbox): sitecheck 차례")
 
 
 # ---------------------------------------------------------------------------
@@ -1008,6 +1030,10 @@ def run():
         except Exception as e:
             print(f"[인박스 오류] {e}", flush=True)
             _warn("inbox", f"[주의] 인박스 처리 오류: {type(e).__name__}: {str(e)[:160]}")
+        try:
+            _sitecheck_tick(lambda text: _send(tok, text))
+        except Exception as e:
+            print(f"[서비스 점검 오류] {e}", flush=True)
         try:
             muse.tick(send=lambda text, markup=None: _send(tok, text, markup))
         except Exception as e:

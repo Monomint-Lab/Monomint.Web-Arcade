@@ -105,6 +105,11 @@
 
   function el(id) { return document.getElementById(id); }
 
+  /* v1.5.0: 안드로이드의 '애니메이션 삭제'·절전 설정은 prefers-reduced-motion을
+     켜서, 예전에는 주사위·제비뽑기가 연출 없이 결과만 바뀌었습니다. 이제는
+     꺼 버리지 않고 짧고 작은 연출(fxMs의 두 번째 값)로 보여 줍니다. */
+  function fxMs(normal, short) { return reduceMotion() ? short : normal; }
+
   function reduceMotion() {
     try {
       return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -144,15 +149,16 @@
   }
 
   function burst(host) {
-    if (!host || reduceMotion()) { return; }
+    if (!host) { return; }
     state.fxBursts += 1;
-    var n = 18;
+    var calm = reduceMotion();
+    var n = calm ? 10 : 18;
     for (var i = 0; i < n; i++) {
       var sp = document.createElement('span');
       sp.className = 'qd-spark';
       sp.setAttribute('aria-hidden', 'true');
       var ang = (i / n) * Math.PI * 2 + (randInt(100) / 100) * 0.35;
-      var dist = 70 + randInt(60);
+      var dist = calm ? 34 + randInt(20) : 70 + randInt(60);
       sp.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
       sp.style.setProperty('--dy', Math.round(Math.sin(ang) * dist) + 'px');
       sp.style.background = SPARK_COLORS[i % SPARK_COLORS.length];
@@ -166,7 +172,7 @@
 
   function buzz(pattern) {
     try {
-      if (navigator.vibrate && !reduceMotion()) { navigator.vibrate(pattern); }
+      if (navigator.vibrate) { navigator.vibrate(pattern); }
     } catch (e) { /* 진동이 없는 기기 */ }
   }
 
@@ -438,7 +444,7 @@
     var idx = randInt(n);
     var current = ((state.angle % 360) + 360) % 360;
     var need = ((-(idx * seg + seg / 2) - current) % 360 + 360) % 360;
-    var total = 360 * 5 + need;
+    var total = 360 * (reduceMotion() ? 2 : 5) + need;
     var from = state.angle;
     var over = Math.min(seg * 0.22, 7);
     var wrap = document.querySelector('.wheel-wrap');
@@ -460,14 +466,13 @@
       celebrate(wrap);
     }
 
-    if (reduceMotion()) { done(); return; }
-
+    var spinMs = fxMs(SPIN_MS, 1300);
     var start = 0;
     var lastSlice = pointerIndex(from, n);
     var lastTick = 0;
     function frame(now) {
       if (!start) { start = now; }
-      var t = clamp((now - start) / SPIN_MS, 0, 1);
+      var t = clamp((now - start) / spinMs, 0, 1);
       if (t < SETTLE_AT) {
         state.angle = from + (total + over) * easeOutQuint(t / SETTLE_AT);
       } else {
@@ -530,7 +535,7 @@
     var stage = document.querySelector('.coin-stage');
     if (coin) {
       coin.classList.remove('is-landed');
-      coin.style.transitionDuration = reduceMotion() ? '1ms' : '1250ms';
+      coin.style.transitionDuration = fxMs('1250ms', '520ms');
       coin.style.transform = 'rotateX(' + state.coinX + 'deg) rotateY(' + target + 'deg)';
     }
     // v1.4.0: the coin is thrown up and falls back while it turns (CSS
@@ -550,13 +555,13 @@
       if (t) { t.textContent = String(state.tails); }
       showResult(MODE_LABEL.coin + ' (' + (back ? '뒷면' : '앞면') + ')', coinText(back ? 'tails' : 'heads'));
       celebrate(stage);
-    }, reduceMotion() ? 60 : 1280);
+    }, fxMs(1280, 560));
   }
 
   /* ---------- 주사위 ---------- */
   /* 6면은 진짜 주사위입니다: 여섯 면에 1~6 눈금을 그린 정육면체를 CSS 3D로
      세워 두고, 굴릴 때마다 목표 면이 앞을 보도록 통째로 회전시킵니다.
-     12·20면은 눈금을 그릴 수 없어 숫자 카드로 보여 줍니다. */
+     12·20면은 아래(v1.5.0) 캔버스로 그린 정십이면체·정이십면체가 구릅니다. */
   var DIE_ROT = {
     1: 'rotateY(0deg)',
     6: 'rotateY(180deg)',
@@ -604,7 +609,7 @@
   /* n full tumbles per roll, then the landing rotation for the rolled face */
   function landTransform(v, spin) {
     var l = DIE_LAND[v] || DIE_LAND[1];
-    var turns = 3 + (spin % 3);
+    var turns = reduceMotion() ? 1 : 3 + (spin % 3);
     return 'rotateX(' + (360 * turns + l.x) + 'deg) rotateY(' + (360 * (turns + 1) + l.y) + 'deg)';
   }
 
@@ -613,7 +618,7 @@
     for (var i = 0; i < inners.length; i++) {
       var v = values[i] || 1;
       state.dieTurn[i] = (state.dieTurn[i] || 0) + 1;
-      inners[i].style.transitionDuration = animate ? (reduceMotion() ? '1ms' : '1150ms') : '0ms';
+      inners[i].style.transitionDuration = animate ? fxMs('1150ms', '480ms') : '0ms';
       inners[i].style.transform = landTransform(v, state.dieTurn[i] + i);
     }
   }
@@ -627,17 +632,262 @@
       setDiceFaces(values, false);
       return;
     }
-    host.innerHTML = '';
-    values.forEach(function (v) {
-      var die = document.createElement('div');
-      die.className = 'die';
-      var num = document.createElement('span');
-      num.className = 'die-num';
-      num.textContent = String(v);
-      die.appendChild(num);
-      die.setAttribute('aria-label', v + '');
-      host.appendChild(die);
+    var built = host.querySelectorAll('.die-poly');
+    if (built.length !== state.count || (built[0] && built[0].getAttribute('data-sides') !== String(state.sides))) {
+      buildPolyDice(state.count, state.sides);
+    }
+    paintPolyStill(values, false);
+  }
+
+  /* ---------- 12·20면 입체 주사위 (v1.5.0) ----------
+     이미지 파일 없이 캔버스에 정십이면체·정이십면체를 직접 그립니다. 꼭짓점을
+     계산해 돌리고, 보이는 면만 칠한 뒤 면마다 숫자를 씁니다. 굴릴 때는 아무
+     축으로 몇 바퀴 구르다가, 나온 숫자의 면이 정면을 보도록 멈춥니다.
+     CSS 3D를 쓰지 않아 안드로이드 크롬·삼성 인터넷에서도 똑같이 보입니다. */
+  var PHI = (1 + Math.sqrt(5)) / 2;
+  var POLY = {};
+
+  function vNorm(v) {
+    var l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+  }
+  function vDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function vCross(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+  function signedPerms(base) {
+    /* (a,b,c) with every sign combination, skipping duplicate zeros */
+    var out = [];
+    [-1, 1].forEach(function (sa) {
+      [-1, 1].forEach(function (sb) {
+        [-1, 1].forEach(function (sc) {
+          var p = [base[0] * sa, base[1] * sb, base[2] * sc];
+          var key = p.join(',');
+          if (!out.some(function (q) { return q.join(',') === key; })) { out.push(p); }
+        });
+      });
     });
+    return out;
+  }
+  function cyclic(base) {
+    return [[base[0], base[1], base[2]], [base[2], base[0], base[1]], [base[1], base[2], base[0]]];
+  }
+  function icosaVerts() {
+    var out = [];
+    cyclic([0, PHI, 1]).forEach(function (b) { out = out.concat(signedPerms(b)); });
+    return out;   // 12
+  }
+  function dodecaVerts() {
+    var out = signedPerms([1, 1, 1]);
+    cyclic([0, 1 / PHI, PHI]).forEach(function (b) { out = out.concat(signedPerms(b)); });
+    return out;   // 20
+  }
+  /* Faces of a solid are the dual solid's vertex directions: for each direction,
+     the solid's vertices that reach furthest along it, ordered around it. */
+  function buildPoly(verts, normals) {
+    var faces = normals.map(function (raw) {
+      var n = vNorm(raw);
+      var best = -1e9;
+      verts.forEach(function (v) { best = Math.max(best, vDot(v, n)); });
+      var idx = [];
+      verts.forEach(function (v, i) { if (vDot(v, n) > best - 1e-6) { idx.push(i); } });
+      var c = [0, 0, 0];
+      idx.forEach(function (i) { c[0] += verts[i][0]; c[1] += verts[i][1]; c[2] += verts[i][2]; });
+      c = [c[0] / idx.length, c[1] / idx.length, c[2] / idx.length];
+      var ref = vNorm([verts[idx[0]][0] - c[0], verts[idx[0]][1] - c[1], verts[idx[0]][2] - c[2]]);
+      var ref2 = vCross(n, ref);
+      idx.sort(function (a, b) {
+        var da = [verts[a][0] - c[0], verts[a][1] - c[1], verts[a][2] - c[2]];
+        var db = [verts[b][0] - c[0], verts[b][1] - c[1], verts[b][2] - c[2]];
+        return Math.atan2(vDot(da, ref2), vDot(da, ref)) - Math.atan2(vDot(db, ref2), vDot(db, ref));
+      });
+      return { idx: idx, n: n, c: c, num: 0 };
+    });
+    /* numbers: opposite faces add up to sides+1, like a real die */
+    var sides = faces.length;
+    var next = 1;
+    faces.forEach(function (f) {
+      if (f.num) { return; }
+      f.num = next;
+      faces.forEach(function (g) {
+        if (!g.num && vDot(g.n, f.n) < -0.999) { g.num = sides + 1 - next; }
+      });
+      next += 1;
+    });
+    var r = 0;
+    verts.forEach(function (v) { r = Math.max(r, Math.sqrt(vDot(v, v))); });
+    return { verts: verts, faces: faces, r: r };
+  }
+  function poly(sides) {
+    if (!POLY[sides]) {
+      POLY[sides] = sides === 12
+        ? buildPoly(dodecaVerts(), icosaVerts())
+        : buildPoly(icosaVerts(), dodecaVerts());
+    }
+    return POLY[sides];
+  }
+
+  /* 3x3 rotation helpers (row-major arrays of 9) */
+  function mMul(a, b) {
+    var o = [];
+    for (var r = 0; r < 3; r++) {
+      for (var c = 0; c < 3; c++) {
+        o.push(a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]);
+      }
+    }
+    return o;
+  }
+  function mAxis(ax, ang) {
+    var a = vNorm(ax);
+    var x = a[0], y = a[1], z = a[2];
+    var c = Math.cos(ang), s = Math.sin(ang), t = 1 - c;
+    return [t * x * x + c, t * x * y - s * z, t * x * z + s * y,
+            t * x * y + s * z, t * y * y + c, t * y * z - s * x,
+            t * x * z - s * y, t * y * z + s * x, t * z * z + c];
+  }
+  function mApply(m, v) {
+    return [m[0] * v[0] + m[1] * v[1] + m[2] * v[2],
+            m[3] * v[0] + m[4] * v[1] + m[5] * v[2],
+            m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
+  }
+  /* rotation that turns the face numbered v toward the viewer, tipped a little
+     so the neighbouring faces show and it reads as a solid, not a flat badge */
+  var POLY_TILT = mMul(mAxis([1, 0, 0], -0.17), mAxis([0, 1, 0], 0.12));
+  function polyLand(sides, v) {
+    var P = poly(sides);
+    var f = P.faces.filter(function (x) { return x.num === v; })[0] || P.faces[0];
+    var z = [0, 0, 1];
+    var ax = vCross(f.n, z);
+    var d = Math.max(-1, Math.min(1, vDot(f.n, z)));
+    var base = vDot(ax, ax) < 1e-9 ? (d > 0 ? [1, 0, 0, 0, 1, 0, 0, 0, 1] : mAxis([1, 0, 0], Math.PI)) : mAxis(ax, Math.acos(d));
+    return mMul(POLY_TILT, base);
+  }
+
+  function polyCanvas(c) {
+    var dpr = Math.min(3, window.devicePixelRatio || 1);
+    var css = c.clientWidth || 112;
+    if (c.width !== Math.round(css * dpr)) {
+      c.width = Math.round(css * dpr);
+      c.height = Math.round(css * dpr);
+    }
+    var ctx = c.getContext('2d');
+    if (!ctx) { return null; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, size: css };
+  }
+
+  var LIGHT = vNorm([-0.45, -0.6, 0.85]);
+  function drawPoly(c, sides, m, glow) {
+    var g = polyCanvas(c);
+    if (!g) { return; }
+    var ctx = g.ctx, S = g.size, P = poly(sides);
+    var scale = (S * 0.44) / P.r;
+    var cx = S / 2, cy = S / 2;
+    ctx.clearRect(0, 0, S, S);
+    var pts = P.verts.map(function (v) { return mApply(m, v); });
+    var front = null;
+    P.faces.forEach(function (f) {
+      var n = mApply(m, f.n);
+      if (n[2] <= 0.02) { return; }            // back faces are hidden
+      if (!front || n[2] > front.z) { front = { f: f, z: n[2] }; }
+      var shade = 0.72 + 0.28 * Math.max(0, vDot(n, LIGHT));
+      var g1 = Math.round(247 * shade), g2 = Math.round(252 * shade), g3 = Math.round(250 * shade);
+      ctx.beginPath();
+      f.idx.forEach(function (i, k) {
+        var p = pts[i];
+        var x = cx + p[0] * scale, y = cy + p[1] * scale;
+        if (k === 0) { ctx.moveTo(x, y); } else { ctx.lineTo(x, y); }
+      });
+      ctx.closePath();
+      ctx.fillStyle = 'rgb(' + g1 + ',' + g2 + ',' + g3 + ')';
+      ctx.fill();
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(16,32,28,.42)';
+      ctx.stroke();
+      f._n = n;
+    });
+    P.faces.forEach(function (f) {
+      var n = f._n;
+      if (!n || n[2] <= 0.25) { f._n = null; return; }
+      var cc = mApply(m, f.c);
+      var isFront = front && front.f === f;
+      var px = Math.round((sides === 12 ? 17 : 14) * (0.55 + 0.45 * n[2]) * (S / 112));
+      ctx.font = '800 ' + px + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isFront && glow ? '#0a7a62' : 'rgba(16,32,28,' + (0.35 + 0.65 * n[2]).toFixed(2) + ')';
+      var label = String(f.num);
+      if (label === '6' || label === '9') { label += '.'; }   // tell 6 from 9 on a tumbling die
+      ctx.fillText(label, cx + cc[0] * scale, cy + cc[1] * scale + 1);
+      f._n = null;
+    });
+    if (glow && front) {
+      ctx.beginPath();
+      front.f.idx.forEach(function (i, k) {
+        var p = pts[i];
+        var x = cx + p[0] * scale, y = cy + p[1] * scale;
+        if (k === 0) { ctx.moveTo(x, y); } else { ctx.lineTo(x, y); }
+      });
+      ctx.closePath();
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = '#38f2c7';
+      ctx.stroke();
+    }
+    return front ? front.f.num : 0;
+  }
+
+  function buildPolyDice(n, sides) {
+    var host = el('diceRow');
+    if (!host) { return; }
+    var html = '';
+    for (var d = 0; d < n; d++) {
+      html += '<div class="die-poly" data-sides="' + sides + '">'
+        + '<canvas class="die-poly-c" width="112" height="112" role="img"></canvas></div>';
+    }
+    host.innerHTML = html;
+  }
+
+  function polyCanvases() { return document.querySelectorAll('#diceRow .die-poly-c'); }
+
+  function paintPolyStill(values, glow) {
+    var cs = polyCanvases();
+    state.polyFront = [];
+    for (var i = 0; i < cs.length; i++) {
+      var v = values[i] || 1;
+      state.polyFront.push(drawPoly(cs[i], state.sides, polyLand(state.sides, v), glow));
+      cs[i].setAttribute('aria-label', state.sides + '면 주사위 ' + v);
+    }
+  }
+
+  /* tumble: rotate about a random axis by whole turns that unwind to zero, so
+     the last frame is exactly the landing pose of the rolled number */
+  function rollPoly(values, ms, done) {
+    var cs = polyCanvases();
+    var lands = [], axes = [], turns = [];
+    for (var i = 0; i < cs.length; i++) {
+      lands.push(polyLand(state.sides, values[i] || 1));
+      axes.push([randInt(200) - 100 || 1, randInt(200) - 100, randInt(200) - 100]);
+      turns.push(Math.PI * 2 * (ms < 600 ? 1 : 2 + randInt(2)) * (i % 2 ? -1 : 1));
+    }
+    var t0 = 0;
+    state.polyFrames = 0;
+    function frame(now) {
+      if (!t0) { t0 = now; }
+      var p = Math.min(1, (now - t0) / ms);
+      var e = 1 - Math.pow(1 - p, 3);
+      for (var k = 0; k < cs.length; k++) {
+        var m = mMul(lands[k], mAxis(axes[k], turns[k] * (1 - e)));
+        drawPoly(cs[k], state.sides, m, false);
+        var hop = Math.sin(Math.PI * Math.min(1, p * 1.15)) * (1 - p) * 26;
+        cs[k].parentNode.style.transform = 'translateY(' + (-hop).toFixed(1) + 'px)';
+      }
+      state.polyFrames += 1;
+      if (p < 1) { requestAnimationFrame(frame); return; }
+      for (var q = 0; q < cs.length; q++) { cs[q].parentNode.style.transform = ''; }
+      done();
+    }
+    requestAnimationFrame(frame);
   }
 
   function rollDice() {
@@ -649,17 +899,10 @@
     var values = [];
     for (var i = 0; i < state.count; i++) { values.push(randInt(state.sides) + 1); }
 
-    if (state.sides === 6) {
-      if (host && host.querySelectorAll('.die3d').length !== state.count) { buildDice(state.count); }
-      setDiceFaces(values, true);
-    } else if (host) {
-      host.classList.add('is-rolling');
-    }
-
-    setTimeout(function () {
+    function landed() {
       if (host) { host.classList.remove('is-rolling'); }
-      if (state.sides !== 6) { renderDice(values); }
-      else { state.dice = values.slice(); }
+      state.dice = values.slice();
+      if (state.sides !== 6) { paintPolyStill(values, true); }
       state.busy = false;
       setAction(true);
       var sum = values.reduce(function (a, b) { return a + b; }, 0);
@@ -667,7 +910,19 @@
         ? values[0] + ' (' + state.sides + '면)'
         : values.join(' + ') + ' = ' + sum;
       showResult(MODE_LABEL.dice, value);
-    }, reduceMotion() ? 40 : 1220);
+      celebrate(host);
+    }
+
+    if (host) { host.classList.add('is-rolling'); }
+    buzz(12);
+    if (state.sides === 6) {
+      if (host && host.querySelectorAll('.die3d').length !== state.count) { buildDice(state.count); }
+      setDiceFaces(values, true);
+      setTimeout(landed, fxMs(1220, 520));
+    } else {
+      renderDice(state.dice.length === state.count ? state.dice : values);
+      rollPoly(values, fxMs(1250, 520), landed);
+    }
   }
 
   /* ---------- 제비뽑기 ---------- */
@@ -744,12 +999,24 @@
         if (wins.indexOf(c) < 0) { cards[c].classList.add('lot--out'); }
       }
       var delay = 0;
-      wins.forEach(function (w) {
+      var gap = fxMs(320, 200);
+      wins.forEach(function (w, order) {
         setTimeout(function () {
-          if (cards[w]) { cards[w].classList.add('lot--win'); }
+          if (!cards[w]) { return; }
+          cards[w].classList.add('lot--win');
+          if (!cards[w].querySelector('.lot-badge')) {
+            var badge = document.createElement('span');
+            badge.className = 'lot-badge';
+            badge.setAttribute('aria-hidden', 'true');
+            badge.textContent = wins.length > 1 ? String(order + 1) : '당첨';
+            cards[w].appendChild(badge);
+          }
+          burst(cards[w]);
+          buzz(order ? 14 : [18, 40, 26]);
         }, delay);
-        delay += 240;
+        delay += gap;
       });
+      delay += fxMs(260, 120);
       setTimeout(function () {
         state.busy = false;
         setAction(true);
@@ -759,18 +1026,22 @@
           return nm ? n + '번 ' + nm : n + '번';
         });
         showResult(MODE_LABEL.lots + ' (당첨 번호)', labels.join(', '));
+        restartClass(el('resultCard'), 'result-card--pop');
       }, delay);
     }
 
-    if (reduceMotion() || cfg.total < 2) {
+    if (cfg.total < 2) {
       highlight(wins[0]);
       finish();
       return;
     }
+    var grid = el('lotsGrid');
+    if (grid) { restartClass(grid, 'lots--shuffle'); }
 
     /* The highlight runs across 1~N fast, then each step is a little longer, and
        the number of steps is chosen so it happens to stop on the winner. */
-    var steps = cfg.total + 6;
+    var calm = reduceMotion();
+    var steps = calm ? cfg.total : cfg.total + 6;
     steps += ((wins[0] - (steps % cfg.total)) + cfg.total) % cfg.total;
     var step = 0;
     var lastShown = -1;
@@ -778,13 +1049,16 @@
       var idx = step % cfg.total;
       if (idx !== lastShown) { highlight(idx); lastShown = idx; }
       if (step >= steps) {
+        if (grid) { grid.classList.remove('lots--shuffle'); }
         highlight(wins[0]);
         finish();
         return;
       }
       var p = step / steps;
       step += 1;
-      setTimeout(scan, 55 + Math.pow(p, 2.7) * 330);
+      /* a light tick on Android for the last, slow steps */
+      if (p > 0.7) { buzz(6); }
+      setTimeout(scan, calm ? 40 + p * 90 : 55 + Math.pow(p, 2.7) * 330);
     }
     scan();
   }
@@ -1010,6 +1284,10 @@
       fxBursts: state.fxBursts,
       dice: state.dice.slice(),
       diceCubes: document.querySelectorAll('.die3d').length,
+      dicePoly: document.querySelectorAll('#diceRow .die-poly-c').length,
+      polyFront: (state.polyFront || []).slice(),
+      polyFrames: state.polyFrames || 0,
+      lotBadges: document.querySelectorAll('#lotsGrid .lot-badge').length,
       dicePips: document.querySelectorAll('.die3d .df .pip:not(.pip--off)').length,
       lotTotal: state.lotTotal,
       lotPick: state.lotPick,

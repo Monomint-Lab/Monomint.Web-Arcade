@@ -384,32 +384,75 @@ class NextSeedTest(Base):
         self.assertTrue(args["lecture"].startswith("lec_"))
         self.assertIn("학년", args["body"])
 
-    def test_quiz_cycles_through_units(self):
-        st = {"counts": {"quiz": len(w.QUIZ_UNITS) - 1}, "cursor": 0}
-        _c1, a1, st = w.next_seed(st)
-        self.assertEqual(a1["lecture"], w.QUIZ_UNITS[-1]["lecture"])
-        _c2, a2, _st = w.next_seed({"counts": st["counts"], "cursor": 0})
-        self.assertEqual(a2["lecture"], w.QUIZ_UNITS[0]["lecture"])   # 처음으로 돌아온다
+    def test_quiz_skips_units_already_made(self):
+        made = ["quiz:%s" % w.QUIZ_UNITS[0]["lecture"]]
+        _c, args, _st = w.next_seed({"made": made})
+        self.assertEqual(args["lecture"], w.QUIZ_UNITS[1]["lecture"])
+        self.assertEqual(args["seed_key"], "quiz:%s" % w.QUIZ_UNITS[1]["lecture"])
 
-    def test_audit_cycles_through_live_pages(self):
-        st = {"cursor": 1, "counts": {"audit": len(w.LIVE_PAGES) - 1}}
-        _c, args, st = w.next_seed(st)
-        self.assertEqual(args["url"], w.LIVE_PAGES[-1]["url"])
-        _c, args, _st = w.next_seed({"cursor": 1, "counts": st["counts"]})
-        self.assertEqual(args["url"], w.LIVE_PAGES[0]["url"])
+    def test_quiz_legacy_count_means_already_made(self):
+        _c, args, _st = w.next_seed({"counts": {"quiz": 3}})
+        self.assertEqual(args["lecture"], w.QUIZ_UNITS[3]["lecture"])   # 이 규칙 전에 만든 3개는 건너뜀
+
+    def test_quiz_does_not_cycle_back_when_all_made(self):
+        st = {"counts": {"quiz": len(w.QUIZ_UNITS)}, "cursor": 0}
+        cmd, _args, st = w.next_seed(st)
+        self.assertNotEqual(cmd, "draft-quiz")                         # 다 만들었으면 다시 안 만든다
+        self.assertEqual(st["phase"], "audit")
+
+    def test_audit_only_pages_whose_text_changed(self):
+        seen = {p["label"]: w._repo_file_hash(p["file"]) for p in w.LIVE_PAGES}
+        cmd, _a, st = w.next_seed({"cursor": 1, "audit_seen": dict(seen)})
+        self.assertNotEqual(cmd, "audit-copy")                         # 바뀐 글이 없으면 감수 건너뜀
+        self.assertEqual(st["phase"], "promo")
+        changed = dict(seen)
+        changed[w.LIVE_PAGES[3]["label"]] = "oldhash"
+        cmd, args, _st = w.next_seed({"cursor": 1, "audit_seen": changed})
+        self.assertEqual(cmd, "audit-copy")
+        self.assertEqual(args["url"], w.LIVE_PAGES[3]["url"])
+        self.assertEqual(args["seed_key"], "audit:%s:%s" % (w.LIVE_PAGES[3]["label"], seen[w.LIVE_PAGES[3]["label"]]))
         self.assertEqual(len(w.LIVE_PAGES), 11)                       # 11개 라이브 페이지
 
-    def test_promo_alternates_audience(self):
-        st = {"cursor": 2, "counts": {"promo": len(w.PROMO_SERVICES) - 1}}
-        _c, a1, st = w.next_seed(st)
-        self.assertEqual(a1["audience"], "global")
-        _c, a2, _st = w.next_seed({"cursor": 2, "counts": st["counts"]})
-        self.assertEqual(a2["audience"], "kr")
-        self.assertEqual(a2["service"], w.PROMO_SERVICES[0]["key"])  # 한 바퀴 돌면 첫 서비스로
+    def test_promo_global_then_kr_then_stops(self):
+        n = len(w.PROMO_SERVICES)
+        _c, a1, _st = w.next_seed({"cursor": 2, "counts": {"promo": n - 1}})
+        self.assertEqual((a1["service"], a1["audience"]), (w.PROMO_SERVICES[-1]["key"], "global"))
+        _c, a2, _st = w.next_seed({"cursor": 2, "counts": {"promo": n}})
+        self.assertEqual((a2["service"], a2["audience"]), (w.PROMO_SERVICES[0]["key"], "kr"))
+        cmd, _a, st = w.next_seed({"cursor": 2, "counts": {"promo": 2 * n}})
+        self.assertNotEqual(cmd, "draft-promo")
+        self.assertEqual(st["phase"], "links")
 
-    def test_links_uses_sitemap(self):
-        _c, args, _st = w.next_seed({"cursor": 3})
-        self.assertEqual(args["sitemap"], w.SITEMAP_URL)
+    def test_links_once_per_site_per_day(self):
+        now = datetime(2026, 12, 17, 10, 0)
+        sitemaps = w.link_sitemaps()
+        self.assertIn(w.SITEMAP_URL, sitemaps)
+        self.assertEqual(len(sitemaps), 7)
+        _c, args, _st = w.next_seed({"cursor": 3}, now=now)
+        self.assertEqual(args["sitemap"], sitemaps[0])
+        done = {"day": "2026-12-17", "done": list(sitemaps[:2])}
+        _c, args, _st = w.next_seed({"cursor": 3, "links": done}, now=now)
+        self.assertEqual(args["sitemap"], sitemaps[2])
+        full = {"day": "2026-12-17", "done": list(sitemaps)}
+        cmd, _a, _st = w.next_seed({"cursor": 3, "links": full}, now=now)
+        self.assertNotEqual(cmd, "check-links")                       # 오늘 다 봤으면 다시 안 본다
+        cmd, args, _st = w.next_seed({"cursor": 3, "links": full}, now=now + timedelta(days=1))
+        self.assertEqual(cmd, "check-links")                          # 다음 날은 다시 1번씩
+        self.assertEqual(args["sitemap"], sitemaps[0])
+
+    def test_rests_when_everything_is_done(self):
+        now = datetime(2026, 12, 17, 10, 0)
+        st = {"counts": {"quiz": len(w.QUIZ_UNITS), "promo": 2 * len(w.PROMO_SERVICES)},
+              "audit_seen": {p["label"]: w._repo_file_hash(p["file"]) for p in w.LIVE_PAGES},
+              "links": {"day": "2026-12-17", "done": list(w.link_sitemaps())}}
+        cmd, args, _st = w.next_seed(dict(st), now=now)
+        self.assertEqual((cmd, args), ("", {}))
+        w.save_seed_state(st)
+        got = w.auto_seed(now=now)
+        self.assertFalse(got["seeded"])
+        self.assertIn("쉼", got["reason"])
+        self.assertEqual(w.load_jobs(), [])
+
 
     def test_promo_catalog_has_12_services(self):
         self.assertEqual(len(w.PROMO_SERVICES), 12)                   # 게임 4 + 도구 7 + StudyQuest
@@ -417,6 +460,45 @@ class NextSeedTest(Base):
         self.assertEqual(len(keys), len(set(keys)))                   # 키 중복 없음
         self.assertEqual(len([s for s in w.PROMO_SERVICES if s["kind"] == "game"]), 4)
         self.assertEqual(len([s for s in w.PROMO_SERVICES if s["kind"] == "tool"]), 7)
+
+
+class MarkSeedDoneTest(Base):
+    def test_success_marks_done_and_failure_does_not(self):
+        w.enqueue("draft-quiz", {"topic": "a", "seed_key": "quiz:lec_a"}, source="auto")
+        w.enqueue("draft-quiz", {"topic": "b", "seed_key": "quiz:lec_b"}, source="auto")
+
+        def fake_run(cmd, args):
+            if args["topic"] == "b":
+                raise w.WorkerError("올라마 없음")
+            return {"kind": "draft-quiz", "questions": [1]}
+
+        with mock.patch.object(w, "run_job", side_effect=fake_run):
+            w.run_queue()
+        self.assertEqual(w.load_seed_state().get("made"), ["quiz:lec_a"])   # 실패한 b는 다음에 다시
+
+    def test_audit_and_links_keys(self):
+        w.mark_seed_done("audit:portal:abc123")
+        w.mark_seed_done("links:2026-12-17:https://a/sitemap.xml")
+        w.mark_seed_done("links:2026-12-17:https://b/sitemap.xml")
+        st = w.load_seed_state()
+        self.assertEqual(st["audit_seen"], {"portal": "abc123"})
+        self.assertEqual(st["links"], {"day": "2026-12-17",
+                                       "done": ["https://a/sitemap.xml", "https://b/sitemap.xml"]})
+        w.mark_seed_done("links:2026-12-18:https://a/sitemap.xml")
+        self.assertEqual(w.load_seed_state()["links"]["done"], ["https://a/sitemap.xml"])  # 날이 바뀌면 새로
+
+    def test_manual_jobs_run_before_auto(self):
+        w.enqueue("draft-quiz", {"topic": "자동"}, source="auto")
+        w.enqueue("summarize", {"text": "담당이 넣은 일"})
+        order = []
+
+        def fake_run(cmd, args):
+            order.append(cmd)
+            return {"kind": cmd}
+
+        with mock.patch.object(w, "run_job", side_effect=fake_run):
+            w.run_queue()
+        self.assertEqual(order, ["summarize", "draft-quiz"])
 
 
 class AutoSeedTest(Base):
@@ -516,6 +598,17 @@ class PruneTest(Base):
         self.assertEqual(removed, 5)
         left = sorted(p.name for p in w.output_dir().iterdir())
         self.assertEqual(left, ["f05.json", "f06.json", "f07.json"])   # 최신 3개만 남는다
+
+    def test_drafts_are_never_removed(self):
+        names = ["draft-quiz-a.json", "draft-promo-b.md", "sitecheck-digest-20261217.md",
+                 "check-links-1.json", "audit-copy-2.json", "check-links-3.json"]
+        for i, name in enumerate(names):
+            p = w.output_dir() / name
+            p.write_text("{}", encoding="utf-8")
+            os.utime(p, (1000 + i, 1000 + i))
+        w.prune_output(limit=1)
+        left = sorted(p.name for p in w.output_dir().iterdir())
+        self.assertEqual(left, sorted(names[:3] + ["check-links-3.json"]))  # 초안은 남고 리포트만 정리
 
     def test_under_limit_is_noop(self):
         (w.output_dir() / "a.json").write_text("{}", encoding="utf-8")
@@ -636,6 +729,62 @@ class GitPullTest(Base):
 # ⑦ status · CLI
 # ---------------------------------------------------------------------------
 
+def _sc(created, status, result):
+    return {"id": created, "cmd": "/sitecheck", "status": status, "created_at": created,
+            "result": result, "by": "sitecheck", "quiet": True}
+
+
+class DigestTest(Base):
+    ITEMS = [
+        _sc("2026-12-17T09:03:00", "done", "점검 정상 · hub (1/34) · 링크·그림 32개 · 가이드 없음\nhttps://x/"),
+        _sc("2026-12-17T10:03:00", "done", "점검 정상 · 03-five-sec (2/34) · 링크·그림 10개 · 가이드 열림\n"
+            "https://x/\n확인 못 함 2건: a; b"),
+        _sc("2026-12-17T11:03:00", "error", "[실패] 점검 고장 · 08-dodge-rush (3/34) · 가이드 안 열림(404)\nhttps://x/"),
+        _sc("2026-12-17T12:03:00", "pending", None),
+        _sc("2026-12-16T21:03:00", "error", "[실패] 점검 고장 · 어제 (9/34) · 404"),
+        {"id": "x", "cmd": "/psi", "status": "done", "created_at": "2026-12-17T13:00:00",
+         "result": "PageSpeed 실패 · 링크·그림 99개"},
+    ]
+
+    def test_five_lines_from_records_only(self):
+        lines = w.sitecheck_digest(self.ITEMS, "2026-12-17")
+        self.assertEqual(len(lines), 5)
+        self.assertTrue(lines[0].startswith("[초안]"))
+        self.assertEqual(lines[1], "점검 4건 · 정상 2 · 고장 1 · 안 끝남 1")
+        self.assertEqual(lines[2], "고장 난 서비스: 08-dodge-rush")
+        self.assertEqual(lines[3], "정상 점검에서 본 링크·그림 42개 · 가이드 열림 1곳 · 확인 못 함 2건")
+        self.assertEqual(lines[4], "점검 시각 09:03 ~ 12:03")
+
+    def test_empty_day(self):
+        lines = w.sitecheck_digest([], "2026-12-17")
+        self.assertEqual(len(lines), 5)
+        self.assertEqual(lines[1], "점검 0건 · 정상 0 · 고장 0 · 안 끝남 0")
+        self.assertEqual(lines[2], "고장 난 서비스: 없음")
+
+    def test_once_a_day_after_2030(self):
+        inbox = self.tmp / "inbox.json"
+        inbox.write_text(json.dumps(self.ITEMS, ensure_ascii=False), encoding="utf-8")
+        self.assertIsNone(w.daily_digest(now=datetime(2026, 12, 17, 20, 29), inbox=inbox))
+        rep = w.daily_digest(now=datetime(2026, 12, 17, 20, 30), inbox=inbox)
+        self.assertTrue(rep["draft"])
+        md = Path(rep["files"]["md"])
+        self.assertEqual(md.name, "sitecheck-digest-20261217.md")
+        self.assertEqual(len(md.read_text(encoding="utf-8").strip().splitlines()), 5)
+        self.assertIsNone(w.daily_digest(now=datetime(2026, 12, 17, 22, 0), inbox=inbox))   # 하루 1번
+        self.assertIsNotNone(w.daily_digest(now=datetime(2026, 12, 18, 20, 31), inbox=inbox))
+
+    def test_watch_makes_digest_once(self):
+        inbox = self.tmp / "inbox.json"
+        inbox.write_text("[]", encoding="utf-8")
+        with mock.patch.object(w, "INBOX_FILE", inbox), \
+                mock.patch.object(w, "datetime", wraps=datetime) as dt:
+            dt.now.return_value = datetime(2026, 12, 17, 20, 45)
+            w.watch(once=True, seed=False, pull_interval=0)
+            w.watch(once=True, seed=False, pull_interval=0)
+        self.assertEqual(len(self.out_files(".md")), 1)
+        self.assertEqual(w.load_seed_state()["digest_day"], "2026-12-17")
+
+
 class StatusSeedTest(Base):
     def test_status_shows_seed_state(self):
         w.auto_seed()
@@ -651,6 +800,13 @@ class StatusSeedTest(Base):
 
 
 class CliExtTest(Base):
+    def test_digest_command(self):
+        inbox = self.tmp / "inbox.json"
+        inbox.write_text("[]", encoding="utf-8")
+        with mock.patch.object(w, "INBOX_FILE", inbox):
+            self.assertEqual(w.main(["digest"]), 0)
+        self.assertEqual(len(self.out_files(".md")), 1)
+
     def test_seed_command(self):
         self.assertEqual(w.main(["seed"]), 0)
         self.assertEqual(w.pending_count(), 1)

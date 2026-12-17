@@ -707,10 +707,10 @@
   {
     "id": "20261217-210037-74",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-17T21:00:37",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-17T21:01:30",
+    "result": "점검 정상 · 10-perfect-circle (10/34) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/10-perfect-circle/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-17T21:01:24"

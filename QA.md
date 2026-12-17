@@ -87,8 +87,8 @@
 | 11 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `words.js?v=` | `1.0.0` | 11 앱 버전 |
 | 12 앱·12 가이드 pill | `v1.0.0` | 12 앱 버전 |
 | 12 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.0.0` | 12 앱 버전 |
-| 13 앱·13 가이드 pill | `v1.0.0` | 13 앱 버전 |
-| 13 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.0.0` | 13 앱 버전 |
+| 13 앱·13 가이드 pill | `v1.1.0` | 13 앱 버전 |
+| 13 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 13 앱 버전 |
 
 - **포털 pill = 사이트 버전, 앱·가이드 pill = 그 앱의 버전, 공용 `assets/*.css`·`assets/i18n.js`의 `?v=` = 그 파일을 마지막으로 바꾼 버전.**
 - 앱을 고치면 그 앱 버전과 `CHANGELOG.md` 절 제목을 함께 올리고, 사이트 공통(포털·`brand.css`)을 고치면 사이트 버전을 올린다.

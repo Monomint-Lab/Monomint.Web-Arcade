@@ -1,6 +1,6 @@
 // node --test tools/monomint/tests/tower_sim.test.js
 // 13 퍼펙트 타워: runs apps/13-perfect-tower/game.js against a tiny fake DOM and
-// canvas and checks the rules the guide promises (a drop within 4 units is a
+// canvas and checks the rules the guide promises (a drop within 6 units is a
 // PERFECT that keeps the width, an overhang is sliced off, three perfects in a
 // row widen the slab, no overlap ends the round, the slab speeds up with
 // height, save, ?vs), without a browser.
@@ -100,18 +100,21 @@ test('start builds a base and a full-width slab', () => {
   assert.strictEqual(els.resultPanel.hidden, true);
 });
 
-test('a drop within 4 units is a PERFECT and keeps the width', () => {
+test('a drop within 6 units is a PERFECT and keeps the width', () => {
   const { T } = boot();
   T.start();
+  assert.strictEqual(T.PERFECT_TOL, 6);
   const x0 = T.topX;
-  assert.strictEqual(T.dropAt(3.5), 'perfect');
+  assert.strictEqual(T.dropAt(5.5), 'perfect');
   assert.strictEqual(T.floors, 1);
   assert.strictEqual(T.topW, T.BASE_W);
   assert.strictEqual(T.topX, x0, 'a perfect snaps into line');
   assert.strictEqual(T.perfects, 1);
   assert.strictEqual(T.combo, 1);
-  assert.strictEqual(T.dropAt(-4), 'perfect');
+  assert.strictEqual(T.dropAt(-6), 'perfect');
   assert.strictEqual(T.combo, 2);
+  assert.strictEqual(T.dropAt(6.5), 'cut', 'just past the window is a cut');
+  assert.strictEqual(T.topW, T.BASE_W - 6.5);
 });
 
 test('an overhang is sliced off on its own side', () => {
@@ -168,11 +171,26 @@ test('the slab slides, bounces past the edges and speeds up with height', () => 
   const a = T.moverX;
   T.tick(100);
   assert.ok(Math.abs(T.moverX - a - T.speed * 0.1) < 0.01, 'moves at its speed');
-  assert.ok(T.speed >= 150 && T.speed < 170, 'about 150 units/s near the ground');
+  assert.ok(T.speed >= 135 && T.speed < 145, 'about 139 units/s near the ground');
   T.tick(10000);
   assert.ok(T.moverX >= -40 - 1e-6 && T.moverX <= 300 + 40 - T.width + 1e-6, 'stays inside the overshoot');
   assert.ok(T.speedFor(1) < T.speedFor(20));
-  assert.strictEqual(T.speedFor(1000), 390, 'capped');
+  assert.strictEqual(T.speedFor(1000), 330, 'capped');
+  assert.strictEqual(T.speedFor(48), 327, 'still climbing on floor 48');
+  assert.strictEqual(T.speedFor(49), 330, 'top speed from floor 49');
+  assert.strictEqual(T.speedFor(20), 215, 'matches the guide table');
+});
+
+test('a tap anywhere on the stage drops, buttons inside it do not', () => {
+  const { T, els, advance } = boot();
+  T.start();
+  const down = (target) => els.stage.fire('pointerdown', { target, preventDefault() {} });
+  down({ tagName: 'BUTTON', parentNode: els.stage });
+  assert.strictEqual(T.floors, 0, 'a button inside the stage keeps its own job');
+  assert.strictEqual(T.state, 'play');
+  advance(200);
+  down({ tagName: 'SPAN', parentNode: { tagName: 'DIV', parentNode: els.stage } });
+  assert.ok(T.floors === 1 || T.state === 'over', 'a press on the score still drops');
 });
 
 test('the slab alternates the side it comes from', () => {

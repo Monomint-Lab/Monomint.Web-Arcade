@@ -10,7 +10,12 @@
     ⑤ draft-promo  라이브 서비스 홍보 카피 변형 초안(해외 Reddit·Product Hunt / 국내 스레드·커뮤니티)
 
 **자율 순환(auto_seed)** — `watch`는 큐가 비면 스스로 다음 일을 만든다(퀴즈 → 감수 → 홍보 →
-링크 점검 순환). 켜고 끄기: `OLLAMA_WORKER_SEED=0`, 한 번만 `seed` 명령, 또는 `STOP` 파일.
+링크 점검 순환). 같은 일을 되풀이하지 않는다(12-17 대표님 지시): 링크 점검은 사이트마다 하루 1번,
+문구 감수는 저장소의 글이 마지막 감수 뒤 바뀐 페이지만, 퀴즈·홍보 초안은 아직 만든 적 없는 주제만
+만들고, 다 했으면 쉰다. 성공한 일만 '했음'으로 적어 실패한 주제는 다음에 다시 한다. 대표님·담당이
+넣은 일(`source`가 auto가 아닌 것)은 큐에서 늘 먼저 돈다. 만든 초안은 파일 상한 정리에서 지우지 않는다.
+**하루 1번 20:30** — `watch`가 그날 수박이 매시간 점검(inbox.json의 `by: sitecheck`) 기록만 세어
+5줄 요약 초안을 `ollama_out/sitecheck-digest-YYYYMMDD.md`에 남긴다(모델 없이 기록 숫자만). 켜고 끄기: `OLLAMA_WORKER_SEED=0`, 한 번만 `seed` 명령, 또는 `STOP` 파일.
 연속 실패가 쌓이면 backoff(30분부터 두 배씩, 최대 6시간)로 쉬고, `ollama_out/`은 파일 수 상한
 (`OLLAMA_WORKER_OUT_MAX`, 기본 400)으로 오래된 것부터 지운다. `OLLAMA_WORKER_PULL`(기본 600초)마다
 `git pull --ff-only origin main`을 확인해 코드가 바뀌면 `os.execv`로 자기를 다시 띄운다(0이면 끔).
@@ -28,6 +33,7 @@
     python3 -m tools.monomint.ollama_worker seed       # 자율 순환에서 다음 일 하나를 지금 만든다
     python3 -m tools.monomint.ollama_worker run        # 큐(ollama_jobs.json)를 한 번에 비운다
     python3 -m tools.monomint.ollama_worker watch      # launchd용 — 큐를 계속 돈다(STOP 파일이면 멈춘다)
+    python3 -m tools.monomint.ollama_worker digest     # 오늘 수박이 점검 5줄 요약(초안)을 지금 만든다
     python3 -m tools.monomint.ollama_worker status
 
 `--json`을 붙이면 기계가 읽을 JSON 한 덩어리만 출력한다.
@@ -54,6 +60,7 @@ Python 3.9에서도 import되도록 PEP 604 타입은 런타임에 평가하지 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -73,6 +80,7 @@ HERE = Path(__file__).resolve().parent
 OUT_DIR = HERE / "ollama_out"
 JOBS_FILE = HERE / "ollama_jobs.json"
 STOP_FILE = HERE / "STOP"
+INBOX_FILE = HERE / "inbox.json"   # 수박이 인박스 — 20:30 점검 요약이 읽기만 한다
 
 USER_AGENT = "monomint-ollama-worker/1.0"
 MAX_JOBS = 200                 # 큐 파일이 무한히 자라지 않게
@@ -1092,34 +1100,123 @@ def save_seed_state(state: Dict[str, Any], path: Optional[Path] = None) -> Path:
     return p
 
 
-def next_seed(state: Optional[Dict[str, Any]] = None) -> Tuple[str, Dict[str, Any], Dict[str, Any]]:
-    """순환 커서로 다음 작업 하나를 정한다(부작용 없음 — 상태만 갱신해 돌려준다)."""
+def _repo_file_hash(rel: str) -> str:
+    """저장소 파일 내용의 짧은 해시(없으면 빈 문자열) — 감수할 페이지 글이 바뀌었는지 본다."""
+    try:
+        data = (repo_root() / rel).read_bytes()
+    except OSError:
+        return ""
+    return hashlib.sha1(data).hexdigest()[:12]
+
+
+def link_sitemaps() -> Tuple[str, ...]:
+    """링크 점검 대상 사이트맵 — 수박이 매시간 점검(sitecheck)과 같은 7개 사이트."""
+    try:
+        from tools.monomint import sitecheck   # sitecheck가 이 모듈을 import하므로 여기서 늦게 부른다
+        return tuple(sitecheck.SITEMAPS)
+    except Exception:
+        return (SITEMAP_URL,)
+
+
+def _made(st: Dict[str, Any]) -> List[str]:
+    made = st.get("made")
+    return [str(x) for x in made] if isinstance(made, list) else []
+
+
+def _seed_candidate(phase: str, st: Dict[str, Any], day: str) -> Optional[Tuple[str, Dict[str, Any]]]:
+    """한 단계에서 아직 할 일이 있으면 (명령, 인자)를, 없으면 None을 돌려준다.
+
+    - quiz·promo: 아직 초안을 만든 적 없는 주제만(만든 것은 다시 만들지 않는다).
+    - audit: 저장소 파일 내용이 마지막 감수 때와 달라진 페이지만.
+    - links: 사이트마다 하루 1번.
+    """
+    made = set(_made(st))
+    counts = st.get("counts") if isinstance(st.get("counts"), dict) else {}
+    if phase == "quiz":
+        legacy = _int(counts.get("quiz"), 0)        # 이 규칙 전에 이미 만든 단원 수
+        for i, unit in enumerate(QUIZ_UNITS):
+            key = "quiz:%s" % unit["lecture"]
+            if i < legacy or key in made:
+                continue
+            return "draft-quiz", {
+                "topic": unit["topic"], "lecture": unit["lecture"], "count": 5,
+                "body": "과목: %s, 학년: %s. 이 학년 수준에 맞춰 출제한다." % (unit["subject"], unit["grade"]),
+                "seed_key": key}
+        return None
+    if phase == "promo":
+        legacy = _int(counts.get("promo"), 0)
+        n = len(PROMO_SERVICES)
+        for i in range(2 * n):                       # 서비스마다 해외(global)·국내(kr) 한 번씩
+            svc = PROMO_SERVICES[i % n]
+            audience = "kr" if i >= n else "global"
+            key = "promo:%s:%s" % (svc["key"], audience)
+            if i < legacy or key in made:
+                continue
+            return "draft-promo", {"service": svc["key"], "audience": audience, "seed_key": key}
+        return None
+    if phase == "audit":
+        seen = st.get("audit_seen") if isinstance(st.get("audit_seen"), dict) else {}
+        for page in LIVE_PAGES:
+            digest = _repo_file_hash(page["file"])
+            if not digest or seen.get(page["label"]) == digest:
+                continue
+            return "audit-copy", {"url": page["url"], "path": page["file"], "name": page["label"],
+                                  "seed_key": "audit:%s:%s" % (page["label"], digest)}
+        return None
+    links = st.get("links") if isinstance(st.get("links"), dict) else {}
+    done = set(links.get("done") or []) if links.get("day") == day else set()
+    for sm in link_sitemaps():
+        if sm not in done:
+            return "check-links", {"sitemap": sm, "seed_key": "links:%s:%s" % (day, sm)}
+    return None
+
+
+def next_seed(state: Optional[Dict[str, Any]] = None,
+              now: Optional[datetime] = None) -> Tuple[str, Dict[str, Any], Dict[str, Any]]:
+    """순환 커서로 다음 작업 하나를 정한다(부작용 없음 — 상태만 갱신해 돌려준다).
+
+    할 일이 없는 단계는 건너뛰고, 네 단계 모두 할 일이 없으면 명령이 빈 문자열("")이다(쉼).
+    """
     st = dict(state or {})
     cursor = _int(st.get("cursor"), 0)
-    phase = SEED_PHASES[cursor % len(SEED_PHASES)]
-    counts = dict(st.get("counts") or {})
-    idx = _int(counts.get(phase), 0)
-    if phase == "quiz":
-        unit = QUIZ_UNITS[idx % len(QUIZ_UNITS)]
-        cmd = "draft-quiz"
-        args: Dict[str, Any] = {
-            "topic": unit["topic"], "lecture": unit["lecture"], "count": 5,
-            "body": "과목: %s, 학년: %s. 이 학년 수준에 맞춰 출제한다." % (unit["subject"], unit["grade"]),
-        }
-    elif phase == "audit":
-        page = LIVE_PAGES[idx % len(LIVE_PAGES)]
-        cmd, args = "audit-copy", {"url": page["url"], "path": page["file"], "name": page["label"]}
-    elif phase == "promo":
-        svc = PROMO_SERVICES[idx % len(PROMO_SERVICES)]
-        audience = "kr" if (idx // len(PROMO_SERVICES)) % 2 else "global"
-        cmd, args = "draft-promo", {"service": svc["key"], "audience": audience}
+    day = (now or datetime.now()).strftime("%Y-%m-%d")
+    for step in range(len(SEED_PHASES)):
+        phase = SEED_PHASES[(cursor + step) % len(SEED_PHASES)]
+        got = _seed_candidate(phase, st, day)
+        if got:
+            st["cursor"] = cursor + step + 1
+            st["phase"] = phase
+            return got[0], got[1], st
+    st["phase"] = ""
+    return "", {}, st
+
+
+def mark_seed_done(seed_key: str, path: Optional[Path] = None) -> Dict[str, Any]:
+    """자율 순환 작업이 성공했을 때만 '했음'으로 적는다(실패한 주제·페이지는 다음에 다시)."""
+    key = str(seed_key or "")
+    st = load_seed_state(path)
+    kind = key.split(":", 1)[0]
+    if kind in ("quiz", "promo"):
+        made = _made(st)
+        if key not in made:
+            made.append(key)
+        st["made"] = made
+    elif kind == "audit":
+        _k, label, digest = (key.split(":", 2) + ["", ""])[:3]
+        seen = st.get("audit_seen") if isinstance(st.get("audit_seen"), dict) else {}
+        seen[label] = digest
+        st["audit_seen"] = seen
+    elif kind == "links":
+        _k, day, sm = (key.split(":", 2) + ["", ""])[:3]
+        links = st.get("links") if isinstance(st.get("links"), dict) else {}
+        done = list(links.get("done") or []) if links.get("day") == day else []
+        if sm not in done:
+            done.append(sm)
+        st["links"] = {"day": day, "done": done}
     else:
-        cmd, args = "check-links", {"sitemap": SITEMAP_URL}
-    counts[phase] = idx + 1
-    st["cursor"] = cursor + 1
-    st["counts"] = counts
-    st["phase"] = phase
-    return cmd, args, st
+        return st
+    save_seed_state(st, path)
+    return st
 
 
 def _cooldown_minutes(fails: int) -> int:
@@ -1173,7 +1270,9 @@ def auto_seed(path: Optional[Path] = None, state_path: Optional[Path] = None,
     st = load_seed_state(state_path)
     if not force and _seed_cooling(st, now):
         return {"seeded": False, "reason": "backoff(%s까지 쉼)" % st.get("next_at")}
-    cmd, args, st2 = next_seed(st)
+    cmd, args, st2 = next_seed(st, now=now)
+    if not cmd:
+        return {"seeded": False, "reason": "할 일 다 함 — 쉼(새 주제·바뀐 글·오늘 안 본 사이트 없음)"}
     item = enqueue(cmd, args, path=path, source="auto")
     st2["seeded"] = _int(st.get("seeded"), 0) + 1
     st2["last"] = {"cmd": cmd, "args": args, "at": _now_iso()}
@@ -1215,11 +1314,15 @@ def restart(argv: Optional[List[str]] = None, exe: str = "") -> None:
     os.execv(exe, [exe, "-m", "tools.monomint.ollama_worker"] + tail)
 
 
+KEEP_PREFIXES = ("draft-quiz-", "draft-promo-", "sitecheck-digest-")
+
+
 def prune_output(limit: int = 0) -> int:
-    """`ollama_out/` 파일이 상한을 넘으면 오래된 것부터 지운다(디스크 폭주 방지)."""
+    """`ollama_out/` 파일이 상한을 넘으면 오래된 것부터 지운다(디스크 폭주 방지). 초안은 남긴다."""
     cap = limit or _int_setting("OLLAMA_WORKER_OUT_MAX", MAX_OUT_FILES, low=10, high=1000000)
     folder = output_dir()
-    files = [p for p in folder.iterdir() if p.is_file()]
+    # 만든 초안(퀴즈·홍보·점검 요약)은 지우지 않는다 — 상한은 링크·감수·요약 리포트에만 적용.
+    files = [p for p in folder.iterdir() if p.is_file() and not p.name.startswith(KEEP_PREFIXES)]
     extra = len(files) - cap
     if extra <= 0:
         return 0
@@ -1350,7 +1453,10 @@ def run_queue(limit: int = 0, path: Optional[Path] = None) -> Dict[str, Any]:
     if revived:
         save_jobs(jobs, path)
     ran: List[Dict[str, Any]] = []
-    for job in jobs:
+    # 대표님·담당이 넣은 일(source가 auto가 아닌 것)을 늘 먼저, 자율 순환 일은 그 뒤에.
+    order = ([j for j in jobs if j.get("source") != "auto"]
+             + [j for j in jobs if j.get("source") == "auto"])
+    for job in order:
         if job.get("status") != "pending":
             continue
         job["status"] = "running"
@@ -1362,6 +1468,9 @@ def run_queue(limit: int = 0, path: Optional[Path] = None) -> Dict[str, Any]:
             job["result"] = str((rep.get("files") or {}).get("md")
                                 or (rep.get("files") or {}).get("json") or "")
             job["note"] = _job_note(rep)
+            seed_key = (job.get("args") or {}).get("seed_key")
+            if job.get("source") == "auto" and seed_key:
+                mark_seed_done(str(seed_key))
         except Exception as e:
             job["status"] = "error"
             job["error"] = str(e)[:300]
@@ -1396,6 +1505,75 @@ def _job_note(rep: Dict[str, Any]) -> str:
     return ""
 
 
+# ---------------------------------------------------------------------------
+# 하루 1번 20:30 — 수박이 점검 결과 5줄 요약(초안, 기록 숫자만)
+# ---------------------------------------------------------------------------
+
+DIGEST_AT = (20, 30)
+_LINKS_N_RE = re.compile(r"링크·그림 (\d+)개")
+_UNCHECKED_N_RE = re.compile(r"확인 못 함 (\d+)건")
+_BAD_NAME_RE = re.compile(r"점검 고장 · ([^·(\n]+)")
+
+
+def _inbox_items(path: Optional[Path] = None) -> List[Dict[str, Any]]:
+    p = Path(path) if path else INBOX_FILE
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [i for i in raw if isinstance(i, dict)] if isinstance(raw, list) else []
+
+
+def sitecheck_digest(items: List[Dict[str, Any]], day: str) -> List[str]:
+    """그날 수박이 점검(by=sitecheck) 기록만 세어 5줄을 만든다. 모델을 쓰지 않는다 —
+    숫자는 모두 인박스 기록에서 그대로 센 것이라 없는 숫자가 끼지 않는다."""
+    mine = [i for i in items if i.get("by") == "sitecheck"
+            and str(i.get("created_at") or "").startswith(day)]
+    fin = [i for i in mine if str(i.get("status")) in ("done", "error")]
+    bad = [i for i in fin if str(i.get("status")) == "error"]
+    names: List[str] = []
+    for i in bad:
+        m = _BAD_NAME_RE.search(str(i.get("result") or ""))
+        name = m.group(1).strip() if m else str(i.get("id"))
+        if name not in names:
+            names.append(name)
+    links = unchecked = guides = 0
+    for i in fin:
+        res = str(i.get("result") or "")
+        m = _LINKS_N_RE.search(res)
+        links += int(m.group(1)) if m else 0
+        m = _UNCHECKED_N_RE.search(res)
+        unchecked += int(m.group(1)) if m else 0
+        guides += 1 if "가이드 열림" in res else 0
+    times = sorted(str(i.get("created_at") or "")[11:16] for i in mine)
+    return [
+        "[초안] %s 수박이 점검 요약 · 기록 숫자만" % day,
+        "점검 %d건 · 정상 %d · 고장 %d · 안 끝남 %d" % (
+            len(mine), len(fin) - len(bad), len(bad), len(mine) - len(fin)),
+        ("고장 난 서비스: " + ", ".join(names[:5])) if names else "고장 난 서비스: 없음",
+        "정상 점검에서 본 링크·그림 %d개 · 가이드 열림 %d곳 · 확인 못 함 %d건" % (links, guides, unchecked),
+        ("점검 시각 %s ~ %s" % (times[0], times[-1])) if times else "점검 시각: 기록 없음",
+    ]
+
+
+def daily_digest(now: Optional[datetime] = None, inbox: Optional[Path] = None,
+                 state_path: Optional[Path] = None, force: bool = False) -> Optional[Dict[str, Any]]:
+    """20:30이 지났고 오늘 아직 안 했으면 요약 5줄을 `ollama_out/`에 남긴다(하루 1번)."""
+    now = now or datetime.now()
+    day = now.strftime("%Y-%m-%d")
+    st = load_seed_state(state_path)
+    if not force and ((now.hour, now.minute) < DIGEST_AT or st.get("digest_day") == day):
+        return None
+    lines = sitecheck_digest(_inbox_items(inbox), day)
+    rep = {"kind": "sitecheck-digest", "day": day, "draft": True, "lines": lines,
+           "made": _now_iso()}
+    rep["files"] = _save("sitecheck-digest-%s" % now.strftime("%Y%m%d"), rep,
+                         "\n".join(lines) + "\n")
+    st["digest_day"] = day
+    save_seed_state(st, state_path)
+    return rep
+
+
 def _watch_wait(base: int, fails: int, fired: bool) -> int:
     """회차 뒤 쉬는 초 — 일을 만들었으면 짧게, 실패가 쌓였으면 두 배씩 길게(최대 30분)."""
     if fails:
@@ -1425,6 +1603,12 @@ def watch(interval: int = 0, once: bool = False, path: Optional[Path] = None,
     last_reason = ""
     while True:
         fired = False
+        try:
+            dg = daily_digest()
+            if dg:
+                print("[올라마 워커] 20:30 점검 요약(초안) → %s" % dg["files"].get("md", ""), flush=True)
+        except Exception as e:
+            print("[올라마 워커] 점검 요약 실패: %s" % e, flush=True)
         if seed_on and pending_count(load_jobs(path)) == 0:
             try:
                 got = auto_seed(path=path, stop_file=stop)
@@ -1585,6 +1769,8 @@ def build_parser() -> argparse.ArgumentParser:
     w.add_argument("--pull", type=int, default=None,
                    help="코드 변경 확인 주기(초, 0=끔, 기본 환경변수/600)")
 
+    dg = sub.add_parser("digest", help="오늘 수박이 점검 결과 5줄 요약(초안)을 지금 만든다")
+    dg.add_argument("--json", action="store_true", dest="as_json")
     sub.add_parser("status", help="올라마 상태·큐 요약")
     return p
 
@@ -1685,6 +1871,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         if args.action == "watch":
             return watch(interval=args.interval, once=args.once, seed=(not args.no_seed),
                          pull_interval=args.pull)
+        if args.action == "digest":
+            rep = daily_digest(force=True)
+            if args.as_json:
+                print(json.dumps(rep, ensure_ascii=False, indent=2))
+            else:
+                print("\n".join(rep["lines"]))
+                print("→ %s" % rep["files"].get("md", ""))
+            return 0
         if args.action == "status":
             print(status_line())
             return 0

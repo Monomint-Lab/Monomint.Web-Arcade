@@ -619,10 +619,10 @@
   {
     "id": "20261217-130020-66",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-17T13:00:20",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-17T13:01:16",
+    "result": "점검 정상 · blog (2/34) · 링크·그림 17개 · 가이드 없음\nhttps://monomint-lab.github.io/blog/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-17T13:01:07"

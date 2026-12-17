@@ -718,10 +718,10 @@
   {
     "id": "20261217-220001-75",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-17T22:00:01",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-17T22:00:54",
+    "result": "점검 정상 · 11-chosung-speed (11/34) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/11-chosung-speed/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-17T22:00:49"

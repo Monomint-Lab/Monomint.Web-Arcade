@@ -1,10 +1,10 @@
-/* MonoMint · NO.13 퍼펙트 타워 — Game logic (v1.0.0)
+/* MonoMint · NO.13 퍼펙트 타워 — Game logic (v1.1.0)
    100% vanilla JS + one <canvas>, 0 dependencies, localStorage only.
    Loop: idle → play → over.
 
    A slab slides across above the tower. Tap (or Space) to drop it: the part
    that hangs past the block below is cut off and falls, so the tower gets
-   narrower. Land within 4 units of the block below and it is a PERFECT: the
+   narrower. Land within 6 units of the block below and it is a PERFECT: the
    slab snaps into line and keeps its width, and every 3 perfects in a row
    grow it back a little. Miss the tower entirely and the round is over.
    Score = floors stacked. The slab speeds up as the tower rises.
@@ -40,12 +40,14 @@
   var WH = 400;                // world height in view
   var BH = 22;                 // slab height
   var BASE_W = 180;            // the first slab's width
-  var PERFECT_TOL = 4;         // |offset| at or under this is a perfect drop
+  var PERFECT_TOL = 6;         // |offset| at or under this is a perfect drop (v1.1.0: 4 → 6,
+                               // at least one frame of travel at top speed, so a tap on the
+                               // line is not lost to a frame step)
   var GROW_EVERY = 3;          // every this many perfects in a row…
   var GROW = 10;               // …the slab grows back this much (up to BASE_W)
-  var SPEED0 = 150;            // units per second on floor 1
-  var SPEED_UP = 6;            // added per floor
-  var SPEED_MAX = 390;
+  var SPEED0 = 135;            // units per second before floor 1 (v1.1.0: 150 → 135)
+  var SPEED_UP = 4;            // added per floor (v1.1.0: 6 → 4, a longer climb)
+  var SPEED_MAX = 330;         // reached on floor 49 (v1.1.0: 390 → 330)
   var OVERSHOOT = 40;          // the slab slides this far past each side
   var GRAVITY = 1500;          // for falling pieces
   var DROP_GUARD_MS = 110;     // a second drop this soon is the same tap
@@ -542,7 +544,19 @@
     if (e && e.preventDefault) e.preventDefault();
     drop();
   }
-  canvas.addEventListener('pointerdown', onDrop);
+  /* v1.1.0: the whole stage takes the tap (not just the canvas), so a press
+     on the score or on the margin beside a narrow canvas still drops.
+     Buttons and links inside the stage keep their own job. */
+  function onStageDown(e) {
+    var el = e && e.target;
+    while (el && el !== stage) {
+      var tag = el.tagName ? String(el.tagName).toLowerCase() : '';
+      if (tag === 'button' || tag === 'a' || tag === 'input') return;
+      el = el.parentNode;
+    }
+    onDrop(e);
+  }
+  (stage || canvas).addEventListener('pointerdown', onStageDown);
   if (typeof document.addEventListener === 'function') {
     document.addEventListener('keydown', function (e) {
       if (S.state !== 'play') return;

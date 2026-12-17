@@ -58,7 +58,7 @@
           "name": "PERFECT는 언제 나오나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "떨어뜨린 블록이 아래 블록과 4칸(게임 화면 폭의 약 1.3%) 이내로 맞으면 PERFECT입니다. PERFECT이면 블록이 아래 블록에 딱 맞게 정렬되고 너비가 줄지 않습니다."
+            "text": "떨어뜨린 블록이 아래 블록과 6칸(게임 화면 폭의 2%) 이내로 맞으면 PERFECT입니다. PERFECT이면 블록이 아래 블록에 딱 맞게 정렬되고 너비가 줄지 않습니다."
           }
         },
         {
@@ -74,7 +74,7 @@
           "name": "높이 올라갈수록 무엇이 달라지나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "블록이 좌우로 움직이는 속도가 한 층마다 조금씩 빨라져 40층쯤에서 가장 빨라집니다. 하늘도 노을에서 보랏빛 저녁, 별이 뜨는 밤으로 바뀝니다."
+            "text": "블록이 좌우로 움직이는 속도가 한 층마다 조금씩 빨라져 49층쯤에서 가장 빨라집니다. 하늘도 노을에서 보랏빛 저녁, 별이 뜨는 밤으로 바뀝니다."
           }
         },
         {
@@ -207,7 +207,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.0.0</span>
+      <span class="mm-pill">v1.1.0</span>
       <a class="mm-navlink mm-navlink--mint" href="./">지금 하기</a>
     </div>
   </div>
@@ -242,13 +242,13 @@
           <tr><th>떨어진 자리</th><th>결과</th></tr>
         </thead>
         <tbody>
-          <tr><td class="mint">4칸 이내로 딱 맞음</td><td>PERFECT, 아래 블록에 맞춰 정렬, 너비 그대로</td></tr>
+          <tr><td class="mint">6칸 이내로 딱 맞음</td><td>PERFECT, 아래 블록에 맞춰 정렬, 너비 그대로</td></tr>
           <tr><td class="mint">PERFECT 3연속</td><td>블록 너비 +10 (처음 너비까지)</td></tr>
           <tr><td>조금 어긋남</td><td>삐져나온 부분이 잘려 떨어지고, 남은 너비로 다음 블록</td></tr>
           <tr><td class="coral">전혀 안 걸침</td><td>블록이 떨어지며 판 끝</td></tr>
         </tbody>
       </table>
-      <p style="margin-top:10px">게임 화면의 폭을 300칸으로 보면 첫 블록은 180칸, PERFECT 범위는 좌우 4칸입니다. 한 번 잘린 너비는 PERFECT 연속으로만 되찾을 수 있어서, 초반에 조금씩 잘리는 것이 뒤로 갈수록 크게 돌아옵니다. 아주 짧은 시간(0.11초) 안에 두 번 누른 것은 한 번으로 칩니다.</p>
+      <p style="margin-top:10px">게임 화면의 폭을 300칸으로 보면 첫 블록은 180칸, PERFECT 범위는 좌우 6칸입니다. 한 번 잘린 너비는 PERFECT 연속으로만 되찾을 수 있어서, 초반에 조금씩 잘리는 것이 뒤로 갈수록 크게 돌아옵니다. 아주 짧은 시간(0.11초) 안에 두 번 누른 것은 한 번으로 칩니다.</p>
     </div>
   </section>
 
@@ -260,14 +260,15 @@
           <tr><th>층</th><th>속도 (칸/초)</th><th>화면 한 번 가로지르는 시간</th></tr>
         </thead>
         <tbody>
-          <tr><td class="mint">1층</td><td>156</td><td>약 2.4초</td></tr>
-          <tr><td class="mint">10층</td><td>210</td><td>약 1.8초</td></tr>
-          <tr><td class="mint">20층</td><td>270</td><td>약 1.4초</td></tr>
-          <tr><td>30층</td><td>330</td><td>약 1.1초</td></tr>
-          <tr><td class="coral">40층 이상</td><td>390 (최고)</td><td>약 1.0초</td></tr>
+          <tr><td class="mint">1층</td><td>139</td><td>약 2.7초</td></tr>
+          <tr><td class="mint">10층</td><td>175</td><td>약 2.2초</td></tr>
+          <tr><td class="mint">20층</td><td>215</td><td>약 1.8초</td></tr>
+          <tr><td>30층</td><td>255</td><td>약 1.5초</td></tr>
+          <tr><td>40층</td><td>295</td><td>약 1.3초</td></tr>
+          <tr><td class="coral">49층 이상</td><td>330 (최고)</td><td>약 1.2초</td></tr>
         </tbody>
       </table>
-      <p style="margin-top:10px">속도는 한 층마다 6칸/초씩 빨라지고 40층부터는 더 빨라지지 않습니다. 가로지르는 시간은 화면 폭 300칸과 양쪽으로 넘어가는 40칸씩을 더한 380칸 기준입니다.</p>
+      <p style="margin-top:10px">속도는 한 층마다 4칸/초씩 빨라지고 49층부터는 더 빨라지지 않습니다. 가로지르는 시간은 화면 폭 300칸과 양쪽으로 넘어가는 40칸씩을 더한 380칸 기준입니다.</p>
     </div>
   </section>
 
@@ -317,7 +318,7 @@
     </details>
     <details>
       <summary>PERFECT는 언제 나오나요?</summary>
-      <p>떨어뜨린 블록이 아래 블록과 4칸(게임 화면 폭의 약 1.3%) 이내로 맞으면 PERFECT입니다. PERFECT이면 블록이 아래 블록에 딱 맞게 정렬되고 너비가 줄지 않습니다.</p>
+      <p>떨어뜨린 블록이 아래 블록과 6칸(게임 화면 폭의 2%) 이내로 맞으면 PERFECT입니다. PERFECT이면 블록이 아래 블록에 딱 맞게 정렬되고 너비가 줄지 않습니다.</p>
     </details>
     <details>
       <summary>줄어든 블록을 다시 넓힐 수 있나요?</summary>
@@ -325,7 +326,7 @@
     </details>
     <details>
       <summary>높이 올라갈수록 무엇이 달라지나요?</summary>
-      <p>블록이 좌우로 움직이는 속도가 한 층마다 조금씩 빨라져 40층쯤에서 가장 빨라집니다. 하늘도 노을에서 보랏빛 저녁, 별이 뜨는 밤으로 바뀝니다.</p>
+      <p>블록이 좌우로 움직이는 속도가 한 층마다 조금씩 빨라져 49층쯤에서 가장 빨라집니다. 하늘도 노을에서 보랏빛 저녁, 별이 뜨는 밤으로 바뀝니다.</p>
     </details>
     <details>
       <summary>PC에서도 할 수 있나요?</summary>

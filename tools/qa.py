@@ -59,8 +59,8 @@ PAGES = (
     {"path": "apps/11-chosung-speed/guide.html", "label": "/apps/11-chosung-speed/guide.html", "pill": "v1.0.0"},
     {"path": "apps/12-odd-color/", "label": "/apps/12-odd-color/", "pill": "v1.0.0"},
     {"path": "apps/12-odd-color/guide.html", "label": "/apps/12-odd-color/guide.html", "pill": "v1.0.0"},
-    {"path": "apps/13-perfect-tower/", "label": "/apps/13-perfect-tower/", "pill": "v1.0.0"},
-    {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/13-perfect-tower/", "label": "/apps/13-perfect-tower/", "pill": "v1.1.0"},
+    {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.1.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},

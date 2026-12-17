@@ -604,5 +604,15 @@
     "done_at": "2026-12-16T16:03:07",
     "result": "PageSpeed 실패: 무료 한도 초과 — PSI_API_KEY를 .env에 넣으면 하루 25,000건까지 열린다",
     "started_at": "2026-12-16T16:03:04"
+  },
+  {
+    "id": "20261217-120325-65",
+    "cmd": "/sitecheck",
+    "status": "pending",
+    "created_at": "2026-12-17T12:03:25",
+    "done_at": null,
+    "result": null,
+    "by": "sitecheck",
+    "quiet": true
   }
 ]

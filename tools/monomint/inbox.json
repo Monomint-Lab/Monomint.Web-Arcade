@@ -685,11 +685,12 @@
   {
     "id": "20261217-190012-72",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-17T19:00:12",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-17T19:00:59"
   }
 ]

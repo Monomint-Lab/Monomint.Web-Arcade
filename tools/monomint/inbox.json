@@ -795,11 +795,12 @@
   {
     "id": "20261218-150009-82",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-18T15:00:09",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-18T15:00:57"
   }
 ]

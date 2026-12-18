@@ -80,8 +80,8 @@ window.MM_I18N = {
     'result.newBest': 'NEW BEST',
     'grade.s.name': '전설의 순례자',
     'grade.a.name': '달빛 검객',
-    'grade.b.name': '숙련된 등불지기',
-    'grade.c.name': '첫걸음 등불지기',
+    'grade.b.name': '숙련된 별빛 검사',
+    'grade.c.name': '첫걸음 별빛 검사',
     'grade.d.name': '달빛에 삼켜진 자',
 
     'copy': '결과 복사',
@@ -180,8 +180,8 @@ window.MM_I18N = {
     'result.newBest': 'NEW BEST',
     'grade.s.name': 'Legendary wanderer',
     'grade.a.name': 'Moonlit blade',
-    'grade.b.name': 'Seasoned lantern-bearer',
-    'grade.c.name': 'Fledgling lantern-bearer',
+    'grade.b.name': 'Seasoned starlight squire',
+    'grade.c.name': 'Fledgling starlight squire',
     'grade.d.name': 'Swallowed by moonlight',
 
     'copy': 'Copy result',

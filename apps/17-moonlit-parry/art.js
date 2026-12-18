@@ -1,4 +1,4 @@
-/* MonoMint · NO.17 달빛 패링 (Moonlit Parry) — hi-bit pixel art renderer v1.0.0
+/* MonoMint · NO.17 달빛 패링 (Moonlit Parry) — hi-bit pixel art renderer v1.0.0 (plush-chibi characters v2)
    ---------------------------------------------------------------------------
    Everything on screen is drawn by code into small canvases — no image files.
    Resolution: 180 × 280 art pixels (exactly half of the 360 × 560 stage), drawn
@@ -31,7 +31,7 @@
     W: W, H: H,
     moon: { x: 128, y: 46, r: 17 },
     bossX: 90, bossFootY: 141, bossW: 84, bossH: 92,
-    heroX: 90, heroFootY: 247, heroW: 36, heroH: 44,
+    heroX: 90, heroFootY: 247, heroW: 48, heroH: 64,
     ringX: 90, ringY: 226,
     shrine: { x0: 44, x1: 136, top: 141 },
     groundY: 242
@@ -118,15 +118,17 @@
     var Ly = opt.ly === undefined ? -0.66 : opt.ly;
     var Lz = 0.50;
     function evalAt(x, y) {
-      var best = 1e9, bi = -1;
+      var best = 1e9, bi = -1, inside = -1, dIn = 0;
       for (var i = 0; i < shapes.length; i++) {
         if (shapes[i].skip) continue;
         var d = shapeSdf(shapes[i], x, y);
+        if (d < 0) { inside = i; dIn = d; }   // painter's order: later shapes sit on top
         if (d < best) { best = d; bi = i; }
       }
+      if (inside >= 0) return [dIn, inside];
       return [best, bi];
     }
-    var img = g.createImageData(w, h), data = img.data;
+    var img = opt.keep ? g.getImageData(0, 0, w, h) : g.createImageData(w, h), data = img.data;
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
         var e = evalAt(x, y), d = e[0], si = e[1];
@@ -200,16 +202,19 @@
       fg: '#0f1228', fgRim: '#3fbfa9',
       firefly: ['#fbff86', '#fee761', '#8ff8e2', '#d5e04b'],
       boss: {
-        fur: ['#171c3a', '#1f2a54', '#2b3c72', '#3d5392', '#5877b4', '#84a4d6', '#c8def6'],
-        furLight: ['#243466', '#33498a', '#4a66aa', '#6a8cc8', '#98b8e2', '#d2e6fa'],
-        antler: ['#2a2444', '#3e3460', '#5b4d84', '#7f70a8', '#a99ac9', '#d8cdec'],
-        innerEar: ['#753c54', '#a24b6f', '#cf657f', '#ed8099', '#fca790'],
-        eye: ['#f79617', '#f9c22b', '#fee761', '#ffffff'],
+        fur: ['#5e5b98', '#8683be', '#b0adde', '#d3d1f1', '#edecff', '#ffffff'],
+        furLight: ['#8f8cc6', '#b6b4e0', '#dcdaf6', '#f5f4ff', '#ffffff'],
+        muzzle: ['#a896b8', '#d8c4cc', '#f6e6d8', '#fffaf2'],
+        antler: ['#7a5a3a', '#b9824a', '#e3ad58', '#f7cf7e', '#ffe8a8', '#fff8dc'],
+        antlerTip: ['#0eaf9b', '#30e1b9', '#8ff8e2', '#ffffff'],
+        innerEar: ['#a85c80', '#d67d9c', '#ffa9c0', '#ffd6e0'],
+        eye: ['#f79617', '#f9c22b', '#fee761', '#fbff86', '#ffffff'],
+        eyeDark: '#2a1c38',
         gem: ['#0b5e65', '#0b8a8f', '#30e1b9', '#8ff8e2', '#ffffff'],
-        hoof: ['#2e222f', '#45293f', '#694f62'],
-        bud: ['#30e1b9', '#8ff8e2', '#ffffff'],
+        flower: ['#c34f78', '#ff7fa0', '#ffb8c8', '#ffffff'],
+        nose: '#241f3c', noseHi: '#9a98d0',
         rune: ['#30e1b9', '#8ff8e2', '#ffffff'],
-        ink: '#141128', socket: '#120f24'
+        ink: '#16142f'
       }
     },
     { /* 1 · 오로라 장막 — Aurora Veil */
@@ -240,16 +245,19 @@
       fg: '#0d1d24', fgRim: '#30e1b9',
       firefly: ['#8ff8e2', '#30e1b9', '#fbff86', '#8fd3ff'],
       boss: {
-        fur: ['#101a30', '#1a2c50', '#274470', '#3a6690', '#5892b0', '#8cc2d4', '#c8ecf2'],
-        furLight: ['#1f3e60', '#2e5a80', '#427ea0', '#64a4bc', '#96ccd8', '#d0f0f4'],
-        antler: ['#1c2c40', '#2c4860', '#466c84', '#6c98ac', '#9ec4cc', '#dcf4f6'],
-        innerEar: ['#753c54', '#a24b6f', '#cf657f', '#ed8099', '#fca790'],
-        eye: ['#0eaf9b', '#30e1b9', '#8ff8e2', '#ffffff'],
+        fur: ['#3a7688', '#5da2b0', '#88c6cc', '#b2e2e2', '#d8f5f0', '#ffffff'],
+        furLight: ['#62a6b2', '#8ccbd0', '#b8eae8', '#e0faf6', '#ffffff'],
+        muzzle: ['#5f9aa0', '#a8d6cc', '#e0f4e4', '#fbfff4'],
+        antler: ['#6a5a3a', '#a98a4a', '#e3b85a', '#f7d87e', '#ffe9a8', '#fff8dc'],
+        antlerTip: ['#0eaf9b', '#30e1b9', '#8ff8e2', '#ffffff'],
+        innerEar: ['#a85c80', '#d67d9c', '#ffa9c0', '#ffd6e0'],
+        eye: ['#0b8a8f', '#0eaf9b', '#30e1b9', '#8ff8e2', '#ffffff'],
+        eyeDark: '#0f2a36',
         gem: ['#0b5e65', '#0b8a8f', '#30e1b9', '#8ff8e2', '#ffffff'],
-        hoof: ['#1f3044', '#335066', '#54788c'],
-        bud: ['#8ff8e2', '#c8fff4', '#ffffff'],
+        flower: ['#c34f78', '#ff7fa0', '#ffb8c8', '#ffffff'],
+        nose: '#14343e', noseHi: '#8ccbd0',
         rune: ['#30e1b9', '#8ff8e2', '#ffffff'],
-        ink: '#0f1c2a', socket: '#0c1624'
+        ink: '#0f1c2a'
       }
     },
     { /* 2 · 월식 — Eclipse */
@@ -274,31 +282,24 @@
       fg: '#1a1020', fgRim: '#c3552e',
       firefly: ['#f9c22b', '#f79617', '#fca790', '#fbff86'],
       boss: {
-        fur: ['#1c1328', '#30193a', '#4c2346', '#6e2e52', '#9a4862', '#cc7a76', '#f6b8a0'],
-        furLight: ['#3a2044', '#56305a', '#7a4066', '#a05a76', '#cc8888', '#f2b8a4'],
-        antler: ['#281a32', '#422644', '#643a54', '#8e5a6c', '#c09090', '#f0c8b4'],
-        innerEar: ['#753c54', '#a24b6f', '#cf657f', '#ed8099', '#fca790'],
-        eye: ['#b33831', '#ea4f36', '#f9c22b', '#ffffff'],
+        fur: ['#8a4a66', '#b56e86', '#d896a4', '#f2bfbf', '#ffe3d6', '#fffaf0'],
+        furLight: ['#c07a8c', '#dfa0a8', '#f6ccd0', '#fff0e6', '#ffffff'],
+        muzzle: ['#b07880', '#e8b8a4', '#fde0c4', '#fffaf0'],
+        antler: ['#7a3a2a', '#b35a34', '#e88a3c', '#f9c22b', '#fee761', '#fff8d0'],
+        antlerTip: ['#f79617', '#f9c22b', '#fee761', '#ffffff'],
+        innerEar: ['#a85c80', '#d67d9c', '#ffa9c0', '#ffd6e0'],
+        eye: ['#b33831', '#ea4f36', '#f79617', '#f9c22b', '#fee761'],
+        eyeDark: '#3a1418',
         gem: ['#7a3045', '#b33831', '#f79617', '#fbff86', '#ffffff'],
-        hoof: ['#22172e', '#3a203e', '#5a2a4c'],
-        bud: ['#f9c22b', '#fee761', '#ffffff'],
+        flower: ['#c34f78', '#ff7fa0', '#ffc8d4', '#ffffff'],
+        nose: '#341420', noseHi: '#e6aea8',
         rune: ['#f9c22b', '#fee761', '#ffffff'],
-        ink: '#190f1f', socket: '#140c1a'
+        ink: '#1c1026'
       }
     }
   ];
 
-  var HERO = {
-    cloak: ['#0a1b30', '#11324f', '#1b5670', '#2a8a96', '#63c7b8'],
-    hoodIn: ['#0f2038', '#17334f', '#1f4a6a', '#276880'],
-    skin: ['#6b3e3a', '#9e5c48', '#c28569', '#e4a672', '#f0c8a0'],
-    wood: ['#2e222f', '#45293f', '#5c3450', '#7a4a56'],
-    boot: ['#1c1830', '#2e222f', '#45293f', '#625565'],
-    scarf: ['#7a3045', '#c32454', '#f04f78', '#fca790'],
-    blade: ['#3a4466', '#5a6988', '#8b9bb4', '#c0cbdc', '#ffffff'],
-    lantern: ['#7a3045', '#b33831', '#f77622', '#feae34', '#fee761', '#ffffff'],
-    eye: ['#fee761', '#ffffff']
-  };
+  /* hero palette + character sprites (달토끼 별빛 검사 · 은록) are defined below in SPRITES */
 
   /* ======================================================================
      BACKGROUND BUILDERS
@@ -861,199 +862,480 @@
   }
 
   /* ======================================================================
-     SPRITES — guardian guardian 은록 (84×92), hero (36×44), projectiles
+     SPRITES — 「달토끼 별빛 검사」 hero (48×64) · 수호신 은록 (84×92)
+     Hand-built on the 1px grid with layered SDF blobs ("plush chibi" look):
+     bright fills + a deep indigo ink outline, so both characters lift clean
+     off the dark night forest and read at a glance.
      ====================================================================== */
-  function buildBoss(p) {
-    var BW = 84, BH = 92, o = mk(BW, BH), g = o.g;
-    var B = p.boss;
-    var S = [];
-    function E(x, y, rx, ry, ramp, extra) { var s = { k: 'e', x: x, y: y, rx: rx, ry: ry, ramp: ramp, ink: B.ink }; if (extra) for (var k in extra) s[k] = extra[k]; S.push(s); return s; }
-    function C(x1, y1, x2, y2, r1, r2, ramp, extra) { var s = { k: 'c', x1: x1, y1: y1, x2: x2, y2: y2, r1: r1, r2: r2, ramp: ramp, ink: B.ink }; if (extra) for (var k in extra) s[k] = extra[k]; S.push(s); return s; }
+  var HERO = {
+    ink: '#1a1634',
+    fur: ['#9a84c0', '#c2add6', '#e8d2d2', '#ffe8d0', '#fff5e4', '#ffffff'],
+    furW: ['#a892c8', '#cfbade', '#f2dcd6', '#ffeede', '#fff8ec', '#ffffff'],
+    earIn: ['#c46c8e', '#ea8aaa', '#ffb0c4', '#ffe0e8'],
+    eye: '#1d1838', iris: ['#2f3f92', '#3d55b8', '#5f88e0'], shine: '#cfeeff',
+    blush: '#ff9db0', blushHi: '#ffc6d2', blushHot: '#ff8aa4',
+    nose: '#ff7f9a', noseD: '#c95a78', mouth: '#5a2f4a', mouthIn: '#7a2a46', tongue: '#ff8fa8',
+    scarf: ['#6f1a36', '#b02c4c', '#e84462', '#ff6f80', '#ffa79e'],
+    bell: ['#7a4a22', '#c07a2a', '#f0a83a', '#f9c22b', '#fee761', '#fff8d0'],
+    tunic: ['#0f5a66', '#1a8e8e', '#2fc4ac', '#6eead0', '#b6fff0'],
+    blade: ['#3d74b8', '#5fa8e8', '#93d8ff', '#cdf3ff', '#ffffff'],
+    gold: ['#8a5a2a', '#c07a2a', '#e8a23a', '#f9c22b', '#fee761', '#fff8d0'],
+    sweat: ['#8fd3ff', '#c8f4ff', '#ffffff']
+  };
+  var HW = 48, HH = 64, BW = 84, BH = 92;
 
-    /* antlers first (behind the head) */
-    var A = B.antler;
-    C(36, 27, 30, 17, 3.0, 2.5, A); C(30, 17, 22, 10, 2.5, 2.0, A); C(22, 10, 12, 6, 2.0, 1.6, A); C(12, 6, 4, 5, 1.6, 1.1, A);
-    C(30, 17, 26, 4, 1.9, 1.0, A); C(22, 10, 16, 1, 1.6, 0.9, A); C(14, 6, 7, 12, 1.3, 0.7, A);
-    C(48, 27, 54, 17, 3.0, 2.5, A); C(54, 17, 62, 10, 2.5, 2.0, A); C(62, 10, 72, 6, 2.0, 1.6, A); C(72, 6, 80, 5, 1.6, 1.1, A);
-    C(54, 17, 58, 4, 1.9, 1.0, A); C(62, 10, 68, 1, 1.6, 0.9, A); C(70, 6, 77, 12, 1.3, 0.7, A);
-
-    /* ears — upright leaf shapes peeking behind the antlers */
-    E(25.5, 24.5, 6.8, 3.4, B.furLight, { rot: -0.5 });
-    E(25.8, 24.4, 4.4, 1.9, B.innerEar, { rot: -0.5, dither: 0.15 });
-    E(58.5, 24.5, 6.8, 3.4, B.furLight, { rot: 0.5 });
-    E(58.2, 24.4, 4.4, 1.9, B.innerEar, { rot: 0.5, dither: 0.15 });
-
-    /* body: one deep chest + low shoulder fluff, so the silhouette reads as
-       a proud stag bust instead of a stack of balls */
-    E(42, 72, 23, 20, B.fur);
-    E(21, 68, 9, 8, B.fur);
-    E(63, 68, 9, 8, B.fur);
-    E(30, 85, 10, 7, B.fur);
-    E(54, 85, 10, 7, B.fur);
-    E(42, 86, 15, 7, B.fur);
-    E(42, 53, 8, 10, B.fur);
-    E(42, 34, 11.8, 12, B.fur);
-    /* shadow under the chin so the head reads on its own */
-    E(42, 50, 10, 2.6, [B.fur[0], B.fur[1]], { noInk: true, dither: 0.2 });
-    E(42, 44.5, 6.5, 7.5, B.furLight, { dither: 0.4 });
-    E(32, 41, 4.2, 4.6, B.fur);
-    E(52, 41, 4.2, 4.6, B.fur);
-    /* chest ruff (lighter fur down the front) + forehead tuft */
-    E(42, 69, 7.5, 10.5, B.furLight);
-    E(42, 25.5, 4.6, 2.8, B.furLight);
-
-    /* eye sockets (dark, then eyes painted by hand below) */
-    E(35.5, 35.5, 4.6, 2.1, [B.socket, B.socket], { noInk: true, dither: 0 });
-    E(48.5, 35.5, 4.6, 2.1, [B.socket, B.socket], { noInk: true, dither: 0 });
-
-    /* nose */
-    E(42, 51.5, 2.8, 2.2, ['#2e222f', '#45293f', '#625565']);
-
-    /* moss on the shoulders */
-    var M = B.fur ? p.moss : p.moss;
-    E(21, 63, 7.5, 3.2, M, { ink: '#0f2a2a' });
-    E(15.5, 67.5, 4.4, 2.6, M, { ink: '#0f2a2a' });
-    E(25, 70, 4, 2.2, M, { ink: '#0f2a2a' });
-    E(63, 62, 6.4, 3.0, M, { ink: '#0f2a2a' });
-    E(68, 66, 4.2, 2.4, M, { ink: '#0f2a2a' });
-    E(58, 70, 3.8, 2.0, M, { ink: '#0f2a2a' });
-
-    /* mushrooms on the left shoulder */
-    C(22, 58, 22.5, 62.5, 1.1, 1.3, ['#966c6c', '#ab947a', '#fdcbb0'], { ink: '#3a2a3a' });
-    E(22, 57, 3.6, 2.3, ['#7a3045', '#9e4539', '#ea4f36', '#f57d4a', '#fca790'], { ink: '#3a1a2a' });
-    C(15, 61, 15.5, 64.5, 0.9, 1.1, ['#966c6c', '#ab947a', '#fdcbb0'], { ink: '#3a2a3a' });
-    E(15, 60, 2.6, 1.8, ['#7a3045', '#9e4539', '#ea4f36', '#f57d4a'], { ink: '#3a1a2a' });
-
-    paintShapes(g, BW, BH, S, {});
-
-    /* --- hand-placed details over the shaded base --- */
-    // eyes — slanted luminous almonds
-    function eye(cx, cy, flip) {
-      var e = B.eye;
-      // slanted almond, outer corner higher; the white-hot core sits toward the muzzle
-      var pat = [[-3, -1, 'a'], [-2, -1, 'p'], [-1, -1, 'w'], [0, -1, 'p'],
-                 [-3, 0, 'a'], [-2, 0, 'p'], [-1, 0, 'w'], [0, 0, 'p'], [1, 0, 'w'], [2, 0, 'a'],
-                 [-1, 1, 'a'], [0, 1, 'p'], [1, 1, 'p'], [2, 1, 'a']];
-      for (var i = 0; i < pat.length; i++) {
-        var r = pat[i];
-        var ox = flip < 0 ? r[0] : -r[0];
-        px(g, cx + ox, cy + r[1], r[2] === 'a' ? e[1] : (r[2] === 'p' ? e[2] : '#ffffff'));
+  function fillEll(g, cx, cy, rx, ry, col) {
+    for (var y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+      for (var x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+        var dx = x - cx, dy = y - cy;
+        if ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry) <= 1) px(g, x, y, col);
       }
     }
-    eye(35, 36, -1);
-    eye(49, 36, 1);
-    // dark brow line above each eye for a stern look
-    for (var bx = -4; bx <= 3; bx++) { px(g, 35 + bx, 33 + (bx < -1 ? 1 : 0), B.socket); px(g, 49 - bx, 33 + (bx < -1 ? 1 : 0), B.socket); }
+  }
+  function strokeSeg(g, x1, y1, x2, y2, th, col) {
+    var vx = x2 - x1, vy = y2 - y1, L2 = vx * vx + vy * vy || 1, r2 = (th / 2) * (th / 2);
+    for (var y = Math.floor(Math.min(y1, y2) - th); y <= Math.ceil(Math.max(y1, y2) + th); y++) {
+      for (var x = Math.floor(Math.min(x1, x2) - th); x <= Math.ceil(Math.max(x1, x2) + th); x++) {
+        var t = clamp(((x - x1) * vx + (y - y1) * vy) / L2, 0, 1);
+        var dx = x - (x1 + vx * t), dy = y - (y1 + vy * t);
+        if (dx * dx + dy * dy <= r2) px(g, x, y, col);
+      }
+    }
+  }
+  function star4(g, cx, cy, r, core, edge) {
+    cx = Math.round(cx); cy = Math.round(cy);
+    for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+      var m = Math.abs(dx) + Math.abs(dy);
+      if (m > r) continue;
+      px(g, cx + dx, cy + dy, m <= Math.max(0, r - 2) ? core : edge);
+    }
+  }
 
-    // forehead jewel (diamond)
+  /* ---------- hero: poses 'idle' (fr 0..3), 'guard', 'hit', 'win' ---------- */
+  function buildHeroSprite(pose, fr) {
+    var o = mk(HW, HH), g = o.g, A = HERO;
+    var S = [];
+    function E(x, y, rx, ry, ramp, extra) { var s = { k: 'e', x: x, y: y, rx: rx, ry: ry, ramp: ramp, ink: A.ink, dither: 0.18 }; if (extra) for (var k in extra) s[k] = extra[k]; S.push(s); return s; }
+    function C(x1, y1, x2, y2, r1, r2, ramp, extra) { var s = { k: 'c', x1: x1, y1: y1, x2: x2, y2: y2, r1: r1, r2: r2, ramp: ramp, ink: A.ink, dither: 0.18 }; if (extra) for (var k in extra) s[k] = extra[k]; S.push(s); return s; }
+    function stamp() { paintShapes(g, HW, HH, S, { keep: true }); S = []; }
+
+    var glows = [];
+    var tip = [44.5, 57.5];
+    var idle = pose === 'idle';
+    var bob = (idle && fr === 2) ? 1 : 0;          // 1px squash on the exhale frame
+    var headDy = bob, bodyDy = bob;
+
+    var earL = -0.13, earR = 0.13, earLy = 0, earRy = 0, earLen = 10.6;
+    if (idle && fr === 1) { earL = -0.34; earLy = -0.6; earLen = 11.0; }   // left ear twitch
+    if (idle && fr === 3) { earR = 0.34; earRy = -0.6; earLen = 11.0; }    // right ear twitch
+
+    /* ---- 1. coral scarf tails (behind the body) ---- */
+    if (pose === 'guard') {
+      C(14.2, 43.2, 8.2, 44.6, 1.9, 1.4, A.scarf); C(8.2, 44.6, 2.6, 41.8, 1.4, 0.75, A.scarf);
+      C(14.2, 44.0, 9.0, 47.6, 1.7, 1.2, A.scarf); C(9.0, 47.6, 4.0, 49.0, 1.2, 0.7, A.scarf);
+    } else if (pose === 'win') {
+      C(14.2, 42.8, 8.4, 40.4, 1.9, 1.4, A.scarf); C(8.4, 40.4, 2.4, 42.6, 1.4, 0.75, A.scarf);
+      C(14.2, 43.6, 9.4, 41.0, 1.7, 1.2, A.scarf); C(9.4, 41.0, 4.4, 37.6, 1.2, 0.7, A.scarf);
+    } else if (pose === 'hit') {
+      C(14.2, 44.4, 9.0, 41.6, 1.9, 1.4, A.scarf); C(9.0, 41.6, 3.4, 42.8, 1.4, 0.75, A.scarf);
+      C(14.2, 45.0, 9.8, 47.6, 1.7, 1.2, A.scarf); C(9.8, 47.6, 4.6, 46.4, 1.2, 0.7, A.scarf);
+    } else {
+      var wv = [0, 1.6, 0, -1.6][fr] || 0;
+      C(14.2, 43.7, 9.0, 46.2 + wv * 0.5, 1.9, 1.35, A.scarf); C(9.0, 46.2 + wv * 0.5, 3.4, 44.6 + wv, 1.35, 0.75, A.scarf);
+      C(14.2, 44.4, 10.0, 48.2 + wv * 0.3, 1.7, 1.2, A.scarf); C(10.0, 48.2 + wv * 0.3, 5.4, 49.8 + wv * 0.5, 1.2, 0.7, A.scarf);
+    }
+    stamp();
+
+    /* ---- 2. round tail puff ---- */
+    E(10.2, 52.8 + bob, 4.8, 4.5, A.furW); E(7.5, 55.4 + bob, 2.4, 2.2, A.furW);
+    stamp();
+
+    /* ---- 3. tall rabbit ears (cream outside, pink inside) ---- */
+    if (pose === 'hit') {
+      // ears bolt straight up and spread apart in surprise
+      E(15.6, 11.6, 4.2, 11.4, A.fur, { rot: -0.07 });
+      E(15.6, 13.2, 2.0, 7.8, A.earIn, { rot: -0.07, dither: 0, tone: 0.5 });
+      E(32.4, 11.6, 4.2, 11.4, A.fur, { rot: 0.07 });
+      E(32.4, 13.2, 2.0, 7.8, A.earIn, { rot: 0.07, dither: 0, tone: 0.5 });
+    } else if (pose === 'guard') {
+      E(15.8, 12.4, 4.3, 10.8, A.fur, { rot: -0.32 });
+      E(15.8, 14.0, 2.0, 7.4, A.earIn, { rot: -0.32, dither: 0, tone: 0.5 });
+      E(32.0, 12.4, 4.3, 10.8, A.fur, { rot: 0.36 });
+      E(32.0, 14.0, 2.0, 7.4, A.earIn, { rot: 0.36, dither: 0, tone: 0.5 });
+    } else if (pose === 'win') {
+      E(16.4, 11.4, 4.3, 10.8, A.fur, { rot: -0.22 });
+      E(16.4, 13.0, 2.0, 7.4, A.earIn, { rot: -0.22, dither: 0, tone: 0.5 });
+      E(31.6, 11.4, 4.3, 10.8, A.fur, { rot: 0.22 });
+      E(31.6, 13.0, 2.0, 7.4, A.earIn, { rot: 0.22, dither: 0, tone: 0.5 });
+    } else {
+      E(16.6, 12.2 + earLy, 4.3, earLen, A.fur, { rot: earL });
+      E(16.6, 13.8 + earLy, 2.0, 7.2, A.earIn, { rot: earL, dither: 0, tone: 0.5 });
+      E(31.4, 12.2 + earRy, 4.3, earLen, A.fur, { rot: earR });
+      E(31.4, 13.8 + earRy, 2.0, 7.2, A.earIn, { rot: earR, dither: 0, tone: 0.5 });
+    }
+    stamp();
+
+    /* ---- 4. little feet ---- */
+    var fdy = (pose === 'win') ? -1 : 0;
+    E(18.6, 60.0 + fdy, 3.5, 2.5, A.fur); E(29.4, 60.0 + fdy, 3.5, 2.5, A.fur);
+    stamp();
+
+    /* ---- 5. mint tunic body + golden hem + star emblem ---- */
+    E(24, 50.6 + bodyDy, 9.3, 7.7, A.tunic);
+    E(24, 55.6 + bodyDy, 10.8, 4.6, A.tunic);
+    stamp();
     (function () {
-      var gx = 42, gy = 22, gm = B.gem;
-      for (var dy = -4; dy <= 4; dy++) {
-        var half = Math.round((4 - Math.abs(dy)) * 0.8);
+      for (var y = 54; y <= 62; y++) for (var x = 8; x <= 40; x++) {
+        var dx = (x - 24) / 10.0, dy = (y - (58.2 + bodyDy)) / 1.8;
+        if (dx * dx + dy * dy > 1) continue;
+        px(g, x, y, dx < -0.45 ? '#c07a2a' : (dx > 0.25 ? '#fee761' : '#f0a83a'));
+      }
+    })();
+    star4(g, 24, 50 + bodyDy, 3, '#fff8d0', '#fee761');
+
+    /* ---- 6. coral scarf band + knot ---- */
+    E(24, 42.8 + headDy, 10.6, 3.0, A.scarf);
+    E(14.8, 43.8 + headDy, 2.5, 2.5, A.scarf);
+    stamp();
+    /* golden bell hanging on the scarf */
+    E(24, 45.8 + headDy, 2.3, 2.3, A.bell);
+    stamp();
+    px(g, 25, 44 + headDy, '#ffffff'); px(g, 25, 45 + headDy, '#fff8d0');
+    px(g, 23, 46 + headDy, '#7a4a22'); px(g, 24, 46 + headDy, '#7a4a22');
+
+    /* ---- 7. head (covers ear roots + scarf top) ---- */
+    E(24, 31.4 + headDy, 13.4, 11.3, A.fur);
+    E(11.8, 36.4 + headDy, 2.9, 2.7, A.fur);
+    E(36.2, 36.4 + headDy, 2.9, 2.7, A.fur);
+    stamp();
+
+    /* ---- 8. face ---- */
+    var exL = 18.4, exR = 29.6, ey = 32.4 + headDy;
+    function glossyEye(cx, cy) {
+      fillEll(g, cx, cy, 3.35, 4.25, A.eye);
+      fillEll(g, cx, cy + 1.6, 2.3, 2.3, A.iris[1]);
+      fillEll(g, cx, cy + 2.2, 1.5, 1.4, A.iris[2]);
+      var hx0 = Math.round(cx) + 1, hy0 = Math.round(cy) - 3;
+      rect(g, hx0, hy0, 2, 2, '#ffffff');            // big highlight
+      px(g, Math.round(cx) - 2, Math.round(cy) + 2, A.shine);   // small highlight
+      px(g, Math.round(cx) - 1, Math.round(cy) - 3, A.shine);
+    }
+    if (pose === 'hit') {
+      // startled wide eyes: white discs with tiny pupils
+      fillEll(g, 18.6, ey, 4.3, 4.8, A.eye); fillEll(g, 18.6, ey, 3.5, 4.0, '#ffffff');
+      fillEll(g, 29.4, ey, 4.3, 4.8, A.eye); fillEll(g, 29.4, ey, 3.5, 4.0, '#ffffff');
+      rect(g, 18, Math.round(ey), 2, 2, A.eye); px(g, 18, Math.round(ey) - 1, A.shine);
+      rect(g, 29, Math.round(ey), 2, 2, A.eye); px(g, 29, Math.round(ey) - 1, A.shine);
+    } else if (pose === 'win') {
+      // happy ^ ^ eyes
+      [exL, exR].forEach(function (cx) {
+        var bx = Math.round(cx);
+        rect(g, bx - 2, Math.round(ey) - 1, 5, 2, A.eye);
+        px(g, bx - 3, Math.round(ey), A.eye); px(g, bx + 3, Math.round(ey), A.eye);
+        px(g, bx - 3, Math.round(ey) + 1, A.eye); px(g, bx + 3, Math.round(ey) + 1, A.eye);
+        px(g, bx - 1, Math.round(ey) - 2, A.eye); px(g, bx, Math.round(ey) - 2, A.eye); px(g, bx + 1, Math.round(ey) - 2, A.eye);
+      });
+    } else {
+      glossyEye(exL, ey); glossyEye(exR, ey);
+      if (pose === 'guard') {
+        // determined brows for the parry swing
+        strokeSeg(g, 15.2, 26.6 + headDy, 19.6, 27.8 + headDy, 1.25, '#4a3560');
+        strokeSeg(g, 32.8, 26.6 + headDy, 28.4, 27.8 + headDy, 1.25, '#4a3560');
+      }
+    }
+    // blush
+    fillEll(g, 13.6, 37.3 + headDy, 2.7, 1.5, pose === 'hit' ? A.blushHot : A.blush);
+    fillEll(g, 34.4, 37.3 + headDy, 2.7, 1.5, pose === 'hit' ? A.blushHot : A.blush);
+    px(g, 14, 36 + headDy, A.blushHi); px(g, 35, 36 + headDy, A.blushHi);
+    // nose + mouth
+    var ny = Math.round(36.2 + headDy);
+    if (pose === 'hit') {
+      fillEll(g, 24, 38.6 + headDy, 2.5, 2.4, '#5a2f4a');
+      fillEll(g, 24, 38.8 + headDy, 1.7, 1.6, A.mouthIn);
+      fillEll(g, 24, 39.5 + headDy, 1.1, 0.8, A.tongue);
+    } else if (pose === 'win') {
+      px(g, 23, ny, A.nose); px(g, 24, ny, A.nose);
+      fillEll(g, 24, 38.8 + headDy, 2.6, 1.9, '#5a2f4a');
+      fillEll(g, 24, 39.2 + headDy, 1.7, 1.1, A.mouthIn);
+    } else {
+      px(g, 23, ny, A.nose); px(g, 24, ny, A.nose); px(g, 24, ny + 1, A.noseD);
+      px(g, 22, ny + 2, A.mouth); px(g, 23, ny + 3, A.mouth); px(g, 24, ny + 2, A.mouth);
+      px(g, 25, ny + 3, A.mouth); px(g, 26, ny + 2, A.mouth);
+    }
+    if (pose === 'hit') {
+      // flying sweat drops
+      px(g, 39, 19, '#bff5ff'); px(g, 39, 20, '#ffffff'); px(g, 40, 20, A.sweat[0]); px(g, 39, 21, A.sweat[0]);
+      px(g, 7, 22, '#bff5ff'); px(g, 7, 23, '#ffffff'); px(g, 8, 23, A.sweat[0]);
+    }
+
+    /* ---- 9. arms + star sword (pose specific) ---- */
+    if (pose === 'guard') {
+      // light slash trail behind the blade
+      (function () {
+        var cx = 33.0, cy = 47.0, r0 = 11.5, a0 = 0.95, a1 = -1.45;
+        var seen = {};
+        for (var i = 0; i <= 80; i++) {
+          var u = i / 80, a = a0 + (a1 - a0) * u;
+          var taper = Math.sin(Math.PI * Math.min(1, u * 1.08));
+          var th = 0.8 + r0 * 0.20 * taper;
+          for (var rr = r0 - th; rr <= r0 + th * 0.3; rr += 0.45) {
+            var x = Math.round(cx + Math.cos(a) * rr), y = Math.round(cy + Math.sin(a) * rr);
+            var key = x + ',' + y;
+            if (seen[key]) continue; seen[key] = 1;
+            var f = (rr - (r0 - th)) / (th * 1.3);
+            px(g, x, y, f > 0.7 ? '#ffffff' : (f > 0.42 ? '#cdf3ff' : '#8fe4ff'));
+          }
+        }
+      })();
+      // raised arm + sword pointing up-right
+      C(31.2, 48.0, 34.2, 44.2, 2.2, 1.9, A.tunic);
+      stamp();
+      C(33.2, 45.0, 35.8, 42.2, 1.25, 1.25, A.gold, { ink: '#4a2a3a' });
+      C(34.0, 42.6, 38.2, 43.8, 1.05, 1.05, A.gold, { ink: '#4a2a3a' });
+      C(36.2, 39.8, 43.0, 28.7, 1.55, 0.6, A.blade);
+      stamp();
+      tip = [43.8, 27.4];
+      star4(g, tip[0], tip[1], 3, '#ffffff', '#fbff86');
+      glows.push(['gold', tip[0], tip[1], 0.7], ['mint', 39, 36, 0.35]);
+      E(13.2, 48.2, 2.8, 3.0, A.fur); E(35.2, 43.4, 2.8, 2.9, A.fur);
+      stamp();
+    } else if (pose === 'win') {
+      C(31.5, 46.2, 34.4, 40.4, 2.2, 1.9, A.tunic);
+      C(16.2, 49.2, 13.8, 46.0, 2.2, 1.9, A.tunic);
+      stamp();
+      C(34.8, 39.8, 36.2, 36.4, 1.25, 1.25, A.gold, { ink: '#4a2a3a' });
+      C(33.4, 36.6, 38.8, 35.9, 1.05, 1.05, A.gold, { ink: '#4a2a3a' });
+      C(36.4, 35.4, 37.7, 22.6, 1.55, 0.6, A.blade);
+      stamp();
+      tip = [37.9, 20.6];
+      star4(g, tip[0], tip[1], 4, '#ffffff', '#fbff86');
+      star4(g, 44, 15, 2, '#ffffff', '#8ff8e2');
+      star4(g, 30, 13, 2, '#ffffff', '#fee761');
+      glows.push(['gold', tip[0], tip[1], 0.85], ['mint', 38, 30, 0.35]);
+      E(12.8, 45.6, 2.8, 3.0, A.fur); E(35.4, 38.8, 2.8, 2.9, A.fur);
+      stamp();
+    } else if (pose === 'hit') {
+      C(34.0, 46.8, 36.4, 44.4, 1.25, 1.25, A.gold, { ink: '#4a2a3a' });
+      C(33.6, 44.8, 37.6, 46.4, 1.05, 1.05, A.gold, { ink: '#4a2a3a' });
+      C(36.6, 43.8, 44.0, 37.8, 1.55, 0.6, A.blade);
+      stamp();
+      tip = [44.6, 37.0];
+      star4(g, tip[0], tip[1], 2, '#ffffff', '#fee761');
+      glows.push(['gold', tip[0], tip[1], 0.3]);
+      E(12.6, 47.6, 2.8, 3.0, A.fur); E(35.0, 46.4, 2.8, 2.9, A.fur);
+      stamp();
+    } else {
+      C(32.0, 47.2 + bodyDy, 34.6, 50.4 + bodyDy, 1.25, 1.25, A.gold, { ink: '#4a2a3a' });
+      C(32.6, 50.9 + bodyDy, 36.6, 49.3 + bodyDy, 1.05, 1.05, A.gold, { ink: '#4a2a3a' });
+      C(35.6, 51.0 + bodyDy, 43.8, 57.2 + bodyDy, 1.55, 0.6, A.blade);
+      stamp();
+      tip = [44.4, 57.6 + bodyDy];
+      star4(g, tip[0], tip[1], 3, '#ffffff', '#fbff86');
+      glows.push(['gold', tip[0], tip[1], 0.55], ['mint', 38, 52 + bodyDy, 0.25]);
+      E(13.6, 50.6 + bodyDy, 2.8, 3.0, A.fur); E(34.0, 49.6 + bodyDy, 2.8, 2.9, A.fur);
+      stamp();
+    }
+    return { c: o.c, glows: glows, tip: tip };
+  }
+
+  /* ---------- guardian 은록: phase pi, mood 'calm' | 'focus' | 'hurt' | 'roar' ---------- */
+  function buildBossSprite(pi, mood) {
+    var o = mk(BW, BH), g = o.g, p = PH[pi], B = p.boss;
+    var S = [];
+    function E(x, y, rx, ry, ramp, extra) { var s = { k: 'e', x: x, y: y, rx: rx, ry: ry, ramp: ramp, ink: B.ink, dither: 0.2 }; if (extra) for (var k in extra) s[k] = extra[k]; S.push(s); return s; }
+    function C(x1, y1, x2, y2, r1, r2, ramp, extra) { var s = { k: 'c', x1: x1, y1: y1, x2: x2, y2: y2, r1: r1, r2: r2, ramp: ramp, ink: B.ink, dither: 0.2 }; if (extra) for (var k in extra) s[k] = extra[k]; S.push(s); return s; }
+    function stamp() { paintShapes(g, BW, BH, S, { keep: true }); S = []; }
+
+    /* ---- 1. golden starlight antlers (behind everything) ---- */
+    var an = B.antler;
+    C(33, 23, 26, 17, 3.2, 2.8, an); C(26, 17, 18, 12, 2.8, 2.4, an); C(18, 12, 10, 8, 2.4, 2.0, an); C(10, 8, 4, 5, 2.0, 1.3, an);
+    C(27, 17, 24, 9, 2.3, 1.6, an); C(24, 9, 23, 3, 1.6, 1.0, an);
+    C(19, 12, 15, 5, 1.8, 1.2, an); C(15, 5, 15, 1.5, 1.2, 0.8, an);
+    C(51, 23, 58, 17, 3.2, 2.8, an); C(58, 17, 66, 12, 2.8, 2.4, an); C(66, 12, 74, 8, 2.4, 2.0, an); C(74, 8, 80, 5, 2.0, 1.3, an);
+    C(57, 17, 60, 9, 2.3, 1.6, an); C(60, 9, 61, 3, 1.6, 1.0, an);
+    C(65, 12, 69, 5, 1.8, 1.2, an); C(69, 5, 69, 1.5, 1.2, 0.8, an);
+    /* cyan starlight tips */
+    [[23, 4.0], [15, 2.4], [4.6, 5.4], [79.4, 5.4], [61, 4.0], [69, 2.4], [10.4, 8.4], [73.6, 8.4]].forEach(function (tp) {
+      E(tp[0], tp[1], 1.9, 2.0, B.antlerTip, { dither: 0, tone: 0.55 });
+    });
+    stamp();
+
+    /* star buds glowing at the tine tips */
+    var buds = [[23, 3], [15, 1], [4, 4], [80, 4], [61, 3], [69, 1], [10, 8], [74, 8]];
+    for (var b = 0; b < buds.length; b++) {
+      star4(g, buds[b][0], buds[b][1], 2, '#ffffff', B.antlerTip[2]);
+      px(g, buds[b][0], buds[b][1], '#ffffff');
+    }
+    /* blossoms + hanging moss on the antlers */
+    var fl = B.flower;
+    function bloom(fx, fy) {
+      // 5-petal blossom (9×9) with a warm golden heart
+      px(g, fx, fy, '#fff3b0'); px(g, fx - 1, fy, '#fff3b0'); px(g, fx, fy - 1, '#fff3b0'); px(g, fx - 1, fy - 1, '#fff3b0');
+      px(g, fx - 3, fy - 1, fl[1]); px(g, fx - 4, fy - 1, fl[2]); px(g, fx - 3, fy, fl[0]); px(g, fx - 2, fy - 1, fl[1]);
+      px(g, fx + 1, fy - 1, fl[1]); px(g, fx + 2, fy - 1, fl[2]); px(g, fx + 1, fy, fl[0]); px(g, fx + 2, fy, fl[1]);
+      px(g, fx - 1, fy - 3, fl[1]); px(g, fx, fy - 3, fl[2]); px(g, fx - 1, fy - 4, fl[2]); px(g, fx, fy - 2, fl[1]);
+      px(g, fx - 1, fy + 1, fl[1]); px(g, fx, fy + 2, fl[0]); px(g, fx - 1, fy + 2, fl[1]); px(g, fx - 2, fy + 1, fl[0]);
+    }
+    bloom(22, 13); bloom(62, 13); bloom(14, 9); bloom(70, 9);
+    var ms = p.moss;
+    var strands = [[15, 13, 4], [27, 19, 3], [55, 13, 4], [67, 18, 3], [8, 9, 3], [76, 9, 3]];
+    for (var s = 0; s < strands.length; s++) {
+      for (var k = 0; k < strands[s][2]; k++) px(g, strands[s][0], strands[s][1] + k, k === 0 ? ms[2] : ms[1]);
+    }
+
+    /* ---- 2. body / chest ---- */
+    E(42, 74, 21, 18, B.fur);
+    E(22, 70, 9.5, 8.5, B.fur); E(62, 70, 9.5, 8.5, B.fur);
+    E(30, 85.5, 11, 7, B.fur); E(54, 85.5, 11, 7, B.fur); E(42, 86, 16, 7, B.fur);
+    E(42, 62, 10, 9, B.fur);
+    stamp();
+
+    /* moss pads + glow mushrooms on the shoulders */
+    E(19, 69, 7.5, 3.2, p.moss, { ink: '#0f2a2a' }); E(14, 73, 4.4, 2.6, p.moss, { ink: '#0f2a2a' });
+    E(64, 68, 7.2, 3.2, p.moss, { ink: '#0f2a2a' }); E(69, 72, 4.4, 2.6, p.moss, { ink: '#0f2a2a' });
+    stamp();
+    C(20, 62.5, 20.5, 66.5, 1.1, 1.3, ['#966c6c', '#ab947a', '#fdcbb0'], { ink: '#3a2a3a' });
+    E(20, 61.5, 3.6, 2.3, ['#7a3045', '#9e4539', '#ea4f36', '#f57d4a', '#fca790'], { ink: '#3a1a2a' });
+    C(13, 65.5, 13.5, 68.5, 0.9, 1.1, ['#966c6c', '#ab947a', '#fdcbb0'], { ink: '#3a2a3a' });
+    E(13, 64.5, 2.6, 1.8, ['#7a3045', '#9e4539', '#ea4f36', '#f57d4a'], { ink: '#3a1a2a' });
+    stamp();
+    /* chest fluff */
+    E(42, 77, 9.5, 12.5, B.furLight);
+    stamp();
+
+    /* ---- 3. big fluffy neck ruff ---- */
+    E(42, 55, 15.5, 9.5, B.furLight);
+    E(26.5, 53, 9.5, 8.0, B.furLight);
+    E(57.5, 53, 9.5, 8.0, B.furLight);
+    E(18, 58, 6.2, 5.6, B.furLight);
+    E(66, 58, 6.2, 5.6, B.furLight);
+    E(31.5, 62, 7.5, 5.2, B.furLight);
+    E(52.5, 62, 7.5, 5.2, B.furLight);
+    E(42, 63.5, 8.5, 5.5, B.furLight);
+    stamp();
+    /* fluff lock ticks */
+    (function () {
+      var lc = B.fur[1];
+      var locks = [[25, 56], [59, 56], [42, 59], [33, 64], [51, 64], [17, 60], [67, 60]];
+      for (var i = 0; i < locks.length; i++) {
+        var lx = locks[i][0], ly = locks[i][1];
+        px(g, lx - 2, ly, lc); px(g, lx - 1, ly + 1, lc); px(g, lx, ly + 2, lc); px(g, lx + 1, ly + 1, lc); px(g, lx + 2, ly, lc);
+      }
+    })();
+
+    /* ---- 4. big leaf ears ---- */
+    E(18.6, 29.6, 9.6, 3.8, B.fur, { rot: 0.56 });
+    E(18.6, 29.8, 6.4, 2.0, B.innerEar, { rot: 0.56, dither: 0, tone: 0.5 });
+    E(65.4, 29.6, 9.6, 3.8, B.fur, { rot: -0.56 });
+    E(65.4, 29.8, 6.4, 2.0, B.innerEar, { rot: -0.56, dither: 0, tone: 0.5 });
+    stamp();
+
+    /* ---- 5. head + cheeks ---- */
+    E(42, 32, 16.4, 14.2, B.fur);
+    E(27.8, 38.6, 4.4, 4.0, B.fur); E(56.2, 38.6, 4.4, 4.0, B.fur);
+    E(42, 19.6, 5.0, 3.2, B.furLight, { dither: 0.1 });
+    stamp();
+
+    /* forehead jewel (diamond) */
+    (function () {
+      var gx = 42, gy = 22.5, gm = B.gem;
+      for (var dy = -5; dy <= 5; dy++) {
+        var half = Math.round((5 - Math.abs(dy)) * 0.72);
         for (var dx = -half; dx <= half; dx++) {
-          var t = (dx * 0.35 - dy * 0.42) / 3.4 + 0.5;
-          var c = gm[clamp(Math.round(t * (gm.length - 1) + (dx > 0 || dy < 0 ? 0.4 : -0.3)), 0, gm.length - 1)];
+          var tt = (dx * 0.35 - dy * 0.42) / 3.8 + 0.5;
+          var c = gm[clamp(Math.round(tt * (gm.length - 1) + (dx > 0 || dy < 0 ? 0.4 : -0.3)), 0, gm.length - 1)];
           px(g, gx + dx, gy + dy, c);
         }
       }
-      px(g, gx + 1, gy - 2, '#ffffff');
-      px(g, gx + 2, gy - 1, '#ffffff');
+      px(g, gx + 1, gy - 3, '#ffffff'); px(g, gx + 2, gy - 2, '#ffffff');
     })();
 
-    // chest rune — a small moon crescent
+    /* ---- 6. muzzle (lighter snout, own outline) ---- */
+    E(42, 45.4, 7.4, 7.6, B.muzzle);
+    stamp();
+
+    /* nose (rounded triangle) */
     (function () {
-      var rx = 42, ry = 69, rn = B.rune;
+      var nx = 42, ny = 39.0;
+      var pat = ['..###..', '.#####.', '#######', '.#####.', '..###..'];
+      for (var yy = 0; yy < pat.length; yy++) for (var xx = 0; xx < pat[yy].length; xx++) {
+        if (pat[yy][xx] === '#') px(g, nx - 3 + xx, ny + yy, B.nose);
+      }
+      px(g, nx + 1, ny + 1, B.noseHi); px(g, nx + 2, ny + 1, B.noseHi);
+    })();
+
+    /* eyes by mood */
+    var MB = B.eye, eDark = B.eyeDark;
+    function irisEye(cx, cy, bright, prx, pry) {
+      fillEll(g, cx, cy, 4.3, 5.1, B.ink);
+      for (var dy = -6; dy <= 6; dy++) for (var dx = -5; dx <= 5; dx++) {
+        var ex = dx / 3.6, ey = dy / 4.4;
+        if (ex * ex + ey * ey > 1) continue;
+        var tt = clamp(0.56 + (dy / 4.4) * 0.42 - (dx / 3.6) * 0.08 + (bright ? 0.22 : 0), 0, 1);
+        var idx = clamp(Math.floor(tt * (MB.length - 1) + 0.5), 0, MB.length - 1);
+        px(g, cx + dx, cy + dy, MB[idx]);
+      }
+      fillEll(g, cx, cy + 0.2, prx, pry, eDark);
+      rect(g, cx + 1, cy - 4, 2, 2, '#ffffff');
+      px(g, cx - 2, cy + 2, '#ffffff');
+    }
+    if (mood === 'focus') {
+      irisEye(32.5, 33.2, true, 1.1, 2.0);
+      irisEye(51.5, 33.2, true, 1.1, 2.0);
+      strokeSeg(g, 26.5, 27.0, 35.0, 29.6, 1.8, B.ink);
+      strokeSeg(g, 57.5, 27.0, 49.0, 29.6, 1.8, B.ink);
+    } else if (mood === 'hurt') {
+      strokeSeg(g, 29.2, 29.2, 35.0, 32.6, 1.8, B.ink); strokeSeg(g, 35.0, 32.6, 29.2, 36.0, 1.8, B.ink);
+      strokeSeg(g, 54.8, 29.2, 49.0, 32.6, 1.8, B.ink); strokeSeg(g, 49.0, 32.6, 54.8, 36.0, 1.8, B.ink);
+      strokeSeg(g, 28.0, 26.0, 33.0, 25.0, 1.4, B.fur[0]); strokeSeg(g, 56.0, 26.0, 51.0, 25.0, 1.4, B.fur[0]);
+      px(g, 60, 40, '#bff5ff'); px(g, 60, 41, '#ffffff'); px(g, 61, 41, '#8fd3ff');
+    } else if (mood === 'roar') {
+      [32.5, 51.5].forEach(function (cx) {
+        fillEll(g, cx, 32.6, 4.3, 5.0, B.ink); fillEll(g, cx, 32.6, 3.6, 4.3, MB[2]);
+        fillEll(g, cx, 33.2, 2.7, 3.2, MB[3]);
+        fillEll(g, cx, 33.0, 1.3, 2.0, eDark);
+        rect(g, cx + 1, 29, 2, 2, '#ffffff');
+        px(g, cx - 2, 35, '#ffffff');
+      });
+      strokeSeg(g, 27.0, 25.4, 34.0, 24.4, 1.6, B.ink); strokeSeg(g, 57.0, 25.4, 50.0, 24.4, 1.6, B.ink);
+    } else {
+      irisEye(32.5, 32.6, false, 1.5, 2.4);
+      irisEye(51.5, 32.6, false, 1.5, 2.4);
+      if (pi >= 1) {
+        strokeSeg(g, 27.0, 26.4, 34.0, 25.6, 1.3, B.fur[0]);
+        strokeSeg(g, 57.0, 26.4, 50.0, 25.6, 1.3, B.fur[0]);
+      }
+    }
+
+    /* mouth by mood */
+    function openMouth(rx, ry) {
+      var mx = 42, my = 46.6;
+      fillEll(g, mx, my, rx, ry, '#3a1830');
+      fillEll(g, mx, my + ry * 0.45, rx * 0.66, ry * 0.5, '#ff7fa0');
+      px(g, mx - 2, my - ry + 1, '#ffffff'); px(g, mx + 2, my - ry + 1, '#ffffff');
+    }
+    if (mood === 'hurt') {
+      openMouth(2.4, 2.2);
+    } else if (mood === 'roar') {
+      openMouth(4.2, 3.4);
+    } else if (mood === 'focus') {
+      strokeSeg(g, 39.5, 45.6, 44.5, 45.6, 1.4, '#3a2c52');
+      px(g, 42, 43, '#3a2c52'); px(g, 42, 44, '#3a2c52'); px(g, 42, 45, '#3a2c52');
+    } else {
+      px(g, 42, 43, '#3a2c52'); px(g, 42, 44, '#3a2c52');
+      px(g, 40, 45, '#3a2c52'); px(g, 41, 46, '#3a2c52'); px(g, 42, 45, '#3a2c52'); px(g, 43, 46, '#3a2c52'); px(g, 44, 45, '#3a2c52');
+      px(g, 42, 47, '#ffffff'); px(g, 43, 47, '#ffffff');
+    }
+
+    /* chest rune — small moon crescent */
+    (function () {
+      var rx = 42, ry = 76, rn = B.rune;
       var pts = [[0, -4], [-2, -3], [-3, -1], [-3, 1], [-2, 3], [0, 4], [2, 3], [3, 1], [1, 0], [2, -2], [-1, 0], [0, 0]];
       for (var i = 0; i < pts.length; i++) px(g, rx + pts[i][0], ry + pts[i][1], rn[i % 2]);
-      px(g, rx, ry, rn[2]);
       rect(g, rx - 1, ry - 1, 2, 2, '#ffffff');
     })();
 
-    // antler buds (glow points at the tine tips) — drawn brighter by art.draw
-    var buds = [[26, 4], [16, 1], [7, 12], [58, 4], [68, 1], [77, 12]];
-    for (var b = 0; b < buds.length; b++) {
-      px(g, buds[b][0], buds[b][1], B.bud[1]);
-      px(g, buds[b][0] + 1, buds[b][1], B.bud[0]);
-      px(g, buds[b][0], buds[b][1] + 1, B.bud[0]);
-    }
-    // fur strokes on the chest for texture
-    var strokes = [[38, 62, 4], [44, 66, 5], [40, 74, 5], [46, 78, 4], [37, 80, 3], [30, 68, 3], [51, 70, 3]];
-    for (var s2 = 0; s2 < strokes.length; s2++) {
-      for (var k2 = 0; k2 < strokes[s2][2]; k2++) {
-        var sy = strokes[s2][1] + k2 * 2;
-        px(g, strokes[s2][0], sy, B.furLight[Math.min(B.furLight.length - 1, 3 + (k2 % 2))]);
-        px(g, strokes[s2][0], sy + 1, B.fur[2]);
-      }
-    }
-    return { c: o.c, buds: buds };
-  }
-
-  /* hero poses: 'idle' (sword low), 'guard' (sword raised), 'win' (sword high) */
-  function buildHero(pose) {
-    var HW = 36, HH = 44, o = mk(HW, HH), g = o.g;
-    var S = [];
-    function E(x, y, rx, ry, ramp, extra) { var s = { k: 'e', x: x, y: y, rx: rx, ry: ry, ramp: ramp, ink: '#0a0d1f' }; if (extra) for (var k in extra) s[k] = extra[k]; S.push(s); }
-    function C(x1, y1, x2, y2, r1, r2, ramp, extra) { var s = { k: 'c', x1: x1, y1: y1, x2: x2, y2: y2, r1: r1, r2: r2, ramp: ramp, ink: '#0a0d1f' }; if (extra) for (var k in extra) s[k] = extra[k]; S.push(s); }
-
-    /* scarf (behind the body) */
-    if (pose === 'guard' || pose === 'win') C(12, 25, 3, 21, 1.5, 0.9, HERO.scarf, { ink: '#3a1a2c' });
-    else C(12, 25, 4, 28, 1.5, 0.9, HERO.scarf, { ink: '#3a1a2c' });
-
-    /* cloak body */
-    E(18, 32.5, 9.2, 10, HERO.cloak);
-    E(18, 37.5, 10.8, 5.2, HERO.cloak);
-    /* hood */
-    E(18, 20.5, 8.4, 8.2, HERO.cloak);
-    E(14.5, 14, 3.2, 3.2, HERO.cloak);
-    /* hood opening (shadowed) then the little face */
-    E(20.2, 22.6, 4.2, 4.4, HERO.hoodIn, { noInk: true, dither: 0.2 });
-    E(20.6, 23.4, 2.9, 3.2, HERO.skin, { noInk: true, dither: 0.2 });
-
-    /* legs */
-    C(14.5, 41, 14, 42.6, 1.9, 2.1, HERO.boot);
-    C(22, 41, 22.4, 42.6, 1.9, 2.1, HERO.boot);
-
-    /* staff with the lantern */
-    C(8.5, 41, 4.6, 10, 1.05, 1.05, HERO.wood);
-    /* lantern glow body (pixel block, hand drawn after) */
-
-    /* sword arm */
-    if (pose === 'guard') {
-      C(24.5, 29.5, 30, 25.5, 1.9, 1.6, HERO.cloak);
-      C(29.5, 26, 33.4, 10.5, 1.35, 1.0, HERO.blade);
-      C(26.5, 27.5, 31, 26.5, 0.9, 0.9, HERO.wood, { ink: '#1a1220' });   // cross-guard
-    } else if (pose === 'win') {
-      C(24.5, 28.5, 29.5, 21.5, 1.9, 1.6, HERO.cloak);
-      C(29, 22, 32, 3.5, 1.35, 1.0, HERO.blade);
-      C(25.5, 22.5, 31.5, 22, 0.9, 0.9, HERO.wood, { ink: '#1a1220' });
-    } else {
-      C(24.5, 30, 28.5, 34, 1.9, 1.6, HERO.cloak);
-      C(28, 33.5, 32.5, 41, 1.25, 0.95, HERO.blade);
-      C(26.5, 34.5, 30.5, 33.2, 0.9, 0.9, HERO.wood, { ink: '#1a1220' });
-    }
-
-    paintShapes(g, HW, HH, S, {});
-
-    /* eyes (2 pale pixels) */
-    px(g, 19, 23, HERO.eye[0]); px(g, 22, 23, HERO.eye[0]);
-    px(g, 19, 22, HERO.eye[1]); px(g, 22, 22, HERO.eye[1]);
-
-    /* lantern: hook, cap, glowing panes */
-    rect(g, 4, 2, 1, 2, '#45293f');
-    rect(g, 2, 4, 6, 1, '#7a3045');
-    rect(g, 6, 4, 2, 1, '#b33831');
-    rect(g, 1, 5, 1, 6, '#7a3045'); rect(g, 7, 5, 1, 6, '#7a3045');
-    for (var ly = 5; ly <= 10; ly++) {
-      for (var lx = 2; lx <= 6; lx++) {
-        var d = Math.abs(lx - 4) + Math.abs(ly - 7.5);
-        var c = d < 1.6 ? '#ffffff' : (d < 2.8 ? '#fee761' : (d < 4.2 ? '#feae34' : '#f77622'));
-        px(g, lx, ly, c);
-      }
-    }
-    rect(g, 2, 11, 5, 1, '#7a3045');
-    px(g, 3, 11, '#b33831');
-    rect(g, 4, 12, 1, 1, '#45293f');
-    return o.c;
+    return { c: o.c, buds: buds, eyes: [[32.5, 32.6], [51.5, 32.6]], jewel: [42, 22.5] };
   }
 
   /* projectiles */
@@ -1155,10 +1437,10 @@
         fog: buildFog(p)
       };
       cache.bg.push(bg);
-      cache.boss.push(buildBoss(p));
+      cache.boss.push({});
       cache.claw.push(buildClaw(p));
     }
-    cache.hero = { idle: buildHero('idle'), guard: buildHero('guard'), win: buildHero('win') };
+    cache.hero = {};
     cache.orb = buildOrb();
     cache.dart = buildDart();
     cache.glow.gold = buildGlow(48, '#ffe761');
@@ -1167,6 +1449,18 @@
     cache.glow.cyan = buildGlow(48, '#4d9be6');
     cache.glow.white = buildGlow(48, '#ffffff');
     cache.glow.red = buildGlow(48, '#ea4f36');
+  }
+
+  /* sprites are built lazily on first use and cached per pose / mood */
+  function getHero(pose, frame) {
+    var key = pose + (pose === 'idle' ? frame : '');
+    if (!cache.hero[key]) cache.hero[key] = buildHeroSprite(pose, pose === 'idle' ? frame : 0);
+    return cache.hero[key];
+  }
+  function getBoss(pi, mood) {
+    var m = cache.boss[pi];
+    if (!m[mood]) m[mood] = buildBossSprite(pi, mood);
+    return m[mood];
   }
 
   /* ======================================================================
@@ -1316,8 +1610,9 @@
   }
 
   /* the game view-model `v` comes from game.js:
-     { t, phase, prevPhase, blend, mode, boss: {flash, lunge, roar, dead, eye}, hero: {pose, flash, bob, guardT},
-       rings: [{r, kind, alpha, hit}], shots: [{kind, x, y, s, a}], parts: [{x,y,w,h,c,a}], gauge, fever, feverK, rune }
+     { t, phase, prevPhase, blend, mode, reduced,
+       boss: {flash, lunge, roar, dead, hurt, eye}, hero: {pose, flash, flashC, bob},
+       rings: [{r, kind, alpha, hit}], shots: [{kind, x, y, s, a}], parts: [{x,y,w,h,c,a}], gauge, fever, ringPulse }
   */
   function draw(ctx, v) {
     init();
@@ -1453,17 +1748,24 @@
   }
 
   function drawBoss(ctx, v, i, t) {
-    var bk = cache.boss[i], B = PH[i].boss;
-    var ox = GEO.bossX - 42, oy = GEO.bossFootY - 90;
-    var bob = Math.round(Math.sin(t * 1.7) * 1.1 + Math.sin(t * 0.7) * 0.5);
     var dead = v.boss && v.boss.dead ? v.boss.dead : 0;
     var roar = v.boss && v.boss.roar ? v.boss.roar : 0;
     var lunge = v.boss && v.boss.lunge ? v.boss.lunge : 0;
+    var eyeOn = v.boss && v.boss.eye ? v.boss.eye : 0;
+    var hurt = v.boss && v.boss.hurt ? v.boss.hurt : 0;
+    var mood = 'calm';
+    if (dead > 0) mood = 'calm';
+    else if (roar > 0.25) mood = 'roar';
+    else if (hurt > 0.02) mood = 'hurt';
+    else if (eyeOn && v.mode === 'run') mood = 'focus';
+    var bk = getBoss(i, mood), B = PH[i].boss;
+    var ox = GEO.bossX - 42, oy = GEO.bossFootY - 90;
+    var bob = Math.round(Math.sin(t * 1.7) * 1.1 + Math.sin(t * 0.7) * 0.5);
     var dx = ox + Math.round(lunge * 2), dy = oy + bob + Math.round(lunge * 2) - Math.round(roar * 2);
 
-    /* aura glow behind the guardian */
+    /* aura glow behind the guardian (brighter in the awakened phases) */
     var gc = i === 2 ? 'red' : (i === 1 ? 'mint' : 'cyan');
-    additive(ctx, cache.glow[gc], ox + 42 - 48, dy + 44 - 48, 0.14 + 0.04 * Math.sin(t * 1.9) + roar * 0.25);
+    additive(ctx, cache.glow[gc], ox + 42 - 24, dy + 48 - 24, 0.24 + 0.05 * Math.sin(t * 1.9) + roar * 0.2 + (i > 0 ? 0.08 : 0));
 
     if (dead > 0) {
       // fade into moon dust: dissolve rows with a bayer mask
@@ -1481,15 +1783,17 @@
 
     ctx.drawImage(bk.c, dx, dy);
 
-    /* eyes flare + antler bud glow */
-    var eyeK = 0.5 + 0.22 * Math.sin(t * 3.1) + (v.boss && v.boss.eye ? v.boss.eye : 0) * 0.5 + roar * 0.5;
-    additive(ctx, cache.glow[i === 2 ? 'red' : 'gold'], dx + 35 - 16, dy + 36 - 16, clamp(eyeK * 0.4, 0, 0.8));
-    additive(ctx, cache.glow[i === 2 ? 'red' : 'gold'], dx + 49 - 16, dy + 36 - 16, clamp(eyeK * 0.4, 0, 0.8));
-    for (var b = 0; b < bk.buds.length; b++) {
-      additive(ctx, cache.glow[i === 2 ? 'amber' : 'mint'], dx + bk.buds[b][0] - 9, dy + bk.buds[b][1] - 9, 0.22 + 0.18 * Math.sin(t * 2.4 + b));
+    /* eye shine + antler bud glow + jewel sparkle */
+    var eyeK = 0.42 + 0.16 * Math.sin(t * 3.1) + eyeOn * 0.28 + roar * 0.5 + (mood === 'focus' ? 0.3 : 0) + (mood === 'hurt' ? 0.1 : 0);
+    var eyeG = i === 2 ? 'red' : (i === 1 ? 'mint' : 'gold');
+    for (var e = 0; e < bk.eyes.length; e++) {
+      additive(ctx, cache.glow[eyeG], dx + bk.eyes[e][0] - 24, dy + bk.eyes[e][1] - 24, clamp(eyeK * 0.42, 0, 0.8));
     }
-    // forehead jewel sparkle
-    additive(ctx, cache.glow[i === 2 ? 'amber' : 'mint'], dx + 42 - 9, dy + 22 - 9, 0.16 + 0.1 * Math.sin(t * 2.8 + 1));
+    for (var b = 0; b < bk.buds.length; b++) {
+      additive(ctx, cache.glow[i === 2 ? 'amber' : 'mint'], dx + bk.buds[b][0] - 24, dy + bk.buds[b][1] - 24,
+        0.3 + 0.2 * Math.sin(t * 2.4 + b) + (mood === 'focus' ? 0.16 : 0) + (mood === 'roar' ? 0.3 : 0));
+    }
+    additive(ctx, cache.glow[i === 2 ? 'amber' : 'mint'], dx + bk.jewel[0] - 24, dy + bk.jewel[1] - 24, 0.2 + 0.1 * Math.sin(t * 2.8 + 1));
 
     /* white hit flash */
     if (v.boss && v.boss.flash > 0.02) {
@@ -1536,13 +1840,33 @@
 
   function drawHero(ctx, v, t) {
     var pose = v.hero.pose || 'idle';
-    var img = cache.hero[pose] || cache.hero.idle;
+    var fr = 0;
+    if (pose === 'idle' && !v.reduced) fr = Math.floor(t * 5) % 4;   // 4-frame breath / ear twitch / scarf flutter
+    var sp = getHero(pose, fr);
+    var img = sp.c;
     var bob = v.hero.bob || 0;
-    var hx = GEO.heroX - 18, hy = GEO.heroFootY - 42 + bob;
-    /* lantern glow (warm against the cool forest) */
-    additive(ctx, cache.glow.amber, hx + 4 - 24, hy + 8 - 24, 0.3 + 0.06 * Math.sin(t * 7.3) + (v.fever ? 0.18 : 0));
-    additive(ctx, cache.glow.gold, hx + 4 - 10, hy + 8 - 10, 0.3 + 0.08 * Math.sin(t * 5.1));
+    var hx = GEO.heroX - 24, hy = GEO.heroFootY - 62 + bob;
+    /* soft moonlit halo behind the rabbit so the silhouette lifts off the dark forest */
+    additive(ctx, cache.glow.mint, hx + 24 - 24, hy + 34 - 24, 0.18 + 0.04 * Math.sin(t * 2.2) + (v.fever ? 0.14 : 0));
+    /* star-sword glows from the sprite's own glow list */
+    for (var i = 0; i < sp.glows.length; i++) {
+      var gl = sp.glows[i];
+      additive(ctx, cache.glow[gl[0] === 'gold' ? 'gold' : 'mint'], hx + gl[1] - 24, hy + gl[2] - 24, gl[3] * (0.75 + 0.25 * Math.sin(t * 6.1 + i)));
+    }
     ctx.drawImage(img, hx, hy);
+    /* twinkling star sparks around the blade tip */
+    if (pose !== 'hit' && !v.reduced) {
+      var tp = sp.tip;
+      var offs = [[-5, -4], [4, -6], [-3, 4]];
+      for (var k = 0; k < 3; k++) {
+        var a = 0.5 + 0.5 * Math.sin(t * 5 + k * 2.1);
+        if (a < 0.4) continue;
+        ctx.globalAlpha = (a - 0.4) * 1.4;
+        ctx.fillStyle = k === 1 ? '#8ff8e2' : '#fbff86';
+        ctx.fillRect(Math.round(hx + tp[0] + offs[k][0]), Math.round(hy + tp[1] + offs[k][1]), 1, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
     if (v.hero.flash > 0.02) {
       ctx.save();
       ctx.globalAlpha = clamp(v.hero.flash, 0, 1) * 0.85;
@@ -1554,10 +1878,6 @@
       tmp.g.fillRect(0, 0, GEO.heroW, GEO.heroH);
       ctx.drawImage(tmp.c, hx, hy);
       ctx.restore();
-    }
-    /* the little moonlit blade glint while guarding */
-    if (pose === 'guard') {
-      additive(ctx, cache.glow.mint, hx + 30 - 12, hy + 12 - 12, 0.45);
     }
   }
 

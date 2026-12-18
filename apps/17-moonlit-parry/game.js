@@ -106,7 +106,7 @@
   var nextPatternAt = 1.0, patternCount = 0, recent = [], autoSchedule = true;
   var closing = false, closingT = 0, closingShown = false;
   var hitstop = 0, guardT = 0, ringPulse = 0, heroFlash = 0, heroFlashC = '#ffffff';
-  var bossFlash = 0, bossLunge = 0, bossRoar = 0, bossDead = 0;
+  var bossFlash = 0, bossLunge = 0, bossRoar = 0, bossDead = 0, bossHurtT = 0, heroHurtT = 0;
   var flashA = 0, flashC = '#ffffff', shakeAmp = 0;
   var newBestNow = false, liveBest = false, finished = false, lastResult = null;
   var REDUCED = false;
@@ -255,6 +255,7 @@
     nextPatternAt = 1.0; patternCount = 0; recent = [];
     closing = false; closingT = 0; closingShown = false;
     hitstop = 0; guardT = 0; ringPulse = 0; heroFlash = 0; bossFlash = 0; bossLunge = 0; bossRoar = 0; bossDead = 0;
+    bossHurtT = 0; heroHurtT = 0;
     flashA = 0; shakeAmp = 0; newBestNow = false; liveBest = false; finished = false; lastResult = null;
     lastPhase = -1; lastHearts = -1;
   }
@@ -438,6 +439,9 @@
       if (fever) gauge = GAUGE_MAX; else gauge = Math.min(GAUGE_MAX, gauge + (heavy ? (isP ? 3 : 1) : (isP ? 2 : 1)));
       bossHp = Math.max(0, bossHp - dmg);
       bossFlash = isP ? 1 : 0.55;
+      bossHurtT = isP ? 0.55 : 0.36;
+      heroHurtT = 0;
+      guardT = Math.max(guardT, isP ? 0.4 : 0.22);
       bossLunge = isP ? -0.6 : -0.3;
       ringPulse = 1;
       if (isP) {
@@ -480,6 +484,7 @@
       nMiss++; combo = 0;
       hearts = Math.max(0, hearts - 1);
       heroFlash = 1; heroFlashC = '#ff5a6e';
+      heroHurtT = 0.7; guardT = 0;
       flashA = Math.max(flashA, 0.3); flashC = '#c32454';
       if (!REDUCED) shakeAmp = Math.max(shakeAmp, 3.2);
       bossLunge = 1;
@@ -647,9 +652,11 @@
   function buildView() {
     var pose = 'idle';
     if (state === 'win') pose = 'win';
-    else if (guardT > 0 || state === 'over') pose = 'guard';
+    else if (state === 'over') pose = 'hit';
+    else if (state === 'run' && heroHurtT > 0) pose = 'hit';
+    else if (guardT > 0) pose = 'guard';
     if (state === 'start') pose = 'idle';
-    var bob = (pose === 'idle' && !REDUCED) ? Math.round(Math.sin(ambient * 3.4) * 0.7) : 0;
+    var bob = 0;   // breathing is stepped as 4 idle frames inside the renderer
 
     var rings = [], shotList = [];
     if (state === 'run' && beats.length) {
@@ -666,10 +673,10 @@
     }
     return {
       t: ambient, phase: phase, prevPhase: prevPhase, blend: (prevPhase !== phase ? blend : 0), mode: state,
-      boss: { flash: bossFlash, lunge: bossLunge, roar: bossRoar, dead: bossDead, eye: (beats.length && state === 'run') ? 1 : 0 },
+      boss: { flash: bossFlash, lunge: bossLunge, roar: bossRoar, dead: bossDead, hurt: bossHurtT, eye: (beats.length && state === 'run') ? 1 : 0 },
       hero: { pose: pose, flash: heroFlash, flashC: heroFlashC, bob: bob },
       rings: rings, shots: shotList, parts: parts,
-      fever: feverLeft > 0, flashA: flashA, flashC: flashC, ringPulse: ringPulse, gauge: gauge
+      fever: feverLeft > 0, flashA: flashA, flashC: flashC, ringPulse: ringPulse, gauge: gauge, reduced: REDUCED
     };
   }
 
@@ -696,6 +703,8 @@
     if (guardT > 0 && guardT < 900) guardT = Math.max(0, guardT - dt);
     ringPulse = Math.max(0, ringPulse - dt * 3.2);
     heroFlash = Math.max(0, heroFlash - dt * 5);
+    heroHurtT = Math.max(0, heroHurtT - dt);
+    bossHurtT = Math.max(0, bossHurtT - dt);
     bossFlash = Math.max(0, bossFlash - dt * 7);
     bossLunge = bossLunge > 0 ? Math.max(0, bossLunge - dt * 5) : Math.min(0, bossLunge + dt * 4);
     bossRoar = Math.max(0, bossRoar - dt * 1.4);

@@ -62,12 +62,12 @@
 
 | 위치 | 지금 값 | 무엇을 따르나 |
 | --- | --- | --- |
-| 포털 pill `.mm-pill` | `v1.9.10` | 사이트 버전 |
-| `assets/portal.css?v=` (포털) | `1.9.10` | 사이트 버전(1.9.4에서 09, 1.9.5에서 10, 1.9.6에서 11, 1.9.7에서 12, 1.9.8에서 13, 1.9.9에서 14, 1.9.10에서 15 카드 아트가 더해짐) |
+| 포털 pill `.mm-pill` | `v1.9.11` | 사이트 버전 |
+| `assets/portal.css?v=` (포털) | `1.9.11` | 사이트 버전(1.9.4에서 09, 1.9.5에서 10, 1.9.6에서 11, 1.9.7에서 12, 1.9.8에서 13, 1.9.9에서 14, 1.9.10에서 15, 1.9.11에서 16 카드 아트가 더해짐) |
 | `assets/brand.css?v=` (모든 페이지 공통) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
 | `assets/legal.css?v=` (법적 문서 두 장) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
-| `assets/i18n.js?v=` (01·03·07·08·09·10·11·12·13·14·15 + 그 가이드) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
-| `assets/mm-cross.js?v=` (01·03·07·08·09·10·11·12·13·14·15 결과 화면, B1 교차 유입 배너) | `1.0.0` | 이 파일의 머리 주석·`VERSION`(바꾸면 둘을 함께, 부르는 네 페이지의 `?v=`도) |
+| `assets/i18n.js?v=` (01·03·07·08·09·10·11·12·13·14·15·16 + 그 가이드) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
+| `assets/mm-cross.js?v=` (01·03·07·08·09·10·11·12·13·14·15·16 결과 화면, B1 교차 유입 배너) | `1.0.0` | 이 파일의 머리 주석·`VERSION`(바꾸면 둘을 함께, 부르는 네 페이지의 `?v=`도) |
 | `assets/mm-kit.js?v=` (봇이 새로 만드는 앱의 셸) | `1.0.0` | 이 파일의 머리 주석·`VERSION`(= `agent.KIT_VER`, 바꾸면 셋을 함께) |
 | 01 게임·01 가이드 pill | `v1.10.1` | 01 앱 버전 |
 | 01 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.10.1` | 01 앱 버전 |
@@ -93,6 +93,8 @@
 | 14 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.0.0` | 14 앱 버전 |
 | 15 앱·15 가이드 pill | `v1.2.0` | 15 앱 버전 |
 | 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` | `1.2.0` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
+| 16 앱·16 가이드 pill | `v1.0.0` | 16 앱 버전 |
+| 16 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `cards.js?v=` | `1.0.0` | 16 앱 버전(`cards.js`·`game.js`의 `VERSION`과 같게) |
 
 - **포털 pill = 사이트 버전, 앱·가이드 pill = 그 앱의 버전, 공용 `assets/*.css`·`assets/i18n.js`의 `?v=` = 그 파일을 마지막으로 바꾼 버전.**
 - 앱을 고치면 그 앱 버전과 `CHANGELOG.md` 절 제목을 함께 올리고, 사이트 공통(포털·`brand.css`)을 고치면 사이트 버전을 올린다.
@@ -129,6 +131,7 @@ for p in "" apps/01-orbit-merge/ apps/01-orbit-merge/guide.html \
          apps/13-perfect-tower/ apps/13-perfect-tower/guide.html \
          apps/14-perfect-moment/ apps/14-perfect-moment/guide.html \
          apps/15-samguk-march/ apps/15-samguk-march/guide.html \
+         apps/16-card-album/ apps/16-card-album/guide.html \
          privacy.html terms.html; do
   printf "%-34s " "/$p"
   curl -s -o /dev/null -w "%{http_code}\n" "https://monomint-lab.github.io/Monomint.Web-Arcade/$p"

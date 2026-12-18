@@ -37,7 +37,7 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.10"},
+    {"path": "", "label": "/", "pill": "v1.9.11"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.10.1"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.10.1"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.2.3"},
@@ -65,6 +65,8 @@ PAGES = (
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.0.0"},
     {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.2.0"},
     {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.2.0"},
+    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v1.0.0"},
+    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v1.0.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -94,6 +96,7 @@ EN_TARGETS = (
     ("apps/13-perfect-tower/?lang=en", "#startBtn", "Start"),
     ("apps/14-perfect-moment/?lang=en", "#startBtn", "Start"),
     ("apps/15-samguk-march/?lang=en", "#startBtn", "March!"),
+    ("apps/16-card-album/?lang=en", "#startBtn", "Open a pack"),
 )
 
 # Moved apps (2026-12-11): 02 and 05 now live on Monomint.Services. The old
@@ -418,6 +421,20 @@ JS_SAMGUK = r"""
           gachaCards: document.querySelectorAll('#gGrid .g-card').length, coins: st.coins, owned: st.owned,
           gacha: vis('gachaScreen'), fieldW: Math.round(fb.width), fieldH: Math.round(fb.height),
           resultStars: document.getElementById('resultStars') ? document.getElementById('resultStars').textContent.trim() : null};
+}
+"""
+
+ALBUM_PATH = "apps/16-card-album/"
+
+JS_ALBUM = r"""
+() => {
+  const g = window.__cards;
+  if (!g) return null;
+  const vis = id => { const e = document.getElementById(id); return !!e && !e.hidden && e.getBoundingClientRect().height > 0; };
+  return Object.assign({version: g.version, home: vis('startScreen'), packScr: vis('packScreen'), albumScr: vis('albumScreen'),
+                        mini: vis('playScreen'), panel: vis('resultPanel'), detailOpen: vis('detail'),
+                        doneBtn: vis('packDoneBtn'), flipBtn: vis('flipAllBtn'),
+                        start: document.getElementById('startBtn').innerText.trim()}, g.state());
 }
 """
 
@@ -2527,6 +2544,99 @@ def run(live=False):
             ctx.close()
 
             detail["samguk"] = {"ok": sg_ok, **sg, "errors": [short_err(e) for e in sg_errs]}
+
+            # --- 4p. NO.16 숲속 카드 앨범: a fresh album starts on the home
+            #     screen with 200 coins; a real click on 카드팩 열기 spends 100
+            #     and opens the pack screen; tearing deals five cards; 모두
+            #     뒤집기 flips them and puts them in the album; the album grid
+            #     shows collected cards and silhouettes for the rest (36 in
+            #     all); a card opens big; the mini game pays 25 coins for 5/5.
+            al = {}
+            al_errs = []
+            al_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: al_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: al_errs.append(str(e)))
+            try:
+                page.goto(base + ALBUM_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(300)
+                page.evaluate("() => { window.__cards.reset(); window.__cards.setSeed(16); }")
+                al["idle"] = page.evaluate(JS_ALBUM)
+                page.locator("#startBtn").click()
+                page.wait_for_timeout(200)
+                al["bought"] = page.evaluate(JS_ALBUM)
+                page.locator("#packOpen").click()
+                page.wait_for_timeout(1800)
+                al["dealt"] = page.evaluate(JS_ALBUM)
+                page.locator("#flipAllBtn").click()
+                page.wait_for_timeout(1500)
+                al["flipped"] = page.evaluate(JS_ALBUM)
+                page.locator("#packDoneBtn").click()
+                page.wait_for_timeout(300)
+                al["album"] = page.evaluate(JS_ALBUM)
+                page.locator("#grid button.cell").first.click()
+                page.wait_for_timeout(200)
+                al["detail"] = page.evaluate(JS_ALBUM)
+                page.locator("#detailClose").click()
+                page.evaluate("() => window.__cards.home()")
+                page.locator("#miniBtn").click()
+                page.wait_for_timeout(300)
+                al["mini"] = page.evaluate(JS_ALBUM)
+                for _ in range(5):
+                    page.evaluate("() => window.__cards.tap(true)")
+                    page.wait_for_timeout(750)
+                page.wait_for_timeout(200)
+                al["result"] = page.evaluate(JS_ALBUM)
+                al["store"] = page.evaluate("() => localStorage.getItem('monomint.cardalbum.v1')")
+                page.evaluate("() => window.__cards.reset()")
+            except Exception as e:
+                failures.append("ALBUM: could not observe (%s)" % short_err(str(e)))
+                al_ok = False
+
+            def al_fail(msg):
+                failures.append("ALBUM: " + msg)
+
+            ai = al.get("idle") or {}
+            if al and not (ai.get("screen") == "home" and ai.get("home") and ai.get("coins") == 200 and ai.get("owned") == 0):
+                al_fail("page did not start on the home screen with 200 coins and an empty album (%s)" % ai); al_ok = False
+            if ai.get("start") is not None and ai.get("start") != "카드팩 열기":
+                al_fail("start button reads %r, expected '카드팩 열기'" % ai.get("start")); al_ok = False
+            ab = al.get("bought")
+            if ab is not None and not (ab.get("screen") == "pack" and ab.get("packScr") and ab.get("coins") == 100 and ab.get("packs") == 1):
+                al_fail("카드팩 열기 did not spend 100 coins and open the pack screen (%s)" % ab); al_ok = False
+            ad = al.get("dealt")
+            if ad is not None and not (ad.get("fan") == 5 and ad.get("flipBtn") and not ad.get("doneBtn")):
+                al_fail("tearing the pack did not deal five face-down cards (%s)" % ad); al_ok = False
+            af = al.get("flipped")
+            if af is not None and not (af.get("flipped") == 5 and af.get("doneBtn") and af.get("owned", 0) >= 1):
+                al_fail("모두 뒤집기 did not flip all five cards into the album (%s)" % af); al_ok = False
+            aa = al.get("album")
+            if aa is not None and not (aa.get("screen") == "album" and aa.get("albumScr") and aa.get("cells") == aa.get("owned")
+                                       and aa.get("cells", 0) + aa.get("missing", 0) == 36):
+                al_fail("the album did not show collected cards plus silhouettes for 36 slots (%s)" % aa); al_ok = False
+            dt = al.get("detail")
+            if dt is not None and not (dt.get("detailOpen") and dt.get("detail")):
+                al_fail("tapping a collected card did not open it big (%s)" % dt); al_ok = False
+            mi = al.get("mini")
+            if mi is not None and not (mi.get("screen") == "mini" and mi.get("mini") and mi.get("round") == 0):
+                al_fail("미니게임 did not open the mini game (%s)" % mi); al_ok = False
+            rs = al.get("result")
+            if rs is not None and not (rs.get("screen") == "result" and rs.get("panel") and rs.get("coins") == 125 and rs.get("plays") == 1):
+                al_fail("5 hits of 5 did not pay 25 coins and show the result (%s)" % rs); al_ok = False
+            if "store" in al:
+                try:
+                    rec = json.loads(al["store"] or "{}")
+                except ValueError:
+                    rec = {}
+                if not (int(rec.get("coins", -1)) == 125 and int(rec.get("packs", 0)) == 1 and len(rec.get("owned") or {}) >= 1):
+                    al_fail("monomint.cardalbum.v1 did not keep coins, packs and cards (%s)" % al["store"]); al_ok = False
+            if al_errs:
+                al_fail("%d console/page error(s): %s" % (len(al_errs), short_err(al_errs[0]))); al_ok = False
+            page.close()
+            ctx.close()
+
+            detail["album"] = {"ok": al_ok, **al, "errors": [short_err(e) for e in al_errs]}
         finally:
             browser.close()
             pw.stop()
@@ -2555,6 +2665,7 @@ def run(live=False):
         "tower": detail.get("tower", {}),
         "moment": detail.get("moment", {}),
         "samguk": detail.get("samguk", {}),
+        "album": detail.get("album", {}),
         "en": detail.get("en", {}),
         "cards": detail.get("cards", {}),
         "legacy": detail.get("legacy", {}),
@@ -2605,6 +2716,8 @@ def print_table(rep):
     lines.append("MOMENT perfect       %s" % ("ok" if mor.get("ok") else "FAIL"))
     sgr = rep.get("samguk", {})
     lines.append("SAMGUK march         %s" % ("ok" if sgr.get("ok") else "FAIL"))
+    alr = rep.get("album", {})
+    lines.append("ALBUM card pack      %s" % ("ok" if alr.get("ok") else "FAIL"))
     en = rep.get("en", {})
     if en.get("pages"):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None

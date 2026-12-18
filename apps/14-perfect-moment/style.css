@@ -1,0 +1,404 @@
+/* MonoMint · NO.14 딱 맞는 순간 — Styles (v1.0.0)
+   Built to the 390px mockup in the plan (12-18): a night-navy page, one mint
+   accent for the target zone and the main button, a yellow dot and combo, pink
+   hearts. Values below are the mockup's (bar 56px, title 42px, ring 280px with
+   a 22px stroke, main button 60px). CSS and inline SVG only, no image files.
+   Loaded after ../../assets/brand.css so this page's own tone wins. */
+
+:root {
+  --bg: #10131F;
+  --text: #F4F6FF;
+  --dim: #AEB6D6;
+  --mint: #7CF5B0;
+  --gold: #FFD84D;
+  --heart: #FF6B8B;
+  --track: #2C3350;
+  --card: #1B2033;
+  --chip: #3A4160;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--bg); }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button { font: inherit; }
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.app {
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 0 16px calc(18px + env(safe-area-inset-bottom));
+}
+
+.screen { position: relative; }
+.screen[hidden] { display: none; }
+
+:where(a, button):focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* ---------- top bar (56px) ---------- */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 56px;
+}
+
+.chip-btn,
+.app .mm-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--chip);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.app .mm-lang-btn { width: auto; gap: 6px; color: var(--dim); }
+.app .mm-lang-btn .is-on { color: var(--mint); }
+.chip-btn:hover, .app .mm-lang-btn:hover { border-color: #56608a; }
+.chip-btn:active, .app .mm-lang-btn:active { transform: scale(.96); }
+.chip-btn svg { width: 20px; height: 20px; }
+.chip-btn .icon-off { display: none; }
+.chip-btn.is-muted .icon-on { display: none; }
+.chip-btn.is-muted .icon-off { display: block; }
+
+/* ---------- start screen ---------- */
+.title {
+  margin: 40px 0 0;
+  text-align: center;
+  font-size: 42px;
+  font-weight: 900;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+  color: var(--mint);
+}
+.sub {
+  margin: 10px 0 0;
+  text-align: center;
+  color: var(--dim);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.vs-banner {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 216, 77, .45);
+  border-radius: 14px;
+  background: rgba(255, 216, 77, .1);
+  color: var(--gold);
+  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.demo {
+  display: block;
+  width: 240px;
+  max-width: 64vw;
+  height: auto;
+  margin: 18px auto 0;
+}
+.demo-spin {
+  transform-origin: 120px 120px;
+  transform-box: view-box;
+  animation: spin 2.4s linear infinite;
+}
+.demo-tap { font-size: 22px; fill: var(--dim); font-weight: 800; }
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--track);
+  border-radius: 16px;
+  background: var(--card);
+  font-size: 16px;
+}
+.card + .card { margin-top: 12px; }
+.screen--start .card:first-of-type { margin-top: 18px; }
+.card span { min-width: 0; }
+.card-v { flex: 0 0 auto; font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.card-v--mint { color: var(--mint); }
+.card-v--gold { color: var(--gold); }
+
+.btn-main,
+.btn-ghost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 60px;
+  margin-top: 22px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--mint);
+  color: var(--bg);
+  font-size: 22px;
+  font-weight: 900;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s ease;
+}
+.btn-main:active, .btn-ghost:active { transform: scale(.98); }
+.btn-ghost {
+  height: 52px;
+  margin-top: 10px;
+  border: 2px solid var(--chip);
+  background: transparent;
+  color: var(--text);
+  font-size: 17px;
+}
+
+.foot-note {
+  margin: 16px 0 0;
+  text-align: center;
+  color: var(--dim);
+  font-size: 14px;
+}
+
+/* ---------- play screen ---------- */
+.score {
+  font-size: 24px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.score.is-pop { animation: pop .2s ease-out; }
+@keyframes pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.hearts {
+  min-width: 64px;
+  text-align: right;
+  color: var(--heart);
+  font-size: 20px;
+  letter-spacing: .06em;
+}
+
+.timebar {
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 4px;
+  background: var(--track);
+  overflow: hidden;
+}
+.timebar i {
+  display: block;
+  height: 8px;
+  width: 100%;
+  border-radius: 4px;
+  background: var(--mint);
+  transform-origin: left center;
+}
+.time-left {
+  margin: 8px 0 0;
+  text-align: right;
+  color: var(--dim);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.combo {
+  margin: 38px 0 0;
+  text-align: center;
+  color: var(--gold);
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.ring {
+  display: block;
+  width: 280px;
+  max-width: 76vw;
+  height: auto;
+  margin: 24px auto 0;
+  overflow: visible;
+}
+.judge { font-size: 40px; font-weight: 900; fill: var(--mint); }
+.judge.is-good { fill: var(--text); }
+.judge.is-miss { fill: var(--heart); }
+.gain { font-size: 18px; fill: var(--dim); font-weight: 700; }
+
+.tapzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 180px;
+  margin-top: 50px;
+  border: 2px dashed var(--chip);
+  border-radius: 20px;
+  color: var(--dim);
+  font-size: 20px;
+}
+.screen--play {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+
+.pause-ov {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0 8px;
+  background: rgba(16, 19, 31, .94);
+  cursor: default;
+}
+.pause-ov[hidden] { display: none; }
+.pause-title { margin: 0; text-align: center; font-size: 28px; font-weight: 900; }
+
+/* while a round runs, the page is the game: nothing below the play screen */
+.app.is-play .more,
+.app.is-play .foot { display: none; }
+
+/* ---------- result ---------- */
+.screen--result {
+  padding-top: 40px;
+  text-align: center;
+}
+.result-end { margin: 0; color: var(--dim); font-size: 16px; font-weight: 700; }
+.result-top { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
+.result-score {
+  margin: 0;
+  font-size: 56px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+}
+.badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .06em;
+}
+.result-label { margin: 8px 0 0; color: var(--dim); font-size: 14px; }
+.result-grade { margin: 14px 0 0; font-size: 20px; font-weight: 900; }
+.result-stats { margin: 8px 0 0; font-size: 16px; }
+.result-daily { margin: 8px 0 0; color: var(--gold); font-size: 16px; font-weight: 800; }
+.result-vs {
+  margin: 12px auto 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 216, 77, .1);
+  color: var(--gold);
+  font-size: 15px;
+  font-weight: 800;
+}
+.result-vs.is-win { background: rgba(124, 245, 176, .1); color: var(--mint); }
+.result-grid {
+  margin: 14px 0 0;
+  font-size: 18px;
+  line-height: 1.3;
+  letter-spacing: .08em;
+  word-break: break-all;
+}
+.result-best { margin: 10px 0 0; color: var(--dim); font-size: 15px; }
+
+/* ---------- more + footer ---------- */
+.more { padding: 32px 0 4px; }
+.more-title { margin: 0 0 10px; font-size: 16px; font-weight: 900; color: var(--text); }
+.more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.more-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid var(--track);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--text);
+  text-decoration: none;
+}
+.more-card:hover { border-color: var(--chip); }
+.more-card b { font-size: 15px; font-weight: 900; }
+.more-card span { font-size: 13px; line-height: 1.4; color: var(--dim); }
+.more-card--wide { grid-column: 1 / -1; }
+
+.foot { padding: 12px 0 0; }
+.app .mm-foot--compact .mm-foot-links a { color: var(--dim); }
+.app .mm-foot--compact .mm-foot-links a:hover { color: var(--mint); }
+.app .mm-foot-links span { color: var(--dim); }
+.app .mm-pill {
+  border: 1px solid rgba(124, 245, 176, .45);
+  background: rgba(124, 245, 176, .1);
+  color: var(--mint);
+}
+.fine { margin: 6px 0 0; text-align: center; color: var(--dim); font-size: 13px; }
+
+/* ---------- small phones (320 × 640) ---------- */
+@media (max-width: 360px) {
+  .app { padding-left: 12px; padding-right: 12px; }
+  .title { margin-top: 20px; font-size: 34px; }
+  .sub { font-size: 15px; }
+  .demo { margin-top: 12px; }
+  .card { padding: 12px 12px; font-size: 14px; }
+  .card-v { font-size: 15px; }
+  .btn-main { height: 56px; margin-top: 16px; font-size: 20px; }
+  .combo { margin-top: 16px; }
+  .ring { margin-top: 12px; }
+  .tapzone { height: 120px; margin-top: 24px; font-size: 17px; }
+  .result-score { font-size: 46px; }
+}
+@media (max-height: 700px) {
+  .combo { margin-top: 14px; }
+  .ring { width: 240px; margin-top: 10px; }
+  .tapzone { height: 110px; margin-top: 20px; }
+  .title { margin-top: 18px; }
+  .demo { width: 180px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-spin, .score.is-pop { animation: none; }
+  .btn-main, .btn-ghost { transition: none; }
+}

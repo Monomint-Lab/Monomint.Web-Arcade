@@ -1,4 +1,4 @@
-/* MonoMint · NO.14 딱 맞는 순간 — Game logic (v1.0.0)
+/* MonoMint · NO.14 딱 맞는 순간 — Game logic (v1.1.0)
    100% vanilla JS + inline SVG, 0 dependencies, localStorage only.
    Loop: idle → play (⇄ paused) → over.
 
@@ -13,6 +13,20 @@
    Judging uses the time of the tap, not the last drawn frame: the dot's angle
    is advanced from the last step by the time that passed until the tap event,
    so a slow phone and a fast one judge the same tap the same way.
+
+   v1.1.0 adds the feel (고도화):
+   · hit impact — a short visual hit-stop of the dot, expanding ring ripple,
+     sparks, a screen flash, a micro shake and a popping judge word
+   · FEVER — 3 PERFECTs in a row switch the ring, dot and trail to gold and
+     play a rise; a GOOD or MISS ends it (the score multiplier is unchanged:
+     the combo multiplier ×1.5/×2 above is the only score maths)
+   · FAST! / SLOW! — a GOOD near the edge or a MISS just outside the green
+     says whether the tap was early (dot still approaching) or late
+   · mood — the backdrop and ring track move night → dusk → twilight → aurora
+     at hits 5, 10 and 15; a live NEW BEST (score passing the old record)
+     drops confetti, a gold flash and a NEW BEST! stamp
+   · precision — every hit's angular error is kept in ms and px and reported
+     on the result screen
 
    Angles are degrees, 0 = top, clockwise. KO/EN: every dynamic string goes
    through the shared switch (../../assets/i18n.js). */
@@ -58,11 +72,18 @@
   var AGAIN_MS = 450;          // the result ignores presses this soon after the end
   var DAILY_TARGETS = [6, 8, 10, 12];   // PERFECTs in one round
   var GRID_MAX = 20;           // marks in the share grid
+  var FEVER_AT = 3;            // PERFECTs in a row that light FEVER
+  var NEAR_MISS_BAND = 12;     // degrees outside the green that still show FAST!/SLOW!
+  var BEAT_DEG = 90;           // a quarter lap between beat ticks
+  var BEAT_FEVER_DEG = 45;     // in FEVER the beat doubles
+  var CONF_COLORS = ['#FFD84D', '#7CF5B0', '#FF6B8B', '#8DB9FF', '#F4F6FF'];
+  var DEG2RAD = Math.PI / 180;
 
   function speedFor(hits) { return Math.min(SPEED_MAX, SPEED0 + SPEED_UP * hits); }
   function goodFor(hits) { return Math.max(GOOD_MIN, GOOD_H0 - GOOD_SHRINK * hits); }
   function perfectFor(good) { return Math.max(PERFECT_MIN, good * PERFECT_RATIO); }
   function multFor(combo) { return combo >= 10 ? 2 : (combo >= 5 ? 1.5 : 1); }
+  function moodFor(hits) { return hits >= 15 ? 4 : (hits >= 10 ? 3 : (hits >= 5 ? 2 : 1)); }
 
   /* signed shortest distance from b to a, in (-180, 180] */
   function angDiff(a, b) {
@@ -101,17 +122,27 @@
   var timeFill = $('timeFill');
   var timeLeftEl = $('timeLeft');
   var comboEl = $('comboVal');
+  var ring = $('ring');
+  var zoneGlow = $('zoneGlow');
   var zoneGood = $('zoneGood');
   var zonePerfect = $('zonePerfect');
+  var dotTrail = $('dotTrail');
   var dot = $('dot');
+  var fxGroup = $('fxGroup');
+  var cueText = $('cueText');
   var judgeText = $('judgeText');
   var gainText = $('gainText');
+  var hintText = $('hintText');
+  var bestStamp = $('bestStamp');
+  var screenFlash = $('screenFlash');
+  var fxLayer = $('fxLayer');
   var liveText = $('liveText');
   var resultEnd = $('resultEnd');
   var resultScore = $('resultScore');
   var newBestBadge = $('newBestBadge');
   var resultGrade = $('resultGrade');
   var resultStats = $('resultStats');
+  var resultPrecision = $('resultPrecision');
   var resultDaily = $('resultDaily');
   var resultVs = $('resultVs');
   var resultGrid = $('resultGrid');
@@ -126,6 +157,7 @@
   var S = {
     state: 'idle',          // idle | play | paused | over
     angle: 0,               // the dot
+    drawAngle: 0,           // the dot's drawn angle (held briefly on a hit-stop)
     zone: 0,                // centre of the zone
     hits: 0,                // PERFECT + GOOD this round (drives speed and width)
     score: 0,
@@ -135,12 +167,17 @@
     misses: 0,
     combo: 0,
     bestCombo: 0,
+    perfStreak: 0,          // PERFECTs in a row (FEVER)
+    bestPerfStreak: 0,
+    fever: false,
     marks: [],              // 'p' | 'g' | 'm' for the share grid
     clock: 0,               // ms of play this round (pauses excluded)
     lastReal: 0,            // real time of the last step
     lastTap: -1e9,
     endCause: '',
     best: 0,
+    prevBest: 0,            // the record to beat this round
+    liveBest: false,        // the live NEW BEST celebration already fired
     plays: 0,
     perfTotal: 0,
     muted: false,
@@ -152,7 +189,17 @@
     overAt: 0,
     seed: 0,
     raf: 0,
-    judgeUntil: 0
+    judgeUntil: 0,
+    freezeUntil: 0,         // visual hit-stop ends at this clock ms
+    beatAcc: 0,             // degrees since the last beat tick
+    mood: 1,                // 1 night · 2 dusk · 3 twilight · 4 aurora
+    errSumMs: 0,            // precision: summed absolute error of PERFECT/GOOD taps
+    errSumPx: 0,
+    errCount: 0,
+    errBestMs: -1,
+    errBestPx: 0,
+    fastHits: 0,            // taps before the zone centre
+    slowHits: 0             // taps after the zone centre
   };
 
   /* ---------- storage ---------- */
@@ -249,6 +296,11 @@
   }
 
   function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function fmtMs(v) {
+    if (v >= 100) return String(Math.round(v));
+    var r = Math.round(v * 10) / 10;
+    return String(r);
+  }
 
   function gradeKey(score) {
     if (score >= 6000) return 'grade.s';
@@ -262,6 +314,220 @@
     S.zone = (S.angle + GAP_MIN + rand() * GAP_SPAN) % 360;
   }
 
+  /* ---------- feel: FX (all optional — a minimal DOM just skips them) ---------- */
+  var fx = [];
+  var timers = {};
+  var NS = 'http://www.w3.org/2000/svg';
+
+  function reflow(el) {
+    try { if (el && el.getBoundingClientRect) el.getBoundingClientRect(); } catch (e) { /* skip */ }
+  }
+
+  function setTimer(name, fn, ms) {
+    if (timers[name]) { try { clearTimeout(timers[name]); } catch (e) { /* skip */ } }
+    timers[name] = setTimeout(fn, ms);
+  }
+
+  function svgNode(tag) {
+    try {
+      if (typeof document.createElementNS !== 'function') return null;
+      return document.createElementNS(NS, tag);
+    } catch (e) { return null; }
+  }
+
+  function clearFx() {
+    for (var i = fx.length - 1; i >= 0; i--) {
+      var el = fx[i].el;
+      if (el && el.parentNode && el.parentNode.removeChild) el.parentNode.removeChild(el);
+    }
+    fx.length = 0;
+  }
+
+  /* small round sparks flying out of the hit point, pulled back by drag */
+  function addSparks(x, y, col, n, power) {
+    if (!fxGroup || typeof document.createElementNS !== 'function') return;
+    if (reduceMotion) n = Math.min(n, 3);
+    for (var i = 0; i < n; i++) {
+      var el = svgNode('circle');
+      if (!el) return;
+      var ang = Math.random() * Math.PI * 2;
+      var sp = (40 + Math.random() * 120) * (power || 1);
+      var r = 1.4 + Math.random() * 2.2;
+      el.setAttribute('cx', x.toFixed(1));
+      el.setAttribute('cy', y.toFixed(1));
+      el.setAttribute('r', r.toFixed(2));
+      el.setAttribute('fill', col);
+      fxGroup.appendChild(el);
+      fx.push({
+        el: el, kind: 'spark', x: x, y: y,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        life: 0, max: 0.3 + Math.random() * 0.28
+      });
+    }
+  }
+
+  /* an expanding ring at the hit point (the "light wave") */
+  function addRipple(x, y, col, maxR) {
+    if (!fxGroup || typeof document.createElementNS !== 'function') return;
+    var el = svgNode('circle');
+    if (!el) return;
+    el.setAttribute('cx', x.toFixed(1));
+    el.setAttribute('cy', y.toFixed(1));
+    el.setAttribute('fill', 'none');
+    el.setAttribute('stroke', col);
+    el.setAttribute('stroke-width', reduceMotion ? 3 : 4);
+    el.setAttribute('r', '7');
+    fxGroup.appendChild(el);
+    fx.push({ el: el, kind: 'ripple', x: x, y: y, life: 0, max: reduceMotion ? 0.24 : 0.46, r0: 7, r1: maxR || 42 });
+  }
+
+  function stepFx(dt) {
+    if (!fx.length) return;
+    var sec = dt / 1000;
+    for (var i = fx.length - 1; i >= 0; i--) {
+      var p = fx[i];
+      p.life += sec;
+      var k = Math.min(1, p.life / p.max);
+      if (p.kind === 'spark') {
+        p.x += p.vx * sec;
+        p.y += p.vy * sec;
+        p.vx *= (1 - 2.6 * sec);
+        p.vy *= (1 - 2.6 * sec);
+        p.el.setAttribute('cx', p.x.toFixed(1));
+        p.el.setAttribute('cy', p.y.toFixed(1));
+        p.el.setAttribute('opacity', (1 - k).toFixed(2));
+      } else {
+        var rr = p.r0 + (p.r1 - p.r0) * (1 - (1 - k) * (1 - k));
+        p.el.setAttribute('r', rr.toFixed(1));
+        p.el.setAttribute('opacity', (0.85 * (1 - k)).toFixed(2));
+      }
+      if (k >= 1) {
+        var el = p.el;
+        if (el.parentNode && el.parentNode.removeChild) el.parentNode.removeChild(el);
+        fx.splice(i, 1);
+      }
+    }
+  }
+
+  /* CSS-animated confetti squares floating down the whole viewport */
+  function spawnConfetti(n) {
+    if (!fxLayer || typeof document.createElement !== 'function') return;
+    if (reduceMotion) n = Math.min(n, 8);
+    for (var i = 0; i < n; i++) {
+      var el = document.createElement('i');
+      if (!el) continue;
+      el.className = 'confetti';
+      var dur = 0.9 + Math.random() * 0.8;
+      var delay = Math.random() * 0.18;
+      el.style.left = (Math.random() * 100).toFixed(1) + '%';
+      el.style.background = CONF_COLORS[i % CONF_COLORS.length];
+      el.style.width = (5 + Math.round(Math.random() * 5)) + 'px';
+      el.style.height = (9 + Math.round(Math.random() * 8)) + 'px';
+      el.style.animationDuration = dur.toFixed(2) + 's';
+      el.style.animationDelay = delay.toFixed(2) + 's';
+      fxLayer.appendChild(el);
+      (function (node, ms) {
+        setTimeout(function () {
+          if (node && node.parentNode && node.parentNode.removeChild) node.parentNode.removeChild(node);
+        }, ms);
+      })(el, Math.round((dur + delay + 0.2) * 1000));
+    }
+  }
+
+  function clearConfetti() {
+    try {
+      while (fxLayer && fxLayer.firstChild && fxLayer.removeChild) fxLayer.removeChild(fxLayer.firstChild);
+    } catch (e) { /* skip */ }
+  }
+
+  var FLASH_CLASSES = ['is-perfect', 'is-good', 'is-miss', 'is-gold'];
+  function flashScreen(kind) {
+    if (!screenFlash || reduceMotion || !screenFlash.classList) return;
+    screenFlash.classList.remove(FLASH_CLASSES[0], FLASH_CLASSES[1], FLASH_CLASSES[2], FLASH_CLASSES[3]);
+    reflow(screenFlash);
+    screenFlash.classList.add('is-' + kind);
+    setTimer('flash', function () {
+      screenFlash.classList.remove(FLASH_CLASSES[0], FLASH_CLASSES[1], FLASH_CLASSES[2], FLASH_CLASSES[3]);
+    }, 340);
+  }
+
+  var SHAKE_CLASSES = ['is-shake-1', 'is-shake-2', 'is-shake-3'];
+  function shakeApp(level) {
+    if (!app || reduceMotion || !level || !app.classList) return;
+    app.classList.remove(SHAKE_CLASSES[0], SHAKE_CLASSES[1], SHAKE_CLASSES[2]);
+    reflow(app);
+    app.classList.add('is-shake-' + Math.max(1, Math.min(3, level)));
+    setTimer('shake', function () {
+      app.classList.remove(SHAKE_CLASSES[0], SHAKE_CLASSES[1], SHAKE_CLASSES[2]);
+    }, 240);
+  }
+
+  function pulseRing(cls) {
+    if (!ring || reduceMotion || !ring.classList) return;
+    ring.classList.remove('is-hit-perfect', 'is-hit-good');
+    reflow(ring);
+    ring.classList.add(cls);
+    setTimer('ringpulse', function () { ring.classList.remove('is-hit-perfect', 'is-hit-good'); }, 280);
+  }
+
+  function showCue(text) {
+    if (!cueText) return;
+    cueText.textContent = text;
+    cueText.classList.remove('is-on');
+    reflow(cueText);
+    cueText.classList.add('is-on');
+    setTimer('cue', function () {
+      cueText.classList.remove('is-on');
+      cueText.textContent = '';
+    }, 950);
+  }
+
+  function showStamp() {
+    if (!bestStamp || !bestStamp.classList) return;
+    bestStamp.classList.remove('is-on');
+    reflow(bestStamp);
+    bestStamp.classList.add('is-on');
+    setTimer('stamp', function () { bestStamp.classList.remove('is-on'); }, 1350);
+  }
+
+  function setFever(on) {
+    if (S.fever === on) return;
+    S.fever = on;
+    if (app && app.classList) app.classList.toggle('is-fever', on);
+  }
+
+  function setMood(n) {
+    if (S.mood === n) return false;
+    S.mood = n;
+    if (app && app.setAttribute) app.setAttribute('data-mood', String(n));
+    try {
+      if (document.body && document.body.setAttribute) document.body.setAttribute('data-mood', String(n));
+    } catch (e) { /* skip */ }
+    return true;
+  }
+
+  function ringRadiusPx() {
+    var w = 0;
+    try {
+      if (ring && ring.getBoundingClientRect) w = ring.getBoundingClientRect().width;
+      if (!w && ring) w = ring.clientWidth || 0;
+    } catch (e) { w = 0; }
+    if (!w) w = 280;
+    return w * (128 / 320);
+  }
+
+  function liveBestCelebrate() {
+    showStamp();
+    spawnConfetti(26);
+    flashScreen('gold');
+    shakeApp(3);
+    if (Sfx) {
+      if (Sfx.newBest) Sfx.newBest();
+      else Sfx.go();
+    }
+    buzz([18, 40, 18, 40, 50]);
+  }
+
   /* ---------- flow ---------- */
   function show(which) {
     startScreen.hidden = which !== 'start';
@@ -272,7 +538,10 @@
 
   function startRound() {
     if (!S.seed) S.seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0;
+    clearFx();
+    clearConfetti();
     S.angle = 0;
+    S.drawAngle = 0;
     S.hits = 0;
     S.score = 0;
     S.hearts = HEARTS;
@@ -281,24 +550,46 @@
     S.misses = 0;
     S.combo = 0;
     S.bestCombo = 0;
+    S.perfStreak = 0;
+    S.bestPerfStreak = 0;
+    setFever(false);
     S.marks = [];
     S.clock = 0;
     S.lastReal = now();
     S.lastTap = -1e9;
     S.endCause = '';
+    S.prevBest = S.best;
+    S.liveBest = false;
     S.newBest = false;
     S.dailyJustCleared = false;
     S.judgeUntil = 0;
+    S.freezeUntil = 0;
+    S.beatAcc = 0;
+    S.errSumMs = 0;
+    S.errSumPx = 0;
+    S.errCount = 0;
+    S.errBestMs = -1;
+    S.errBestPx = 0;
+    S.fastHits = 0;
+    S.slowHits = 0;
+    S.mood = 0;
+    setMood(1);
+    if (ring && ring.classList) ring.classList.remove('is-near', 'is-in', 'is-hit-perfect', 'is-hit-good');
+    if (playScreen && playScreen.classList) playScreen.classList.remove('is-near', 'is-in');
     placeZone();
     S.state = 'play';
     pauseOv.hidden = true;
     show('play');
     judgeText.textContent = '';
+    judgeText.setAttribute('class', 'judge');
     gainText.textContent = '';
+    if (hintText) { hintText.textContent = ''; hintText.setAttribute('class', 'hint'); }
+    if (cueText) { cueText.textContent = ''; cueText.classList.remove('is-on'); }
+    if (bestStamp) bestStamp.classList.remove('is-on');
     drawZone();
     drawPlay();
     renderPlayHud();
-    if (Sfx) Sfx.go();
+    if (Sfx) { Sfx.unlock(); Sfx.go(); }
     track('game_start', { app: APP, vs: S.vs ? 1 : 0 });
     try { if (window.scrollTo) window.scrollTo(0, 0); } catch (e) { /* old browser */ }
     loop();
@@ -318,15 +609,26 @@
 
   function judgeAt(offset) {
     var good = goodFor(S.hits);
-    var res = judge(offset, good, perfectFor(good));
+    var perfect = perfectFor(good);
+    var res = judge(offset, good, perfect);
     var gained = 0;
+    var absOff = Math.abs(offset);
+    var speedAt = speedFor(S.hits);
+    var hitAngle = ((S.zone + offset) % 360 + 360) % 360;
+    var hp = pt(hitAngle);
+
     if (res === 'miss') {
       S.misses++;
       S.combo = 0;
+      S.perfStreak = 0;
+      setFever(false);
       S.hearts = Math.max(0, S.hearts - 1);
       S.marks.push('m');
       if (Sfx) Sfx.miss();
       buzz([30, 40, 30]);
+      addSparks(hp.x, hp.y, '#FF6B8B', 5, 0.7);
+      flashScreen('miss');
+      shakeApp(3);
     } else {
       S.combo++;
       if (S.combo > S.bestCombo) S.bestCombo = S.combo;
@@ -335,30 +637,113 @@
       if (res === 'perfect') S.perfects++; else S.goods++;
       S.hits++;
       S.marks.push(res === 'perfect' ? 'p' : 'g');
+
+      /* precision: the same miss in milliseconds and arc pixels */
+      var errMs = speedAt > 0 ? absOff / speedAt * 1000 : 0;
+      var errPx = absOff * DEG2RAD * ringRadiusPx();
+      S.errSumMs += errMs;
+      S.errSumPx += errPx;
+      S.errCount++;
+      if (S.errBestMs < 0 || errMs < S.errBestMs) { S.errBestMs = errMs; S.errBestPx = errPx; }
+      if (offset < 0) S.fastHits++; else if (offset > 0) S.slowHits++;
+
+      if (res === 'perfect') {
+        S.perfStreak++;
+        if (S.perfStreak > S.bestPerfStreak) S.bestPerfStreak = S.perfStreak;
+        if (!S.fever && S.perfStreak >= FEVER_AT) {
+          setFever(true);
+          showCue(t('fever'));
+          if (Sfx && Sfx.feverStart) Sfx.feverStart();
+          buzz([15, 30, 15, 30, 35]);
+          spawnConfetti(10);
+        }
+      } else {
+        S.perfStreak = 0;
+        setFever(false);
+      }
+
       placeZone();
       drawZone();
-      if (Sfx) { if (res === 'perfect') Sfx.perfect(S.combo); else Sfx.good(S.combo); }
-      buzz(res === 'perfect' ? 14 : 8);
+
+      /* hit impact: freeze the drawn dot for a beat, ripple, sparks, flash, shake */
+      if (res === 'perfect') {
+        if (S.clock >= S.freezeUntil) S.freezeUntil = S.clock + (reduceMotion ? 0 : 80);
+        addRipple(hp.x, hp.y, S.fever ? '#FFD84D' : '#7CF5B0', S.fever ? 50 : 44);
+        addSparks(hp.x, hp.y, S.fever ? '#FFE878' : '#7CF5B0', S.fever ? 16 : 12, S.fever ? 1.2 : 1);
+        flashScreen(S.fever ? 'gold' : 'perfect');
+        shakeApp(S.fever ? 2 : 1);
+        pulseRing('is-hit-perfect');
+        if (Sfx) Sfx.perfect(S.combo, S.fever);
+        buzz(S.fever ? 18 : 14);
+      } else {
+        if (S.clock >= S.freezeUntil) S.freezeUntil = S.clock + (reduceMotion ? 0 : 35);
+        addRipple(hp.x, hp.y, '#F4F6FF', 34);
+        addSparks(hp.x, hp.y, '#7CF5B0', 7, 0.8);
+        flashScreen('good');
+        shakeApp(1);
+        pulseRing('is-hit-good');
+        if (Sfx) Sfx.good(S.combo);
+        buzz(8);
+      }
       pop(scoreNow);
+
+      /* speed steps up the mood at hits 5 / 10 / 15 */
+      var nm = moodFor(S.hits);
+      if (nm !== S.mood) {
+        setMood(nm);
+        if (!S.fever) showCue(t('speedUp'));
+        if (Sfx && Sfx.moodUp) Sfx.moodUp(nm);
+        flashScreen('good');
+      }
+
+      /* a live new record: pass the old best and celebrate on the spot */
+      if (!S.liveBest && S.prevBest > 0 && S.score > S.prevBest) {
+        S.liveBest = true;
+        liveBestCelebrate();
+      }
     }
-    showJudge(res, gained);
+    showJudge(res, gained, offset, good);
     renderPlayHud();
     if (S.hearts <= 0) end('hearts');
     return res;
   }
 
-  function showJudge(res, gained) {
-    judgeText.textContent = t(res);
-    judgeText.setAttribute('class', 'judge' + (res === 'good' ? ' is-good' : (res === 'miss' ? ' is-miss' : '')));
-    gainText.textContent = res === 'miss' ? '−♥' : '+' + gained;
+  function showJudge(res, gained, offset, good) {
+    var baseCls = 'judge' + (res === 'good' ? ' is-good' : (res === 'miss' ? ' is-miss' : ' is-perfect'));
+    var hint = '';
+    if (res === 'good') {
+      if (Math.abs(offset) > good * 0.72) hint = offset < 0 ? t('fast') : t('slow');
+      judgeText.textContent = t('good');
+      gainText.textContent = '+' + gained;
+    } else if (res === 'miss') {
+      if (Math.abs(offset) <= good + NEAR_MISS_BAND) hint = offset < 0 ? t('fast') : t('slow');
+      judgeText.textContent = t('miss');
+      gainText.textContent = '−♥';
+    } else {
+      judgeText.textContent = t('perfect');
+      gainText.textContent = '+' + gained;
+    }
+    judgeText.setAttribute('class', baseCls);
+    reflow(judgeText);
+    judgeText.setAttribute('class', baseCls + ' is-pop');
+    if (hintText) {
+      hintText.textContent = hint;
+      hintText.setAttribute('class', 'hint' + (hint ? (res === 'good' ? ' is-fast' : ' is-warn') : ''));
+    }
     S.judgeUntil = S.clock + 700;
-    if (liveText) liveText.textContent = t('a11y.judge', { j: t(res), s: S.score });
+    if (liveText) {
+      liveText.textContent = hint
+        ? t('a11y.judgeHint', { j: t(res), h: hint, s: S.score })
+        : t('a11y.judge', { j: t(res), s: S.score });
+    }
   }
 
   function pause() {
     if (S.state !== 'play') return false;
     S.state = 'paused';
     pauseOv.hidden = false;
+    if (ring && ring.classList) ring.classList.remove('is-near', 'is-in');
+    if (playScreen && playScreen.classList) playScreen.classList.remove('is-near', 'is-in');
     try { resumeBtn.focus(); } catch (e) { /* no focus */ }
     return true;
   }
@@ -378,6 +763,12 @@
     S.endCause = cause;
     S.overAt = Date.now();
     pauseOv.hidden = true;
+    clearFx();
+    setFever(false);
+    S.mood = 0;
+    setMood(1);
+    if (ring && ring.classList) ring.classList.remove('is-near', 'is-in');
+    if (playScreen && playScreen.classList) playScreen.classList.remove('is-near', 'is-in');
     S.plays++;
     S.perfTotal += S.perfects;
     S.newBest = S.score > S.best;
@@ -385,7 +776,15 @@
     var target = dailyTarget(dayKey(new Date()));
     if (S.perfects >= target) S.dailyJustCleared = clearDaily();
     save();
-    if (Sfx) Sfx.end();
+    if (S.newBest && S.score > 0) {
+      spawnConfetti(30);
+      if (newBestBadge && newBestBadge.classList) {
+        newBestBadge.classList.remove('is-pop');
+        reflow(newBestBadge);
+        newBestBadge.classList.add('is-pop');
+      }
+      if (Sfx) { if (Sfx.newBest) Sfx.newBest(); else Sfx.end(); }
+    } else if (Sfx) Sfx.end();
     track('game_over', { app: APP, score: S.score, cause: cause, perfects: S.perfects, combo: S.bestCombo });
     show('result');
     renderStart();
@@ -402,8 +801,20 @@
     if (S.judgeUntil && S.clock > S.judgeUntil) {
       S.judgeUntil = 0;
       judgeText.textContent = '';
+      judgeText.setAttribute('class', 'judge');
       gainText.textContent = '';
+      if (hintText) { hintText.textContent = ''; hintText.setAttribute('class', 'hint'); }
     }
+    /* beat ticker: one soft tick per quarter lap (half a quarter in FEVER) */
+    if (Sfx && Sfx.tick) {
+      S.beatAcc += speedFor(S.hits) * dt / 1000;
+      var span = S.fever ? BEAT_FEVER_DEG : BEAT_DEG;
+      if (S.beatAcc >= span) {
+        S.beatAcc = S.beatAcc % span;
+        Sfx.tick(S.fever);
+      }
+    }
+    stepFx(dt);
     if (S.clock >= ROUND_MS) {
       S.clock = ROUND_MS;
       end('time');
@@ -443,12 +854,32 @@
     var good = goodFor(S.hits);
     zoneGood.setAttribute('d', arc(S.zone, good));
     zonePerfect.setAttribute('d', arc(S.zone, perfectFor(good)));
+    if (zoneGlow) zoneGlow.setAttribute('d', arc(S.zone, good + 1.5));
   }
   var lastSec = -1;
   function drawPlay() {
-    var p = pt(S.angle);
+    /* tension: glow the zone as the dot gets close, brighter once inside */
+    if (ring && ring.classList) {
+      var off = angDiff(S.angle, S.zone);
+      var good = goodFor(S.hits);
+      var near = S.state === 'play' && Math.abs(off) <= good + 18;
+      var inZone = S.state === 'play' && Math.abs(off) <= good;
+      ring.classList.toggle('is-near', near);
+      ring.classList.toggle('is-in', inZone);
+      if (playScreen && playScreen.classList) {
+        playScreen.classList.toggle('is-near', near);
+        playScreen.classList.toggle('is-in', inZone);
+      }
+    }
+    /* hit-stop: the drawn dot holds for a beat right after a hit */
+    if (S.clock >= S.freezeUntil) S.drawAngle = S.angle;
+    var p = pt(S.drawAngle);
     dot.setAttribute('cx', p.x.toFixed(2));
     dot.setAttribute('cy', p.y.toFixed(2));
+    if (dotTrail) {
+      var trail = S.fever ? Math.min(36, 16 + S.perfStreak * 3) : 6;
+      dotTrail.setAttribute('d', arc(S.drawAngle - trail / 2, trail / 2));
+    }
     var leftMs = Math.max(0, ROUND_MS - S.clock);
     if (timeFill) timeFill.style.transform = 'scaleX(' + (leftMs / ROUND_MS).toFixed(4) + ')';
     var sec = Math.ceil(leftMs / 1000);
@@ -469,7 +900,8 @@
     scoreNow.textContent = fmt(S.score);
     heartsEl.textContent = heartsText(S.hearts);
     heartsEl.setAttribute('aria-label', t('a11y.hearts', { n: S.hearts }));
-    comboEl.textContent = S.combo >= 2 ? t('combo', { n: S.combo }) : '\u00a0';
+    comboEl.textContent = S.combo >= 2 ? (S.fever ? t('comboFever', { n: S.combo }) : t('combo', { n: S.combo })) : '\u00a0';
+    if (comboEl.classList) comboEl.classList.toggle('is-fever', !!(S.fever && S.combo >= 2));
     lastSec = -1;
     drawPlay();
   }
@@ -508,12 +940,29 @@
     return out;
   }
 
+  function precisionText() {
+    if (!S.errCount) return t('result.precisionNone');
+    var avgMs = S.errSumMs / S.errCount;
+    var avgPx = S.errSumPx / S.errCount;
+    var bestMs = S.errBestMs < 0 ? 0 : S.errBestMs;
+    var line = t('result.precision', {
+      ms: fmtMs(avgMs),
+      px: (Math.round(avgPx * 10) / 10).toFixed(1),
+      best: fmtMs(bestMs)
+    });
+    if (S.fastHits + S.slowHits > 0) {
+      line += ' · ' + t('result.precisionDir', { f: S.fastHits, s: S.slowHits });
+    }
+    return line;
+  }
+
   function renderResult() {
     resultEnd.textContent = S.endCause === 'hearts' ? t('result.endHearts') : t('result.endTime');
     resultScore.textContent = fmt(S.score);
     newBestBadge.hidden = !(S.newBest && S.score > 0);
     resultGrade.textContent = t(gradeKey(S.score));
     resultStats.textContent = t('result.stats', { p: S.perfects, g: S.goods, c: S.bestCombo });
+    if (resultPrecision) resultPrecision.textContent = precisionText();
     var target = dailyTarget(dayKey(new Date()));
     if (S.dailyJustCleared || todayCleared()) {
       resultDaily.textContent = t('result.dailyClear', { n: streakNow() });
@@ -648,6 +1097,17 @@
     get misses() { return S.misses; },
     get combo() { return S.combo; },
     get bestCombo() { return S.bestCombo; },
+    get perfStreak() { return S.perfStreak; },
+    get bestPerfStreak() { return S.bestPerfStreak; },
+    get fever() { return S.fever; },
+    get mood() { return S.mood; },
+    get liveBest() { return S.liveBest; },
+    get prevBest() { return S.prevBest; },
+    get errAvgMs() { return S.errCount ? S.errSumMs / S.errCount : 0; },
+    get errAvgPx() { return S.errCount ? S.errSumPx / S.errCount : 0; },
+    get errBestMs() { return S.errBestMs < 0 ? 0 : S.errBestMs; },
+    get fastHits() { return S.fastHits; },
+    get slowHits() { return S.slowHits; },
     get angle() { return S.angle; },
     get zone() { return S.zone; },
     get good() { return goodFor(S.hits); },
@@ -670,8 +1130,10 @@
     goodFor: goodFor,
     perfectFor: perfectFor,
     multFor: multFor,
+    moodFor: moodFor,
     ROUND_MS: ROUND_MS,
     GOOD_H0: GOOD_H0,
+    FEVER_AT: FEVER_AT,
     setSeed: function (n) { S.seed = n | 0; return S.seed; },
     start: function () { startRound(); return S.state; },
     /* tapAt(offset): put the dot `offset` degrees from the zone centre and tap */
@@ -697,6 +1159,13 @@
     pause: pause,
     resume: resume,
     reset: function () {
+      clearFx();
+      clearConfetti();
+      setFever(false);
+      S.mood = 0;
+      setMood(1);
+      if (ring && ring.classList) ring.classList.remove('is-near', 'is-in', 'is-hit-perfect', 'is-hit-good');
+      if (playScreen && playScreen.classList) playScreen.classList.remove('is-near', 'is-in');
       S.state = 'idle';
       show('start');
       renderStart();
@@ -707,6 +1176,8 @@
   /* ---------- boot ---------- */
   load();
   S.vs = readVs();
+  S.mood = 0;
+  setMood(1);
   show('start');
   renderStart();
   if (I18N && I18N.onChange) {

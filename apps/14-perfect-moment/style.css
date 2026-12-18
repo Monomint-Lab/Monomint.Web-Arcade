@@ -1,9 +1,14 @@
-/* MonoMint · NO.14 딱 맞는 순간 — Styles (v1.0.0)
+/* MonoMint · NO.14 딱 맞는 순간 — Styles (v1.1.0)
    Built to the 390px mockup in the plan (12-18): a night-navy page, one mint
    accent for the target zone and the main button, a yellow dot and combo, pink
    hearts. Values below are the mockup's (bar 56px, title 42px, ring 280px with
    a 22px stroke, main button 60px). CSS and inline SVG only, no image files.
-   Loaded after ../../assets/brand.css so this page's own tone wins. */
+   Loaded after ../../assets/brand.css so this page's own tone wins.
+
+   v1.1.0 feel layer: mood wash (#bgWash) that shifts night → dusk → twilight →
+   aurora, zone glow and golden FEVER trail, hit flash/shake/ring pulse,
+   judge FAST!/SLOW! hint, NEW BEST stamp, confetti, and a precision line on
+   the result. prefers-reduced-motion turns every animation off. */
 
 :root {
   --bg: #10131F;
@@ -43,10 +48,94 @@ button { font: inherit; }
   border: 0;
 }
 
+/* ---------- full-viewport feel layers (outside .app so a shake never moves them) */
+#bgWash {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: transparent;
+  background-image: radial-gradient(120% 55% at 50% 0%, rgba(255, 255, 255, .055), transparent 62%);
+  transition: background-color .7s ease;
+}
+body[data-mood="2"] #bgWash { background-color: rgba(92, 66, 190, .17); }
+body[data-mood="3"] #bgWash { background-color: rgba(168, 52, 146, .18); }
+body[data-mood="4"] #bgWash { background-color: rgba(36, 168, 168, .16); }
+
+#screenFlash {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 44%, rgba(124, 245, 176, .5), transparent 62%);
+}
+#screenFlash.is-perfect { animation: flashFade .3s ease-out; background: radial-gradient(circle at 50% 44%, rgba(124, 245, 176, .5), transparent 62%); }
+#screenFlash.is-good { animation: flashFade .24s ease-out; background: radial-gradient(circle at 50% 44%, rgba(244, 246, 255, .28), transparent 60%); }
+#screenFlash.is-miss { animation: flashFade .3s ease-out; background: radial-gradient(circle at 50% 44%, rgba(255, 107, 139, .42), transparent 64%); }
+#screenFlash.is-gold { animation: flashFade .38s ease-out; background: radial-gradient(circle at 50% 44%, rgba(255, 216, 77, .46), transparent 64%); }
+@keyframes flashFade {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+#fxLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+.confetti {
+  position: absolute;
+  top: -16px;
+  display: block;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: confettiFall;
+  animation-timing-function: cubic-bezier(.25, .6, .45, 1);
+  animation-fill-mode: forwards;
+}
+@keyframes confettiFall {
+  0% { opacity: 0; transform: translate3d(0, -16px, 0) rotate(0deg); }
+  10% { opacity: 1; }
+  100% { opacity: .9; transform: translate3d(0, 108vh, 0) rotate(620deg); }
+}
+
 .app {
+  position: relative;
+  z-index: 1;
   max-width: 430px;
   margin: 0 auto;
   padding: 0 16px calc(18px + env(safe-area-inset-bottom));
+}
+
+/* mood also tints the ring track inside the app */
+.app[data-mood="2"] { --track: #35315D; }
+.app[data-mood="3"] { --track: #44305E; }
+.app[data-mood="4"] { --track: #2E4B60; }
+
+/* micro screen shake on a hit / miss */
+.app.is-shake-1 { animation: shake1 .16s linear; }
+.app.is-shake-2 { animation: shake2 .18s linear; }
+.app.is-shake-3 { animation: shake3 .2s linear; }
+@keyframes shake1 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  30% { transform: translate3d(-2px, 1px, 0); }
+  65% { transform: translate3d(2px, -1px, 0); }
+}
+@keyframes shake2 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-3px, 2px, 0); }
+  55% { transform: translate3d(3px, -2px, 0); }
+  80% { transform: translate3d(-1px, 1px, 0); }
+}
+@keyframes shake3 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-4px, 2px, 0); }
+  45% { transform: translate3d(4px, -3px, 0); }
+  70% { transform: translate3d(-3px, -1px, 0); }
+  88% { transform: translate3d(2px, 2px, 0); }
 }
 
 .screen { position: relative; }
@@ -152,6 +241,7 @@ button { font: inherit; }
   border-radius: 16px;
   background: var(--card);
   font-size: 16px;
+  transition: border-color .6s ease;
 }
 .card + .card { margin-top: 12px; }
 .screen--start .card:first-of-type { margin-top: 18px; }
@@ -222,6 +312,7 @@ button { font: inherit; }
   border-radius: 4px;
   background: var(--track);
   overflow: hidden;
+  transition: background-color .6s ease;
 }
 .timebar i {
   display: block;
@@ -230,7 +321,9 @@ button { font: inherit; }
   border-radius: 4px;
   background: var(--mint);
   transform-origin: left center;
+  transition: background-color .3s ease;
 }
+.app.is-fever .timebar i { background: var(--gold); }
 .time-left {
   margin: 8px 0 0;
   text-align: right;
@@ -239,11 +332,21 @@ button { font: inherit; }
   font-variant-numeric: tabular-nums;
 }
 .combo {
-  margin: 38px 0 0;
+  margin: 28px 0 0;
   text-align: center;
   color: var(--gold);
   font-size: 20px;
   font-weight: 900;
+  min-height: 26px;
+}
+.combo.is-fever {
+  color: #FFE878;
+  text-shadow: 0 0 16px rgba(255, 216, 77, .65);
+  animation: feverPulse .5s ease-in-out infinite alternate;
+}
+@keyframes feverPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.07); }
 }
 
 .ring {
@@ -251,24 +354,136 @@ button { font: inherit; }
   width: 280px;
   max-width: 76vw;
   height: auto;
-  margin: 24px auto 0;
+  margin: 12px auto 0;
   overflow: visible;
+  transition: filter .3s ease;
 }
-.judge { font-size: 40px; font-weight: 900; fill: var(--mint); }
+.ring .track { stroke: var(--track); transition: stroke .6s ease; }
+#zoneGlow {
+  stroke: var(--mint);
+  fill: none;
+  opacity: .2;
+  filter: blur(5px);
+  transition: opacity .12s linear, stroke .2s ease;
+}
+.ring.is-near #zoneGlow { opacity: .48; }
+.ring.is-in #zoneGlow { opacity: .85; }
+#zoneGood, #zonePerfect { transition: stroke .2s ease; }
+#dotTrail {
+  stroke: #FFD84D;
+  fill: none;
+  opacity: .26;
+  transition: opacity .2s ease, stroke .2s ease;
+}
+#dot { transition: r .15s ease; }
+
+/* FEVER: the whole ring turns golden */
+.app.is-fever .ring { filter: drop-shadow(0 0 12px rgba(255, 216, 77, .35)); }
+.app.is-fever #zoneGlow { stroke: var(--gold); opacity: .6; }
+.app.is-fever .ring.is-near #zoneGlow { opacity: .8; }
+.app.is-fever .ring.is-in #zoneGlow { opacity: 1; }
+.app.is-fever #zoneGood { stroke: #FFE066; }
+.app.is-fever #zonePerfect { stroke: #FFFBE6; }
+.app.is-fever #dotTrail { stroke: var(--gold); opacity: .82; }
+.app.is-fever #dot { fill: #FFE066; r: 17; }
+
+/* ring pulse on a hit */
+.ring.is-hit-perfect { animation: ringPulse .26s cubic-bezier(.2, 1.4, .4, 1); }
+.ring.is-hit-good { animation: ringPulse .18s ease-out; }
+@keyframes ringPulse {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+
+.judge {
+  font-size: 38px;
+  font-weight: 900;
+  fill: var(--mint);
+  paint-order: stroke;
+  stroke: rgba(16, 19, 31, .5);
+  stroke-width: 5px;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.judge.is-perfect { fill: var(--mint); }
 .judge.is-good { fill: var(--text); }
 .judge.is-miss { fill: var(--heart); }
+.judge.is-pop { animation: judgePop .26s cubic-bezier(.2, 1.7, .4, 1) both; }
+@keyframes judgePop {
+  0% { transform: scale(1.55); opacity: .4; }
+  55% { transform: scale(.94); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
 .gain { font-size: 18px; fill: var(--dim); font-weight: 700; }
+.hint {
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: .06em;
+  fill: var(--gold);
+}
+.hint.is-warn { fill: var(--heart); }
+.cue {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  fill: var(--gold);
+  paint-order: stroke;
+  stroke: rgba(16, 19, 31, .6);
+  stroke-width: 4px;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.cue.is-on { animation: cuePop .95s ease-out both; }
+@keyframes cuePop {
+  0% { opacity: 0; transform: scale(.7); }
+  18% { opacity: 1; transform: scale(1.08); }
+  70% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+.stamp {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: .02em;
+  fill: var(--gold);
+  paint-order: stroke;
+  stroke: rgba(16, 19, 31, .8);
+  stroke-width: 4px;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.stamp.is-on { animation: stampIn 1.3s cubic-bezier(.2, 1.5, .35, 1) both; }
+@keyframes stampIn {
+  0% { opacity: 0; transform: scale(2.4) rotate(-14deg); }
+  22% { opacity: 1; transform: scale(.96) rotate(-8deg); }
+  34% { transform: scale(1.04) rotate(-8deg); }
+  80% { opacity: 1; transform: scale(1) rotate(-8deg); }
+  100% { opacity: 0; transform: scale(1) rotate(-8deg); }
+}
 
 .tapzone {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 180px;
-  margin-top: 50px;
+  height: 176px;
+  margin-top: 24px;
   border: 2px dashed var(--chip);
   border-radius: 20px;
   color: var(--dim);
   font-size: 20px;
+  transition: border-color .14s ease, color .14s ease, background-color .14s ease;
+}
+.screen--play.is-near .tapzone {
+  border-color: var(--mint);
+  color: var(--text);
+  background: rgba(124, 245, 176, .06);
+}
+.app.is-fever .tapzone {
+  border-color: var(--gold);
+  color: #FFE878;
+  background: rgba(255, 216, 77, .08);
 }
 .screen--play {
   touch-action: manipulation;
@@ -321,9 +536,21 @@ button { font: inherit; }
   font-weight: 900;
   letter-spacing: .06em;
 }
+.badge.is-pop { animation: badgePop .5s cubic-bezier(.2, 1.7, .4, 1); }
+@keyframes badgePop {
+  0% { transform: scale(.4) rotate(-12deg); opacity: 0; }
+  60% { transform: scale(1.16) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
 .result-label { margin: 8px 0 0; color: var(--dim); font-size: 14px; }
 .result-grade { margin: 14px 0 0; font-size: 20px; font-weight: 900; }
 .result-stats { margin: 8px 0 0; font-size: 16px; }
+.result-precision {
+  margin: 8px 0 0;
+  color: var(--dim);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
 .result-daily { margin: 8px 0 0; color: var(--gold); font-size: 16px; font-weight: 800; }
 .result-vs {
   margin: 12px auto 0;
@@ -359,6 +586,7 @@ button { font: inherit; }
   background: var(--card);
   color: var(--text);
   text-decoration: none;
+  transition: border-color .6s ease;
 }
 .more-card:hover { border-color: var(--chip); }
 .more-card b { font-size: 15px; font-weight: 900; }
@@ -385,20 +613,30 @@ button { font: inherit; }
   .card { padding: 12px 12px; font-size: 14px; }
   .card-v { font-size: 15px; }
   .btn-main { height: 56px; margin-top: 16px; font-size: 20px; }
-  .combo { margin-top: 16px; }
-  .ring { margin-top: 12px; }
-  .tapzone { height: 120px; margin-top: 24px; font-size: 17px; }
+  .combo { margin-top: 14px; }
+  .ring { margin-top: 10px; }
+  .tapzone { height: 120px; margin-top: 20px; font-size: 17px; }
   .result-score { font-size: 46px; }
 }
 @media (max-height: 700px) {
-  .combo { margin-top: 14px; }
-  .ring { width: 240px; margin-top: 10px; }
-  .tapzone { height: 110px; margin-top: 20px; }
+  .combo { margin-top: 12px; }
+  .ring { width: 240px; margin-top: 8px; }
+  .tapzone { height: 120px; margin-top: 16px; }
   .title { margin-top: 18px; }
   .demo { width: 180px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .demo-spin, .score.is-pop { animation: none; }
-  .btn-main, .btn-ghost { transition: none; }
+  .demo-spin, .score.is-pop, .combo.is-fever, .judge.is-pop, .cue.is-on, .stamp.is-on,
+  .ring.is-hit-perfect, .ring.is-hit-good, .badge.is-pop,
+  .app.is-shake-1, .app.is-shake-2, .app.is-shake-3,
+  #screenFlash.is-perfect, #screenFlash.is-good, #screenFlash.is-miss, #screenFlash.is-gold {
+    animation: none;
+  }
+  .confetti { display: none; }
+  #screenFlash { opacity: 0; }
+  .btn-main, .btn-ghost, #bgWash, .ring, .ring .track, .card, .timebar, .more-card, .timebar i,
+  #zoneGlow, #dotTrail {
+    transition: none;
+  }
 }

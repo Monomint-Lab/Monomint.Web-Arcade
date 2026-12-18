@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#10131F">
-<meta name="description" content="딱 맞는 순간 — 원을 도는 노란 점이 초록 칸에 들어온 순간 화면을 탭하는 60초 원터치 타이밍 게임. 가운데 흰 칸이면 PERFECT, 초록 칸이면 GOOD, 밖이면 하트가 하나 줄어요. 오늘의 챌린지와 연속 기록. 설치·회원가입 없음.">
+<meta name="description" content="딱 맞는 순간 — 원을 도는 노란 점이 초록 칸에 들어온 순간 화면을 탭하는 60초 원터치 타이밍 게임. 가운데 흰 칸이면 PERFECT, 초록 칸이면 GOOD, 밖이면 하트가 하나 줄어요. 3연속 PERFECT면 FEVER·황금빛 궤적, 빗나가면 FAST!/SLOW! 힌트, 결과엔 평균 오차(ms·px) 리포트. 오늘의 챌린지와 연속 기록. 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="딱 맞는 순간 · MonoMint">
-<meta property="og:description" content="빛나는 점이 초록 칸에 들어온 순간, 탭! 60초 동안 PERFECT를 몇 번 낼 수 있을까요?">
+<meta property="og:description" content="빛나는 점이 초록 칸에 들어온 순간, 탭! 3연속 PERFECT로 FEVER를 켜고 60초 동안 PERFECT를 몇 번 낼 수 있을까요?">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/14-perfect-moment/">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -60,13 +60,16 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.0.0">
+<link rel="stylesheet" href="style.css?v=1.1.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
 </head>
 <body>
-<div class="app" id="app">
+<div id="bgWash" aria-hidden="true"></div>
+<div id="screenFlash" aria-hidden="true"></div>
+<div id="fxLayer" aria-hidden="true"></div>
+<div class="app" id="app" data-mood="1">
 
   <!-- start screen: 예상 이미지 그대로 (KO/EN · 소리 / 제목 / 설명 / 미리보기 원 / 최고 · 챌린지 카드 / 시작) -->
   <section class="screen screen--start" id="startScreen">
@@ -123,12 +126,18 @@
     <p class="combo" id="comboVal" aria-hidden="true">&nbsp;</p>
 
     <svg class="ring" id="ring" viewBox="0 0 320 320" role="img" aria-label="원을 도는 점과 목표 칸. 화면 아무 곳이나 탭하거나 스페이스 키를 누르세요" data-i18n-aria-label="a11y.ring">
-      <circle cx="160" cy="160" r="128" stroke="#2C3350" stroke-width="22" fill="none"/>
+      <circle class="track" cx="160" cy="160" r="128" stroke="#2C3350" stroke-width="22" fill="none"/>
+      <path id="zoneGlow" d="" stroke="#7CF5B0" stroke-width="30" fill="none" aria-hidden="true"/>
       <path id="zoneGood" d="" stroke="#7CF5B0" stroke-width="22" fill="none"/>
       <path id="zonePerfect" d="" stroke="#FFFFFF" stroke-width="10" fill="none"/>
+      <path id="dotTrail" d="" stroke="#FFD84D" stroke-width="12" fill="none" stroke-linecap="round" aria-hidden="true"/>
       <circle id="dot" cx="160" cy="32" r="16" fill="#FFD84D" stroke="#10131F" stroke-width="3"/>
-      <text class="judge" id="judgeText" x="160" y="150" text-anchor="middle"></text>
-      <text class="gain" id="gainText" x="160" y="186" text-anchor="middle"></text>
+      <g id="fxGroup" aria-hidden="true"></g>
+      <text class="cue" id="cueText" x="160" y="112" text-anchor="middle" aria-hidden="true"></text>
+      <text class="judge" id="judgeText" x="160" y="156" text-anchor="middle" aria-hidden="true"></text>
+      <text class="gain" id="gainText" x="160" y="190" text-anchor="middle" aria-hidden="true"></text>
+      <text class="hint" id="hintText" x="160" y="214" text-anchor="middle" aria-hidden="true"></text>
+      <text class="stamp" id="bestStamp" x="160" y="246" text-anchor="middle" aria-hidden="true">NEW BEST!</text>
     </svg>
 
     <div class="tapzone" aria-hidden="true"><span data-i18n="tapAnywhere">화면 아무 곳이나 탭</span></div>
@@ -153,6 +162,7 @@
     <p class="result-label" data-i18n="result.label">이번 판 점수</p>
     <p class="result-grade" id="resultGrade"></p>
     <p class="result-stats" id="resultStats"></p>
+    <p class="result-precision" id="resultPrecision"></p>
     <p class="result-daily" id="resultDaily"></p>
     <p class="result-vs" id="resultVs" hidden></p>
     <p class="result-grid" id="resultGrid" aria-hidden="true"></p>
@@ -187,16 +197,16 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.0.0</span>
+      <span class="mm-pill">v1.1.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.0.0"></script>
+<script src="i18n.js?v=1.1.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.0.0"></script>
-<script src="game.js?v=1.0.0"></script>
+<script src="audio.js?v=1.1.0"></script>
+<script src="game.js?v=1.1.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

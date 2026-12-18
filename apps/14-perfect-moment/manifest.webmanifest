@@ -1,7 +1,7 @@
 {
   "name": "딱 맞는 순간",
   "short_name": "딱 맞는 순간",
-  "description": "원을 도는 점이 초록 칸에 들어온 순간 탭하는 60초 원터치 타이밍 게임. PERFECT·GOOD 판정과 콤보, 오늘의 챌린지. 기기 안 기록.",
+  "description": "원을 도는 점이 초록 칸에 들어온 순간 탭하는 60초 원터치 타이밍 게임. PERFECT·GOOD 판정과 콤보, 3연속 PERFECT FEVER, FAST!/SLOW! 힌트, 평균 오차 정밀도 리포트, 오늘의 챌린지. 기기 안 기록.",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",

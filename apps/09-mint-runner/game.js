@@ -1,10 +1,25 @@
-/* MonoMint · NO.09 민트 러너 — Game logic (v1.0.0)
+/* MonoMint · NO.09 민트 러너 — Game logic (v1.1.0)
    100% vanilla JS + one <canvas>, 0 dependencies, localStorage only.
    Loop: idle → countdown → run → (paused) → over.
 
    The world runs on a fixed 60 Hz step in logical units: the board is always
    300 units tall and as wide as its aspect allows, so a phone and a desktop
    see the same jump arc and the same reaction window.
+
+   v1.1.0 — feel pass (the obstacle shapes, jump arcs, speed curve and FEVER
+   numbers of v1.0.0 are unchanged):
+   · NEAR MISS: passing a spike / 2-tier spike / hanging bar / pit by a hair
+     pops "NEAR MISS! +15", sparks gold and adds +2 gauge
+   · combo: coins and near misses chained inside 1.8 s; from combo 8 each coin
+     adds one more gauge slot. FEVER now doubles distance points too (x2)
+   · FEVER: golden + mint afterimage trail behind Minto, gold flash
+   · sky bands: daylight → sunset → neon night as the run goes on (blend over
+     the last 40 m before 220 m and 520 m), with a zone pop and chime
+   · a NEW BEST! pop + fanfare the moment the running score passes the record
+   · landing dust ring, crash shake and all extra motion respect
+     prefers-reduced-motion
+   · swipe down on the board slides (and dives in the air); result card fits
+     the board at 390 px
 
    KO/EN: every dynamic string goes through the shared switch
    (../../assets/i18n.js); if that file is missing the Korean dictionary in
@@ -50,6 +65,16 @@
   var FEVER_FOR = 6;           // seconds
   var FEVER_SPEED = 1.3;
   var SMASH_PTS = 20;          // an obstacle broken during FEVER
+  var NEAR_PTS = 15;           // one near miss
+  var NEAR_GAP = 14;           // safe clearance (units) over a spike / 2-tier spike that still counts as a near miss
+  var NEAR_BAR_GAP = 14;       // clearance under a hanging bar (sliding on the ground leaves 11)
+  var NEAR_PIT_GAP = 18;       // landing this close (units) to a pit's far edge, or taking off that close to its near edge
+  var COMBO_WINDOW = 1.8;      // seconds a coin / near miss chain stays alive
+  var COMBO_GIFT = 8;          // from this combo on, every coin adds one extra gauge slot
+  var COMBO_POP = 5;           // a COMBO badge pops every this many in a row
+  var FEVER_DIST_MULT = 2;     // distance points are x2 while FEVER is on
+  var ZONE_AT = [0, 220, 520]; // metres where each sky band starts: daylight → sunset → neon night
+  var ZONE_BLEND = 40;         // metres spent fading from one sky band to the next
   var COUNT_STEP = 1000;       // 3 · 2 · 1
   var CARD_TAP_MS = 600;       // a tap restarts only this long after the card
   var M_PER_UNIT = 1 / 40;     // distance shown in metres
@@ -74,6 +99,9 @@
   var coinChip = document.getElementById('coinChip');
   var speedVal = document.getElementById('speedVal');
   var feverChip = document.getElementById('feverChip');
+  var comboChip = document.getElementById('comboChip');
+  var comboTag = document.getElementById('comboTag');
+  var resultExtra = document.getElementById('resultExtra');
   var soundBtn = document.getElementById('soundBtn');
   var pauseBtn = document.getElementById('pauseBtn');
   var boardOv = document.getElementById('boardOv');
@@ -96,6 +124,10 @@
   var overHint = document.getElementById('overHint');
   var liveText = document.getElementById('liveText');
 
+  /* accessibility: no shake, no afterimage trail, no particles */
+  var reduceMotion = false;
+  try { reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { reduceMotion = false; }
+
   var S = {
     state: 'idle',        // idle | countdown | run | paused | over
     elapsed: 0,           // seconds of play
@@ -112,7 +144,19 @@
     plays: 0,
     muted: false,
     newBest: false,
+    beatBest: false,      // the running score passed the old record this run
+    bestAtStart: 0,       // the record as it stood when the run began
     cause: '',
+    /* v1.1.0 feel */
+    combo: 0,
+    comboTimer: 0,
+    bestCombo: 0,
+    nears: 0,
+    nearPts: 0,
+    feverPts: 0,          // extra distance points earned while FEVER is on
+    zone: 0,              // 0 daylight · 1 sunset · 2 neon night
+    trail: [],            // FEVER afterimages {y, w, h, life, max}
+    trailAcc: 0,
     /* runner */
     y: GY,                // feet (bottom of the box)
     vy: 0,
@@ -143,6 +187,7 @@
     shake: 0,
     seed: 0,
     skyline: null,
+    stars: null,
     scroll: 0
   };
 
@@ -197,8 +242,75 @@
   function speedLevel() { return 1 + Math.round((baseSpeed() - SPEED_BASE) / SPEED_STEP); }
 
   function calcScore() {
-    S.score = Math.floor(S.dist * PTS_PER_UNIT) + S.coinPts + S.smashPts;
+    S.score = Math.floor(S.dist * PTS_PER_UNIT + S.feverPts) + S.coinPts + S.smashPts + S.nearPts;
     return S.score;
+  }
+
+  /* ---------- combo, gauge, near miss ---------- */
+  function bumpCombo() {
+    S.combo += 1;
+    S.comboTimer = COMBO_WINDOW;
+    if (S.combo > S.bestCombo) S.bestCombo = S.combo;
+    if (S.combo >= COMBO_POP && S.combo % COMBO_POP === 0) {
+      pop(X0 + 44, S.y - 80, t('pop.combo', { n: S.combo }), 'combo', 0.9, 30);
+      if (Sfx && Sfx.combo) Sfx.combo(S.combo);
+    }
+  }
+
+  function addGauge(n) {
+    if (S.feverLeft > 0) return;
+    S.feverGauge += n;
+    if (S.feverGauge >= FEVER_AT) startFever();
+  }
+
+  function fireNear(o) {
+    if (o.nearDone) return;
+    o.nearDone = true;
+    if (S.state !== 'run' || S.feverLeft > 0) return;
+    S.nearPts += NEAR_PTS;
+    S.nears += 1;
+    bumpCombo();
+    addGauge(2);
+    pop(X0 + 46, Math.min(S.y - 44, GY - 62), t('pop.near', { pts: NEAR_PTS }), 'near', 0.85, 44);
+    burst(Math.min(S.W - 20, X0 + RUN_W + 4), Math.max(18, S.y - 20), 12, 'gold');
+    if (Sfx && Sfx.nearMiss) Sfx.nearMiss();
+    buzz(6);
+  }
+
+  /* landing just past an obstacle or a pit edge counts as a near miss too */
+  function checkLandNear() {
+    if (S.feverLeft > 0) return;
+    var back = X0;
+    for (var i = 0; i < S.obstacles.length; i++) {
+      var o = S.obstacles[i];
+      if (o.dead || o.nearDone || o.type === 'bar') continue;
+      if (o.type === 'pit') {
+        var far = o.x + o.w;
+        if (o.tight || Math.abs(back - far) <= NEAR_PIT_GAP) fireNear(o);
+      } else {
+        var d = back - (o.x + o.w);
+        if (d >= -2 && d <= NEAR_PIT_GAP) fireNear(o);
+      }
+    }
+  }
+
+  /* ---------- sky bands: daylight → sunset → neon night ---------- */
+  function zoneIndexAt(m) {
+    return m >= ZONE_AT[2] ? 2 : (m >= ZONE_AT[1] ? 1 : 0);
+  }
+
+  function zoneFloatAt(m) {
+    if (m <= ZONE_AT[1] - ZONE_BLEND) return 0;
+    if (m < ZONE_AT[1]) return (m - (ZONE_AT[1] - ZONE_BLEND)) / ZONE_BLEND;
+    if (m <= ZONE_AT[2] - ZONE_BLEND) return 1;
+    if (m < ZONE_AT[2]) return 1 + (m - (ZONE_AT[2] - ZONE_BLEND)) / ZONE_BLEND;
+    return 2;
+  }
+
+  function announceZone(z) {
+    var key = z === 1 ? 'zone.sunset' : 'zone.night';
+    pop(S.W * 0.5, 74, t(key), 'zone', 1.5, 10);
+    if (Sfx && Sfx.zone) Sfx.zone();
   }
 
   function runnerBox() {
@@ -256,6 +368,12 @@
       layers.push({ list: list, span: x, k: L ? 0.34 : 0.14 });
     }
     S.skyline = layers;
+    /* a fixed field of small stars that only shows in the neon night band */
+    var stars = [];
+    for (var s = 0; s < 30; s++) {
+      stars.push({ x: Math.round(rand() * S.W), y: Math.round(10 + rand() * (GY - 150)), r: rand() < 0.3 ? 2 : 1.4, tw: rand() * 6.28 });
+    }
+    S.stars = stars;
     S.seed = keepSeed;
     rngState = keep;
   }
@@ -331,20 +449,26 @@
 
   /* ---------- particles ---------- */
   function burst(x, y, n, kind) {
+    if (reduceMotion) return;
     for (var i = 0; i < n; i++) {
       var a = rand() * Math.PI * 2, v = 60 + rand() * 180;
       S.parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60,
         life: 0.5 + rand() * 0.3, max: 0.8, kind: kind, size: 2 + rand() * 2.5 });
     }
   }
-  function dust(x, y) {
-    for (var i = 0; i < 5; i++) {
+  function dust(x, y, big) {
+    if (reduceMotion) return;
+    var n = big ? 10 : 5;
+    for (var i = 0; i < n; i++) {
       S.parts.push({ x: x + rand() * 14, y: y, vx: -40 - rand() * 80, vy: -20 - rand() * 50,
         life: 0.3 + rand() * 0.2, max: 0.5, kind: 'dust', size: 1.5 + rand() * 2 });
     }
+    /* a thin dust ring spreads along the floor on every landing */
+    S.parts.push({ x: x + 8, y: y - 2, vx: 0, vy: 0, life: 0.32, max: 0.32, kind: 'ground', size: big ? 11 : 8 });
   }
-  function pop(x, y, text, kind) {
-    S.pops.push({ x: x, y: y, text: text, life: 0.7, kind: kind || 'mint' });
+  function pop(x, y, text, kind, life, rise) {
+    S.pops.push({ x: x, y: y, text: text, life: life || 0.7, max: life || 0.7,
+      kind: kind || 'mint', rise: rise || 40 });
   }
 
   function flashBoard(kind) {
@@ -373,10 +497,16 @@
     S.sliding = false;
     S.squash = -0.35;
     if (second) {
-      burst(X0 + RUN_W / 2, S.y - 4, 8, 'mint');
+      burst(X0 + RUN_W / 2, S.y - 4, 8, 'gold');
       if (Sfx) Sfx.djump();
       buzz(8);
     } else {
+      /* taking off right at a pit's near edge is a tight jump: remembered until the landing */
+      var front = X0 + RUN_W;
+      for (var i = 0; i < S.obstacles.length; i++) {
+        var po = S.obstacles[i];
+        if (po.type === 'pit' && !po.dead && !po.nearDone && po.x >= front - 6 && po.x - front <= NEAR_PIT_GAP + 8) po.tight = true;
+      }
       dust(X0, S.y);
       if (Sfx) Sfx.jump();
     }
@@ -388,21 +518,21 @@
     var pts = COIN_PTS * (S.feverLeft > 0 ? 2 : 1);
     S.coinPts += pts;
     pop(c.x, c.y - 10, '+' + pts);
-    S.parts.push({ x: c.x, y: c.y, vx: 0, vy: 0, life: 0.25, max: 0.25, kind: 'ring', size: 8 });
+    if (!reduceMotion) S.parts.push({ x: c.x, y: c.y, vx: 0, vy: 0, life: 0.25, max: 0.25, kind: 'ring', size: 8 });
     if (Sfx) Sfx.coin(S.feverLeft > 0);
-    if (S.feverLeft <= 0) {
-      S.feverGauge += 1;
-      if (S.feverGauge >= FEVER_AT) startFever();
-    }
+    bumpCombo();
+    if (S.feverLeft <= 0) addGauge(S.combo >= COMBO_GIFT ? 2 : 1);
   }
 
   function startFever() {
     S.feverGauge = 0;
     S.feverLeft = FEVER_FOR;
     S.fevers += 1;
-    flashBoard('mint');
+    flashBoard('gold');
     board.classList.add('is-fever');
-    pop(X0 + 30, S.y - 60, 'FEVER!', 'fever');
+    pop(X0 + 24, S.y - 62, t('hud.fever') + '!', 'fever', 1.0, 34);
+    pop(X0 + 44, S.y - 92, '×' + FEVER_DIST_MULT, 'combo', 1.0, 26);
+    burst(X0 + RUN_W / 2, S.y - RUN_H / 2, 16, 'gold');
     if (Sfx) Sfx.fever();
     buzz([20, 30, 20]);
   }
@@ -427,9 +557,11 @@
     S.cause = cause;
     S.state = 'over';
     stopLoop();
+    S.combo = 0;
+    S.comboTimer = 0;
     calcScore();
     burst(X0 + RUN_W / 2, S.y - RUN_H / 2, 22, 'coral');
-    S.shake = 0.35;
+    S.shake = reduceMotion ? 0 : 0.35;
     flashBoard('danger');
     if (Sfx) Sfx.crash();
     buzz([30, 40, 70]);
@@ -467,8 +599,12 @@
     for (var j = S.pops.length - 1; j >= 0; j--) {
       var q = S.pops[j];
       q.life -= dt;
-      q.y -= 40 * dt;
+      q.y -= (q.rise || 40) * dt;
       if (q.life <= 0) S.pops.splice(j, 1);
+    }
+    for (var ti = S.trail.length - 1; ti >= 0; ti--) {
+      S.trail[ti].life -= dt;
+      if (S.trail[ti].life <= 0) S.trail.splice(ti, 1);
     }
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt);
   }
@@ -484,13 +620,23 @@
 
     if (S.feverLeft > 0) {
       S.feverLeft -= dt;
+      S.feverPts += dx * PTS_PER_UNIT * (FEVER_DIST_MULT - 1);
       if (S.feverLeft <= 0) endFever();
+    }
+
+    /* combo chain: drops after COMBO_WINDOW without a coin or near miss */
+    if (S.comboTimer > 0) {
+      S.comboTimer -= dt;
+      if (S.comboTimer <= 0) { S.combo = 0; S.comboTimer = 0; }
     }
 
     /* world scroll */
     for (var i = 0; i < S.obstacles.length; i++) S.obstacles[i].x -= dx;
     for (var c = 0; c < S.coinsList.length; c++) { S.coinsList[c].x -= dx; S.coinsList[c].spin += dt * 6; }
-    for (var p = 0; p < S.parts.length; p++) if (S.parts[p].kind === 'dust') S.parts[p].x -= dx * 0.6;
+    for (var p = 0; p < S.parts.length; p++) {
+      if (S.parts[p].kind === 'dust') S.parts[p].x -= dx * 0.6;
+      else if (S.parts[p].kind === 'ground') S.parts[p].x -= dx;
+    }
     S.cursor -= dx;
     while (S.obstacles.length && S.obstacles[0].x + S.obstacles[0].w < -40) S.obstacles.shift();
     while (S.coinsList.length && S.coinsList[0].x < -20) S.coinsList.shift();
@@ -518,8 +664,9 @@
         S.onGround = true;
         S.jumps = 0;
         S.squash = Math.min(0.45, 0.18 + (prevY < GY - 60 ? 0.22 : 0.08));
-        dust(X0, GY);
+        dust(X0, GY, prevY < GY - 60);
         if (Sfx) Sfx.land();
+        checkLandNear();
       }
     } else if (!supported()) {
       S.onGround = false;
@@ -542,13 +689,29 @@
       }
     }
 
-    /* obstacles */
+    /* obstacles + near misses */
+    var ay = box.y + 3, ay2 = box.y + box.h - 1, ax = box.x + 3, ax2 = box.x + box.w - 3;
     for (var m = 0; m < S.obstacles.length; m++) {
       var o = S.obstacles[m];
       if (o.dead || o.type === 'pit') continue;
       if (hits(box, o)) {
         if (S.feverLeft > 0) smash(o);
         else if (!safe) { crash(o.type); return; }
+      } else if (!o.nearDone && S.feverLeft <= 0 && S.state === 'run') {
+        var ox0, ox1, clear;
+        if (o.type === 'bar') {
+          ox0 = o.x + 2; ox1 = o.x + o.w - 2;
+          clear = ay - o.bottom;                 // room between Minto's head and the sign
+          if (ax2 > ox0 && ax < ox1 && clear >= 0 && clear <= NEAR_BAR_GAP) fireNear(o);
+        } else if (o.type === 'double') {
+          ox0 = o.x + 4; ox1 = o.x + o.w - 4;
+          clear = (GY - o.h + 8) - ay2;          // room between Minto's feet and the 2-tier spike
+          if (ax2 > ox0 && ax < ox1 && clear >= 0 && clear <= NEAR_GAP) fireNear(o);
+        } else {
+          ox0 = o.x + 5; ox1 = o.x + o.w - 5;
+          clear = (GY - o.h + 7) - ay2;
+          if (ax2 > ox0 && ax < ox1 && clear >= 0 && clear <= NEAR_GAP) fireNear(o);
+        }
       }
     }
 
@@ -558,12 +721,41 @@
       else { crash('pit'); return; }
     }
 
-    if (S.feverLeft > 0 && (S.phase * 10) % 1 < 0.5) {
-      S.parts.push({ x: X0 + 2, y: S.y - 8 - rand() * 20, vx: -sp * 0.5, vy: 0,
-        life: 0.25, max: 0.25, kind: 'trail', size: 3 });
+    /* FEVER afterimages + gold sparks trailing behind Minto */
+    if (S.feverLeft > 0) {
+      S.trailAcc += dt;
+      if (S.trailAcc >= 0.05) {
+        S.trailAcc = 0;
+        var gw = S.sliding ? SLIDE_W : RUN_W, gh = S.sliding ? SLIDE_H : RUN_H;
+        S.trail.push({ y: S.y, w: gw, h: gh, life: 0.32, max: 0.32 });
+        if (S.trail.length > 8) S.trail.shift();
+        if (!reduceMotion) {
+          S.parts.push({ x: X0 + 4, y: S.y - 6 - rand() * 22, vx: -sp * 0.55, vy: -20 - rand() * 30,
+            life: 0.3, max: 0.3, kind: 'gold', size: 2.2 + rand() * 2.2 });
+        }
+      }
     }
     stepFx(dt);
     calcScore();
+
+    /* live record: celebrate the moment the running score passes the old best */
+    if (!S.beatBest && S.bestAtStart > 0 && S.score > S.bestAtStart) beatRecord();
+
+    /* sky band changes on distance */
+    var z = zoneIndexAt(metres());
+    if (z !== S.zone) {
+      S.zone = z;
+      if (z > 0 && !safe) announceZone(z);
+    }
+  }
+
+  function beatRecord() {
+    S.beatBest = true;
+    pop(X0 + 38, S.y - 86, t('pop.newBest'), 'best', 1.1, 26);
+    burst(X0 + RUN_W / 2, S.y - 16, 16, 'gold');
+    flashBoard('gold');
+    if (Sfx && Sfx.newBest) Sfx.newBest();
+    buzz([12, 30, 12]);
   }
 
   function hits(b, o) {
@@ -599,46 +791,128 @@
   /* ---------- drawing ---------- */
   var C = {
     mint: '#38f2c7', mintDeep: '#14b896', mintSoft: '#a6fbe8',
-    coral: '#ff7a6b', coralSoft: '#ffb3a8',
+    coral: '#ff7a6b', coralSoft: '#ffb3a8', gold: '#ffd76a',
     ink: '#f1f5f9', night: '#050a0c'
   };
 
+  /* sky bands: daylight (0) → sunset (1) → neon night (2). Colours stay inside
+     the game's own palette (mint, coral, gold); the board above them is CSS. */
+  var ZONES = [
+    {
+      skyTop: '#0b3145', skyMid: '#1a5b6c', skyLow: '#3a928c',
+      sun: '#ffe7a3', sunCore: '#fff7dc', sunR: 15, sunX: 0.82, sunY: 50,
+      far: '#103640', near: '#0c2a34', win: 'rgba(255, 244, 200, .42)', winFar: 'rgba(255, 244, 200, .2)',
+      groundTop: '#0c302e', groundLow: '#051412', stripe: 'rgba(56, 242, 199, .14)', line: '#38f2c7'
+    },
+    {
+      skyTop: '#2a1236', skyMid: '#70284a', skyLow: '#d95f45',
+      sun: '#ff9d5c', sunCore: '#ffd49a', sunR: 22, sunX: 0.8, sunY: 132,
+      far: '#2a1631', near: '#1b0d23', win: 'rgba(255, 214, 150, .5)', winFar: 'rgba(255, 214, 150, .22)',
+      groundTop: '#1c1021', groundLow: '#08060b', stripe: 'rgba(255, 190, 140, .12)', line: '#38f2c7'
+    },
+    {
+      skyTop: '#050b10', skyMid: '#0a1a1d', skyLow: '#0f2a28',
+      sun: '#a6fbe8', sunCore: '#d9fff5', sunR: 16, sunX: 0.86, sunY: 54,
+      far: '#091417', near: '#0c1c1f', win: 'rgba(166, 251, 232, .42)', winFar: 'rgba(166, 251, 232, .2)',
+      groundTop: '#0b1f1d', groundLow: '#040809', stripe: 'rgba(56, 242, 199, .1)', line: '#38f2c7'
+    }
+  ];
+
+  function parseCol(c) {
+    if (!c) return [0, 0, 0, 1];
+    if (c.charAt(0) === '#') {
+      var h = c.slice(1);
+      if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), 1];
+    }
+    var m = c.match(/[\d.]+/g) || [];
+    return [Number(m[0]) || 0, Number(m[1]) || 0, Number(m[2]) || 0, m[3] === undefined ? 1 : Number(m[3])];
+  }
+
+  function mixCol(a, b, k) {
+    var x = parseCol(a), y = parseCol(b);
+    k = Math.max(0, Math.min(1, k));
+    return 'rgba(' + Math.round(x[0] + (y[0] - x[0]) * k) + ',' + Math.round(x[1] + (y[1] - x[1]) * k) + ',' +
+      Math.round(x[2] + (y[2] - x[2]) * k) + ',' + (x[3] + (y[3] - x[3]) * k).toFixed(2) + ')';
+  }
+
+  function paletteNow() {
+    var zf = zoneFloatAt(metres());
+    var i = Math.min(1, Math.floor(zf));
+    var k = zf - i;
+    var a = ZONES[i], b = ZONES[i + 1];
+    function c(n) { return mixCol(a[n], b[n], k); }
+    function n(n2) { return a[n2] + (b[n2] - a[n2]) * k; }
+    return {
+      skyTop: c('skyTop'), skyMid: c('skyMid'), skyLow: c('skyLow'),
+      sun: c('sun'), sunCore: c('sunCore'),
+      far: c('far'), near: c('near'), win: c('win'), winFar: c('winFar'),
+      groundTop: c('groundTop'), groundLow: c('groundLow'), stripe: c('stripe'), line: c('line'),
+      sunR: n('sunR'), sunX: n('sunX'), sunY: n('sunY'),
+      night: Math.max(0, Math.min(1, zf - 1))   /* 0 at sunset, 1 at neon night */
+    };
+  }
+
   function draw() {
     var s = S.scale * S.dpr;
-    var shx = S.shake > 0 ? (Math.random() - 0.5) * 8 * S.shake / 0.35 : 0;
-    var shy = S.shake > 0 ? (Math.random() - 0.5) * 6 * S.shake / 0.35 : 0;
+    var shx = 0, shy = 0;
+    if (S.shake > 0 && !reduceMotion) {
+      shx = (Math.random() - 0.5) * 8 * S.shake / 0.35;
+      shy = (Math.random() - 0.5) * 6 * S.shake / 0.35;
+    }
     ctx.setTransform(s, 0, 0, s, shx * s, shy * s);
     var W = S.W;
+    var P = paletteNow();
 
-    /* sky */
+    /* sky: daylight → sunset → neon night */
     var g = ctx.createLinearGradient(0, 0, 0, GY);
-    g.addColorStop(0, '#050b10');
-    g.addColorStop(0.65, '#0a1a1d');
-    g.addColorStop(1, '#0f2a28');
+    g.addColorStop(0, P.skyTop);
+    g.addColorStop(0.62, P.skyMid);
+    g.addColorStop(1, P.skyLow);
     ctx.fillStyle = g;
     ctx.fillRect(-10, -10, W + 20, H + 20);
 
-    /* moon */
-    ctx.fillStyle = 'rgba(166, 251, 232, .12)';
-    ctx.beginPath(); ctx.arc(W - 62, 54, 30, 0, 6.283); ctx.fill();
-    ctx.fillStyle = 'rgba(166, 251, 232, .5)';
-    ctx.beginPath(); ctx.arc(W - 62, 54, 16, 0, 6.283); ctx.fill();
-    ctx.fillStyle = '#081416';
-    ctx.beginPath(); ctx.arc(W - 55, 49, 14, 0, 6.283); ctx.fill();
+    /* stars fade in with the neon night */
+    if (P.night > 0.02 && S.stars) {
+      ctx.fillStyle = '#a6fbe8';
+      for (var st = 0; st < S.stars.length; st++) {
+        var sr = S.stars[st];
+        ctx.globalAlpha = P.night * (0.3 + 0.5 * Math.abs(Math.sin(S.elapsed * 1.4 + sr.tw)));
+        ctx.fillRect(sr.x, sr.y, sr.r, sr.r);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    /* sun high (day) → low sun (sunset) → crescent moon (night) */
+    var sunx = W * P.sunX, suny = P.sunY, sunr = P.sunR;
+    ctx.fillStyle = P.sun;
+    ctx.globalAlpha = 0.16;
+    ctx.beginPath(); ctx.arc(sunx, suny, sunr * 2.1, 0, 6.283); ctx.fill();
+    ctx.globalAlpha = 0.28;
+    ctx.beginPath(); ctx.arc(sunx, suny, sunr * 1.45, 0, 6.283); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = P.sunCore;
+    ctx.beginPath(); ctx.arc(sunx, suny, sunr, 0, 6.283); ctx.fill();
+    if (P.night > 0.01) {
+      ctx.globalAlpha = P.night;
+      ctx.fillStyle = P.skyTop;
+      ctx.beginPath(); ctx.arc(sunx + sunr * 0.44, suny - sunr * 0.28, sunr * 0.9, 0, 6.283); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
 
     /* skyline, far then near */
     if (S.skyline) {
-      for (var L = 0; L < S.skyline.length; L++) drawLayer(S.skyline[L], L, W);
+      for (var L = 0; L < S.skyline.length; L++) drawLayer(S.skyline[L], L, W, P);
     }
 
     /* ground */
     var gg = ctx.createLinearGradient(0, GY, 0, H);
-    gg.addColorStop(0, '#0b1f1d');
-    gg.addColorStop(1, '#040809');
+    gg.addColorStop(0, P.groundTop);
+    gg.addColorStop(1, P.groundLow);
     ctx.fillStyle = gg;
     ctx.fillRect(-10, GY, W + 20, H - GY + 10);
     /* moving floor stripes */
-    ctx.strokeStyle = 'rgba(56, 242, 199, .1)';
+    ctx.strokeStyle = P.stripe;
     ctx.lineWidth = 1;
     var off = S.scroll % 40;
     ctx.beginPath();
@@ -668,9 +942,9 @@
     }
 
     /* the neon ground line, broken over each pit */
-    ctx.strokeStyle = C.mint;
+    ctx.strokeStyle = P.line;
     ctx.lineWidth = 2;
-    ctx.shadowColor = C.mint;
+    ctx.shadowColor = P.line;
     ctx.shadowBlur = 8;
     ctx.beginPath();
     var cx = -10;
@@ -716,8 +990,8 @@
     }
 
     /* fever speed lines */
-    if (S.feverLeft > 0) {
-      ctx.strokeStyle = 'rgba(166, 251, 232, .35)';
+    if (S.feverLeft > 0 && !reduceMotion) {
+      ctx.strokeStyle = 'rgba(255, 215, 106, .34)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       for (var n = 0; n < 7; n++) {
@@ -728,8 +1002,9 @@
       ctx.stroke();
     }
 
-    /* particles behind the runner */
+    /* particles + fever afterimages behind the runner */
     drawParts('trail');
+    if (!reduceMotion) drawTrail();
     drawRunner();
     drawParts('fx');
 
@@ -741,6 +1016,18 @@
       ctx.globalAlpha = Math.max(0, Math.min(1, pp.life / 0.4));
       if (pp.kind === 'fever') {
         ctx.font = '900 20px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = C.gold;
+      } else if (pp.kind === 'best') {
+        ctx.font = '900 18px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = C.gold;
+      } else if (pp.kind === 'near') {
+        ctx.font = '800 13px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = C.gold;
+      } else if (pp.kind === 'combo') {
+        ctx.font = '900 15px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = C.gold;
+      } else if (pp.kind === 'zone') {
+        ctx.font = '800 15px ui-sans-serif, system-ui, sans-serif';
         ctx.fillStyle = C.mintSoft;
       } else {
         ctx.font = '800 12px ui-sans-serif, system-ui, sans-serif';
@@ -751,7 +1038,36 @@
     ctx.globalAlpha = 1;
   }
 
-  function drawLayer(layer, L, W) {
+  /* FEVER afterimages: faded bodies of where Minto was a moment ago, gold and
+     mint alternating, drifting behind the runner. */
+  function drawTrail() {
+    var n = S.trail.length;
+    if (!n) return;
+    for (var i = 0; i < n; i++) {
+      var g = S.trail[i];
+      var a = Math.max(0, g.life / g.max);
+      var k = n - i;
+      var gx = X0 - k * 10;
+      var gy = g.y - g.h;
+      var rad = Math.min(g.w, g.h) * 0.42;
+      ctx.globalAlpha = a * 0.32;
+      ctx.fillStyle = (i % 2) ? C.mint : C.gold;
+      ctx.beginPath();
+      ctx.moveTo(gx + rad, gy);
+      ctx.lineTo(gx + g.w - rad, gy);
+      ctx.quadraticCurveTo(gx + g.w, gy, gx + g.w, gy + rad);
+      ctx.lineTo(gx + g.w, g.y - 3);
+      ctx.quadraticCurveTo(gx + g.w, g.y, gx + g.w - 4, g.y);
+      ctx.lineTo(gx + 4, g.y);
+      ctx.quadraticCurveTo(gx, g.y, gx, g.y - 3);
+      ctx.lineTo(gx, gy + rad);
+      ctx.quadraticCurveTo(gx, gy, gx + rad, gy);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawLayer(layer, L, W, P) {
     var shift = (S.scroll * layer.k) % layer.span;
     var base = GY;
     for (var rep = 0; rep < 2; rep++) {
@@ -760,9 +1076,9 @@
         var b = layer.list[i];
         var x = ox + b.x;
         if (x > W + 4 || x + b.w < -4) continue;
-        ctx.fillStyle = L ? '#0c1c1f' : '#091417';
+        ctx.fillStyle = L ? P.near : P.far;
         ctx.fillRect(x, base - b.h, b.w, b.h);
-        ctx.fillStyle = L ? 'rgba(56, 242, 199, .1)' : 'rgba(56, 242, 199, .06)';
+        ctx.fillStyle = P.winFar;
         ctx.fillRect(x, base - b.h, b.w, 1.5);
         /* windows */
         var cols = Math.max(1, Math.floor((b.w - 6) / 8));
@@ -771,7 +1087,7 @@
         for (var r = 0; r < rows; r++) {
           for (var c = 0; c < cols; c++) {
             if (b.lit[(n++) % b.lit.length]) {
-              ctx.fillStyle = L ? 'rgba(166, 251, 232, .42)' : 'rgba(166, 251, 232, .2)';
+              ctx.fillStyle = L ? P.win : P.winFar;
               ctx.fillRect(x + 4 + c * 8, base - b.h + 8 + r * 12, 3, 4);
             }
           }
@@ -870,8 +1186,12 @@
         ctx.strokeStyle = C.mintSoft;
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.size + (1 - a) * 10, 0, 6.283); ctx.stroke();
+      } else if (p.kind === 'ground') {
+        ctx.strokeStyle = 'rgba(166, 251, 232, .42)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(p.x + 14, GY + 3, p.size + (1 - a) * 20, 2.5 + (1 - a) * 2, 0, 0, 6.283); ctx.stroke();
       } else {
-        ctx.fillStyle = p.kind === 'coral' ? C.coral : (p.kind === 'dust' ? 'rgba(166, 251, 232, .5)' : C.mint);
+        ctx.fillStyle = p.kind === 'coral' ? C.coral : p.kind === 'gold' ? C.gold : (p.kind === 'dust' ? 'rgba(166, 251, 232, .5)' : C.mint);
         ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
       }
     }
@@ -904,10 +1224,12 @@
       ctx.fill();
     }
 
-    /* fever glow */
+    /* fever glow: mint halo + inner gold heat */
     if (S.feverLeft > 0) {
       ctx.fillStyle = 'rgba(56, 242, 199, .22)';
       ctx.beginPath(); ctx.arc(x + dw / 2, y + dh / 2, Math.max(dw, dh) * 0.95, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 215, 106, .2)';
+      ctx.beginPath(); ctx.arc(x + dw / 2, y + dh / 2, Math.max(dw, dh) * 0.68, 0, 6.283); ctx.fill();
     }
 
     /* feet (running) */
@@ -998,10 +1320,14 @@
     bestVal.textContent = S.best > 0 ? String(S.best) : '—';
     speedVal.textContent = String(speedLevel());
     coinVal.textContent = String(S.coins);
-    var fv = S.feverLeft > 0 ? (S.feverLeft / FEVER_FOR) : (S.feverGauge / FEVER_AT);
+    var fv = S.feverLeft > 0 ? (S.feverLeft / FEVER_FOR) : Math.min(1, S.feverGauge / FEVER_AT);
     coinChip.style.setProperty('--fv', fv.toFixed(3));
     coinChip.classList.toggle('is-fever', S.feverLeft > 0);
     feverChip.hidden = !(S.feverLeft > 0);
+    var comboOn = S.combo >= 2 && S.feverLeft <= 0;
+    if (comboChip) comboChip.hidden = !comboOn;
+    if (comboOn && comboTag) comboTag.textContent = t('hud.combo', { n: S.combo });
+    if (bestVal) bestVal.classList.toggle('is-beat', S.beatBest);
     if (soundBtn) {
       soundBtn.setAttribute('aria-pressed', S.muted ? 'false' : 'true');
       soundBtn.setAttribute('aria-label', S.muted ? t('a11y.soundOn') : t('a11y.soundOff'));
@@ -1024,6 +1350,7 @@
     resultDist.textContent = t('result.dist', { m: metres() });
     resultCoins.textContent = t('result.coins', { n: S.coins });
     resultBest.textContent = t('result.best', { best: S.best });
+    if (resultExtra) resultExtra.textContent = t('result.extra', { combo: S.bestCombo, near: S.nears });
     newBestBadge.textContent = t('result.newBest');
     newBestBadge.hidden = !S.newBest;
     overHint.textContent = t('over.hint');
@@ -1050,7 +1377,18 @@
     S.feverLeft = 0;
     S.fevers = 0;
     S.newBest = false;
+    S.beatBest = false;
+    S.bestAtStart = S.best;
     S.cause = '';
+    S.combo = 0;
+    S.comboTimer = 0;
+    S.bestCombo = 0;
+    S.nears = 0;
+    S.nearPts = 0;
+    S.feverPts = 0;
+    S.zone = 0;
+    S.trail = [];
+    S.trailAcc = 0;
     S.y = GY;
     S.vy = 0;
     S.onGround = true;
@@ -1071,6 +1409,7 @@
     S.shake = 0;
     S.cardAt = 0;
     board.classList.remove('is-fever');
+    boardPtr = null;
     if (S.seed) rngState = S.seed;
     if (jumpBtn) jumpBtn.classList.remove('is-down');
     if (slideBtn) slideBtn.classList.remove('is-down');
@@ -1089,9 +1428,9 @@
     S.state = 'countdown';
     S.countVal = 3;
     renderCount();
-    if (Sfx) Sfx.unlock();
-    S.cdTimers.push(setTimeout(function () { S.countVal = 2; renderCount(); }, COUNT_STEP));
-    S.cdTimers.push(setTimeout(function () { S.countVal = 1; renderCount(); }, COUNT_STEP * 2));
+    if (Sfx) { Sfx.unlock(); if (Sfx.count) Sfx.count(false); }
+    S.cdTimers.push(setTimeout(function () { S.countVal = 2; renderCount(); if (Sfx && Sfx.count) Sfx.count(false); }, COUNT_STEP));
+    S.cdTimers.push(setTimeout(function () { S.countVal = 1; renderCount(); if (Sfx && Sfx.count) Sfx.count(false); }, COUNT_STEP * 2));
     S.cdTimers.push(setTimeout(function () { clearCd(); beginRun(); }, COUNT_STEP * 3));
   }
 
@@ -1101,6 +1440,7 @@
     S.acc = 0;
     showOnly(null);
     renderHud();
+    if (Sfx && Sfx.count) Sfx.count(true);
     liveText.textContent = t('a11y.boardRun');
     if (!S.raf) S.raf = requestAnimationFrame(loop);
   }
@@ -1119,6 +1459,7 @@
     stopLoop();
     S.state = 'paused';
     S.slideHeld = false;
+    boardPtr = null;
     showOnly('pause');
     pauseBtn.setAttribute('aria-pressed', 'true');
     renderHud();
@@ -1131,14 +1472,38 @@
   }
 
   /* ---------- input ---------- */
+  /* One thumb on the board: a tap jumps, and dragging down holds a slide
+     (in the air it is the fast dive). Releasing lifts the slide. */
+  var boardPtr = null;
   board.addEventListener('pointerdown', function (e) {
     if (e.target && e.target.closest && e.target.closest('button, a')) return;
     if (S.state === 'over') {
       if (Date.now() - S.cardAt >= CARD_TAP_MS && !ovResult.classList.contains('hidden')) startRun();
       return;
     }
-    if (S.state === 'run') { e.preventDefault(); pressJump(); }
+    if (S.state === 'run') {
+      e.preventDefault();
+      pressJump();
+      boardPtr = { id: e.pointerId, y: e.clientY, slid: false };
+      try { board.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
+    }
   });
+  board.addEventListener('pointermove', function (e) {
+    if (!boardPtr || e.pointerId !== boardPtr.id || S.state !== 'run') return;
+    if (!boardPtr.slid && (e.clientY - boardPtr.y) > 16) {
+      boardPtr.slid = true;
+      setSlide(true);
+    }
+  });
+  function boardRelease(e) {
+    if (!boardPtr) return;
+    if (e && e.pointerId !== undefined && e.pointerId !== boardPtr.id) return;
+    if (boardPtr.slid) setSlide(false);
+    boardPtr = null;
+  }
+  board.addEventListener('pointerup', boardRelease);
+  board.addEventListener('pointercancel', boardRelease);
+  board.addEventListener('lostpointercapture', boardRelease);
 
   function holdButton(btn, down, up) {
     if (!btn) return;
@@ -1275,6 +1640,11 @@
     get sliding() { return S.sliding; },
     get cause() { return S.cause; },
     get best() { return S.best; },
+    get combo() { return S.combo; },
+    get bestCombo() { return S.bestCombo; },
+    get nears() { return S.nears; },
+    get zone() { return S.zone; },
+    get beatBest() { return S.beatBest; },
     get obstacles() {
       return S.obstacles.filter(function (o) { return !o.dead; })
         .map(function (o) { return { type: o.type, x: Math.round(o.x), w: o.w }; });

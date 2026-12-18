@@ -773,10 +773,10 @@
   {
     "id": "20261218-130003-80",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-18T13:00:03",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-18T13:00:58",
+    "result": "점검 정상 · 05-prompt-builder (16/34) · 링크·그림 13개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/05-prompt-builder/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-18T13:00:50"

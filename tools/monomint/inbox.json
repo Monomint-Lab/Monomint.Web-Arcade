@@ -740,10 +740,10 @@
   {
     "id": "20261218-100021-77",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-18T10:00:21",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-18T10:01:15",
+    "result": "점검 정상 · 13-perfect-tower (13/34) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/13-perfect-tower/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-18T10:01:09"

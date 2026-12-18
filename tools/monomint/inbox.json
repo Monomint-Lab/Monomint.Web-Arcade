@@ -828,10 +828,10 @@
   {
     "id": "20261218-180032-85",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-18T18:00:32",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-18T18:01:25",
+    "result": "점검 정상 · 13-card-video-maker (21/34) · 링크·그림 12개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/13-card-video-maker/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-18T18:01:19"

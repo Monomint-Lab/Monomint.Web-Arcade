@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#241640">
-<meta name="description" content="퍼펙트 타워 — 좌우로 움직이는 블록을 탭 한 번으로 떨어뜨려 탑을 쌓는 타이밍 게임. 삐져나온 부분은 잘려 나가고, 딱 맞추면 PERFECT. 연속 3번 PERFECT면 블록이 다시 넓어집니다. 노을에서 별밤까지 몇 층 올라갈까? 설치·회원가입 없음.">
+<meta name="description" content="퍼펙트 타워 — 좌우로 움직이는 블록을 탭 한 번으로 떨어뜨려 탑을 쌓는 타이밍 게임. 삐져나온 부분은 잘려 나가고, 딱 맞추면 PERFECT. 3연속 PERFECT면 FEVER와 함께 블록이 다시 넓어집니다. 노을에서 구름 위·성층권·오로라를 지나 우주까지. 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="퍼펙트 타워 · MonoMint">
-<meta property="og:description" content="탭 한 번, 딱 맞게. 블록을 떨어뜨려 노을에서 별밤까지 쌓아 올리는 타이밍 게임. 친구에게 도전장 보내기.">
+<meta property="og:description" content="탭 한 번, 딱 맞게. 블록을 떨어뜨려 노을에서 구름 위·성층권·오로라를 지나 우주까지 쌓아 올리는 타이밍 게임. 3연속 PERFECT면 FEVER! 친구에게 도전장 보내기.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/13-perfect-tower/">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="퍼펙트 타워 · MonoMint">
-<meta name="twitter:description" content="탭 한 번으로 블록을 떨어뜨려 쌓는 퍼펙트 타워, 몇 층까지 올라갈 수 있을까요?">
+<meta name="twitter:description" content="탭 한 번으로 블록을 떨어뜨려 노을부터 우주까지 쌓는 퍼펙트 타워, 몇 층까지 올라갈 수 있을까요?">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <title>퍼펙트 타워 · MonoMint</title>
 <link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/13-perfect-tower/">
@@ -27,7 +27,7 @@
    "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/13-perfect-tower/#game",
    "name": "퍼펙트 타워",
    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/13-perfect-tower/",
-   "description": "움직이는 블록을 탭 한 번으로 떨어뜨려 탑을 쌓는 타이밍 게임. 딱 맞추면 PERFECT, 친구 도전장 링크.",
+   "description": "움직이는 블록을 탭 한 번으로 떨어뜨려 탑을 쌓는 타이밍 게임. 딱 맞추면 PERFECT, 3연속 FEVER, 우주까지 쌓는 탑, 친구 도전장 링크.",
    "applicationCategory": "GameApplication",
    "genre": "Arcade",
    "gamePlatform": "Web browser",
@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.1.0">
+<link rel="stylesheet" href="style.css?v=1.2.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -80,7 +80,7 @@
     </a>
 
     <div class="hud-right">
-      <span class="mm-pill hud-pill">v1.1.0</span>
+      <span class="mm-pill hud-pill">v1.2.0</span>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
@@ -140,7 +140,7 @@
         <ul class="ov-tips">
           <li data-i18n="ov.tip1">삐져나온 부분은 잘려 나가요</li>
           <li data-i18n="ov.tip2">딱 맞추면 PERFECT, 너비 그대로</li>
-          <li data-i18n="ov.tip3">PERFECT 3연속이면 블록이 넓어져요</li>
+          <li data-i18n="ov.tip3">PERFECT 3연속이면 블록이 넓어지고 FEVER!</li>
         </ul>
         <p class="ov-hint" data-i18n="ov.hint">PC는 스페이스 키로도 돼요</p>
       </div>
@@ -196,10 +196,10 @@
   </footer>
 
 </div>
-<script src="i18n.js?v=1.1.0"></script>
+<script src="i18n.js?v=1.2.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.1.0"></script>
-<script src="game.js?v=1.1.0"></script>
+<script src="audio.js?v=1.2.0"></script>
+<script src="game.js?v=1.2.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

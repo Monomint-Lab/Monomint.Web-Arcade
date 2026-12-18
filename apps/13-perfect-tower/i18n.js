@@ -1,10 +1,10 @@
-/* MonoMint · NO.13 퍼펙트 타워 — KO/EN dictionary (v1.0.0)
+/* MonoMint · NO.13 퍼펙트 타워 — KO/EN dictionary (v1.2.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
   ko: {
     'doc.title': '퍼펙트 타워 · MonoMint',
-    'doc.description': '퍼펙트 타워 — 좌우로 움직이는 블록을 탭 한 번으로 떨어뜨려 탑을 쌓는 타이밍 게임. 삐져나온 부분은 잘려 나가고, 딱 맞추면 PERFECT. 연속 3번 PERFECT면 블록이 다시 넓어집니다. 노을에서 별밤까지 몇 층 올라갈까? 설치·회원가입 없음.',
+    'doc.description': '퍼펙트 타워 — 좌우로 움직이는 블록을 탭 한 번으로 떨어뜨려 탑을 쌓는 타이밍 게임. 삐져나온 부분은 잘려 나가고, 딱 맞추면 PERFECT. 3연속 PERFECT면 FEVER와 함께 블록이 다시 넓어집니다. 노을에서 구름 위·성층권·오로라를 지나 우주까지. 설치·회원가입 없음.',
     'og.locale': 'ko_KR',
     'meta.inLanguage': 'ko',
     'meta.appleTitle': '퍼펙트 타워',
@@ -25,13 +25,24 @@ window.MM_I18N = {
     'ov.lead': '움직이는 블록을 탭해서 떨어뜨려요',
     'ov.tip1': '삐져나온 부분은 잘려 나가요',
     'ov.tip2': '딱 맞추면 PERFECT, 너비 그대로',
-    'ov.tip3': 'PERFECT 3연속이면 블록이 넓어져요',
+    'ov.tip3': 'PERFECT 3연속이면 블록이 넓어지고 FEVER!',
     'ov.hint': 'PC는 스페이스 키로도 돼요',
 
     'floor': '층',
     'perfect': 'PERFECT',
     'perfectN': 'PERFECT ×{n}',
     'combo': '연속 {n}',
+    'comboFever': 'FEVER ×{n}',
+    'fever': 'FEVER!',
+    'growN': '너비 +{n}',
+    'soClose': '아깝다!',
+    'beatBest': '신기록!',
+    'stage.clouds': '구름 위',
+    'stage.strato': '성층권',
+    'stage.aurora': '오로라',
+    'stage.space': '우주',
+    'stage.enter': '{name} 진입!',
+    'stage.label': '{n}F · {name}',
 
     'hud.best': '최고',
     'hud.plays': '판 수',
@@ -70,7 +81,7 @@ window.MM_I18N = {
 
   en: {
     'doc.title': 'Perfect Tower · MonoMint',
-    'doc.description': 'Perfect Tower — a one-tap timing game. Drop the sliding slab onto the tower: anything hanging over is sliced off, a clean drop is a PERFECT, and three in a row widen the slab again. Climb from sunset to a starry night. No install, no sign-up.',
+    'doc.description': 'Perfect Tower — a one-tap timing game. Drop the sliding slab onto the tower: anything hanging over is sliced off, a clean drop is a PERFECT, and three in a row spark FEVER and widen the slab again. Climb from sunset past the clouds, the stratosphere and the aurora into outer space. No install, no sign-up.',
     'og.locale': 'en_US',
     'meta.inLanguage': 'en',
     'meta.appleTitle': 'Perfect Tower',
@@ -91,13 +102,24 @@ window.MM_I18N = {
     'ov.lead': 'Tap to drop the sliding slab',
     'ov.tip1': 'Whatever hangs over gets sliced off',
     'ov.tip2': 'Dead on is a PERFECT, no width lost',
-    'ov.tip3': 'Three PERFECTs in a row widen the slab',
+    'ov.tip3': 'Three PERFECTs in a row widen it and spark FEVER',
     'ov.hint': 'On a computer, Space works too',
 
     'floor': 'floors',
     'perfect': 'PERFECT',
     'perfectN': 'PERFECT ×{n}',
     'combo': 'Streak {n}',
+    'comboFever': 'FEVER ×{n}',
+    'fever': 'FEVER!',
+    'growN': 'Width +{n}',
+    'soClose': 'So close!',
+    'beatBest': 'New best!',
+    'stage.clouds': 'Above the clouds',
+    'stage.strato': 'Stratosphere',
+    'stage.aurora': 'Aurora',
+    'stage.space': 'Outer space',
+    'stage.enter': '{name}!',
+    'stage.label': '{n}F · {name}',
 
     'hud.best': 'Best',
     'hud.plays': 'Rounds',

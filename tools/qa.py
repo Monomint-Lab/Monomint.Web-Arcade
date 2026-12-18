@@ -63,8 +63,8 @@ PAGES = (
     {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.1.0"},
     {"path": "apps/14-perfect-moment/", "label": "/apps/14-perfect-moment/", "pill": "v1.0.0"},
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.0.0"},
-    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.0.0"},
-    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.1.0"},
+    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.1.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -415,7 +415,8 @@ JS_SAMGUK = r"""
           start: vis('startScreen'), play: vis('playScreen'), roster: vis('rosterScreen'), panel: vis('resultPanel'),
           pause: vis('pauseOv'), deployBtns: document.querySelectorAll('#deployRow .d-btn').length,
           codexCards: document.querySelectorAll('#codex button').length,
-          fieldW: Math.round(fb.width), fieldH: Math.round(fb.height),
+          gachaCards: document.querySelectorAll('#gGrid .g-card').length, coins: st.coins, owned: st.owned,
+          gacha: vis('gachaScreen'), fieldW: Math.round(fb.width), fieldH: Math.round(fb.height),
           resultStars: document.getElementById('resultStars') ? document.getElementById('resultStars').textContent.trim() : null};
 }
 """
@@ -2463,6 +2464,14 @@ def run(live=False):
                 page.evaluate("() => window.__samguk.roster()")
                 page.wait_for_timeout(200)
                 sg["roster"] = page.evaluate(JS_SAMGUK)
+                # v1.1.0 장수 모집: a fresh record has 1,000 coins and six starters;
+                # a real click on the ten-pull spends 900 and shows ten cards.
+                page.evaluate("() => window.__samguk.reset()")
+                page.locator("#gachaBtn").click()
+                page.wait_for_timeout(100)
+                page.locator("#pull10").click()
+                page.wait_for_timeout(900)
+                sg["gacha"] = page.evaluate(JS_SAMGUK)
                 page.evaluate("() => window.__samguk.reset()")
             except Exception as e:
                 failures.append("SAMGUK: could not observe (%s)" % short_err(str(e)))
@@ -2508,6 +2517,10 @@ def run(live=False):
             ro = sg.get("roster")
             if ro is not None and not (ro.get("roster") and ro.get("codexCards") == 23):
                 sg_fail("the roster did not list all 23 units (%s)" % ro); sg_ok = False
+            ga = sg.get("gacha")
+            if ga is not None and not (ga.get("gacha") and ga.get("gachaCards") == 10 and ga.get("coins") == 100
+                                       and (ga.get("owned") or 0) >= 6):
+                sg_fail("the ten-pull did not spend 900 coins and show ten cards (%s)" % ga); sg_ok = False
             if sg_errs:
                 sg_fail("%d console/page error(s): %s" % (len(sg_errs), short_err(sg_errs[0]))); sg_ok = False
             page.close()

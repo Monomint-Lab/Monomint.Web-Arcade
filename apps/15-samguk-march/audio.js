@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Audio engine (v1.0.0)
+/* MonoMint · NO.15 삼국 대행진 — Audio engine (v1.1.0)
    Web Audio API runtime synthesis only. No external WAV/MP3 files, 0 dependencies.
    The mute flag lives in the game's own record (monomint.samguk.v1); this
    module only follows whatever value game.js hands it. Battle sounds are
@@ -89,6 +89,18 @@
       tone(783.99, 0.14, 'triangle', 0.14, null, 0.26);
       tone(1046.5, 0.34, 'triangle', 0.14, null, 0.39);
     },
+    swing: function () { if (limited('swing', 0.12)) tone(520, 0.05, 'triangle', 0.04, 260); },
+    castleBig: function () { if (limited('castleBig', 0.5)) { tone(70, 0.3, 'sawtooth', 0.12, 40); tone(140, 0.12, 'square', 0.06, 80, 0.03); } },
+    event: function () { unlock(); tone(440, 0.12, 'triangle', 0.1); tone(554.37, 0.12, 'triangle', 0.1, null, 0.1); tone(659.25, 0.2, 'triangle', 0.1, null, 0.2); },
+    roll: function () { unlock(); for (var i = 0; i < 6; i++) tone(300 + i * 60, 0.06, 'square', 0.05, null, i * 0.07); },
+    reveal: function (tier) {
+      unlock();
+      var top = tier === 'legend' ? 4 : (tier === 'hero' ? 3 : 2);
+      var notes = [523.25, 659.25, 783.99, 1046.5];
+      for (var i = 0; i < top; i++) tone(notes[i], 0.16, 'triangle', 0.13, null, i * 0.1);
+      if (tier === 'legend') tone(1318.5, 0.5, 'sine', 0.12, null, 0.42);
+    },
+    levelUp: function () { unlock(); tone(659.25, 0.1, 'square', 0.08); tone(880, 0.1, 'square', 0.08, null, 0.08); tone(1174.7, 0.22, 'square', 0.08, null, 0.16); },
     lose: function () {
       unlock();
       tone(392, 0.2, 'triangle', 0.12);

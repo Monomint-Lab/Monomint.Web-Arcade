@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.0.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.1.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -11,7 +11,14 @@
 
    Class counters (units.js COUNTER), nation bonus with three heroes of one
    nation, and every main / sub move (area, multi-hit, stun, knockback, buff,
-   debuff, burn, heal, drain) are applied here. */
+   debuff, burn, heal, drain) are applied here.
+
+   v1.1.0: the page now draws this lane top to bottom (enemy castle on top),
+   stretched to fit the taller screen; the numbers here stay as they were so
+   the balance does not move. New: weather (cfg.weather), random battle
+   events every 30 s that help the side behind or slow the side ahead
+   (cfg.events = false turns them off), and hero levels (cfg.myLevels,
+   cfg.enemyLevel: +8% hp and atk per level). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./units.js'));
   else root.SamgukEngine = factory(root.SamgukUnits);
@@ -35,6 +42,27 @@
   var PROJ_SPEED = 320;                   // px per second
   var RANGED = 60;                        // range at or above this shoots a projectile
   var CASTLE_HP = 3000;
+  var LV_STEP = 0.08;                     // +8% hp and atk per level
+  var EVENT_FIRST = 25, EVENT_EVERY = 30, EVENT_S = 12;
+
+  /* weather: what it does, in numbers the page also shows */
+  var WEATHER = {
+    clear: {},
+    rain: { burn: 0.5, fire: 0.85, nation: 'wu', speed: 1.1 },   // fire moves weaker, Wu boats faster
+    snow: { speed: 0.8, cav: 0.7, nation: 'wei', home: 0.9 },  // all slower, horses most; Wei, used to the north, less
+    wind: { bowUp: 1.25, bowDown: 0.85 },                        // the side with the wind behind it shoots further
+    fog: { miss: 0.2, nation: 'shu', atk: 1.05 }                 // shots miss; Shu knows ambush
+  };
+  var WEATHER_IDS = ['clear', 'rain', 'snow', 'wind', 'fog'];
+  var FIRE = { zhouyu: 1, zhugeliang: 1, huanggai: 1 };
+  /* random events: good ones go to the side behind, bad ones to the side ahead */
+  var EVENTS = {
+    morale: { good: true, atk: 0.2 },
+    supply: { good: true, food: 80, rate: 0.3 },
+    plague: { good: false, speed: 0.25 },
+    feint: { good: false, atk: -0.15 }
+  };
+  var EVENT_IDS = ['morale', 'supply', 'plague', 'feint'];
 
   function farmRate(lv) { return FOOD_RATE * (1 + 0.2 * (lv - 1)); }
   function farmCost(lv) { return 40 * lv; }          // Lv2 → 3 costs 80 (plan mockup)
@@ -113,7 +141,53 @@
     this.nextId = 1;
     this.ai = [cfg.aiMine ? newAi(this, 0) : null, newAi(this, 1)];
     this.roundS = cfg.roundS || ROUND_S;
+    this.weather = WEATHER[cfg.weather] ? cfg.weather : 'clear';
+    this.wx = WEATHER[this.weather];
+    this.windSide = this.weather === 'wind' ? (cfg.windSide === 1 ? 1 : 0) : -1;
+    this.event = null;                 // { type, side, until }
+    this.nextEvent = cfg.events === false ? Infinity : EVENT_FIRST;
+    this.eventCount = 0;
   }
+
+  /* weather and the current event, folded into one number per unit */
+  Battle.prototype.speedMul = function (u) {
+    var m = 1, w = this.wx, d = u.def;
+    if (w.speed && (!w.nation || w.nation === u.nation) && this.weather === 'rain') m *= w.speed;
+    if (this.weather === 'snow') m *= u.nation === w.nation ? w.home : (d.cls === 'cav' ? w.cav : w.speed);
+    var e = this.event;
+    if (e && e.side === u.side && EVENTS[e.type].speed) m *= 1 - EVENTS[e.type].speed;
+    return m;
+  };
+  Battle.prototype.atkMulNow = function (u) {
+    var m = 1, w = this.wx;
+    if (this.weather === 'rain' && FIRE[u.def.id]) m *= w.fire;
+    if (this.weather === 'fog' && u.nation === w.nation) m *= w.atk;
+    var e = this.event;
+    if (e && e.side === u.side && EVENTS[e.type].atk) m *= 1 + EVENTS[e.type].atk;
+    return m;
+  };
+  Battle.prototype.rangeOf = function (u) {
+    var r = u.def.range;
+    if (this.weather === 'wind' && u.def.cls === 'bow') r *= u.side === this.windSide ? this.wx.bowUp : this.wx.bowDown;
+    return r;
+  };
+  Battle.prototype.foodMulNow = function (k) {
+    var e = this.event, m = this.sides[k].foodMul;
+    if (e && e.side === k && EVENTS[e.type].rate) m *= 1 + EVENTS[e.type].rate;
+    return m;
+  };
+
+  Battle.prototype.rollEvent = function () {
+    this.nextEvent += EVENT_EVERY;
+    var type = EVENT_IDS[Math.floor(this.rand() * EVENT_IDS.length)], ev = EVENTS[type];
+    var a = this.sides[0].castle / this.sides[0].castleMax, b = this.sides[1].castle / this.sides[1].castleMax;
+    var behind = a < b ? 0 : (b < a ? 1 : this.eventCount % 2);
+    var side = ev.good ? behind : 1 - behind;
+    this.eventCount++;
+    this.event = { type: type, side: side, until: this.t + EVENT_S };
+    if (ev.food) this.sides[side].food = Math.min(foodCap(this.sides[side].farm), this.sides[side].food + ev.food);
+    this.emit({ k: 'event', type: type, side: side });
+  };
 
   Battle.prototype.emit = function (e) { if (this.events.length < 400) this.events.push(e); };
 
@@ -127,10 +201,12 @@
     var s = this.sides[side], sl = s.slots[i], d = sl.def;
     s.food -= d.cost;
     sl.ready = sl.cd;
-    var hpMul = (s.bonus === 'shu' && d.nation === 'shu') ? 1 + U.NATION_BONUS.shu.hp : 1;
-    var atkMul = (s.bonus === 'wei' && d.nation === 'wei') ? 1 + U.NATION_BONUS.wei.atk : 1;
+    var lv = this.levelOf(side, d);
+    var lvMul = 1 + LV_STEP * (lv - 1);
+    var hpMul = ((s.bonus === 'shu' && d.nation === 'shu') ? 1 + U.NATION_BONUS.shu.hp : 1) * lvMul;
+    var atkMul = ((s.bonus === 'wei' && d.nation === 'wei') ? 1 + U.NATION_BONUS.wei.atk : 1) * lvMul;
     var u = {
-      uid: this.nextId++, side: side, def: d, nation: sl.nation,
+      uid: this.nextId++, side: side, def: d, nation: sl.nation, lv: lv,
       x: side === 0 ? RIGHT_FRONT - SPAWN_GAP : LEFT_FRONT + SPAWN_GAP,
       lane: Math.floor(this.rand() * 5),
       hp: Math.round(d.hp * hpMul), maxHp: Math.round(d.hp * hpMul), atkMul: atkMul,
@@ -139,8 +215,13 @@
     };
     this.units.push(u);
     s.deployed++;
-    this.emit({ k: 'spawn', side: side, x: u.x, id: d.id });
+    this.emit({ k: 'spawn', side: side, x: u.x, lane: u.lane, id: d.id, tier: d.tier });
     return u;
+  };
+
+  Battle.prototype.levelOf = function (side, d) {
+    var lv = side === 0 ? (this.cfg.myLevels && this.cfg.myLevels[d.id]) : this.cfg.enemyLevel;
+    return Math.max(1, Math.min(10, lv || 1));
   };
 
   Battle.prototype.upgradeFarm = function (side) {
@@ -226,12 +307,12 @@
     var d = u.def;
     var hits = (d.main.t === 'multi' ? d.main.n : 1) * (d.sub && d.sub.t === 'multi' ? d.sub.n : 1);
     var area = (d.main.t === 'aoe' ? d.main.r : 0) || (d.sub && d.sub.t === 'aoe' ? d.sub.r : 0);
-    var mul = u.atkMul * (1 + u.buff) * (1 - u.weak);
+    var mul = u.atkMul * (1 + u.buff) * (1 - u.weak) * this.atkMulNow(u);
     if (!target) {   // the castle
       var cs = this.sides[1 - u.side];
       var cd = Math.round(d.atk * hits * mul);
       cs.castle = Math.max(0, cs.castle - cd);
-      this.emit({ k: 'castle', side: 1 - u.side, n: cd });
+      this.emit({ k: 'castle', side: 1 - u.side, n: cd, lane: u.lane });
       return;
     }
     var victims = [target];
@@ -241,7 +322,7 @@
         if (o === target || o.dead || o.side === u.side) continue;
         if (Math.abs(o.x - target.x) <= area) victims.push(o);
       }
-      this.emit({ k: 'area', x: target.x, r: area, side: u.side, fire: d.sub && d.sub.t === 'burn' || d.id === 'zhugeliang' });
+      this.emit({ k: 'area', x: target.x, r: area, side: u.side, tier: d.tier, fire: d.sub && d.sub.t === 'burn' || d.id === 'zhugeliang' });
     }
     for (var v = 0; v < victims.length; v++) {
       var t = victims[v];
@@ -295,7 +376,7 @@
       if (u.debT > 0) { u.debT -= dt; if (u.debT <= 0) { u.weak = 0; u.slow = 0; } }
       if (u.burnT > 0) {
         u.burnT -= dt;
-        u.burnAcc = (u.burnAcc || 0) + u.burn * dt;
+        u.burnAcc = (u.burnAcc || 0) + u.burn * (this.weather === 'rain' ? this.wx.burn : 1) * dt;
         if (u.burnAcc >= 1) { var bd = Math.floor(u.burnAcc); u.burnAcc -= bd; this.damage(null, u, bd, 1 - u.side); }
         if (u.burnT <= 0) u.burn = 0;
         if (u.dead) continue;
@@ -311,7 +392,7 @@
 
       var ft = this.frontTarget(u);
       u.cool -= dt;
-      if (ft.gap <= d.range) {
+      if (ft.gap <= this.rangeOf(u)) {
         if (u.cool <= 0) {
           u.cool = d.rate;
           u.atkAnim = 0.22;
@@ -326,7 +407,7 @@
         }
       } else {
         u.walkT += dt;
-        u.x += dir(u.side) * d.speed * (1 - u.slow) * dt;
+        u.x += dir(u.side) * d.speed * (1 - u.slow) * this.speedMul(u) * dt;
       }
     }
 
@@ -339,6 +420,7 @@
         this.shots.splice(i, 1);
         if (s.from.dead && !s.target) continue;
         if (s.target && s.target.dead) continue;
+        if (this.weather === 'fog' && s.target && this.rand() < this.wx.miss) { this.emit({ k: 'miss', x: s.tx, lane: s.lane, side: s.side }); continue; }
         this.strike(s.from, s.target && !s.target.dead ? s.target : null);
       } else {
         s.x += dx > 0 ? mv : -mv;
@@ -352,9 +434,11 @@
   Battle.prototype.step = function (dt) {
     if (this.over) return;
     this.t += dt;
+    if (this.event && this.t >= this.event.until) this.event = null;
+    if (this.t >= this.nextEvent) this.rollEvent();
     for (var k = 0; k < 2; k++) {
       var s = this.sides[k];
-      s.food = Math.min(foodCap(s.farm), s.food + farmRate(s.farm) * s.foodMul * dt);
+      s.food = Math.min(foodCap(s.farm), s.food + farmRate(s.farm) * this.foodMulNow(k) * dt);
       s.cannon = Math.min(1, s.cannon + dt / CANNON_S);
       for (var i = 0; i < s.slots.length; i++) if (s.slots[i].ready > 0) s.slots[i].ready = Math.max(0, s.slots[i].ready - dt);
       if (this.ai[k]) this.ai[k].think(dt);
@@ -412,7 +496,7 @@
           for (var j = 0; j < s.slots.length; j++) if (s.slots[j].ready <= 0) ready.push(j);
           if (!ready.length) { goal = -1; return; }
           goal = ready[Math.floor(r() * ready.length)];
-          var need = Math.max(0, s.slots[goal].def.cost - s.food) / (farmRate(s.farm) * s.foodMul);
+          var need = Math.max(0, s.slots[goal].def.cost - s.food) / (farmRate(s.farm) * battle.foodMulNow(side));
           goalUntil = battle.t + need + 6;
         }
         if (battle.canDeploy(side, goal)) { battle.deploy(side, goal); goal = -1; return; }
@@ -426,9 +510,54 @@
     };
   }
 
+  /* ---------- recruiting (장수 모집) and levels: rules only, the page keeps the record ---------- */
+  var RATES = { legend: 0.01, hero: 0.09, rare: 0.30 };   // the rest (60%) is common
+  var PITY_LEGEND = 50, PULL_COST = 100, PULL10_COST = 900;
+  var SHARDS = { common: 1, rare: 2, hero: 5, legend: 10 };  // what a pull gives when it is not a new face
+  var RECRUIT = { hero: 10, legend: 20 };                    // shards that recruit someone you do not have yet
+  var LV_MAX = 10;
+  function levelCost(lv) { return { coins: 40 * lv, shards: lv >= 5 ? lv - 3 : 0 }; }
+  function coinsFor(won, stars, first) { return won ? (80 + 30 * stars) * (first ? 2 : 1) : 30; }
+  function ofTier(tier) { return U.UNITS.filter(function (d) { return d.tier === tier; }).map(function (d) { return d.id; }); }
+
+  /* one pull. st = { pity, owned: {id: true}, shards: {id: n} } and is updated.
+     There are no common / rare characters yet (batches 2-3), so a common pull
+     is a soldier shard and a rare pull is a hero shard — the page says so. */
+  function pull(rand, st, forceHero) {
+    st.pity = (st.pity || 0) + 1;
+    var r = rand(), tier;
+    if (st.pity >= PITY_LEGEND || r < RATES.legend) tier = 'legend';
+    else if (forceHero || r < RATES.legend + RATES.hero) tier = 'hero';
+    else if (r < RATES.legend + RATES.hero + RATES.rare) tier = 'rare';
+    else tier = 'common';
+    if (tier === 'legend') st.pity = 0;
+    var pool = tier === 'common' ? ofTier('soldier') : ofTier(tier === 'rare' ? 'hero' : tier);
+    var id = pool[Math.floor(rand() * pool.length)];
+    var isNew = (tier === 'hero' || tier === 'legend') && !st.owned[id];
+    if (isNew) st.owned[id] = true;
+    var shard = isNew ? 0 : SHARDS[tier];
+    if (shard) st.shards[id] = (st.shards[id] || 0) + shard;
+    return { tier: tier, id: id, isNew: isNew, shard: shard };
+  }
+  /* n pulls; ten at once always hold at least one hero or legend */
+  function pullMany(rand, st, n) {
+    var out = [], good = false;
+    for (var i = 0; i < n; i++) {
+      var res = pull(rand, st, n >= 10 && i === n - 1 && !good);
+      if (res.tier === 'hero' || res.tier === 'legend') good = true;
+      out.push(res);
+    }
+    return out;
+  }
+
   return {
-    VERSION: '1.0.0',
+    VERSION: '1.1.0',
+    pull: pull, pullMany: pullMany, levelCost: levelCost, coinsFor: coinsFor,
+    RATES: RATES, PITY_LEGEND: PITY_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
+    SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
     Battle: Battle,
+    WEATHER: WEATHER, WEATHER_IDS: WEATHER_IDS, EVENTS: EVENTS, EVENT_IDS: EVENT_IDS,
+    EVENT_S: EVENT_S, EVENT_EVERY: EVENT_EVERY, LV_STEP: LV_STEP, FIRE: FIRE,
     rng: rng,
     bonusNation: bonusNation,
     soldierNation: soldierNation,

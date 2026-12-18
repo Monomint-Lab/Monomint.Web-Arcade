@@ -1,4 +1,4 @@
-/* MonoMint · NO.12 다른 색 찾기 — Game logic (v1.0.0)
+/* MonoMint · NO.12 다른 색 찾기 — Game logic (v1.1.0)
    100% vanilla JS, 0 dependencies, localStorage only.
    Loop: idle → count (3·2·1) → play (60 s) → over.
 
@@ -7,6 +7,13 @@
    colour (2×2 up to 8×8; the lightness gap shrinks from 22 % toward 2 %).
    A wrong tile costs 3 seconds, every 10 found give 3 back, and after
    10 seconds on one board the odd tile starts to pulse. Score = tiles found.
+
+   v1.1.0 polish: finds within 1.5 s of the board keep a SPEED COMBO; from
+   the 5th in a row the stage goes FEVER (gold border, wave + sparks, +0.5 s
+   per find), a wrong tap breaks the combo and flashes the stage, passing the
+   old best mid-round shows a live NEW BEST burst, the last odd tile gets a
+   gold outline with a tag, and the result card carries a colour grade and
+   top level / best combo / smallest gap. Web Audio effects in audio.js.
 
    KO/EN: every dynamic string goes through the shared switch
    (../../assets/i18n.js). */
@@ -47,6 +54,11 @@
   var GAP0 = 22;               // lightness gap (percentage points) on level 1
   var GAP_DECAY = 0.88;        // each level keeps this share of the gap
   var GAP_MIN = 2;             // the gap never gets smaller than this
+  var SPEED_MS = 1500;         // a find this soon after the board appears is a speed find
+  var FEVER_AT = 5;            // this many speed finds in a row turns on FEVER
+  var FEVER_BONUS = 500;       // every find while FEVER lasts gives this much time back
+  var WRONG_MS = 380;          // the red stage flash after a wrong tile
+  var BURST_MS = 1000;         // the live NEW BEST stamp stays this long
 
   /* grid side for a level: 2, 3, 3, 4, 4, … 8 */
   function sizeFor(level) { return Math.min(MAX_N, 2 + Math.floor(level / 2)); }
@@ -64,28 +76,38 @@
   var scoreNow = $('scoreNow');
   var levelVal = $('levelVal');
   var diffVal = $('diffVal');
+  var comboChip = $('comboChip');
   var board = $('board');
+  var fxEl = $('fx');
+  var recordBurst = $('recordBurst');
   var feedEl = $('feed');
   var vsBanner = $('vsBanner');
   var resultPanel = $('resultPanel');
   var resultScore = $('resultScore');
   var resultGrade = $('resultGrade');
+  var gradeRank = $('gradeRank');
   var resultBest = $('resultBest');
   var resultFinest = $('resultFinest');
   var resultReveal = $('resultReveal');
   var resultVs = $('resultVs');
+  var statLevel = $('statLevel');
+  var statCombo = $('statCombo');
+  var statFinest = $('statFinest');
   var newBestBadge = $('newBestBadge');
   var againBtn = $('againBtn');
   var shareBtn = $('shareBtn');
   var bestVal = $('bestVal');
   var playsVal = $('playsVal');
   var totalVal = $('totalVal');
+  var bestComboVal = $('bestComboVal');
   var soundBtn = $('soundBtn');
   var confettiEl = $('confetti');
   var liveText = $('liveText');
 
   var reduceMotion = false;
   try { reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* old browser */ }
+  var wrongTimer = 0;
+  var burstTimer = 0;
 
   /* ---------- state ---------- */
   var S = {
@@ -105,6 +127,12 @@
     biggest: 0,             // biggest grid found this round
     boardElapsed: 0,
     hintShown: false,
+    combo: 0,               // consecutive speed finds (board solved within SPEED_MS)
+    maxCombo: 0,            // best combo this round
+    bestCombo: 0,           // best combo ever (saved)
+    fever: false,           // true while combo >= FEVER_AT
+    beatBest: false,        // already showed the live NEW BEST stamp this round
+    liveBest: 0,            // best at the start of this round
     best: 0,
     plays: 0,
     total: 0,
@@ -134,6 +162,7 @@
       S.best = clampInt(raw.best, 0, 999);
       S.plays = clampInt(raw.plays, 0, 1e9);
       S.total = clampInt(raw.total, 0, 1e9);
+      S.bestCombo = clampInt(raw.bestCombo, 0, 999);
       S.muted = !!raw.muted;
     }
     if (Sfx) Sfx.setMuted(S.muted);
@@ -141,7 +170,10 @@
 
   function save() {
     try {
-      localStorage.setItem(STORE, JSON.stringify({ best: S.best, plays: S.plays, total: S.total, muted: S.muted }));
+      localStorage.setItem(STORE, JSON.stringify({
+        best: S.best, plays: S.plays, total: S.total,
+        bestCombo: S.bestCombo, muted: S.muted
+      }));
     } catch (e) { /* private mode: the round still counts on screen */ }
   }
 
@@ -185,15 +217,30 @@
     return 'hsl(' + Math.round(h) + ', ' + s.toFixed(1) + '%, ' + l.toFixed(2) + '%)';
   }
 
+  /* colour-sense grade ladder: 6 steps, 30+ is the top */
   function gradeKey(n) {
-    if (n >= 30) return 'grade.hawk';
-    if (n >= 22) return 'grade.pro';
-    if (n >= 15) return 'grade.good';
-    if (n >= 8) return 'grade.ok';
+    if (n >= 30) return 'grade.god';
+    if (n >= 22) return 'grade.hawk';
+    if (n >= 15) return 'grade.colorist';
+    if (n >= 8) return 'grade.designer';
+    if (n >= 4) return 'grade.ok';
     return 'grade.tired';
   }
 
+  function rankFor(n) {
+    if (n >= 30) return 'S+';
+    if (n >= 22) return 'S';
+    if (n >= 15) return 'A';
+    if (n >= 8) return 'B';
+    if (n >= 4) return 'C';
+    return 'D';
+  }
+
   function oneDecimal(x) { return (Math.round(x * 10) / 10).toFixed(1); }
+  function fmtSec(ms) {
+    var v = Math.round(ms / 100) / 10;   // one decimal place, in seconds
+    return String(v);
+  }
 
   /* ---------- boards ---------- */
   function newBoard() {
@@ -231,12 +278,18 @@
     S.hints = 0;
     S.finest = 0;
     S.biggest = 0;
+    S.combo = 0;
+    S.maxCombo = 0;
+    S.fever = false;
+    S.beatBest = false;
+    S.liveBest = S.best;
     S.newBest = false;
     S.lastTick = -1;
     S.lastHue = -1;
     ovStart.classList.add('hidden');
     resultPanel.hidden = true;
-    stage.classList.remove('is-over', 'is-hurry');
+    stage.classList.remove('is-over', 'is-hurry', 'is-fever', 'is-wrong');
+    resetStageFx();
     clearConfetti();
     feed('', '');
     newBoard();
@@ -280,29 +333,82 @@
     return 'wrong';
   }
 
+  function addTime(ms) {
+    S.left = Math.min(LIMIT, S.left + ms);
+  }
+
   function found() {
+    var tile = (board.children || [])[S.odd];
+    var fast = S.boardElapsed <= SPEED_MS;
     S.score++;
+    if (fast) S.combo++;
+    else S.combo = 0;
+    if (S.combo > S.maxCombo) S.maxCombo = S.combo;
+    if (S.combo > S.bestCombo) {
+      S.bestCombo = S.combo;
+      if (bestComboVal) bestComboVal.textContent = String(S.bestCombo);
+    }
+    var feverNow = S.combo >= FEVER_AT;
+    var enteredFever = feverNow && !S.fever;
+    S.fever = feverNow;
     if (!S.finest || S.gap < S.finest) S.finest = S.gap;
     if (S.n > S.biggest) S.biggest = S.n;
+
     var bonus = S.score % BONUS_EVERY === 0;
-    if (bonus) S.left += BONUS;
-    if (Sfx) { Sfx.found(S.level); if (bonus) Sfx.bonus(); }
-    buzz(bonus ? [12, 40, 12] : 8);
-    feed(bonus ? t('bonus') : t('found'), bonus ? 'is-bonus' : 'is-good');
+    var gain = 0;
+    if (bonus) gain += BONUS;
+    if (feverNow) gain += FEVER_BONUS;
+    if (gain) addTime(gain);
+
+    /* impact: wave + sparks from the tile that was tapped */
+    burstAt(tile, feverNow);
+
+    if (Sfx) {
+      Sfx.found(S.level, S.combo);
+      if (bonus) Sfx.bonus();
+      if (enteredFever) Sfx.fever();
+      else if (S.combo >= 2) Sfx.combo(S.combo);
+    }
+    buzz(enteredFever ? [14, 30, 14, 30, 22] : (bonus ? [12, 40, 12] : 8));
+
+    if (enteredFever) {
+      feed(t('feverEnterGain', { s: fmtSec(gain) }), 'is-fever');
+    } else if (bonus || feverNow) {
+      feed(t('bonusGain', { s: fmtSec(gain) }), feverNow ? 'is-fever' : 'is-bonus');
+    } else if (S.combo >= 2) {
+      feed(t('comboFeed', { n: S.combo }), 'is-combo');
+    } else {
+      feed(t('found'), 'is-good');
+    }
+
+    /* live NEW BEST: passed the old record for the first time this round */
+    if (S.liveBest > 0 && !S.beatBest && S.score > S.liveBest) {
+      S.beatBest = true;
+      showRecordBurst();
+      if (Sfx) Sfx.record();
+      buzz([18, 40, 18, 40, 28]);
+      if (liveText) liveText.textContent = t('a11y.record', { n: S.score });
+    } else if (liveText) {
+      liveText.textContent = feverNow ? t('a11y.fever', { n: S.combo }) : t('a11y.found', { n: S.level + 1 });
+    }
+
     pop(scoreNow);
     S.level++;
-    if (liveText) liveText.textContent = t('a11y.found', { n: S.level });
     newBoard();
     renderClock();
   }
 
   function wrong(i) {
+    var hadCombo = S.combo >= 2;
     S.mistakes++;
+    S.combo = 0;
+    S.fever = false;
     S.left -= WRONG_COST;
     if (Sfx) Sfx.wrong();
     buzz(30);
     feed(t('wrongFeed'), 'is-bad');
     shake(board);
+    flashWrong();
     var tiles = board.children || [];
     var tile = tiles[i];
     if (tile && tile.classList) {
@@ -310,7 +416,7 @@
       void tile.offsetWidth;
       tile.classList.add('is-miss');
     }
-    if (liveText) liveText.textContent = t('a11y.wrong');
+    if (liveText) liveText.textContent = hadCombo ? t('a11y.comboBreak') : t('a11y.wrong');
     if (S.left <= 0) { S.left = 0; end('wrong'); return; }
     renderClock();
   }
@@ -320,18 +426,22 @@
     S.state = 'over';
     S.overAt = Date.now();
     S.left = 0;
+    S.fever = false;
+    S.combo = 0;
+    stage.classList.remove('is-wrong');
     S.plays++;
     S.total += S.score;
     S.newBest = S.score > S.best;
     if (S.newBest) S.best = S.score;
     save();
-    stage.classList.remove('is-play', 'is-hurry');
+    stage.classList.remove('is-play', 'is-hurry', 'is-fever');
     stage.classList.add('is-over');
+    feed('', '');
     revealOdd();
-    if (Sfx) Sfx.end();
+    if (Sfx) { Sfx.end(); if (S.newBest && S.score > 0) Sfx.record(); }
     buzz([40, 60, 40]);
-    if (S.newBest && S.plays > 1) confetti();
-    track('game_over', { app: APP, score: S.score, cause: cause || 'time', level: S.level, mistakes: S.mistakes });
+    if (S.newBest && S.plays > 1 && S.score > 0) confetti();
+    track('game_over', { app: APP, score: S.score, cause: cause || 'time', level: S.level, mistakes: S.mistakes, maxCombo: S.maxCombo });
     renderClock();
     renderHud();
     renderResult();
@@ -363,7 +473,7 @@
     }
     if (S.left <= HURRY_MS && S.left > 0) {
       var sec = Math.ceil(S.left / 1000);
-      if (sec !== S.lastTick) { S.lastTick = sec; if (Sfx) Sfx.tick(); }
+      if (sec !== S.lastTick) { S.lastTick = sec; if (Sfx) Sfx.tick(sec); }
     }
     if (S.left <= 0) { end('time'); return; }
     renderClock();
@@ -423,6 +533,7 @@
     bestVal.textContent = S.best > 0 ? String(S.best) : '—';
     playsVal.textContent = String(S.plays);
     totalVal.textContent = String(S.total);
+    if (bestComboVal) bestComboVal.textContent = S.bestCombo > 0 ? String(S.bestCombo) : '—';
     if (soundBtn) {
       soundBtn.setAttribute('aria-pressed', S.muted ? 'false' : 'true');
       soundBtn.setAttribute('aria-label', S.muted ? t('a11y.soundOn') : t('a11y.soundOff'));
@@ -448,6 +559,19 @@
     timeVal.textContent = String(Math.ceil(ms / 1000));
     timeBar.style.width = Math.min(100, ms / LIMIT * 100).toFixed(1) + '%';
     stage.classList.toggle('is-hurry', S.state === 'play' && ms <= HURRY_MS);
+    var feverOn = S.state === 'play' && S.fever;
+    stage.classList.toggle('is-fever', feverOn);
+    if (comboChip) {
+      var show = S.state === 'play' && S.combo >= 2;
+      comboChip.hidden = !show;
+      comboChip.classList.toggle('is-fever', feverOn);
+      if (show) {
+        var label = feverOn ? t('feverChip', { n: S.combo }) : t('comboChip', { n: S.combo });
+        if (comboChip.textContent !== label) comboChip.textContent = label;
+      } else if (comboChip.textContent !== '') {
+        comboChip.textContent = '';
+      }
+    }
     scoreNow.textContent = String(S.score);
     levelVal.textContent = t('level', { n: S.level });
     diffVal.textContent = t('diff', { d: oneDecimal(S.gap) });
@@ -480,7 +604,93 @@
 
   function revealOdd() {
     var tile = (board.children || [])[S.odd];
-    if (tile && tile.classList) tile.classList.add('is-reveal');
+    if (!tile || !tile.classList) return;
+    tile.classList.add('is-reveal');
+    var tag = document.createElement('span');
+    tag.className = 'reveal-tag';
+    tag.textContent = t('revealTag');
+    tile.appendChild(tag);
+  }
+
+  /* sparks + ring wave from the tile that was tapped (skipped when motion is reduced) */
+  function burstAt(tile, fever) {
+    if (reduceMotion || !fxEl || !tile || !board) return;
+    var br = board.getBoundingClientRect();
+    var tr = tile.getBoundingClientRect();
+    var cx = tr.left - br.left + tr.width / 2;
+    var cy = tr.top - br.top + tr.height / 2;
+    var size = Math.max(24, Math.min(tr.width, tr.height));
+
+    var ring = document.createElement('i');
+    ring.className = 'fx-ring' + (fever ? ' is-fever' : '');
+    ring.style.left = cx + 'px';
+    ring.style.top = cy + 'px';
+    ring.style.width = size + 'px';
+    ring.style.height = size + 'px';
+    fxEl.appendChild(ring);
+
+    var colors = fever
+      ? ['#ffd76a', '#ffb300', '#ff4fa3', '#ffd76a', '#2b59ff']
+      : ['#ff4fa3', '#ffd23f', '#2b59ff', '#19c37d', '#111111'];
+    var count = fever ? 12 : 7;
+    var parts = [];
+    for (var k = 0; k < count; k++) {
+      var ang = (Math.PI * 2 * k / count) + (Math.random() * 0.5 - 0.25);
+      var dist = (size * 0.65) + (Math.random() * size * 0.55);
+      var s = document.createElement('i');
+      s.className = 'fx-spark';
+      s.style.left = cx + 'px';
+      s.style.top = cy + 'px';
+      s.style.background = colors[k % colors.length];
+      s.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      s.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+      s.style.animationDelay = (Math.random() * 0.04) + 's';
+      fxEl.appendChild(s);
+      parts.push(s);
+    }
+    parts.push(ring);
+    setTimeout(function () {
+      for (var j = 0; j < parts.length; j++) {
+        if (parts[j].parentNode === fxEl) fxEl.removeChild(parts[j]);
+      }
+    }, 620);
+  }
+
+  function resetStageFx() {
+    if (fxEl) fxEl.textContent = '';
+    if (wrongTimer) { clearTimeout(wrongTimer); wrongTimer = 0; }
+    if (burstTimer) { clearTimeout(burstTimer); burstTimer = 0; }
+    if (recordBurst) {
+      recordBurst.hidden = true;
+      recordBurst.classList.remove('is-show');
+    }
+  }
+
+  function flashWrong() {
+    if (!stage) return;
+    stage.classList.remove('is-wrong');
+    void stage.offsetWidth;
+    stage.classList.add('is-wrong');
+    if (wrongTimer) clearTimeout(wrongTimer);
+    wrongTimer = setTimeout(function () {
+      wrongTimer = 0;
+      stage.classList.remove('is-wrong');
+    }, WRONG_MS);
+  }
+
+  function showRecordBurst() {
+    if (!recordBurst) return;
+    recordBurst.textContent = t('record.live');
+    recordBurst.hidden = false;
+    recordBurst.classList.remove('is-show');
+    void recordBurst.offsetWidth;
+    if (!reduceMotion) recordBurst.classList.add('is-show');
+    if (burstTimer) clearTimeout(burstTimer);
+    burstTimer = setTimeout(function () {
+      burstTimer = 0;
+      recordBurst.hidden = true;
+      recordBurst.classList.remove('is-show');
+    }, BURST_MS);
   }
 
   function feed(text, cls) {
@@ -511,11 +721,18 @@
     resultPanel.hidden = false;
     resultScore.textContent = t('result.count', { n: S.score });
     resultGrade.textContent = t(gradeKey(S.score));
+    if (gradeRank) {
+      gradeRank.textContent = rankFor(S.score);
+      gradeRank.classList.toggle('is-top', S.score >= 22);
+    }
+    if (statLevel) statLevel.textContent = t('level', { n: Math.max(1, S.level) });
+    if (statCombo) statCombo.textContent = 'x' + S.maxCombo;
+    if (statFinest) statFinest.textContent = S.score > 0 ? oneDecimal(S.finest) + '%' : '–';
     resultBest.textContent = S.best > 0 ? t('result.best', { best: S.best }) : t('result.noBest');
     newBestBadge.hidden = !(S.newBest && S.score > 0);
     if (S.score > 0) {
       resultFinest.hidden = false;
-      resultFinest.textContent = t('result.finest', { d: oneDecimal(S.finest), n: S.biggest });
+      resultFinest.textContent = t('result.finest', { n: S.biggest });
     } else {
       resultFinest.hidden = true;
     }
@@ -534,7 +751,7 @@
   function confetti() {
     if (reduceMotion || !confettiEl) return;
     clearConfetti();
-    var colors = ['#ff4fa3', '#ffd23f', '#2b59ff', '#19c37d', '#111111'];
+    var colors = ['#ff4fa3', '#ffd23f', '#2b59ff', '#19c37d', '#111111', '#ffd76a'];
     for (var i = 0; i < 30; i++) {
       var s = document.createElement('i');
       s.style.left = (6 + Math.random() * 88) + '%';
@@ -613,6 +830,11 @@
     get hintShown() { return S.hintShown; },
     get finest() { return S.finest; },
     get biggest() { return S.biggest; },
+    get combo() { return S.combo; },
+    get maxCombo() { return S.maxCombo; },
+    get bestCombo() { return S.bestCombo; },
+    get fever() { return S.fever; },
+    get beatBest() { return S.beatBest; },
     get best() { return S.best; },
     get plays() { return S.plays; },
     get total() { return S.total; },
@@ -620,6 +842,8 @@
     get newBest() { return S.newBest; },
     sizeFor: sizeFor,
     gapFor: gapFor,
+    gradeKey: gradeKey,
+    rankFor: rankFor,
     setSeed: function (n) { S.seed = n | 0; return S.seed; },
     /* start(skipCount): a round; skipCount jumps straight to play */
     start: function (skipCount) { startRound(skipCount !== false); return S.state; },
@@ -636,13 +860,17 @@
       }
       return S.state;
     },
+    /* slow(ms): let the current board age without running the clock out */
+    age: function (ms) { S.boardElapsed += Math.max(0, Number(ms) || 0); return S.boardElapsed; },
     reset: function () {
       if (S.raf) { try { cancelAnimationFrame(S.raf); } catch (e) { /* none */ } S.raf = 0; }
       S.state = 'idle';
+      S.fever = false;
       ovStart.classList.remove('hidden');
       resultPanel.hidden = true;
-      stage.classList.remove('is-over', 'is-play', 'is-hurry', 'is-count');
+      stage.classList.remove('is-over', 'is-play', 'is-hurry', 'is-count', 'is-fever', 'is-wrong');
       countEl.hidden = true;
+      resetStageFx();
       return true;
     }
   };

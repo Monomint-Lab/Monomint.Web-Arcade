@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff3dc">
-<meta name="description" content="다른 색 찾기 — 같은 색 칸들 사이에서 딱 하나 다른 색을 60초 동안 몇 번이나 찾는지 겨루는 색감 테스트 게임. 칸은 2×2에서 8×8까지 늘고 색 차이는 점점 줄어듭니다. 틀리면 −3초, 친구에게 보내는 도전장 링크. 설치·회원가입 없음.">
+<meta name="description" content="다른 색 찾기 — 같은 색 칸들 사이에서 딱 하나 다른 색을 60초 동안 몇 번이나 찾는지 겨루는 색감 테스트 게임. 1.5초 안에 연달아 찾으면 스피드 콤보·FEVER 보너스 시간, 칸은 2×2에서 8×8까지 늘고 색 차이는 점점 줄어듭니다. 틀리면 −3초, 결과는 색감 등급 카드로. 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.0.0">
+<link rel="stylesheet" href="style.css?v=1.1.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -80,7 +80,7 @@
     </a>
 
     <div class="hud-right">
-      <span class="mm-pill hud-pill">v1.0.0</span>
+      <span class="mm-pill hud-pill">v1.1.0</span>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
@@ -105,7 +105,7 @@
 
     <p class="vs-banner" id="vsBanner" hidden></p>
 
-    <div class="scoreline" role="group" aria-label="최고 기록, 판 수, 누적 찾은 수" data-i18n-aria-label="a11y.scoreline">
+    <div class="scoreline" role="group" aria-label="최고 기록, 판 수, 누적 찾은 수, 최고 콤보" data-i18n-aria-label="a11y.scoreline">
       <div class="chip chip--best">
         <span class="chip-k" data-i18n="hud.best">최고</span>
         <b class="chip-v" id="bestVal">—</b>
@@ -117,6 +117,10 @@
       <div class="chip">
         <span class="chip-k" data-i18n="hud.total">누적 찾음</span>
         <b class="chip-v" id="totalVal">0</b>
+      </div>
+      <div class="chip chip--combo">
+        <span class="chip-k" data-i18n="hud.combo">최고 콤보</span>
+        <b class="chip-v" id="bestComboVal">—</b>
       </div>
     </div>
 
@@ -135,11 +139,14 @@
       <div class="meta-row">
         <span class="meta-chip meta-chip--lv" id="levelVal">LV 1</span>
         <span class="meta-chip" id="diffVal"></span>
+        <span class="meta-chip meta-chip--combo" id="comboChip" hidden></span>
         <p class="feed" id="feed" aria-hidden="true"></p>
       </div>
 
       <div class="board-wrap">
         <div class="board" id="board" role="group" aria-label=""></div>
+        <div class="fx" id="fx" aria-hidden="true"></div>
+        <p class="record-burst" id="recordBurst" aria-hidden="true" hidden>NEW BEST!</p>
         <p class="countdown" id="countdown" aria-hidden="true" hidden>3</p>
       </div>
 
@@ -157,6 +164,7 @@
           <li data-i18n="ov.tip1">찾을수록 칸은 늘고 차이는 줄어요</li>
           <li data-i18n="ov.tip2">틀린 칸을 누르면 3초가 줄어요</li>
           <li data-i18n="ov.tip3">10개 찾을 때마다 +3초</li>
+          <li data-i18n="ov.tip4">1.5초 안에 연달아 찾으면 콤보·FEVER</li>
         </ul>
         <p class="ov-hint" data-i18n="ov.hint">화면 밝기를 올리면 더 잘 보여요</p>
       </div>
@@ -170,7 +178,20 @@
         <span class="badge" id="newBestBadge" data-i18n="result.newBest" hidden>NEW BEST</span>
       </div>
       <p class="result-label" data-i18n="result.label">60초 동안 찾은 다른 색</p>
-      <p class="result-grade" id="resultGrade"></p>
+      <div class="grade-card" id="gradeCard">
+        <div class="grade-head">
+          <span class="grade-rank" id="gradeRank" aria-hidden="true">–</span>
+          <div class="grade-titles">
+            <span class="grade-kicker" data-i18n="result.gradeLabel">내 색감 등급</span>
+            <p class="result-grade" id="resultGrade"></p>
+          </div>
+        </div>
+        <div class="grade-stats">
+          <div><span data-i18n="stat.level">최고 레벨</span><b id="statLevel">LV 1</b></div>
+          <div><span data-i18n="stat.combo">최고 콤보</span><b id="statCombo">x0</b></div>
+          <div><span data-i18n="stat.finest">최소 색 차이</span><b id="statFinest">–</b></div>
+        </div>
+      </div>
       <p class="result-vs" id="resultVs" hidden></p>
       <p class="result-best" id="resultBest"></p>
       <p class="result-finest" id="resultFinest" hidden></p>
@@ -214,10 +235,10 @@
   </footer>
 
 </div>
-<script src="i18n.js?v=1.0.0"></script>
+<script src="i18n.js?v=1.1.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.0.0"></script>
-<script src="game.js?v=1.0.0"></script>
+<script src="audio.js?v=1.1.0"></script>
+<script src="game.js?v=1.1.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

@@ -337,6 +337,12 @@ html[data-boot="daily"] #oscr { display: none; }
   font-variant-numeric: tabular-nums;
 }
 .st-brand:focus-visible { outline: 2px solid rgba(56, 242, 199, .6); outline-offset: 2px; }
+/* v1.10.1 — on a phone the stage is barely wider than the 330px panel, so the
+   records button (.stage-tools, top-right of the stage, 44px) landed on top of
+   the version pill and hid it (320–412px). Keep the pill clear of the button. */
+@media (max-width: 459px) {
+  #oscr .st-top { padding-right: 40px; }
+}
 
 .title {
   margin: 0;

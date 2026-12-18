@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Styles (v1.1.0)
+/* MonoMint · NO.15 삼국 대행진 — Styles (v1.2.0)
    Built to the 390px mockup made before the build (start / battle / line-up):
    hanji paper page (#F3E6C8), ink text (#2B2118), cream cards, one red main
    button, and nation colours (Shu green, Wei blue, Wu red) on card borders.
@@ -519,7 +519,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .map-wx { margin: 4px 2px 2px; color: var(--sub); font-size: 15px; line-height: 1.4; }
 .coin-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 12px 0 0; }
 .coin-line { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
-.result-coins { margin: 8px 0 0; color: var(--gold); font-size: 18px; font-weight: 900; }
+.result-coins { margin: 8px 0 0; color: #8A5A00; font-size: 18px; font-weight: 900; }
 
 /* ---------- roster: locked + levels ---------- */
 .u-card.is-locked canvas { filter: grayscale(1) brightness(.75); opacity: .6; }
@@ -608,6 +608,11 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .result-title.is-lose { color: var(--ink); }
 .result-stats { margin: 12px 0 0; font-size: 16px; line-height: 1.5; }
 .result-tip { margin: 10px 0 0; color: var(--sub); font-size: 15px; line-height: 1.5; }
+.result-daily { margin: 4px 0 0; color: #8A5A00; font-size: 16px; font-weight: 900; }
+.result-stars { animation: stars-in .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.result-title { animation: title-in .35s ease-out both; }
+@keyframes stars-in { from { opacity: 0; transform: scale(.3) rotate(-8deg); } to { opacity: 1; transform: none; } }
+@keyframes title-in { from { opacity: 0; transform: translateY(10px) scale(.9); } to { opacity: 1; transform: none; } }
 
 /* ---------- more + footer ---------- */
 .more { padding: 32px 0 4px; }
@@ -647,6 +652,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 @media (prefers-reduced-motion: reduce) {
   .btn-main, .btn-ghost, .d-btn, .chip-btn { transition: none; }
-  .event-banner, .is-press, .g-reveal.is-anim canvas, .g-card.is-anim, .g-flash.is-on { animation: none; }
+  .event-banner, .is-press, .g-reveal.is-anim canvas, .g-card.is-anim, .g-flash.is-on,
+  .result-stars, .result-title { animation: none; }
   .hp-bar i { transition: none; }
 }

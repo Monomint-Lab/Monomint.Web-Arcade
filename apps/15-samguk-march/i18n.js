@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.1.0)
+/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.2.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows the Korean page. Unit names, nations, classes and moves
    live in units.js next to their pixel art (ko/en on each entry). */
@@ -64,6 +64,7 @@ window.MM_I18N = {
     'enemyHp': '{nation} 성 {n}',
     'myHp': '내 성 {n}',
     'miss': '빗나감',
+    'streak': '{n}연속 처치!',
     'lv': 'Lv{n}',
     'enemyLv': '적 장수 Lv{n}',
     'whoMine': '우리 편',
@@ -116,6 +117,9 @@ window.MM_I18N = {
     'recruited': '{name} 합류!',
     'reward': '엽전 +{n}',
     'rewardFirst': '엽전 +{n} (첫 승리 2배)',
+    'dailyGot': '오늘 첫 승리 보너스 +{n}',
+    'dailyReady': '오늘 첫 승리 +{n}',
+    'recruitGo': '장수 모집하러 가기 · 엽전 {n}',
     'farm': '둔전 Lv{a}→{b}',
     'farmMax': '둔전 Lv{a} 최대',
     'farmCost': '군량 {n}',
@@ -211,6 +215,7 @@ window.MM_I18N = {
     'enemyHp': '{nation} castle {n}',
     'myHp': 'Your castle {n}',
     'miss': 'Miss',
+    'streak': '{n} in a row!',
     'lv': 'Lv{n}',
     'enemyLv': 'Enemy Lv{n}',
     'whoMine': 'your side',
@@ -263,6 +268,9 @@ window.MM_I18N = {
     'recruited': '{name} joins you!',
     'reward': 'Coins +{n}',
     'rewardFirst': 'Coins +{n} (first win ×2)',
+    'dailyGot': 'First win today bonus +{n}',
+    'dailyReady': 'first win today +{n}',
+    'recruitGo': 'Go recruit · {n} coins',
     'farm': 'Farm Lv{a}→{b}',
     'farmMax': 'Farm Lv{a} max',
     'farmCost': '{n} food',

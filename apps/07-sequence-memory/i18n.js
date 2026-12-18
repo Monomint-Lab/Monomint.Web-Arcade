@@ -1,10 +1,10 @@
-/* MonoMint · NO.07 순서 기억 — KO/EN dictionary (v1.1.0)
+/* MonoMint · NO.07 순서 기억 — KO/EN dictionary (v1.4.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
   ko: {
     'doc.title': '순서 기억 · MonoMint',
-    'doc.description': '순서 기억 — 3×3 타일이 켜진 순서를 그대로 누르는 짧은 기억 게임. 1~6단계는 3×3, 7~13단계는 4×4, 14단계부터는 5×5로 판이 넓어지고, 넓어질 때마다 순서는 세 칸부터 다시 한 칸씩 길어집니다. 한 단계에 두 번 틀리면 끝. 설치·회원가입 없음.',
+    'doc.description': '순서 기억 — 3×3 타일이 켜진 순서를 그대로 누르는 짧은 기억 게임. 1~6단계는 3×3, 7~13단계는 4×4, 14단계부터는 5×5로 판이 넓어지고, 넓어질 때마다 순서는 세 칸부터 다시 한 칸씩 길어집니다. 5단계부터는 FEVER 황금 모드, 타일마다 다른 음계로 귀도 함께 외우고, 한 단계에 두 번 틀리면 끝. 설치·회원가입 없음.',
     'og.locale': 'ko_KR',
     'meta.inLanguage': 'ko',
     'meta.appleTitle': '순서 기억',
@@ -19,6 +19,7 @@ window.MM_I18N = {
     'a11y.actionStart': '순서 기억 시작',
     'a11y.actionGiveUp': '판 그만두기',
     'a11y.tile': '{n}번 칸',
+    'a11y.grade': '등급 {g}',
 
     'h1': '켜진 순서를, 그대로.',
     'tagline': '3×3 → 4×4 → 5×5 · 한 칸씩 길어지는 순서 · 두 번 틀리면 끝',
@@ -28,9 +29,10 @@ window.MM_I18N = {
 
     'phase.watch': '잘 보세요',
     'phase.yourTurn': '당신의 차례',
-    'phase.retry': '한 번 더! 같은 순서를 다시 보여줍니다',
+    'phase.retry': '한 번 더! 빨간 ✕는 내가 누른 칸, 노란 ✓가 정답',
     'phase.over': '{level}단계에서 끝났어요',
     'phase.cleared': '좋아요 — 다음 단계',
+    'phase.feverUp': '좋아요 — 다음 단계부터 FEVER!',
     'phase.gridUp': '좋아요 — {n} 판으로 넓어집니다',
 
     'hud.level': '단계',
@@ -41,7 +43,12 @@ window.MM_I18N = {
 
     'result.reached': '도달 {level}단계',
     'result.newBest': 'NEW BEST',
+    'result.newBestPop': 'NEW BEST!',
     'result.best': '최고 {best}단계',
+    'result.maxLen': '최대 길이',
+    'result.maxLenVal': '{n}칸',
+    'result.correct': '총 정답 타일',
+    'result.correctVal': '{n}개',
     'copy': '결과 복사',
     'copied': '복사했어요',
     'share.text': '순서 기억 · {level}단계 · {url}',
@@ -73,7 +80,7 @@ window.MM_I18N = {
 
   en: {
     'doc.title': 'Sequence Memory · MonoMint',
-    'doc.description': 'Sequence Memory — a short memory game: watch which tiles light up and tap them in the same order. The board grows from 3×3 (levels 1–6) to 4×4 (7–13) to 5×5 (14+), and each wider board starts the order over at 3 tiles, then adds one tile every level. Two misses end the run.',
+    'doc.description': 'Sequence Memory — a short memory game: watch which tiles light up and tap them in the same order. The board grows from 3×3 (levels 1–6) to 4×4 (7–13) to 5×5 (14+), and each wider board starts the order over at 3 tiles, then adds one tile every level. From level 5 the FEVER golden mode kicks in and every tile has its own note. Two misses end the run.',
     'og.locale': 'en_US',
     'meta.inLanguage': 'en',
     'meta.appleTitle': 'Sequence Memory',
@@ -88,6 +95,7 @@ window.MM_I18N = {
     'a11y.actionStart': 'Start Sequence Memory',
     'a11y.actionGiveUp': 'Quit this run',
     'a11y.tile': 'Tile {n}',
+    'a11y.grade': 'Grade {g}',
 
     'h1': 'Remember the order.',
     'tagline': '3×3 → 4×4 → 5×5 · one more each level · two misses and it\'s over',
@@ -97,9 +105,10 @@ window.MM_I18N = {
 
     'phase.watch': 'Watch closely',
     'phase.yourTurn': 'Your turn',
-    'phase.retry': 'One more try — here it is again',
+    'phase.retry': 'One more try — red ✕ is your tap, gold ✓ is the answer',
     'phase.over': 'You reached level {level}',
     'phase.cleared': 'Nice — next level',
+    'phase.feverUp': 'Nice — FEVER starts next level!',
     'phase.gridUp': 'Nice — the board grows to {n}',
 
     'hud.level': 'Level',
@@ -110,7 +119,12 @@ window.MM_I18N = {
 
     'result.reached': 'Reached level {level}',
     'result.newBest': 'NEW BEST',
+    'result.newBestPop': 'NEW BEST!',
     'result.best': 'Best {best}',
+    'result.maxLen': 'Longest order',
+    'result.maxLenVal': '{n} tiles',
+    'result.correct': 'Correct taps',
+    'result.correctVal': '{n}',
     'copy': 'Copy result',
     'copied': 'Copied',
     'share.text': 'Sequence Memory · level {level} · {url}',

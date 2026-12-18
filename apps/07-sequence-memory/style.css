@@ -1,5 +1,6 @@
-/* 순서 기억 — v1.1.0
+/* 순서 기억 — v1.4.0
    MonoMint chrome: deep charcoal, one mint accent, coral for a miss.
+   Gold is the in-game FEVER / NEW BEST colour only (see DESIGN.md).
    Colour, type and shell tokens come from ../../assets/brand.css. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -17,6 +18,10 @@
   --coral: var(--mm-coral);
   --line: var(--mm-line);
   --line-2: var(--mm-line-2);
+  --gold: #ffd76a;
+  --gold-deep: #ffb938;
+  --gold-ink: #2a1c02;
+  --wave-c: var(--mint);
 }
 
 html, body { min-height: 100%; }
@@ -33,6 +38,29 @@ body {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* ---------- FEVER (level 5+) : the whole page turns golden ---------- */
+body.is-fever {
+  background: radial-gradient(120% 76% at 50% -10%, #2c2109 0%, #120e07 46%, var(--bg) 100%);
+  --wave-c: var(--gold);
+}
+body.is-fever .board {
+  border-color: rgba(255, 215, 106, .55);
+  box-shadow: 0 0 0 1px rgba(255, 215, 106, .18), 0 0 38px -14px rgba(255, 215, 106, .6);
+}
+body.is-fever .tile { border-color: rgba(255, 215, 106, .24); background: rgba(255, 215, 106, .05); }
+body.is-fever .tile .dot { background: rgba(255, 215, 106, .42); }
+body.is-fever .tile .num { color: rgba(255, 227, 166, .74); }
+body.is-fever .score--level .score-v { color: var(--gold); text-shadow: 0 0 18px rgba(255, 215, 106, .35); }
+body.is-fever .grid-badge { color: var(--gold); border-color: rgba(255, 215, 106, .55); background: rgba(255, 215, 106, .1); }
+body.is-fever .phase.is-turn { color: var(--gold); }
+body.is-fever .tile.is-lit {
+  background: var(--gold);
+  border-color: var(--gold);
+  box-shadow: 0 0 30px -2px rgba(255, 215, 106, .95);
+}
+body.is-fever .tile.is-lit .dot { background: var(--gold-ink); }
+body.is-fever .tile.is-lit .num { color: rgba(42, 28, 2, .68); }
 
 .hidden { display: none !important; }
 /* the hidden attribute must beat a component's own display rule
@@ -203,6 +231,7 @@ body {
 
 /* ---------- Board ---------- */
 .board {
+  position: relative;
   width: min(100%, 360px);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -213,6 +242,113 @@ body {
   border-radius: 22px;
   background: rgba(255, 255, 255, .02);
   transition: border-color .18s, box-shadow .18s;
+}
+
+/* FEVER chip rides on the board's top edge (does not add layout height). */
+.fever-chip {
+  position: absolute;
+  top: -11px;
+  right: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe38a, var(--gold-deep));
+  color: var(--gold-ink);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  line-height: 1;
+  box-shadow: 0 6px 18px -8px rgba(255, 215, 106, .9);
+  pointer-events: none;
+}
+
+/* NEW BEST! pop — sits over the middle of the board for about a second. */
+.newbest-pop {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(6, 8, 9, .88);
+  border: 1px solid rgba(255, 215, 106, .65);
+  color: var(--gold);
+  font-size: clamp(20px, 6.6vw, 28px);
+  font-weight: 800;
+  letter-spacing: .02em;
+  line-height: 1.1;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 0 34px -8px rgba(255, 215, 106, .75);
+}
+.newbest-pop.is-show { animation: newBestPop 1.15s cubic-bezier(.2, .8, .3, 1) forwards; }
+@keyframes newBestPop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); }
+  16% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  28% { transform: translate(-50%, -50%) scale(1); }
+  76% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -58%) scale(1); }
+}
+
+/* FX layer: neon rings and sparks from a lit or tapped tile. */
+.fx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.fx-ring {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  border: 2px solid var(--mint);
+  transform: translate(-50%, -50%) scale(.6);
+  animation: fxRing .5s ease-out forwards;
+  pointer-events: none;
+}
+.fx-ring.is-fever { border-color: var(--gold); }
+.fx-ring.is-wrong { border-color: var(--coral); }
+.fx-ring.is-small { animation-duration: .42s; }
+@keyframes fxRing {
+  0% { transform: translate(-50%, -50%) scale(.55); opacity: .95; }
+  100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+}
+.fx-spark {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: fxSpark .5s ease-out forwards;
+  pointer-events: none;
+}
+.fx-spark.is-fever { width: 8px; height: 8px; }
+.fx-spark.is-wrong { width: 6px; height: 6px; }
+@keyframes fxSpark {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))) scale(.2); opacity: 0; }
+}
+
+/* Round clear: a golden/mint wave runs out from the centre of the board. */
+.board.is-clear .tile {
+  animation: tileWave .5s cubic-bezier(.2, .8, .3, 1) var(--wave-d, 0ms) both;
+}
+@keyframes tileWave {
+  0% { transform: scale(1); }
+  35% {
+    transform: scale(1.08);
+    background: var(--wave-c);
+    border-color: var(--wave-c);
+    box-shadow: 0 0 22px -2px var(--wave-c);
+  }
+  100% { transform: scale(1); }
 }
 
 /* 판이 넓어질수록 칸 간격·모서리를 줄여 44px 터치 타깃을 지킵니다. */
@@ -309,6 +445,52 @@ body {
   box-shadow: 0 0 24px -4px rgba(255, 122, 107, .65);
 }
 .tile.is-wrong .dot { background: #210705; }
+
+/* v1.4.0: a miss marks both tiles — ✕ where I tapped, ✓ where the answer was. */
+.tile.is-answer {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(255, 215, 106, .4), 0 0 24px -6px rgba(255, 215, 106, .8);
+  animation: answerPulse .62s ease-in-out infinite;
+}
+.tile.is-answer.is-lit {
+  background: var(--gold);
+  border-color: var(--gold);
+  box-shadow: 0 0 28px -2px rgba(255, 215, 106, .95);
+}
+.tile.is-answer.is-lit .dot { background: var(--gold-ink); }
+.tile.is-answer.is-lit .num { color: rgba(42, 28, 2, .68); }
+@keyframes answerPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 215, 106, .32), 0 0 20px -6px rgba(255, 215, 106, .7); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 215, 106, .55), 0 0 30px -4px rgba(255, 215, 106, .95); }
+}
+.tile .mark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+.board[data-grid="4"] .tile .mark { font-size: 24px; }
+.board[data-grid="5"] .tile .mark { font-size: 19px; }
+.tile.is-wrong .mark::before { content: "\2715"; color: var(--gold-ink); }
+.tile.is-answer .mark::before { content: "\2713"; color: var(--gold); }
+.tile.is-answer.is-lit .mark::before { color: var(--gold-ink); }
+.tile.is-wrong .dot, .tile.is-answer .dot { opacity: 0; }
+
+/* Lit dot breathes once on every flash. */
+.tile.is-lit .dot { animation: dotPulse .3s ease-out; }
+@keyframes dotPulse {
+  0% { transform: scale(.65); }
+  60% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+/* Tap press feedback (touch + mouse). */
+.tile:active { transform: scale(.965); }
 
 /* ---------- Phase line ---------- */
 .phase {
@@ -490,17 +672,67 @@ body {
   letter-spacing: .08em;
 }
 
+.final-grade-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.grade-badge {
+  flex: 0 0 auto;
+  width: 52px;
+  min-height: 48px;
+  border-radius: 13px;
+  border: 1px solid var(--line-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--soft);
+  background: rgba(255, 255, 255, .03);
+}
+.grade-badge[data-grade="S"] { color: var(--gold); border-color: rgba(255, 215, 106, .6); background: rgba(255, 215, 106, .12); }
+.grade-badge[data-grade="A"] { color: var(--mint); border-color: rgba(56, 242, 199, .55); background: rgba(56, 242, 199, .1); }
+.grade-badge[data-grade="B"] { color: var(--mint); border-color: rgba(56, 242, 199, .35); }
+.grade-badge[data-grade="C"] { color: var(--soft); }
+.grade-badge[data-grade="D"] { color: var(--dim); }
+
 .final-tier {
-  margin: 2px 0 4px;
+  flex: 1 1 auto;
+  margin: 0;
   padding: 10px;
   border-radius: 13px;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, .025);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
   font-size: 17px;
   font-weight: 800;
   letter-spacing: .02em;
 }
+
+.final-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.final-stat {
+  padding: 9px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .02);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.final-stat-k { font-size: 11px; color: var(--dim); }
+.final-stat-v { font-size: 15px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 .btn {
   width: 100%;
@@ -642,10 +874,16 @@ body {
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .tile, .tile .dot, .board, .action-btn { transition: none; }
+  .tile, .tile .dot, .board, .action-btn, .tile .mark { transition: none; }
   .action-btn:active { transform: none; }
+  .tile:active { transform: none; }
   .board.is-grow { animation: none; }
+  .board.is-clear .tile { animation: none; }
   .tile.is-lit { transform: none; }
+  .tile.is-lit .dot { animation: none; }
+  .tile.is-answer { animation: none; }
+  .fx-ring, .fx-spark { animation: none; display: none; }
+  .newbest-pop.is-show { animation: none; }
 }
 
 html.reduce-motion .tile,
@@ -653,3 +891,9 @@ html.reduce-motion .tile .dot,
 html.reduce-motion .board,
 html.reduce-motion .action-btn { transition: none; }
 html.reduce-motion .tile.is-lit { transform: none; }
+html.reduce-motion .tile.is-lit .dot { animation: none; }
+html.reduce-motion .tile.is-answer { animation: none; }
+html.reduce-motion .board.is-clear .tile { animation: none; }
+html.reduce-motion .fx-ring,
+html.reduce-motion .fx-spark { display: none; }
+html.reduce-motion .newbest-pop.is-show { animation: none; }

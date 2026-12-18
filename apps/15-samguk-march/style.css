@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Styles (v1.0.0)
+/* MonoMint · NO.15 삼국 대행진 — Styles (v1.1.0)
    Built to the 390px mockup made before the build (start / battle / line-up):
    hanji paper page (#F3E6C8), ink text (#2B2118), cream cards, one red main
    button, and nation colours (Shu green, Wei blue, Wu red) on card borders.
@@ -374,28 +374,64 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .d-note { margin: 6px 0 0; color: var(--red); font-size: 14px; font-weight: 700; }
 
 /* ---------- play ---------- */
-.castle-line {
+.hp-line {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  min-height: 40px;
+  gap: 10px;
+  min-height: 32px;
   font-size: 16px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.c-enemy { color: #7A3B2E; }
-.c-mine { color: var(--wei); }
-.c-bonus { flex: 1; overflow: hidden; color: var(--sub); font-size: 13px; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
+.hp-line--enemy { color: #2F4F7A; }
+.hp-line--mine { color: #1F5E3A; }
+.hp-bar { flex: 1; display: block; height: 12px; border-radius: 6px; background: #E3D3B0; overflow: hidden; }
+.hp-bar i { display: block; height: 100%; width: 100%; background: var(--wei); transition: width .2s; }
+.hp-line--mine .hp-bar i { background: var(--shu); }
+.c-bonus { margin: 0; overflow: hidden; color: var(--sub); font-size: 13px; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
+.c-bonus:empty { display: none; }
+.field-wrap { position: relative; margin: 0 -16px; }
 .field {
   display: block;
-  width: calc(100% + 32px);
+  width: 100%;
   height: auto;
-  aspect-ratio: 390 / 330;
-  margin: 0 -16px;
-  background: var(--sky);
+  aspect-ratio: 390 / 470;
+  background: var(--ground);
   touch-action: manipulation;
 }
+.wx-chip {
+  position: absolute;
+  left: 10px;
+  top: 112px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  background: rgba(255, 248, 230, .92);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 800;
+  pointer-events: none;
+}
+.event-banner {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 150px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(43, 33, 24, .9);
+  color: #FFF8E6;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  pointer-events: none;
+  animation: banner-in .3s ease-out;
+}
+.event-banner.is-good.is-mine, .event-banner.is-bad.is-theirs { box-shadow: inset 0 0 0 2px #40A05A; }
+.event-banner.is-bad.is-mine, .event-banner.is-good.is-theirs { box-shadow: inset 0 0 0 2px #D64032; }
+.event-banner[hidden] { display: none; }
+@keyframes banner-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 .deploy {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -471,7 +507,82 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .tool-btn.is-ready { background: #FFE7C2; box-shadow: inset 0 0 0 2px #E06A12; }
 .charge { display: block; width: 76%; height: 12px; border-radius: 6px; background: #E3D3B0; overflow: hidden; }
 .charge i { display: block; height: 100%; width: 0; background: #E06A12; }
-.food { margin: 12px 0 0; text-align: center; font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.food-line { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; }
+.food { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.food-bar { flex: 1; display: block; height: 10px; border-radius: 5px; background: #E3D3B0; overflow: hidden; }
+.food-bar i { display: block; height: 100%; width: 0; background: var(--gold); }
+.d-btn .lv { position: absolute; top: 2px; left: 4px; font-size: 12px; font-weight: 800; color: var(--sub); }
+.is-press { animation: press .18s ease-out; }
+@keyframes press { 50% { transform: scale(.93); } }
+
+/* ---------- start: weather + coins ---------- */
+.map-wx { margin: 4px 2px 2px; color: var(--sub); font-size: 15px; line-height: 1.4; }
+.coin-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 12px 0 0; }
+.coin-line { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.result-coins { margin: 8px 0 0; color: var(--gold); font-size: 18px; font-weight: 900; }
+
+/* ---------- roster: locked + levels ---------- */
+.u-card.is-locked canvas { filter: grayscale(1) brightness(.75); opacity: .6; }
+.u-card .lock-mark { position: absolute; top: 4px; right: 4px; padding: 0 5px; border-radius: 6px; background: var(--ink); color: #FFF8E6; font-size: 11px; font-weight: 800; }
+.lv-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 0; }
+.lv-row .d-moves { margin: 0; }
+.lv-btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  background: #FFF1D2;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.lv-btn[disabled] { border-color: var(--line); background: #EADBB8; color: var(--sub); cursor: default; }
+
+/* ---------- recruit ---------- */
+.g-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin: 12px 0 0; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.g-top b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.g-top span { color: var(--sub); font-size: 14px; }
+.g-reveal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 250px;
+  margin: 14px 0 0;
+  padding: 18px 12px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: #FFF8E6;
+  text-align: center;
+}
+.g-reveal canvas { width: 136px; height: 112px; image-rendering: pixelated; }
+.g-reveal b { margin-top: 8px; font-size: 22px; }
+.g-reveal .g-sub { margin-top: 4px; color: #D9C9A8; font-size: 15px; }
+.g-empty { margin: 0; color: #D9C9A8; font-size: 16px; line-height: 1.5; }
+.g-tier { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 2px 14px; border-radius: 12px; background: #8C7A5E; color: #FFF8E6; font-size: 14px; font-weight: 900; }
+.g-new { position: absolute; top: 14px; right: 14px; padding: 2px 10px; border-radius: 12px; background: var(--red); color: #FFFFFF; font-size: 13px; font-weight: 900; }
+.g-reveal.tier-hero .g-tier { background: #8E6CC0; }
+.g-reveal.tier-legend .g-tier { background: var(--gold); color: var(--ink); }
+.g-reveal.tier-hero { box-shadow: 0 0 0 3px #8E6CC0, 0 0 24px rgba(142, 108, 192, .6); }
+.g-reveal.tier-legend { box-shadow: 0 0 0 3px var(--gold), 0 0 32px rgba(201, 138, 18, .8); }
+.g-reveal.is-anim canvas { animation: g-pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+.g-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 8px 0 0; }
+.g-card { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 0 4px; border: 2px solid var(--line); border-radius: 8px; background: var(--card); font-size: 12px; font-weight: 800; color: var(--sub); }
+.g-card canvas { width: 68px; height: 56px; max-width: 100%; }
+.g-card.tier-hero { border-color: #8E6CC0; }
+.g-card.tier-legend { border-color: var(--gold); background: #FFF1D2; }
+.g-card.is-anim { animation: g-pop .35s ease-out both; }
+.g-rates { margin: 6px 0 0; color: var(--sub); font-size: 14px; line-height: 1.45; }
+.g-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.g-btns .btn-main, .g-btns .btn-ghost { margin-top: 14px; height: 56px; font-size: 18px; }
+.g-btns button[disabled] { opacity: .6; }
+.g-flash { position: fixed; inset: 0; z-index: 9; background: radial-gradient(circle, rgba(255, 224, 138, .95), rgba(201, 138, 18, 0)); pointer-events: none; opacity: 0; }
+.g-flash.is-on { animation: g-flash .9s ease-out; }
+@keyframes g-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes g-flash { 15% { opacity: 1; } to { opacity: 0; } }
 
 .pause-ov {
   position: absolute;
@@ -536,4 +647,6 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 @media (prefers-reduced-motion: reduce) {
   .btn-main, .btn-ghost, .d-btn, .chip-btn { transition: none; }
+  .event-banner, .is-press, .g-reveal.is-anim canvas, .g-card.is-anim, .g-flash.is-on { animation: none; }
+  .hp-bar i { transition: none; }
 }

@@ -5,6 +5,9 @@
 // simply better than another on every stat, counters and nation bonuses work,
 // seeded AI-vs-AI battles keep every hero in a fair win band, a team of only
 // legends loses to a counter combo, and the three stages can be cleared.
+// v1.1.0: weather keeps every nation in a fair band, battle events fire on
+// time and help the side behind, levels add +8% each, and 장수 모집 (recruit)
+// keeps its printed rates, its 10-pull and 50-pull promises.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -43,7 +46,9 @@ test('sprites: 24x24 art, 34x28 frames, only palette colours, each one different
     for (const row of u.art) assert.strictEqual(row.length, 24, u.id);
     const nat = u.nation === 'any' ? 'shu' : u.nation;
     const f = U.buildFrames(u, nat);
-    for (const k of ['idle', 'walk', 'attack']) {
+    for (const row of u.wpn) assert.strictEqual(row.length, 24, u.id + ' weapon row');
+    assert.ok((u.wy || 0) + u.wpn.length <= 24, u.id + ' weapon below the grid');
+    for (const k of ['idle', 'walk', 'walk2', 'attack']) {
       assert.strictEqual(f[k].length, U.FRAME_H, u.id + ' ' + k);
       for (const row of f[k]) {
         assert.strictEqual(row.length, U.FRAME_W, u.id + ' ' + k);
@@ -145,7 +150,7 @@ test('tier is not everything: five legends lose to a cavalry and stun combo', ()
   assert.ok(wins / N < 0.4, 'legends won ' + wins + ' of ' + N);
 });
 
-test('stages: the default team can clear all three', () => {
+test('stages: the default team clears 1-2 at Lv1 and stage 3 after Lv3', () => {
   const src = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
   const m = src.match(/var STAGES = (\[[\s\S]*?\]);/);
   assert.ok(m, 'STAGES not found');
@@ -155,8 +160,10 @@ test('stages: the default team can clear all three', () => {
   for (const st of STAGES) {
     let wins = 0;
     for (let i = 0; i < 40; i++) {
+      const lv = st.lv > 1 ? 3 : 1, myLevels = {};
+      team.forEach((id) => { myLevels[id] = lv; });
       const bt = run({ seed: 9000 + st.n * 100 + i, mine: team, theirs: st.theirs, enemyNation: st.nation,
-        enemyFoodMul: st.foodMul, enemyCastle: st.enemyCastle });
+        enemyFoodMul: st.foodMul, enemyCastle: st.enemyCastle, enemyLevel: st.lv, myLevels: myLevels });
       if (bt.winner === 0) wins++;
     }
     assert.ok(wins >= 8, 'stage ' + st.n + ' won ' + wins + ' of 40');
@@ -168,4 +175,107 @@ test('versions agree: units, engine, page pill and ?v=', () => {
   assert.strictEqual(U.VERSION, E.VERSION);
   assert.ok(html.includes('v' + U.VERSION + '<'), 'pill');
   assert.ok(html.includes('units.js?v=' + U.VERSION) && html.includes('engine.js?v=' + U.VERSION), '?v=');
+});
+
+test('weather: every nation stays in a 35-65% band in every weather', () => {
+  for (const w of E.WEATHER_IDS) {
+    for (const n of ['shu', 'wei', 'wu']) {
+      const r = E.rng(31);
+      const mine = HEROES.filter((u) => u.nation === n).map((u) => u.id);
+      const others = HEROES.filter((u) => u.nation !== n).map((u) => u.id);
+      const pick = (arr) => { const s = new Set(); while (s.size < 3) s.add(arr[Math.floor(r() * arr.length)]); return [...s]; };
+      let win = 0, N = 0;
+      for (let i = 0; i < 80; i++) {
+        const a = ['spear', 'archer', ...pick(mine)], b = ['spear', 'archer', ...pick(others)];
+        for (const sw of [0, 1]) {
+          const bt = run({ seed: 300 + i * 2 + sw, mine: sw ? b : a, theirs: sw ? a : b, weather: w, windSide: i % 2 });
+          N++; if (bt.winner === (sw ? 1 : 0)) win++;
+        }
+      }
+      const pct = (win / N) * 100;
+      assert.ok(pct >= 35 && pct <= 65, w + ' ' + n + ' wins ' + pct.toFixed(1) + '%');
+    }
+  }
+});
+
+test('weather changes the numbers it promises', () => {
+  const mk = (w, side) => { const b = new E.Battle({ seed: 1, mine: ['zhouyu', 'cavalry', 'archer', 'spear', 'guanyu'], theirs: ['spear'], weather: w, windSide: side || 0 }); return b; };
+  let b = mk('snow'); b.sides[0].food = 9999; const cav = b.deploy(0, 1);
+  assert.strictEqual(b.speedMul(cav), 0.7);
+  b = mk('rain'); b.sides[0].food = 9999; const zy = b.deploy(0, 0);
+  assert.strictEqual(b.atkMulNow(zy), 0.85);
+  b = mk('wind', 0); b.sides[0].food = 9999; const ar = b.deploy(0, 2);
+  assert.strictEqual(b.rangeOf(ar), U.BY_ID.archer.range * 1.25);
+  b = mk('wind', 1); b.sides[0].food = 9999; const ar2 = b.deploy(0, 2);
+  assert.strictEqual(b.rangeOf(ar2), U.BY_ID.archer.range * 0.85);
+  b = mk('clear'); b.sides[0].food = 9999;
+  const gy = b.deploy(0, 4);
+  assert.strictEqual(b.speedMul(gy), 1); assert.strictEqual(b.atkMulNow(gy), 1);
+});
+
+test('events: first at 25 s, then every 30 s for 12 s, good ones to the side behind', () => {
+  const b = new E.Battle({ seed: 5, mine: ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer'], theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun'], aiMine: true });
+  const seen = [];
+  while (!b.over) {
+    const before = [b.sides[0].castle / b.sides[0].castleMax, b.sides[1].castle / b.sides[1].castleMax];
+    b.step(1 / 20);
+    for (const e of b.events) if (e.k === 'event') seen.push({ t: b.t, e, before });
+    b.events.length = 0;
+    if (b.event) assert.ok(b.event.until - b.t <= E.EVENT_S + 1e-9);
+  }
+  assert.ok(seen.length >= 5, 'events ' + seen.length);
+  seen.forEach((s, i) => {
+    assert.ok(Math.abs(s.t - (25 + 30 * i)) < 0.1, 'event ' + i + ' at ' + s.t);
+    const [a, c] = s.before;
+    if (a !== c) {
+      const behind = a < c ? 0 : 1;
+      assert.strictEqual(s.e.side, E.EVENTS[s.e.type].good ? behind : 1 - behind, s.e.type);
+    }
+  });
+  const off = new E.Battle({ seed: 5, mine: ['spear'], theirs: ['spear'], events: false });
+  for (let i = 0; i < 2000; i++) off.step(1 / 20);
+  assert.strictEqual(off.eventCount, 0);
+});
+
+test('levels: +8% hp and attack per level, capped at 10', () => {
+  const b = new E.Battle({ seed: 1, mine: ['guanyu'], theirs: ['guanyu'], myLevels: { guanyu: 5 }, enemyLevel: 99 });
+  b.sides[0].food = b.sides[1].food = 9999;
+  const a = b.deploy(0, 0), c = b.deploy(1, 0);
+  assert.strictEqual(a.maxHp, Math.round(U.BY_ID.guanyu.hp * 1.32));
+  assert.strictEqual(c.lv, 10);
+  assert.deepStrictEqual(E.levelCost(1), { coins: 40, shards: 0 });
+  assert.deepStrictEqual(E.levelCost(6), { coins: 240, shards: 3 });
+  assert.strictEqual(E.coinsFor(true, 3, true), 340);
+  assert.strictEqual(E.coinsFor(false, 0, false), 30);
+});
+
+test('recruit: printed rates, a hero in every ten, a legend within fifty', () => {
+  const r = E.rng(2026);
+  const st = { pity: 0, owned: {}, shards: {} };
+  const n = { common: 0, rare: 0, hero: 0, legend: 0 };
+  let sinceLegend = 0, maxGap = 0;
+  const N = 20000;
+  for (let i = 0; i < N; i++) {
+    const p = E.pull(r, st);
+    n[p.tier]++;
+    sinceLegend = p.tier === 'legend' ? 0 : sinceLegend + 1;
+    maxGap = Math.max(maxGap, sinceLegend);
+    assert.ok(U.BY_ID[p.id], p.id);
+    if (p.tier === 'common') assert.strictEqual(U.BY_ID[p.id].tier, 'soldier');
+  }
+  assert.ok(maxGap < E.PITY_LEGEND, 'gap ' + maxGap);
+  assert.ok(Math.abs(n.common / N - 0.60) < 0.02, 'common ' + n.common);
+  assert.ok(Math.abs(n.rare / N - 0.30) < 0.02, 'rare ' + n.rare);
+  assert.ok(Math.abs(n.hero / N - 0.09) < 0.015, 'hero ' + n.hero);
+  assert.ok(n.legend / N >= 0.01 && n.legend / N < 0.035, 'legend ' + n.legend);
+  for (let k = 0; k < 300; k++) {
+    const ten = E.pullMany(r, { pity: 0, owned: {}, shards: {} }, 10);
+    assert.strictEqual(ten.length, 10);
+    assert.ok(ten.some((p) => p.tier === 'hero' || p.tier === 'legend'), 'ten without a hero');
+  }
+  const own = { pity: 0, owned: {}, shards: {} };
+  const first = E.pull(() => 0.005, own);
+  assert.ok(first.isNew && own.owned[first.id] && first.tier === 'legend');
+  const again = E.pull(() => 0.005, own);
+  if (again.id === first.id) { assert.strictEqual(again.shard, E.SHARDS.legend); assert.strictEqual(own.shards[first.id], E.SHARDS.legend); }
 });

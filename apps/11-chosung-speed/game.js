@@ -1,4 +1,4 @@
-/* MonoMint · NO.11 초성 스피드 60초 — Game logic (v1.0.0)
+/* MonoMint · NO.11 초성 스피드 60초 — Game logic (v1.1.0)
    100% vanilla JS, 0 dependencies, localStorage only.
    Loop: idle → count (3·2·1) → play (60 s) → over.
 
@@ -7,6 +7,13 @@
    right, and a right word moves on at once, without Enter. A pass costs
    3 seconds, every 5 right in a row gives 3 back, and after 6 seconds on one
    question its first syllable shows as a hint. Score = words right.
+
+   v1.1.0 — FEVER: the 5th right in a row (the same +3 s step) turns the stage
+   into FEVER while the combo lives. Every FEVER answer adds one combo bonus
+   point, shown beside the score and on the result card, while the record,
+   grades and save stay on the word count exactly as before. A live NEW BEST
+   fires the moment the old record falls; wrong letters light the tile red;
+   the clock flashes what a pass or a combo bonus did to it.
 
    KO/EN: every dynamic string goes through the shared switch
    (../../assets/i18n.js); the words themselves are always Korean. */
@@ -40,6 +47,8 @@
   var PASS_COST = 3000;        // a pass takes this off the clock
   var BONUS_EVERY = 5;         // every this many right in a row…
   var BONUS = 3000;            // …gives this back
+  var FEVER_AT = BONUS_EVERY;  // this many in a row turns on FEVER (v1.1.0)
+  var FEVER_BONUS = 1;         // combo bonus points for each right answer in FEVER
   var HINT_MS = 6000;          // after this long on one question the first syllable shows
   var HURRY_MS = 5000;         // the last seconds tick
   var GUARD_MS = 260;          // a lone syllable typed this soon after a right word is the IME echo
@@ -54,10 +63,14 @@
   var ovStart = $('ovStart');
   var startBtn = $('startBtn');
   var countEl = $('countdown');
+  var clockEl = $('clock');
   var timeVal = $('timeVal');
   var timeBar = $('timeBar');
+  var clockDelta = $('clockDelta');
   var scoreNow = $('scoreNow');
+  var recordLive = $('recordLive');
   var comboEl = $('comboVal');
+  var bonusVal = $('bonusVal');
   var topicEl = $('topic');
   var tilesEl = $('tiles');
   var feedEl = $('feed');
@@ -68,6 +81,7 @@
   var resultPanel = $('resultPanel');
   var resultScore = $('resultScore');
   var resultGrade = $('resultGrade');
+  var resultStats = $('resultStats');
   var resultBest = $('resultBest');
   var resultVs = $('resultVs');
   var newBestBadge = $('newBestBadge');
@@ -79,6 +93,7 @@
   var playsVal = $('playsVal');
   var totalVal = $('totalVal');
   var soundBtn = $('soundBtn');
+  var fxEl = $('fx');
   var confettiEl = $('confetti');
   var liveText = $('liveText');
 
@@ -93,8 +108,11 @@
     score: 0,
     combo: 0,
     bestCombo: 0,
+    bonus: 0,               // FEVER combo bonus points (kept apart from the word count)
+    passedBest: false,      // the old best was overtaken during this round
     passes: 0,
     hints: 0,
+    missAt: -1,             // first tile the typed text gets wrong
     q: null,                // {topic, word, cho, answers}
     qElapsed: 0,
     hintShown: false,
@@ -114,6 +132,7 @@
     raf: 0,
     last: 0
   };
+  var deltaTimer = 0;
 
   /* ---------- storage ---------- */
   function clampInt(v, lo, hi) {
@@ -228,6 +247,7 @@
     S.q = { topic: pick.topic, word: pick.word, cho: cho, answers: Words.answers(pick.topic, cho) };
     S.qElapsed = 0;
     S.hintShown = false;
+    S.missAt = -1;
     renderQuestion();
   }
 
@@ -239,8 +259,11 @@
     S.score = 0;
     S.combo = 0;
     S.bestCombo = 0;
+    S.bonus = 0;
+    S.passedBest = false;
     S.passes = 0;
     S.hints = 0;
+    S.missAt = -1;
     S.missed = [];
     S.q = null;
     S.newBest = false;
@@ -248,8 +271,16 @@
     S.guardUntil = 0;
     ovStart.classList.add('hidden');
     resultPanel.hidden = true;
-    stage.classList.remove('is-over', 'is-hurry');
+    stage.classList.remove('is-over', 'is-hurry', 'is-fever', 'is-record', 'is-shake');
+    countEl.hidden = true;
+    clearFx();
     clearConfetti();
+    if (clockDelta) clockDelta.className = 'clock-delta';
+    if (comboEl) comboEl.classList.remove('is-hot', 'is-fever', 'is-pop');
+    if (recordLive) recordLive.hidden = true;
+    if (bonusVal) bonusVal.hidden = true;
+    if (resultStats) resultStats.textContent = '';
+    input.classList.remove('is-over');
     input.value = '';
     tilesEl.textContent = '';
     topicEl.textContent = '';
@@ -286,12 +317,45 @@
     S.guardUntil = now() + GUARD_MS;
     input.value = '';
     var bonus = S.combo % BONUS_EVERY === 0;
+    var feverOn = S.combo >= FEVER_AT;
+    var feverStart = S.combo === FEVER_AT;
     if (bonus) S.left += BONUS;
-    if (Sfx) { Sfx.correct(S.combo); if (bonus) Sfx.bonus(); }
-    buzz(bonus ? [12, 40, 12] : 10);
-    feed(bonus ? t('bonus') : t('correct'), bonus ? 'is-bonus' : 'is-good');
+    if (feverOn) S.bonus += FEVER_BONUS;
+    if (Sfx) {
+      Sfx.correct(S.combo, feverOn);
+      if (bonus) Sfx.bonus();
+      if (feverStart) Sfx.fever();
+    }
+    buzz(feverStart ? [12, 40, 12, 40, 20] : (bonus ? [12, 40, 12] : 10));
+    if (feverStart) {
+      feed(t('feverBonus'), 'is-fever');
+      fxBurst(20, ['#ffcc29', '#ffe27a', '#52f2a3', '#fff6dc'], 100);
+      bump(comboEl);
+      deltaTime('+' + (BONUS / 1000) + t('sec'), 'is-gain');
+      if (liveText) liveText.textContent = t('a11y.fever', { n: S.combo });
+    } else if (feverOn) {
+      feed(t('feverHit', { b: FEVER_BONUS }), 'is-fever');
+      fxBurst(9, ['#ffcc29', '#52f2a3'], 64);
+    } else if (bonus) {
+      feed(t('bonus'), 'is-bonus');
+      fxBurst(8, ['#ffcc29', '#ffe27a'], 58);
+      deltaTime('+' + (BONUS / 1000) + t('sec'), 'is-gain');
+    } else {
+      feed(t('correct'), 'is-good');
+      fxBurst(6, ['#52f2a3', '#b8ffd9'], 46);
+    }
     pop(scoreNow);
     if (liveText) liveText.textContent = t('a11y.correct', { word: word, n: S.score });
+    /* the old record falls mid-round: celebrate the moment it happens */
+    if (!S.passedBest && S.best > 0 && S.score > S.best) {
+      S.passedBest = true;
+      if (Sfx) Sfx.newBest();
+      fxBurst(14, ['#ffcc29', '#ffe27a', '#fff6dc'], 86);
+      feed(t('record'), 'is-record');
+      retrigger(stage, 'is-record');
+      if (liveText) liveText.textContent = t('a11y.record', { n: S.score });
+      track('new_best', { app: APP, score: S.score });
+    }
     nextQuestion();
     renderClock();
   }
@@ -303,9 +367,12 @@
     if (S.missed.length < MISSED_MAX) S.missed.push(S.q.word);
     S.left -= PASS_COST;
     input.value = '';
+    input.classList.remove('is-over');
     if (Sfx) Sfx.pass();
     buzz(30);
     feed(t('answerWas', { w: S.q.word }), 'is-pass');
+    deltaTime('−' + (PASS_COST / 1000) + t('sec'), 'is-loss');
+    retrigger(stage, 'is-shake');
     if (S.left <= 0) { S.left = 0; end(); return; }
     nextQuestion();
     renderClock();
@@ -322,12 +389,15 @@
     S.newBest = S.score > S.best;
     if (S.newBest) S.best = S.score;
     save();
-    stage.classList.remove('is-play', 'is-hurry');
+    stage.classList.remove('is-play', 'is-hurry', 'is-fever');
     stage.classList.add('is-over');
-    if (Sfx) Sfx.end();
+    if (Sfx) {
+      Sfx.end();
+      if (S.newBest && S.score > 0) Sfx.fanfare();
+    }
     buzz([40, 60, 40]);
     if (S.newBest && S.plays > 1) confetti();
-    track('game_over', { app: APP, score: S.score, cause: 'time', combo: S.bestCombo, passes: S.passes });
+    track('game_over', { app: APP, score: S.score, cause: 'time', combo: S.bestCombo, passes: S.passes, bonus: S.bonus });
     try { input.blur(); } catch (e) { /* nothing focused */ }
     renderClock();
     renderHud();
@@ -356,10 +426,17 @@
       S.hintShown = true;
       S.hints++;
       renderTiles();
+      if (Sfx) Sfx.hint();
+      if (tilesEl.children && tilesEl.children[0]) bump(tilesEl.children[0]);
+      if (liveText) liveText.textContent = t('a11y.hint', { ch: S.q.word.charAt(0) });
     }
     if (S.left <= HURRY_MS && S.left > 0) {
       var sec = Math.ceil(S.left / 1000);
-      if (sec !== S.lastTick) { S.lastTick = sec; if (Sfx) Sfx.tick(); }
+      if (sec !== S.lastTick) {
+        S.lastTick = sec;
+        if (Sfx) Sfx.tick();
+        retrigger(clockEl, 'is-tick');
+      }
     }
     if (S.left <= 0) { end(); return; }
     renderClock();
@@ -390,8 +467,12 @@
       return;
     }
     if (v && S.q.answers.indexOf(v) >= 0) { correct(v); return; }
+    var prevLit = 0, prevMiss = S.missAt;
+    var tiles = tilesEl.children || [];
+    for (var i = 0; i < tiles.length; i++) if (tiles[i].classList.contains('is-hit')) prevLit++;
     var lit = renderTiles(v);
-    if (lit && !fromEnter && Sfx) Sfx.key();
+    if (lit > prevLit) { if (Sfx) Sfx.key(); }
+    else if (S.missAt >= 0 && S.missAt !== prevMiss) { if (Sfx) Sfx.typo(); }
     if (fromEnter && v) {
       if (Sfx) Sfx.wrong();
       buzz(20);
@@ -413,6 +494,18 @@
     pass();
     try { input.focus(); } catch (e) { /* keep going */ }
   });
+
+  /* tapping the board while playing brings the keyboard back if it was dismissed */
+  if (typeof stage.addEventListener === 'function') {
+    stage.addEventListener('pointerdown', function (e) {
+      if (S.state !== 'play') return;
+      var tgt = e && e.target;
+      try {
+        if (tgt && tgt.closest && tgt.closest('button, a, input')) return;
+      } catch (err) { /* old browser */ }
+      try { input.focus(); } catch (err) { /* no keyboard */ }
+    });
+  }
 
   startBtn.addEventListener('click', function () {
     if (Sfx) Sfx.unlock();
@@ -474,8 +567,17 @@
     timeBar.style.width = Math.min(100, ms / LIMIT * 100).toFixed(1) + '%';
     stage.classList.toggle('is-hurry', S.state === 'play' && ms <= HURRY_MS);
     scoreNow.textContent = String(S.score);
-    comboEl.textContent = S.combo >= 2 ? t('combo', { n: S.combo }) : '';
+    var fever = S.combo >= FEVER_AT;
+    comboEl.textContent = S.combo >= 2 ? (fever ? t('comboFever', { n: S.combo }) : t('combo', { n: S.combo })) : '';
     comboEl.hidden = S.combo < 2;
+    comboEl.classList.toggle('is-hot', S.combo >= 3 && !fever);
+    comboEl.classList.toggle('is-fever', fever);
+    if (bonusVal) {
+      bonusVal.hidden = S.bonus < 1;
+      if (S.bonus >= 1) bonusVal.textContent = t('bonusHud', { n: S.bonus });
+    }
+    if (recordLive) recordLive.hidden = !(S.passedBest && S.state === 'play');
+    stage.classList.toggle('is-fever', S.state === 'play' && fever);
   }
 
   function renderQuestion() {
@@ -495,25 +597,36 @@
     renderTiles(normalize(input.value));
   }
 
-  /* light each tile the typed text already fits; returns how many are lit */
+  /* light each tile the typed text already fits; a wrong letter marks the
+     first tile it breaks; returns how many are lit */
   function renderTiles(v) {
     if (!S.q) return 0;
     v = v === undefined ? normalize(input.value) : v;
     var tiles = tilesEl.children || [];
     var lit = 0;
+    var missAt = -1;
+    var prefix = true;
     for (var i = 0; i < tiles.length; i++) {
       var tile = tiles[i];
       var cho = S.q.cho.charAt(i);
       var ch = v.charAt(i);
       var hit = !!ch && choOf(ch) === cho;
-      var good = hit;
-      for (var j = 0; j < i && good; j++) good = choOf(v.charAt(j)) === S.q.cho.charAt(j);
+      var good = prefix && hit;
+      if (prefix && ch && !hit && missAt < 0) missAt = i;
+      if (!good) prefix = false;
+      var was = tile.classList.contains('is-hit');
       tile.classList.toggle('is-hit', good);
-      if (good) lit++;
+      tile.classList.toggle('is-miss', i === missAt);
+      if (good) {
+        lit++;
+        if (!was) bump(tile);
+      }
       var showHint = i === 0 && S.hintShown && !good;
       tile.classList.toggle('is-hint', showHint);
       tile.textContent = showHint ? S.q.word.charAt(0) : (good && ch.charCodeAt(0) >= 0xAC00 ? ch : cho);
     }
+    S.missAt = missAt;
+    input.classList.toggle('is-over', !!v && v.length > S.q.cho.length);
     return lit;
   }
 
@@ -527,24 +640,57 @@
     }
   }
 
-  function pop(el) {
+  function retrigger(el, cls) {
     if (reduceMotion || !el) return;
-    el.classList.remove('is-pop');
+    el.classList.remove(cls);
     void el.offsetWidth;
-    el.classList.add('is-pop');
+    el.classList.add(cls);
   }
 
-  function shake(el) {
-    if (reduceMotion || !el) return;
-    el.classList.remove('is-shake');
-    void el.offsetWidth;
-    el.classList.add('is-shake');
+  function pop(el) { retrigger(el, 'is-pop'); }
+  function bump(el) { retrigger(el, 'is-lit'); }
+  function shake(el) { retrigger(el, 'is-shake'); }
+
+  /* what a pass or a combo bonus just did to the clock, floating under it */
+  function deltaTime(text, cls) {
+    if (!clockDelta) return;
+    clockDelta.textContent = text;
+    clockDelta.className = 'clock-delta';
+    void clockDelta.offsetWidth;
+    clockDelta.classList.add('is-show', cls);
+    if (deltaTimer) clearTimeout(deltaTimer);
+    deltaTimer = setTimeout(function () { if (clockDelta) clockDelta.className = 'clock-delta'; }, 720);
   }
+
+  /* sparks over the stage: FEVER gold/mint, a right answer mint, a record gold */
+  function fxBurst(n, colors, spread) {
+    if (reduceMotion || !fxEl) return;
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('i');
+      var ang = (Math.PI * 2 * i / n) + (Math.random() * 0.7);
+      var dist = 46 + Math.random() * (spread || 60);
+      p.style.left = (46 + Math.random() * 8) + '%';
+      p.style.top = (46 + Math.random() * 10) + '%';
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(0) + 'px');
+      p.style.setProperty('--dy', (Math.sin(ang) * dist * 0.8 - 8).toFixed(0) + 'px');
+      p.style.setProperty('--rot', (Math.random() * 400 - 200).toFixed(0) + 'deg');
+      p.style.setProperty('--sz', (5 + Math.random() * 6).toFixed(0) + 'px');
+      fxEl.appendChild(p);
+    }
+    setTimeout(clearFx, 780);
+  }
+  function clearFx() { if (fxEl) fxEl.textContent = ''; }
 
   function renderResult() {
     resultPanel.hidden = false;
     resultScore.textContent = t('result.count', { n: S.score });
     resultGrade.textContent = t(gradeKey(S.score));
+    if (resultStats) {
+      resultStats.textContent = S.bonus > 0
+        ? t('result.statsBonus', { words: S.score, combo: S.bestCombo, bonus: S.bonus })
+        : t('result.stats', { words: S.score, combo: S.bestCombo });
+    }
     resultBest.textContent = S.best > 0 ? t('result.best', { best: S.best }) : t('result.noBest');
     newBestBadge.hidden = !(S.newBest && S.score > 0);
     if (S.vs) {
@@ -638,6 +784,9 @@
     get left() { return Math.round(Math.max(0, S.left) / 100) / 10; },
     get score() { return S.score; },
     get combo() { return S.combo; },
+    get bestCombo() { return S.bestCombo; },
+    get bonus() { return S.bonus; },
+    get fever() { return S.combo >= FEVER_AT; },
     get topic() { return S.q ? S.q.topic : null; },
     get cho() { return S.q ? S.q.cho : null; },
     get word() { return S.q ? S.q.word : null; },
@@ -650,7 +799,11 @@
     get total() { return S.total; },
     get vs() { return S.vs; },
     get newBest() { return S.newBest; },
+    get passedBest() { return S.passedBest; },
+    get missAt() { return S.missAt; },
     get lit() { return renderTiles(); },
+    FEVER_AT: FEVER_AT,
+    FEVER_BONUS: FEVER_BONUS,
     setSeed: function (n) { S.seed = n | 0; return S.seed; },
     /* start(skipCount): a round; skipCount jumps straight to play */
     start: function (skipCount) { startRound(skipCount !== false); return S.state; },
@@ -678,8 +831,12 @@
       S.q = null;
       ovStart.classList.remove('hidden');
       resultPanel.hidden = true;
-      stage.classList.remove('is-over', 'is-play', 'is-hurry', 'is-count');
+      stage.classList.remove('is-over', 'is-play', 'is-hurry', 'is-count', 'is-fever', 'is-record', 'is-shake');
       countEl.hidden = true;
+      clearFx();
+      if (recordLive) recordLive.hidden = true;
+      if (bonusVal) bonusVal.hidden = true;
+      if (clockDelta) clockDelta.className = 'clock-delta';
       return true;
     }
   };
@@ -692,6 +849,7 @@
   if (I18N && I18N.onChange) {
     I18N.onChange(function () {
       renderHud();
+      renderClock();
       if (S.q && S.state === 'play') renderQuestion();
       if (S.state === 'over') renderResult();
     });

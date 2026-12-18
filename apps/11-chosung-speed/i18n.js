@@ -1,4 +1,4 @@
-/* MonoMint · NO.11 초성 스피드 60초 — KO/EN dictionary (v1.0.0)
+/* MonoMint · NO.11 초성 스피드 60초 — KO/EN dictionary (v1.1.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file.
    The answers themselves are always Korean words; English only changes the
@@ -6,7 +6,7 @@
 window.MM_I18N = {
   ko: {
     'doc.title': '초성 스피드 60초 · MonoMint',
-    'doc.description': '초성 스피드 60초 — 주제와 초성만 보고 60초 동안 단어를 몇 개나 맞히는지 겨루는 초성 퀴즈. 과일·동물·나라·직업 등 13개 주제 400여 단어, 5연속 정답마다 +3초, 친구에게 보내는 도전장 링크. 설치·회원가입 없음.',
+    'doc.description': '초성 스피드 60초 — 주제와 초성만 보고 60초 동안 단어를 몇 개나 맞히는지 겨루는 초성 퀴즈. 과일·동물·나라·직업 등 13개 주제 400여 단어, 5연속 정답마다 +3초와 FEVER 보너스, 친구에게 보내는 도전장 링크. 설치·회원가입 없음.',
     'og.locale': 'ko_KR',
     'meta.inLanguage': 'ko',
     'meta.appleTitle': '초성 스피드',
@@ -19,6 +19,9 @@ window.MM_I18N = {
     'a11y.input': '정답 단어 입력',
     'a11y.question': '{topic}, 초성 {cho}',
     'a11y.correct': '정답, {word}. 지금 {n}개',
+    'a11y.fever': 'FEVER 시작, {n}연속 정답',
+    'a11y.record': '신기록! 지금 {n}개',
+    'a11y.hint': '힌트, 첫 글자 {ch}',
     'a11y.over': '끝. {n}개 맞혔습니다',
 
     'h1': '초성 스피드 60초',
@@ -32,7 +35,7 @@ window.MM_I18N = {
     'ov.lead': '주제와 초성을 보고 단어를 입력하세요',
     'ov.tip1': '맞히면 엔터 없이 바로 다음 문제',
     'ov.tip2': '패스하면 3초가 줄어요',
-    'ov.tip3': '5연속 정답마다 +3초',
+    'ov.tip3': '5연속 정답 +3초, 그 뒤는 FEVER 보너스',
     'ov.hint': '한글 키보드로 입력해요',
 
     'ready': '준비',
@@ -40,7 +43,14 @@ window.MM_I18N = {
     'sec': '초',
     'hint': '힌트',
     'combo': '{n} 콤보',
+    'comboFever': 'FEVER ×{n}',
+    'fever': 'FEVER!',
+    'feverBonus': 'FEVER! +3초',
+    'feverHit': 'FEVER +{b}점',
+    'record': '신기록!',
+    'recordLive': 'NEW BEST',
     'bonus': '+3초',
+    'bonusHud': '보너스 +{n}',
     'correct': '정답!',
     'answerWas': '정답: {w}',
     'wrong': '아니에요',
@@ -69,6 +79,8 @@ window.MM_I18N = {
     'result.noBest': '아직 기록이 없어요',
     'result.newBest': 'NEW BEST',
     'result.missed': '놓친 단어',
+    'result.stats': '맞힌 단어 {words}개 · 최고 콤보 {combo}',
+    'result.statsBonus': '맞힌 단어 {words}개 · 최고 콤보 {combo} · 콤보 보너스 +{bonus}점',
     'grade.god': '초성의 신. 사전이 울고 갑니다',
     'grade.king': '퀴즈왕 등극',
     'grade.fast': '순발력 갑',
@@ -97,7 +109,7 @@ window.MM_I18N = {
 
   en: {
     'doc.title': 'Chosung Speed 60 · MonoMint',
-    'doc.description': 'Chosung Speed 60 — a Korean initial-consonant word quiz. See the topic and the initials, type the Korean word, and get as many as you can in 60 seconds. 13 topics, 400+ words, +3 s for every 5 in a row, and a dare link for friends. No install, no sign-up.',
+    'doc.description': 'Chosung Speed 60 — a Korean initial-consonant word quiz. See the topic and the initials, type the Korean word, and get as many as you can in 60 seconds. 13 topics, 400+ words, +3 s and FEVER bonus for every 5 in a row, and a dare link for friends. No install, no sign-up.',
     'og.locale': 'en_US',
     'meta.inLanguage': 'en',
     'meta.appleTitle': 'Chosung Speed',
@@ -110,6 +122,9 @@ window.MM_I18N = {
     'a11y.input': 'Type the answer word',
     'a11y.question': '{topic}, initials {cho}',
     'a11y.correct': 'Correct, {word}. {n} so far',
+    'a11y.fever': 'Fever, {n} in a row',
+    'a11y.record': 'New best! {n} so far',
+    'a11y.hint': 'Hint, first letter {ch}',
     'a11y.over': 'Time. {n} correct',
 
     'h1': 'Chosung Speed 60',
@@ -123,7 +138,7 @@ window.MM_I18N = {
     'ov.lead': 'See the topic and the initials, type the Korean word',
     'ov.tip1': 'Right answers move on, no Enter needed',
     'ov.tip2': 'A pass costs 3 seconds',
-    'ov.tip3': '+3 s for every 5 in a row',
+    'ov.tip3': '+3 s for every 5 in a row, then FEVER bonus',
     'ov.hint': 'Answers are Korean words, so use a Korean keyboard',
 
     'ready': 'Ready',
@@ -131,7 +146,14 @@ window.MM_I18N = {
     'sec': 's',
     'hint': 'Hint',
     'combo': '{n} combo',
+    'comboFever': 'FEVER ×{n}',
+    'fever': 'FEVER!',
+    'feverBonus': 'FEVER! +3 s',
+    'feverHit': 'FEVER +{b}',
+    'record': 'New best!',
+    'recordLive': 'NEW BEST',
     'bonus': '+3 s',
+    'bonusHud': 'Bonus +{n}',
     'correct': 'Correct!',
     'answerWas': 'Answer: {w}',
     'wrong': 'Not quite',
@@ -160,6 +182,8 @@ window.MM_I18N = {
     'result.noBest': 'No record yet',
     'result.newBest': 'NEW BEST',
     'result.missed': 'Missed words',
+    'result.stats': '{words} words · best combo {combo}',
+    'result.statsBonus': '{words} words · best combo {combo} · combo bonus +{bonus}',
     'grade.god': 'God of initials. Dictionaries weep',
     'grade.king': 'Quiz champion',
     'grade.fast': 'Lightning fingers',

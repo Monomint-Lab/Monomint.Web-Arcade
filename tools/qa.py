@@ -37,7 +37,7 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.9"},
+    {"path": "", "label": "/", "pill": "v1.9.10"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.10.1"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.10.1"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.2.3"},
@@ -63,6 +63,8 @@ PAGES = (
     {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.1.0"},
     {"path": "apps/14-perfect-moment/", "label": "/apps/14-perfect-moment/", "pill": "v1.0.0"},
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.0.0"},
+    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.0.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -91,6 +93,7 @@ EN_TARGETS = (
     ("apps/12-odd-color/?lang=en", "#startBtn", "Start"),
     ("apps/13-perfect-tower/?lang=en", "#startBtn", "Start"),
     ("apps/14-perfect-moment/?lang=en", "#startBtn", "Start"),
+    ("apps/15-samguk-march/?lang=en", "#startBtn", "March!"),
 )
 
 # Moved apps (2026-12-11): 02 and 05 now live on Monomint.Services. The old
@@ -394,6 +397,26 @@ JS_MOMENT = r"""
           zoneD: (document.getElementById('zoneGood') || {getAttribute: () => ''}).getAttribute('d') || '',
           scoreText: document.getElementById('scoreNow') ? document.getElementById('scoreNow').textContent.trim() : null,
           resultScore: document.getElementById('resultScore') ? document.getElementById('resultScore').textContent.trim() : null};
+}
+"""
+
+SAMGUK_PATH = "apps/15-samguk-march/"
+
+JS_SAMGUK = r"""
+() => {
+  const g = window.__samguk;
+  if (!g) return null;
+  const vis = id => { const e = document.getElementById(id); return !!e && !e.hidden && e.getBoundingClientRect().height > 0; };
+  const st = g.state();
+  const field = document.getElementById('field');
+  const fb = field ? field.getBoundingClientRect() : {width: 0, height: 0};
+  return {version: g.version, screen: st.screen, units: st.units, team: st.team, stars: st.stars,
+          battle: st.battle, result: st.result, paused: st.paused,
+          start: vis('startScreen'), play: vis('playScreen'), roster: vis('rosterScreen'), panel: vis('resultPanel'),
+          pause: vis('pauseOv'), deployBtns: document.querySelectorAll('#deployRow .d-btn').length,
+          codexCards: document.querySelectorAll('#codex button').length,
+          fieldW: Math.round(fb.width), fieldH: Math.round(fb.height),
+          resultStars: document.getElementById('resultStars') ? document.getElementById('resultStars').textContent.trim() : null};
 }
 """
 
@@ -2394,6 +2417,100 @@ def run(live=False):
             ctx.close()
 
             detail["moment"] = {"ok": mo_ok, **mo, "errors": [short_err(e) for e in mo_errs]}
+
+            # --- 4o. NO.15 삼국 대행진: the start screen shows the 23-unit
+            #     roster and a 5-slot team; 출진! opens a battle with five
+            #     deploy buttons; a real click on a deploy button spends food
+            #     and puts a unit on the field; pause stops the clock; a won
+            #     battle shows the result with stars and saves them.
+            sg = {}
+            sg_errs = []
+            sg_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: sg_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: sg_errs.append(str(e)))
+            try:
+                page.goto(base + SAMGUK_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                sg["idle"] = page.evaluate(JS_SAMGUK)
+                sg["startText"] = page.locator("#startBtn").inner_text().strip()
+                page.evaluate("() => window.__samguk.setSeed(15)")
+                page.locator("#startBtn").click()
+                page.wait_for_timeout(200)
+                sg["play"] = page.evaluate(JS_SAMGUK)
+                page.evaluate("() => window.__samguk.give(500)")
+                sg["before"] = page.evaluate(JS_SAMGUK)
+                page.locator("#deployRow .d-btn").first.click()
+                page.wait_for_timeout(100)
+                sg["deployed"] = page.evaluate(JS_SAMGUK)
+                page.locator("#pauseBtn").click()
+                sg["paused0"] = page.evaluate(JS_SAMGUK)
+                page.evaluate("() => window.__samguk.tick(5000)")
+                page.wait_for_timeout(300)
+                sg["paused"] = page.evaluate(JS_SAMGUK)
+                page.locator("#resumeBtn").click()
+                page.evaluate("() => window.__samguk.tick(3000)")
+                sg["moved"] = page.evaluate(JS_SAMGUK)
+                page.evaluate("() => window.__samguk.winNow()")
+                page.wait_for_timeout(300)
+                sg["won"] = page.evaluate(JS_SAMGUK)
+                sg["store"] = page.evaluate("() => localStorage.getItem('monomint.samguk.v1')")
+                page.evaluate("() => window.__samguk.reset()")
+                page.evaluate("() => window.__samguk.roster()")
+                page.wait_for_timeout(200)
+                sg["roster"] = page.evaluate(JS_SAMGUK)
+                page.evaluate("() => window.__samguk.reset()")
+            except Exception as e:
+                failures.append("SAMGUK: could not observe (%s)" % short_err(str(e)))
+                sg_ok = False
+
+            def sg_fail(msg):
+                failures.append("SAMGUK: " + msg)
+
+            idle = sg.get("idle") or {}
+            if sg and not (idle.get("screen") == "start" and idle.get("start") and not idle.get("play")
+                           and idle.get("units") == 23 and len(idle.get("team") or []) == 5):
+                sg_fail("page did not start on the start screen with 23 units and a 5-slot team (%s)" % idle); sg_ok = False
+            if sg.get("startText") is not None and sg.get("startText") != "출진!":
+                sg_fail("start button reads %r, expected '출진!'" % sg.get("startText")); sg_ok = False
+            pl = sg.get("play")
+            if pl is not None and not (pl.get("screen") == "play" and pl.get("play") and not pl.get("start")
+                                       and pl.get("deployBtns") == 5 and (pl.get("battle") or {}).get("over") is False
+                                       and pl.get("fieldW", 0) >= 380 and pl.get("fieldH", 0) > 200):
+                sg_fail("출진! did not open a battle with five deploy buttons (%s)" % pl); sg_ok = False
+            bf = (sg.get("before") or {}).get("battle") or {}
+            dp = (sg.get("deployed") or {}).get("battle") or {}
+            if sg.get("deployed") is not None and not (dp.get("deployed") == bf.get("deployed", 0) + 1
+                                                       and dp.get("food", 0) < bf.get("food", 0)):
+                sg_fail("a real click on a deploy button did not spend food and deploy (%s -> %s)" % (bf, dp)); sg_ok = False
+            p0 = (sg.get("paused0") or {}).get("battle") or {}
+            pz = sg.get("paused")
+            if pz is not None and not (pz.get("paused") and pz.get("pause") and (pz.get("battle") or {}).get("t") == p0.get("t")):
+                sg_fail("pause did not stop the battle clock (%s)" % pz); sg_ok = False
+            mv = (sg.get("moved") or {}).get("battle") or {}
+            if sg.get("moved") is not None and not (mv.get("t", 0) > p0.get("t", 0)):
+                sg_fail("the battle did not go on after resume (%s)" % mv); sg_ok = False
+            wn = sg.get("won")
+            if wn is not None and not (wn.get("screen") == "result" and wn.get("panel")
+                                       and (wn.get("result") or {}).get("won") and (wn.get("result") or {}).get("stars", 0) >= 1):
+                sg_fail("a won battle did not show the result with stars (%s)" % wn); sg_ok = False
+            if "store" in sg:
+                try:
+                    rec = json.loads(sg["store"] or "{}")
+                except ValueError:
+                    rec = {}
+                if not (int((rec.get("stars") or {}).get("1", 0)) >= 1 and int(rec.get("wins", 0)) == 1):
+                    sg_fail("monomint.samguk.v1 did not keep stage stars and wins (%s)" % sg["store"]); sg_ok = False
+            ro = sg.get("roster")
+            if ro is not None and not (ro.get("roster") and ro.get("codexCards") == 23):
+                sg_fail("the roster did not list all 23 units (%s)" % ro); sg_ok = False
+            if sg_errs:
+                sg_fail("%d console/page error(s): %s" % (len(sg_errs), short_err(sg_errs[0]))); sg_ok = False
+            page.close()
+            ctx.close()
+
+            detail["samguk"] = {"ok": sg_ok, **sg, "errors": [short_err(e) for e in sg_errs]}
         finally:
             browser.close()
             pw.stop()
@@ -2421,6 +2538,7 @@ def run(live=False):
         "odd": detail.get("odd", {}),
         "tower": detail.get("tower", {}),
         "moment": detail.get("moment", {}),
+        "samguk": detail.get("samguk", {}),
         "en": detail.get("en", {}),
         "cards": detail.get("cards", {}),
         "legacy": detail.get("legacy", {}),
@@ -2469,6 +2587,8 @@ def print_table(rep):
     lines.append("TOWER perfect        %s" % ("ok" if ptr.get("ok") else "FAIL"))
     mor = rep.get("moment", {})
     lines.append("MOMENT perfect       %s" % ("ok" if mor.get("ok") else "FAIL"))
+    sgr = rep.get("samguk", {})
+    lines.append("SAMGUK march         %s" % ("ok" if sgr.get("ok") else "FAIL"))
     en = rep.get("en", {})
     if en.get("pages"):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None

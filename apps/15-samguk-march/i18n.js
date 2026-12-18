@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.2.0)
+/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.3.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows the Korean page. Unit names, nations, classes and moves
    live in units.js next to their pixel art (ko/en on each entry). */

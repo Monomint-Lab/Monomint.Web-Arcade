@@ -1,9 +1,9 @@
-/* MonoMint · NO.15 삼국 대행진 — Styles (v1.2.0)
+/* MonoMint · NO.15 삼국 대행진 — Styles (v1.3.0)
    Built to the 390px mockup made before the build (start / battle / line-up):
    hanji paper page (#F3E6C8), ink text (#2B2118), cream cards, one red main
    button, and nation colours (Shu green, Wei blue, Wu red) on card borders.
-   Pixel units are drawn on <canvas> with smoothing off, two CSS pixels per
-   art pixel. CSS and canvas only, no image files. Loaded after brand.css so
+   Pixel units are drawn on <canvas> with smoothing off, one CSS pixel per
+   art pixel of the 96×68 HD frames (v1.3.0). CSS and canvas only, no image files. Loaded after brand.css so
    this game's own tone wins (games keep their own palette, DESIGN.md). */
 
 :root {
@@ -340,7 +340,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 }
 .detail:empty { display: none; }
 .d-top { display: flex; gap: 10px; align-items: flex-start; }
-.d-top canvas { flex: none; width: 102px; height: 84px; }
+.d-top canvas { flex: none; width: 96px; height: 68px; }
 .d-name { margin: 4px 0 0; font-size: 18px; font-weight: 900; }
 .d-meta { margin: 2px 0 0; color: var(--sub); font-size: 14px; font-weight: 700; }
 .d-tag { margin: 4px 0 0; color: var(--red); font-size: 15px; font-weight: 800; line-height: 1.35; }
@@ -558,7 +558,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   color: #FFF8E6;
   text-align: center;
 }
-.g-reveal canvas { width: 136px; height: 112px; image-rendering: pixelated; }
+.g-reveal canvas { width: 144px; height: 102px; image-rendering: pixelated; }
 .g-reveal b { margin-top: 8px; font-size: 22px; }
 .g-reveal .g-sub { margin-top: 4px; color: #D9C9A8; font-size: 15px; }
 .g-empty { margin: 0; color: #D9C9A8; font-size: 16px; line-height: 1.5; }
@@ -642,8 +642,42 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .app .mm-foot .fine { color: var(--sub); }
 .app .mm-pill { color: var(--ink); border-color: var(--line); background: var(--card); }
 
+/* ---------- v1.3.0 HD pixel UI ----------
+   Same colours and spacing as before; what changes is the finish, so the
+   screens match the new HD sprites: a crest of three banners over an
+   ink-outlined title, a raised main button with a lit top and pressed-in
+   bottom, cards with a light top edge and a floor under each unit, and a
+   floor reflection under the big showcase sprites. */
+.crest { display: block; width: 132px; height: 44px; margin: 22px auto 0; image-rendering: pixelated; }
+.crest + .title { margin-top: 6px; }
+.title {
+  text-shadow: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink),
+    2px 2px 0 var(--ink), -2px 2px 0 var(--ink), 2px -2px 0 var(--ink), -2px -2px 0 var(--ink), 0 5px 0 var(--ink);
+  color: #E8432F;
+}
+.btn-main {
+  position: relative;
+  border: 2px solid var(--ink);
+  background: linear-gradient(#D23A2C, var(--red) 55%, #9A2019);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, .3), inset 0 -5px 0 rgba(60, 10, 6, .35), 0 4px 0 var(--ink);
+  text-shadow: 0 2px 0 rgba(43, 33, 24, .55);
+  transition: transform .06s, box-shadow .06s;
+}
+.btn-main:active { transform: translateY(3px); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .2), inset 0 -2px 0 rgba(60, 10, 6, .35), 0 1px 0 var(--ink); }
+.btn-ghost { box-shadow: inset 0 2px 0 #FFFFFF, 0 3px 0 rgba(43, 33, 24, .25); }
+.slot:not(.slot--empty), .u-card, .d-btn, .g-card, .stage-btn {
+  box-shadow: inset 0 2px 0 #FFFFFF, inset 0 -3px 0 rgba(43, 33, 24, .1), 0 2px 0 rgba(43, 33, 24, .18);
+}
+.slot canvas, .u-card canvas, .d-btn canvas, .g-card canvas {
+  background: radial-gradient(ellipse 36% 12% at 50% 92%, rgba(43, 33, 24, .2), transparent 70%),
+    linear-gradient(transparent 62%, rgba(201, 178, 124, .32));
+}
+.d-top canvas, .g-reveal canvas { -webkit-box-reflect: below -4px linear-gradient(transparent 62%, rgba(255, 255, 255, .28)); }
+.d-top canvas { border-radius: 8px; background: linear-gradient(#FFF8E6 58%, #EFE0BE); box-shadow: inset 0 0 0 1px var(--line); }
+
 @media (max-width: 340px) {
   .title { font-size: 34px; margin-top: 24px; }
+  .crest + .title { margin-top: 4px; }
   .slot b, .u-card b { font-size: 12px; }
   .d-btn b { font-size: 14px; }
   .tool-btn b { font-size: 15px; }
@@ -652,6 +686,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 @media (prefers-reduced-motion: reduce) {
   .btn-main, .btn-ghost, .d-btn, .chip-btn { transition: none; }
+  .btn-main:active { transform: none; }
   .event-banner, .is-press, .g-reveal.is-anim canvas, .g-card.is-anim, .g-flash.is-on,
   .result-stars, .result-title { animation: none; }
   .hp-bar i { transition: none; }

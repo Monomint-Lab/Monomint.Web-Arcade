@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#120f3d">
-<meta name="description" content="초성 스피드 60초 — 주제와 초성만 보고 60초 동안 단어를 몇 개나 맞히는지 겨루는 초성 퀴즈. 과일·동물·나라·직업 등 13개 주제 400여 단어, 5연속 정답마다 +3초, 친구에게 보내는 도전장 링크. 설치·회원가입 없음.">
+<meta name="description" content="초성 스피드 60초 — 주제와 초성만 보고 60초 동안 단어를 몇 개나 맞히는지 겨루는 초성 퀴즈. 과일·동물·나라·직업 등 13개 주제 400여 단어, 5연속 정답마다 +3초와 FEVER 보너스, 친구에게 보내는 도전장 링크. 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="초성 스피드 60초 · MonoMint">
-<meta property="og:description" content="ㅅㄱ, ㄱㄹ, ㅎㄹㅇ… 주제와 초성만 보고 60초에 몇 개 맞힐까? 5연속 정답마다 +3초, 친구에게 도전장 보내기.">
+<meta property="og:description" content="ㅅㄱ, ㄱㄹ, ㅎㄹㅇ… 주제와 초성만 보고 60초에 몇 개 맞힐까? 5연속 정답마다 +3초와 FEVER 보너스, 친구에게 도전장 보내기.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/11-chosung-speed/">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -27,7 +27,7 @@
    "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/11-chosung-speed/#game",
    "name": "초성 스피드 60초",
    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/11-chosung-speed/",
-   "description": "주제와 초성만 보고 60초 동안 단어를 맞히는 한국어 초성 퀴즈. 13개 주제 400여 단어, 콤보 보너스와 친구 도전장 링크.",
+   "description": "주제와 초성만 보고 60초 동안 단어를 맞히는 한국어 초성 퀴즈. 13개 주제 400여 단어, 5연속 정답 +3초와 FEVER 보너스, 친구 도전장 링크.",
    "applicationCategory": "GameApplication",
    "genre": "Word",
    "gamePlatform": "Web browser",
@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.0.0">
+<link rel="stylesheet" href="style.css?v=1.1.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -80,7 +80,7 @@
     </a>
 
     <div class="hud-right">
-      <span class="mm-pill hud-pill">v1.0.0</span>
+      <span class="mm-pill hud-pill">v1.1.0</span>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
@@ -124,14 +124,17 @@
       <div class="bulbs" aria-hidden="true"></div>
 
       <div class="board-top">
-        <div class="clock">
+        <div class="clock" id="clock">
           <b class="clock-num" id="timeVal">60</b>
           <span class="clock-unit" data-i18n="sec">초</span>
+          <span class="clock-delta" id="clockDelta" aria-hidden="true"></span>
         </div>
         <div class="bar" aria-hidden="true"><i class="bar-fill" id="timeBar"></i></div>
         <div class="now">
           <b class="now-num" id="scoreNow">0</b>
+          <span class="now-record" id="recordLive" hidden>NEW BEST</span>
           <span class="now-combo" id="comboVal" hidden></span>
+          <span class="now-bonus" id="bonusVal" hidden></span>
         </div>
       </div>
 
@@ -151,6 +154,7 @@
       </form>
 
       <p class="countdown" id="countdown" aria-hidden="true" hidden>3</p>
+      <div class="fx" id="fx" aria-hidden="true"></div>
       <div class="confetti" id="confetti" aria-hidden="true"></div>
 
       <div class="ov" id="ovStart">
@@ -164,7 +168,7 @@
         <ul class="ov-tips">
           <li data-i18n="ov.tip1">맞히면 엔터 없이 바로 다음 문제</li>
           <li data-i18n="ov.tip2">패스하면 3초가 줄어요</li>
-          <li data-i18n="ov.tip3">5연속 정답마다 +3초</li>
+          <li data-i18n="ov.tip3">5연속 정답 +3초, 그 뒤는 FEVER 보너스</li>
         </ul>
         <p class="ov-hint" data-i18n="ov.hint">한글 키보드로 입력해요</p>
       </div>
@@ -179,6 +183,7 @@
       </div>
       <p class="result-label" data-i18n="result.label">60초 동안 맞힌 단어</p>
       <p class="result-grade" id="resultGrade"></p>
+      <p class="result-stats" id="resultStats"></p>
       <p class="result-vs" id="resultVs" hidden></p>
       <p class="result-best" id="resultBest"></p>
       <div class="missed" id="missedWrap" hidden>
@@ -224,11 +229,11 @@
   </footer>
 
 </div>
-<script src="i18n.js?v=1.0.0"></script>
+<script src="i18n.js?v=1.1.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="words.js?v=1.0.0"></script>
-<script src="audio.js?v=1.0.0"></script>
-<script src="game.js?v=1.0.0"></script>
+<script src="words.js?v=1.1.0"></script>
+<script src="audio.js?v=1.1.0"></script>
+<script src="game.js?v=1.1.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

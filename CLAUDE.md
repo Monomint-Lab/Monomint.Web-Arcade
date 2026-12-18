@@ -106,6 +106,7 @@ apps/10-perfect-circle/        완벽한 원 그리기(한 번에 원 그리기 
 apps/11-chosung-speed/         초성 스피드 60초(주제·초성 보고 단어 맞히기 퀴즈) 게임 + guide.html
 apps/12-odd-color/             다른 색 찾기(딱 하나 다른 색 칸 찾기 색감 테스트) 게임 + guide.html
 apps/13-perfect-tower/          퍼펙트 타워(원탭 탑 쌓기 타이밍) 게임 + guide.html
+apps/14-perfect-moment/         딱 맞는 순간(원을 도는 점 60초 원터치 타이밍) 게임 + guide.html
 assets/brand.css · portal.css · legal.css · i18n.js
 tools/qa.py                    배포 전 검증 (Playwright)
 tools/monomint/                수박이 봇 운영 코드 (inbox.json 큐)

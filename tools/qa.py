@@ -37,7 +37,7 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.8"},
+    {"path": "", "label": "/", "pill": "v1.9.9"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.10.1"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.10.1"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.2.3"},
@@ -61,6 +61,8 @@ PAGES = (
     {"path": "apps/12-odd-color/guide.html", "label": "/apps/12-odd-color/guide.html", "pill": "v1.0.0"},
     {"path": "apps/13-perfect-tower/", "label": "/apps/13-perfect-tower/", "pill": "v1.1.0"},
     {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.1.0"},
+    {"path": "apps/14-perfect-moment/", "label": "/apps/14-perfect-moment/", "pill": "v1.0.0"},
+    {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.0.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -88,6 +90,7 @@ EN_TARGETS = (
     ("apps/11-chosung-speed/?lang=en", "#startBtn", "Start"),
     ("apps/12-odd-color/?lang=en", "#startBtn", "Start"),
     ("apps/13-perfect-tower/?lang=en", "#startBtn", "Start"),
+    ("apps/14-perfect-moment/?lang=en", "#startBtn", "Start"),
 )
 
 # Moved apps (2026-12-11): 02 and 05 now live on Monomint.Services. The old
@@ -370,6 +373,26 @@ JS_TOWER = r"""
           canvasW: Math.round(box.width), canvasH: Math.round(box.height),
           backing: c ? c.width : 0,
           panel: !!rp && !rp.hidden,
+          resultScore: document.getElementById('resultScore') ? document.getElementById('resultScore').textContent.trim() : null};
+}
+"""
+
+MOMENT_PATH = "apps/14-perfect-moment/"
+
+JS_MOMENT = r"""
+() => {
+  const m = window.__moment;
+  if (!m) return null;
+  const vis = id => { const e = document.getElementById(id); return !!e && !e.hidden && e.getBoundingClientRect().height > 0; };
+  const ring = document.getElementById('ring');
+  const box = ring ? ring.getBoundingClientRect() : {width: 0, height: 0};
+  return {state: m.state, score: m.score, hearts: m.hearts, hits: m.hits, perfects: m.perfects, goods: m.goods,
+          misses: m.misses, combo: m.combo, good: m.good, perfect: m.perfect, speed: m.speed,
+          timeLeft: m.timeLeft, endCause: m.endCause, best: m.best, plays: m.plays, perfTotal: m.perfTotal,
+          start: vis('startScreen'), play: vis('playScreen'), panel: vis('resultPanel'), pause: vis('pauseOv'),
+          ringW: Math.round(box.width), ringH: Math.round(box.height),
+          zoneD: (document.getElementById('zoneGood') || {getAttribute: () => ''}).getAttribute('d') || '',
+          scoreText: document.getElementById('scoreNow') ? document.getElementById('scoreNow').textContent.trim() : null,
           resultScore: document.getElementById('resultScore') ? document.getElementById('resultScore').textContent.trim() : null};
 }
 """
@@ -2258,6 +2281,119 @@ def run(live=False):
             ctx.close()
 
             detail["tower"] = {"ok": pt_ok, **pt, "errors": [short_err(e) for e in pt_errs]}
+
+            # --- 4n. NO.14 딱 맞는 순간: 시작 opens the play screen with a
+            #     zone on the ring; a real click on the tap area is judged;
+            #     PERFECT/GOOD/MISS follow the zone edges (inclusive) and the
+            #     combo multiplier; pause stops the clock; three MISSes end the
+            #     round, show the result, save; 60 s ends a round on time;
+            #     다시 하기 restarts.
+            mo = {}
+            mo_errs = []
+            mo_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: mo_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: mo_errs.append(str(e)))
+            try:
+                page.goto(base + MOMENT_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                mo["idle"] = page.evaluate(JS_MOMENT)
+                mo["startText"] = page.locator("#startBtn").inner_text().strip()
+                page.evaluate("() => window.__moment.setSeed(14)")
+                page.locator("#startBtn").click()
+                mo["play"] = page.evaluate(JS_MOMENT)
+                page.locator(".tapzone").click()
+                page.wait_for_timeout(150)
+                mo["clicked"] = page.evaluate(JS_MOMENT)
+                mo["edges"] = page.evaluate("""() => {
+                  const m = window.__moment, g = m.good, p = m.perfect, out = [];
+                  out.push(m.judge(p, g, p), m.judge(p + 0.01, g, p), m.judge(-g, g, p), m.judge(g + 0.01, g, p));
+                  return out;
+                }""")
+                page.evaluate("() => window.__moment.reset()")
+                page.locator("#startBtn").click()
+                for _ in range(5):
+                    page.evaluate("() => window.__moment.perfectTap()")
+                mo["five"] = page.evaluate(JS_MOMENT)
+                page.evaluate("() => window.__moment.tapAt(window.__moment.good - 0.5)")
+                mo["good"] = page.evaluate(JS_MOMENT)
+                page.locator("#pauseBtn").click()
+                mo["paused0"] = page.evaluate(JS_MOMENT)
+                page.evaluate("() => window.__moment.tick(5000)")
+                page.wait_for_timeout(300)
+                mo["paused"] = page.evaluate(JS_MOMENT)
+                page.locator("#resumeBtn").click()
+                for _ in range(3):
+                    page.evaluate("() => window.__moment.tapAt(90)")
+                page.wait_for_timeout(200)
+                mo["over"] = page.evaluate(JS_MOMENT)
+                mo["store"] = page.evaluate("() => localStorage.getItem('monomint.moment.v1')")
+                page.wait_for_timeout(500)
+                page.locator("#againBtn").click()
+                mo["again"] = page.evaluate(JS_MOMENT)
+                page.evaluate("() => window.__moment.tick(61000)")
+                mo["timeup"] = page.evaluate(JS_MOMENT)
+                page.evaluate("() => window.__moment.reset()")
+            except Exception as e:
+                failures.append("MOMENT: could not observe (%s)" % short_err(str(e)))
+                mo_ok = False
+
+            def mo_fail(msg):
+                failures.append("MOMENT: " + msg)
+
+            idle = mo.get("idle") or {}
+            if mo and not (idle.get("state") == "idle" and idle.get("start") and not idle.get("play")):
+                mo_fail("page did not start idle on the start screen (%s)" % idle); mo_ok = False
+            if mo.get("startText") is not None and mo.get("startText") != "시작":
+                mo_fail("start button reads %r, expected '시작'" % mo.get("startText")); mo_ok = False
+            pl = mo.get("play")
+            if pl is not None and not (pl.get("state") == "play" and pl.get("play") and not pl.get("start")
+                                       and pl.get("hearts") == 3 and pl.get("score") == 0
+                                       and pl.get("zoneD", "").startswith("M") and pl.get("ringW", 0) >= 200
+                                       and abs(pl.get("ringW", 0) - pl.get("ringH", 0)) <= 2):
+                mo_fail("시작 did not open a fresh round with a zone on the ring (%s)" % pl); mo_ok = False
+            ck = mo.get("clicked")
+            if ck is not None and not (ck.get("state") == "play" and (ck.get("hits", 0) + ck.get("misses", 0)) == 1):
+                mo_fail("a real click on the tap area was not judged once (%s)" % ck); mo_ok = False
+            if mo.get("edges") is not None and mo.get("edges") != ["perfect", "good", "good", "miss"]:
+                mo_fail("zone edges judged wrong (%s)" % mo.get("edges")); mo_ok = False
+            fv = mo.get("five")
+            if fv is not None and not (fv.get("perfects") == 5 and fv.get("combo") == 5 and fv.get("score") == 660
+                                       and fv.get("speed") == 180 and abs(fv.get("good", 0) - 20) < 1e-6):
+                mo_fail("five PERFECTs did not score 4x120+180 and speed/narrow the zone (%s)" % fv); mo_ok = False
+            gd = mo.get("good")
+            if gd is not None and not (gd.get("goods") == 1 and gd.get("score") == 735 and gd.get("combo") == 6):
+                mo_fail("a tap just inside the green was not a x1.5 GOOD (%s)" % gd); mo_ok = False
+            pz = mo.get("paused")
+            p0 = mo.get("paused0") or {}
+            if pz is not None and not (pz.get("state") == "paused" and pz.get("pause")
+                                       and pz.get("timeLeft") == p0.get("timeLeft") and 0 < pz.get("timeLeft", 0) < 60000):
+                mo_fail("pause did not stop the clock (%s)" % pz); mo_ok = False
+            ov = mo.get("over")
+            if ov is not None and not (ov.get("state") == "over" and ov.get("panel") and not ov.get("play")
+                                       and ov.get("hearts") == 0 and ov.get("endCause") == "hearts"
+                                       and ov.get("plays") == 1 and ov.get("best") == 735 and ov.get("resultScore") == "735"):
+                mo_fail("three MISSes did not end the round and show the result (%s)" % ov); mo_ok = False
+            if "store" in mo:
+                try:
+                    rec = json.loads(mo["store"] or "{}")
+                except ValueError:
+                    rec = {}
+                if not (int(rec.get("best", 0)) == 735 and int(rec.get("plays", 0)) == 1 and int(rec.get("perfects", 0)) == 5):
+                    mo_fail("monomint.moment.v1 did not keep best/plays/perfects (%s)" % mo["store"]); mo_ok = False
+            ag = mo.get("again")
+            if ag is not None and not (ag.get("state") == "play" and ag.get("play") and not ag.get("panel") and ag.get("score") == 0 and ag.get("hearts") == 3):
+                mo_fail("다시 하기 did not start a new round (%s)" % ag); mo_ok = False
+            tu = mo.get("timeup")
+            if tu is not None and not (tu.get("state") == "over" and tu.get("endCause") == "time" and tu.get("timeLeft") == 0 and tu.get("panel")):
+                mo_fail("60 seconds did not end the round on time (%s)" % tu); mo_ok = False
+            if mo_errs:
+                mo_fail("%d console/page error(s): %s" % (len(mo_errs), short_err(mo_errs[0]))); mo_ok = False
+            page.close()
+            ctx.close()
+
+            detail["moment"] = {"ok": mo_ok, **mo, "errors": [short_err(e) for e in mo_errs]}
         finally:
             browser.close()
             pw.stop()
@@ -2284,6 +2420,7 @@ def run(live=False):
         "chosung": detail.get("chosung", {}),
         "odd": detail.get("odd", {}),
         "tower": detail.get("tower", {}),
+        "moment": detail.get("moment", {}),
         "en": detail.get("en", {}),
         "cards": detail.get("cards", {}),
         "legacy": detail.get("legacy", {}),
@@ -2330,6 +2467,8 @@ def print_table(rep):
     lines.append("ODD color            %s" % ("ok" if ocr.get("ok") else "FAIL"))
     ptr = rep.get("tower", {})
     lines.append("TOWER perfect        %s" % ("ok" if ptr.get("ok") else "FAIL"))
+    mor = rep.get("moment", {})
+    lines.append("MOMENT perfect       %s" % ("ok" if mor.get("ok") else "FAIL"))
     en = rep.get("en", {})
     if en.get("pages"):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None

@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Styles (v1.0.0)
+/* MonoMint · NO.15 삼국 대행진 — Styles (v1.1.0)
    Built to the 390px mockup made before the build (start / battle / line-up):
    hanji paper page (#F3E6C8), ink text (#2B2118), cream cards, one red main
    button, and nation colours (Shu green, Wei blue, Wu red) on card borders.
@@ -379,28 +379,30 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  min-height: 40px;
+  min-height: 32px;
   font-size: 16px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.c-enemy { color: #7A3B2E; }
-.c-mine { color: var(--wei); }
-.c-bonus { flex: 1; overflow: hidden; color: var(--sub); font-size: 13px; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
+.c-enemy { color: #7A3B2E; white-space: nowrap; }
+.c-mine { color: var(--wei); white-space: nowrap; }
+.c-food { font-size: 17px; font-weight: 900; white-space: nowrap; }
+.c-bonus { flex: 1; min-width: 0; overflow: hidden; color: var(--sub); font-size: 13px; text-align: right; white-space: nowrap; text-overflow: ellipsis; }
+/* v1.1.0 upright field: fills what the screen has left, 340–560 px tall */
 .field {
   display: block;
   width: calc(100% + 32px);
-  height: auto;
-  aspect-ratio: 390 / 330;
+  height: clamp(340px, calc(100vh - 332px), 560px);
+  height: clamp(340px, calc(100svh - 332px), 560px);
   margin: 0 -16px;
-  background: var(--sky);
+  background: #8DBF6A;
   touch-action: manipulation;
 }
 .deploy {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
-  margin: 12px 0 0;
+  margin: 4px 0 0;
 }
 .d-btn {
   position: relative;
@@ -443,20 +445,22 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   background: #FFD24A;
 }
 .d-btn:active { transform: scale(.97); }
+.d-btn.is-go { animation: d-go .32s ease-out; }
+@keyframes d-go { 0% { transform: translateY(0); } 35% { transform: translateY(-6px); box-shadow: 0 0 0 3px #FFD24A; } 100% { transform: translateY(0); } }
 
 .tools {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
 }
 .tool-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 72px;
+  gap: 4px;
+  height: 60px;
   border: 2px solid var(--ink);
   border-radius: 12px;
   background: var(--card);
@@ -471,7 +475,6 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .tool-btn.is-ready { background: #FFE7C2; box-shadow: inset 0 0 0 2px #E06A12; }
 .charge { display: block; width: 76%; height: 12px; border-radius: 6px; background: #E3D3B0; overflow: hidden; }
 .charge i { display: block; height: 100%; width: 0; background: #E06A12; }
-.food { margin: 12px 0 0; text-align: center; font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; }
 
 .pause-ov {
   position: absolute;
@@ -536,4 +539,5 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 @media (prefers-reduced-motion: reduce) {
   .btn-main, .btn-ghost, .d-btn, .chip-btn { transition: none; }
+  .d-btn.is-go { animation: none; }
 }

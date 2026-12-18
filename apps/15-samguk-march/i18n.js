@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.0.0)
+/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.1.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows the Korean page. Unit names, nations, classes and moves
    live in units.js next to their pixel art (ko/en on each entry). */
@@ -16,7 +16,7 @@ window.MM_I18N = {
     'a11y.pause': '일시정지',
     'a11y.back': '뒤로',
     'a11y.stages': '스테이지 고르기',
-    'a11y.field': '한 줄 전장. 왼쪽이 적의 성, 오른쪽이 내 성입니다.',
+    'a11y.field': '세로 전장. 위가 적의 성, 아래가 내 성입니다.',
     'a11y.deploy': '{name} 내보내기, 군량 {cost}',
     'a11y.wait': '{name} 대기 {s}초',
     'a11y.slot': '{n}번 칸: {name}',
@@ -110,7 +110,7 @@ window.MM_I18N = {
     'a11y.pause': 'Pause',
     'a11y.back': 'Back',
     'a11y.stages': 'Choose a stage',
-    'a11y.field': 'One-lane battlefield. The enemy castle is on the left, yours on the right.',
+    'a11y.field': 'Upright battlefield. The enemy castle is at the top, yours at the bottom.',
     'a11y.deploy': 'Send {name}, {cost} food',
     'a11y.wait': '{name} ready in {s}s',
     'a11y.slot': 'Slot {n}: {name}',

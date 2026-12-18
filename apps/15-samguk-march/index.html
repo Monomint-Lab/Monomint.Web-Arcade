@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.0.0">
+<link rel="stylesheet" href="style.css?v=1.1.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -119,7 +119,7 @@
     <button class="btn-main" id="rosterDone" type="button" data-i18n="done">편성 완료</button>
   </section>
 
-  <!-- play: 성 체력·시간 / 전장 / 장수 버튼 5개 / 둔전·화포 / 군량 -->
+  <!-- play (v1.1.0 세로): 적 성 체력 / 세로 전장(위 적 성, 아래 내 성) / 군량·내 성 체력 / 장수 버튼 5개 / 둔전·화포 -->
   <section class="screen screen--play" id="playScreen" hidden>
     <div class="bar">
       <button class="chip-btn" id="pauseBtn" type="button" aria-label="일시정지" data-i18n-aria-label="a11y.pause">
@@ -128,18 +128,20 @@
       <b class="bar-title" id="stageName"></b>
       <span class="bar-count" id="clock">3:00</span>
     </div>
-    <div class="castle-line">
+    <div class="castle-line castle-line--top">
       <span class="c-enemy" id="enemyHp">적 성 100%</span>
       <span class="c-bonus" id="bonusLine"></span>
+    </div>
+    <canvas class="field" id="field" width="390" height="520" role="img" aria-label="세로 전장. 위가 적의 성, 아래가 내 성입니다." data-i18n-aria-label="a11y.field"></canvas>
+    <div class="castle-line castle-line--bottom">
+      <span class="c-food" id="foodLine">군량 50 / 450</span>
       <span class="c-mine" id="myHp">내 성 100%</span>
     </div>
-    <canvas class="field" id="field" width="390" height="330" role="img" aria-label="한 줄 전장. 왼쪽이 적의 성, 오른쪽이 내 성입니다." data-i18n-aria-label="a11y.field"></canvas>
     <div class="deploy" id="deployRow"></div>
     <div class="tools">
       <button class="tool-btn" id="farmBtn" type="button"><b id="farmLabel">둔전 Lv1→2</b><span id="farmCost">군량 40</span></button>
       <button class="tool-btn" id="cannonBtn" type="button"><b data-i18n="cannon">화포</b><i class="charge"><i id="cannonFill"></i></i></button>
     </div>
-    <p class="food" id="foodLine">군량 50 / 450</p>
 
     <div class="pause-ov" id="pauseOv" hidden>
       <p class="pause-title" data-i18n="paused">잠시 멈춤</p>
@@ -186,18 +188,18 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.0.0</span>
+      <span class="mm-pill">v1.1.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.0.0"></script>
+<script src="i18n.js?v=1.1.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="units.js?v=1.0.0"></script>
-<script src="engine.js?v=1.0.0"></script>
-<script src="audio.js?v=1.0.0"></script>
-<script src="game.js?v=1.0.0"></script>
+<script src="units.js?v=1.1.0"></script>
+<script src="engine.js?v=1.1.0"></script>
+<script src="audio.js?v=1.1.0"></script>
+<script src="game.js?v=1.1.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

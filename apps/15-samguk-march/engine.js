@@ -1,10 +1,12 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.0.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.1.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
 
-   One lane, 390 units wide. Side 0 (you) holds the castle on the right and
-   marches left; side 1 holds the castle on the left and marches right.
+   One lane, 390 units long. Side 0 (you) holds the castle at the high end
+   and marches toward 0; side 1 holds the castle at the low end. Since
+   v1.1.0 the page draws this lane top to bottom (enemy castle on top, yours
+   at the bottom); the numbers here did not change, so balance stays.
    Food fills every second; a unit goes out when you can pay for it and its
    cooldown is over. Units walk until something of the other side is in
    range, then fight. Reaching the enemy castle, they hit the castle.
@@ -139,7 +141,7 @@
     };
     this.units.push(u);
     s.deployed++;
-    this.emit({ k: 'spawn', side: side, x: u.x, id: d.id });
+    this.emit({ k: 'spawn', side: side, x: u.x, id: d.id, lane: u.lane, uid: u.uid });
     return u;
   };
 
@@ -317,8 +319,9 @@
           u.atkAnim = 0.22;
           if (d.range >= RANGED) {
             var tx = ft.unit ? ft.unit.x : (u.side === 0 ? LEFT_FRONT : RIGHT_FRONT);
-            this.shots.push({ from: u, target: ft.unit, x: u.x, tx: tx, side: u.side, lane: u.lane,
+            this.shots.push({ from: u, target: ft.unit, x: u.x, x0: u.x, tx: tx, side: u.side, lane: u.lane,
               kind: d.cls === 'strat' ? 'orb' : 'arrow', fire: d.id === 'zhouyu' || d.id === 'zhugeliang' });
+            this.emit({ k: 'shot', side: u.side, orb: d.cls === 'strat' });
           } else {
             this.strike(u, ft.unit);
             this.emit({ k: 'swing', x: u.x, lane: u.lane, side: u.side, id: d.id });
@@ -427,7 +430,7 @@
   }
 
   return {
-    VERSION: '1.0.0',
+    VERSION: '1.1.0',
     Battle: Battle,
     rng: rng,
     bonusNation: bonusNation,

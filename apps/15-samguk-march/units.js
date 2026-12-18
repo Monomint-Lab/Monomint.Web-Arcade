@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Units: pixel art + numbers (v1.0.0)
+/* MonoMint · NO.15 삼국 대행진 — Units: pixel art + numbers (v1.1.0)
    Batch 1 of 3 (작업 1218-24): 5 legends + 15 heroes, and the 3 basic
    soldiers they fight beside. Every hero is drawn by hand here as a 24×24
    pixel grid facing right: one letter = one pixel. Nothing is copied from
@@ -1519,7 +1519,7 @@
   }
 
   return {
-    VERSION: '1.0.0',
+    VERSION: '1.1.0',
     PALETTE: PALETTE, NATIONS: NATIONS, TIERS: TIERS, CLASSES: CLASSES, COUNTER: COUNTER,
     NATION_BONUS: NATION_BONUS, EFFECT: EFFECT, UNITS: UNITS, BY_ID: BY_ID,
     classMult: classMult, buildFrames: buildFrames, moves: moves, dps: dps,

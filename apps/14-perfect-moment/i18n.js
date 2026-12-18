@@ -1,10 +1,10 @@
-/* MonoMint · NO.14 딱 맞는 순간 — KO/EN dictionary (v1.0.0)
+/* MonoMint · NO.14 딱 맞는 순간 — KO/EN dictionary (v1.1.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
   ko: {
     'doc.title': '딱 맞는 순간 · MonoMint',
-    'doc.description': '딱 맞는 순간 — 원을 도는 노란 점이 초록 칸에 들어온 순간 화면을 탭하는 60초 원터치 타이밍 게임. 가운데 흰 칸이면 PERFECT, 초록 칸이면 GOOD, 밖이면 하트가 하나 줄어요. 오늘의 챌린지와 연속 기록. 설치·회원가입 없음.',
+    'doc.description': '딱 맞는 순간 — 원을 도는 노란 점이 초록 칸에 들어온 순간 화면을 탭하는 60초 원터치 타이밍 게임. 가운데 흰 칸이면 PERFECT, 초록 칸이면 GOOD, 밖이면 하트가 하나 줄어요. 3연속 PERFECT면 FEVER·황금빛 궤적, 빗나가면 FAST!/SLOW! 힌트, 결과엔 평균 오차(ms·px) 리포트. 오늘의 챌린지와 연속 기록. 설치·회원가입 없음.',
     'og.locale': 'ko_KR',
     'meta.inLanguage': 'ko',
     'meta.appleTitle': '딱 맞는 순간',
@@ -16,6 +16,7 @@ window.MM_I18N = {
     'a11y.ring': '원을 도는 점과 목표 칸. 화면 아무 곳이나 탭하거나 스페이스 키를 누르세요',
     'a11y.hearts': '남은 하트 {n}개',
     'a11y.judge': '{j}, {s}점',
+    'a11y.judgeHint': '{j} {h}, {s}점',
     'a11y.over': '끝. {s}점',
 
     'h1': '딱 맞는 순간',
@@ -31,6 +32,11 @@ window.MM_I18N = {
 
     'left': '{n}초 남음',
     'combo': '콤보 ×{n}',
+    'comboFever': 'FEVER! 콤보 ×{n}',
+    'fever': 'FEVER!',
+    'speedUp': '속도 상승!',
+    'fast': 'FAST!',
+    'slow': 'SLOW!',
     'tapAnywhere': '화면 아무 곳이나 탭',
     'legend': '초록 칸 = GOOD · 흰 칸 = PERFECT',
     'perfect': 'PERFECT',
@@ -46,6 +52,9 @@ window.MM_I18N = {
     'result.best': '최고 {best}점',
     'result.noBest': '아직 기록이 없어요',
     'result.stats': 'PERFECT {p}번 · GOOD {g}번 · 최고 콤보 {c}',
+    'result.precision': '정밀도 평균 오차 {ms}ms ({px}px) · 최고 {best}ms',
+    'result.precisionDir': '빠름 {f} · 늦음 {s}',
+    'result.precisionNone': 'PERFECT·GOOD을 맞히면 오차가 나와요',
     'result.endTime': '60초 끝',
     'result.endHearts': '하트를 모두 썼어요',
     'result.dailyClear': '오늘의 챌린지 성공! 🔥 {n}일 연속',
@@ -79,7 +88,7 @@ window.MM_I18N = {
 
   en: {
     'doc.title': 'Perfect Moment · MonoMint',
-    'doc.description': 'Perfect Moment — a 60-second one-touch timing game. Tap anywhere the moment the yellow dot circling the ring enters the green zone. The white centre is a PERFECT, the green is a GOOD, outside costs a heart. Daily challenge and streak. No install, no sign-up.',
+    'doc.description': 'Perfect Moment — a 60-second one-touch timing game. Tap anywhere the moment the yellow dot circling the ring enters the green zone. The white centre is a PERFECT, the green is a GOOD, outside costs a heart. Three PERFECTs in a row light FEVER with a golden trail, near misses show FAST!/SLOW!, and the result reports your average error in ms and px. Daily challenge and streak. No install, no sign-up.',
     'og.locale': 'en_US',
     'meta.inLanguage': 'en',
     'meta.appleTitle': 'Perfect Moment',
@@ -91,6 +100,7 @@ window.MM_I18N = {
     'a11y.ring': 'A dot circling a ring and a target zone. Tap anywhere or press Space',
     'a11y.hearts': '{n} hearts left',
     'a11y.judge': '{j}, {s} points',
+    'a11y.judgeHint': '{j} {h}, {s} points',
     'a11y.over': 'Over. {s} points',
 
     'h1': 'Perfect Moment',
@@ -106,6 +116,11 @@ window.MM_I18N = {
 
     'left': '{n}s left',
     'combo': 'Combo ×{n}',
+    'comboFever': 'FEVER! combo ×{n}',
+    'fever': 'FEVER!',
+    'speedUp': 'Speed up!',
+    'fast': 'FAST!',
+    'slow': 'SLOW!',
     'tapAnywhere': 'Tap anywhere',
     'legend': 'Green = GOOD · White = PERFECT',
     'perfect': 'PERFECT',
@@ -121,6 +136,9 @@ window.MM_I18N = {
     'result.best': 'Best {best}',
     'result.noBest': 'No record yet',
     'result.stats': '{p} perfect · {g} good · best combo {c}',
+    'result.precision': 'Precision: avg error {ms}ms ({px}px) · best {best}ms',
+    'result.precisionDir': 'fast {f} · slow {s}',
+    'result.precisionNone': 'Hit a PERFECT or GOOD to see your error',
     'result.endTime': 'Time is up',
     'result.endHearts': 'Out of hearts',
     'result.dailyClear': "Today's challenge cleared! 🔥 {n}-day streak",

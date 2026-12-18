@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060809">
-<meta name="description" content="원을 도는 점이 초록 칸에 들어온 순간 탭하는 무료 60초 타이밍 게임 가이드 — PERFECT·GOOD·MISS 판정, 점수와 콤보 배수, 맞힐수록 빨라지는 속도와 좁아지는 칸 표, 등급표, 오늘의 챌린지, 요령, 자주 묻는 질문까지 정리했습니다.">
+<meta name="description" content="원을 도는 점이 초록 칸에 들어온 순간 탭하는 무료 60초 타이밍 게임 가이드 — PERFECT·GOOD·MISS 판정, 콤보 배수, 맞힐수록 빨라지는 속도와 좁아지는 칸 표, 3연속 PERFECT로 켜지는 FEVER와 FAST!/SLOW! 힌트, 결과의 평균 오차(ms·px) 정밀도 리포트, 등급표, 오늘의 챌린지, 요령, 자주 묻는 질문까지 정리했습니다.">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="딱 맞는 순간 게임 — 60초 원터치 타이밍 (규칙·점수 표·요령·FAQ) | MonoMint">
-<meta property="og:description" content="원을 도는 점이 초록 칸에 들어온 순간 탭하는 60초 타이밍 게임. 판정, 점수 표, 등급표, 요령, FAQ.">
+<meta property="og:title" content="딱 맞는 순간 게임 — 60초 원터치 타이밍 (규칙·점수 표·FEVER·정밀도·요령·FAQ) | MonoMint">
+<meta property="og:description" content="원을 도는 점이 초록 칸에 들어온 순간 탭하는 60초 타이밍 게임. 판정, 콤보 배수, FEVER, 정밀도 리포트, 등급표, 요령, FAQ.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/14-perfect-moment/guide.html">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="딱 맞는 순간 게임 — 60초 원터치 타이밍 (규칙·점수 표·요령·FAQ) | MonoMint">
-<meta name="twitter:description" content="원을 도는 점이 초록 칸에 들어온 순간 탭하는 60초 타이밍 게임. 판정, 점수 표, 등급표, 요령, FAQ.">
+<meta name="twitter:title" content="딱 맞는 순간 게임 — 60초 원터치 타이밍 (규칙·점수 표·FEVER·정밀도·요령·FAQ) | MonoMint">
+<meta name="twitter:description" content="원을 도는 점이 초록 칸에 들어온 순간 탭하는 60초 타이밍 게임. 판정, 콤보 배수, FEVER, 정밀도 리포트, 등급표, 요령, FAQ.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
-<title>딱 맞는 순간 게임 — 60초 원터치 타이밍 (규칙·점수 표·요령·FAQ) | MonoMint</title>
+<title>딱 맞는 순간 게임 — 60초 원터치 타이밍 (규칙·점수 표·FEVER·정밀도·요령·FAQ) | MonoMint</title>
 <link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/14-perfect-moment/guide.html">
 <script type="application/ld+json">
 {
@@ -50,7 +50,31 @@
           "name": "점수는 어떻게 매기나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "점이 흰 칸 안에 있을 때 탭하면 PERFECT로 120점, 흰 칸 밖이지만 초록 칸 안이면 GOOD으로 50점입니다. 연속으로 맞히면 콤보가 쌓여 5콤보부터 1.5배, 10콤보부터 2배로 계산합니다. 초록 칸 밖에서 탭하면 MISS로 점수 없이 하트가 하나 줄고 콤보가 0이 됩니다."
+            "text": "점이 흰 칸 안에 있을 때 탭하면 PERFECT로 120점, 흰 칸 밖이지만 초록 칸 안이면 GOOD으로 50점입니다. 연속으로 맞히면 콤보가 쌓여 5콤보부터 1.5배, 10콤보부터 2배로 계산합니다. 연속 PERFECT 3번으로 켜지는 FEVER는 황금빛 궤적과 연출·사운드를 바꿀 뿐 점수 배율은 콤보 배수 그대로입니다. 초록 칸 밖에서 탭하면 MISS로 점수 없이 하트가 하나 줄고 콤보가 0이 됩니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "FEVER와 FAST!/SLOW!는 무엇인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "PERFECT를 3번 연속으로 내면 FEVER가 켜져 링과 점, 궤적이 황금빛으로 빛나고 콤보 글자가 뛰고 박자 틱이 두 배로 빨라집니다. GOOD이나 MISS를 내면 꺼집니다. GOOD이 초록 칸 바깥쪽에 아슬아슬하게 걸리거나 MISS가 초록 칸 바로 밖에서 나면, 중심보다 이르게 눌렀을 때 FAST!, 늦게 눌렀을 때 SLOW!가 함께 표시됩니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "정밀도(평균 오차)는 어떻게 계산하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "PERFECT와 GOOD으로 맞힌 탭마다 목표 칸 중심에서 벗어난 각도를 그 순간의 점 속도로 나눠 시간 오차(ms)로, 링 위 호의 길이로 바꿔 픽셀 오차(px)로 환산합니다. 결과 화면에 평균 오차(ms·px), 가장 정확했던 한 번(ms), 빠름(FAST)과 늦음(SLOW) 횟수를 보여 줍니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "소리는 어떻게 끄나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "시작 화면 오른쪽 위 스피커 버튼을 누르면 모든 합성음(박자 틱, PERFECT 화음, GOOD, MISS, FEVER, 신기록 팡파르)이 꺼지고, 이 설정은 이 기기의 localStorage(monomint.moment.v1)에 저장되어 다음에 열어도 유지됩니다."
           }
         },
         {
@@ -207,7 +231,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.0.0</span>
+      <span class="mm-pill">v1.1.0</span>
       <a class="mm-navlink mm-navlink--mint" href="./">지금 하기</a>
     </div>
   </div>
@@ -222,15 +246,15 @@
   <div class="hero">
     <p class="mm-cap mm-cap--tint">GUIDE · 딱 맞는 순간</p>
     <h1 class="mm-h1">딱 맞는 순간 — 60초 원터치 타이밍 게임</h1>
-    <p class="mm-body">원 위를 도는 노란 점이 <b>초록 칸에 들어온 순간</b> 화면 아무 곳이나 탭합니다. 가운데 흰 칸이면 PERFECT, 초록 칸이면 GOOD, 칸 밖이면 하트가 하나 줄어요. 맞힐 때마다 칸이 새 자리로 옮기고, 점은 조금 빨라지고, 칸은 조금 좁아집니다. 60초가 지나거나 하트 3개를 다 쓰면 끝. 설치·회원가입 없이 브라우저에서 바로 됩니다.</p>
+    <p class="mm-body">원 위를 도는 노란 점이 <b>초록 칸에 들어온 순간</b> 화면 아무 곳이나 탭합니다. 가운데 흰 칸이면 PERFECT, 초록 칸이면 GOOD, 칸 밖이면 하트가 하나 줄어요. 맞힐 때마다 칸이 새 자리로 옮기고, 점은 조금 빨라지고, 칸은 조금 좁아집니다. <b>PERFECT 3번 연속</b>이면 황금빛 FEVER, 맞힌 횟수가 5·10·15를 넘을 때마다 배경이 밤→노을→황혼→오로라로 바뀌고, 결과 화면에는 평균 오차(ms·px) 정밀도 리포트가 나옵니다. 60초가 지나거나 하트 3개를 다 쓰면 끝. 설치·회원가입 없이 브라우저에서 바로 됩니다.</p>
   </div>
 
   <section>
     <h2 class="mm-h2">01 · 하는 법</h2>
     <div class="card">
       <p><b>시작</b>을 누르면 노란 점이 원의 맨 위에서 시계 방향으로 돌기 시작하고, 원 위 어딘가에 초록 목표 칸이 나타납니다. 점이 초록 칸에 들어온 순간 화면 아무 곳이나 탭하세요. 원을 정확히 누를 필요는 없습니다. PC에서는 클릭, 스페이스 키, 엔터 키도 됩니다.</p>
-      <p>맞히면 목표 칸이 점보다 앞쪽의 새 자리로 옮겨 갑니다. 점이 칸을 그냥 지나가도 벌칙은 없고, 다음 바퀴에 다시 노리면 됩니다. 화면 위에는 점수, 남은 하트, 남은 시간 막대가 있고, 2번 이상 연속으로 맞히면 콤보가 나옵니다.</p>
-      <p>왼쪽 위 일시정지 버튼(PC는 Esc 또는 P 키)을 누르면 시간이 멈춥니다. 다른 탭으로 넘어가도 자동으로 멈춥니다. 결과 화면에는 점수, 등급, PERFECT·GOOD 횟수, 최고 콤보, 오늘의 챌린지 진행이 나옵니다.</p>
+      <p>맞히면 목표 칸이 점보다 앞쪽의 새 자리로 옮겨 갑니다. 점이 칸을 그냥 지나가도 벌칙은 없고, 다음 바퀴에 다시 노리면 됩니다. 화면 위에는 점수, 남은 하트, 남은 시간 막대가 있고, 2번 이상 연속으로 맞히면 콤보가 나옵니다. 점이 초록 칸에 가까워지면 칸 주변 빛이 밝아지고 아래 탭 영역 테두리가 민트색으로 켜져 탭할 때를 알려 줍니다.</p>
+      <p>왼쪽 위 일시정지 버튼(PC는 Esc 또는 P 키)을 누르면 시간이 멈춥니다. 다른 탭으로 넘어가도 자동으로 멈춥니다. 결과 화면에는 점수, 등급, PERFECT·GOOD 횟수, 최고 콤보, 평균 오차(정밀도), 오늘의 챌린지 진행이 나옵니다.</p>
     </div>
   </section>
 
@@ -248,6 +272,7 @@
         </tbody>
       </table>
       <p style="margin-top:10px">콤보 배수는 <b>1~4콤보 ×1</b>, <b>5~9콤보 ×1.5</b>, <b>10콤보부터 ×2</b>입니다. 칸의 가장자리에 딱 걸친 탭은 안쪽으로 칩니다. 아주 짧은 시간(0.08초) 안에 두 번 누른 것은 한 번으로 칩니다.</p>
+      <p>목표 칸 중심보다 <b>이르게</b> 눌렀는지 <b>늦게</b> 눌렀는지도 바로 알려 줍니다. 초록 칸 바깥쪽에 아슬아슬하게 걸린 GOOD이나, 초록 칸 바로 밖(바깥 12° 안)에서 빗나간 MISS에는 <b>FAST!</b>(점이 아직 중심 전) 또는 <b>SLOW!</b>(점이 중심을 지난 뒤)가 함께 뜹니다.</p>
     </div>
   </section>
 
@@ -267,11 +292,21 @@
         </tbody>
       </table>
       <p style="margin-top:10px">PERFECT와 GOOD 모두 맞힌 것으로 셉니다. 점은 맞힐 때마다 초당 6°씩 빨라져 30번째부터 더 빨라지지 않고, 초록 칸은 맞힐 때마다 조금씩 좁아져 15번째부터 그대로입니다. 흰 칸은 늘 초록 칸의 3분의 1입니다. MISS는 속도와 너비를 바꾸지 않습니다.</p>
+      <p>맞힌 횟수가 <b>5번·10번·15번</b>에 이르면 배경과 링 트랙 분위기가 <b>밤 → 노을 → 황혼 → 오로라</b> 순서로 바뀌고 「속도 상승!」 안내와 짧은 소리가 납니다. 점이 도는 동안에는 한 바퀴의 4분의 1마다 박자 틱 소리가 나고, FEVER 중에는 그 박자가 두 배로 촘촘해집니다.</p>
     </div>
   </section>
 
   <section>
-    <h2 class="mm-h2">04 · 등급표</h2>
+    <h2 class="mm-h2">04 · FEVER와 손맛 연출</h2>
+    <div class="card">
+      <p><b>FEVER</b> — PERFECT를 <b>3번 연속</b>으로 내면 FEVER가 켜집니다. 링·목표 칸·점과 궤적이 황금빛으로 빛나고, 콤보 문구가 「FEVER! 콤보 ×N」으로 바뀌며, 점 뒤로 점점 길어지는 황금 궤적이 따라붙고, 박자 틱이 두 배로 빨라집니다. GOOD이나 MISS를 내면 FEVER는 꺼집니다. <b>FEVER는 점수 배율을 더하지 않습니다</b> — 점수는 콤보 배수(×1.5·×2) 그대로입니다.</p>
+      <p><b>PERFECT의 손맛</b> — 맞히는 순간 점이 아주 짧게 멈추는 정지 프레임(0.08초·동작 줄이기에서는 생략), 맞힌 자리에서 퍼지는 빛 고리와 파편 스파크, 화면 색 플래시, 미세한 화면 흔들림, 튀어 오르는 판정 글자가 함께 나옵니다. GOOD은 더 짧고 작게, MISS는 붉은 플래시와 크게 흔들림으로 구분됩니다.</p>
+      <p><b>실시간 신기록 축하</b> — 최고 점수가 있는 상태에서 판 도중 그 기록을 넘어서는 순간, 색종이가 내리고 NEW BEST! 도장이 찍히며 팡파르가 울립니다. 결과 화면에서 새 기록을 세우면 NEW BEST 배지가 튀고 같은 축하가 한 번 더 나옵니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">05 · 등급표</h2>
     <div class="card">
       <table>
         <thead>
@@ -290,36 +325,51 @@
   </section>
 
   <section>
-    <h2 class="mm-h2">05 · 오늘의 챌린지와 연속 기록</h2>
+    <h2 class="mm-h2">06 · 오늘의 챌린지와 연속 기록</h2>
     <div class="card">
       <p>날마다 목표가 하나 정해집니다(<b>한 판에 PERFECT 6·8·10·12번</b> 중 하나, 그날 하루 모두 같음). 한 판 안에서 목표만큼 PERFECT를 내면 그날의 챌린지 성공입니다. 이틀 이상 이어서 성공하면 🔥 연속 일수가 늘고, 하루를 건너뛰면 다시 1일부터 셉니다.</p>
     </div>
   </section>
 
   <section>
-    <h2 class="mm-h2">06 · 더 잘 맞히는 요령 4가지</h2>
+    <h2 class="mm-h2">07 · 더 잘 맞히는 요령 5가지</h2>
     <div class="card">
       <ul>
         <li><b>1. 점이 아니라 칸 앞쪽 끝을 보기.</b> 눈을 초록 칸이 시작되는 자리에 두고, 점이 그 선을 넘는 것을 본 뒤 아주 조금 기다렸다 누르면 흰 칸에 잘 들어갑니다.</li>
-        <li><b>2. 리듬을 세기.</b> 점은 맞히기 전까지 같은 속도로 돕니다. 한 바퀴를 보고 박자를 맞추면 손이 먼저 나갑니다.</li>
-        <li><b>3. 콤보를 지키기.</b> 10콤보부터 점수가 2배라서, 애매하면 한 바퀴를 보내고 확실할 때 누르는 편이 MISS보다 낫습니다.</li>
-        <li><b>4. 칸이 좁아지면 GOOD도 충분.</b> 15번 넘게 맞힌 뒤에는 흰 칸이 아주 좁습니다. 초록 칸 가운데를 노려 콤보를 이어 가세요.</li>
+        <li><b>2. 리듬을 세기.</b> 점은 맞히기 전까지 같은 속도로 돕니다. 한 바퀴를 보고 박자를 맞추면 손이 먼저 나갑니다. 박자 틱 소리도 이 리듬을 잡는 데 쓸 수 있습니다.</li>
+        <li><b>3. FAST!/SLOW! 힌트로 손을 고치기.</b> 계속 FAST!가 뜨면 조금 늦게, SLOW!가 뜨면 조금 일찍 누르면 금방 PERFECT로 바뀝니다.</li>
+        <li><b>4. 콤보를 지키기.</b> 10콤보부터 점수가 2배라서, 애매하면 한 바퀴를 보내고 확실할 때 누르는 편이 MISS보다 낫습니다.</li>
+        <li><b>5. 칸이 좁아지면 GOOD도 충분.</b> 15번 넘게 맞힌 뒤에는 흰 칸이 아주 좁습니다. 초록 칸 가운데를 노려 콤보를 이어 가세요. PERFECT 3연속 FEVER는 콤보와 별개이니, GOOD이 끼어도 콤보 배수는 이어집니다.</li>
       </ul>
     </div>
   </section>
 
   <section>
-    <h2 class="mm-h2">07 · 결과 공유</h2>
+    <h2 class="mm-h2">08 · 결과·정밀도 리포트와 공유</h2>
     <div class="card">
-      <p>결과 화면의 <b>결과 공유</b>를 누르면, 휴대폰에서는 공유 창이 열리고 PC에서는 점수와 최근 판정 그리드(⬜ PERFECT · 🟩 GOOD · 🟥 MISS, 최근 20번), 내 점수가 담긴 링크가 복사됩니다. 친구가 그 링크로 들어오면 시작 화면에 "친구의 ○○점을 넘어 보세요"라는 도전장이 뜨고, 판이 끝나면 넘었는지가 결과 화면에 나옵니다.</p>
+      <p>결과 화면에는 점수·등급과 함께 <b>정밀도 리포트</b>가 나옵니다. PERFECT와 GOOD으로 맞힌 탭마다 목표 칸 중심에서 벗어난 각도를 그 순간의 점 속도로 나눠 시간 오차(ms)로, 링 위 호의 길이로 바꿔 픽셀 오차(px)로 환산해 <b>평균 오차(ms·px) · 가장 정확했던 한 번(ms) · 빠름(FAST)/늦음(SLOW) 횟수</b>를 보여 줍니다. 맞힌 탭이 없으면 안내 문구가 대신 나옵니다.</p>
+      <p><b>결과 공유</b>를 누르면, 휴대폰에서는 공유 창이 열리고 PC에서는 점수와 최근 판정 그리드(⬜ PERFECT · 🟩 GOOD · 🟥 MISS, 최근 20번), 내 점수가 담긴 링크가 복사됩니다. 친구가 그 링크로 들어오면 시작 화면에 "친구의 ○○점을 넘어 보세요"라는 도전장이 뜨고, 판이 끝나면 넘었는지가 결과 화면에 나옵니다.</p>
+      <p><b>소리</b> — 박자 틱, PERFECT 화음(콤보마다 한 음씩 올라감), GOOD, MISS, FEVER 상승음, 신기록 팡파르 모두 Web Audio API로 그 자리에서 합성합니다. 시작 화면 오른쪽 위 스피커 버튼으로 끄고 켜며, 설정은 이 기기(monomint.moment.v1)에 저장됩니다.</p>
     </div>
   </section>
 
   <section id="faq">
-    <h2 class="mm-h2">08 · 자주 묻는 질문</h2>
+    <h2 class="mm-h2">09 · 자주 묻는 질문</h2>
     <details>
       <summary>점수는 어떻게 매기나요?</summary>
-      <p>점이 흰 칸 안에 있을 때 탭하면 PERFECT로 120점, 흰 칸 밖이지만 초록 칸 안이면 GOOD으로 50점입니다. 연속으로 맞히면 콤보가 쌓여 5콤보부터 1.5배, 10콤보부터 2배로 계산합니다. 초록 칸 밖에서 탭하면 MISS로 점수 없이 하트가 하나 줄고 콤보가 0이 됩니다.</p>
+      <p>점이 흰 칸 안에 있을 때 탭하면 PERFECT로 120점, 흰 칸 밖이지만 초록 칸 안이면 GOOD으로 50점입니다. 연속으로 맞히면 콤보가 쌓여 5콤보부터 1.5배, 10콤보부터 2배로 계산합니다. 연속 PERFECT 3번으로 켜지는 FEVER는 황금빛 궤적과 연출·사운드를 바꿀 뿐 점수 배율은 콤보 배수 그대로입니다. 초록 칸 밖에서 탭하면 MISS로 점수 없이 하트가 하나 줄고 콤보가 0이 됩니다.</p>
+    </details>
+    <details>
+      <summary>FEVER와 FAST!/SLOW!는 무엇인가요?</summary>
+      <p>PERFECT를 3번 연속으로 내면 FEVER가 켜져 링과 점, 궤적이 황금빛으로 빛나고 콤보 글자가 뛰고 박자 틱이 두 배로 빨라집니다. GOOD이나 MISS를 내면 꺼집니다. GOOD이 초록 칸 바깥쪽에 아슬아슬하게 걸리거나 MISS가 초록 칸 바로 밖에서 나면, 중심보다 이르게 눌렀을 때 FAST!, 늦게 눌렀을 때 SLOW!가 함께 표시됩니다.</p>
+    </details>
+    <details>
+      <summary>정밀도(평균 오차)는 어떻게 계산하나요?</summary>
+      <p>PERFECT와 GOOD으로 맞힌 탭마다 목표 칸 중심에서 벗어난 각도를 그 순간의 점 속도로 나눠 시간 오차(ms)로, 링 위 호의 길이로 바꿔 픽셀 오차(px)로 환산합니다. 결과 화면에 평균 오차(ms·px), 가장 정확했던 한 번(ms), 빠름(FAST)과 늦음(SLOW) 횟수를 보여 줍니다.</p>
+    </details>
+    <details>
+      <summary>소리는 어떻게 끄나요?</summary>
+      <p>시작 화면 오른쪽 위 스피커 버튼을 누르면 모든 합성음(박자 틱, PERFECT 화음, GOOD, MISS, FEVER, 신기록 팡파르)이 꺼지고, 이 설정은 이 기기의 localStorage(monomint.moment.v1)에 저장되어 다음에 열어도 유지됩니다.</p>
     </details>
     <details>
       <summary>한 판은 언제 끝나나요?</summary>
@@ -364,7 +414,7 @@
 
 <footer class="mm-foot">
   <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
-  <p class="mm-foot-note">딱 맞는 순간 GUIDE v1.0.0 · 기록은 기기에만 저장됩니다.</p>
+  <p class="mm-foot-note">딱 맞는 순간 GUIDE v1.1.0 · 기록은 기기에만 저장됩니다.</p>
   <p class="mm-foot-links">
     <a href="../../privacy.html">개인정보처리방침</a>
     <span aria-hidden="true">·</span>

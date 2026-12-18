@@ -1,6 +1,11 @@
-/* MonoMint · NO.03 5초 감각 챌린지 — Audio Engine (v1.0.0)
+/* MonoMint · NO.03 5초 감각 챌린지 — Audio Engine (v1.3.0)
    Web Audio API runtime synthesis only. No external WAV/MP3 files, 0 dependencies.
-   Strictly adheres to LEGAL.md & DESIGN.md. */
+   Strictly adheres to LEGAL.md & DESIGN.md.
+
+   v1.3.0 adds the tension layer: 3·2·1·START countdown beeps, a soft double
+   heartbeat from 4.00s (fades after a while), a FEVER rise, the NEW BEST
+   fanfare and a shimmer on PERFECT. Everything is short and quiet so repeated
+   beats never pile up into noise. Mute stays in localStorage (fivesec.muted). */
 (function (root, factory) {
   if (typeof define === 'function' && define.amd) {
     define([], factory);
@@ -69,6 +74,35 @@
     osc.stop(c.currentTime + duration);
   }
 
+  /* a short filtered noise puff (PERFECT shimmer / FEVER / NEW BEST sparkle) */
+  function noise(duration, gain, delay, highpass) {
+    if (isMuted) return;
+    var c = getContext();
+    if (!c || !c.createBuffer) return;
+    var len = Math.max(1, Math.floor(c.sampleRate * duration));
+    var buf = c.createBuffer(1, len, c.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = c.createBufferSource();
+    src.buffer = buf;
+    var f = c.createBiquadFilter ? c.createBiquadFilter() : null;
+    var g = c.createGain();
+    var at = c.currentTime + (delay || 0);
+    g.gain.setValueAtTime(gain === undefined ? 0.1 : gain, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+    if (f) {
+      f.type = highpass ? 'highpass' : 'lowpass';
+      f.frequency.setValueAtTime(highpass || 800, at);
+      src.connect(f);
+      f.connect(g);
+    } else {
+      src.connect(g);
+    }
+    g.connect(masterGain);
+    src.start(at);
+    src.stop(at + duration + 0.02);
+  }
+
   var Sfx = {
     unlock: unlock,
 
@@ -101,6 +135,33 @@
       }, 70);
     },
 
+    // 3 · 2 · 1 · START! 카운트다운 비프 (step: 0,1,2,3)
+    countdown: function (step, total) {
+      unlock();
+      if (isMuted) return;
+      var steps = [392.00, 440.00, 523.25]; // G4 → A4 → C5
+      if (step >= (total || 4) - 1) {
+        playTone(783.99, 0.16, 'triangle', 0.42); // G5
+        setTimeout(function () {
+          playTone(1046.50, 0.26, 'triangle', 0.46); // C6
+        }, 70);
+      } else {
+        playTone(steps[step] || 392.00, 0.1, 'triangle', 0.32);
+      }
+    },
+
+    // 4.00초 이후 심박 맥동 — 낮고 둔탁한 두 박(lub-dub), 오래 지나면 살짝 여립니다
+    heartbeat: function (beat) {
+      if (isMuted) return;
+      var c = getContext();
+      if (!c) return;
+      var fade = (beat > 8) ? Math.max(0.45, 1 - (beat - 8) * 0.08) : 1;
+      playTone(64, 0.11, 'sine', 0.5 * fade, 48);
+      setTimeout(function () {
+        playTone(52, 0.12, 'sine', 0.3 * fade, 40);
+      }, 120);
+    },
+
     // 1초, 2초 시각 카운트 안내 틱 (2초 후 블라인드 진입 시엔 울리지 않음)
     tick: function (sec) {
       if (isMuted) return;
@@ -125,11 +186,12 @@
       if (!c) return;
 
       if (tier === 'PERFECT') {
-        // 영롱한 C 메이저 아르페지오 (C5 -> E5 -> G5 -> C6)
+        // 영롱한 C 메이저 아르페지오 (C5 -> E5 -> G5 -> C6) + 반짝임
         playTone(523.25, 0.2, 'sine', 0.4);
         setTimeout(function () { playTone(659.25, 0.22, 'triangle', 0.45); }, 60);
         setTimeout(function () { playTone(783.99, 0.25, 'sine', 0.5); }, 130);
         setTimeout(function () { playTone(1046.50, 0.45, 'triangle', 0.6); }, 200);
+        noise(0.4, 0.04, 0.2, 5200);
       } else if (tier === 'GREAT') {
         // 밝은 상승 2음 (G5 -> C6)
         playTone(783.99, 0.18, 'triangle', 0.4);
@@ -156,6 +218,33 @@
           playTone(freq, 0.28, 'triangle', 0.45);
         }, idx * 75);
       });
+    },
+
+    // FEVER 진입 — 빠르게 올라가는 아르페지오와 반짝임
+    fever: function () {
+      unlock();
+      if (isMuted) return;
+      var notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+      notes.forEach(function (freq, idx) {
+        setTimeout(function () {
+          playTone(freq, idx === notes.length - 1 ? 0.34 : 0.16, 'triangle', 0.42);
+        }, idx * 55);
+      });
+      noise(0.34, 0.05, 0.12, 4200);
+    },
+
+    // 신기록 팡파르
+    newBest: function () {
+      unlock();
+      if (isMuted) return;
+      var notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach(function (freq, idx) {
+        setTimeout(function () {
+          playTone(freq, idx === notes.length - 1 ? 0.4 : 0.16, 'triangle', 0.48);
+          playTone(freq * 2, 0.12, 'sine', 0.12);
+        }, idx * 90);
+      });
+      noise(0.4, 0.045, 0.27, 5600);
     }
   };
 

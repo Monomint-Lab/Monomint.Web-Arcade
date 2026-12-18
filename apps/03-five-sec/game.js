@@ -1,6 +1,15 @@
-/* MonoMint · NO.03 5초 감각 챌린지 — Game Logic (v1.1.0)
+/* MonoMint · NO.03 5초 감각 챌린지 — Game Logic (v1.3.0)
    100% Vanilla JS, 0 dependencies, local storage only.
-   Strictly adheres to DESIGN.md, LEGAL.md & QA.md standards. */
+   Strictly adheres to DESIGN.md, LEGAL.md & QA.md standards.
+
+   v1.3.0 — feel & tension polish:
+   · 정지 임팩트: PERFECT/GREAT/GOOD마다 황금·민트 파동, 스파크, 화면 플래시,
+     미세 흔들림(동작 줄이기에서는 생략), 판정 큐(등급 + FAST!/SLOW!).
+   · 연속 오차 콤보/FEVER: GOOD 이상 3판 연속 → FEVER(황금 링·배지·팡파르).
+   · 2.0초 블라인드 가림막 연출 + 4.0초 이후 심박 맥동(숫자·힌트 없음).
+   · 결과 화면 정리: 쓰이지 않던 빈 줄 7개와 고정 막대 제거, 평균·최고·이전 판
+     비교만 남김. NEW BEST 배지가 늘 보이던 hidden 버그 수정.
+   · Web Audio 합성음(카운트다운·심박·FEVER·신기록) — 음소거 localStorage 유지. */
 (function () {
   'use strict';
 
@@ -37,8 +46,16 @@
   var BLIND_FADE_MS = 260;   // how long the visible number takes to fade out
   var COUNT_STEP = 620;      // 3 → 2 → 1 → START!, then the clock starts
 
+  var FEVER_COMBO = 3;             // GOOD 이상 3판 연속 -> FEVER
+  var GOOD_MAX_ERR = 300;          // GOOD 이상 = 오차 300ms 이하
+  var HEARTBEAT_START_MS = 4000;   // 4.00초부터 심박 맥동
+  var HEARTBEAT_STEP_MS = 500;     // 0.5초 간격 (lub-dub)
+  var IMPACT_DELAY = { PERFECT: 380, GREAT: 280, GOOD: 190, NORMAL: 120, MISS: 180 };
+  var FX_SPARKS = { PERFECT: 18, GREAT: 12, GOOD: 6, NORMAL: 0, MISS: 0 };
+  var GOLD = '#ffd76a';
+
   var TIERS = [
-    { name: 'PERFECT', maxErr: 50, color: 'var(--mm-mint)', badge: '✦ PERFECT' },
+    { name: 'PERFECT', maxErr: 50, color: '#ffd76a', badge: '✦ PERFECT' },
     { name: 'GREAT', maxErr: 150, color: '#38f2c7', badge: 'GREAT' },
     { name: 'GOOD', maxErr: 300, color: '#6ee7b7', badge: 'GOOD' },
     { name: 'NORMAL', maxErr: 600, color: 'var(--mm-soft)', badge: 'NORMAL' },
@@ -48,9 +65,16 @@
 
   // DOM Elements
   var stageEl = document.getElementById('stage');
+  var appEl = document.getElementById('app');
   var timeDisplayEl = document.getElementById('timeDisplay');
   var blindBadgeEl = document.getElementById('blindBadge');
   var ringProgressEl = document.getElementById('ringProgress');
+  var timerWrapEl = document.getElementById('timerWrap');
+  var stopCueEl = document.getElementById('stopCue');
+  var sparkLayerEl = document.getElementById('sparkLayer');
+  var screenFlashEl = document.getElementById('screenFlash');
+  var comboChipEl = document.getElementById('comboChip');
+  var comboChipTxtEl = document.getElementById('comboChipTxt');
   var actionBtn = document.getElementById('actionBtn');
   var actionBtnTxt = document.getElementById('actionBtnTxt');
   var soundBtn = document.getElementById('soundBtn');
@@ -68,10 +92,17 @@
   var resultOverlay = document.getElementById('resultOverlay');
   var resultTimeEl = document.getElementById('resultTime');
   var resultDiffEl = document.getElementById('resultDiff');
+  var resultCueEl = document.getElementById('resultCue');
+  var resultCueWordEl = document.getElementById('resultCueWord');
+  var resultCueSubEl = document.getElementById('resultCueSub');
   var resultTierEl = document.getElementById('resultTier');
   var resultTierDescEl = document.getElementById('resultTierDesc');
+  var resultComboEl = document.getElementById('resultCombo');
   var resultTimelineMarker = document.getElementById('resultTimelineMarker');
+  var resultBestDiffEl = document.getElementById('resultBestDiff');
+  var resultPrevDiffEl = document.getElementById('resultPrevDiff');
   var newBestBadge = document.getElementById('newBestBadge');
+  var feverBadge = document.getElementById('feverBadge');
   var dailyResultBadge = document.getElementById('dailyResultBadge');
   var retryBtn = document.getElementById('retryBtn');
   var modeSwitchBtn = document.getElementById('modeSwitchBtn');
@@ -90,6 +121,7 @@
   var stTotalRuns = document.getElementById('stTotalRuns');
   var stBestErr = document.getElementById('stBestErr');
   var stStreak = document.getElementById('stStreak');
+  var stMaxCombo = document.getElementById('stMaxCombo');
   var stRecentChart = document.getElementById('stRecentChart');
   var optMute = document.getElementById('optMute');
   var optMotion = document.getElementById('optMotion');
@@ -113,6 +145,16 @@
     lastTickedSec: 0,
     blindAt: false,
     cdTimers: [],
+    // v1.3.0
+    combo: 0,
+    fever: false,
+    prevCombo: 0,
+    prevErr: null,
+    prevBest: null,
+    heartAt: false,
+    lastBeat: -1,
+    overlayPending: false,
+    overlayTimer: null,
     a11y: {
       reduceMotion: false
     }
@@ -236,16 +278,45 @@
     }
   }
 
-  /* Average error of the last five runs, under the result time. */
+  /* stats object is read defensively: older saves had no combo fields. */
+  function readStats() {
+    var st = readJson(KEY_STATS) || {};
+    if (typeof st.games !== 'number') st.games = 0;
+    if (!st.tiers || typeof st.tiers !== 'object') st.tiers = {};
+    if (!Array.isArray(st.recent)) st.recent = [];
+    if (typeof st.combo !== 'number') st.combo = 0;
+    if (typeof st.maxCombo !== 'number') st.maxCombo = 0;
+    return st;
+  }
+
+  /* Average error of the last five runs (value only — label lives in markup). */
   function updateAvgDiff() {
     var el = document.getElementById('resultAvgDiff');
     if (!el) { return; }
-    var stats = readJson(KEY_STATS) || {};
-    var recent = (stats.recent || []).slice(0, 5);
-    if (!recent.length) { el.textContent = t('result.avgNone'); return; }
+    var recent = readStats().recent.slice(0, 5);
+    if (!recent.length) { el.textContent = '—'; return; }
     var sum = 0;
     for (var i = 0; i < recent.length; i++) { sum += recent[i] || 0; }
-    el.textContent = t('result.avg', { ms: Math.round(sum / recent.length) });
+    el.textContent = Math.round(sum / recent.length) + 'ms';
+  }
+
+  /* HUD combo chip: ×2 from two GOOD-or-better runs in a row, 🔥×3 in FEVER. */
+  function updateComboUI() {
+    var stats = readStats();
+    var combo = stats.combo || 0;
+    var fever = combo >= FEVER_COMBO;
+    if (comboChipEl) {
+      comboChipEl.hidden = combo < 2;
+      comboChipEl.classList.toggle('is-fever', fever);
+      var aria = fever ? t('hud.feverAria', { n: combo }) : t('hud.comboAria', { n: combo });
+      comboChipEl.setAttribute('aria-label', aria);
+      comboChipEl.title = aria;
+    }
+    if (comboChipTxtEl) {
+      comboChipTxtEl.textContent = fever
+        ? t('hud.feverShort', { n: combo })
+        : t('hud.comboShort', { n: combo });
+    }
   }
 
   function isDailyClearedToday() {
@@ -321,14 +392,14 @@
     return 0;
   }
 
-  function recordStats(errMs, tierName) {
-    var stats = readJson(KEY_STATS) || { games: 0, tiers: {}, recent: [] };
-    stats.games = (stats.games || 0) + 1;
-    stats.tiers = stats.tiers || {};
+  function recordStats(errMs, tierName, combo) {
+    var stats = readStats();
+    stats.games += 1;
     stats.tiers[tierName] = (stats.tiers[tierName] || 0) + 1;
-    stats.recent = stats.recent || [];
     stats.recent.unshift(errMs);
     if (stats.recent.length > 7) stats.recent.length = 7;
+    stats.combo = combo;
+    if (combo > stats.maxCombo) stats.maxCombo = combo;
     writeJson(KEY_STATS, stats);
   }
 
@@ -340,6 +411,82 @@
     if (!ringProgressEl) return;
     var offset = CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, ratio)));
     ringProgressEl.style.strokeDashoffset = offset;
+  }
+
+  /* ---- v1.3.0 stage effects ------------------------------------------- */
+  var lateTimers = [];
+  function later(fn, ms) {
+    var id = setTimeout(function () {
+      var i = lateTimers.indexOf(id);
+      if (i >= 0) lateTimers.splice(i, 1);
+      fn();
+    }, ms);
+    lateTimers.push(id);
+    return id;
+  }
+  function clearLater() {
+    for (var i = 0; i < lateTimers.length; i++) { clearTimeout(lateTimers[i]); }
+    lateTimers = [];
+  }
+
+  function resetStageFx() {
+    if (timerWrapEl) {
+      timerWrapEl.classList.remove('fx-perfect', 'fx-great', 'fx-good', 'fx-normal', 'fx-miss',
+        'is-heartbeat', 'is-blind', 'is-fever');
+    }
+    if (stopCueEl) { stopCueEl.hidden = true; stopCueEl.className = 'stop-cue'; stopCueEl.textContent = ''; }
+    if (sparkLayerEl) sparkLayerEl.innerHTML = '';
+    if (screenFlashEl) screenFlashEl.className = 'screen-flash';
+    if (appEl) appEl.classList.remove('is-shaking');
+  }
+
+  function spawnSparks(tierName) {
+    if (!sparkLayerEl) return;
+    sparkLayerEl.innerHTML = '';
+    var n = FX_SPARKS[tierName] || 0;
+    if (!n || S.a11y.reduceMotion) return;
+    for (var i = 0; i < n; i++) {
+      var sp = document.createElement('span');
+      sp.className = 'spark';
+      var ang = (Math.PI * 2 * i) / n + (i % 2 ? 0.16 : -0.12);
+      var dist = 74 + ((i * 37) % 48);
+      sp.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+      sp.style.setProperty('--dy', (Math.sin(ang) * dist).toFixed(1) + 'px');
+      sp.style.animationDelay = ((i % 3) * 0.02).toFixed(2) + 's';
+      sparkLayerEl.appendChild(sp);
+    }
+  }
+
+  function applyStopImpact() {
+    var name = S.tier.name.toLowerCase();
+    if (timerWrapEl) {
+      timerWrapEl.classList.remove('fx-perfect', 'fx-great', 'fx-good', 'fx-normal', 'fx-miss',
+        'is-heartbeat', 'is-blind', 'is-fever');
+      timerWrapEl.classList.add('fx-' + name);
+    }
+    if (screenFlashEl) {
+      screenFlashEl.className = 'screen-flash';
+      void screenFlashEl.offsetWidth;
+      screenFlashEl.className = 'screen-flash show fx-' + name;
+    }
+    if (appEl && !S.a11y.reduceMotion &&
+        (S.tier.name === 'PERFECT' || S.tier.name === 'GREAT' || S.tier.name === 'MISS')) {
+      appEl.classList.remove('is-shaking', 'fx-perfect');
+      void appEl.offsetWidth;
+      appEl.classList.add('is-shaking');
+      if (S.tier.name === 'PERFECT') appEl.classList.add('fx-perfect');
+      later(function () { appEl.classList.remove('is-shaking', 'fx-perfect'); }, 460);
+    }
+    spawnSparks(S.tier.name);
+    if (stopCueEl) {
+      var dirKey = S.diffMs < 0 ? 'cue.fast' : (S.diffMs > 0 ? 'cue.slow' : 'cue.exact');
+      var label = S.tier.badge + (S.diffMs === 0 ? '' : ' · ' + t(dirKey));
+      stopCueEl.textContent = S.fever ? '🔥 ' + label : label;
+      stopCueEl.className = 'stop-cue fx-' + name;
+      stopCueEl.hidden = false;
+      void stopCueEl.offsetWidth;
+      stopCueEl.classList.add('is-show');
+    }
   }
 
   // Animation Loop
@@ -368,6 +515,7 @@
         S.blindAt = true;
         blindBadgeEl.hidden = false;
         timeDisplayEl.classList.add('is-fading');
+        if (timerWrapEl) timerWrapEl.classList.add('is-blind');
         if (Sfx) Sfx.blindNotice();
         setTimeout(function () {
           if (S.state !== 'running') return;
@@ -380,6 +528,23 @@
       }
       // keep ring progress hidden/dormant or show faint blind pulse
       setRingProgress(2000 / TARGET_TIME_MS);
+
+      // 4.00s ~ : heartbeat pulse. No numbers and no hint — only the ring beats
+      // (the sound repeats the same 0.5s rhythm).
+      if (elapsed >= HEARTBEAT_START_MS) {
+        if (!S.heartAt) {
+          S.heartAt = true;
+          if (timerWrapEl) {
+            timerWrapEl.classList.remove('is-blind');
+            timerWrapEl.classList.add('is-heartbeat');
+          }
+        }
+        var beat = Math.floor((elapsed - HEARTBEAT_START_MS) / HEARTBEAT_STEP_MS);
+        if (beat > S.lastBeat) {
+          S.lastBeat = beat;
+          if (Sfx) Sfx.heartbeat(beat);
+        }
+      }
     }
 
     if (elapsed >= MAX_TIMEOUT_MS) {
@@ -395,11 +560,17 @@
   function startRun(isDaily) {
     if (Sfx) Sfx.unlock();
     if (S.animFrame) cancelAnimationFrame(S.animFrame);
+    clearLater();
+    if (S.overlayTimer) { clearTimeout(S.overlayTimer); S.overlayTimer = null; }
+    S.overlayPending = false;
+    resetStageFx();
 
     S.mode = isDaily ? 'daily' : 'normal';
     S.lastTickedSec = 0;
     S.todayTarget = getDailyTarget(dayKey(new Date()));
     S.blindAt = false;
+    S.heartAt = false;
+    S.lastBeat = -1;
 
     // Hide overlays
     startOverlay.classList.add('hidden');
@@ -448,6 +619,7 @@
           countDownEl.classList.remove('is-pop');
           void countDownEl.offsetWidth;
           countDownEl.classList.add('is-pop');
+          if (Sfx) Sfx.countdown(idx, steps.length);
         }, COUNT_STEP * idx));
       })(i);
     }
@@ -472,6 +644,10 @@
     actionBtnTxt.textContent = t('action.stop');
     actionBtn.setAttribute('aria-label', t('a11y.actionStop'));
     if (Sfx) Sfx.start();
+    // 직전 3판 연속 GOOD 이상(FEVER)이면 이번 판 링은 황금빛으로 시작합니다.
+    if (timerWrapEl) {
+      timerWrapEl.classList.toggle('is-fever', (readStats().combo || 0) >= FEVER_COMBO);
+    }
     S.startTime = performance.now();
     S.animFrame = requestAnimationFrame(tick);
   }
@@ -500,8 +676,19 @@
     actionBtnTxt.textContent = t('action.retry');
     actionBtn.setAttribute('aria-label', t('a11y.actionRetry'));
 
-    // Best Record check
+    // Snapshot of what came before this run (for combo / comparison lines).
+    var statsBefore = readStats();
+    S.prevErr = statsBefore.recent.length ? statsBefore.recent[0] : null;
+    S.prevCombo = statsBefore.combo || 0;
     var prevBest = loadBest();
+    S.prevBest = prevBest;
+
+    // v1.3.0 — GOOD 이상 3판 연속이면 FEVER. 그 밖의 판은 콤보 초기화.
+    var isHit = S.errorMs <= GOOD_MAX_ERR;
+    S.combo = isHit ? S.prevCombo + 1 : 0;
+    S.fever = isHit && S.combo >= FEVER_COMBO;
+
+    // Best Record check
     var isNewBest = false;
     if (prevBest === null || S.errorMs < prevBest) {
       isNewBest = true;
@@ -534,13 +721,19 @@
       S.challengeBeat = null;
     }
 
-    recordStats(S.errorMs, S.tier.name);
+    recordStats(S.errorMs, S.tier.name, S.combo);
 
     if (Sfx) {
       if (dailyCleared) {
         Sfx.dailyClear();
       } else {
         Sfx.stopResult(S.tier.name);
+      }
+      if (S.fever) {
+        later(function () { if (Sfx) Sfx.fever(); }, 300);
+      }
+      if (isNewBest) {
+        later(function () { if (Sfx) Sfx.newBest(); }, S.fever ? 640 : 340);
       }
     }
 
@@ -549,10 +742,24 @@
       mode: S.mode,
       error_ms: S.errorMs,
       tier: S.tier.name,
-      daily_clear: dailyCleared
+      daily_clear: dailyCleared,
+      combo: S.combo,
+      fever: S.fever
     });
 
-    showResult();
+    updateComboUI();
+    applyStopImpact();
+
+    // The stage impact gets a short beat to land before the result panel
+    // covers it. Reduced motion skips the wait entirely.
+    S.overlayPending = true;
+    var delay = S.a11y.reduceMotion ? 0 : (IMPACT_DELAY[S.tier.name] || 150);
+    if (S.overlayTimer) clearTimeout(S.overlayTimer);
+    S.overlayTimer = setTimeout(function () {
+      S.overlayTimer = null;
+      S.overlayPending = false;
+      if (S.state === 'stopped') showResult();
+    }, delay);
   }
 
   function showResult() {
@@ -566,17 +773,78 @@
           ms: Math.abs(S.diffMs),
           dir: S.diffMs < 0 ? t('result.fast') : t('result.slow')
         });
-    resultDiffEl.style.color = S.tier.color;
+    resultDiffEl.style.color = S.fever ? GOLD : S.tier.color;
+
+    // v1.3.0 — FAST! / SLOW! / EXACT! cue
+    if (resultCueEl) {
+      var isFast = S.diffMs < 0;
+      var isSlow = S.diffMs > 0;
+      if (resultCueWordEl) {
+        resultCueWordEl.textContent = isFast ? t('cue.fast') : (isSlow ? t('cue.slow') : t('cue.exact'));
+      }
+      if (resultCueSubEl) {
+        resultCueSubEl.textContent = isFast
+          ? t('cue.subFast', { sec: (Math.abs(S.diffMs) / 1000).toFixed(3) })
+          : (isSlow
+            ? t('cue.subSlow', { sec: (Math.abs(S.diffMs) / 1000).toFixed(3) })
+            : t('cue.subExact'));
+      }
+      resultCueEl.className = 'result-cue ' + (isFast ? 'is-fast' : (isSlow ? 'is-slow' : 'is-exact'));
+      resultCueEl.style.color = S.fever ? GOLD : S.tier.color;
+    }
 
     resultTierEl.textContent = S.tier.badge;
-    resultTierEl.style.color = S.tier.color;
+    resultTierEl.style.color = S.fever ? GOLD : S.tier.color;
     resultTierDescEl.textContent = tierLabel(S.tier);
     updateAvgDiff();
 
+    // Best comparison
+    if (resultBestDiffEl) {
+      if (S.isNewBest) {
+        resultBestDiffEl.textContent = t('result.bestNew', {
+          best: S.errorMs,
+          prev: S.prevBest === null ? t('result.firstRun') : '±' + S.prevBest + 'ms'
+        });
+        resultBestDiffEl.classList.add('is-best');
+      } else {
+        resultBestDiffEl.textContent = t('result.bestGap', {
+          best: S.prevBest,
+          gap: S.errorMs - S.prevBest
+        });
+        resultBestDiffEl.classList.remove('is-best');
+      }
+    }
+    // Previous run comparison
+    if (resultPrevDiffEl) {
+      if (S.prevErr === null) resultPrevDiffEl.textContent = t('result.prevFirst');
+      else if (S.errorMs === S.prevErr) resultPrevDiffEl.textContent = t('result.prevSame');
+      else if (S.errorMs < S.prevErr) resultPrevDiffEl.textContent = t('result.prevBetter', { ms: S.prevErr - S.errorMs });
+      else resultPrevDiffEl.textContent = t('result.prevWorse', { ms: S.errorMs - S.prevErr });
+    }
+
+    // Combo / FEVER
+    if (feverBadge) {
+      feverBadge.hidden = !S.fever;
+      feverBadge.textContent = t('result.feverBadge', { n: S.combo });
+    }
+    if (resultComboEl) {
+      resultComboEl.className = 'result-combo' + (S.fever ? ' is-fever' : '');
+      if (S.fever) {
+        resultComboEl.textContent = t('result.comboFever', { n: S.combo });
+      } else if (S.combo >= 1) {
+        resultComboEl.textContent = t('result.combo', { n: S.combo, left: FEVER_COMBO - S.combo });
+      } else {
+        resultComboEl.textContent = t('result.comboBroken');
+      }
+    }
+
     // Timeline marker (range 4.0s ~ 6.0s, total 2.0s window)
-    var markerPct = ((S.elapsed - 4000) / 2000) * 100;
-    markerPct = Math.max(0, Math.min(100, markerPct));
+    var rawPct = ((S.elapsed - 4000) / 2000) * 100;
+    var clamped = rawPct < 0 || rawPct > 100;
+    var markerPct = Math.max(0, Math.min(100, rawPct));
     resultTimelineMarker.style.left = markerPct + '%';
+    resultTimelineMarker.style.boxShadow = '0 0 0 2px ' + (S.fever ? GOLD : S.tier.color);
+    resultTimelineMarker.classList.toggle('is-clamped', clamped);
 
     newBestBadge.hidden = !S.isNewBest;
 
@@ -598,6 +866,7 @@
         : t('result.switchDaily', { ms: S.todayTarget });
     }
 
+    resultOverlay.classList.toggle('is-fever', S.fever);
     resultOverlay.classList.remove('hidden');
 
     if (challengeResultEl) {
@@ -643,6 +912,10 @@
       lines.push(t('share.streak', { n: streak }));
     }
 
+    if (S.fever) {
+      lines.push('🔥 FEVER ×' + S.combo);
+    }
+
     lines.push(t('share.sign'));
     lines.push(t('share.cta'));
     lines.push('https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/?challenge='
@@ -667,13 +940,14 @@
 
   // Open / Close Records Sheet
   function openStatsSheet() {
-    var stats = readJson(KEY_STATS) || { games: 0, tiers: {}, recent: [] };
+    var stats = readStats();
     var best = loadBest();
     var streak = getStreakCount();
 
     stTotalRuns.textContent = t('stats.runs', { n: stats.games || 0 });
     stBestErr.textContent = (best !== null ? (best === 0 ? '0ms' : '±' + best + 'ms') : '—');
     stStreak.textContent = t('stats.days', { n: streak });
+    if (stMaxCombo) stMaxCombo.textContent = t('stats.times', { n: stats.maxCombo || 0 });
 
     // Render Recent 7 runs bar chart
     stRecentChart.innerHTML = '';
@@ -725,6 +999,7 @@
   function initEvents() {
     // Action button & Stage tap
     function handleAction() {
+      if (S.overlayPending) return;   // the stop impact is still landing
       if (S.state === 'running') {
         stopRun();
       } else if (S.state === 'countdown') {
@@ -740,17 +1015,26 @@
 
     // Keyboard controls: Space or Enter
     window.addEventListener('keydown', function (e) {
-      if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || e.target.tagName === 'INPUT') {
+      // Escape closes the records sheet even while a checkbox inside has focus.
+      if (e.key === 'Escape' && !statsSheet.classList.contains('hidden')) {
+        closeStatsSheet();
+        return;
+      }
+      var tag = e.target && e.target.tagName;
+      if ((e.key === 'm' || e.key === 'M') && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        if (Sfx) {
+          var m = Sfx.toggleMuted();
+          updateSoundBtn(m);
+          if (optMute) optMute.checked = m;
+        }
+        return;
+      }
+      if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT') {
         return;
       }
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         handleAction();
-      } else if (e.key === 'm' || e.key === 'M') {
-        if (Sfx) {
-          var m = Sfx.toggleMuted();
-          updateSoundBtn(m);
-        }
       }
     });
 
@@ -790,6 +1074,16 @@
     statsBtn.addEventListener('click', openStatsSheet);
     closeStatsBtn.addEventListener('click', closeStatsSheet);
 
+    // "기록 지우는 방법" fine link opens the records sheet (it used to only
+    // change the URL hash and do nothing).
+    var fineLinks = document.querySelectorAll('.fine-link');
+    for (var fi = 0; fi < fineLinks.length; fi++) {
+      fineLinks[fi].addEventListener('click', function (e) {
+        e.preventDefault();
+        openStatsSheet();
+      });
+    }
+
     // Overlay buttons
     startBtn.addEventListener('click', function () {
       startRun(false);
@@ -822,6 +1116,7 @@
   function relabel() {
     updateBestUI();
     updateAvgDiff();
+    updateComboUI();
     if (Sfx && soundBtn) {
       soundBtn.setAttribute('aria-label', Sfx.isMuted() ? t('a11y.soundOn') : t('a11y.soundOff'));
     }
@@ -845,7 +1140,7 @@
     } else if (S.state === 'stopped') {
       actionBtnTxt.textContent = t('action.retry');
       actionBtn.setAttribute('aria-label', t('a11y.actionRetry'));
-      showResult();
+      if (!S.overlayPending) { showResult(); }
     }
     if (!statsSheet.classList.contains('hidden')) { openStatsSheet(); }
   }
@@ -855,6 +1150,7 @@
     loadA11y();
     updateBestUI();
     updateAvgDiff();
+    updateComboUI();
     if (I18N) { I18N.onChange(relabel); }
 
     var todayKey = dayKey(new Date());
@@ -893,8 +1189,9 @@
 
   // Expose snapshot for QA
   window.fivesecSnapshot = function () {
+    var st = readStats();
     return {
-      version: '1.2.0',
+      version: '1.3.0',
       mode: S.mode,
       state: S.state,
       countdown: countDownNumEl ? countDownNumEl.textContent : null,
@@ -909,7 +1206,11 @@
       streak: getStreakCount(),
       best: loadBest(),
       challenge: S.challenge,
-      challengeBeat: S.challengeBeat
+      challengeBeat: S.challengeBeat,
+      combo: st.combo || 0,
+      maxCombo: st.maxCombo || 0,
+      fever: !!S.fever,
+      heartAt: !!S.heartAt
     };
   };
 

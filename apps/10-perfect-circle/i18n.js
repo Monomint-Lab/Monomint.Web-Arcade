@@ -1,10 +1,10 @@
-/* MonoMint · NO.10 완벽한 원 그리기 — KO/EN dictionary (v1.1.0)
+/* MonoMint · NO.10 완벽한 원 그리기 — KO/EN dictionary (v1.2.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
   ko: {
     'doc.title': '완벽한 원 그리기 · MonoMint',
-    'doc.description': '완벽한 원 그리기 — 가운데 점을 중심으로 손가락이나 마우스로 한 번에 원을 그리면 얼마나 동그란지 0.1% 단위로 채점합니다. 그리는 동안 실시간 점수, 친구에게 보내는 도전장 링크. 설치·회원가입 없음.',
+    'doc.description': '완벽한 원 그리기 — 가운데 점을 중심으로 손가락이나 마우스로 한 번에 원을 그리면 얼마나 동그란지 0.1% 단위로 채점합니다. 그리는 동안 실시간 점수와 궤적 피드백, 완성하면 참조 원 비교와 잘 그린 곳·보완할 곳, 친구에게 보내는 도전장 링크. 설치·회원가입 없음.',
     'og.locale': 'ko_KR',
     'meta.inLanguage': 'ko',
     'meta.appleTitle': '완벽한 원',
@@ -12,7 +12,7 @@ window.MM_I18N = {
     'a11y.portal': 'MonoMint 포털로 이동',
     'a11y.soundOff': '소리 끄기',
     'a11y.soundOn': '소리 켜기',
-    'a11y.scoreline': '최고 점수, 그린 횟수, 90점 넘긴 횟수',
+    'a11y.scoreline': '최고 점수, 그린 횟수, 90점 넘긴 횟수, 연속 콤보',
     'a11y.board': '원 그리기 종이. 가운데 점을 중심으로 손가락이나 마우스로 한 바퀴 그리세요',
     'a11y.done': '원을 다 그렸습니다. {score}퍼센트',
     'a11y.fail': '{score}퍼센트. {why}',
@@ -32,6 +32,13 @@ window.MM_I18N = {
     'hud.best': '최고',
     'hud.plays': '그린 원',
     'hud.n90': '90%+',
+    'hud.combo': '콤보',
+
+    'live.perfect': '완벽 궤도!',
+    'live.great': '아주 동그랗게!',
+    'live.good': '괜찮아요',
+    'live.bent': '조금씩 벗어나요',
+    'live.record': '신기록 페이스!',
 
     'grade.god': '신의 손. 컴퍼스가 울고 갑니다',
     'grade.compass': '컴퍼스급 원',
@@ -39,6 +46,13 @@ window.MM_I18N = {
     'grade.good': '꽤 동그래요',
     'grade.potato': '감자를 닮았어요',
     'grade.egg': '찌그러진 달걀',
+
+    'rank.sp': 'S+',
+    'rank.s': 'S',
+    'rank.a': 'A',
+    'rank.b': 'B',
+    'rank.c': 'C',
+    'rank.d': 'D',
 
     'fail.title': '다시!',
     'fail.close': '점에 닿았어요. 점 둘레를 돌아요',
@@ -49,6 +63,7 @@ window.MM_I18N = {
     'result.best': '최고 {best}%',
     'result.noBest': '아직 기록이 없어요',
     'result.newBest': 'NEW BEST',
+    'result.combo': '{n}연속 콤보',
     'vs.banner': '도전장: 친구의 원 {vs}%를 넘어 보세요',
     'vs.win': '친구의 {vs}%를 이겼어요!',
     'vs.tie': '친구의 {vs}%와 똑같아요',
@@ -57,6 +72,22 @@ window.MM_I18N = {
     'copied': '링크를 복사했어요',
     'share.text': '완벽한 원 그리기 {score}% · {grade}. 내 원을 이길 수 있어요?',
     'guide': '가이드',
+
+    'analysis.best': '가장 동그란 곳',
+    'analysis.worst': '보완할 곳',
+    'analysis.bestShort': 'BEST',
+    'analysis.worstShort': 'FIX',
+    'analysis.worstShortOk': '매끈',
+    'analysis.dev': '평균에서 {v}%',
+    'analysis.ref': '민트 점선 = 평균 반지름으로 그린 참조 원',
+    'zone.0': '오른쪽',
+    'zone.1': '오른쪽 아래',
+    'zone.2': '아래',
+    'zone.3': '왼쪽 아래',
+    'zone.4': '왼쪽',
+    'zone.5': '왼쪽 위',
+    'zone.6': '위',
+    'zone.7': '오른쪽 위',
 
     'more.title': '함께 하는 게임',
     'more.runner': '민트 러너',
@@ -71,7 +102,7 @@ window.MM_I18N = {
 
   en: {
     'doc.title': 'Perfect Circle · MonoMint',
-    'doc.description': 'Perfect Circle — draw one circle around the centre dot with your finger or mouse and see how round it is, scored to 0.1%. Live score while you draw and a dare link for friends. No install, no sign-up.',
+    'doc.description': 'Perfect Circle — draw one circle around the centre dot with your finger or mouse and see how round it is, scored to 0.1%. Live score and stroke feedback while you draw, a reference-circle comparison with your roundest and weakest parts, and a dare link for friends. No install, no sign-up.',
     'og.locale': 'en_US',
     'meta.inLanguage': 'en',
     'meta.appleTitle': 'Perfect Circle',
@@ -79,7 +110,7 @@ window.MM_I18N = {
     'a11y.portal': 'Go to the MonoMint portal',
     'a11y.soundOff': 'Turn sound off',
     'a11y.soundOn': 'Turn sound on',
-    'a11y.scoreline': 'Best score, circles drawn, circles over 90%',
+    'a11y.scoreline': 'Best score, circles drawn, circles over 90%, streak combo',
     'a11y.board': 'Drawing paper. Draw one loop around the centre dot with your finger or mouse',
     'a11y.done': 'Circle finished. {score} percent',
     'a11y.fail': '{score} percent. {why}',
@@ -99,6 +130,13 @@ window.MM_I18N = {
     'hud.best': 'Best',
     'hud.plays': 'Circles',
     'hud.n90': '90%+',
+    'hud.combo': 'Streak',
+
+    'live.perfect': 'Perfect track!',
+    'live.great': 'Beautifully round!',
+    'live.good': 'Looking round',
+    'live.bent': 'Drifting a little',
+    'live.record': 'Record pace!',
 
     'grade.god': 'Hand of god. Compasses weep',
     'grade.compass': 'Compass-grade circle',
@@ -106,6 +144,13 @@ window.MM_I18N = {
     'grade.good': 'Pretty round',
     'grade.potato': 'A bit of a potato',
     'grade.egg': 'A squashed egg',
+
+    'rank.sp': 'S+',
+    'rank.s': 'S',
+    'rank.a': 'A',
+    'rank.b': 'B',
+    'rank.c': 'C',
+    'rank.d': 'D',
 
     'fail.title': 'Again!',
     'fail.close': 'You touched the dot. Go round it',
@@ -116,6 +161,7 @@ window.MM_I18N = {
     'result.best': 'Best {best}%',
     'result.noBest': 'No record yet',
     'result.newBest': 'NEW BEST',
+    'result.combo': '{n} streak combo',
     'vs.banner': 'Dare: beat your friend\'s {vs}% circle',
     'vs.win': 'You beat your friend\'s {vs}%!',
     'vs.tie': 'Exactly your friend\'s {vs}%',
@@ -124,6 +170,22 @@ window.MM_I18N = {
     'copied': 'Link copied',
     'share.text': 'Perfect Circle {score}% · {grade}. Can you beat my circle?',
     'guide': 'Guide',
+
+    'analysis.best': 'Roundest part',
+    'analysis.worst': 'Needs work',
+    'analysis.bestShort': 'BEST',
+    'analysis.worstShort': 'FIX',
+    'analysis.worstShortOk': 'TIGHT',
+    'analysis.dev': '{v}% off',
+    'analysis.ref': 'Mint dashed ring = reference circle at your mean radius',
+    'zone.0': 'right',
+    'zone.1': 'bottom-right',
+    'zone.2': 'bottom',
+    'zone.3': 'bottom-left',
+    'zone.4': 'left',
+    'zone.5': 'top-left',
+    'zone.6': 'top',
+    'zone.7': 'top-right',
 
     'more.title': 'More games',
     'more.runner': 'Mint Runner',

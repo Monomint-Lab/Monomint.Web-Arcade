@@ -1,4 +1,4 @@
-/* MonoMint · NO.13 퍼펙트 타워 — Styles (v1.0.0)
+/* MonoMint · NO.13 퍼펙트 타워 — Styles (v1.2.0)
    Tone: dusk glow. A deep plum night page, soft peach-to-pink sunset light,
    rounded glassy cards and glowing pill buttons, so the canvas sky (sunset at
    the ground, stars at the top) is the star of the screen.
@@ -197,6 +197,8 @@ button { font: inherit; }
   touch-action: manipulation;
 }
 .stage.is-over .tower { cursor: default; }
+.stage.is-fever { box-shadow: 0 8px 28px rgba(255, 211, 110, .32), 0 0 0 1px rgba(255, 211, 110, .5); }
+.stage.is-fever .now-num { color: #ffe9a8; }
 
 .score-float {
   position: absolute;
@@ -234,6 +236,16 @@ button { font: inherit; }
   color: var(--gold);
   font-size: 12px;
   font-weight: 900;
+}
+.combo.is-fever {
+  background: linear-gradient(90deg, var(--gold), var(--peach));
+  color: var(--ink);
+  box-shadow: 0 0 14px rgba(255, 211, 110, .55);
+  animation: feverPulse .6s ease-in-out infinite alternate;
+}
+@keyframes feverPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.07); }
 }
 .stage:not(.is-play) .score-float { opacity: 0; }
 
@@ -427,6 +439,6 @@ button { font: inherit; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .now-num.is-pop, .ov-demo .d-move, .result { animation: none; }
+  .now-num.is-pop, .ov-demo .d-move, .result, .combo.is-fever { animation: none; }
   .glow-btn { transition: none; }
 }

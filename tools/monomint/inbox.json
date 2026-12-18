@@ -806,10 +806,10 @@
   {
     "id": "20261218-160034-83",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-18T16:00:34",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-18T16:01:27",
+    "result": "점검 정상 · 11-life-leak-quiz (19/34) · 링크·그림 13개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/11-life-leak-quiz/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-18T16:01:20"

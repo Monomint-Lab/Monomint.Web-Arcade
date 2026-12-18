@@ -1,10 +1,10 @@
-/* MonoMint · NO.09 민트 러너 — KO/EN dictionary (v1.0.0)
+/* MonoMint · NO.09 민트 러너 — KO/EN dictionary (v1.1.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
   ko: {
     'doc.title': '민트 러너 · MonoMint',
-    'doc.description': '민트 러너 — 네온 밤거리를 달리는 민트 젤리 횡스크롤 러너. 탭하면 점프, 공중에서 한 번 더 탭하면 2단 점프, 꾹 누르면 슬라이드. 코인 30개를 모으면 6초 FEVER. 설치·회원가입 없음.',
+    'doc.description': '민트 러너 — 낮에서 노을, 밤 네온까지 달리는 민트 젤리 횡스크롤 러너. 탭하면 점프, 공중에서 한 번 더 탭하면 2단 점프, 꾹 누르거나 아래로 쓸면 슬라이드. 니어미스와 콤보로 피버 게이지를 채워 6초 FEVER. 설치·회원가입 없음.',
     'og.locale': 'ko_KR',
     'meta.inLanguage': 'ko',
     'meta.appleTitle': '민트 러너',
@@ -14,23 +14,23 @@ window.MM_I18N = {
     'a11y.soundOn': '소리 켜기',
     'a11y.pause': '일시정지',
     'a11y.resume': '계속하기',
-    'a11y.scoreline': '점수, 달린 거리, 최고 기록, 속도, 코인',
-    'a11y.board': '러너 무대. 탭하면 점프합니다',
-    'a11y.boardRun': '달리는 중입니다. 탭하거나 스페이스로 점프, 아래 화살표로 슬라이드',
+    'a11y.scoreline': '점수, 달린 거리, 최고 기록, 속도, 코인, 콤보',
+    'a11y.board': '러너 무대. 탭하면 점프하고, 아래로 쓸면 슬라이드합니다',
+    'a11y.boardRun': '달리는 중입니다. 탭하거나 스페이스로 점프, 아래로 쓸거나 아래 화살표로 슬라이드',
     'a11y.over': '판이 끝났습니다. 점수 {score}, {m}미터 달렸습니다',
     'a11y.controls': '점프와 슬라이드 버튼',
 
     'h1': '뛰고, 한 번 더 뛰고, 미끄러진다.',
-    'tagline': '탭 점프 · 공중 탭 2단 점프 · 꾹 슬라이드 · 코인 30개 FEVER',
+    'tagline': '탭 점프 · 2단 점프 · 꾹 슬라이드 · 니어미스 콤보 · FEVER',
     'start': '시작하기',
     'again': '한 번 더',
     'pause': '일시정지',
     'resume': '계속하기',
 
-    'ov.lead': '네온 밤거리를 끝까지 달리세요',
+    'ov.lead': '낮에서 노을, 밤 네온까지 끝까지 달리세요',
     'ov.tipJump': '탭 점프',
     'ov.tipDouble': '공중 탭 2단',
-    'ov.tipSlide': '꾹 슬라이드',
+    'ov.tipSlide': '꾹·쓸어 슬라이드',
     'ov.hint': '가시는 뛰어넘고, 간판 밑은 미끄러지고, 구멍은 건너뛰기',
 
     'hud.score': '점수',
@@ -39,6 +39,13 @@ window.MM_I18N = {
     'hud.coins': '코인',
     'hud.dist': '{m}m 달림',
     'hud.fever': 'FEVER',
+    'hud.combo': '콤보 ×{n}',
+
+    'pop.near': 'NEAR MISS! +{pts}',
+    'pop.combo': 'COMBO ×{n}!',
+    'pop.newBest': 'NEW BEST!',
+    'zone.sunset': '노을 구간',
+    'zone.night': '밤 네온 구간',
 
     'ctl.slide': '슬라이드',
     'ctl.jump': '점프',
@@ -50,6 +57,7 @@ window.MM_I18N = {
     'result.coins': '코인 {n}개',
     'result.newBest': 'NEW BEST',
     'result.best': '최고 {best}',
+    'result.extra': '최고 콤보 ×{combo} · 니어미스 {near}',
     'over.hint': '탭하면 바로 다시',
     'copy': '결과 복사',
     'copied': '복사했어요',
@@ -61,7 +69,7 @@ window.MM_I18N = {
     'more.dodgeSub': '차선 회피 한 손 게임',
     'more.seq': '순서 기억',
     'more.seqSub': '타일 순서 기억 게임',
-    'more.guideSub': '규칙 · 장애물 4종 · FEVER · FAQ',
+    'more.guideSub': '규칙 · 장애물 4종 · 니어미스 · FEVER · FAQ',
 
     'fine': '서버 없음 · 기록은 이 브라우저에만',
     'disclaimer': '재미로 하는 게임입니다'
@@ -69,7 +77,7 @@ window.MM_I18N = {
 
   en: {
     'doc.title': 'Mint Runner · MonoMint',
-    'doc.description': 'Mint Runner — a side-scrolling runner with a mint jelly through a neon night city. Tap to jump, tap again in the air for a double jump, hold to slide. Collect 30 coins for a 6-second FEVER. No install, no sign-up.',
+    'doc.description': 'Mint Runner — a side-scrolling runner with a mint jelly through daylight, sunset and neon night. Tap to jump, tap again in the air for a double jump, hold or swipe down to slide. Chain near misses and combos to fill the gauge for a 6-second FEVER. No install, no sign-up.',
     'og.locale': 'en_US',
     'meta.inLanguage': 'en',
     'meta.appleTitle': 'Mint Runner',
@@ -79,23 +87,23 @@ window.MM_I18N = {
     'a11y.soundOn': 'Turn sound on',
     'a11y.pause': 'Pause',
     'a11y.resume': 'Resume',
-    'a11y.scoreline': 'Score, distance, best, speed, coins',
-    'a11y.board': 'Runner board. Tap to jump',
-    'a11y.boardRun': 'Running. Tap or press Space to jump, Down arrow to slide',
+    'a11y.scoreline': 'Score, distance, best, speed, coins, combo',
+    'a11y.board': 'Runner board. Tap to jump, swipe down to slide',
+    'a11y.boardRun': 'Running. Tap or press Space to jump, swipe down or press Down arrow to slide',
     'a11y.over': 'Run over. Score {score}, ran {m} metres',
     'a11y.controls': 'Jump and slide buttons',
 
     'h1': 'Jump, jump again, slide.',
-    'tagline': 'Tap to jump · tap mid-air for a double · hold to slide · 30 coins for FEVER',
+    'tagline': 'Tap: jump · double · hold: slide · near-miss combos · FEVER',
     'start': 'Start',
     'again': 'Play again',
     'pause': 'Pause',
     'resume': 'Resume',
 
-    'ov.lead': 'Run the neon night city as far as you can',
+    'ov.lead': 'Run from daylight through sunset into neon night',
     'ov.tipJump': 'Tap: jump',
     'ov.tipDouble': 'Mid-air: double',
-    'ov.tipSlide': 'Hold: slide',
+    'ov.tipSlide': 'Hold or swipe: slide',
     'ov.hint': 'Jump the spikes, slide under the signs, leap the gaps',
 
     'hud.score': 'Score',
@@ -104,6 +112,13 @@ window.MM_I18N = {
     'hud.coins': 'Coins',
     'hud.dist': '{m} m run',
     'hud.fever': 'FEVER',
+    'hud.combo': 'Combo ×{n}',
+
+    'pop.near': 'NEAR MISS! +{pts}',
+    'pop.combo': 'COMBO ×{n}!',
+    'pop.newBest': 'NEW BEST!',
+    'zone.sunset': 'Sunset zone',
+    'zone.night': 'Neon night zone',
 
     'ctl.slide': 'Slide',
     'ctl.jump': 'Jump',
@@ -115,6 +130,7 @@ window.MM_I18N = {
     'result.coins': 'Coins {n}',
     'result.newBest': 'NEW BEST',
     'result.best': 'Best {best}',
+    'result.extra': 'Best combo ×{combo} · near misses {near}',
     'over.hint': 'Tap to play again',
     'copy': 'Copy result',
     'copied': 'Copied',
@@ -126,7 +142,7 @@ window.MM_I18N = {
     'more.dodgeSub': 'One-hand lane dodger',
     'more.seq': 'Sequence Memory',
     'more.seqSub': 'Tile order memory game',
-    'more.guideSub': 'Rules · 4 obstacles · FEVER · FAQ',
+    'more.guideSub': 'Rules · 4 obstacles · near miss · FEVER · FAQ',
 
     'fine': 'No server · saved only in this browser',
     'disclaimer': 'Just for fun'

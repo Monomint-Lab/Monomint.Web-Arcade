@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060809">
-<meta name="description" content="민트 러너 — 네온 밤거리를 달리는 민트 젤리 횡스크롤 러너. 탭하면 점프, 공중에서 한 번 더 탭하면 2단 점프, 꾹 누르면 슬라이드. 코인 30개를 모으면 6초 FEVER. 설치·회원가입 없음.">
+<meta name="description" content="민트 러너 — 낮에서 노을, 밤 네온까지 달리는 민트 젤리 횡스크롤 러너. 탭하면 점프, 공중에서 한 번 더 탭하면 2단 점프, 꾹 누르거나 아래로 쓸면 슬라이드. 니어미스와 콤보로 피버 게이지를 채워 6초 FEVER. 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="민트 러너 · MonoMint">
-<meta property="og:description" content="탭 점프, 공중 탭 2단 점프, 꾹 슬라이드. 네온 밤거리를 달리며 코인 30개로 FEVER를 켜세요.">
+<meta property="og:description" content="탭 점프, 공중 탭 2단 점프, 꾹 슬라이드. 낮에서 노을, 밤 네온까지 달리며 니어미스와 콤보로 FEVER를 켜세요.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/09-mint-runner/">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="민트 러너 · MonoMint">
-<meta name="twitter:description" content="탭 점프, 2단 점프, 슬라이드로 네온 밤거리를 달리세요.">
+<meta name="twitter:description" content="탭 점프, 2단 점프, 슬라이드로 낮에서 노을, 밤 네온까지 달리세요.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <title>민트 러너 · MonoMint</title>
 <link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/09-mint-runner/">
@@ -27,7 +27,7 @@
    "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/09-mint-runner/#game",
    "name": "민트 러너",
    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/09-mint-runner/",
-   "description": "네온 밤거리를 달리는 민트 젤리 횡스크롤 러너. 점프·2단 점프·슬라이드로 가시와 간판과 구멍을 넘고, 코인 30개로 FEVER를 켠다.",
+   "description": "낮에서 노을, 밤 네온까지 달리는 민트 젤리 횡스크롤 러너. 점프·2단 점프·슬라이드로 가시와 간판과 구멍을 넘고, 니어미스와 콤보로 FEVER를 켠다.",
    "applicationCategory": "GameApplication",
    "genre": "Arcade",
    "gamePlatform": "Web browser",
@@ -59,7 +59,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.0.0">
+<link rel="stylesheet" href="style.css?v=1.1.0">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
@@ -80,7 +80,7 @@
     </a>
 
     <div class="hud-right">
-      <span class="mm-pill hud-pill">v1.0.0</span>
+      <span class="mm-pill hud-pill">v1.1.0</span>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
@@ -104,10 +104,10 @@
 
     <div class="head">
       <h1 class="title" data-i18n="h1">뛰고, 한 번 더 뛰고, 미끄러진다.</h1>
-      <p class="tagline" data-i18n="tagline">탭 점프 · 공중 탭 2단 점프 · 꾹 슬라이드 · 코인 30개 FEVER</p>
+      <p class="tagline" data-i18n="tagline">탭 점프 · 2단 점프 · 꾹 슬라이드 · 니어미스 콤보 · FEVER</p>
     </div>
 
-    <div class="scoreline" role="group" aria-label="점수, 달린 거리, 최고 기록, 속도, 코인" data-i18n-aria-label="a11y.scoreline">
+    <div class="scoreline" role="group" aria-label="점수, 달린 거리, 최고 기록, 속도, 코인, 콤보" data-i18n-aria-label="a11y.scoreline">
       <div class="score score--main">
         <span class="score-k" data-i18n="hud.score">점수</span>
         <b class="score-v" id="scoreVal">0</b>
@@ -130,11 +130,14 @@
         <div class="score score--fever" id="feverChip" hidden>
           <b class="fever-tag" data-i18n="hud.fever">FEVER</b>
         </div>
+        <div class="score score--combo" id="comboChip" hidden>
+          <b class="combo-tag" id="comboTag">콤보 ×2</b>
+        </div>
       </div>
     </div>
 
     <div class="board" id="board" role="application" tabindex="0"
-         aria-label="러너 무대. 탭하면 점프합니다" data-i18n-aria-label="a11y.board">
+         aria-label="러너 무대. 탭하면 점프하고, 아래로 쓸면 슬라이드합니다" data-i18n-aria-label="a11y.board">
       <canvas class="world" id="world" aria-hidden="true"></canvas>
       <div class="flash" id="flash" aria-hidden="true"></div>
 
@@ -142,12 +145,12 @@
         <div class="ov ov--start" id="ovStart">
           <p class="eyebrow">NO.09</p>
           <h2 class="ov-game">MINT <em>RUNNER</em></h2>
-          <p class="ov-lead" data-i18n="ov.lead">네온 밤거리를 끝까지 달리세요</p>
+          <p class="ov-lead" data-i18n="ov.lead">낮에서 노을, 밤 네온까지 끝까지 달리세요</p>
           <button class="btn btn--primary ov-btn" id="startBtn" type="button" data-i18n="start">시작하기</button>
           <ul class="ov-tips">
             <li data-i18n="ov.tipJump">탭 점프</li>
             <li data-i18n="ov.tipDouble">공중 탭 2단</li>
-            <li data-i18n="ov.tipSlide">꾹 슬라이드</li>
+            <li data-i18n="ov.tipSlide">꾹·쓸어 슬라이드</li>
           </ul>
           <p class="ov-hint" data-i18n="ov.hint">가시는 뛰어넘고, 간판 밑은 미끄러지고, 구멍은 건너뛰기</p>
         </div>
@@ -164,10 +167,14 @@
         <div class="ov ov--result hidden" id="ovResult">
           <p class="eyebrow">RESULT</p>
           <p class="result-score" id="resultScore">점수 0</p>
-          <p class="result-line" id="resultDist">0m 달림</p>
-          <p class="result-line" id="resultCoins">코인 0개</p>
+          <p class="result-stats">
+            <span id="resultDist">0m 달림</span>
+            <span class="result-dot" aria-hidden="true">·</span>
+            <span id="resultCoins">코인 0개</span>
+          </p>
           <p class="result-best" id="resultBest">최고 0</p>
           <span class="badge" id="newBestBadge" hidden>NEW BEST</span>
+          <p class="result-extra" id="resultExtra">최고 콤보 ×0 · 니어미스 0</p>
           <button class="btn btn--primary ov-btn" id="againBtn" type="button" data-i18n="again">한 번 더</button>
           <div class="over-row">
             <button class="btn" id="copyBtn" type="button" data-i18n="copy">결과 복사</button>
@@ -209,7 +216,7 @@
       </a>
       <a class="more-card more-card--wide" href="guide.html">
         <b data-i18n="guide">가이드</b>
-        <span data-i18n="more.guideSub">규칙 · 장애물 4종 · FEVER · FAQ</span>
+        <span data-i18n="more.guideSub">규칙 · 장애물 4종 · 니어미스 · FEVER · FAQ</span>
       </a>
     </div>
   </section>
@@ -224,10 +231,10 @@
   </footer>
 
 </div>
-<script src="i18n.js?v=1.0.0"></script>
+<script src="i18n.js?v=1.1.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.0.0"></script>
-<script src="game.js?v=1.0.0"></script>
+<script src="audio.js?v=1.1.0"></script>
+<script src="game.js?v=1.1.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

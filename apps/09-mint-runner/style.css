@@ -1,4 +1,4 @@
-/* 민트 러너 — v1.0.0
+/* 민트 러너 — v1.1.0
    MonoMint chrome: deep charcoal, one mint accent, coral for an obstacle/miss.
    The world is one <canvas> drawn by game.js; everything around it is CSS
    and inline SVG — no image files, no CDN.
@@ -204,6 +204,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .score-v.is-bump { animation: scoreBump .22s ease-out; }
+.score-v.is-beat { color: #ffd76a; }
 
 @keyframes scoreBump {
   0% { transform: translateY(0) scale(1); }
@@ -262,6 +263,20 @@ body {
   color: var(--mint-ink);
   background: var(--mint);
   box-shadow: 0 0 12px rgba(56, 242, 199, .55);
+}
+/* the fourth rail cell shows FEVER while it burns, otherwise the live combo */
+.score--combo { justify-content: center !important; }
+.combo-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .04em;
+  color: #ffd76a;
+  background: rgba(255, 215, 106, .12);
+  border: 1px solid rgba(255, 215, 106, .45);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Board ---------- */
@@ -333,6 +348,10 @@ body {
 .flash--danger {
   background: radial-gradient(circle at 50% 78%, rgba(255, 122, 107, .42), rgba(255, 122, 107, 0) 72%);
   animation: flashOut .5s ease-out;
+}
+.flash--gold {
+  background: radial-gradient(circle at 50% 75%, rgba(255, 215, 106, .34), rgba(255, 215, 106, 0) 66%);
+  animation: flashOut .42s ease-out;
 }
 @keyframes flashOut {
   from { opacity: 1; }
@@ -449,18 +468,39 @@ body {
   text-transform: uppercase;
 }
 
+/* the result card has to fit inside the 4:3 board (≈270px tall at 390px wide),
+   so the numbers are packed tight: score, one stats row, best + NEW BEST,
+   best combo / near misses, then the two rows of buttons. */
+.ov--result { gap: 5px; }
+.ov--result .ov-btn { min-height: 46px; padding: 10px 16px; }
+.ov--result .over-row .btn { min-height: 44px; padding: 9px 12px; }
+.ov--result .ov-hint { margin-top: -1px; }
+
 .result-score {
   margin: 0;
-  font-size: clamp(30px, 8.6vw, 38px);
+  font-size: clamp(26px, 7.6vw, 33px);
   font-weight: 800;
   letter-spacing: -0.03em;
-  line-height: 1.15;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 
 .result-line { margin: 0; font-size: 12.5px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.result-stats {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 8px;
+  font-size: 12.5px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.result-stats span { white-space: nowrap; }
+.result-dot { color: var(--dim); }
 .result-best { margin: 0; font-size: 12px; font-weight: 700; color: var(--soft); font-variant-numeric: tabular-nums; }
+.result-extra { margin: 0; font-size: 11.5px; color: var(--soft); font-variant-numeric: tabular-nums; }
 
 .badge {
   display: inline-block;
@@ -564,6 +604,13 @@ body {
   .title { font-size: 21px; }
   .board { min-height: 220px; }
   .ctl { min-height: 56px; font-size: 14px; }
+  /* the board is only 220px tall here: drop the result card's extras */
+  .ov--result { gap: 4px; }
+  .ov--result .eyebrow, .ov--result .ov-hint { display: none; }
+  .ov--result .result-score { font-size: 26px; }
+  .ov--result .ov-btn { min-height: 44px; padding: 8px 12px; }
+  .ov--result .result-stats, .ov--result .result-best { font-size: 12px; }
+  .ov--result .result-extra { font-size: 11px; }
 }
 
 @media (max-height: 720px) {
@@ -573,6 +620,6 @@ body {
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   .count-num, .score-v.is-bump { animation: none; }
-  .flash--mint, .flash--danger { animation-duration: .01s; }
+  .flash--mint, .flash--danger, .flash--gold { animation-duration: .01s; }
   .btn, .ctl, .fever-bar i { transition: none; }
 }

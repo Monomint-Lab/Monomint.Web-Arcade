@@ -2439,9 +2439,12 @@ def run(live=False):
                 page.locator("#startBtn").click()
                 page.wait_for_timeout(200)
                 sg["play"] = page.evaluate(JS_SAMGUK)
-                page.evaluate("() => window.__samguk.give(500)")
+                # give stays under the level-1 food cap (450); the 4th slot of
+                # the default team is the spear soldier (cost 50), which the
+                # cap always allows (관우 520 needs farm level 2 first).
+                page.evaluate("() => window.__samguk.give(300)")
                 sg["before"] = page.evaluate(JS_SAMGUK)
-                page.locator("#deployRow .d-btn").first.click()
+                page.locator("#deployRow .d-btn").nth(3).click()
                 page.wait_for_timeout(100)
                 sg["deployed"] = page.evaluate(JS_SAMGUK)
                 page.locator("#pauseBtn").click()

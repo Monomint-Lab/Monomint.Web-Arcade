@@ -729,10 +729,10 @@
   {
     "id": "20261218-090041-76",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-18T09:00:41",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-18T09:01:34",
+    "result": "점검 정상 · 12-odd-color (12/34) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/12-odd-color/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-18T09:01:28"

@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Audio engine (v1.1.0)
+/* MonoMint · NO.15 삼국 대행진 — Audio engine (v1.2.0)
    Web Audio API runtime synthesis only. No external WAV/MP3 files, 0 dependencies.
    The mute flag lives in the game's own record (monomint.samguk.v1); this
    module only follows whatever value game.js hands it. Battle sounds are
@@ -52,6 +52,31 @@
     osc.stop(at + duration + 0.02);
   }
 
+  /* a short burst of filtered noise: the thud under a blow */
+  var noiseBuf = null;
+  function noise(duration, gain, cutoff, delay) {
+    if (muted) return;
+    var c = getContext();
+    if (!c || !master) return;
+    if (!noiseBuf) {
+      noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.4), c.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    var at = c.currentTime + (delay || 0);
+    var src = c.createBufferSource();
+    src.buffer = noiseBuf;
+    var f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(cutoff || 1200, at);
+    var g = c.createGain();
+    g.gain.setValueAtTime(gain, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(at);
+    src.stop(at + duration + 0.02);
+  }
+
   /* at most one of each kind every `gap` seconds */
   function limited(kind, gap) {
     var c = getContext();
@@ -76,10 +101,24 @@
       tone(legend ? 659.25 : 523.25, 0.1, 'triangle', 0.14);
       tone(legend ? 987.77 : 783.99, 0.14, 'triangle', 0.12, null, 0.07);
     },
-    hit: function () { if (limited('hit', 0.09)) tone(180, 0.06, 'square', 0.05, 90); },
+    hit: function (big) {
+      if (!limited(big ? 'hitBig' : 'hit', big ? 0.12 : 0.07)) return;
+      var f = 160 + Math.random() * 50;                 // a little different every time
+      tone(f, 0.06, 'square', 0.05, f / 2);
+      noise(big ? 0.12 : 0.05, big ? 0.22 : 0.1, big ? 900 : 2200);
+      if (big) tone(70, 0.14, 'sawtooth', 0.09, 40);
+    },
+    kill: function () { if (limited('kill', 0.08)) { tone(620, 0.05, 'square', 0.06, 990); noise(0.1, 0.16, 700); } },
+    streak: function (n) {
+      unlock();
+      var b = 523.25 * Math.pow(1.122, Math.min(6, (n || 2) - 2));
+      tone(b, 0.08, 'square', 0.07);
+      tone(b * 1.5, 0.14, 'square', 0.07, null, 0.07);
+    },
+    land: function () { if (limited('land', 0.1)) { tone(130, 0.08, 'triangle', 0.1, 60); noise(0.08, 0.08, 500); } },
     down: function () { if (limited('down', 0.15)) tone(300, 0.18, 'triangle', 0.08, 120); },
-    castle: function () { if (limited('castle', 0.25)) tone(110, 0.16, 'sawtooth', 0.07, 70); },
-    cannon: function () { unlock(); tone(90, 0.5, 'sawtooth', 0.2, 40); tone(160, 0.3, 'square', 0.08, 60, 0.02); },
+    castle: function () { if (limited('castle', 0.2)) { tone(110, 0.16, 'sawtooth', 0.07, 70); noise(0.14, 0.14, 600); } },
+    cannon: function () { unlock(); tone(90, 0.5, 'sawtooth', 0.2, 40); tone(160, 0.3, 'square', 0.08, 60, 0.02); noise(0.5, 0.35, 500); },
     farm: function () { unlock(); tone(587.33, 0.1, 'sine', 0.14); tone(880, 0.16, 'sine', 0.12, null, 0.08); },
     no: function () { unlock(); tone(200, 0.12, 'square', 0.06, 150); },
     win: function () {
@@ -90,7 +129,7 @@
       tone(1046.5, 0.34, 'triangle', 0.14, null, 0.39);
     },
     swing: function () { if (limited('swing', 0.12)) tone(520, 0.05, 'triangle', 0.04, 260); },
-    castleBig: function () { if (limited('castleBig', 0.5)) { tone(70, 0.3, 'sawtooth', 0.12, 40); tone(140, 0.12, 'square', 0.06, 80, 0.03); } },
+    castleBig: function () { if (limited('castleBig', 0.5)) { tone(70, 0.3, 'sawtooth', 0.12, 40); tone(140, 0.12, 'square', 0.06, 80, 0.03); noise(0.3, 0.3, 400); } },
     event: function () { unlock(); tone(440, 0.12, 'triangle', 0.1); tone(554.37, 0.12, 'triangle', 0.1, null, 0.1); tone(659.25, 0.2, 'triangle', 0.1, null, 0.2); },
     roll: function () { unlock(); for (var i = 0; i < 6; i++) tone(300 + i * 60, 0.06, 'square', 0.05, null, i * 0.07); },
     reveal: function (tier) {

@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Units: pixel art + numbers (v1.1.0)
+/* MonoMint · NO.15 삼국 대행진 — Units: pixel art + numbers (v1.2.0)
    v1.1.0 (작업 1218-29): every character redrawn by hand as a cute chibi —
    big round head, big eyes, rosy cheeks, tiny body — on a 24×24 grid facing
    right, one letter = one pixel. Nothing is copied from another game; only
@@ -1275,7 +1275,7 @@
   }
 
   return {
-    VERSION: '1.1.0',
+    VERSION: '1.2.0',
     PALETTE: PALETTE, NATIONS: NATIONS, TIERS: TIERS, CLASSES: CLASSES, COUNTER: COUNTER,
     NATION_BONUS: NATION_BONUS, EFFECT: EFFECT, UNITS: UNITS, BY_ID: BY_ID,
     classMult: classMult, buildFrames: buildFrames, moves: moves, dps: dps,

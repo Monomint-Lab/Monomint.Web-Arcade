@@ -795,10 +795,10 @@
   {
     "id": "20261218-150009-82",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-18T15:00:09",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-18T15:01:04",
+    "result": "점검 정상 · 10-severance-leave (18/34) · 링크·그림 15개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/10-severance-leave/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-18T15:00:57"

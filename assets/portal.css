@@ -405,6 +405,57 @@ body {
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, .4);
 }
 
+/* v1.9.10 — NO.15 samguk march: two castles on a hanji lane, a green and a
+   blue pixel soldier facing each other. CSS only (box-shadow pixels). */
+.card-art--samguk {
+  background:
+    linear-gradient(180deg, #cfe3f0 0%, #cfe3f0 62%, #c9b27c 62%, #c9b27c 100%);
+}
+.art-castle {
+  position: absolute;
+  bottom: 30%;
+  width: 34px; height: 46px;
+  background: #7a3b2e;
+  box-shadow: 0 -8px 0 -4px #7a3b2e;
+}
+.art-castle::before {
+  content: "";
+  position: absolute;
+  left: 12px; bottom: 0;
+  width: 10px; height: 16px;
+  background: #2b2118;
+}
+.art-castle--foe { left: 10%; }
+.art-castle--mine { right: 10%; background: #3f6e8c; box-shadow: 0 -8px 0 -4px #3f6e8c; }
+.art-hero {
+  position: absolute;
+  bottom: 30%;
+  width: 4px; height: 4px;
+  background: transparent;
+}
+.art-hero--shu {
+  right: 34%;
+  box-shadow:
+    0 -24px #2b2118, 4px -24px #2b2118, -4px -24px #2b2118,
+    0 -20px #f7cfa6, 4px -20px #f7cfa6, -4px -20px #2b2118,
+    0 -16px #3e9e5a, 4px -16px #3e9e5a, -4px -16px #3e9e5a, 8px -16px #3e9e5a,
+    0 -12px #3e9e5a, 4px -12px #276b3d, -4px -12px #3e9e5a,
+    0 -8px #276b3d, -4px -8px #276b3d, 4px -8px #276b3d,
+    -4px -4px #2b2118, 4px -4px #2b2118,
+    -10px -28px #8b96a3, -10px -24px #63401e, -10px -20px #63401e, -10px -16px #63401e, -10px -12px #63401e, -10px -8px #63401e;
+}
+.art-hero--wei {
+  left: 34%;
+  box-shadow:
+    0 -24px #2b2118, 4px -24px #2b2118, -4px -24px #2b2118,
+    0 -20px #f7cfa6, -4px -20px #f7cfa6, 4px -20px #2b2118,
+    0 -16px #3f72c8, 4px -16px #3f72c8, -4px -16px #3f72c8, -8px -16px #3f72c8,
+    0 -12px #3f72c8, -4px -12px #26497f, 4px -12px #3f72c8,
+    0 -8px #26497f, -4px -8px #26497f, 4px -8px #26497f,
+    -4px -4px #2b2118, 4px -4px #2b2118,
+    10px -28px #d5dce3, 10px -24px #8b96a3, 10px -20px #63401e, 10px -16px #63401e, 10px -12px #63401e;
+}
+
 /* v1.9.9 — NO.14 perfect moment: a night-navy ring with a mint target arc
    and a yellow dot just entering it. CSS only. */
 .card-art--moment {

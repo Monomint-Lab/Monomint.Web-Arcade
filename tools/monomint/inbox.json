@@ -817,10 +817,10 @@
   {
     "id": "20261218-170017-84",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-18T17:00:17",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-18T17:01:10",
+    "result": "점검 정상 · 12-before-too-late (20/34) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/12-before-too-late/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-18T17:01:04"

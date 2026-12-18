@@ -762,10 +762,10 @@
   {
     "id": "20261218-120028-79",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-18T12:00:28",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-18T12:01:22",
+    "result": "점검 정상 · 02-salary-2027 (15/34) · 링크·그림 14개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/02-salary-2027/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-18T12:01:15"

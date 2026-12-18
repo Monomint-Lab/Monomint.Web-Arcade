@@ -1,0 +1,43 @@
+{
+  "name": "달빛 패링",
+  "short_name": "달빛 패링",
+  "description": "달빛 수호신 은록의 공격 링이 겹치는 순간 화면을 탭해 받아치는 한 손 패링 게임. PERFECT 패링으로 달빛 게이지를 채우면 6초 FEVER로 점수 2배. 세 페이즈(달빛 고요·오로라 장막·월식). 기기 안 기록.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0d18",
+  "theme_color": "#0b0d18",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "../../assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "../../assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../../assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../../assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

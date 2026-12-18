@@ -1,4 +1,4 @@
-/* MonoMint · NO.07 순서 기억 — Game logic (v1.0.0)
+/* MonoMint · NO.07 순서 기억 — Game logic (v1.4.0)
    100% vanilla JS, 0 dependencies, localStorage only.
    Loop: idle → show → input → (clear | retry | over).
 
@@ -30,6 +30,7 @@
   var GRID_5_AT = 14;     // 5×5 from this level (was 10 before v1.2.0)
   var LEAD_MS = 900;      // "잘 보세요" before the first tile lights
   var EASY_UNTIL = 5;     // levels 1–5 keep the slowest light and the widest gap
+  var FEVER_AT = 5;       // from this level the board turns golden (FEVER)
   var ON_BASE = 650;      // tile lit at levels 1–5
   var ON_STEP = 20;       // each level after 5 shortens the light by 20ms…
   var ON_MIN = 320;       // …down to this floor from level 22 on
@@ -62,6 +63,9 @@
   var resultBest = document.getElementById('resultBest');
   var newBestBadge = document.getElementById('newBestBadge');
   var resultTier = document.getElementById('resultTier');
+  var resultGrade = document.getElementById('resultGrade');
+  var resultMaxLen = document.getElementById('resultMaxLen');
+  var resultCorrect = document.getElementById('resultCorrect');
   var againBtn = document.getElementById('againBtn');
   var copyBtn = document.getElementById('copyBtn');
   var resetBtn = document.getElementById('resetBtn');
@@ -73,6 +77,13 @@
   var stClears = document.getElementById('stClears');
   var optMute = document.getElementById('optMute');
   var resetBtn2 = document.getElementById('resetBtn2');
+
+  var fxLayer = document.getElementById('fxLayer');
+  var feverChip = document.getElementById('feverChip');
+  var newBestPop = document.getElementById('newBestPop');
+  var reduceMotion = false;
+  try { reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* old browser */ }
+  var popTimer = 0;
 
   var S = {
     phase: 'idle',        // idle | show | input | clear | retry | over
@@ -90,6 +101,11 @@
     newBest: false,
     hintUsed: false,
     nextGrid: 0,
+    maxLen: 0,            // longest order faced in this run
+    correct: 0,           // correct taps in this run
+    liveBest: false,      // NEW BEST! already celebrated during this run
+    missAnswer: -1,       // the tile that was due on the last miss
+    feverOn: false,
     timers: []
   };
 
@@ -112,6 +128,27 @@
         best: S.best, plays: S.plays, clears: S.clears, muted: S.muted
       }));
     } catch (e) { /* private mode: the run still plays, it just is not kept */ }
+  }
+
+  /* ---------- motion / fever ---------- */
+  function motionReduced() {
+    if (reduceMotion) return true;
+    return !!(document.documentElement && document.documentElement.classList.contains('reduce-motion'));
+  }
+
+  function isFever() {
+    if (S.level < FEVER_AT) return false;
+    return S.phase === 'show' || S.phase === 'input' || S.phase === 'clear' || S.phase === 'retry';
+  }
+
+  /* v1.4.0: from level 5 the whole page turns golden — border, lit tiles,
+     score and the FEVER chip on the board. */
+  function applyFever() {
+    var fever = isFever();
+    if (document.body) document.body.classList.toggle('is-fever', fever);
+    if (feverChip) feverChip.hidden = !fever;
+    if (fever && !S.feverOn && Sfx && Sfx.fever) Sfx.fever();
+    S.feverOn = fever;
   }
 
   /* ---------- timers ---------- */
@@ -233,7 +270,10 @@
   function buildBoard(size) {
     var want = size * size;
     if (tiles.length !== want) {
-      board.innerHTML = '';
+      /* Keep the FX layer, FEVER chip and NEW BEST pop that sit inside the board;
+         only the tile buttons are rebuilt for the new grid size. */
+      var old = board.querySelectorAll('.tile');
+      for (var oi = 0; oi < old.length; oi++) old[oi].parentNode.removeChild(old[oi]);
       tiles = [];
       for (var i = 0; i < want; i++) {
         var el = document.createElement('button');
@@ -241,7 +281,7 @@
         el.type = 'button';
         el.setAttribute('data-i', String(i));
         el.setAttribute('data-n', String(i + 1));
-        el.innerHTML = '<span class="num">' + (i + 1) + '</span><span class="dot"></span>';
+        el.innerHTML = '<span class="num">' + (i + 1) + '</span><span class="dot"></span><span class="mark" aria-hidden="true"></span>';
         board.appendChild(el);
         tiles.push(el);
         wireTile(i, el);
@@ -268,6 +308,12 @@
     return 5;
   }
 
+  /* Fun grade badge on the result card: S (13+) → D (1–3). */
+  function gradeOf(level) {
+    var tier = tierOf(level);
+    return ['D', 'C', 'B', 'A', 'S'][tier - 1];
+  }
+
   function track(name, params) {
     try {
       if (typeof window.gtag === 'function') window.gtag('event', name, params);
@@ -287,11 +333,107 @@
     el.classList.toggle('is-wrong', !!on);
   }
 
+  function setAnswer(i, on) {
+    var el = tiles[i];
+    if (!el) return;
+    el.classList.toggle('is-answer', !!on);
+  }
+
   function clearBoard() {
     for (var i = 0; i < tiles.length; i++) {
       tiles[i].classList.remove('is-lit');
       tiles[i].classList.remove('is-wrong');
+      tiles[i].classList.remove('is-answer');
     }
+  }
+
+  /* ---------- FX: neon rings, sparks, board wave, NEW BEST pop ---------- */
+  function fxBurst(idx, opts) {
+    if (motionReduced() || !fxLayer) return;
+    var tile = tiles[idx];
+    if (!tile) return;
+    var br = board.getBoundingClientRect();
+    var tr = tile.getBoundingClientRect();
+    if (!br.width || !tr.width) return;
+    var cx = tr.left - br.left + tr.width / 2;
+    var cy = tr.top - br.top + tr.height / 2;
+    var size = Math.max(18, Math.min(tr.width, tr.height));
+    var fever = !!(opts && opts.fever);
+    var small = !!(opts && opts.small);
+    var wrong = !!(opts && opts.wrong);
+
+    var ring = document.createElement('i');
+    ring.className = 'fx-ring' + (fever ? ' is-fever' : '') + (small ? ' is-small' : '') + (wrong ? ' is-wrong' : '');
+    ring.style.left = cx + 'px';
+    ring.style.top = cy + 'px';
+    ring.style.width = size + 'px';
+    ring.style.height = size + 'px';
+    fxLayer.appendChild(ring);
+
+    var colors = wrong
+      ? ['#ff7a6b', '#ffb3a9', '#ff7a6b']
+      : fever
+        ? ['#ffd76a', '#ffe9a3', '#ffb938']
+        : ['#38f2c7', '#9ff7e3', '#2ee6b8'];
+    var count = small ? (fever ? 6 : 4) : (fever ? 10 : 6);
+    var parts = [ring];
+    for (var k = 0; k < count; k++) {
+      var ang = (Math.PI * 2 * k / count) + (Math.random() * 0.5 - 0.25);
+      var dist = (size * (small ? 0.42 : 0.6)) + (Math.random() * size * 0.35);
+      var sp = document.createElement('i');
+      sp.className = 'fx-spark' + (fever && !wrong ? ' is-fever' : '') + (wrong ? ' is-wrong' : '');
+      sp.style.left = cx + 'px';
+      sp.style.top = cy + 'px';
+      sp.style.background = colors[k % colors.length];
+      sp.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      sp.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+      sp.style.animationDelay = (Math.random() * 0.04) + 's';
+      fxLayer.appendChild(sp);
+      parts.push(sp);
+    }
+    setTimeout(function () {
+      for (var j = 0; j < parts.length; j++) {
+        if (parts[j].parentNode === fxLayer) fxLayer.removeChild(parts[j]);
+      }
+    }, 600);
+  }
+
+  /* Round clear: a wave ripples out from the centre of the board. */
+  function waveCeremony() {
+    if (motionReduced()) return;
+    var g = gridNow();
+    var c = (g - 1) / 2;
+    for (var i = 0; i < tiles.length; i++) {
+      var r = Math.floor(i / g), col = i % g;
+      var d = Math.round((Math.abs(r - c) + Math.abs(col - c)) * 30);
+      tiles[i].style.setProperty('--wave-d', d + 'ms');
+    }
+    board.classList.remove('is-clear');
+    void board.offsetWidth;
+    board.classList.add('is-clear');
+  }
+
+  function clearWave() {
+    board.classList.remove('is-clear');
+    for (var i = 0; i < tiles.length; i++) tiles[i].style.removeProperty('--wave-d');
+  }
+
+  function hideNewBest() {
+    if (popTimer) { clearTimeout(popTimer); popTimer = 0; }
+    if (!newBestPop) return;
+    newBestPop.hidden = true;
+    newBestPop.classList.remove('is-show');
+  }
+
+  function showNewBest() {
+    if (!newBestPop) return;
+    newBestPop.textContent = t('result.newBestPop');
+    newBestPop.hidden = false;
+    newBestPop.classList.remove('is-show');
+    void newBestPop.offsetWidth;
+    if (!motionReduced()) newBestPop.classList.add('is-show');
+    if (popTimer) clearTimeout(popTimer);
+    popTimer = setTimeout(hideNewBest, 1150);
   }
 
   function hintBoard() {
@@ -306,7 +448,11 @@
       case 'input': return { key: 'phase.yourTurn', cls: 'is-turn', vars: null };
       case 'retry': return { key: 'phase.retry', cls: 'is-miss', vars: null };
       case 'over': return { key: 'phase.over', cls: 'is-miss', vars: { level: S.lastReached || reachedNow() } };
-      case 'clear': return { key: S.nextGrid ? 'phase.gridUp' : 'phase.cleared', cls: 'is-turn', vars: S.nextGrid ? { n: S.nextGrid + '×' + S.nextGrid } : null };
+      case 'clear': return {
+        key: S.nextGrid ? 'phase.gridUp' : (S.level + 1 === FEVER_AT ? 'phase.feverUp' : 'phase.cleared'),
+        cls: 'is-turn',
+        vars: S.nextGrid ? { n: S.nextGrid + '×' + S.nextGrid } : null
+      };
       default: return { key: 'phase.watch', cls: '', vars: null };
     }
   }
@@ -341,6 +487,8 @@
     for (var i = 0; i < tiles.length; i++) {
       tiles[i].setAttribute('aria-label', t('a11y.tile', { n: i + 1 }));
     }
+
+    applyFever();
   }
 
   function fillStats() {
@@ -350,11 +498,20 @@
   }
 
   function fillResult() {
-    resultReached.textContent = t('result.reached', { level: S.lastReached || reachedNow() });
+    var reached = S.lastReached || reachedNow();
+    resultReached.textContent = t('result.reached', { level: reached });
     resultBest.textContent = t('result.best', { best: S.best });
     newBestBadge.textContent = t('result.newBest');
     newBestBadge.hidden = !S.newBest;
-    resultTier.textContent = t('tier.' + tierOf(S.lastReached || reachedNow()));
+    resultTier.textContent = t('tier.' + tierOf(reached));
+    var g = gradeOf(reached);
+    if (resultGrade) {
+      resultGrade.textContent = g;
+      resultGrade.setAttribute('data-grade', g);
+      resultGrade.setAttribute('aria-label', t('a11y.grade', { g: g }));
+    }
+    if (resultMaxLen) resultMaxLen.textContent = t('result.maxLenVal', { n: S.maxLen });
+    if (resultCorrect) resultCorrect.textContent = t('result.correctVal', { n: S.correct });
   }
 
   function showResult() {
@@ -371,20 +528,27 @@
   /* ---------- the loop ---------- */
   function showSequence() {
     clearTimers();
+    clearWave();
+    var wasRetry = S.phase === 'retry';
     clearBoard();
     S.phase = 'show';
     S.inputIndex = 0;
     S.hintUsed = false;
+    if (S.sequence.length > S.maxLen) S.maxLen = S.sequence.length;
+    /* While the retried order replays, the tile that was due keeps its gold ✓. */
+    if (wasRetry && S.missAnswer >= 0) setAnswer(S.missAnswer, true);
     render();
 
     var on = onMs();
     var gap = gapMsFor(S.level);
     var at = LEAD_MS;
+    var fever = isFever();
     for (var k = 0; k < S.sequence.length; k++) {
       (function (idx, startAt) {
         later(function () {
           setLit(idx, true);
-          if (Sfx) Sfx.tile(idx);
+          fxBurst(idx, { fever: fever });
+          if (Sfx) Sfx.tile(idx, fever);
         }, startAt);
         later(function () { setLit(idx, false); }, startAt + on);
       })(S.sequence[k], at);
@@ -393,12 +557,15 @@
     later(function () {
       S.phase = 'input';
       S.inputIndex = 0;
+      clearBoard();
       render();
     }, at + 30);
   }
 
   function startRun() {
     clearTimers();
+    clearWave();
+    hideNewBest();
     clearBoard();
     S.level = 1;
     S.passed = 0;
@@ -407,6 +574,10 @@
     S.lastReached = 0;
     S.prevBest = S.best;
     S.nextGrid = 0;
+    S.maxLen = 0;
+    S.correct = 0;
+    S.liveBest = false;
+    S.missAnswer = -1;
     buildBoard(3);
     S.sequence = freshSequence(START_LEN);
     S.plays += 1;
@@ -429,6 +600,13 @@
     save();
     fillStats();
     if (Sfx) Sfx.clear();
+    waveCeremony();
+    /* The moment the run passes its old best: NEW BEST! pop + fanfare. */
+    if (S.passed > S.prevBest && !S.liveBest) {
+      S.liveBest = true;
+      showNewBest();
+      if (Sfx && Sfx.newBest) Sfx.newBest();
+    }
     /* Announce a wider board before the next level builds it. */
     var nextSize = gridSizeFor(S.level + 1);
     S.nextGrid = nextSize !== gridNow() ? nextSize : 0;
@@ -455,14 +633,21 @@
     var fatal = S.chances <= 0;
 
     if (Sfx) Sfx.fail();
+    clearWave();
+    /* v1.4.0: the tile I tapped is marked coral ✕ and the tile that was due
+       is marked gold ✓ (and echoed three times) — no guessing which is which. */
     setWrong(i, true);
+    setAnswer(expected, true);
+    S.missAnswer = expected;
+    fxBurst(i, { wrong: true, small: true });
     later(function () { setWrong(i, false); }, WRONG_MS);
 
     /* Echo the tile that was due, three times, so the run can be retried
        from the same picture instead of guessing. */
+    var fever = isFever();
     for (var k = 0; k < ECHO_N; k++) {
       (function (delay) {
-        later(function () { setLit(expected, true); }, delay);
+        later(function () { setLit(expected, true); if (Sfx) Sfx.tile(expected, fever); }, delay);
         later(function () { setLit(expected, false); }, delay + 180);
       })(330 + k * ECHO_STEP);
     }
@@ -477,6 +662,7 @@
       render();
       later(function () {
         showResult();
+        if (S.newBest && !S.liveBest && Sfx && Sfx.newBest) Sfx.newBest();
         track('game_end', { app: '07-sequence-memory', level: S.lastReached });
       }, OVER_DELAY);
     } else {
@@ -494,8 +680,11 @@
 
     var expected = S.sequence[S.inputIndex];
     if (i === expected) {
-      if (Sfx) { Sfx.unlock(); Sfx.tile(i); }
+      var fever = isFever();
+      if (Sfx) { Sfx.unlock(); Sfx.tile(i, fever); }
       setLit(i, true);
+      fxBurst(i, { fever: fever, small: true });
+      S.correct += 1;
       later(function () { setLit(i, false); }, TAP_MS);
       S.inputIndex += 1;
       if (S.inputIndex >= S.sequence.length) levelCleared();
@@ -506,12 +695,16 @@
 
   function giveUp() {
     clearTimers();
+    clearWave();
+    hideNewBest();
     clearBoard();
     S.phase = 'idle';
     S.level = 1;
     S.passed = 0;
     S.chances = 2;
     S.nextGrid = 0;
+    S.missAnswer = -1;
+    S.liveBest = false;
     S.sequence = [];
     S.inputIndex = 0;
     buildBoard(3);
@@ -556,6 +749,8 @@
 
   function resetAll() {
     clearTimers();
+    clearWave();
+    hideNewBest();
     clearBoard();
     hideResult();
     statsSheet.classList.add('hidden');
@@ -570,6 +765,10 @@
     S.passed = 0;
     S.chances = 2;
     S.nextGrid = 0;
+    S.maxLen = 0;
+    S.correct = 0;
+    S.liveBest = false;
+    S.missAnswer = -1;
     S.sequence = [];
     S.inputIndex = 0;
     buildBoard(3);
@@ -648,6 +847,10 @@
     get chances() { return S.chances; },
     get grid() { return gridNow(); },
     get tileCount() { return tiles.length; },
+    get fever() { return document.body.classList.contains('is-fever'); },
+    get maxLen() { return S.maxLen; },
+    get correct() { return S.correct; },
+    get grade() { return gradeOf(S.lastReached || reachedNow()); },
     /* difficultyAt(n): the board and timing level n is played at. */
     difficultyAt: function (level) {
       return {

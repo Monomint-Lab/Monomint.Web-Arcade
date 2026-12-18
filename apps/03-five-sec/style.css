@@ -1,5 +1,6 @@
-/* 5초 감각 챌린지 — v1.0.2
+/* 5초 감각 챌린지 — v1.3.0
    MonoMint chrome: deep charcoal, one mint accent, coral for miss/warning.
+   Gold is the in-game effect colour only (PERFECT impact, FEVER, NEW BEST).
    Colour, type and shell tokens come from ../../assets/brand.css. */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -17,6 +18,7 @@
   --coral: var(--mm-coral);
   --line: var(--mm-line);
   --line-2: var(--mm-line-2);
+  --gold: #ffd76a; /* 게임 연출 전용 — PERFECT 임팩트·FEVER·NEW BEST */
 }
 
 html, body { height: 100%; }
@@ -572,6 +574,9 @@ html[data-boot="daily"] #startOverlay { display: none !important; }
   font-weight: 800;
   letter-spacing: .08em;
 }
+/* v1.3.0 버그 수정 — .badge의 display:inline-block이 hidden 속성을 덮어
+   NEW BEST가 아닐 때도 배지가 늘 보였습니다. */
+.badge[hidden] { display: none; }
 
 .tier-box {
   text-align: center;
@@ -718,7 +723,7 @@ html[data-boot="daily"] #startOverlay { display: none !important; }
 
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 .stat {
@@ -828,3 +833,265 @@ html.reduce-motion .countdown.is-pop .cd-num,
 html.reduce-motion .timer-display.is-fading {
   animation: none;
 }
+html.reduce-motion .app.is-shaking,
+html.reduce-motion .timer-wrap.is-heartbeat,
+html.reduce-motion .timer-wrap.is-blind .blind-veil,
+html.reduce-motion .timer-wrap .wave-ring,
+html.reduce-motion .spark,
+html.reduce-motion .screen-flash,
+html.reduce-motion .stop-cue.is-show,
+html.reduce-motion .blind-badge,
+html.reduce-motion .badge,
+html.reduce-motion .badge--fever,
+html.reduce-motion .combo-chip.is-fever {
+  animation: none !important;
+}
+/* no motion: the heartbeat still reads as a steady ring tint */
+html.reduce-motion .timer-wrap.is-heartbeat .ring-track { stroke: rgba(255, 122, 107, .5); }
+
+/* ============ v1.3.0 — 판정 임팩트 · FEVER · 심박 · 결과 정리 ============ */
+
+/* HUD 연속 콤보 칩 (GOOD 이상 2판부터 표시) */
+.combo-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 242, 199, .35);
+  background: rgba(56, 242, 199, .10);
+  color: var(--mint);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.combo-chip[hidden] { display: none; }
+.combo-chip.is-fever {
+  border-color: rgba(255, 215, 106, .6);
+  background: rgba(255, 215, 106, .14);
+  color: var(--gold);
+  animation: feverGlow 1.2s ease-in-out infinite;
+}
+@keyframes feverGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 215, 106, 0); }
+  50% { box-shadow: 0 0 12px 0 rgba(255, 215, 106, .45); }
+}
+
+/* 2.00초 — 가림막이 내려오는 순간 */
+.blind-veil {
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(180deg, rgba(56, 242, 199, .20), rgba(56, 242, 199, 0) 72%);
+  z-index: 1;
+}
+.timer-wrap.is-blind .blind-veil { animation: veilDrop .44s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes veilDrop {
+  0% { opacity: .95; transform: translateY(-72%); }
+  55% { opacity: .6; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(8%); }
+}
+.blind-badge:not([hidden]) { animation: blindPop .34s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes blindPop {
+  0% { opacity: 0; transform: scale(1.5); }
+  40% { opacity: 1; transform: scale(1); }
+  100% { opacity: .95; transform: scale(1); }
+}
+
+/* 4.00초 이후 심박 맥동 — 숫자·힌트 없이 링만 두근거립니다 */
+.timer-wrap.is-heartbeat { animation: heartBeat .5s ease-in-out infinite; }
+.timer-wrap.is-heartbeat .ring-track { stroke: rgba(255, 122, 107, .26); }
+@keyframes heartBeat {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.035); }
+  30% { transform: scale(1); }
+  44% { transform: scale(1.018); }
+  62% { transform: scale(1); }
+}
+
+/* FEVER 유지 중(직전 3판 연속 GOOD 이상)이면 링이 황금빛 */
+.timer-wrap.is-fever .ring-track { stroke: rgba(255, 215, 106, .20); }
+.timer-wrap.is-fever .ring-progress { stroke: var(--gold); filter: drop-shadow(0 0 10px rgba(255, 215, 106, .6)); }
+.timer-wrap.is-fever .blind-badge { color: var(--gold); background: rgba(255, 215, 106, .12); border-color: rgba(255, 215, 106, .42); }
+.timer-wrap.is-fever .timer-display { color: #ffe7a6; }
+
+/* 정지 임팩트 — 등급별 파동·스파크·링 색 */
+.timer-wrap.fx-perfect { --fx: #ffd76a; }
+.timer-wrap.fx-great { --fx: var(--mint); }
+.timer-wrap.fx-good { --fx: #6ee7b7; }
+.timer-wrap.fx-normal { --fx: var(--soft); }
+.timer-wrap.fx-miss { --fx: var(--coral); }
+.timer-wrap .wave-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 3px solid var(--fx, var(--mint));
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.timer-wrap.fx-perfect .wave-ring,
+.timer-wrap.fx-great .wave-ring,
+.timer-wrap.fx-good .wave-ring,
+.timer-wrap.fx-miss .wave-ring {
+  animation: waveOut .62s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+.timer-wrap .wave-ring--2 { animation-delay: .09s; }
+@keyframes waveOut {
+  0% { opacity: .85; transform: scale(.86); }
+  100% { opacity: 0; transform: scale(1.34); }
+}
+.spark-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: visible; }
+.spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--fx, var(--mint));
+  box-shadow: 0 0 8px var(--fx, var(--mint));
+  animation: sparkFly .62s cubic-bezier(.15, .75, .3, 1) forwards;
+}
+@keyframes sparkFly {
+  0% { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.25); }
+}
+.timer-wrap.fx-perfect .ring-progress { stroke: var(--gold); filter: drop-shadow(0 0 12px rgba(255, 215, 106, .75)); }
+.timer-wrap.fx-great .ring-progress { stroke: var(--mint); filter: drop-shadow(0 0 10px rgba(56, 242, 199, .65)); }
+.timer-wrap.fx-good .ring-progress { stroke: #6ee7b7; }
+.timer-wrap.fx-miss .ring-progress { stroke: var(--coral); filter: drop-shadow(0 0 10px rgba(255, 122, 107, .55)); }
+.timer-center { z-index: 3; }
+
+.screen-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 215, 106, .45) 0%, rgba(255, 215, 106, 0) 62%);
+}
+.screen-flash.show.fx-perfect { animation: flashFade .36s ease-out forwards; }
+.screen-flash.show.fx-great {
+  background: radial-gradient(circle at 50% 45%, rgba(56, 242, 199, .38) 0%, rgba(56, 242, 199, 0) 62%);
+  animation: flashFade .3s ease-out forwards;
+}
+.screen-flash.show.fx-miss {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 122, 107, .38) 0%, rgba(255, 122, 107, 0) 62%);
+  animation: flashFade .3s ease-out forwards;
+}
+@keyframes flashFade { 0% { opacity: 0; } 22% { opacity: 1; } 100% { opacity: 0; } }
+
+.app.is-shaking { animation: appShake .3s cubic-bezier(.36, .07, .19, .97) 1; }
+.app.is-shaking.fx-perfect { animation-duration: .36s; }
+@keyframes appShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-2px, 1.5px); }
+  40% { transform: translate(2.5px, -1.5px); }
+  60% { transform: translate(-2px, -1px); }
+  80% { transform: translate(1.5px, 1px); }
+}
+
+.stop-cue {
+  margin: -8px 0 0;
+  font-size: clamp(18px, 6vw, 24px);
+  font-weight: 800;
+  letter-spacing: .02em;
+  text-align: center;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.stop-cue.is-show { animation: cuePop .5s cubic-bezier(.2, .9, .3, 1) both; }
+.stop-cue.fx-perfect { color: var(--gold); text-shadow: 0 0 24px rgba(255, 215, 106, .55); }
+.stop-cue.fx-great { color: var(--mint); }
+.stop-cue.fx-good { color: #6ee7b7; }
+.stop-cue.fx-normal { color: var(--soft); }
+.stop-cue.fx-miss { color: var(--coral); }
+@keyframes cuePop {
+  0% { opacity: 0; transform: scale(1.45); }
+  30% { opacity: 1; transform: scale(.98); }
+  100% { opacity: .96; transform: scale(1); }
+}
+
+/* 결과 화면 — FAST!/SLOW! 큐·FEVER 배지·정밀도 요약 */
+.result-cue {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+.result-cue b { font-size: 20px; font-weight: 900; letter-spacing: .04em; line-height: 1; }
+.result-cue span { font-size: 12px; font-weight: 600; color: var(--soft); }
+.result-badges {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.badge { animation: badgePop .42s cubic-bezier(.2, .9, .3, 1) both; }
+.badge--fever {
+  background: rgba(255, 215, 106, .18);
+  border-color: rgba(255, 215, 106, .58);
+  color: var(--gold);
+}
+@keyframes badgePop {
+  0% { opacity: 0; transform: scale(.55) rotate(-6deg); }
+  55% { opacity: 1; transform: scale(1.12) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+.result-combo {
+  margin: 6px 0 0;
+  min-height: 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--soft);
+}
+.result-combo.is-fever { color: var(--gold); }
+.result-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .02);
+}
+.result-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.result-stat-k { color: var(--dim); flex-shrink: 0; }
+.result-stat-v { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.result-stat-v.is-best { color: var(--gold); }
+.timeline-marker.is-clamped { opacity: .75; }
+
+/* 결과 화면 — 390px 한 화면에 들어오도록 간격을 살짝 줄입니다 */
+#resultOverlay .panel {
+  gap: 10px;
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+
+#resultOverlay.is-fever .panel {
+  border-color: rgba(255, 215, 106, .5);
+  box-shadow: 0 0 44px -14px rgba(255, 215, 106, .5), inset 0 0 0 1px rgba(255, 215, 106, .16);
+}
+#resultOverlay.is-fever .tier-box {
+  border-color: rgba(255, 215, 106, .35);
+  background: rgba(255, 215, 106, .06);
+}
+
+.btn--kakao { background: #fee500; color: #191919; border-color: #fee500; }
+.btn--kakao:hover { background: #fee500; filter: brightness(1.03); }
+.sheet-note { margin: 0; font-size: 11.5px; line-height: 1.55; color: var(--dim); }

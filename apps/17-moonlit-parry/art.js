@@ -1,6 +1,11 @@
-/* MonoMint · NO.17 달빛 패링 (Moonlit Parry) — hi-bit pixel art renderer v1.0.0 (plush-chibi characters v2)
+/* MonoMint · NO.17 달빛 슬래시 (Moonlit Slash) — hi-bit pixel art renderer v2.0.0 (plush-chibi characters)
    ---------------------------------------------------------------------------
    Everything on screen is drawn by code into small canvases — no image files.
+   v2.0.0 keeps the 달토끼 별빛 검사 (48×64) · 은록 (84×92) sprites and the
+   8-layer moonlight-forest parallax, and adds the forest minis (슬라임 ·
+   도깨비불 · 버섯), the slingshot aim guide (arrow + dotted wall-bounce
+   prediction), the star-bullet trail, slash crescents, shockwave rings and
+   floating score numbers.
    Resolution: 180 × 280 art pixels (exactly half of the 360 × 560 stage), drawn
    with ctx.imageSmoothingEnabled = false and cached on off-screen canvases.
 
@@ -31,7 +36,10 @@
     W: W, H: H,
     moon: { x: 128, y: 46, r: 17 },
     bossX: 90, bossFootY: 141, bossW: 84, bossH: 92,
+    bossHit: { x: 90, y: 104, r: 28 },
     heroX: 90, heroFootY: 247, heroW: 48, heroH: 64,
+    home: { x: 90, y: 212 },
+    field: { l: 16, r: 164, t: 26, b: 232 },
     ringX: 90, ringY: 226,
     shrine: { x0: 44, x1: 136, top: 141 },
     groundY: 242
@@ -1404,11 +1412,78 @@
     return o.c;
   }
 
+  /* ---------- forest minis: 슬라임 · 도깨비불 · 버섯 (22×16 / 14×18 / 20×20) ---------- */
+  var FOE_SIZE = { slime: [22, 16], wisp: [14, 18], mush: [20, 20] };
+
+  function buildSlimeSprite(pi, frame) {
+    var sz = FOE_SIZE.slime, o = mk(sz[0], sz[1]), g = o.g, P = PH[pi];
+    var ramp = P.moss.concat([P.mossHi]);
+    var body = [ramp[0], ramp[1], ramp[2], ramp[3], ramp[2]];
+    var S = [];
+    function E(x, y, rx, ry, rp, extra) { S.push(Object.assign({ k: 'e', x: x, y: y, rx: rx, ry: ry, ramp: rp, ink: '#16142f', dither: 0.16 }, extra || {})); }
+    E(11, frame ? 11.0 : 9.8, frame ? 9.6 : 8.8, frame ? 4.9 : 6.2, body);
+    E(7.4, frame ? 8.2 : 6.6, 2.2, 1.5, [ramp[2], ramp[3], ramp[4]], { dither: 0 });
+    paintShapes(g, sz[0], sz[1], S);
+    var ey = frame ? 10.4 : 9.2;
+    var ir = pi === 2 ? '#b33831' : (pi === 1 ? '#0e8a7f' : '#2d6fa8');
+    function eye(cx, cy) {
+      fillEll(g, cx, cy, 1.9, 2.3, '#16142f');
+      fillEll(g, cx, cy + 0.6, 1.2, 1.3, ir);
+      px(g, Math.round(cx) + 1, Math.round(cy) - 1, '#ffffff');
+      px(g, Math.round(cx), Math.round(cy) + 1, '#8fd3ff');
+    }
+    eye(7.6, ey); eye(14.4, ey);
+    px(g, 5, Math.round(ey) + 4, '#ff9db0'); px(g, 6, Math.round(ey) + 4, '#ffb0c4');
+    px(g, 16, Math.round(ey) + 4, '#ff9db0'); px(g, 17, Math.round(ey) + 4, '#ffb0c4');
+    px(g, 10, Math.round(ey) + 3, '#16142f'); px(g, 11, Math.round(ey) + 3, '#16142f'); px(g, 12, Math.round(ey) + 3, '#16142f');
+    px(g, 11, 2, '#30e1b9'); px(g, 12, 1, '#8ff8e2'); px(g, 10, 1, '#0eaf9b'); px(g, 9, 0, '#0eaf9b'); px(g, 13, 0, '#0eaf9b');
+    return { c: o.c, w: sz[0], h: sz[1] };
+  }
+
+  function buildWispSprite(pi, frame) {
+    var sz = FOE_SIZE.wisp, o = mk(sz[0], sz[1]), g = o.g;
+    var ramp = pi === 2 ? ['#7a3045', '#b33831', '#ea4f36', '#f79617', '#f9c22b', '#fee761', '#fff8dc']
+      : ['#7a3045', '#c34f78', '#ea4f36', '#f79617', '#f9c22b', '#fee761', '#fff8dc'];
+    var S = [];
+    function E(x, y, rx, ry, rp, extra) { S.push(Object.assign({ k: 'e', x: x, y: y, rx: rx, ry: ry, ramp: rp, ink: '#2a1424', dither: 0.14 }, extra || {})); }
+    var sway = frame ? 1.2 : -1.2;
+    E(7 + sway * 0.8, 13.6, 2.6, 3.2, ramp.slice(1, 6), { rot: sway * 0.18 });
+    E(7, 8.2, 4.9, 5.4, ramp.slice(2, 7));
+    E(7, 9.4, 2.4, 2.6, [ramp[5], '#ffffff', ramp[6]], { dither: 0 });
+    paintShapes(g, sz[0], sz[1], S);
+    fillEll(g, 5.3, 8.4, 1.05, 1.4, '#2a1424'); fillEll(g, 8.7, 8.4, 1.05, 1.4, '#2a1424');
+    px(g, 5, 8, '#ffffff'); px(g, 9, 8, '#ffffff');
+    px(g, 2, 3 + (frame ? 0 : 1), '#fee761'); px(g, 12, 2 + (frame ? 1 : 0), '#f79617');
+    return { c: o.c, w: sz[0], h: sz[1] };
+  }
+
+  function buildMushSprite(pi, frame) {
+    var sz = FOE_SIZE.mush, o = mk(sz[0], sz[1]), g = o.g;
+    var cap = pi === 2 ? ['#7a3045', '#b33831', '#ea4f36', '#f79617', '#fee761']
+      : (pi === 1 ? ['#1a5c7a', '#2d8fb0', '#5fc6e8', '#a8ecff', '#f0ffff']
+        : ['#5e3a8a', '#8a4fbf', '#b57be8', '#dfb8ff', '#f6e8ff']);
+    var stem = ['#7d6a96', '#b8a8c4', '#e2d4d6', '#fbf2e6'];
+    var S = [];
+    function E(x, y, rx, ry, rp, extra) { S.push(Object.assign({ k: 'e', x: x, y: y, rx: rx, ry: ry, ramp: rp, ink: '#1a1430', dither: 0.16 }, extra || {})); }
+    var sq = frame ? 0.5 : 0;
+    E(10, 14.4, 4.6, 4.0, stem);
+    E(10, 7.4 + sq, 8.8, 5.6 - sq * 0.4, cap);
+    E(10, 11.4 + sq * 0.8, 7.6, 1.3, [cap[0], cap[1], cap[0]]);
+    paintShapes(g, sz[0], sz[1], S);
+    var spots = [[5.6, 6.2, 1.5, 1.1], [12.6, 5.6, 1.7, 1.2], [9.4, 3.4, 1.3, 0.9], [14.6, 8.0, 1.0, 0.8]];
+    for (var i = 0; i < spots.length; i++) fillEll(g, spots[i][0], spots[i][1] + sq, spots[i][2], spots[i][3], '#fffaf0');
+    fillEll(g, 8.1, 14.0, 1.25, 1.7, '#1a1430'); fillEll(g, 11.9, 14.0, 1.25, 1.7, '#1a1430');
+    px(g, 8, 13, '#ffffff'); px(g, 12, 13, '#ffffff');
+    fillEll(g, 6.3, 15.6, 1.1, 0.7, '#ff9db0'); fillEll(g, 13.7, 15.6, 1.1, 0.7, '#ff9db0');
+    px(g, 9, 16, '#1a1430'); px(g, 10, 16, '#1a1430'); px(g, 11, 16, '#1a1430');
+    return { c: o.c, w: sz[0], h: sz[1] };
+  }
+
   /* ======================================================================
      INIT — build and cache every phase
      ====================================================================== */
   var ready = false;
-  var cache = { bg: [], boss: [], hero: {}, glow: {}, orb: null, dart: null, claw: [] };
+  var cache = { bg: [], boss: [], hero: {}, foe: {}, glow: {}, orb: null, dart: null, claw: [] };
   var STARS = (function () {
     var r = rng(20261219), a = [];
     for (var i = 0; i < 92; i++) {
@@ -1441,6 +1516,7 @@
       cache.claw.push(buildClaw(p));
     }
     cache.hero = {};
+    cache.foe = {};
     cache.orb = buildOrb();
     cache.dart = buildDart();
     cache.glow.gold = buildGlow(48, '#ffe761');
@@ -1461,6 +1537,14 @@
     var m = cache.boss[pi];
     if (!m[mood]) m[mood] = buildBossSprite(pi, mood);
     return m[mood];
+  }
+  function getFoe(type, pi, frame) {
+    var key = type + pi + (frame ? 1 : 0);
+    if (!cache.foe[key]) {
+      cache.foe[key] = type === 'slime' ? buildSlimeSprite(pi, frame)
+        : (type === 'wisp' ? buildWispSprite(pi, frame) : buildMushSprite(pi, frame));
+    }
+    return cache.foe[key];
   }
 
   /* ======================================================================
@@ -1609,10 +1693,15 @@
     if (alphaMul !== undefined && alphaMul < 1) ctx.restore();
   }
 
-  /* the game view-model `v` comes from game.js:
-     { t, phase, prevPhase, blend, mode, reduced,
-       boss: {flash, lunge, roar, dead, hurt, eye}, hero: {pose, flash, flashC, bob},
-       rings: [{r, kind, alpha, hit}], shots: [{kind, x, y, s, a}], parts: [{x,y,w,h,c,a}], gauge, fever, ringPulse }
+  /* the game view-model `v` comes from game.js (v2.0.0):
+     { t, phase, prevPhase, blend, mode, reduced, fever, feverReady,
+       boss: {flash, lunge, roar, dead, hurt, eye, ward},
+       hero: {pose, flash, flashC, x, y, rot, flip, golden},
+       foes: [{type, x, y, frame, hp, maxHp, flash, warn, charge, chargeMax, fireT, attackT, stunMark, alive}],
+       shots: [{kind, x, y, s, a, tx, ty, rot}], trail: [{x,y,a,gold,s}],
+       slashes: [{x,y,ang,life,max,gold}], waves: [{x,y,r0,r1,life,max,col,thick}],
+       floats: [{x,y,text,life,max,col}], aim: {active,dx,dy,power,golden,hasBounce,bx,by,after,ax,ay},
+       parts: [{x,y,w,h,c,a}], flashA, flashC }
   */
   function draw(ctx, v) {
     init();
@@ -1627,15 +1716,15 @@
     }
 
     var p = PH[i];
-    var bx = GEO.bossX, by = GEO.bossFootY;
 
     /* ---- fireflies / embers behind the duel ---- */
     drawMotes(ctx, p, t, v, false);
 
-    /* ---- guardian 은록 ---- */
+    /* ---- guardian 은록 + the forest minis ---- */
     drawBoss(ctx, v, i, t);
+    drawFoes(ctx, v, i, t);
 
-    /* ---- projectiles ---- */
+    /* ---- enemy fire bolts ---- */
     if (v.shots) {
       for (var s = 0; s < v.shots.length; s++) drawShot(ctx, v.shots[s], i);
     }
@@ -1643,16 +1732,18 @@
     /* ---- arena ground ---- */
     ctx.drawImage(cache.bg[i].ground, 0, 238);
 
-    /* rune circle on the arena floor (pulses; brighter in FEVER) */
-    var rp = 0.45 + 0.25 * Math.sin(t * 2.2) + (v.fever ? 0.3 : 0);
+    /* rune circle on the arena floor (pulses; brighter in the awakened shot) */
+    var rp = 0.45 + 0.25 * Math.sin(t * 2.2) + (v.feverReady ? 0.25 : 0);
     if (v.fever) rp = 0.8 + 0.2 * Math.sin(t * 9);
     drawRuneCircle(ctx, p, t, rp, v);
 
-    /* ---- hero ---- */
+    /* ---- star-bullet trail, shockwaves, hero, slash crescents, aim guide, score floats ---- */
+    drawTrail(ctx, v, t);
+    drawWaves(ctx, v);
     drawHero(ctx, v, t);
-
-    /* ---- parry rings + sweet ring ---- */
-    drawRings(ctx, v, p, t);
+    drawSlashes(ctx, v);
+    drawAim(ctx, v, t);
+    drawFloats(ctx, v);
 
     /* ---- particles ---- */
     if (v.parts) {
@@ -1783,6 +1874,12 @@
 
     ctx.drawImage(bk.c, dx, dy);
 
+    /* 은록의 가호: while any forest mini is alive the guardian's HP floors and a ward ring shows */
+    if (v.boss && v.boss.ward) {
+      var wr = 36 + Math.sin(t * 3.2) * 1.5;
+      pixelRing(ctx, GEO.bossX, GEO.bossHit.y, wr, i === 2 ? '#fee761' : '#8ff8e2', 1, 0.32 + 0.16 * Math.sin(t * 4));
+    }
+
     /* eye shine + antler bud glow + jewel sparkle */
     var eyeK = 0.42 + 0.16 * Math.sin(t * 3.1) + eyeOn * 0.28 + roar * 0.5 + (mood === 'focus' ? 0.3 : 0) + (mood === 'hurt' ? 0.1 : 0);
     var eyeG = i === 2 ? 'red' : (i === 1 ? 'mint' : 'gold');
@@ -1838,37 +1935,286 @@
     }
   }
 
+  /* small pixel line helpers for crisp, non anti-aliased guides */
+  function linePixels(ctx, x0, y0, x1, y1, color, alpha, thick) {
+    var dx = x1 - x0, dy = y1 - y0, len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 1) return;
+    var ux = dx / len, uy = dy / len, th = thick || 1, off = th > 1 ? -0.5 : 0;
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.fillStyle = color;
+    for (var d = 0; d <= len; d += 0.5) ctx.fillRect(Math.round(x0 + ux * d + off), Math.round(y0 + uy * d + off), th, th);
+    ctx.globalAlpha = 1;
+  }
+  function dottedLine(ctx, x0, y0, x1, y1, color, alpha, dash, gap) {
+    var dx = x1 - x0, dy = y1 - y0, len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 1) return;
+    var ux = dx / len, uy = dy / len, step = dash + gap;
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.fillStyle = color;
+    for (var d = 0; d < len; d += step) {
+      for (var s = 0; s < dash && d + s < len; s += 0.5) {
+        ctx.fillRect(Math.round(x0 + ux * (d + s)), Math.round(y0 + uy * (d + s)), 1, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- forest minis (living foes) ---------- */
+  function drawFoes(ctx, v, i, t) {
+    var list = v.foes || [];
+    var H = GEO.home;
+    for (var k = 0; k < list.length; k++) {
+      var f = list[k];
+      if (!f.alive) continue;
+      var sp = getFoe(f.type, i, f.frame || 0);
+      var x = Math.round(f.x - sp.w / 2), y = Math.round(f.y - sp.h / 2);
+      /* grounding shadow for the land walkers */
+      if (f.type !== 'wisp') {
+        ctx.globalAlpha = 0.34; ctx.fillStyle = '#0a0818';
+        ctx.fillRect(Math.round(f.x - 7), Math.round(f.y + sp.h / 2 - 2), 14, 2);
+        ctx.fillRect(Math.round(f.x - 5), Math.round(f.y + sp.h / 2), 10, 1);
+        ctx.globalAlpha = 1;
+      }
+      /* charge aura */
+      if (f.charge > 0) {
+        additive(ctx, cache.glow[f.type === 'mush' ? 'amber' : 'red'], Math.round(f.x) - 24, Math.round(f.y) - 24,
+          0.2 + 0.22 * f.warn * (0.6 + 0.4 * Math.sin(t * 12)));
+      }
+      /* warning line drawn toward the hero's home */
+      if (f.warn > 0 && !f.fireT) {
+        var ready = f.charge >= f.chargeMax;
+        var blink = ready ? (0.55 + 0.45 * Math.sin(t * 22)) : (0.32 + 0.2 * Math.sin(t * 6));
+        if (ready) {
+          linePixels(ctx, f.x, f.y, H.x, H.y, '#ff6f80', 0.2 * blink, 2);
+          dottedLine(ctx, f.x, f.y, H.x, H.y, '#ffe761', blink, 3, 2);
+        } else {
+          dottedLine(ctx, f.x, f.y, H.x, H.y, '#f79617', 0.34 + 0.22 * f.warn * blink, 1, 3);
+        }
+      }
+      /* firing beam */
+      if (f.fireT > 0) {
+        var fa = clamp(f.fireT / 0.42, 0, 1);
+        linePixels(ctx, f.x, f.y, H.x, H.y, '#f79617', 0.75 * fa, 3);
+        linePixels(ctx, f.x, f.y, H.x, H.y, '#fff8dc', 0.9 * fa + 0.1, 1);
+      }
+      /* slime bite at the door */
+      if (f.attackT > 0) {
+        var aa = clamp(f.attackT / 0.4, 0, 1);
+        linePixels(ctx, f.x, f.y, H.x, H.y, '#ff6f80', aa, 2);
+        linePixels(ctx, f.x, f.y, H.x, H.y, '#ffffff', aa * 0.8, 1);
+      }
+      /* sprite (shivers when its shot is fully charged) */
+      var shake = (f.warn > 0 && f.charge >= f.chargeMax && !f.fireT) ? ((Math.floor(t * 30) % 2) ? 1 : -1) : 0;
+      ctx.drawImage(sp.c, x + shake, y);
+      /* white hit flash */
+      if (f.flash > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = clamp(f.flash, 0, 1) * 0.85;
+        ctx.globalCompositeOperation = 'lighter';
+        var tmp = mk(sp.w, sp.h);
+        tmp.g.drawImage(sp.c, 0, 0);
+        tmp.g.globalCompositeOperation = 'source-atop';
+        tmp.g.fillStyle = '#ffffff';
+        tmp.g.fillRect(0, 0, sp.w, sp.h);
+        ctx.drawImage(tmp.c, x, y);
+        ctx.restore();
+      }
+      /* hp bar only once damaged */
+      if (f.hp < f.maxHp) {
+        var bw = 14, bx = Math.round(f.x - bw / 2), by = y - 4;
+        ctx.globalAlpha = 0.88; ctx.fillStyle = '#10101f'; ctx.fillRect(bx - 1, by - 1, bw + 2, 4);
+        var hpw = Math.max(1, Math.round(bw * clamp(f.hp / f.maxHp, 0, 1)));
+        ctx.fillStyle = f.type === 'mush' ? '#f9c22b' : '#8ff8e2'; ctx.fillRect(bx, by, hpw, 2);
+        ctx.globalAlpha = 1;
+      }
+      /* dizzy stars while stunned */
+      if (f.stunMark) {
+        for (var s = 0; s < 3; s++) {
+          var sa = t * 6 + s * 2.1;
+          px(ctx, f.x + Math.cos(sa) * 7, y - 2 + Math.sin(sa) * 2, s === 0 ? '#fee761' : '#fff8dc');
+        }
+      }
+    }
+  }
+
+  /* ---------- star-bullet trail / slash crescents / shockwaves / score floats ---------- */
+  function drawTrail(ctx, v, t) {
+    var tr = v.trail;
+    if (!tr || !tr.length) return;
+    for (var i = 0; i < tr.length; i++) {
+      var p = tr[i];
+      var a = clamp(p.a, 0, 1);
+      if (a <= 0.03) continue;
+      var sz = p.s || 2;
+      if (p.gold) {
+        ctx.globalAlpha = a * 0.95;
+        ctx.fillStyle = a > 0.65 ? '#fff8d0' : (a > 0.35 ? '#fee761' : '#f79617');
+        ctx.fillRect(Math.round(p.x - sz / 2), Math.round(p.y - sz / 2), sz, sz);
+        if (i % 3 === 0) additive(ctx, cache.glow.gold, Math.round(p.x) - 24, Math.round(p.y) - 24, a * 0.32);
+      } else {
+        ctx.globalAlpha = a * 0.9;
+        ctx.fillStyle = a > 0.65 ? '#ffffff' : (a > 0.35 ? '#8ff8e2' : '#30e1b9');
+        ctx.fillRect(Math.round(p.x - sz / 2), Math.round(p.y - sz / 2), sz, sz);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawSlashes(ctx, v) {
+    var sl = v.slashes;
+    if (!sl) return;
+    for (var i = 0; i < sl.length; i++) {
+      var s = sl[i];
+      var u = clamp(s.life / s.max, 0, 1);
+      if (u <= 0.02) continue;
+      var r = 11 + (1 - u) * 5;
+      var c1 = s.gold ? '#fff8d0' : '#ffffff';
+      var c2 = s.gold ? '#f9c22b' : '#8ff8e2';
+      var c3 = s.gold ? '#f79617' : '#30e1b9';
+      ctx.globalAlpha = u;
+      for (var a = -1.05; a <= 1.05; a += 0.05) {
+        var ang = s.ang + a;
+        var taper = 1 - Math.abs(a) / 1.05;
+        ctx.fillStyle = taper > 0.55 ? c1 : c2;
+        ctx.fillRect(Math.round(s.x + Math.cos(ang) * r), Math.round(s.y + Math.sin(ang) * r), 1, 1);
+        if (taper > 0.25) {
+          ctx.fillStyle = c2;
+          ctx.fillRect(Math.round(s.x + Math.cos(ang) * (r - 1.4)), Math.round(s.y + Math.sin(ang) * (r - 1.4)), 1, 1);
+        }
+        if (taper > 0.7) {
+          ctx.fillStyle = c3;
+          ctx.fillRect(Math.round(s.x + Math.cos(ang) * (r + 1.3)), Math.round(s.y + Math.sin(ang) * (r + 1.3)), 1, 1);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawWaves(ctx, v) {
+    var ws = v.waves;
+    if (!ws) return;
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i];
+      var u = clamp(w.life / w.max, 0, 1);
+      if (u <= 0.02) continue;
+      var r = w.r0 + (w.r1 - w.r0) * (1 - u);
+      pixelRing(ctx, w.x, w.y, r, w.col || '#8ff8e2', w.thick || 1, u * 0.9);
+    }
+  }
+
+  function drawFloats(ctx, v) {
+    var fl = v.floats;
+    if (!fl || !fl.length) return;
+    ctx.save();
+    ctx.font = 'bold 7px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (var i = 0; i < fl.length; i++) {
+      var f = fl[i];
+      var u = clamp(f.life / f.max, 0, 1);
+      if (u <= 0.02) continue;
+      var y = f.y - (1 - u) * 13;
+      ctx.globalAlpha = Math.min(1, u * 1.7);
+      ctx.fillStyle = '#0a0818';
+      ctx.fillText(f.text, Math.round(f.x) + 1, Math.round(y) + 1);
+      ctx.fillStyle = f.col || '#fff8d0';
+      ctx.fillText(f.text, Math.round(f.x), Math.round(y));
+    }
+    ctx.restore();
+  }
+
+  /* ---------- slingshot aim guide: direction arrow, power pips, dotted wall-bounce prediction ---------- */
+  function drawAim(ctx, v, t) {
+    var a = v.aim;
+    if (!a) return;
+    var hx = GEO.home.x, hy = GEO.home.y;
+    if (!a.active) {
+      if (a.hintOnly) {
+        var hc = a.golden ? '#ffd76a' : '#8ff8e2';
+        var hs = 28, hy0 = hy - 12, hy1 = hy - 12 - hs;
+        dottedLine(ctx, hx, hy0, hx, hy1, hc, 0.55 + 0.25 * Math.sin(t * 5), 2, 2.4);
+        for (var s2 = -1; s2 <= 1; s2 += 0.5 * (1 - 0.0)) {
+          linePixels(ctx, hx, hy1, hx - Math.cos(Math.PI / 2 + s2 * 0.55) * 5, hy1 - Math.sin(Math.PI / 2 + s2 * 0.55) * 5, hc, 0.8, 2);
+        }
+      }
+      return;
+    }
+    var col = a.golden ? '#ffd76a' : (a.power > 0.78 ? '#fee761' : '#8ff8e2');
+    var colDim = a.golden ? '#f9c22b' : '#30e1b9';
+    if (a.hasBounce) {
+      dottedLine(ctx, hx, hy, a.bx, a.by, col, 0.82, 2, 2.4);
+      if (a.after) dottedLine(ctx, a.bx, a.by, a.ax, a.ay, colDim, 0.62, 1, 3.2);
+      pixelRing(ctx, a.bx, a.by, 4, col, 1, 0.95);
+      ctx.fillStyle = col; ctx.globalAlpha = 0.95;
+      ctx.fillRect(Math.round(a.bx) - 1, Math.round(a.by), 3, 1);
+      ctx.fillRect(Math.round(a.bx), Math.round(a.by) - 1, 1, 3);
+      ctx.globalAlpha = 1;
+    }
+    var len = 12 + 30 * a.power;
+    var sx = hx + a.dx * 11, sy = hy + a.dy * 11, ex = hx + a.dx * (11 + len), ey = hy + a.dy * (11 + len);
+    linePixels(ctx, sx, sy, ex, ey, '#0a0818', 0.55, 4);
+    linePixels(ctx, sx, sy, ex, ey, col, 0.96, 2);
+    var ha = Math.atan2(a.dy, a.dx);
+    for (var s = -1; s <= 1; s += 0.5) {
+      linePixels(ctx, ex, ey, ex - Math.cos(ha + s * 0.55) * 5, ey - Math.sin(ha + s * 0.55) * 5, col, 0.96, 2);
+    }
+    var n = Math.max(1, Math.min(5, Math.ceil(a.power * 5 - 0.001)));
+    for (var k = 0; k < 5; k++) {
+      var px0 = hx - 16 + k * 7, py0 = hy + 33;
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = '#0a0818'; ctx.fillRect(px0 - 1, py0 - 1, 6, 5);
+      ctx.fillStyle = k < n ? col : 'rgba(255,255,255,0.18)';
+      ctx.fillRect(px0, py0, 4, 3);
+    }
+    ctx.globalAlpha = 1;
+    if (a.golden) additive(ctx, cache.glow.gold, Math.round(hx) - 24, Math.round(hy) - 24, 0.3 + 0.1 * Math.sin(t * 9));
+  }
+
+  /* hero at an arbitrary spot (x, y = sprite centre in art px); flip / rot for the flying slash */
   function drawHero(ctx, v, t) {
     var pose = v.hero.pose || 'idle';
     var fr = 0;
-    if (pose === 'idle' && !v.reduced) fr = Math.floor(t * 5) % 4;   // 4-frame breath / ear twitch / scarf flutter
+    if (pose === 'idle' && !v.reduced) fr = Math.floor(t * 5) % 4;
     var sp = getHero(pose, fr);
     var img = sp.c;
     var bob = v.hero.bob || 0;
-    var hx = GEO.heroX - 24, hy = GEO.heroFootY - 62 + bob;
-    /* soft moonlit halo behind the rabbit so the silhouette lifts off the dark forest */
-    additive(ctx, cache.glow.mint, hx + 24 - 24, hy + 34 - 24, 0.18 + 0.04 * Math.sin(t * 2.2) + (v.fever ? 0.14 : 0));
-    /* star-sword glows from the sprite's own glow list */
+    var cx = v.hero.x === undefined ? GEO.heroX : v.hero.x;
+    var cy = v.hero.y === undefined ? (GEO.heroFootY - 32 + bob) : v.hero.y;
+    var rot = v.hero.rot || 0, flip = v.hero.flip ? -1 : 1, golden = !!v.hero.golden;
+
+    additive(ctx, cache.glow[golden ? 'gold' : 'mint'], Math.round(cx) - 24, Math.round(cy) - 24,
+      0.18 + 0.04 * Math.sin(t * 2.2) + (golden ? 0.24 : 0));
     for (var i = 0; i < sp.glows.length; i++) {
       var gl = sp.glows[i];
-      additive(ctx, cache.glow[gl[0] === 'gold' ? 'gold' : 'mint'], hx + gl[1] - 24, hy + gl[2] - 24, gl[3] * (0.75 + 0.25 * Math.sin(t * 6.1 + i)));
+      var gx = (gl[1] - 24) * flip, gy = gl[2] - 32;
+      if (rot) { var cr = Math.cos(rot), sr = Math.sin(rot); var tx = gx * cr - gy * sr, ty = gx * sr + gy * cr; gx = tx; gy = ty; }
+      additive(ctx, cache.glow[(gl[0] === 'gold' || golden) ? 'gold' : 'mint'],
+        Math.round(cx + gx) - 24, Math.round(cy + gy) - 24, gl[3] * (0.75 + 0.25 * Math.sin(t * 6.1 + i)));
     }
-    ctx.drawImage(img, hx, hy);
-    /* twinkling star sparks around the blade tip */
-    if (pose !== 'hit' && !v.reduced) {
+    ctx.save();
+    ctx.translate(Math.round(cx), Math.round(cy));
+    if (rot) ctx.rotate(rot);
+    if (flip !== 1) ctx.scale(flip, 1);
+    ctx.drawImage(img, -24, -32);
+    ctx.restore();
+
+    if (pose !== 'hit' && !v.reduced && !rot) {
       var tp = sp.tip;
       var offs = [[-5, -4], [4, -6], [-3, 4]];
       for (var k = 0; k < 3; k++) {
         var a = 0.5 + 0.5 * Math.sin(t * 5 + k * 2.1);
         if (a < 0.4) continue;
         ctx.globalAlpha = (a - 0.4) * 1.4;
-        ctx.fillStyle = k === 1 ? '#8ff8e2' : '#fbff86';
-        ctx.fillRect(Math.round(hx + tp[0] + offs[k][0]), Math.round(hy + tp[1] + offs[k][1]), 1, 1);
+        ctx.fillStyle = golden ? '#fff8d0' : (k === 1 ? '#8ff8e2' : '#fbff86');
+        ctx.fillRect(Math.round(cx + (tp[0] - 24) * flip + offs[k][0] * flip), Math.round(cy + tp[1] - 32 + offs[k][1]), 1, 1);
       }
       ctx.globalAlpha = 1;
     }
     if (v.hero.flash > 0.02) {
       ctx.save();
+      ctx.translate(Math.round(cx), Math.round(cy));
+      if (rot) ctx.rotate(rot);
+      if (flip !== 1) ctx.scale(flip, 1);
       ctx.globalAlpha = clamp(v.hero.flash, 0, 1) * 0.85;
       ctx.globalCompositeOperation = 'lighter';
       var tmp = mk(GEO.heroW, GEO.heroH);
@@ -1876,38 +2222,8 @@
       tmp.g.globalCompositeOperation = 'source-atop';
       tmp.g.fillStyle = v.hero.flashC || '#ffffff';
       tmp.g.fillRect(0, 0, GEO.heroW, GEO.heroH);
-      ctx.drawImage(tmp.c, hx, hy);
+      ctx.drawImage(tmp.c, -24, -32);
       ctx.restore();
-    }
-  }
-
-  function drawRings(ctx, v, p, t) {
-    var cx = GEO.ringX, cy = GEO.ringY;
-    var fever = !!v.fever;
-    /* fixed sweet-spot ring */
-    var sweetCol = fever ? '#fee761' : p.rune;
-    var sp = 0.55 + 0.25 * Math.sin(t * 4.2) + (v.ringPulse || 0) * 0.4;
-    if (v.mode === 'run' || v.mode === 'pause') {
-      pixelRing(ctx, cx, cy, 14, sweetCol, 1, clamp(sp, 0.25, 1));
-      // four small tick marks
-      ctx.globalAlpha = clamp(sp, 0.25, 1);
-      ctx.fillStyle = sweetCol;
-      ctx.fillRect(cx, cy - 16, 1, 2); ctx.fillRect(cx, cy + 15, 1, 2);
-      ctx.fillRect(cx - 16, cy, 2, 1); ctx.fillRect(cx + 15, cy, 2, 1);
-      ctx.globalAlpha = 1;
-    }
-    if (!v.rings) return;
-    for (var i = 0; i < v.rings.length; i++) {
-      var r = v.rings[i];
-      if (r.alpha !== undefined && r.alpha < 0.05) continue;
-      var col = r.kind === 'claw' ? '#fee761' : (r.kind === 'dart' ? '#8ff8e2' : '#c8fff4');
-      if (fever) col = '#fee761';
-      var th = r.kind === 'claw' ? 2 : 1;
-      // double ring for heavy attacks
-      if (r.kind === 'claw') pixelRing(ctx, cx, cy, r.r + 2, '#f9c22b', 1, (r.alpha === undefined ? 1 : r.alpha) * 0.7);
-      pixelRing(ctx, cx, cy, r.r, col, th, r.alpha === undefined ? 1 : r.alpha);
-      // fading inner afterimage for speed feel
-      if (r.r > 20) pixelRing(ctx, cx, cy, r.r + (r.kind === 'claw' ? 5 : 3), col, 1, (r.alpha === undefined ? 1 : r.alpha) * 0.28);
     }
   }
 

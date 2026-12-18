@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.2.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.3.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -114,7 +114,7 @@
   for (var si = 3; si >= 1; si--) if (unlocked(si) && !rec.stars[si]) { stageSel = si; break; }
 
   /* ---------- pixel sprites ---------- */
-  var FW = U.FRAME_W, FH = U.FRAME_H;   // 34 × 28
+  var FW = U.FRAME_W, FH = U.FRAME_H;   // 96 × 68 (v1.3.0 HD pixel art, 1 art pixel = 1 CSS pixel)
   var frameCache = {};
   function frames(id, nation) {
     var key = id + '|' + nation;
@@ -159,18 +159,21 @@
     return c;
   }
   function dpr() { return Math.max(1, Math.min(3, window.devicePixelRatio || 1)); }
-  /* a DOM canvas 68×56 CSS px showing one unit */
-  function unitCanvas(id, nation, kind, flip, cssPx) {
-    var css = cssPx || 2;
+  /* a DOM canvas showing one unit: the card window (68×56 art pixels around
+     the body, so cards keep their size) or the whole 96×68 frame */
+  var CARD_WIN = { x: 14, y: 10, w: 68, h: 56 }, WHOLE_WIN = { x: 0, y: 0, w: FW, h: FH };
+  function unitCanvas(id, nation, kind, flip, cssPx, whole) {
+    var css = cssPx || 1, win = whole ? WHOLE_WIN : CARD_WIN;
     var px = Math.max(1, Math.round(css * dpr()));
     var c = document.createElement('canvas');
-    c.width = FW * px; c.height = FH * px;
-    c.style.width = (FW * css) + 'px';
-    c.style.height = (FH * css) + 'px';
+    c.width = win.w * px; c.height = win.h * px;
+    c.style.width = (win.w * css) + 'px';
+    c.style.height = (win.h * css) + 'px';
     c.setAttribute('aria-hidden', 'true');
     var g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
-    g.drawImage(sprite(id, nation, kind, flip, px), 0, 0);
+    var sx = flip ? FW - win.x - win.w : win.x;
+    g.drawImage(sprite(id, nation, kind, flip, px), sx * px, win.y * px, win.w * px, win.h * px, 0, 0, win.w * px, win.h * px);
     return c;
   }
   function natOf(id, team) {
@@ -264,21 +267,36 @@
     mapBgC = offscreen(w, h);
     var g = mapBgC.getContext('2d'), r = E.rng(5), x, y, i;
     function R(x0, y0, w0, h0, c) { rect(g, s, x0, y0, w0, h0, c); }
-    R(0, 0, 358, 40, '#BFE3F5'); R(0, 40, 358, 30, '#CDEAF7'); R(0, 70, 358, 20, '#DCF0F9');
-    [[70, 22, 16], [210, 14, 12], [300, 30, 10]].forEach(function (c) { blob(g, s, c[0], c[1], c[2] + 8, 6, '#FFFFFF'); blob(g, s, c[0] + 8, c[1] - 4, c[2], 6, '#FFFFFF'); });
-    blob(g, s, 120, 92, 90, 26, '#9CC7A0'); blob(g, s, 260, 94, 110, 22, '#8DBB93'); blob(g, s, 190, 96, 60, 14, '#A9D1AA');
-    for (y = 84; y < 150; y += 6) for (x = 0; x < 358; x += 6) R(x, y, 6, 6, ['#7DBA55', '#76B24F', '#85C25C'][Math.floor(r() * 3)]);
-    R(0, 90, 358, 2, '#A9844F'); R(0, 92, 358, 16, '#DDBE84'); R(0, 108, 358, 2, '#A9844F');
-    for (i = 0; i < 60; i++) R(Math.floor(r() * 179) * 2, 94 + Math.floor(r() * 6) * 2, 2, 2, r() < 0.5 ? '#D4B379' : '#E6CB94');
-    for (i = 0; i < 14; i++) { x = Math.floor(r() * 170) * 2; R(x, 116 + Math.floor(r() * 14) * 2, 2, 4, '#5B963C'); }
+    /* v1.3.0: one-unit grid like the sprites — sky bands, shaded clouds and hills */
+    var sky = ['#B6DDF3', '#BFE3F5', '#C8E7F7', '#D2ECF8', '#DCF0F9'];
+    for (y = 0; y < 90; y++) { var band = Math.min(4, Math.floor(y / 18)); R(0, y, 358, 1, sky[band]); if (y % 18 === 17 && band < 4) for (x = (y % 2) * 2; x < 358; x += 4) R(x, y, 2, 1, sky[band + 1]); }
+    [[70, 24, 16], [210, 16, 12], [300, 32, 10]].forEach(function (c) {
+      oval(g, s, c[0] + 2, c[1] + 3, c[2] + 9, 6, '#A9CFE6');
+      oval(g, s, c[0], c[1], c[2] + 8, 6, '#F4FAFD'); oval(g, s, c[0] + 8, c[1] - 4, c[2], 6, '#FFFFFF'); oval(g, s, c[0] - 6, c[1] - 1, c[2] - 4, 4, '#FFFFFF');
+      R(c[0] - c[2] - 4, c[1] + 4, c[2] * 2 + 12, 1, '#D8E9F3');
+    });
+    oval(g, s, 120, 92, 90, 26, '#86B78C'); oval(g, s, 118, 90, 86, 24, '#9CC7A0'); oval(g, s, 100, 80, 40, 8, '#B4D8B4');
+    oval(g, s, 260, 94, 110, 22, '#7DAE84'); oval(g, s, 258, 92, 106, 20, '#8DBB93'); oval(g, s, 240, 82, 46, 6, '#A6CDA8');
+    oval(g, s, 190, 96, 60, 14, '#A9D1AA');
+    R(0, 84, 358, 66, '#7DBA55');
+    for (i = 0; i < 26; i++) oval(g, s, r() * 358, 112 + r() * 40, 10 + r() * 18, 3 + r() * 5, i % 3 ? '#85C25C' : '#6FA848');
+    for (i = 0; i < 260; i++) R(Math.floor(r() * 358), 84 + Math.floor(r() * 66), 1, 1, r() < 0.5 ? '#6FA848' : '#93CC68');
+    for (i = 0; i < 40; i++) { x = Math.floor(r() * 358); y = 114 + Math.floor(r() * 34); R(x, y, 1, 2, '#5B963C'); R(x - 1, y - 1, 1, 1, '#93CC68'); R(x + 2, y, 1, 1, '#5B963C'); }
+    R(0, 90, 358, 1, '#A9844F'); R(0, 91, 358, 17, '#DDBE84'); R(0, 91, 358, 2, '#D4B379'); R(0, 106, 358, 2, '#D4B379'); R(0, 108, 358, 1, '#A9844F'); R(0, 109, 358, 1, 'rgba(0, 0, 0, .12)');
+    for (i = 0; i < 120; i++) R(Math.floor(r() * 358), 93 + Math.floor(r() * 13), 1, 1, r() < 0.5 ? '#D4B379' : '#E9D2A2');
+    for (i = 0; i < 18; i++) { x = Math.floor(r() * 356); y = 94 + Math.floor(r() * 11); R(x, y + 1, 3, 1, 'rgba(60, 40, 20, .25)'); R(x, y, 3, 1, '#B8955D'); R(x, y - 1, 1, 1, '#F0DBAE'); }
+    for (x = 0; x < 358; x += 3) if (r() < 0.5) { R(x, 90, 1, 2, '#6FA848'); }
     function keep(cx, nat) {   // a small tower with a tiled roof and a flag
       var N = U.NATIONS[nat];
-      R(cx - 18, 52, 36, 42, INK); R(cx - 16, 54, 32, 38, '#B3A48B');
-      for (var by = 60; by < 92; by += 8) { R(cx - 16, by, 32, 2, '#968670'); R(cx - 16 + ((by / 8) % 2 ? 8 : 0), by, 2, 8, '#968670'); }
-      R(cx - 6, 74, 12, 20, INK); R(cx - 4, 76, 8, 18, '#7A4A26');
-      for (var k = 0; k < 12; k += 2) { var wd = 20 + k * 2; R(cx - wd / 2 - 2, 38 + k, wd + 4, 2, INK); R(cx - wd / 2, 38 + k, wd, 2, k % 6 === 2 ? N.A : N.a); }
-      R(cx - 26, 50, 52, 2, INK); R(cx - 28, 46, 4, 4, INK); R(cx + 24, 46, 4, 4, INK);
-      R(cx - 1, 22, 2, 16, INK); R(cx + 1, 22, 12, 8, INK); R(cx + 1, 24, 10, 4, N.A);
+      R(cx - 18, 52, 36, 42, INK); R(cx - 16, 54, 32, 38, '#7E705C');
+      for (var by = 54; by < 92; by += 8) for (var bx = (by / 8) % 2 ? -8 : 0; bx < 32; bx += 16) {
+        var x0 = Math.max(0, bx + 1), x1 = Math.min(32, bx + 16);
+        R(cx - 16 + x0, by + 1, x1 - x0, Math.min(7, 91 - by), '#B3A48B'); R(cx - 16 + x0, by + 1, x1 - x0, 1, '#CDC0A6'); R(cx - 16 + x0, by + 7, x1 - x0, 1, '#968670');
+      }
+      R(cx - 6, 74, 12, 20, INK); R(cx - 4, 76, 8, 18, '#7A4A26'); R(cx - 4, 76, 2, 18, '#9A6436'); R(cx, 76, 1, 18, '#55321A');
+      for (var k = 0; k < 12; k += 2) { var wd = 20 + k * 2; R(cx - wd / 2 - 2, 38 + k, wd + 4, 2, INK); R(cx - wd / 2, 38 + k, wd, 2, k % 6 === 2 ? N.A : N.a); if (k % 6 === 2) R(cx - wd / 2, 38 + k, wd, 1, N.L); }
+      R(cx - 26, 50, 52, 2, INK); R(cx - 28, 46, 4, 4, INK); R(cx + 24, 46, 4, 4, INK); R(cx - 27, 46, 2, 1, '#F0C040'); R(cx + 25, 46, 2, 1, '#F0C040');
+      R(cx - 1, 22, 2, 16, INK); R(cx + 1, 22, 12, 8, INK); R(cx + 1, 24, 10, 4, N.A); R(cx + 1, 24, 10, 1, N.L);
     }
     keep(16, foeNat); keep(342, myNat);
     return mapBgC;
@@ -293,20 +311,20 @@
     var s = w / 358;
     g.drawImage(mapBg(w, h, s), 0, 0);
     mapT += dt;
-    var px = Math.max(1, Math.round(2 * s));
+    var px = Math.max(1, Math.round(s));
     var team = rec.team;
     for (var i = 0; i < team.length; i++) {
       var id = team[i];
       var x = 300 - i * 46 - (REDUCED ? 0 : (mapT * 12) % 46);
       var kind = (!REDUCED && Math.floor(mapT * 4 + i) % 2) ? 'walk' : 'idle';
-      g.drawImage(sprite(id, natOf(id, team), kind, true, px), Math.round((x - 17) * s), Math.round(88 * s) - FH * px + Math.round(8 * s));
+      g.drawImage(sprite(id, natOf(id, team), kind, true, px), Math.round((x + 17) * s - FW * px / 2), Math.round(98 * s) - FH * px);
     }
     var foes = STAGES[stageSel - 1].theirs;
     for (var j = 0; j < 2; j++) {
       var fid = foes[foes.length - 1 - j];
       var fx = 52 + j * 44 + (REDUCED ? 0 : (mapT * 8) % 20);
       var fk = (!REDUCED && Math.floor(mapT * 4 + j) % 2) ? 'walk' : 'idle';
-      g.drawImage(sprite(fid, natOf(fid, foes), fk, false, px), Math.round((fx - 17) * s), Math.round(88 * s) - FH * px + Math.round(8 * s));
+      g.drawImage(sprite(fid, natOf(fid, foes), fk, false, px), Math.round((fx + 17) * s - FW * px / 2), Math.round(98 * s) - FH * px);
     }
   }
   function mapLoop(now) {
@@ -374,7 +392,7 @@
     var d = U.BY_ID[pick];
     if (!d) return;
     var top = document.createElement('div'); top.className = 'd-top';
-    top.appendChild(unitCanvas(d.id, d.nation === 'any' ? natOf(d.id, draft) : d.nation, 'attack', true, 3));
+    top.appendChild(unitCanvas(d.id, d.nation === 'any' ? natOf(d.id, draft) : d.nation, 'attack', true, 1, true));
     var info = document.createElement('div');
     var h = document.createElement('p'); h.className = 'd-name'; h.textContent = nm(d); info.appendChild(h);
     var meta = document.createElement('p'); meta.className = 'd-meta';
@@ -487,7 +505,7 @@
     rv.className = 'g-reveal tier-' + best.tier + (REDUCED ? '' : ' is-anim');
     var tag = document.createElement('span'); tag.className = 'g-tier'; tag.textContent = t('tier.' + best.tier); rv.appendChild(tag);
     if (best.isNew) { var nw = document.createElement('span'); nw.className = 'g-new'; nw.textContent = 'NEW'; rv.appendChild(nw); }
-    rv.appendChild(unitCanvas(best.id, natOf(best.id), 'attack', false, 4));
+    rv.appendChild(unitCanvas(best.id, natOf(best.id), 'attack', false, 1.5, true));
     var n1 = document.createElement('b'); n1.textContent = nm(bd); rv.appendChild(n1);
     var n2 = document.createElement('span'); n2.className = 'g-sub'; n2.textContent = best.isNew ? (lang() === 'en' ? bd.tagEn : bd.tagKo) : t('shard', { n: best.shard }); rv.appendChild(n2);
     gachaLast.forEach(function (r, i) {
@@ -866,59 +884,96 @@
   GROUND.wind = GROUND.clear;
   GROUND.fog = GROUND.clear;
 
+  /* v1.3.0: the field is painted on a one-unit grid to match the HD sprites —
+     soft light and dark patches, one-pixel grass blades, a dirt road with
+     ruts, shaded pebbles and grass leaning over its edge, round trees with
+     four leaf tones lit from the top left. */
+  function dot1(g, s, x, y, c) { rect(g, s, x, y, 1, 1, c); }
+  /* a one-unit ellipse */
+  function oval(g, s, cx, cy, rx, ry, c) {
+    for (var yy = -ry; yy < ry; yy++) {
+      var m = (yy + 0.5) / ry, hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - m * m)));
+      if (hw > 0) rect(g, s, cx - hw, cy + yy, hw * 2, 1, c);
+    }
+  }
+  function roadEdges(y) {
+    return [70 + Math.round(Math.sin(y / 23) * 3 + Math.sin(y / 7.3) * 0.8), 320 + Math.round(Math.cos(y / 29) * 3 + Math.sin(y / 9.1) * 0.8)];
+  }
   function paintGround(g, s, id) {
-    var P = GROUND[id] || GROUND.clear, r = E.rng(29), x, y, i;
-    for (y = 0; y < LH; y += 6) for (x = 0; x < LW; x += 6) rect(g, s, x, y, 6, 6, P.g[Math.floor(r() * P.g.length)]);
-    for (i = 0; i < 110; i++) {   // grass tufts
-      x = Math.floor(r() * 65) * 6; y = Math.floor(r() * 79) * 6;
-      rect(g, s, x, y, 2, 4, P.d); rect(g, s, x + 4, y + 2, 2, 2, P.d);
+    var P = GROUND[id] || GROUND.clear, r = E.rng(29), x, y, i, e;
+    rect(g, s, 0, 0, LW, LH, P.g[0]);
+    for (i = 0; i < 70; i++) oval(g, s, r() * LW, r() * LH, 14 + r() * 26, 6 + r() * 12, i % 3 ? P.g[2] : P.g[3]);
+    for (i = 0; i < 40; i++) oval(g, s, r() * LW, r() * LH, 8 + r() * 14, 4 + r() * 6, P.g[1]);
+    for (i = 0; i < 1400; i++) dot1(g, s, Math.floor(r() * LW), Math.floor(r() * LH), r() < 0.5 ? P.g[3] : P.g[2]);
+    for (i = 0; i < 320; i++) {   // grass blades: a dark root, a light tip
+      x = Math.floor(r() * LW); y = Math.floor(r() * LH);
+      dot1(g, s, x, y, P.d); dot1(g, s, x, y - 1, P.d); dot1(g, s, x - 1, y - 2, P.g[2]);
+      dot1(g, s, x + 2, y, P.d); dot1(g, s, x + 3, y - 1, P.g[2]);
     }
-    /* the road between the two gates: soft wavy edges, a lighter middle, pebbles */
-    for (y = 0; y < LH; y += 4) {
-      var l = 70 + 2 * Math.round(Math.sin(y / 23) * 1.5 + r() * 0.8);
-      var rr = 320 + 2 * Math.round(Math.cos(y / 29) * 1.5 - r() * 0.8);
-      rect(g, s, l - 2, y, 2, 4, P.edge);
-      rect(g, s, l, y, rr - l, 4, P.road[0]);
-      rect(g, s, l, y, 4, 4, P.road[1]);
-      rect(g, s, rr - 4, y, 4, 4, P.road[1]);
-      rect(g, s, rr, y, 2, 4, P.edge);
+    /* the road between the two gates */
+    for (y = 0; y < LH; y++) {
+      e = roadEdges(y);
+      rect(g, s, e[0], y, e[1] - e[0], 1, P.road[0]);
+      rect(g, s, e[0], y, 3, 1, P.road[1]); rect(g, s, e[1] - 3, y, 3, 1, P.road[1]);
+      rect(g, s, e[0] - 1, y, 1, 1, P.edge); rect(g, s, e[1], y, 1, 1, P.edge);
+      rect(g, s, e[0] + 3, y, 1, 1, P.rl); rect(g, s, e[1] + 1, y, 1, 1, 'rgba(0, 0, 0, .12)');
+      if (y % 3 === 0 && r() < 0.6) { dot1(g, s, e[0] + 1, y, P.g[1]); dot1(g, s, e[0], y + 1, P.g[0]); }   // grass leaning over
+      if (y % 3 === 1 && r() < 0.6) { dot1(g, s, e[1] - 2, y, P.g[1]); dot1(g, s, e[1] - 1, y + 1, P.g[0]); }
+      [150, 158, 232, 240].forEach(function (rx, k) {   // wheel ruts
+        var wx = rx + Math.round(Math.sin(y / 31 + k) * 2);
+        if ((y + k * 5) % 9 > 1) dot1(g, s, wx, y, P.road[1]);
+        if ((y + k * 5) % 9 > 3) dot1(g, s, wx + 1, y, P.rl);
+      });
     }
-    for (i = 0; i < 520; i++) {
-      x = 78 + Math.floor(r() * 117) * 2; y = Math.floor(r() * 235) * 2;
-      rect(g, s, x, y, 2, 2, r() < 0.5 ? P.road[1] : P.road[2]);
-    }
-    for (i = 0; i < 46; i++) {
-      x = 80 + Math.floor(r() * 114) * 2; y = Math.floor(r() * 233) * 2;
-      rect(g, s, x, y, 4, 2, P.rd); rect(g, s, x, y - 2, 2, 2, P.rl);
+    for (i = 0; i < 46; i++) { x = 90 + r() * 210; y = r() * LH; oval(g, s, x, y, 8 + r() * 14, 3 + r() * 4, r() < 0.5 ? P.road[2] : P.road[1]); }
+    for (i = 0; i < 900; i++) { x = 76 + Math.floor(r() * 238); y = Math.floor(r() * LH); dot1(g, s, x, y, r() < 0.5 ? P.road[1] : P.road[2]); }
+    for (i = 0; i < 70; i++) {   // pebbles: lit top, shadow under
+      x = 80 + Math.floor(r() * 228); y = Math.floor(r() * LH);
+      var pw = 2 + Math.floor(r() * 3);
+      rect(g, s, x, y + 1, pw, 1, 'rgba(60, 40, 20, .28)');
+      rect(g, s, x, y, pw, 1, P.rd); dot1(g, s, x, y - 1 + (pw > 3 ? 0 : 1), P.rl);
     }
     if (P.puddle) {
       [[130, 180], [250, 250], [160, 320], [236, 140], [200, 214]].forEach(function (p) {
-        blob(g, s, p[0], p[1], 16, 5, '#7F95A6'); blob(g, s, p[0] - 3, p[1] - 1, 8, 2, '#B4C6D2');
+        oval(g, s, p[0], p[1] + 1, 17, 6, P.rd); oval(g, s, p[0], p[1], 16, 5, '#7F95A6'); oval(g, s, p[0] - 3, p[1] - 1, 8, 2, '#B4C6D2'); rect(g, s, p[0] - 8, p[1] - 3, 4, 1, '#E2ECF2');
       });
     }
     if (P.snow) {
-      for (i = 0; i < 16; i++) blob(g, s, 90 + r() * 210, r() * 470, 10 + r() * 12, 3 + r() * 3, '#F3F6F9');
-      for (i = 0; i < 14; i++) blob(g, s, (r() < 0.5 ? 10 + r() * 50 : 330 + r() * 50), r() * 470, 6, 3, '#9DB98A');
+      for (i = 0; i < 16; i++) { x = 90 + r() * 210; y = r() * 470; oval(g, s, x, y + 1, 12, 4, '#D3DEE7'); oval(g, s, x, y, 11, 3, '#F3F6F9'); }
+      for (i = 0; i < 14; i++) oval(g, s, (r() < 0.5 ? 10 + r() * 50 : 330 + r() * 50), r() * 470, 6, 3, '#9DB98A');
     }
     if (P.flower) {
       var fc = ['#FFFFFF', '#F7D348', '#E8607A', '#B58CFF'];
-      for (i = 0; i < 30; i++) {
-        x = r() < 0.5 ? 6 + Math.floor(r() * 28) * 2 : 328 + Math.floor(r() * 28) * 2; y = Math.floor(r() * 233) * 2;
-        rect(g, s, x - 2, y, 6, 2, fc[i % fc.length]); rect(g, s, x, y - 2, 2, 6, fc[i % fc.length]); rect(g, s, x, y, 2, 2, '#F7D348');
+      for (i = 0; i < 40; i++) {
+        x = r() < 0.5 ? 6 + Math.floor(r() * 56) : 330 + Math.floor(r() * 56); y = Math.floor(r() * LH);
+        var f = fc[i % fc.length];
+        dot1(g, s, x, y + 2, P.d); dot1(g, s, x - 1, y, f); dot1(g, s, x + 1, y, f); dot1(g, s, x, y - 1, f); dot1(g, s, x, y + 1, f); dot1(g, s, x, y, '#F7D348');
       }
     }
-    function rock(cx, cy) { blob(g, s, cx, cy, 8, 6, INK); blob(g, s, cx, cy, 6, 4, '#9A9488'); rect(g, s, cx - 4, cy - 4, 4, 2, '#C4BFB4'); }
+    function rock(cx, cy) {
+      oval(g, s, cx + 1, cy + 4, 8, 2, 'rgba(0, 0, 0, .18)');
+      oval(g, s, cx, cy, 8, 6, '#4E4A44'); oval(g, s, cx, cy, 7, 5, '#8A847A'); oval(g, s, cx - 1, cy - 1, 5, 4, '#A49E92');
+      rect(g, s, cx - 4, cy - 3, 3, 1, '#CFCAC0'); rect(g, s, cx + 2, cy + 2, 3, 1, '#6E6960');
+    }
     function bush(cx, cy) {
-      blob(g, s, cx + 2, cy + 6, 12, 3, 'rgba(0, 0, 0, .16)');
-      blob(g, s, cx, cy, 12, 9, P.leaf[0]); blob(g, s, cx, cy, 10, 7, P.leaf[2]); blob(g, s, cx - 3, cy - 3, 5, 3, P.leaf[3]);
-      if (P.snow) blob(g, s, cx - 1, cy - 5, 8, 2, '#F4F8FB');
+      oval(g, s, cx + 2, cy + 7, 13, 3, 'rgba(0, 0, 0, .18)');
+      oval(g, s, cx, cy, 13, 9, P.leaf[0]); oval(g, s, cx, cy, 12, 8, P.leaf[1]);
+      oval(g, s, cx - 2, cy - 2, 9, 6, P.leaf[2]); oval(g, s, cx - 5, cy - 4, 4, 3, P.leaf[3]);
+      dot1(g, s, cx + 4, cy - 1, P.leaf[3]); dot1(g, s, cx - 1, cy + 3, P.leaf[1]);
+      if (P.snow) oval(g, s, cx - 1, cy - 6, 9, 2, '#F4F8FB');
     }
     function tree(cx, cy) {
-      blob(g, s, cx + 4, cy + 24, 20, 5, 'rgba(0, 0, 0, .18)');
-      rect(g, s, cx - 4, cy + 6, 8, 18, INK); rect(g, s, cx - 2, cy + 6, 4, 18, P.trunk);
-      blob(g, s, cx, cy, 22, 20, P.leaf[0]); blob(g, s, cx, cy, 20, 18, P.leaf[1]);
-      blob(g, s, cx - 2, cy - 2, 16, 14, P.leaf[2]); blob(g, s, cx - 6, cy - 7, 7, 5, P.leaf[3]);
-      if (P.snow) { blob(g, s, cx - 2, cy - 12, 16, 5, '#F4F8FB'); blob(g, s, cx + 6, cy - 2, 6, 2, '#F4F8FB'); }
+      oval(g, s, cx + 4, cy + 25, 22, 5, 'rgba(0, 0, 0, .2)');
+      rect(g, s, cx - 4, cy + 6, 8, 19, '#2E2016'); rect(g, s, cx - 3, cy + 6, 6, 18, P.trunk); rect(g, s, cx - 3, cy + 6, 2, 18, '#8A5E38');
+      rect(g, s, cx - 6, cy + 23, 3, 1, P.trunk); rect(g, s, cx + 3, cy + 23, 3, 1, P.trunk);
+      /* canopy: clumps, dark outline, mid body, lit clumps, top-left highlights */
+      var cl = [[0, 0, 20, 17], [-11, 4, 11, 10], [11, 5, 11, 10], [-6, -9, 11, 9], [7, -8, 11, 9], [0, 8, 14, 10]];
+      cl.forEach(function (q) { oval(g, s, cx + q[0], cy + q[1], q[2] + 1, q[3] + 1, P.leaf[0]); });
+      cl.forEach(function (q) { oval(g, s, cx + q[0], cy + q[1], q[2], q[3], P.leaf[1]); });
+      cl.forEach(function (q) { oval(g, s, cx + q[0] - 2, cy + q[1] - 2, q[2] - 4, q[3] - 4, P.leaf[2]); });
+      [[-8, -10, 5, 3], [-13, 1, 4, 3], [3, -11, 4, 3], [-3, -2, 4, 2]].forEach(function (q) { oval(g, s, cx + q[0], cy + q[1], q[2], q[3], P.leaf[3]); });
+      for (var k = 0; k < 10; k++) dot1(g, s, cx - 14 + k * 3, cy + 12 - (k % 3) * 4, P.leaf[0]);
+      if (P.snow) { oval(g, s, cx - 2, cy - 13, 15, 4, '#F4F8FB'); oval(g, s, cx + 8, cy - 4, 6, 2, '#F4F8FB'); oval(g, s, cx - 12, cy, 5, 2, '#F4F8FB'); }
     }
     [[30, 140], [358, 186], [24, 262], [364, 300], [36, 356], [16, 40], [372, 54], [18, 424], [374, 438]].forEach(function (p) { tree(p[0], p[1]); });
     [[52, 206], [342, 246], [50, 304], [338, 130], [44, 108], [348, 372]].forEach(function (p) { bush(p[0], p[1]); });
@@ -941,24 +996,31 @@
     var N = U.NATIONS[nat], r = E.rng(nat.length * 7 + 3);
     var stone = '#B3A48B', stoneD = '#968670', stoneL = '#CDC0A6', gold = '#F0C040', red = '#B8322A', redD = '#7E1F18', wood = '#7A4A26', woodD = '#55321A';
     function R(x, y, w, h, c) { rect(g, s, x, y, w, h, c); }
+    /* v1.3.0: bricks on a one-unit grid, each with a lit top edge, a shaded
+       lower edge and its own tone, so the wall reads like the HD sprites */
+    var stoneM = '#A89880', stoneLL = '#E0D5BE', mortar = '#7E705C';
     function wall(x, y, w, h, light) {
       R(x - 2, y - 2, w + 4, h + 4, INK);
-      R(x, y, w, h, light ? stoneL : stone);
+      R(x, y, w, h, mortar);
       for (var by = 0; by < h; by += 8) {
-        R(x, y + by, w, 2, stoneD);
-        for (var bx = (by / 8) % 2 ? 8 : 0; bx < w; bx += 16) {
-          R(x + bx, y + by, 2, 8, stoneD);
-          var q = r();
-          if (q < 0.16) R(x + bx + 4, y + by + 2, Math.min(10, w - bx - 6), 4, stoneL);
-          else if (q < 0.24) R(x + bx + 4, y + by + 4, Math.min(8, w - bx - 6), 4, stoneD);
+        for (var bx = (by / 8) % 2 ? -8 : 0; bx < w; bx += 16) {
+          var x0 = Math.max(0, bx + 1), x1 = Math.min(w, bx + 16), bw = x1 - x0, bh = Math.min(7, h - by - 1);
+          if (bw <= 0 || bh <= 0) continue;
+          var q = r(), base = q < 0.2 ? stoneM : q < 0.85 ? (light ? stoneL : stone) : stoneL;
+          R(x + x0, y + by + 1, bw, bh, base);
+          R(x + x0, y + by + 1, bw, 1, q < 0.85 && !light ? stoneL : stoneLL);
+          R(x + x0, y + by + 1, 1, bh, q < 0.85 && !light ? stoneL : stoneLL);
+          R(x + x0, y + by + bh, bw, 1, stoneD);
+          if (q > 0.9 && bw > 6) { R(x + x0 + 3, y + by + 3, 2, 1, stoneD); R(x + x0 + 5, y + by + 4, 1, 1, stoneD); }
         }
       }
-      R(x, y + h - 4, w, 4, stoneD);
+      R(x, y, w, 2, 'rgba(255, 255, 255, .18)');
+      R(x, y + h - 4, w, 4, 'rgba(40, 28, 16, .28)');
     }
     function teeth(x0, x1, y, skip) {
       for (var k = 0, x = x0; x + 8 <= x1; k++, x += 14) {
         if (skip && skip.indexOf(k) >= 0) { R(x, y + 8, 8, 2, INK); continue; }
-        R(x - 2, y - 2, 12, 12, INK); R(x, y, 8, 10, stone); R(x, y, 8, 2, stoneL);
+        R(x - 2, y - 2, 12, 12, INK); R(x, y, 8, 10, stone); R(x, y, 8, 1, stoneLL); R(x, y, 1, 10, stoneL); R(x + 6, y + 1, 2, 9, stoneD); R(x, y + 9, 8, 1, mortar);
       }
     }
     function roof(cx, y, wb, wt, h) {
@@ -968,6 +1030,9 @@
         var wd = Math.round((wt + (wb - wt) * (k / Math.max(2, h - 2))) / 2) * 2;
         R(cx - wd / 2 - 2, y + k, wd + 4, 2, INK);
         R(cx - wd / 2, y + k, wd, 2, k % 6 === 2 ? N.A : N.a);
+        if (k % 6 === 2) R(cx - wd / 2, y + k, wd, 1, N.L);   // lit tile row
+        else for (var tl = cx - wd / 2 + (k % 4 ? 2 : 0); tl < cx + wd / 2; tl += 4) R(tl, y + k, 1, 2, 'rgba(20, 14, 10, .22)');
+        R(cx - wd / 2, y + k, Math.max(1, Math.round(wd / 6)), 2, 'rgba(255, 255, 255, .16)');
       }
       var we = Math.round(wb / 2) * 2;
       R(cx - we / 2 - 6, y + h, we + 12, 2, INK);                        // eave line
@@ -1098,7 +1163,7 @@
     var me = battle.sides[0], foe = battle.sides[1];
     drawCastle(g, s, 1, foe.castle / foe.castleMax);
 
-    var px = Math.max(1, Math.round(2 * s));
+    var px = Math.max(1, Math.round(s));
     var units = battle.units.slice().sort(function (a, b) { return a.x - b.x || a.lane - b.lane || a.uid - b.uid; });
     for (var i = 0; i < units.length; i++) {
       var u = units[i];
@@ -1119,7 +1184,7 @@
         if (age < 0.22) { var q = 1 - age / 0.22; lift = Math.round(q * q * 18); }
         if (u.atkAnim > 0 && !u.dead) lunge = Math.round(Math.sin(Math.max(0, Math.min(1, 1 - u.atkAnim / 0.22)) * Math.PI) * 7) * (u.side === 0 ? -1 : 1);
       }
-      var feet = uy + 8 + lunge;
+      var feet = uy + 10 + lunge;   // the 96×68 frame keeps two rows under the boots
       /* ground mark: a coloured ring under each unit tells the sides apart at a glance */
       if (u.def.tier === 'legend' && !u.dead) blob(g, s, ux, uy + 8, 20, 6, 'rgba(255, 210, 74, ' + (0.35 + 0.2 * Math.sin(battle.t * 6 + u.uid)).toFixed(2) + ')');
       if (!u.dead) blob(g, s, ux, uy + 8, 15, 5, u.side === 0 ? 'rgba(110, 230, 150, .6)' : 'rgba(255, 110, 90, .6)');
@@ -1138,14 +1203,14 @@
       g.drawImage(img, dx, dy, dw, dh);
       /* HP bar only once hurt: green = yours, red = enemy */
       if (u.hp < u.maxHp) {
-        var bw = 26, bx = ux - 13, bY = uy - 50 + lunge - lift;
+        var bw = 26, bx = ux - 13, bY = uy - 60 + lunge - lift;
         rect(g, s, bx - 1, bY - 1, bw + 2, 5, INK);
         rect(g, s, bx, bY, Math.max(1, bw * Math.max(0, u.hp / u.maxHp)), 3, u.side === 0 ? '#40C060' : '#E8402F');
       }
       if (u.stun > 0) {
         var tw = Math.floor(battle.t * 8) % 2;
-        rect(g, s, ux - 8 + tw * 4, uy - 58, 4, 4, '#FFD24A');
-        rect(g, s, ux + 5 - tw * 4, uy - 60, 4, 4, '#FFD24A');
+        rect(g, s, ux - 8 + tw * 4, uy - 66, 4, 4, '#FFD24A');
+        rect(g, s, ux + 5 - tw * 4, uy - 68, 4, 4, '#FFD24A');
       }
       if (u.burnT > 0) rect(g, s, ux - 4, uy - 10 - (Math.floor(battle.t * 10) % 3) * 3, 3, 3, '#FF8A2A');
     }
@@ -1244,12 +1309,17 @@
         g.strokeStyle = '#FFD24A';
         g.lineWidth = Math.max(1, Math.round(2 * s));
         g.beginPath(); g.arc(f.x * s, f.y * s, 17 * s, sa + 0.15, sa + sweep); g.stroke();
+        g.strokeStyle = 'rgba(255, 255, 255, .55)';
+        g.lineWidth = Math.max(1, Math.round(s));
+        g.beginPath(); g.arc(f.x * s, f.y * s, 26 * s, sa + 0.3, sa + sweep * 0.9); g.stroke();
         g.lineCap = 'butt';
       } else if (f.k === 'spark') {
         rect(g, s, f.x, f.y, 3, 3, f.col);
+        rect(g, s, f.x + 1, f.y + 1, 1, 1, '#FFFFFF');   // v1.3.0: one-unit hot core
       } else if (f.k === 'debris') {
         rect(g, s, f.x - 1, f.y - 1, f.sz + 2, f.sz + 2, INK);
         rect(g, s, f.x, f.y, f.sz, f.sz, f.col);
+        rect(g, s, f.x, f.y, f.sz, 1, 'rgba(255, 255, 255, .35)');
       } else if (f.k === 'puff') {
         var pr = 6 + p * 26;
         rect(g, s, f.x - pr, f.y - 4, 8, 8, '#EFE3C6');
@@ -1394,7 +1464,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.2.0',
+    version: '1.3.0',
     state: function () {
       var b = battle;
       return {

@@ -905,10 +905,10 @@
   {
     "id": "20261219-110017-92",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "error",
     "created_at": "2026-12-19T11:00:17",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-19T11:01:12",
+    "result": "[실패] 점검 고장 · 16-post-precheck (30/36) · 화면 깨진 주소 https://support.google.com/youtube/answer/57404 (404) 외 3건\nhttps://monomint-lab.github.io/Monomint.Services/apps/16-post-precheck/\n- 화면 깨진 주소 https://support.google.com/youtube/answer/57404 (404)\n- 화면 깨진 주소 https://support.google.com/youtube/answer/6390658 (404)\n- 가이드 깨진 주소 https://support.google.com/youtube/answer/57404 (404)\n- 가이드 깨진 주소 https://support.google.com/youtube/answer/6390658 (404)",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-19T11:01:04"

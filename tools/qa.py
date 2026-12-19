@@ -65,8 +65,8 @@ PAGES = (
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
     {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.3.1"},
     {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.3.0"},
-    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v1.1.0"},
-    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v1.1.0"},
+    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v1.2.0"},
+    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v1.2.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -2611,6 +2611,10 @@ def run(live=False):
                 page.reload(wait_until="load")
                 page.wait_for_timeout(300)
                 al["reload"] = page.evaluate(JS_ALBUM)
+                # v1.2.0: 고급 팩 (300 coins) from the home button
+                page.locator("#premiumBtn").click()
+                page.wait_for_timeout(200)
+                al["premium"] = page.evaluate(JS_ALBUM)
                 page.evaluate("() => window.__cards.reset()")
             except Exception as e:
                 failures.append("ALBUM: could not observe (%s)" % short_err(str(e)))
@@ -2622,6 +2626,8 @@ def run(live=False):
             ai = al.get("idle") or {}
             if al and not (ai.get("screen") == "home" and ai.get("home") and ai.get("coins") == 200 and ai.get("owned") == 0):
                 al_fail("page did not start on the home screen with 200 coins and an empty album (%s)" % ai); al_ok = False
+            if al and not ai.get("premiumOff"):
+                al_fail("고급 팩 button is not disabled at 200 coins (%s)" % ai); al_ok = False
             if ai.get("start") is not None and ai.get("start") != "카드팩 열기":
                 al_fail("start button reads %r, expected '카드팩 열기'" % ai.get("start")); al_ok = False
             ab = al.get("bought")
@@ -2656,6 +2662,11 @@ def run(live=False):
             d1 = al.get("done1")
             if d1 is not None and not (d1.get("doneSheet") and d1.get("done") and d1.get("set") == 2 and d1.get("coins") == 700):
                 al_fail("completing 1단계 did not show the done sheet, pay 500 (200+100-100+500=700) and open 2단계 (%s)" % d1); al_ok = False
+            if d1 is not None and not (d1.get("keep1") and d1.get("doneCard")):
+                al_fail("completing 1단계 did not give and show the keepsake card k1 (%s)" % d1); al_ok = False
+            a1 = al.get("album1")
+            if a1 is not None and not (a1.get("view") == 1 and a1.get("keepCell") and a1.get("cells", 0) + a1.get("missing", 0) == 36):
+                al_fail("the 1단계 album did not show the keepsake card beside its 36 slots (%s)" % a1); al_ok = False
             a2 = al.get("album2")
             if a2 is not None and not (a2.get("view") == 2 and a2.get("tab2Open") and a2.get("cells", 0) + a2.get("missing", 0) == 36):
                 al_fail("the 2단계 tab did not open a 36-slot sea album (%s)" % a2); al_ok = False
@@ -2665,6 +2676,11 @@ def run(live=False):
             rl = al.get("reload")
             if rl is not None and not (rl.get("set") == 2 and rl.get("done") and rl.get("owned2", 0) >= 1 and rl.get("owned") == rl.get("owned2")):
                 al_fail("reloading did not continue on 2단계 with its cards (%s)" % rl); al_ok = False
+            pr = al.get("premium")
+            if pr is not None and rl is not None and not (pr.get("screen") == "pack" and pr.get("kind") == "premium"
+                                                       and pr.get("coins") == rl.get("coins", 0) - 300 and pr.get("keep1")
+                                                       and all(str(i).startswith("o") for i in (pr.get("pack") or ["x"]))):
+                al_fail("고급 팩 did not spend 300 coins and open a premium pack of the active set (%s)" % pr); al_ok = False
             for k in ("idle", "album1", "reload"):
                 w = (al.get(k) or {}).get("wallet")
                 if w is not None and ("{" in w or not any(ch.isdigit() for ch in w)):

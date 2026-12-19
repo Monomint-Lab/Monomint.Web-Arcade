@@ -1,4 +1,4 @@
-/* MonoMint · NO.16 숲속 카드 앨범 — KO/EN dictionary (v1.1.0)
+/* MonoMint · NO.16 숲속 카드 앨범 — KO/EN dictionary (v1.2.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. Card
    names and lines live in cards.js (ko/en on each card). */
@@ -21,6 +21,7 @@ window.MM_I18N = {
     'a11y.card': '{name}, {rar} 카드',
     'a11y.cardBack': '뒤집힌 카드 {n}, 눌러서 뒤집기',
     'a11y.missing': '{no}번 카드, 아직 못 모음',
+    'a11y.premium': '고급 팩 열기 · {p}코인',
 
     'h1': '숲속 카드 앨범',
     'col1': '1단계 · 숲속 친구들',
@@ -29,6 +30,7 @@ window.MM_I18N = {
     'col2': '2단계 · 바다 친구들',
     'col2Short': '2 바다 친구들',
     'openPack': '카드팩 열기',
+    'openPremium': '고급 팩 · 희귀 이상 잘 나와요',
     'needCoins': '코인 {n}개 더 모으면 팩',
     'earnCoins': '미니게임으로 코인 모으기',
     'guarantee': '새 카드 보장까지 {n}팩',
@@ -43,6 +45,7 @@ window.MM_I18N = {
     'flipAll': '모두 뒤집기',
     'toAlbum': '앨범에 넣기',
     'again': '한 팩 더',
+    'againPremium': '고급 팩 하나 더',
     'sumNew': '새 카드 {n}장',
     'sumDup': '중복 {n}장',
     'sumGuarantee': '보장 카드가 나왔어요!',
@@ -51,6 +54,10 @@ window.MM_I18N = {
     'left': '완성까지 {n}장',
     'leftDone': '완성했어요!',
     'stamp': '완성 · {date}',
+    'keepRar': '기념',
+    'keepOwned': '완성 기념 카드 · 팩에는 안 나오는 한 장',
+    'keepLocked': '이 단계를 다 모으면 완성 기념 카드 1장',
+    'keepNoSell': '기념 카드는 팔 수 없어요',
     'fAll': '전체',
     'fDup': '중복',
     'fMiss': '못 모음',
@@ -94,14 +101,16 @@ window.MM_I18N = {
     'doneBody': '보상 {n}코인을 받았어요. 2단계 바다 친구들이 열렸어요!',
     'doneTitle2': '바다 친구들 완성!',
     'doneBody2': '보상 {n}코인을 받았어요. 카드 72장을 모두 모았어요',
+    'doneKeep': '완성 기념 카드 「{name}」도 받았어요',
     'doneOk': '앨범 보기',
 
     'oddsTitle': '카드 한 장 확률 · 중복 판매 값',
     'oddsRar': '등급',
-    'oddsRate': '확률',
+    'oddsRate': '기본 팩',
+    'oddsPrem': '고급 팩',
     'oddsSell': '판매 값',
     'oddsCards': '{n}종',
-    'oddsNote': '팩 1개 = 100코인 · 카드 5장. 새 카드가 안 나온 팩이 9개 이어지면 10번째 팩에서 못 모은 카드 1장이 꼭 나와요. 진짜 돈 결제는 없어요.',
+    'oddsNote': '기본 팩 100코인 · 고급 팩 300코인, 둘 다 카드 5장. 새 카드가 안 나온 팩이 9개 이어지면 10번째 팩에서 못 모은 카드 1장이 꼭 나와요. 단계를 다 모으면 500코인과 그 단계 완성 기념 카드 1장(팩에는 안 나오고 팔 수 없음). 진짜 돈 결제는 없어요.',
 
     'more.title': '함께 하는 게임',
     'more.samguk': '삼국 대행진',
@@ -130,6 +139,7 @@ window.MM_I18N = {
     'a11y.card': '{name}, {rar} card',
     'a11y.cardBack': 'Face-down card {n}, tap to flip',
     'a11y.missing': 'Card {no}, not collected yet',
+    'a11y.premium': 'Open a premium pack · {p} coins',
 
     'h1': 'Forest Card Album',
     'col1': 'Set 1 · Forest Friends',
@@ -138,6 +148,7 @@ window.MM_I18N = {
     'col2': 'Set 2 · Sea Friends',
     'col2Short': '2 Sea Friends',
     'openPack': 'Open a pack',
+    'openPremium': 'Premium pack · better odds',
     'needCoins': '{n} more coins for a pack',
     'earnCoins': 'Earn coins in the mini game',
     'guarantee': 'New card guaranteed in {n} packs',
@@ -152,6 +163,7 @@ window.MM_I18N = {
     'flipAll': 'Flip all',
     'toAlbum': 'Add to album',
     'again': 'One more pack',
+    'againPremium': 'One more premium',
     'sumNew': '{n} new',
     'sumDup': '{n} duplicate',
     'sumGuarantee': 'Your guaranteed card is here!',
@@ -160,6 +172,10 @@ window.MM_I18N = {
     'left': '{n} to go',
     'leftDone': 'Complete!',
     'stamp': 'Complete · {date}',
+    'keepRar': 'Keepsake',
+    'keepOwned': 'Keepsake card · never in a pack',
+    'keepLocked': 'Finish this set to get its keepsake card',
+    'keepNoSell': "Keepsake cards can't be sold",
     'fAll': 'All',
     'fDup': 'Dups',
     'fMiss': 'Missing',
@@ -203,14 +219,16 @@ window.MM_I18N = {
     'doneBody': 'You got {n} bonus coins. Set 2 Sea Friends is open!',
     'doneTitle2': 'Sea Friends complete!',
     'doneBody2': 'You got {n} bonus coins. All 72 cards collected',
+    'doneKeep': 'You also got the keepsake card “{name}”',
     'doneOk': 'See album',
 
     'oddsTitle': 'Odds per card · duplicate sale value',
     'oddsRar': 'Rarity',
-    'oddsRate': 'Odds',
+    'oddsRate': 'Basic',
+    'oddsPrem': 'Premium',
     'oddsSell': 'Sells for',
     'oddsCards': '{n} cards',
-    'oddsNote': '1 pack = 100 coins · 5 cards. After 9 packs in a row with no new card, the 10th pack always has one card you are missing. No real-money payment.',
+    'oddsNote': 'Basic pack 100 coins · premium pack 300 coins, 5 cards each. After 9 packs in a row with no new card, the 10th pack always has one card you are missing. Finishing a set pays 500 coins plus that set\'s keepsake card (never in a pack, cannot be sold). No real-money payment.',
 
     'more.title': 'More games',
     'more.samguk': 'Samguk March',

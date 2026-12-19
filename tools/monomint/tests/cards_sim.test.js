@@ -5,6 +5,7 @@
 // gives 5 cards, the "new card by the 10th pack" guarantee, duplicates only
 // (never the last copy) can be sold, 전설·무지개 are left out of "sell all",
 // the completion bonus is paid once, and the mini game reward table.
+// v1.2.0: the 300-coin 고급 팩 and the 완성 기념 카드 (one per set).
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -159,7 +160,8 @@ test('a full album is reachable: seeded players finish within 150 packs', () => 
 test('saved data is cleaned on load', () => {
   const s = C.sanitize({ coins: -5, owned: { f01: 2, zz: 9, f02: 'x' }, sinceNew: 99, done: 1, doneAt: '2026-12-19T00:00' });
   assert.strictEqual(s.coins, 0);
-  assert.deepStrictEqual(s.owned, { f01: 2 });
+  // done:1 → the set-1 keepsake card comes with it (v1.2.0)
+  assert.deepStrictEqual(s.owned, { f01: 2, k1: 1 });
   assert.strictEqual(s.sinceNew, 9);
   assert.strictEqual(s.doneAt, '2026-12-19');
   assert.strictEqual(C.sanitize(null).coins, 200);
@@ -274,4 +276,96 @@ test('the {n} wallet label is filled by the game, not left to the i18n applier',
   const tag = html.match(/<span class="wallet" id="walletHome"[^>]*>/)[0];
   assert.ok(!/data-i18n-aria-label/.test(tag), tag);
   assert.ok(!/\{n\}/.test(tag));
+});
+
+/* ---------- v1.2.0 · 고급 팩 · 완성 기념 카드 ---------- */
+
+test('premium odds add up to 100%, favour high rarities and still lose coins when sold', () => {
+  const sum = C.RARITIES.reduce((s, r) => s + r.prem, 0);
+  assert.ok(Math.abs(sum - 100) < 1e-9, 'sum ' + sum);
+  C.RARITIES.slice(1).forEach((r) => assert.ok(r.prem > r.rate, r.id + ' is better in a premium pack'));
+  assert.strictEqual(C.PREMIUM_PRICE, 300);
+  const perCard = C.RARITIES.reduce((s, r) => s + r.prem / 100 * r.sell, 0);
+  assert.ok(perCard * C.PACK_SIZE < C.PREMIUM_PRICE * 0.9, 'expected return ' + (perCard * C.PACK_SIZE).toFixed(1));
+  assert.strictEqual(Math.round(perCard * C.PACK_SIZE), 237, 'the guide prints about 237 coins');
+  const rnd = C.mulberry32(7), n = 200000, got = {};
+  for (let i = 0; i < n; i++) { const r = C.rollRarity(rnd, true); got[r] = (got[r] || 0) + 1; }
+  C.RARITIES.forEach((r) => {
+    const pct = (got[r.id] || 0) / n * 100;
+    assert.ok(Math.abs(pct - r.prem) < Math.max(0.15, r.prem * 0.05), r.id + ' ' + pct.toFixed(2) + '% vs ' + r.prem + '%');
+  });
+});
+
+test('a premium pack costs 300 and gives 5 cards of the active set; under 300 no pack', () => {
+  const s = C.newState();
+  assert.strictEqual(C.openPack(s, C.mulberry32(1), null, 'premium'), null, '200 coins is not enough');
+  assert.strictEqual(s.coins, 200); assert.strictEqual(s.packs, 0);
+  s.coins = 300;
+  const res = C.openPack(s, C.mulberry32(1), null, 'premium');
+  assert.strictEqual(res.kind, 'premium');
+  assert.strictEqual(res.cards.length, 5);
+  assert.ok(res.cards.every((x) => x.id[0] === 'f'));
+  assert.strictEqual(s.coins, 0); assert.strictEqual(s.packs, 1);
+  assert.strictEqual(C.priceOf('premium'), 300); assert.strictEqual(C.priceOf('basic'), 100);
+});
+
+test('the guarantee counts premium packs too', () => {
+  const s = C.newState();
+  C.CARDS.forEach((c) => { s.owned[c.id] = 1; });
+  delete s.owned.f20;
+  s.sinceNew = 9; s.coins = 300;
+  const res = C.openPack(s, () => 0.0, null, 'premium');
+  assert.ok(res.guaranteed); assert.ok(res.completed);
+});
+
+test('keepsake cards: one per set, own pictures, never in a pack, given once on completion, never sold', () => {
+  assert.strictEqual(C.KEEPSAKES.length, 2);
+  C.KEEPSAKES.forEach((k) => {
+    assert.ok(k.keep && k.ko && k.en && k.dko && k.den);
+    assert.strictEqual(C.BY_ID[k.id], k);
+    assert.ok(!C.cardsOf(k.set).includes(k), 'not one of the 36');
+    assert.ok(!C.ALL.includes(k));
+    const a = C.art(k.id);
+    assert.match(a, /^<svg class="mc-svg"/);
+    assert.ok(C.ALL.every((c) => C.art(c.id) !== a), k.id + ' has its own picture');
+  });
+  // packs never contain one (basic and premium, both sets)
+  const s = C.newState(); s.done = true;
+  const rnd = C.mulberry32(99);
+  for (let i = 0; i < 300; i++) {
+    s.coins = 300; s.set = i % 2 ? 2 : 1;
+    const res = C.openPack(s, rnd, null, i % 3 ? 'basic' : 'premium');
+    assert.ok(res.cards.every((x) => !C.BY_ID[x.id].keep));
+    if (s.done2) break;
+  }
+  // completion gives it once, with the 500 bonus
+  const t = C.newState();
+  C.CARDS.forEach((c) => { t.owned[c.id] = 1; });
+  delete t.owned.f02; t.sinceNew = 9; t.coins = 100;
+  const done = C.openPack(t, () => 0.0);
+  assert.strictEqual(done.keepsake, 'k1');
+  assert.strictEqual(t.owned.k1, 1);
+  assert.strictEqual(C.ownedCount(t, 1), 36, 'progress stays out of 36');
+  t.coins = 100;
+  assert.strictEqual(C.openPack(t, () => 0.0).keepsake, null);
+  assert.strictEqual(t.owned.k1, 1);
+  assert.strictEqual(C.sellOne(t, 'k1'), 0);
+  t.owned.k1 = 3;
+  assert.strictEqual(C.sellOne(t, 'k1'), 0, 'not even a duplicate');
+  assert.strictEqual(C.bulkPreview(t, 1).cards, C.CARDS.reduce((n, c) => n + (C.R_INDEX[c.r] <= C.R_INDEX.hero ? C.dupes(t, c.id) : 0), 0));
+  // set 2 gives k2
+  const u = C.newState(); u.done = true; u.set = 2;
+  C.SEA.forEach((c) => { u.owned[c.id] = 1; });
+  delete u.owned.o02; u.sinceNew2 = 9; u.coins = 100;
+  const d2 = C.openPack(u, () => 0.0);
+  assert.ok(d2.completed); assert.strictEqual(d2.keepsake, 'k2'); assert.strictEqual(u.owned.k2, 1);
+});
+
+test('keepsakes follow the saved done flags (old saves get theirs, no free ones)', () => {
+  const old = C.sanitize({ coins: 10, owned: { f01: 1 }, done: true, doneAt: '2026-12-19', set: 2, done2: true });
+  assert.strictEqual(old.owned.k1, 1); assert.strictEqual(old.owned.k2, 1);
+  const fresh = C.sanitize({ owned: { f01: 1, k1: 1, k2: 5 } });
+  assert.strictEqual(fresh.owned.k1, undefined); assert.strictEqual(fresh.owned.k2, undefined);
+  const half = C.sanitize({ owned: { k2: 1 }, done: true });
+  assert.strictEqual(half.owned.k1, 1); assert.strictEqual(half.owned.k2, undefined);
 });

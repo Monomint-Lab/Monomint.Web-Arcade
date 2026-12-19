@@ -894,10 +894,10 @@
   {
     "id": "20261219-100004-91",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-19T10:00:04",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-19T10:00:57",
+    "result": "점검 정상 · gift-money (29/36) · 링크·그림 11개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/gift-money/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-19T10:00:51"

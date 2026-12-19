@@ -13,12 +13,12 @@
 
   /* ---------- rarity ---------- */
   var RARITIES = [
-    { id: 'common',  ko: '일반',   en: 'Common',  sell: 10,   rate: 62 },
-    { id: 'shiny',   ko: '반짝',   en: 'Shiny',   sell: 30,   rate: 24 },
-    { id: 'rare',    ko: '희귀',   en: 'Rare',    sell: 80,   rate: 9 },
-    { id: 'hero',    ko: '영웅',   en: 'Hero',    sell: 200,  rate: 3.5 },
-    { id: 'legend',  ko: '전설',   en: 'Legend',  sell: 600,  rate: 1.2 },
-    { id: 'rainbow', ko: '무지개', en: 'Rainbow', sell: 2000, rate: 0.3 }
+    { id: 'common',  ko: '일반',   en: 'Common',  sell: 10,   rate: 86 },
+    { id: 'shiny',   ko: '반짝',   en: 'Shiny',   sell: 30,   rate: 10 },
+    { id: 'rare',    ko: '희귀',   en: 'Rare',    sell: 80,   rate: 3 },
+    { id: 'hero',    ko: '영웅',   en: 'Hero',    sell: 200,  rate: 0.8 },
+    { id: 'legend',  ko: '전설',   en: 'Legend',  sell: 600,  rate: 0.17 },
+    { id: 'rainbow', ko: '무지개', en: 'Rainbow', sell: 2000, rate: 0.03 }
   ];
   var R_INDEX = {};
   RARITIES.forEach(function (r, i) { R_INDEX[r.id] = i; });

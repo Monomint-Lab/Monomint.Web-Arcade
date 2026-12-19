@@ -54,6 +54,11 @@ test('rolled rarities follow the printed odds (200k rolls)', () => {
   });
 });
 
+test('selling a pack of five duplicates returns less than the pack price on average', () => {
+  const perCard = C.RARITIES.reduce((s, r) => s + r.rate / 100 * r.sell, 0);
+  assert.ok(perCard * C.PACK_SIZE < C.PACK_PRICE * 0.9, 'expected return ' + (perCard * C.PACK_SIZE).toFixed(1));
+});
+
 test('a pack costs 100 and gives 5 cards; no coins, no pack', () => {
   const s = C.newState();
   assert.strictEqual(s.coins, 200);

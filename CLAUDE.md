@@ -87,6 +87,18 @@ git status                         # 남의 변경이 없는지 확인
 - **같은 실패 2회면 멈춤**: 세 번째는 같은 방법을 쓰지 않습니다. 방법을 바꾸거나 막힌 이유 1줄을 남기고 넘깁니다.
 - **비밀·개인정보**: API 키는 `~/.config/monomint/.env`에만 둡니다. 커밋·PR·노션에 키, 실명, 전화번호를 적지 않습니다. 차단 검사를 `--no-verify`로 건너뛰지 않습니다.
 
+## 5.8 듀엣 절감 3원칙 · 서브에이전트 (cc101 노하우① · 2026-12-18)
+
+소피·여왕(듀엣)·햄찌 공통. 출처는 노션 「cc101 실전 노하우 적용 가이드」와 Claude Code 공식 문서(sub-agents). 형태는 루트 허브 CLAUDE.md §5.8과 같습니다.
+
+- **① 탐색은 `Explore`(Haiku)로.** `.claude/agents/Explore.md`가 내장 Explore를 덮어써서 `model: haiku`로 돕니다. 여러 폴더를 넓게 찾고 결론만 필요할 때만 맡기고, 대상 파일을 이미 알면 직접 봅니다. 이 에이전트는 읽기만 합니다.
+- **② 1작업 1세션.** 한 세션에서는 배정된 일 1건만 끝까지 하고, 다음 일은 새 세션에서 시작합니다. 앞 일의 긴 대화를 끌고 가지 않습니다.
+- **③ 좁혀 읽기, 테스트는 1회.** 파일은 `rg`·`grep`으로 줄 번호를 찾은 뒤 필요한 부분만 읽습니다(`apps/*/index.html`·`game.js`·`tools/monomint/inbox.json`을 통째로 읽지 않음). §6 검증 명령(`python3 tools/qa.py`)은 고친 뒤 한 번에 돌리고, 실패한 것만 고쳐 다시 돌립니다.
+- **리뷰·QA 에이전트를 새로 만들면 `memory: project`.** 이 저장소의 반복 실수(pill과 `?v=`·`CHANGELOG.md`·`tools/qa.py` `PAGES`·`QA.md` §4 표 어긋남, 오래 열린 PR이 `qa.py`·`QA.md`·`DESIGN.md` 버전 줄에서 충돌, KO만 고치고 EN 빠뜨리기, 게임 규칙을 바꾸고 가이드를 두기, 02·05 리다이렉트 스텁 건드리기)를 세션 사이에 기억하게 합니다. 지금은 리뷰·QA 에이전트 파일이 없어 만들지 않았습니다.
+- **같은 저장소에서 에이전트 둘 이상을 동시에 돌릴 때만 `isolation: worktree`.** 그 전까지는 저장소당 진행 1건·열린 PR 1개 규칙 그대로입니다.
+- 맥미니에서 `claude -p --bare`로 돌리면 `.claude/agents/`를 읽지 않습니다. Explore(Haiku)를 쓰려면 `--bare` 없이 돌리거나 `--agents`로 넘깁니다.
+- 새 에이전트 파일도 이 저장소 규칙 그대로: 새 라이브러리·서버·키 없음, `main` 직접 푸시 금지.
+
 ## 6. 이 저장소 — `Monomint-Lab/Monomint.Web-Arcade`
 
 **무엇:** MonoMint의 **게임만** 모은 정적 미니 아케이드. 설치·회원가입·서버 없이 링크만 열면 시작. GitHub Pages `main` 브랜치 루트 배포(`.nojekyll`), `https://monomint-lab.github.io/Monomint.Web-Arcade/`.
@@ -112,6 +124,7 @@ apps/16-card-album/             숲속 카드 앨범(미니게임 코인 → 카
 assets/brand.css · portal.css · legal.css · i18n.js
 tools/qa.py                    배포 전 검증 (Playwright)
 tools/monomint/                수박이 봇 운영 코드 (inbox.json 큐)
+.claude/agents/Explore.md      읽기 전용 탐색 서브에이전트(model: haiku) — §5.8
 QA.md · DESIGN.md · CHANGELOG.md · sitemap.xml · privacy.html · terms.html
 ```
 

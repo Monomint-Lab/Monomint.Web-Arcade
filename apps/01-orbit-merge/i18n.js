@@ -27,6 +27,11 @@ window.MM_I18N = {
     'a11y.hold': '코어 보류 — {n}회 남음',
     'a11y.next': '다음에 떨어질 코어',
     'a11y.restart': '다시 시작',
+    'a11y.pause': '일시정지',
+    'title.pause': '일시정지 (P · Esc)',
+    'pause.title': '일시정지',
+    'pause.resume': '계속하기',
+    'pause.hint': 'P 또는 Esc로도 멈추고 이어 할 수 있어요',
     'title.restart': '다시 시작 (R)',
 
     'tagline': '같은 등급 코어를 붙여 합성하라.<br>한 손, 한 번의 탭.',
@@ -186,6 +191,11 @@ window.MM_I18N = {
     'a11y.hold': 'Hold a core — {n} left',
     'a11y.next': 'Cores coming next',
     'a11y.restart': 'Restart',
+    'a11y.pause': 'Pause',
+    'title.pause': 'Pause (P · Esc)',
+    'pause.title': 'Paused',
+    'pause.resume': 'Resume',
+    'pause.hint': 'P or Esc pauses and resumes too',
     'title.restart': 'Restart (R)',
 
     'tagline': 'Merge matching cores.<br>One hand, one tap.',

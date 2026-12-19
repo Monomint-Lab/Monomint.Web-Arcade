@@ -967,5 +967,15 @@
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-19T16:01:12"
+  },
+  {
+    "id": "20261219-170014-98",
+    "cmd": "/sitecheck",
+    "status": "pending",
+    "created_at": "2026-12-19T17:00:14",
+    "done_at": null,
+    "result": null,
+    "by": "sitecheck",
+    "quiet": true
   }
 ]

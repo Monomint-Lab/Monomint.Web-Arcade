@@ -879,5 +879,60 @@
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-18T22:00:50"
+  },
+  {
+    "id": "20261219-090032-90",
+    "cmd": "/sitecheck",
+    "status": "done",
+    "created_at": "2026-12-19T09:00:32",
+    "done_at": "2026-12-19T09:01:24",
+    "result": "점검 정상 · cheongyak-score (28/36) · 링크·그림 11개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/cheongyak-score/",
+    "by": "sitecheck",
+    "quiet": true,
+    "started_at": "2026-12-19T09:01:18"
+  },
+  {
+    "id": "20261219-100004-91",
+    "cmd": "/sitecheck",
+    "status": "done",
+    "created_at": "2026-12-19T10:00:04",
+    "done_at": "2026-12-19T10:00:57",
+    "result": "점검 정상 · gift-money (29/36) · 링크·그림 11개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/gift-money/",
+    "by": "sitecheck",
+    "quiet": true,
+    "started_at": "2026-12-19T10:00:51"
+  },
+  {
+    "id": "20261219-110017-92",
+    "cmd": "/sitecheck",
+    "status": "error",
+    "created_at": "2026-12-19T11:00:17",
+    "done_at": "2026-12-19T11:01:12",
+    "result": "[실패] 점검 고장 · 16-post-precheck (30/36) · 화면 깨진 주소 https://support.google.com/youtube/answer/57404 (404) 외 3건\nhttps://monomint-lab.github.io/Monomint.Services/apps/16-post-precheck/\n- 화면 깨진 주소 https://support.google.com/youtube/answer/57404 (404)\n- 화면 깨진 주소 https://support.google.com/youtube/answer/6390658 (404)\n- 가이드 깨진 주소 https://support.google.com/youtube/answer/57404 (404)\n- 가이드 깨진 주소 https://support.google.com/youtube/answer/6390658 (404)",
+    "by": "sitecheck",
+    "quiet": true,
+    "started_at": "2026-12-19T11:01:04"
+  },
+  {
+    "id": "20261219-120008-93",
+    "cmd": "/sitecheck",
+    "status": "done",
+    "created_at": "2026-12-19T12:00:08",
+    "done_at": "2026-12-19T12:01:01",
+    "result": "점검 정상 · 17-mind-tests (31/36) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/17-mind-tests/",
+    "by": "sitecheck",
+    "quiet": true,
+    "started_at": "2026-12-19T12:00:55"
+  },
+  {
+    "id": "20261219-130036-94",
+    "cmd": "/sitecheck",
+    "status": "done",
+    "created_at": "2026-12-19T13:00:36",
+    "done_at": "2026-12-19T13:01:28",
+    "result": "점검 정상 · 18-yearend-docs (32/36) · 링크·그림 9개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/18-yearend-docs/",
+    "by": "sitecheck",
+    "quiet": true,
+    "started_at": "2026-12-19T13:01:22"
   }
 ]

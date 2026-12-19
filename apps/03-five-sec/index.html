@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060809">
-<meta name="description" content="5초 감각 챌린지 — 한 판 5초, 2.0초 후 블라인드! 오직 감각만으로 정확히 5.000초에 멈추는 초단기 타이밍 아케이드. 설치·회원가입 없음.">
+<meta name="description" content="5초 감각 챌린지 — 한 판 5초, 2.0초 후 블라인드! 4초부터 심박 맥동, 정밀 판정엔 황금 파동·스파크, GOOD 이상 3연속이면 FEVER, FAST!/SLOW! 오차 피드백. 오직 감각만으로 정확히 5.000초에 멈추는 초단기 타이밍 아케이드. 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="5초 감각 챌린지 · MonoMint">
-<meta property="og:description" content="한 판 5초, 2.0초 후 블라인드! 오직 감각만으로 정확히 5.000초에 멈춰라. 매일 챌린지, 기기 안 기록.">
+<meta property="og:description" content="한 판 5초, 2.0초 후 블라인드! 4초부터 심박 맥동, 정밀 판정 황금 파동·스파크, GOOD 이상 3연속 FEVER. 오직 감각만으로 정확히 5.000초에 멈춰라.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="5초 감각 챌린지 · MonoMint">
-<meta name="twitter:description" content="한 판 5초, 2.0초 후 블라인드! 오직 감각만으로 정확히 5.000초에 멈춰라.">
+<meta name="twitter:description" content="한 판 5초, 2.0초 후 블라인드! 4초부터 심박 맥동, 정밀 판정 황금 파동·스파크, GOOD 이상 3연속 FEVER.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <title>5초 감각 챌린지 · MonoMint</title>
 <link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/">
@@ -59,7 +59,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.2.3">
+<link rel="stylesheet" href="style.css?v=1.3.0">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
 <script>
   try {
@@ -73,7 +73,8 @@
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
 </head>
 <body>
-<div class="app">
+<div class="screen-flash" id="screenFlash" aria-hidden="true"></div>
+<div class="app" id="app">
 
   <header class="hud">
     <a class="hud-brand" href="../../" aria-label="MonoMint 포털로 이동" data-i18n-aria-label="a11y.portal">
@@ -87,6 +88,7 @@
     </a>
 
     <div class="hud-right">
+      <div class="combo-chip" id="comboChip" hidden><span id="comboChipTxt">×2</span></div>
       <div class="best-chip">
         <span class="hud-label">BEST</span>
         <span class="hud-value" id="bestVal">—</span>
@@ -118,17 +120,22 @@
       <span class="cd-num" id="countDownNum">3</span>
     </div>
 
-    <div class="timer-wrap">
+    <div class="timer-wrap" id="timerWrap">
       <svg class="timer-svg" viewBox="0 0 320 320" aria-hidden="true">
         <circle class="ring-track" cx="160" cy="160" r="140"/>
         <circle class="ring-progress" id="ringProgress" cx="160" cy="160" r="140"/>
       </svg>
+      <span class="blind-veil" aria-hidden="true"></span>
+      <span class="wave-ring" aria-hidden="true"></span>
+      <span class="wave-ring wave-ring--2" aria-hidden="true"></span>
+      <div class="spark-layer" id="sparkLayer" aria-hidden="true"></div>
       <div class="timer-center">
         <div class="timer-display" id="timeDisplay" aria-live="off">0.00s</div>
         <span class="blind-badge" id="blindBadge" hidden>BLIND</span>
       </div>
     </div>
 
+    <p class="stop-cue" id="stopCue" aria-live="polite" hidden></p>
     <p class="stage-hint" data-i18n="stageHint">2초 뒤 숫자가 사라집니다! 마음속으로 세서 5.00초에 멈추세요.</p>
 
     <section class="overlay" id="startOverlay">
@@ -147,7 +154,7 @@
             </span>
           </a>
           <div class="st-right">
-            <span class="st-ver mm-pill">v1.2.3</span>
+            <span class="st-ver mm-pill">v1.3.0</span>
             <span data-lang-slot></span>
           </div>
         </div>
@@ -183,22 +190,18 @@
         <p class="eyebrow">RESULT</p>
         <div class="final">
           <div class="final-score" id="resultTime">0.000초</div>
-          <div class="final-diff" id="resultDuration" style="font-size:0.85rem; margin-top:4px; color:var(--mm-muted, #94a3b8);">소요 시간: — 초</div>
-          <div style="display:flex; justify-content:center; gap:12px; align-items:baseline; margin-top:4px;">
-            <div class="final-diff" id="resultDiff">오차 0ms</div>
-            <div class="final-diff" id="resultAvgDiff" style="font-size:0.85rem; opacity:0.8;">평균 오차 —</div>
+          <div class="final-diff" id="resultDiff">오차 0ms</div>
+          <div class="result-cue" id="resultCue"><b id="resultCueWord">SLOW!</b><span id="resultCueSub">—</span></div>
+          <div class="result-badges">
+            <span class="badge" id="newBestBadge" hidden>NEW BEST</span>
+            <span class="badge badge--fever" id="feverBadge" hidden>🔥 FEVER</span>
           </div>
-          <div class="final-diff" id="resultBestDiff" style="font-size:0.9rem; margin-top:6px; color:var(--mm-accent, #38f2c7);">최고 기록과의 차이: —</div>
-          <div class="final-diff" id="resultDiffDelta" style="font-size:0.9rem; margin-top:4px; color:var(--mm-text, #f1f5f9);">이번 시도와 역대 최고 기록의 차이: —</div>
-          <div class="final-diff" id="resultDeltaDiff" style="font-size:0.85rem; margin-top:4px; color:var(--mm-muted, #94a3b8);">지난 최고 기록 대비: —</div>
-          <div class="final-diff" id="resultDiffSummary" style="font-size:0.85rem; margin-top:4px; color:var(--mm-text, #f1f5f9);">이전 최고 기록과 현재 기록 차이: —</div>
-          <div class="final-diff" id="resultScoreDelta" style="font-size:0.9rem; margin-top:8px; font-weight:700; color:var(--mm-accent, #38f2c7);">이전 점수 대비: —</div>
-          <span class="badge" id="newBestBadge" hidden>NEW BEST</span>
         </div>
 
         <div class="tier-box">
           <div class="result-tier" id="resultTier">✦ PERFECT</div>
           <div class="result-tier-desc" id="resultTierDesc">신의 감각</div>
+          <p class="result-combo" id="resultCombo"></p>
         </div>
 
         <div class="timeline-box" aria-label="4초에서 6초 사이 착지 위치" data-i18n-aria-label="a11y.timeline">
@@ -213,31 +216,50 @@
           </div>
         </div>
 
-        <div class="bar-box" style="margin-top:14px; background:var(--mm-surface-2, #13171a); border:1px solid var(--mm-border, #222d35); border-radius:10px; padding:12px;" aria-label="시각적 비율 막대" data-i18n-aria-label="a11y.barBox">
-          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--mm-muted, #94a3b8); margin-bottom:6px;">
-            <span data-i18n="barLabel">시각적 비율 (0 ~ 10s)</span>
-            <span id="resultBarPct">50%</span>
+        <div class="result-stats">
+          <div class="result-stat-row">
+            <span class="result-stat-k" data-i18n="result.avgLabel">최근 5판 평균</span>
+            <span class="result-stat-v" id="resultAvgDiff">—</span>
           </div>
-          <div style="width:100%; height:8px; background:var(--mm-bg, #060809); border-radius:4px; overflow:hidden;">
-            <div id="resultBarFill" style="width:50%; height:100%; background:var(--mm-accent, #38f2c7); transition:width 0.4s ease;"></div>
+          <div class="result-stat-row">
+            <span class="result-stat-k" data-i18n="result.bestLabel">최고 기록 대비</span>
+            <span class="result-stat-v" id="resultBestDiff">—</span>
+          </div>
+          <div class="result-stat-row">
+            <span class="result-stat-k" data-i18n="result.prevLabel">이전 판 대비</span>
+            <span class="result-stat-v" id="resultPrevDiff">—</span>
           </div>
         </div>
-
 
         <p class="daily-badge" id="dailyResultBadge" hidden></p>
         <p class="challenge-result" id="challengeResult" hidden></p>
 
         <div class="over-primary">
           <button class="btn btn--primary" id="retryBtn" type="button" data-i18n="retry">다시 하기</button>
-          <button class="btn" id="modeSwitchBtn" type="button" data-i18n="daily">오늘의 챌린지</button>
-          <button class="btn" id="copyRecordBtn" type="button" style="min-height:44px;">기록 복사</button>
-          <button class="btn" id="kakaoShareBtn" type="button" style="min-height:44px; background:#fee500; color:#191919; border-color:#fee500;">카카오톡 공유</button>
+          <div class="over-row">
+            <button class="btn" id="modeSwitchBtn" type="button" data-i18n="daily">오늘의 챌린지</button>
+            <button class="btn" id="shareBtn" type="button">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 15.5V4.5M8.4 8.1L12 4.5l3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M5.5 13.5v4.2c0 .9.7 1.6 1.6 1.6h9.8c.9 0 1.6-.7 1.6-1.6v-4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+              <span data-i18n="share">결과 공유</span>
+            </button>
+          </div>
+          <div class="over-row">
+            <button class="btn" id="copyRecordBtn" type="button" data-i18n="copyRecord">기록 복사</button>
+            <button class="btn btn--kakao" id="kakaoShareBtn" type="button" data-i18n="kakaoShare">카카오톡 공유</button>
+          </div>
         </div>
+        <a class="btn" href="../../" data-i18n="portalLink">MonoMint 포털</a>
         <script>
           document.getElementById('kakaoShareBtn')?.addEventListener('click', () => {
             const timeTxt = document.getElementById('resultTime')?.textContent || '';
             const tierTxt = document.getElementById('resultTier')?.textContent || '';
-            const shareText = `[5초 감각 챌린지] 기록 경신!\n기록: ${timeTxt}\n등급: ${tierTxt}\n지금 도전해 보세요!`;
+            const I = window.MonoMintI18n;
+            const shareText = I
+              ? I.t('kakao.text', { time: timeTxt, tier: tierTxt })
+              : `[5초 감각 챌린지] 기록 경신!\n기록: ${timeTxt}\n등급: ${tierTxt}\n지금 도전해 보세요!`;
             if (navigator.share) {
               navigator.share({ title: '5초 감각 챌린지', text: shareText, url: window.location.href }).catch(() => {});
             } else {
@@ -250,24 +272,17 @@
             const timeTxt = document.getElementById('resultTime')?.textContent || '';
             const tierTxt = document.getElementById('resultTier')?.textContent || '';
             const diffTxt = document.getElementById('resultDiff')?.textContent || '';
-            const text = `[5초 감각 챌린지] 기록: ${timeTxt} (${tierTxt}, ${diffTxt})`;
+            const I = window.MonoMintI18n;
+            const text = I
+              ? I.t('copy.text', { time: timeTxt, tier: tierTxt, diff: diffTxt })
+              : `[5초 감각 챌린지] 기록: ${timeTxt} (${tierTxt}, ${diffTxt})`;
             navigator.clipboard.writeText(text).then(() => {
-              alert('기록이 클립보드에 복사되었습니다!');
+              alert(I ? I.t('copy.ok') : '기록이 클립보드에 복사되었습니다!');
             }).catch(() => {
-              alert('복사에 실패했습니다.');
+              alert(I ? I.t('copy.fail') : '복사에 실패했습니다.');
             });
           });
         </script>
-        <div class="over-row">
-          <button class="btn" id="shareBtn" type="button">
-            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 15.5V4.5M8.4 8.1L12 4.5l3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M5.5 13.5v4.2c0 .9.7 1.6 1.6 1.6h9.8c.9 0 1.6-.7 1.6-1.6v-4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-            </svg>
-            <span data-i18n="share">결과 공유</span>
-          </button>
-          <a class="btn" href="../../">MonoMint</a>
-        </div>
         <div data-mm-cross></div>
       </div>
     </section>
@@ -299,6 +314,10 @@
             <span class="stat-k" data-i18n="stats.streak">일일 연속</span>
             <span class="stat-v" id="stStreak">0일</span>
           </div>
+          <div class="stat">
+            <span class="stat-k" data-i18n="stats.maxCombo">최고 연속</span>
+            <span class="stat-v" id="stMaxCombo">0판</span>
+          </div>
         </div>
 
         <div class="recent">
@@ -309,13 +328,14 @@
         <section class="a11y" aria-label="환경 설정" data-i18n-aria-label="a11y.settings">
           <p class="a11y-title" data-i18n="a11y.section">사운드 · 접근성</p>
           <label class="opt">
-            <span class="opt-txt"><b data-i18n="opt.mute">음소거</b><i data-i18n="opt.muteDesc">효과음과 블라인드 알림음을 끕니다</i></span>
+            <span class="opt-txt"><b data-i18n="opt.mute">음소거</b><i data-i18n="opt.muteDesc">효과음·카운트·심박·팡파르를 끕니다</i></span>
             <input type="checkbox" id="optMute">
           </label>
           <label class="opt">
-            <span class="opt-txt"><b data-i18n="opt.motion">모션 줄이기</b><i data-i18n="opt.motionDesc">링 애니메이션 전환을 줄입니다</i></span>
+            <span class="opt-txt"><b data-i18n="opt.motion">모션 줄이기</b><i data-i18n="opt.motionDesc">링 전환·파동·흔들림·심박 맥동을 끕니다</i></span>
             <input type="checkbox" id="optMotion">
           </label>
+          <p class="sheet-note" data-i18n="stats.eraseNote">기록은 이 브라우저에만 저장됩니다. 지우려면 브라우저의 사이트 데이터를 지우세요.</p>
         </section>
       </div>
     </section>
@@ -337,10 +357,10 @@
   </footer>
 
 </div>
-<script src="i18n.js?v=1.2.3"></script>
+<script src="i18n.js?v=1.3.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.2.3"></script>
-<script src="game.js?v=1.2.3"></script>
+<script src="audio.js?v=1.3.0"></script>
+<script src="game.js?v=1.3.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

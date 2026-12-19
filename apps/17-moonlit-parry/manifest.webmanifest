@@ -1,0 +1,43 @@
+{
+  "name": "달빛 슬래시",
+  "short_name": "달빛 슬래시",
+  "description": "새총처럼 화면을 뒤로 당겼다 놓으면 달토끼가 별빛 탄환처럼 돌진! 벽·숲 요정·수호신 은록에 튕기며 연쇄 콤보로 베어내는 한 손 액션 퍼즐. 웨이브마다 3지선다 시너지, 달빛 각성 샷. 기기 안 기록.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0d18",
+  "theme_color": "#0b0d18",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "../../assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "../../assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../../assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../../assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

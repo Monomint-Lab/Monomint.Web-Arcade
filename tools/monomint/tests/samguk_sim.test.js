@@ -39,27 +39,34 @@ test('roster: 5 legends, 15 heroes, 3 soldiers, every hero with a nation', () =>
   assert.strictEqual(new Set(U.UNITS.map((u) => u.id)).size, U.UNITS.length);
 });
 
-test('sprites: 24x24 art, 34x28 frames, only palette colours, each one different', () => {
+test('sprites: 96x68 HD frames, a look for each unit, outlined, cavalry on horses, each one different', () => {
   const seen = new Map();
+  assert.strictEqual(U.FRAME_W, 96);
+  assert.strictEqual(U.FRAME_H, 68);
   for (const u of U.UNITS) {
-    assert.strictEqual(u.art.length, 24, u.id);
-    for (const row of u.art) assert.strictEqual(row.length, 24, u.id);
+    assert.ok(u.look && u.look.wpn && u.look.wpn.t, u.id + ' look');
+    assert.strictEqual(!!u.look.horse, u.cls === 'cav', u.id + ' horse only for cavalry');
     const nat = u.nation === 'any' ? 'shu' : u.nation;
     const f = U.buildFrames(u, nat);
-    for (const row of u.wpn) assert.strictEqual(row.length, 24, u.id + ' weapon row');
-    assert.ok((u.wy || 0) + u.wpn.length <= 24, u.id + ' weapon below the grid');
     for (const k of ['idle', 'walk', 'walk2', 'attack']) {
       assert.strictEqual(f[k].length, U.FRAME_H, u.id + ' ' + k);
       for (const row of f[k]) {
         assert.strictEqual(row.length, U.FRAME_W, u.id + ' ' + k);
         for (const c of row) assert.ok(c === null || /^#[0-9A-F]{6}$/i.test(c), u.id + ' colour ' + c);
       }
+      /* feet stand on the same row in every frame, so units never float */
+      let low = -1;
+      f[k].forEach((row, y) => { if (row.some(Boolean)) low = y; });
+      assert.ok(low >= 62 && low <= 66, u.id + ' ' + k + ' feet at ' + low);
     }
     const filled = f.idle.flat().filter(Boolean).length;
-    assert.ok(filled > 150, u.id + ' sprite too empty (' + filled + ')');
+    assert.ok(filled > 900, u.id + ' sprite too empty (' + filled + ')');
+    const tones = new Set(f.idle.flat().filter(Boolean)).size;
+    assert.ok(tones >= 20, u.id + ' too few shades (' + tones + ')');
     const key = JSON.stringify(f.idle);
     assert.ok(!seen.has(key), u.id + ' draws the same as ' + seen.get(key));
     seen.set(key, u.id);
+    assert.notStrictEqual(JSON.stringify(f.attack), JSON.stringify(f.idle), u.id + ' attack frame');
   }
 });
 

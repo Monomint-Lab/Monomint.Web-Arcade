@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060809">
-<meta name="description" content="5초 감각 챌린지 가이드 — 2.0초 블라인드 규칙과 원리, 시간 감각 훈련 팁 5가지, PERFECT(±50ms)부터 MISS까지 5단계 등급별 난이도 분석, 일일 챌린지 목표, 기록 저장 위치, 도전장 공유, FAQ 6문항까지 한 페이지에 정리했습니다.">
+<meta name="description" content="5초 감각 챌린지 가이드 — 2.0초 블라인드 규칙과 4.0초 심박 맥동, FAST!/SLOW! 오차 피드백, GOOD 이상 3연속 FEVER, 정지 임팩트 연출, 시간 감각 훈련 팁 5가지, PERFECT(±50ms)부터 MISS까지 5단계 등급표, 일일 챌린지, 기록 저장, 도전장 공유, FAQ 8문항까지 한 페이지에 정리했습니다.">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="5초 감각 챌린지 가이드·등급표 · MonoMint">
-<meta property="og:description" content="2.0초 후 블라인드! 5단계 등급 기준과 원리, 시간 감각 훈련 팁 5가지, 일일 챌린지 공략.">
+<meta property="og:description" content="2.0초 후 블라인드! 4.0초 심박 맥동, FAST!/SLOW!, GOOD 이상 3연속 FEVER. 5단계 등급 기준과 원리, 시간 감각 훈련 팁 5가지, 일일 챌린지 공략.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/guide.html">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="5초 감각 챌린지 가이드·등급표 · MonoMint">
-<meta name="twitter:description" content="2.0초 후 블라인드! 5단계 등급 기준과 원리, 시간 감각 훈련 팁 5가지, 일일 챌린지 공략.">
+<meta name="twitter:description" content="2.0초 후 블라인드! 4.0초 심박 맥동, FAST!/SLOW!, GOOD 이상 3연속 FEVER. 5단계 등급 기준과 원리, 시간 감각 훈련 팁 5가지, 일일 챌린지 공략.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <title>5초 감각 챌린지 가이드·등급표 · MonoMint</title>
 <link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/guide.html">
@@ -90,7 +90,23 @@
           "name": "기록은 어디에 저장되고 어떻게 지우나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "최고 오차, 총 판수, 등급별 횟수, 최근 7판의 오차, 날짜별 일일 기록(최근 28일), 연속 달성일, 음소거와 모션 줄이기 설정이 이 기기 브라우저의 localStorage에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다."
+            "text": "최고 오차, 총 판수, 등급별 횟수, 최근 7판의 오차, 연속 콤보와 최고 연속, 날짜별 일일 기록(최근 28일), 연속 달성일, 음소거와 모션 줄이기 설정이 이 기기 브라우저의 localStorage에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "FAST!와 SLOW!는 무슨 뜻인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "5.000초보다 일찍 멈추면 FAST!, 늦게 멈추면 SLOW!로 알려 줍니다. 정확히 0.000초 차이면 EXACT!입니다. 결과 화면의 오차 부호(−는 빠름, +는 느림)와 함께 보면 내가 한쪽으로 치우치는지 바로 알 수 있습니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "FEVER와 심박 맥동은 언제 나오나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "GOOD(±300ms) 이상 등급을 3판 연속 내면 FEVER가 켜져 링과 결과 화면이 황금빛이 되고 팡파르가 울립니다. GOOD 미만인 판이 나오면 연속은 초기화됩니다. 블라인드 구간 4.00초부터는 숫자나 힌트 없이 링과 낮은 심박 소리만 0.5초 간격으로 맥동합니다."
           }
         }
       ]
@@ -202,7 +218,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.2.3</span>
+      <span class="mm-pill">v1.3.0</span>
       <a class="mm-navlink mm-navlink--mint" href="./">지금 플레이</a>
     </div>
   </div>
@@ -216,16 +232,17 @@
   <div class="hero">
     <p class="mm-cap mm-cap--tint">GUIDE · 5초 감각 챌린지</p>
     <h1 class="mm-h1">5초 감각 챌린지 가이드</h1>
-    <p class="mm-body">2.0초 뒤 숫자가 사라지는 블라인드 타이밍 게임. 원리와 훈련법, 등급별 난이도, FAQ 6문항까지 이 페이지에 정리했습니다.</p>
+    <p class="mm-body">2.0초 뒤 숫자가 사라지는 블라인드 타이밍 게임. 원리와 훈련법, 등급별 난이도, 판정 연출과 FEVER, FAQ 8문항까지 이 페이지에 정리했습니다.</p>
   </div>
 
   <section>
     <h2 class="mm-h2">01 · 게임 방법</h2>
     <div class="card">
       <p><b>0.00 ~ 2.00초:</b> 시작 버튼을 누르면 타이머와 링 게이지가 올라갑니다. 1초·2초 틱 소리에 맞춰 마음속 박자를 잡으세요.</p>
-      <p><b>2.00초 이후 (BLIND):</b> 숫자가 <code>?.??s</code>로 가려지고 링 게이지도 그 자리에서 멈춥니다. 마음속으로 3·4·5초를 세어 정확히 <b>5.000초</b>에 멈춤 버튼을 누르세요.</p>
+      <p><b>2.00초 이후 (BLIND):</b> 숫자가 <code>?.??s</code>로 가려지고 링 게이지도 그 자리에서 멈춥니다. 가림막이 내려가는 연출과 함께 화면이 바뀌고, <b>4.00초</b>부터는 숫자나 힌트 없이 링과 낮은 심박 소리만 0.5초 간격으로 두근거립니다. 마음속으로 3·4·5초를 세어 정확히 <b>5.000초</b>에 멈춤 버튼을 누르세요.</p>
       <p><b>9.000초 초과:</b> 9초가 지나도록 누르지 않으면 자동 종료되며 MISS로 기록됩니다.</p>
-      <p><b>결과 화면:</b> 멈춘 시각(예: 5.083초), 오차(<code>+83ms 느림</code> 또는 <code>-83ms 빠름</code>), 등급과 칭호가 함께 나옵니다. 4.0초에서 6.0초 사이를 그린 축 위에 내가 멈춘 지점이 표시되어, 같은 실수를 반복하는지 한눈에 보입니다. 기기에 남은 기록보다 오차가 작으면 <b>NEW BEST</b> 배지가 붙습니다.</p>
+      <p><b>정지 순간:</b> 버튼을 누르면 등급에 따라 링이 파동치고 스파크·화면 플래시·미세한 흔들림이 터집니다. PERFECT는 황금빛, GREAT·GOOD은 민트빛입니다. 링 아래에는 <b>FAST!</b>(일찍 멈춤) 또는 <b>SLOW!</b>(늦게 멈춤), 등급이 크게 표시됩니다.</p>
+      <p><b>결과 화면:</b> 멈춘 시각(예: 5.083초), 오차(<code>-83ms 빠름</code> 또는 <code>+83ms 느림</code>), <b>FAST!/SLOW!</b> 큐, 등급과 칭호가 함께 나옵니다. 4.0초에서 6.0초 사이를 그린 축 위에 내가 멈춘 지점이 표시되고, 최근 5판 평균 오차·최고 기록 대비·이전 판 대비가 한곳에 정리됩니다. 기기에 남은 기록보다 오차가 작으면 <b>NEW BEST</b> 배지가 붙습니다.</p>
     </div>
   </section>
 
@@ -270,7 +287,18 @@
   </section>
 
   <section>
-    <h2 class="mm-h2">04 · 시간 감각 훈련 팁 5가지</h2>
+    <h2 class="mm-h2">04 · 판정 연출과 FEVER — 손맛·긴장감·소리</h2>
+    <div class="card">
+      <p><b>정지 임팩트:</b> 5.000초에 가까울수록 연출이 커집니다. <b>PERFECT</b>(±50ms)는 황금빛 파동 두 겹과 18개의 스파크, 화면 플래시, 미세한 흔들림, 신호음의 반짝임이 터지고, <b>GREAT</b>(±150ms)는 민트 파동과 스파크, <b>GOOD</b>(±300ms)은 짧은 링 파동이 남습니다. <b>MISS</b>는 붉은 플래시로 알려 줍니다.</p>
+      <p><b>FAST! / SLOW!:</b> 멈춘 순간 링 아래에 <code>FAST! 0.083초 빠름</code>처럼 방향과 차이가 크게 표시됩니다. 결과 화면에서도 오차와 함께 보여 내 감각이 빠른 쪽으로 치우치는지 느린 쪽으로 치우치는지 바로 읽힙니다. 0.000초 차이는 <b>EXACT!</b>입니다.</p>
+      <p><b>FEVER:</b> GOOD 이상 등급(오차 ±300ms 이내)을 3판 연속 내면 FEVER가 켜집니다. 링과 결과 화면이 황금빛으로 바뀌고 <b>🔥 FEVER ×3</b> 배지와 상승 아르페지오가 나옵니다. FEVER가 켜진 동안의 다음 판은 황금 링으로 시작하며, GOOD 미만(또는 MISS)이 나오면 연속이 초기화됩니다. 오른쪽 위 HUD에는 GOOD 이상 2판 연속부터 <b>×2</b> 칩이 보입니다.</p>
+      <p><b>심박 맥동:</b> 4.00초부터는 링이 0.5초 간격으로 두근거리고 낮은 심박 소리가 들립니다. 남은 시간을 숫자로 알려 주지 않으므로 순수한 감각 긴장감은 그대로 유지됩니다.</p>
+      <p><b>합성음:</b> 카운트다운 3·2·1·START! 비프, 1초·2초 틱, 2.00초 블라인드 알림, 4.00초 이후 심박, 등급별 화음, FEVER 상승음, 신기록 팡파르가 모두 Web Audio로 즉석 합성됩니다(외부 음원 없음). 오른쪽 위 소리 아이콘·설정·<b>M</b> 키로 음소거할 수 있고 설정은 이 기기에 저장됩니다. 설정의 <b>모션 줄이기</b>를 켜거나 기기에서 동작 줄이기를 켜면 파동·흔들림·심박 맥동·스파크가 움직이지 않습니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">05 · 시간 감각 훈련 팁 5가지</h2>
     <div class="card">
       <ul>
         <li><b>1. 틱 소리를 기준으로 삼으세요.</b> 1초와 2초에 울리는 틱의 간격을 귀로 각인하고, 소리가 사라진 뒤에도 그 박자가 마음속에서 이어지게 하세요. 처음에는 소리를 켜 두는 편이 유리합니다.</li>
@@ -283,17 +311,17 @@
   </section>
 
   <section>
-    <h2 class="mm-h2">05 · 일일 챌린지·기록·조작</h2>
+    <h2 class="mm-h2">06 · 일일 챌린지·기록·조작</h2>
     <div class="card">
       <p><b>일일 챌린지:</b> 매일 목표 허용 오차(±80ms / ±100ms / ±120ms / ±150ms 중 하나)가 정해지고 시작 화면에 표시됩니다. 목표 안에 멈추면 그날의 챌린지가 클리어되며 연속 달성일이 쌓입니다. 하루를 건너뛰면 연속은 1일부터 다시 시작합니다.</p>
-      <p><b>기록·설정:</b> 오른쪽 위 기록 버튼에서 최고 오차, 총 판수, 연속 달성일, 최근 7판의 오차 막대를 볼 수 있습니다. 모션 줄이기와 음소거도 이 화면에서 바꿉니다. 모든 기록은 이 기기 브라우저에만 저장되고 서버로 보내지 않습니다.</p>
-      <p><b>조작:</b> 모바일에서는 하단 큰 버튼을 한 번 탭하면 바로 시작·멈춤이 됩니다. PC에서는 <b>Space</b> 또는 <b>Enter</b> 키로 시작/멈춤, <b>M</b> 키로 음소거를 전환할 수 있습니다.</p>
+      <p><b>기록·설정:</b> 오른쪽 위 기록 버튼에서 최고 오차, 총 판수, 연속 달성일, 최고 연속(GOOD 이상 연속 판수), 최근 7판의 오차 막대를 볼 수 있습니다. 모션 줄이기와 음소거도 이 화면에서 바꿉니다. 모든 기록은 이 기기 브라우저에만 저장되고 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다. 시작 화면의 ‘기록 지우는 방법’ 링크로도 이 화면이 열립니다.</p>
+      <p><b>조작:</b> 모바일에서는 하단 큰 버튼을 한 번 탭하면 바로 시작·멈춤이 됩니다. PC에서는 <b>Space</b> 또는 <b>Enter</b> 키로 시작/멈춤, <b>M</b> 키로 음소거, <b>Esc</b>로 기록 창 닫기를 할 수 있습니다.</p>
       <p><b>도전장 공유:</b> 결과 화면에서 <b>결과 공유</b>를 누르면 내 오차(예: <code>0.02초</code>)가 담긴 링크가 만들어집니다. 그 링크를 받은 사람은 시작 화면에 <b>도전장: 0.02초(PERFECT) 기록 깨기!</b> 배너를 보고 바로 1판을 시작할 수 있고, 내 기록보다 오차가 작으면 도전장 성공으로 표시됩니다. 링크로 들어와도 그 사람 기기의 최고 기록은 덮어쓰지 않습니다.</p>
     </div>
   </section>
 
   <section id="faq">
-    <h2 class="mm-h2">06 · 자주 묻는 질문</h2>
+    <h2 class="mm-h2">07 · 자주 묻는 질문</h2>
     <details>
       <summary>2.0초가 지나면 왜 시간이 안 보이나요?</summary>
       <p>초반 2.00초 동안 눈으로 리듬을 잡은 뒤, 2.00초 이후부터는 블라인드(?.??s) 구간에 들어가 오직 내면의 5초 감각만으로 멈추는 것이 이 게임의 핵심 규칙입니다.</p>
@@ -316,7 +344,15 @@
     </details>
     <details>
       <summary>기록은 어디에 저장되고 어떻게 지우나요?</summary>
-      <p>최고 오차, 총 판수, 등급별 횟수, 최근 7판의 오차, 날짜별 일일 기록(최근 28일), 연속 달성일, 음소거와 모션 줄이기 설정이 이 기기 브라우저의 localStorage에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다.</p>
+      <p>최고 오차, 총 판수, 등급별 횟수, 최근 7판의 오차, 연속 콤보와 최고 연속, 날짜별 일일 기록(최근 28일), 연속 달성일, 음소거와 모션 줄이기 설정이 이 기기 브라우저의 localStorage에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다.</p>
+    </details>
+    <details>
+      <summary>FAST!와 SLOW!는 무슨 뜻인가요?</summary>
+      <p>5.000초보다 일찍 멈추면 <b>FAST!</b>, 늦게 멈추면 <b>SLOW!</b>로 알려 줍니다. 정확히 0.000초 차이면 <b>EXACT!</b>입니다. 결과 화면의 오차 부호(−는 빠름, +는 느림)와 함께 보면 내가 한쪽으로 치우치는지 바로 알 수 있습니다.</p>
+    </details>
+    <details>
+      <summary>FEVER와 심박 맥동은 언제 나오나요?</summary>
+      <p>GOOD(±300ms) 이상 등급을 3판 연속 내면 FEVER가 켜져 링과 결과 화면이 황금빛이 되고 팡파르가 울립니다. GOOD 미만인 판이 나오면 연속은 초기화됩니다. 블라인드 구간 4.00초부터는 숫자나 힌트 없이 링과 낮은 심박 소리만 0.5초 간격으로 맥동합니다.</p>
     </details>
   </section>
 
@@ -327,7 +363,7 @@
 
 <footer class="mm-foot">
   <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
-  <p class="mm-foot-note">5초 감각 챌린지 GUIDE v1.2.3 · 기록은 기기에만 저장됩니다.</p>
+  <p class="mm-foot-note">5초 감각 챌린지 GUIDE v1.3.0 · 기록은 기기에만 저장됩니다.</p>
   <p class="mm-foot-links">
     <a href="../../privacy.html">개인정보처리방침</a>
     <span aria-hidden="true">·</span>

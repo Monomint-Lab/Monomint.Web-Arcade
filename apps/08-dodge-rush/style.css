@@ -1,7 +1,9 @@
-/* 닷지 러시 — v1.1.0
+/* 닷지 러시 — v1.3.0
    MonoMint chrome: deep charcoal, one mint accent, coral for a barrier/miss.
    The board is drawn entirely with CSS, SVG and DOM — no image files, no CDN.
-   Colour, type and shell tokens come from ../../assets/brand.css. */
+   Colour, type and shell tokens come from ../../assets/brand.css.
+   v1.3.0: stage neon moods (data-stage), graze gold pops and sparks, FEVER
+   gold ship + banner + chain pips, grade badge on the result card. */
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -201,8 +203,12 @@ body {
   letter-spacing: -0.035em;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  transition: color .18s ease;
 }
 .score-v.is-bump { animation: scoreBump .22s ease-out; }
+/* v1.3.0 — FEVER turns the score gold; a live NEW BEST turns the best value gold */
+.score--main .score-v.is-fever { color: #ffd76a; }
+.score-rail .score-v.is-beat { color: #ffd76a; }
 
 @keyframes scoreBump {
   0% { transform: translateY(0) scale(1); }
@@ -241,14 +247,27 @@ body {
 }
 
 /* ---------- Board ---------- */
+/* v1.3.0 — each stage paints the board in its own neon mood. Stage 1 keeps
+   the mint night; stage 2 is an electric-blue foreign sky; stage 3 is a hot
+   violet overdrive with a faster grid and deeper vignette. The ship, the
+   barriers and the pickups keep their colours so they always read clearly. */
 .board {
+  --stage-rgb: 56, 242, 199;
+  --sky-1: #04080a;
+  --sky-2: #061012;
+  --sky-3: #071313;
+  --grid-rgb: 56, 242, 199;
+  --grid-op: .58;
+  --horizon-rgb: 56, 242, 199;
+  --pace: 1;
+  --vignette: .58;
   position: relative;
   width: 100%;
   max-width: 420px;
   height: min(58vh, 520px);
   min-height: 380px;
   margin: 0 auto;
-  border: 1px solid rgba(56, 242, 199, .18);
+  border: 1px solid rgba(var(--stage-rgb), .22);
   border-radius: 20px;
   overflow: hidden;
   background: #04080a;
@@ -257,6 +276,33 @@ body {
     inset 0 1px 0 rgba(255, 255, 255, .05);
   isolation: isolate;
   touch-action: none;
+}
+.board[data-stage="2"] {
+  --stage-rgb: 124, 168, 255;
+  --sky-1: #040711;
+  --sky-2: #071026;
+  --sky-3: #0a1230;
+  --grid-rgb: 124, 168, 255;
+  --grid-op: .64;
+  --horizon-rgb: 140, 186, 255;
+  --pace: .86;
+  --vignette: .62;
+}
+.board[data-stage="3"] {
+  --stage-rgb: 214, 122, 255;
+  --sky-1: #0a0511;
+  --sky-2: #120920;
+  --sky-3: #190d2c;
+  --grid-rgb: 214, 122, 255;
+  --grid-op: .70;
+  --horizon-rgb: 232, 150, 255;
+  --pace: .72;
+  --vignette: .68;
+}
+/* FEVER (v1.3.0): the whole board warms up with a gold rim */
+.board.is-fever {
+  border-color: rgba(255, 215, 106, .7);
+  box-shadow: 0 0 0 1px rgba(255, 215, 106, .32), 0 0 30px -6px rgba(255, 215, 106, .55), inset 0 1px 0 rgba(255, 255, 255, .05);
 }
 
 .board.is-shake { animation: mm-shake .34s linear; }
@@ -277,9 +323,9 @@ body {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(120% 76% at 50% 112%, rgba(56, 242, 199, .17), rgba(56, 242, 199, 0) 64%),
-    radial-gradient(90% 54% at 50% -14%, rgba(30, 92, 84, .34), rgba(4, 8, 10, 0) 70%),
-    linear-gradient(180deg, #04080a 0%, #061012 58%, #071313 100%);
+    radial-gradient(120% 76% at 50% 112%, rgba(var(--stage-rgb), .17), rgba(var(--stage-rgb), 0) 64%),
+    radial-gradient(90% 54% at 50% -14%, rgba(var(--stage-rgb), .22), rgba(var(--stage-rgb), 0) 70%),
+    linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 58%, var(--sky-3) 100%);
 }
 
 .stars { position: absolute; inset: 0; overflow: hidden; }
@@ -314,12 +360,12 @@ body {
   transform: perspective(340px) rotateX(64deg);
   transform-origin: 50% 100%;
   background-image:
-    repeating-linear-gradient(90deg, rgba(56, 242, 199, .18) 0 1px, transparent 1px 72px),
-    repeating-linear-gradient(0deg, rgba(56, 242, 199, .12) 0 1px, transparent 1px 58px);
+    repeating-linear-gradient(90deg, rgba(var(--grid-rgb), .18) 0 1px, transparent 1px 72px),
+    repeating-linear-gradient(0deg, rgba(var(--grid-rgb), .12) 0 1px, transparent 1px 58px);
   -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, .6) 46%, transparent 88%);
   mask-image: linear-gradient(to top, #000 0%, rgba(0, 0, 0, .6) 46%, transparent 88%);
-  opacity: .58;
-  animation: gridRun calc(3.2s - var(--rush, 0) * 1.9s) linear infinite;
+  opacity: var(--grid-op);
+  animation: gridRun calc((3.2s - var(--rush, 0) * 1.9s) * var(--pace, 1)) linear infinite;
 }
 
 @keyframes gridRun {
@@ -333,16 +379,16 @@ body {
   right: 0;
   top: 27%;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(56, 242, 199, .55), transparent);
+  background: linear-gradient(90deg, transparent, rgba(var(--horizon-rgb), .55), transparent);
   opacity: .55;
-  filter: drop-shadow(0 0 9px rgba(56, 242, 199, .55));
+  filter: drop-shadow(0 0 9px rgba(var(--horizon-rgb), .55));
 }
 
 .bg-vignette {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(115% 88% at 50% 42%, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, .58) 100%),
+    radial-gradient(115% 88% at 50% 42%, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, var(--vignette, .58)) 100%),
     linear-gradient(180deg, rgba(0, 0, 0, .38) 0%, rgba(0, 0, 0, 0) 16%);
 }
 
@@ -354,8 +400,9 @@ body {
   100% { box-shadow: 0 0 0 14px rgba(56, 242, 199, 0), 0 26px 60px -34px rgba(0, 0, 0, .92); }
 }
 
-.board.is-fast .grid { opacity: .74; }
+.board.is-fast .grid { opacity: calc(var(--grid-op) + .16); }
 .board.is-fast .horizon { opacity: .8; }
+.board.is-fever .grid { opacity: calc(var(--grid-op) + .12); }
 
 /* ---------- Lanes ---------- */
 .lanes { position: absolute; inset: 0; pointer-events: none; }
@@ -371,8 +418,8 @@ body {
   transform: translateX(calc(var(--focus, 1) * 100%));
   transition: transform 110ms cubic-bezier(.2, .8, .3, 1);
   background:
-    linear-gradient(180deg, rgba(56, 242, 199, 0), rgba(56, 242, 199, .075) 52%, rgba(56, 242, 199, .035) 100%);
-  box-shadow: inset 1px 0 0 rgba(56, 242, 199, .07), inset -1px 0 0 rgba(56, 242, 199, .07);
+    linear-gradient(180deg, rgba(var(--stage-rgb), 0), rgba(var(--stage-rgb), .075) 52%, rgba(var(--stage-rgb), .035) 100%);
+  box-shadow: inset 1px 0 0 rgba(var(--stage-rgb), .07), inset -1px 0 0 rgba(var(--stage-rgb), .07);
 }
 
 .lane-line {
@@ -382,8 +429,8 @@ body {
   width: 1px;
   background-image: repeating-linear-gradient(
     180deg,
-    rgba(56, 242, 199, .26) 0 9px,
-    rgba(56, 242, 199, 0) 9px 21px
+    rgba(var(--stage-rgb), .26) 0 9px,
+    rgba(var(--stage-rgb), 0) 9px 21px
   );
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 90%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 90%, transparent 100%);
@@ -391,10 +438,12 @@ body {
 /* left is written inline by game.js (one divider fewer than the lane count) */
 
 /* ---------- Player ship ---------- */
+/* v1.3.0 — the ship sits at 15% from the bottom (was 12%) so the thumb has a
+   strip of its own under it while tapping or dragging. */
 .player {
   position: absolute;
   left: 0;
-  bottom: 12%;
+  bottom: 15%;
   width: calc(100% / var(--lanes, 3));
   height: 26px;
   display: flex;
@@ -475,10 +524,17 @@ body {
 .player.is-hit .ship-flame { opacity: 0; }
 .player.is-hit .player-aura { background: radial-gradient(circle, rgba(255, 122, 107, .32), rgba(255, 122, 107, 0) 68%); }
 
+/* v1.3.0 — FEVER turns the ship and its aura gold */
+.board.is-fever .ship-hull { fill: #ffd76a; stroke: #fff3c4; }
+.board.is-fever .ship-cockpit-lit { fill: #fff1b8; }
+.board.is-fever .ship-glow { fill: rgba(255, 215, 106, .26); }
+.board.is-fever .player-inner { filter: drop-shadow(0 0 11px rgba(255, 215, 106, .85)); }
+.board.is-fever .player-aura { background: radial-gradient(circle, rgba(255, 215, 106, .42), rgba(255, 215, 106, 0) 68%); }
+
 /* ---------- Trail layer ---------- */
 .trail { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 
-.ghost { position: absolute; top: calc(88% - 41px); height: 54px; pointer-events: none; }
+.ghost { position: absolute; top: calc(85% - 41px); height: 54px; pointer-events: none; }
 .ghost::before {
   content: "";
   position: absolute;
@@ -494,6 +550,15 @@ body {
 @keyframes ghostFade {
   from { opacity: .62; transform: translateX(-50%) scale(1); }
   to { opacity: 0; transform: translateX(-50%) scale(.84); }
+}
+/* v1.3.0 — FEVER afterimage: a gold ribbon behind the ship */
+.ghost--gold::before {
+  background: linear-gradient(180deg, rgba(255, 232, 150, .85), rgba(255, 215, 106, 0) 92%);
+  animation: ghostFadeGold .42s ease-out forwards;
+}
+@keyframes ghostFadeGold {
+  from { opacity: .85; transform: translateX(-50%) scale(1); }
+  to { opacity: 0; transform: translateX(-50%) scale(.82); }
 }
 
 /* ---------- Threat line ---------- */
@@ -609,6 +674,7 @@ body {
 }
 .frag--mint { background: var(--mint); box-shadow: 0 0 8px rgba(56, 242, 199, .6); }
 .frag--coral { box-shadow: 0 0 8px rgba(255, 122, 107, .5); }
+.frag--gold { background: #ffd76a; box-shadow: 0 0 8px rgba(255, 215, 106, .65); }
 
 @keyframes fragOut {
   from { transform: translate3d(0, 0, 0) rotate(0deg); opacity: .95; }
@@ -624,9 +690,26 @@ body {
   animation: sparkFall .46s linear forwards;
   pointer-events: none;
 }
+.spark--gold { background: linear-gradient(180deg, rgba(255, 236, 170, .95), rgba(255, 215, 106, 0)); }
 @keyframes sparkFall {
   from { opacity: .9; }
   to { transform: translateY(26px); opacity: 0; }
+}
+
+/* v1.3.0 — a graze throws small gold sparks sideways out of the gap */
+.gspark {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffe08a;
+  box-shadow: 0 0 8px rgba(255, 215, 106, .95);
+  pointer-events: none;
+  animation: gspark .4s ease-out forwards;
+}
+@keyframes gspark {
+  from { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  to { transform: translate(calc(-50% + var(--gx, 0px)), calc(-50% + var(--gy, 0px))) scale(.3); opacity: 0; }
 }
 
 .ring {
@@ -640,10 +723,140 @@ body {
   animation: ringOut .52s ease-out forwards;
 }
 .ring--coral { border-color: rgba(255, 122, 107, .9); }
+.ring--gold { border-color: rgba(255, 215, 106, .95); box-shadow: 0 0 10px rgba(255, 215, 106, .55); }
 
 @keyframes ringOut {
   from { transform: scale(.6); opacity: .9; }
   to { transform: scale(4.4); opacity: 0; }
+}
+
+/* ---------- v1.3.0: floating fight text, graze chain, FEVER banner, touch ---------- */
+.pop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 7;
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: .02em;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--mint);
+  text-shadow: 0 0 10px rgba(56, 242, 199, .55), 0 2px 6px rgba(0, 0, 0, .7);
+  animation: popRise .72s ease-out forwards;
+  font-variant-numeric: tabular-nums;
+}
+.pop--gold { color: #ffd76a; text-shadow: 0 0 10px rgba(255, 215, 106, .65), 0 2px 6px rgba(0, 0, 0, .7); }
+.pop--fever {
+  font-size: 30px;
+  letter-spacing: .08em;
+  color: #ffd76a;
+  text-shadow: 0 0 18px rgba(255, 215, 106, .9), 0 0 34px rgba(255, 170, 60, .55), 0 2px 8px rgba(0, 0, 0, .8);
+}
+.pop--newbest {
+  font-size: 19px;
+  letter-spacing: .06em;
+  color: #ffd76a;
+  text-shadow: 0 0 14px rgba(255, 215, 106, .85), 0 2px 8px rgba(0, 0, 0, .8);
+}
+.pop--stage {
+  font-size: 15px;
+  letter-spacing: .1em;
+  color: var(--mint);
+  text-shadow: 0 0 12px rgba(56, 242, 199, .7), 0 2px 8px rgba(0, 0, 0, .8);
+}
+@keyframes popRise {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(.82); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+  100% { opacity: 0; transform: translate(-50%, calc(-50% - var(--rise, 28px))) scale(1); }
+}
+
+.chain-gauge {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: rgba(4, 8, 10, .55);
+  border: 1px solid rgba(255, 215, 106, .28);
+  pointer-events: none;
+  z-index: 7;
+}
+.chain-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .14);
+  transform: rotate(45deg);
+  transition: background .12s, box-shadow .12s;
+}
+.chain-pip.is-on { background: #ffd76a; box-shadow: 0 0 7px rgba(255, 215, 106, .85); }
+
+.fever-banner {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 12px 6px;
+  border-radius: 12px;
+  background: rgba(20, 14, 2, .72);
+  border: 1px solid rgba(255, 215, 106, .55);
+  box-shadow: 0 0 20px -4px rgba(255, 215, 106, .55);
+  pointer-events: none;
+  z-index: 7;
+}
+.fever-tag {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .12em;
+  color: #ffd76a;
+  line-height: 1;
+  text-shadow: 0 0 10px rgba(255, 215, 106, .7);
+  white-space: nowrap;
+}
+.fever-meter {
+  display: block;
+  width: 92px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 215, 106, .18);
+  overflow: hidden;
+}
+.fever-meter i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffb347, #ffd76a);
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
+/* a touch ring drawn above the finger (game.js places it 36px up) */
+.touch-ring {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(184, 255, 241, .85);
+  background: rgba(56, 242, 199, .14);
+  box-shadow: 0 0 12px rgba(56, 242, 199, .45);
+  pointer-events: none;
+  z-index: 6;
+  opacity: .8;
+}
+.touch-ring.is-on { animation: touchPulse .3s ease-out; }
+@keyframes touchPulse {
+  from { transform: scale(1.5); opacity: 1; }
+  to { transform: scale(1); opacity: .8; }
 }
 
 .flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 6; }
@@ -654,6 +867,10 @@ body {
 .flash--danger {
   background: radial-gradient(circle at 50% 78%, rgba(255, 122, 107, .42), rgba(255, 122, 107, 0) 72%);
   animation: flashOut .5s ease-out;
+}
+.flash--gold {
+  background: radial-gradient(circle at 50% 75%, rgba(255, 215, 106, .34), rgba(255, 215, 106, 0) 66%);
+  animation: flashOut .42s ease-out;
 }
 @keyframes flashOut {
   from { opacity: 1; }
@@ -770,15 +987,67 @@ body {
   text-transform: uppercase;
 }
 
+/* v1.3.0 — score, grade badge, one stats row, best, NEW BEST, buttons: packed
+   tight enough to stay inside the board on 390×844 and 320×640. */
+.ov--result { gap: 6px; }
+.ov--result .ov-btn { min-height: 46px; padding: 10px 16px; }
+.ov--result .over-row .btn { min-height: 44px; padding: 9px 12px; }
+
 .result-score {
   margin: 0;
   font-size: clamp(30px, 8.6vw, 38px);
   font-weight: 800;
   letter-spacing: -0.03em;
-  line-height: 1.15;
+  line-height: 1.12;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
+
+.result-grade {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 11px 3px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, .04);
+}
+.result-grade b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--mint-ink);
+  background: var(--mint);
+  font-variant-numeric: tabular-nums;
+}
+.result-grade span { font-size: 11.5px; font-weight: 700; color: var(--soft); white-space: nowrap; }
+.result-grade--s { border-color: rgba(255, 215, 106, .55); background: rgba(255, 215, 106, .1); }
+.result-grade--s b { background: #ffd76a; color: #2a1c00; box-shadow: 0 0 12px rgba(255, 215, 106, .7); }
+.result-grade--s span { color: #ffd76a; }
+.result-grade--a b { background: var(--mint); }
+.result-grade--b b { background: #9fe9d9; }
+.result-grade--c b { background: var(--soft); }
+.result-grade--d b { background: rgba(255, 255, 255, .22); color: var(--soft); }
+
+.result-stats {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 7px;
+  font-size: 12.5px;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.result-stats span { white-space: nowrap; }
+.result-dot { color: var(--dim); }
 
 .result-line { margin: 0; font-size: 12.5px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .result-best { margin: 0; font-size: 12px; font-weight: 700; color: var(--soft); font-variant-numeric: tabular-nums; }
@@ -891,6 +1160,18 @@ body {
   .score-rail { gap: 2px 7px; }
   .title { font-size: 21px; }
   .board { min-height: 340px; }
+  /* the board is only ~340px tall here: drop the result card's extras */
+  .ov--result { gap: 4px; }
+  .ov--result .eyebrow, .ov--result .ov-hint { display: none; }
+  .ov--result .result-score { font-size: 26px; }
+  .ov--result .result-grade { padding: 2px 9px 2px 3px; gap: 5px; }
+  .ov--result .result-grade b { width: 22px; height: 22px; font-size: 13px; }
+  .ov--result .result-grade span { font-size: 11px; }
+  .ov--result .result-stats { font-size: 11.5px; gap: 0 5px; }
+  .ov--result .result-best { font-size: 11.5px; }
+  .ov--result .ov-btn { min-height: 44px; padding: 8px 12px; }
+  .ov--result .over-row .btn { min-height: 44px; padding: 8px 10px; }
+  .ov--result .ov-tips { display: none; }
 }
 
 @media (max-height: 720px) {
@@ -904,7 +1185,12 @@ body {
   .board.is-shake { animation: none; }
   .grid, .star, .ship-flame, .player-shield, .player-shield::after,
   .pickup--orb::after, .count-num { animation: none; }
-  .frag, .spark, .ring, .ghost::before, .flash--mint, .flash--danger { animation-duration: .01s; }
+  .frag, .spark, .ring, .ghost::before, .ghost--gold::before, .flash--mint, .flash--danger, .flash--gold { animation-duration: .01s; }
   .score-v.is-bump { animation: none; }
   .btn { transition: none; }
+  /* v1.3.0: pops stay readable but do not fly; gold sparks are not drawn by JS */
+  .pop { animation: none; opacity: 1; }
+  .gspark { display: none; }
+  .touch-ring.is-on { animation: none; }
+  .chain-pip, .score-v { transition: none; }
 }

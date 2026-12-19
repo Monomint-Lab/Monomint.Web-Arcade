@@ -1,6 +1,24 @@
-/* MonoMint · NO.08 닷지 러시 — Game logic (v1.1.0)
+/* MonoMint · NO.08 닷지 러시 — Game logic (v1.3.0)
    100% vanilla JS, 0 dependencies, localStorage only.
    Loop: idle → countdown → run → (paused) → over.
+
+   v1.3.0 — feel pass (lanes, speeds, spawn rule, shield and the 20s stages are
+   the v1.2.1 numbers):
+     · GRAZE: a barrier that passes the ship's line in the lane right beside it
+       gives GRAZE! +5, a gold spark, +1 graze chain and a zip. A graze chain
+       stays alive for 2.5s; 8 grazes inside a chain light FEVER.
+     · FEVER (5s): the ship turns gold with a gold afterimage trail, the score
+       doubles (time points and orbs ×2, grazes +10), and barriers that hit the
+       ship shatter instead of ending the run (+10 each).
+     · Stage moods: stage 1 mint night → stage 2 electric blue → stage 3 violet
+       overdrive, with a STAGE pop, a chime and a faster grid; a live NEW BEST!
+       pop + fanfare the moment the running score passes the previous best.
+     · Result card: survival time, orbs, grazes, grade badge (S/A/B/C/D),
+       best and NEW BEST. All new effects follow prefers-reduced-motion.
+     · One-hand: tap still jumps to the tapped lane; dragging across the board
+       now steers lane by lane (8px dead-zone at lane borders); the ship sits a
+       little higher so the thumb has room, and a touch ring shows above the
+       finger.
 
    KO/EN: every dynamic string goes through the shared switch
    (../../assets/i18n.js); if that file is missing the Korean dictionary in
@@ -38,10 +56,35 @@
   var SHIELD_CHANCE = 0.08;      // an orb slot becomes a shield
   var INVINCIBLE_MS = 1000;
   var BAR_H = 18;
-  var PLAYER_FROM_BOTTOM = 0.12;
+  var PLAYER_FROM_BOTTOM = 0.15; // a little higher than v1.2.1: room for the thumb
   var HIT_BAND = 14;             // px around the player's centre
   var COUNT_STEP = 1000;         // 3 · 2 · 1
   var CARD_TAP_MS = 600;         // a tap restarts only this long after the card
+
+  /* v1.3.0 — graze, FEVER, grades */
+  var PTS_GRAZE = 5;             // per graze
+  var PTS_GRAZE_FEVER = 10;      // per graze while FEVER is on
+  var PTS_ORB = 3;               // per orb
+  var PTS_ORB_FEVER = 6;         // per orb while FEVER is on
+  var SMASH_PTS = 10;            // a barrier shattered during FEVER
+  var FEVER_CHAIN = 8;           // grazes in one chain to light FEVER
+  var GRAZE_CHAIN_MS = 2500;     // a chain cools down this long after a graze
+  var FEVER_MS = 5000;           // 5 seconds of FEVER
+  var GRAZE_MILESTONES = [3, 5, 7];
+  var TRAIL_EVERY = 55;          // ms between gold afterimages during FEVER
+  var DRAG_DEADZONE = 8;         // px inside a new lane before a drag switches
+  var GRADES = [
+    { id: 's', min: 700 },
+    { id: 'a', min: 400 },
+    { id: 'b', min: 200 },
+    { id: 'c', min: 100 },
+    { id: 'd', min: 0 }
+  ];
+
+  var reduceMotion = false;
+  try {
+    reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch (e) { reduceMotion = false; }
 
   /* DOM */
   var board = document.getElementById('board');
@@ -77,10 +120,18 @@
   var resultScore = document.getElementById('resultScore');
   var resultTime = document.getElementById('resultTime');
   var resultOrbs = document.getElementById('resultOrbs');
+  var resultGraze = document.getElementById('resultGraze');
   var resultBest = document.getElementById('resultBest');
   var newBestBadge = document.getElementById('newBestBadge');
+  var gradeBadge = document.getElementById('gradeBadge');
+  var gradeLetter = document.getElementById('gradeLetter');
+  var gradeName = document.getElementById('gradeName');
   var overHint = document.getElementById('overHint');
   var liveText = document.getElementById('liveText');
+  var chainGauge = document.getElementById('chainGauge');
+  var feverBanner = document.getElementById('feverBanner');
+  var feverBar = document.getElementById('feverBar');
+  var touchRing = null;
 
   var S = {
     state: 'idle',        // idle | countdown | run | paused | over
@@ -90,6 +141,8 @@
     stageAt: 0,           // elapsed ms when the current stage began (for the flash)
     elapsed: 0,           // ms of play
     orbs: 0,
+    orbPts: 0,            // orb points actually earned (×2 in FEVER)
+    grazePts: 0,          // graze + smash points
     score: 0,
     combo: 0,             // consecutive orbs collected (display only)
     best: 0,
@@ -98,6 +151,19 @@
     muted: false,
     shield: false,
     invincibleUntil: 0,   // in elapsed ms
+    graze: 0,             // total grazes this run
+    grazeChain: 0,        // current graze chain towards FEVER
+    grazeChainMax: 0,
+    lastGrazeAt: -1e9,    // elapsed ms of the last graze
+    feverUntil: -1,       // elapsed ms when FEVER ends (-1 = off)
+    feverMs: 0,           // elapsed ms counted inside FEVER (doubles time points)
+    fevers: 0,
+    feverUi: null,        // last rendered FEVER state
+    lastMoveAt: -1e9,     // elapsed ms of the last lane change
+    trailAt: 0,           // last gold afterimage spawn (elapsed ms)
+    startBest: 0,         // best when the run started (live NEW BEST line)
+    beatShown: false,
+    grade: 'd',
     barriers: [],
     pickups: [],
     history: [],
@@ -144,6 +210,10 @@
     } catch (e) { /* analytics must never break a run */ }
   }
 
+  function buzz(pattern) {
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* not on this device */ }
+  }
+
   function secs() {
     return Math.round(S.elapsed / 100) / 10;
   }
@@ -171,6 +241,24 @@
 
   function speedLabel() {
     return 1 + Math.floor(S.elapsed / 1000 / 10);
+  }
+
+  function feverOn() {
+    return S.feverUntil > 0 && S.elapsed < S.feverUntil;
+  }
+
+  function currentScore() {
+    /* 10 points per second alive (+ the same again for every second inside
+       FEVER), plus orb points, graze points and smash points. Identical to
+       v1.2.1's floor(elapsed/100) + orbs*3 when there is no graze or FEVER. */
+    return Math.floor((S.elapsed + S.feverMs) / 100) + S.orbPts + S.grazePts;
+  }
+
+  function gradeFor(score) {
+    for (var i = 0; i < GRADES.length; i++) {
+      if (score >= GRADES[i].min) return GRADES[i].id;
+    }
+    return 'd';
   }
 
   function randInt(n) { return Math.floor(Math.random() * n); }
@@ -220,7 +308,8 @@
 
   /* A stage change widens the board and carries the ship to the same relative
      place on it (lane 1 of 3 → lane 1 or 2 of 4), so the player never lands
-     under a barrier that was in another lane a frame earlier. */
+     under a barrier that was in another lane a frame earlier. Each stage also
+     changes the board's neon mood (CSS reads data-stage). */
   function enterStage(stage) {
     var prev = S.lanes;
     S.stage = stage;
@@ -239,8 +328,10 @@
     void board.offsetWidth;
     board.classList.add('is-stageup');
     setTimeout(function () { board.classList.remove('is-stageup'); }, 700);
+    if (S.w) pop(S.w / 2, S.h * 0.18, t('hud.stageLine', { n: S.stage, lanes: S.lanes }), 'stage', 1.15, 20);
     if (liveText) liveText.textContent = t('a11y.stage', { n: S.stage, lanes: S.lanes });
-    if (Sfx && Sfx.block) Sfx.block();
+    if (Sfx && Sfx.stage) Sfx.stage(); else if (Sfx && Sfx.block) Sfx.block();
+    buzz(18);
     track('stage_up', { app: '08-dodge-rush', stage: S.stage, lanes: S.lanes });
   }
 
@@ -288,21 +379,54 @@
     flashEl.className = 'flash flash--' + (kind || 'mint');
   }
 
-  function ghostAt(lane, tilt) {
+  /* v1.3.0 — floating text inside the board ("GRAZE! +5", "FEVER!", "NEW BEST!"). */
+  function pop(x, y, text, kind, life, rise) {
+    if (!layer) return;
+    var el = document.createElement('span');
+    el.className = 'pop' + (kind ? ' pop--' + kind : '');
+    el.textContent = text;
+    var wide = (kind === 'fever' || kind === 'newbest' || kind === 'stage');
+    var edge = wide ? 70 : 46;
+    var px = Math.max(edge, Math.min(S.w - edge, x));
+    el.style.left = px.toFixed(1) + 'px';
+    el.style.top = y.toFixed(1) + 'px';
+    el.style.setProperty('--rise', (rise || 28) + 'px');
+    layer.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, (life || 0.72) * 1000);
+  }
+
+  /* v1.3.0 — gold sparks thrown sideways from the gap the barrier just passed. */
+  function goldSparks(x, y, dir) {
+    if (reduceMotion) return;
+    for (var i = 0; i < 7; i++) {
+      var s = document.createElement('i');
+      s.className = 'gspark';
+      s.style.left = x.toFixed(1) + 'px';
+      s.style.top = (y + randInt(10) - 5).toFixed(1) + 'px';
+      s.style.setProperty('--gx', (dir * (12 + randInt(30)) + randInt(12) - 6) + 'px');
+      s.style.setProperty('--gy', (-6 - randInt(26)) + 'px');
+      layer.appendChild(s);
+      (function (node) {
+        setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 430);
+      })(s);
+    }
+  }
+
+  function ghostAt(lane, tilt, gold) {
     if (!trailLayer) return;
     var lw = laneWidth();
     var g = document.createElement('span');
-    g.className = 'ghost';
+    g.className = 'ghost' + (gold ? ' ghost--gold' : '');
     g.style.left = (lane * lw) + 'px';
     g.style.width = lw + 'px';
     g.style.transform = 'rotate(' + (tilt || 0) + 'deg)';
     trailLayer.appendChild(g);
-    setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 340);
+    setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, gold ? 420 : 340);
   }
 
   function engineSpark() {
     var s = document.createElement('i');
-    s.className = 'spark';
+    s.className = 'spark' + (feverOn() ? ' spark--gold' : '');
     s.style.left = (S.lane * laneWidth() + laneWidth() / 2 + (randInt(11) - 5)).toFixed(1) + 'px';
     s.style.top = (S.playerY + 14) + 'px';
     layer.appendChild(s);
@@ -318,6 +442,27 @@
     }, 150);
   }
 
+  /* ---------- graze chain / FEVER UI ---------- */
+  function renderChain() {
+    if (!chainGauge) return;
+    var show = !feverOn() && S.grazeChain > 0;
+    chainGauge.hidden = !show;
+    if (!show) return;
+    var pips = chainGauge.children;
+    for (var i = 0; i < pips.length; i++) {
+      pips[i].className = 'chain-pip' + (i < S.grazeChain ? ' is-on' : '');
+    }
+  }
+
+  function renderFever() {
+    var on = feverOn();
+    if (on === S.feverUi) return;
+    S.feverUi = on;
+    if (feverBanner) feverBanner.hidden = !on;
+    board.classList.toggle('is-fever', on);
+    scoreVal.classList.toggle('is-fever', on);
+  }
+
   /* ---------- entities ---------- */
   function mkBarrier(lanes, y) {
     var lw = laneWidth();
@@ -331,7 +476,7 @@
     el.style.left = x + 'px';
     el.style.top = y + 'px';
     layer.appendChild(el);
-    var b = { el: el, lanes: lanes.slice(), y: y, x: x, w: w };
+    var b = { el: el, lanes: lanes.slice(), y: y, x: x, w: w, grazed: false };
     S.barriers.push(b);
     return b;
   }
@@ -366,22 +511,33 @@
   function collect(p) {
     var px = p.el.offsetLeft + p.size / 2;
     var py = p.y + p.size / 2;
+    var on = feverOn();
     if (p.kind === 'shield') {
       if (!S.shield) {
         S.shield = true;
         ring(px, py, 'mint');
-        frags(px - 5, py - 5, 6, 'mint');
+        if (!reduceMotion) frags(px - 5, py - 5, 6, 'mint');
         flashBoard('mint');
+        pop(px, py - 12, t('pop.shield'), 'mint', 0.7, 20);
         if (Sfx) Sfx.shield();
       }
     } else {
       S.orbs += 1;
       S.combo += 1;
-      ring(px, py, 'mint');
+      var gain = on ? PTS_ORB_FEVER : PTS_ORB;
+      S.orbPts += gain;
+      ring(px, py, on ? 'gold' : 'mint');
+      if (!reduceMotion) frags(px - 4, py - 4, 4, on ? 'gold' : 'mint');
+      pop(px, py - 8, '+' + gain, on ? 'gold' : 'mint', 0.6, 18);
       if (S.combo >= 3) flashBoard('mint');
-      if (Sfx) Sfx.orb();
+      if (S.combo === 3 || S.combo === 5 || (S.combo > 5 && S.combo % 5 === 0)) {
+        pop(px, py - 28, t('pop.combo', { n: S.combo }), 'mint', 0.72, 16);
+        if (Sfx && Sfx.combo) Sfx.combo(S.combo + 2);
+      }
+      if (Sfx) Sfx.orb(on);
     }
     renderHud();
+    S.score = currentScore();
   }
 
   function frags(x, y, n, kind) {
@@ -401,6 +557,7 @@
   }
 
   function shake() {
+    if (reduceMotion) return;
     board.classList.remove('is-shake');
     /* force a reflow so the animation can restart */
     void board.offsetWidth;
@@ -408,10 +565,138 @@
     setTimeout(function () { board.classList.remove('is-shake'); }, 400);
   }
 
+  /* ---------- graze & FEVER ---------- */
+  /* A barrier that crosses the ship's line (its bottom edge passes playerY)
+     while the ship sits in a lane right next to it is a graze. The barrier
+     that was in the ship's own lane would have hit it (or been smashed in
+     FEVER), so anything that passes at distance 1 is a shave. */
+  function evaluateGraze(b) {
+    var nearest = 99;
+    for (var i = 0; i < b.lanes.length; i++) {
+      var d = Math.abs(b.lanes[i] - S.lane);
+      if (d < nearest) nearest = d;
+    }
+    if (nearest !== 1) return;
+    awardGraze(b);
+  }
+
+  function awardGraze(b) {
+    var on = feverOn();
+    var pts = on ? PTS_GRAZE_FEVER : PTS_GRAZE;
+    S.graze += 1;
+    S.grazePts += pts;
+    S.lastGrazeAt = S.elapsed;
+
+    var lw = laneWidth();
+    var shipX = (S.lane + 0.5) * lw;
+    var nearest = b.lanes[0] || S.lane;
+    for (var i = 1; i < b.lanes.length; i++) {
+      if (Math.abs(b.lanes[i] - S.lane) < Math.abs(nearest - S.lane)) nearest = b.lanes[i];
+    }
+    var dir = nearest < S.lane ? -1 : 1;
+    var gx = shipX + dir * Math.min(lw * 0.5, 44);
+
+    pop(shipX + dir * lw * 0.22, S.playerY - 28, t('pop.graze', { pts: pts }), 'gold', 0.72, 28);
+    ring(gx, S.playerY, 'gold');
+    goldSparks(gx, S.playerY, dir);
+
+    if (!on) {
+      S.grazeChain += 1;
+      if (S.grazeChain > S.grazeChainMax) S.grazeChainMax = S.grazeChain;
+      if (S.grazeChain >= FEVER_CHAIN) {
+        S.score = currentScore();
+        startFever();
+      } else if (GRAZE_MILESTONES.indexOf(S.grazeChain) >= 0) {
+        pop(S.w / 2, S.h * 0.22, t('pop.grazeChain', { n: S.grazeChain }), 'gold', 0.78, 16);
+        if (Sfx && Sfx.combo) Sfx.combo(S.grazeChain);
+      }
+    }
+    if (Sfx && Sfx.graze) Sfx.graze(S.grazeChain, on);
+    buzz(on ? 12 : 8);
+    renderChain();
+    S.score = currentScore();
+  }
+
+  function startFever() {
+    if (feverOn()) return;
+    S.fevers += 1;
+    S.grazeChain = 0;
+    S.feverUntil = S.elapsed + FEVER_MS;
+    S.trailAt = 0;
+    board.classList.add('is-fever');
+    flashBoard('gold');
+    pop(S.w / 2, S.h * 0.38, t('pop.fever'), 'fever', 1.05, 24);
+    pop(S.w / 2, S.h * 0.38 + 36, t('pop.feverSub'), 'gold', 1.05, 16);
+    if (!reduceMotion) {
+      var cx = (S.lane + 0.5) * laneWidth();
+      ring(cx, S.playerY, 'gold');
+      goldSparks(cx, S.playerY, 1);
+      goldSparks(cx, S.playerY, -1);
+    }
+    if (Sfx && Sfx.fever) Sfx.fever();
+    buzz([20, 30, 20]);
+    if (liveText) liveText.textContent = t('a11y.fever');
+    renderFever();
+    renderChain();
+    renderHud();
+    track('fever', { app: '08-dodge-rush', at: secs() });
+  }
+
+  function endFever() {
+    if (S.feverUntil < 0) return;
+    S.feverUntil = -1;
+    if (Sfx && Sfx.feverEnd) Sfx.feverEnd();
+    renderFever();
+    renderChain();
+  }
+
+  function smashBarrier(b) {
+    var cx = b.x + b.w / 2;
+    var cy = b.y + BAR_H / 2;
+    if (b.el.parentNode) b.el.parentNode.removeChild(b.el);
+    var idx = S.barriers.indexOf(b);
+    if (idx >= 0) S.barriers.splice(idx, 1);
+    S.grazePts += SMASH_PTS;
+    pop(cx, cy - 10, '+' + SMASH_PTS, 'gold', 0.6, 18);
+    ring(cx, cy, 'gold');
+    if (!reduceMotion) frags(cx - 12, cy - 4, 10, 'gold');
+    flashBoard('gold');
+    if (Sfx) { if (Sfx.smash) Sfx.smash(); else Sfx.block(); }
+    buzz(14);
+    S.score = currentScore();
+  }
+
+  function checkBeat() {
+    if (S.beatShown || S.startBest <= 0) return;
+    if (S.score <= S.startBest) return;
+    S.beatShown = true;
+    pop(S.w / 2, S.h * 0.31, t('pop.newBest'), 'newbest', 1.1, 20);
+    flashBoard('gold');
+    if (bestVal) bestVal.classList.add('is-beat');
+    if (Sfx && Sfx.newBest) Sfx.newBest();
+    buzz([12, 40, 12]);
+    if (liveText) liveText.textContent = t('a11y.newBest', { score: S.score });
+  }
+
   /* ---------- simulation ---------- */
   function advance(dtMs, safe) {
     var dt = dtMs / 1000;
+    var prevElapsed = S.elapsed;
     S.elapsed += dtMs;
+
+    /* FEVER clock: only the part of this step that falls inside the window
+       counts toward the doubled time points. */
+    if (S.feverUntil > 0) {
+      var fend = Math.min(S.elapsed, S.feverUntil);
+      if (fend > prevElapsed) S.feverMs += fend - prevElapsed;
+      if (S.elapsed >= S.feverUntil) endFever();
+    }
+
+    /* a graze chain cools down when no new graze lands in time */
+    if (S.grazeChain > 0 && !feverOn() && S.elapsed - S.lastGrazeAt > GRAZE_CHAIN_MS) {
+      S.grazeChain = 0;
+      renderChain();
+    }
 
     var stage = stageNow();
     if (stage !== S.stage) enterStage(stage);
@@ -440,6 +725,12 @@
         continue;
       }
       e.el.style.top = e.y.toFixed(1) + 'px';
+      /* the barrier crosses the ship's line: judge the graze once (never in
+         the fast-forward tick, which skips collisions as well) */
+      if (!e.grazed && !safe && e.y + BAR_H >= S.playerY) {
+        e.grazed = true;
+        evaluateGraze(e);
+      }
     }
 
     for (i = S.pickups.length - 1; i >= 0; i--) {
@@ -482,7 +773,14 @@
       engineSpark();
     }
 
-    S.score = Math.floor(S.elapsed / 100) + S.orbs * 3;
+    /* FEVER afterimages: a ribbon of gold ships behind the ship */
+    if (!safe && feverOn() && !reduceMotion && S.elapsed - S.trailAt >= TRAIL_EVERY) {
+      S.trailAt = S.elapsed;
+      ghostAt(S.lane, 0, true);
+    }
+
+    S.score = currentScore();
+    if (!safe) checkBeat();
   }
 
   function checkCollisions() {
@@ -492,6 +790,7 @@
       if (b.y + BAR_H < S.playerY - HIT_BAND) continue;
       if (b.y > S.playerY + HIT_BAND) continue;
       if (b.lanes.indexOf(S.lane) < 0) continue;
+      if (feverOn()) { smashBarrier(b); return; }
       if (S.shield) { breakBarrier(b); return; }
       crash();
       return;
@@ -501,7 +800,7 @@
   function breakBarrier(b) {
     var cx = b.x + b.w / 2;
     var cy = b.y + BAR_H / 2;
-    frags(cx - 12, cy - 4, 12, 'coral');
+    if (!reduceMotion) frags(cx - 12, cy - 4, 12, 'coral');
     ring(cx, cy, 'coral');
     flashBoard('mint');
     if (b.el.parentNode) b.el.parentNode.removeChild(b.el);
@@ -509,7 +808,9 @@
     if (idx >= 0) S.barriers.splice(idx, 1);
     S.shield = false;
     S.invincibleUntil = S.elapsed + INVINCIBLE_MS;
+    pop(cx, cy - 10, t('pop.shieldBreak'), 'mint', 0.7, 18);
     if (Sfx) Sfx.block();
+    buzz([18, 24]);
     shake();
     renderHud();
   }
@@ -517,20 +818,26 @@
   function crash() {
     if (S.state !== 'run') return;
     stopLoop();
-    S.score = Math.floor(S.elapsed / 100) + S.orbs * 3;
+    S.score = currentScore();
     S.state = 'over';
     S.shield = false;   // a held shield would have broken the barrier, not died
     S.combo = 0;
+    S.grazeChain = 0;
     S.newBest = S.score > S.best;
     if (S.newBest) S.best = S.score;
     if (S.stage > S.bestStage) S.bestStage = S.stage;
+    S.grade = gradeFor(S.score);
+    if (S.feverUntil > 0) endFever();
+    renderFever();
+    renderChain();
     save();
     renderHud();
     playerEl.classList.add('is-hit');
     if (Sfx) Sfx.crash();
+    buzz([30, 40, 80]);
     shake();
     flashBoard('danger');
-    frags(S.w / 2 - 12, S.playerY - 6, 16, 'coral');
+    if (!reduceMotion) frags(S.w / 2 - 12, S.playerY - 6, 16, 'coral');
     ring(S.w / 2, S.playerY, 'coral');
     threatLine.classList.remove('is-hot', 'is-danger');
     liveText.textContent = t('a11y.over', { score: S.score, sec: secs() });
@@ -563,6 +870,7 @@
       scoreVal.classList.add('is-bump');
     }
     bestVal.textContent = S.best > 0 ? String(S.best) : '—';
+    if (bestVal) bestVal.classList.toggle('is-beat', S.beatShown);
     var sp = speedLabel();
     speedVal.textContent = String(sp);
     board.classList.toggle('is-fast', sp >= 3);
@@ -575,6 +883,12 @@
     if (Math.abs(rush - S.rush) > 0.02) {
       S.rush = rush;
       board.style.setProperty('--rush', rush.toFixed(2));
+    }
+
+    renderFever();
+    if (feverOn() && feverBar) {
+      var left = Math.max(0, S.feverUntil - S.elapsed);
+      feverBar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, left / FEVER_MS)).toFixed(3) + ')';
     }
 
     comboChip.hidden = S.combo < 2;
@@ -601,9 +915,17 @@
   }
 
   function fillResult() {
+    var g = gradeFor(S.score);
     resultScore.textContent = t('result.score', { score: S.score });
     resultTime.textContent = t('result.time', { sec: secs() });
     resultOrbs.textContent = t('result.orbs', { n: S.orbs });
+    if (resultGraze) resultGraze.textContent = t('result.graze', { n: S.graze });
+    if (gradeBadge) {
+      gradeBadge.className = 'result-grade result-grade--' + g;
+      gradeBadge.setAttribute('aria-label', t('grade.' + g + '.tag') + ' ' + t('grade.' + g + '.name'));
+    }
+    if (gradeLetter) gradeLetter.textContent = t('grade.' + g + '.tag');
+    if (gradeName) gradeName.textContent = t('grade.' + g + '.name');
     resultBest.textContent = t('result.best', { best: S.best });
     newBestBadge.textContent = t('result.newBest');
     newBestBadge.hidden = !S.newBest;
@@ -626,6 +948,12 @@
     for (var j = 0; j < S.pickups.length; j++) {
       if (S.pickups[j].el.parentNode) S.pickups[j].el.parentNode.removeChild(S.pickups[j].el);
     }
+    if (layer) {
+      var extras = layer.querySelectorAll('.pop, .gspark');
+      for (var k = 0; k < extras.length; k++) {
+        if (extras[k].parentNode) extras[k].parentNode.removeChild(extras[k]);
+      }
+    }
     S.barriers = [];
     S.pickups = [];
     S.history = [];
@@ -635,6 +963,8 @@
     clearWorld();
     S.elapsed = 0;
     S.orbs = 0;
+    S.orbPts = 0;
+    S.grazePts = 0;
     S.score = 0;
     S.combo = 0;
     S.stage = 1;
@@ -643,6 +973,19 @@
     S.lane = 1;
     S.shield = false;
     S.invincibleUntil = 0;
+    S.graze = 0;
+    S.grazeChain = 0;
+    S.grazeChainMax = 0;
+    S.lastGrazeAt = -1e9;
+    S.feverUntil = -1;
+    S.feverMs = 0;
+    S.fevers = 0;
+    S.feverUi = null;
+    S.lastMoveAt = -1e9;
+    S.trailAt = 0;
+    S.startBest = S.best;
+    S.beatShown = false;
+    S.grade = 'd';
     S.spawnTimer = 700;
     S.orbTimer = 1200;
     S.newBest = false;
@@ -654,11 +997,14 @@
     if (threatLine) threatLine.classList.remove('is-hot', 'is-danger');
     board.style.setProperty('--focus', '1');
     board.style.setProperty('--rush', '0');
-    board.classList.remove('is-fast');
+    board.classList.remove('is-fast', 'is-stageup', 'is-shake');
+    board.setAttribute('data-stage', '1');
     if (playerShield) playerShield.hidden = true;
     if (playerInner) playerInner.style.setProperty('--tilt', '0deg');
     playerEl.classList.remove('is-hit');
-    board.classList.remove('is-stageup');
+    renderFever();
+    renderChain();
+    if (feverBar) feverBar.style.transform = 'scaleX(1)';
     buildLanes();
     playerEl.style.transform = 'translateX(' + (S.lane * 100) + '%)';
     board.style.setProperty('--focus', String(S.lane));
@@ -677,9 +1023,12 @@
     S.state = 'countdown';
     S.countVal = 3;
     renderCount();
-    if (Sfx) Sfx.unlock();
-    S.cdTimers.push(setTimeout(function () { S.countVal = 2; renderCount(); }, COUNT_STEP));
-    S.cdTimers.push(setTimeout(function () { S.countVal = 1; renderCount(); }, COUNT_STEP * 2));
+    if (Sfx) {
+      Sfx.unlock();
+      if (Sfx.count) Sfx.count(false);
+    }
+    S.cdTimers.push(setTimeout(function () { S.countVal = 2; renderCount(); if (Sfx && Sfx.count) Sfx.count(false); }, COUNT_STEP));
+    S.cdTimers.push(setTimeout(function () { S.countVal = 1; renderCount(); if (Sfx && Sfx.count) Sfx.count(false); }, COUNT_STEP * 2));
     S.cdTimers.push(setTimeout(function () { clearCd(); beginRun(); }, COUNT_STEP * 3));
   }
 
@@ -687,6 +1036,7 @@
     S.state = 'run';
     S.lastTs = performance.now();
     showOnly(null);
+    if (Sfx && Sfx.count) Sfx.count(true);
     renderHud();
     liveText.textContent = t('a11y.boardRun', { sec: secs(), score: S.score });
     if (!S.raf) S.raf = requestAnimationFrame(loop);
@@ -720,8 +1070,9 @@
     var next = Math.max(0, Math.min(S.lanes - 1, lane));
     if (next === S.lane) return;
     var dir = next > S.lane ? 1 : -1;
-    ghostAt(S.lane, dir * 7);
+    ghostAt(S.lane, dir * 7, feverOn());
     S.lane = next;
+    S.lastMoveAt = S.elapsed;
     playerEl.style.transform = 'translateX(' + (next * 100) + '%)';
     board.style.setProperty('--focus', String(next));
     tiltTo(dir * 14);
@@ -729,21 +1080,79 @@
   }
 
   /* ---------- input ---------- */
-  function onBoardTap(x) {
-    if (S.state === 'over') {
-      if (Date.now() - S.cardAt >= CARD_TAP_MS) startRun();
-      return;
-    }
-    if (S.state !== 'run') return;
+  /* One thumb on the board: a tap jumps straight to the tapped lane, and
+     dragging across the board keeps steering lane by lane (a small dead-zone
+     at the lane border stops a wiggling finger from flickering between two
+     lanes). A touch ring is drawn a little ABOVE the finger so the thumb does
+     not hide where the press is. */
+  var boardPtr = null;
+
+  function laneAtX(x) {
     var r = board.getBoundingClientRect();
-    var lane = Math.floor((x - r.left) / (r.width / S.lanes));
-    moveTo(lane);
+    var lw = r.width / S.lanes;
+    return Math.max(0, Math.min(S.lanes - 1, Math.floor((x - r.left) / lw)));
+  }
+
+  function laneAtDrag(x) {
+    var r = board.getBoundingClientRect();
+    var lw = r.width / S.lanes;
+    var rel = x - r.left;
+    var l = Math.max(0, Math.min(S.lanes - 1, Math.floor(rel / lw)));
+    if (l !== S.lane) {
+      if (l > S.lane && rel < (S.lane + 1) * lw + DRAG_DEADZONE) return S.lane;
+      if (l < S.lane && rel > S.lane * lw - DRAG_DEADZONE) return S.lane;
+    }
+    return l;
+  }
+
+  function showTouch(clientX, clientY, pulse) {
+    if (!touchRing) return;
+    var r = board.getBoundingClientRect();
+    var px = Math.max(11, Math.min(S.w - 11, clientX - r.left));
+    var py = Math.max(11, Math.min(S.h - 11, clientY - r.top - 36));
+    touchRing.hidden = false;
+    touchRing.style.left = px.toFixed(1) + 'px';
+    touchRing.style.top = py.toFixed(1) + 'px';
+    if (pulse) {
+      touchRing.classList.remove('is-on');
+      void touchRing.offsetWidth;
+      touchRing.classList.add('is-on');
+    }
+  }
+
+  function hideTouch() {
+    if (touchRing) touchRing.hidden = true;
   }
 
   board.addEventListener('pointerdown', function (e) {
     if (e.target && e.target.closest && e.target.closest('button, a')) return;
-    onBoardTap(e.clientX);
+    if (S.state === 'over') {
+      if (Date.now() - S.cardAt >= CARD_TAP_MS && !ovResult.classList.contains('hidden')) startRun();
+      return;
+    }
+    if (S.state !== 'run') return;
+    e.preventDefault();
+    boardPtr = { id: e.pointerId };
+    try { board.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
+    showTouch(e.clientX, e.clientY, true);
+    moveTo(laneAtX(e.clientX));
   });
+
+  board.addEventListener('pointermove', function (e) {
+    if (!boardPtr || e.pointerId !== boardPtr.id || S.state !== 'run') return;
+    showTouch(e.clientX, e.clientY, false);
+    moveTo(laneAtDrag(e.clientX));
+  });
+
+  function boardRelease(e) {
+    if (!boardPtr) return;
+    if (e && e.pointerId !== undefined && e.pointerId !== boardPtr.id) return;
+    boardPtr = null;
+    hideTouch();
+  }
+  board.addEventListener('pointerup', boardRelease);
+  board.addEventListener('pointercancel', boardRelease);
+  board.addEventListener('lostpointercapture', boardRelease);
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
@@ -793,7 +1202,7 @@
   }
 
   function copyResult() {
-    var text = t('share.text', { score: S.score, sec: secs(), url: shareUrl() });
+    var text = t('share.text', { score: S.score, sec: secs(), graze: S.graze, url: shareUrl() });
     var done = function () {
       var old = copyBtn.textContent;
       copyBtn.textContent = t('copied');
@@ -837,6 +1246,17 @@
     get shield() { return S.shield; },
     get seconds() { return Math.round(S.elapsed / 1000 * 100) / 100; },
     get boardHeight() { return S.h; },
+    get graze() { return S.graze; },
+    get grazeChain() { return S.grazeChain; },
+    get grazeMax() { return S.grazeChainMax; },
+    get grazePts() { return S.grazePts; },
+    get orbPts() { return S.orbPts; },
+    get fever() { return feverOn(); },
+    get fevers() { return S.fevers; },
+    get feverMs() { return S.feverMs; },
+    get grade() { return gradeFor(S.score); },
+    get best() { return S.best; },
+    get beatShown() { return S.beatShown; },
     /* spawn(lane, dy): a barrier in one lane, dy px above the player (0 = on
        the player). spawn() with no arguments fires a natural spawn and returns
        the lanes it blocks, so the 1~2-lane rule can be checked. */
@@ -861,7 +1281,10 @@
       return true;
     },
     /* tick(ms): fast-forward the simulation without player input. Collisions
-       are skipped so a long jump measures time/score, not a death. */
+       and grazes are skipped so a long jump measures time/score, not a death.
+       Before returning, barriers that would hit the ship on the very first
+       live frame (its lane, from 140px above down to the hit band) are cleared
+       so the run continues cleanly when real time resumes. */
     tick: function (ms) {
       if (S.state !== 'run') return false;
       var left = Math.max(0, Number(ms) || 0);
@@ -871,6 +1294,14 @@
         advance(step, true);
         left -= step;
         guard += 1;
+      }
+      for (var bi = S.barriers.length - 1; bi >= 0; bi--) {
+        var bb = S.barriers[bi];
+        if (bb.lanes.indexOf(S.lane) < 0) continue;
+        if (bb.y > S.playerY + HIT_BAND) continue;
+        if (bb.y + BAR_H < S.playerY - 140) continue;
+        if (bb.el.parentNode) bb.el.parentNode.removeChild(bb.el);
+        S.barriers.splice(bi, 1);
       }
       renderHud();
       return true;
@@ -895,6 +1326,20 @@
   /* ---------- boot ---------- */
   load();
   buildStars();
+  if (chainGauge) {
+    for (var ci = 0; ci < FEVER_CHAIN; ci++) {
+      var pip = document.createElement('span');
+      pip.className = 'chain-pip';
+      chainGauge.appendChild(pip);
+    }
+  }
+  if (laneHost) {
+    touchRing = document.createElement('span');
+    touchRing.className = 'touch-ring';
+    touchRing.hidden = true;
+    touchRing.setAttribute('aria-hidden', 'true');
+    laneHost.appendChild(touchRing);
+  }
   layout();
   board.style.setProperty('--focus', '1');
   board.style.setProperty('--rush', '0');

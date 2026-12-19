@@ -927,10 +927,10 @@
   {
     "id": "20261219-130036-94",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-19T13:00:36",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-19T13:01:28",
+    "result": "점검 정상 · 18-yearend-docs (32/36) · 링크·그림 9개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/18-yearend-docs/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-19T13:01:22"

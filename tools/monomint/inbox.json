@@ -927,11 +927,12 @@
   {
     "id": "20261219-130036-94",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-19T13:00:36",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-19T13:01:22"
   }
 ]

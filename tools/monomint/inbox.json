@@ -993,11 +993,12 @@
   {
     "id": "20261219-190028-100",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-19T19:00:28",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-19T19:01:15"
   }
 ]

@@ -216,7 +216,8 @@
         var d = U.BY_ID[id];
         b.className = 'slot nat-' + d.nation;
         b.appendChild(unitCanvas(id, natOf(id, team), 'idle', true));
-        var s = document.createElement('b'); s.textContent = nm(d) + ' ' + t('lv', { n: lvOf(id) }); b.appendChild(s);
+        var s = document.createElement('b'); s.textContent = nm(d); b.appendChild(s);
+        var lv = document.createElement('i'); lv.className = 'slot-lv'; lv.textContent = t('lv', { n: lvOf(id) }); b.appendChild(lv);
         b.setAttribute('aria-label', t('a11y.slot', { n: i + 1, name: nm(d) }));
       } else {
         b.className = 'slot slot--empty';
@@ -1464,7 +1465,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.3.0',
+    version: '1.3.1',
     state: function () {
       var b = battle;
       return {

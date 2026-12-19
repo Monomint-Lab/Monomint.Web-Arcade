@@ -38,6 +38,8 @@ function fakeEl(id) {
     addEventListener: (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); },
     fire: (ev, e) => (listeners[ev] || []).forEach((fn) => fn(e || { preventDefault() {} })),
     appendChild: (c) => { kids.push(c); },
+    // 1219-52: v1.1.0 places the find burst from the board's on-screen box.
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 360, height: 360, right: 360, bottom: 360 }),
     focus() {}, blur() {}, select() {}, scrollIntoView() {},
   };
 }
@@ -154,16 +156,30 @@ test('a wrong tile costs 3 s and keeps the board; time can run out on a miss', (
   assert.strictEqual(C.state, 'over');
 });
 
-test('every 10 found gives 3 s back', () => {
-  const { C } = boot();
+test('every 10 found gives 3 s back, never past 60 s', () => {
+  // 1219-52: since v1.1.0 (FEVER) added time is capped at the 60 s limit, so
+  // the bonus is checked after some time has run. Finds are 2 s apart so they
+  // are not speed finds and FEVER's own +0.5 s stays out of the sum.
+  let C = boot().C;
   C.setSeed(1);
   C.start();
-  for (let i = 0; i < 9; i++) C.hit();
-  assert.strictEqual(C.left, 60);
+  for (let i = 0; i < 9; i++) { C.tick(2000); C.hit(); }
+  C.tick(2000);
+  const before = C.left;
+  assert.ok(before <= 57, 'clock ran: ' + before);
   C.hit();
-  assert.strictEqual(C.left, 63);
+  assert.strictEqual(Math.round((C.left - before) * 10) / 10, 3);
+  for (let i = 0; i < 9; i++) { C.tick(2000); C.hit(); }
+  C.tick(2000);
+  const before20 = C.left;
+  C.hit();
+  assert.strictEqual(Math.round((C.left - before20) * 10) / 10, 3);
+  // at a full clock the bonus is cut at the 60 s limit
+  C = boot().C;
+  C.setSeed(1);
+  C.start();
   for (let i = 0; i < 10; i++) C.hit();
-  assert.strictEqual(C.left, 66);
+  assert.strictEqual(C.left, 60);
 });
 
 test('after 10 s on one board the odd tile pulses', () => {

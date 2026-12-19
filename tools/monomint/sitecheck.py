@@ -204,6 +204,17 @@ def page_refs(html: str, base: str) -> List[str]:
     return out
 
 
+def _why(code: int, err: Any = "") -> str:
+    """실패 이유 한 토막: HTTP 코드가 있으면 코드, 연결 자체가 안 되면 오류 문구까지(1219-46).
+
+    전에는 연결 실패가 '연결 실패'로만 남아, 인박스 기록만 보고는 DNS·시간 초과·
+    인증서 중 무엇인지 알 수 없었다. 줄바꿈은 한 칸으로 접고 100자에서 자른다."""
+    if code:
+        return str(code)
+    text = " ".join(str(err or "").split())[:100]
+    return "연결 실패: " + text if text else "연결 실패"
+
+
 def _same_site(url: str) -> bool:
     return urlsplit(url).netloc.lower() == SITE_HOST
 
@@ -216,7 +227,7 @@ def check_page(url: str, label: str, fetcher: Callable = fetch, checker: Callabl
     rep: Dict[str, Any] = {"url": url, "label": label, "status": code, "problems": [], "unchecked": [],
                            "links": 0}
     if not (200 <= code < 400):
-        rep["problems"].append("%s 안 열림(%s)" % (label, code or err or "연결 실패"))
+        rep["problems"].append("%s 안 열림(%s)" % (label, _why(code, err)))
         return rep
     meta = ow.html_meta(html)
     if not str(meta.get("title") or "").strip():
@@ -235,7 +246,7 @@ def check_page(url: str, label: str, fetcher: Callable = fetch, checker: Callabl
         if not _same_site(ref) and st in BLOCKED_CODES:
             rep["unchecked"].append("%s 확인 못 함(%s)" % (ref, st))
             continue
-        rep["problems"].append("%s 깨진 주소 %s (%s)" % (label, ref, st or "연결 실패"))
+        rep["problems"].append("%s 깨진 주소 %s (%s)" % (label, ref, _why(st, r.get("error"))))
     return rep
 
 

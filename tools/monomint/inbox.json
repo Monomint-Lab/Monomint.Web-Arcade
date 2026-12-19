@@ -949,11 +949,12 @@
   {
     "id": "20261219-150002-96",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-19T15:00:02",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-19T15:00:49"
   }
 ]

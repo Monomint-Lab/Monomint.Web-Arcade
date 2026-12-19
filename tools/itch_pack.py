@@ -9,7 +9,8 @@ live site's `../../assets/` paths. This copies the app folder, rewrites only
 those paths (plus the portal / legal links, which do not exist inside the zip),
 and keeps everything else byte for byte — the same zip the site itself serves.
 
-Run it again after any change to apps/01-orbit-merge/ or assets/i18n.js.
+Run it again after any change to apps/01-orbit-merge/ or the shared files it
+loads (assets/i18n.js, assets/portal.js, assets/mm-cross.js).
 """
 import argparse
 import os
@@ -33,6 +34,8 @@ FILES = [
     ("manifest.webmanifest", os.path.join(APP, "manifest.webmanifest")),
     ("assets/brand.css", os.path.join(ASSETS, "brand.css")),
     ("assets/i18n.js", os.path.join(ASSETS, "i18n.js")),
+    ("assets/portal.js", os.path.join(ASSETS, "portal.js")),
+    ("assets/mm-cross.js", os.path.join(ASSETS, "mm-cross.js")),
     ("assets/icon.svg", os.path.join(ASSETS, "icon.svg")),
     ("assets/icon-192.png", os.path.join(ASSETS, "icon-192.png")),
     ("assets/icon-512.png", os.path.join(ASSETS, "icon-512.png")),
@@ -56,6 +59,9 @@ HTML_REWRITES = [
 
 
 def rewritten(name, text):
+    if name.endswith(".webmanifest"):
+        # icon src entries sit inside the one level the zip serves as its root
+        return text.replace("../../assets/", "assets/")
     if not name.endswith(".html"):
         return text
     out = text
@@ -80,7 +86,7 @@ def main(argv=None):
         for name, src in FILES:
             with open(src, "rb") as f:
                 raw = f.read()
-            if name.endswith(".html"):
+            if name.endswith((".html", ".webmanifest")):
                 raw = rewritten(name, raw.decode("utf-8")).encode("utf-8")
             z.writestr(name, raw)
     size = os.path.getsize(args.out)

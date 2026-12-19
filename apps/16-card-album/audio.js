@@ -1,4 +1,4 @@
-/* MonoMint · NO.16 숲속 카드 앨범 — Audio (v1.0.0)
+/* MonoMint · NO.16 숲속 카드 앨범 — Audio (v1.1.0)
    Web Audio API runtime synthesis only. No sound files, 0 dependencies.
    The mute flag lives in the game's own record (monomint.cardalbum.v1);
    this module only follows the value game.js hands it. */

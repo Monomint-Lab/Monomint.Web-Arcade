@@ -37,7 +37,7 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.11"},
+    {"path": "", "label": "/", "pill": "v1.9.12"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.10.2"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.10.2"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.3.0"},
@@ -65,8 +65,8 @@ PAGES = (
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
     {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.3.1"},
     {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.3.0"},
-    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v1.0.0"},
-    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v1.1.0"},
+    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v1.1.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -2589,6 +2589,28 @@ def run(live=False):
                 page.wait_for_timeout(200)
                 al["result"] = page.evaluate(JS_ALBUM)
                 al["store"] = page.evaluate("() => localStorage.getItem('monomint.cardalbum.v1')")
+                # v1.1.0: finishing 1단계 opens 2단계 바다 친구들 (tab + sea packs)
+                page.evaluate("() => { const g = window.__cards; g.reset(); g.setSeed(16); g.fillSet(1, 1); g.guaranteeNext(); g.grant(100); }")
+                page.locator("#startBtn").click()
+                page.wait_for_timeout(200)
+                page.locator("#packOpen").click()
+                page.wait_for_timeout(1800)
+                page.locator("#flipAllBtn").click()
+                page.wait_for_timeout(2600)
+                al["done1"] = page.evaluate(JS_ALBUM)
+                page.locator("#doneOk").click()
+                page.wait_for_timeout(300)
+                al["album1"] = page.evaluate(JS_ALBUM)
+                page.locator("#tab2").click()
+                page.wait_for_timeout(200)
+                al["album2"] = page.evaluate(JS_ALBUM)
+                page.evaluate("() => window.__cards.home()")
+                page.locator("#startBtn").click()
+                page.wait_for_timeout(200)
+                al["sea"] = page.evaluate(JS_ALBUM)
+                page.reload(wait_until="load")
+                page.wait_for_timeout(300)
+                al["reload"] = page.evaluate(JS_ALBUM)
                 page.evaluate("() => window.__cards.reset()")
             except Exception as e:
                 failures.append("ALBUM: could not observe (%s)" % short_err(str(e)))
@@ -2631,6 +2653,22 @@ def run(live=False):
                     rec = {}
                 if not (int(rec.get("coins", -1)) == 125 and int(rec.get("packs", 0)) == 1 and len(rec.get("owned") or {}) >= 1):
                     al_fail("monomint.cardalbum.v1 did not keep coins, packs and cards (%s)" % al["store"]); al_ok = False
+            d1 = al.get("done1")
+            if d1 is not None and not (d1.get("doneSheet") and d1.get("done") and d1.get("set") == 2 and d1.get("coins") == 700):
+                al_fail("completing 1단계 did not show the done sheet, pay 500 (200+100-100+500=700) and open 2단계 (%s)" % d1); al_ok = False
+            a2 = al.get("album2")
+            if a2 is not None and not (a2.get("view") == 2 and a2.get("tab2Open") and a2.get("cells", 0) + a2.get("missing", 0) == 36):
+                al_fail("the 2단계 tab did not open a 36-slot sea album (%s)" % a2); al_ok = False
+            sp = al.get("sea")
+            if sp is not None and not (sp.get("screen") == "pack" and sp.get("pack") and all(str(i).startswith("o") for i in sp["pack"])):
+                al_fail("after 1단계 the next pack was not a 바다 친구들 pack (%s)" % sp); al_ok = False
+            rl = al.get("reload")
+            if rl is not None and not (rl.get("set") == 2 and rl.get("done") and rl.get("owned2", 0) >= 1 and rl.get("owned") == rl.get("owned2")):
+                al_fail("reloading did not continue on 2단계 with its cards (%s)" % rl); al_ok = False
+            for k in ("idle", "album1", "reload"):
+                w = (al.get(k) or {}).get("wallet")
+                if w is not None and ("{" in w or not any(ch.isdigit() for ch in w)):
+                    al_fail("wallet label still shows a placeholder (%s: %r)" % (k, w)); al_ok = False
             if al_errs:
                 al_fail("%d console/page error(s): %s" % (len(al_errs), short_err(al_errs[0]))); al_ok = False
             page.close()

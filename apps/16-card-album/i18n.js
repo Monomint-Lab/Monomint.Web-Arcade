@@ -1,11 +1,11 @@
-/* MonoMint · NO.16 숲속 카드 앨범 — KO/EN dictionary (v1.0.0)
+/* MonoMint · NO.16 숲속 카드 앨범 — KO/EN dictionary (v1.1.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. Card
    names and lines live in cards.js (ko/en on each card). */
 window.MM_I18N = {
   ko: {
     'doc.title': '숲속 카드 앨범 · MonoMint',
-    'doc.description': '숲속 카드 앨범 — 미니게임으로 코인을 모으고 카드팩을 뜯어 귀여운 숲속 친구 카드 36장을 앨범에 모으는 수집 게임. 등급 6단계와 홀로그램 카드, 중복 카드 판매, 확률 공개. 설치·회원가입·결제 없음.',
+    'doc.description': '숲속 카드 앨범 — 미니게임으로 코인을 모으고 카드팩을 뜯어 귀여운 숲속 친구 카드 36장을 앨범에 모으는 수집 게임. 다 모으면 2단계 바다 친구들 36장이 열려요. 등급 6단계와 홀로그램 카드, 중복 카드 판매, 확률 공개. 설치·회원가입·결제 없음.',
     'og.locale': 'ko_KR',
     'meta.inLanguage': 'ko',
     'meta.appleTitle': '숲속 카드 앨범',
@@ -26,7 +26,8 @@ window.MM_I18N = {
     'col1': '1단계 · 숲속 친구들',
     'col1Short': '1 숲속 친구들',
     'col2Lock': '2단계는 1단계를 다 모으면 열려요',
-    'col2Open': '2단계 바다 친구들 · 곧 나와요',
+    'col2': '2단계 · 바다 친구들',
+    'col2Short': '2 바다 친구들',
     'openPack': '카드팩 열기',
     'needCoins': '코인 {n}개 더 모으면 팩',
     'earnCoins': '미니게임으로 코인 모으기',
@@ -90,7 +91,9 @@ window.MM_I18N = {
     'miniAgain': '미니게임 한 판 더',
 
     'doneTitle': '숲속 친구들 완성!',
-    'doneBody': '보상 {n}코인을 받았어요. 2단계는 곧 나와요',
+    'doneBody': '보상 {n}코인을 받았어요. 2단계 바다 친구들이 열렸어요!',
+    'doneTitle2': '바다 친구들 완성!',
+    'doneBody2': '보상 {n}코인을 받았어요. 카드 72장을 모두 모았어요',
     'doneOk': '앨범 보기',
 
     'oddsTitle': '카드 한 장 확률 · 중복 판매 값',
@@ -111,7 +114,7 @@ window.MM_I18N = {
   },
   en: {
     'doc.title': 'Forest Card Album · MonoMint',
-    'doc.description': 'Forest Card Album — earn coins in a mini game, tear open card packs and fill an album with 36 cute forest friend cards. Six rarities, holo cards, sell duplicates, published odds. No install, no sign-up, no payment.',
+    'doc.description': 'Forest Card Album — earn coins in a mini game, tear open card packs and fill an album with 36 cute forest friend cards. Complete it to open Set 2, 36 Sea Friends. Six rarities, holo cards, sell duplicates, published odds. No install, no sign-up, no payment.',
     'og.locale': 'en_US',
     'meta.inLanguage': 'en',
     'meta.appleTitle': 'Card Album',
@@ -132,7 +135,8 @@ window.MM_I18N = {
     'col1': 'Set 1 · Forest Friends',
     'col1Short': '1 Forest Friends',
     'col2Lock': 'Set 2 opens when Set 1 is complete',
-    'col2Open': 'Set 2 Sea Friends · coming soon',
+    'col2': 'Set 2 · Sea Friends',
+    'col2Short': '2 Sea Friends',
     'openPack': 'Open a pack',
     'needCoins': '{n} more coins for a pack',
     'earnCoins': 'Earn coins in the mini game',
@@ -196,7 +200,9 @@ window.MM_I18N = {
     'miniAgain': 'Play again',
 
     'doneTitle': 'Forest Friends complete!',
-    'doneBody': 'You got {n} bonus coins. Set 2 is coming soon',
+    'doneBody': 'You got {n} bonus coins. Set 2 Sea Friends is open!',
+    'doneTitle2': 'Sea Friends complete!',
+    'doneBody2': 'You got {n} bonus coins. All 72 cards collected',
     'doneOk': 'See album',
 
     'oddsTitle': 'Odds per card · duplicate sale value',

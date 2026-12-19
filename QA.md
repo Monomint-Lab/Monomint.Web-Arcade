@@ -62,7 +62,7 @@
 
 | 위치 | 지금 값 | 무엇을 따르나 |
 | --- | --- | --- |
-| 포털 pill `.mm-pill` | `v1.9.11` | 사이트 버전 |
+| 포털 pill `.mm-pill` | `v1.9.12` | 사이트 버전(1.9.12: 16 카드 문구·모은 카드 /72만 바뀌어 `portal.css`는 1.9.11 그대로) |
 | `assets/portal.css?v=` (포털) | `1.9.11` | 사이트 버전(1.9.4에서 09, 1.9.5에서 10, 1.9.6에서 11, 1.9.7에서 12, 1.9.8에서 13, 1.9.9에서 14, 1.9.10에서 15, 1.9.11에서 16 카드 아트가 더해짐) |
 | `assets/brand.css?v=` (모든 페이지 공통) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
 | `assets/legal.css?v=` (법적 문서 두 장) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
@@ -93,8 +93,8 @@
 | 14 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 14 앱 버전 |
 | 15 앱·15 가이드 pill | `v1.3.1` | 15 앱 버전 |
 | 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` | `1.3.1` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
-| 16 앱·16 가이드 pill | `v1.0.0` | 16 앱 버전 |
-| 16 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `cards.js?v=` | `1.0.0` | 16 앱 버전(`cards.js`·`game.js`의 `VERSION`과 같게) |
+| 16 앱·16 가이드 pill | `v1.1.0` | 16 앱 버전 |
+| 16 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `cards.js?v=` | `1.1.0` | 16 앱 버전(`cards.js`·`game.js`의 `VERSION`과 같게) |
 
 - **포털 pill = 사이트 버전, 앱·가이드 pill = 그 앱의 버전, 공용 `assets/*.css`·`assets/i18n.js`의 `?v=` = 그 파일을 마지막으로 바꾼 버전.**
 - 앱을 고치면 그 앱 버전과 `CHANGELOG.md` 절 제목을 함께 올리고, 사이트 공통(포털·`brand.css`)을 고치면 사이트 버전을 올린다.

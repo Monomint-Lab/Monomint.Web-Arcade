@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F4EFE3">
-<meta name="description" content="숲속 카드 앨범 — 미니게임으로 코인을 모으고 카드팩을 뜯어 귀여운 숲속 친구 카드 36장을 앨범에 모으는 수집 게임. 등급 6단계와 홀로그램 카드, 중복 카드 판매, 확률 공개. 설치·회원가입·결제 없음.">
+<meta name="description" content="숲속 카드 앨범 — 미니게임으로 코인을 모으고 카드팩을 뜯어 귀여운 숲속 친구 카드 36장을 앨범에 모으는 수집 게임. 다 모으면 2단계 바다 친구들 36장이 열려요. 등급 6단계와 홀로그램 카드, 중복 카드 판매, 확률 공개. 설치·회원가입·결제 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.0.0">
+<link rel="stylesheet" href="style.css?v=1.1.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -82,7 +82,7 @@
   <section class="screen screen--home" id="startScreen">
     <div class="bar">
       <span data-lang-slot="bar"></span>
-      <span class="wallet" id="walletHome" aria-label="코인 200개" data-i18n-aria-label="a11y.wallet"><i class="coin" aria-hidden="true"></i><b id="coinHome">200</b></span>
+      <span class="wallet" id="walletHome" aria-label="코인 200개"><i class="coin" aria-hidden="true"></i><b id="coinHome">200</b></span>
       <button class="chip-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
@@ -97,7 +97,7 @@
 
     <h1 class="title" data-i18n="h1">숲속 카드 앨범</h1>
     <div class="progress" id="homeProgress">
-      <p class="progress-head"><span data-i18n="col1">1단계 · 숲속 친구들</span> <b id="homeCount">0/36</b></p>
+      <p class="progress-head"><span id="homeCol">1단계 · 숲속 친구들</span> <b id="homeCount">0/36</b></p>
       <div class="progress-bar" aria-hidden="true"><i id="homeBar"></i></div>
     </div>
 
@@ -108,7 +108,7 @@
         <rect x="30" y="52" width="100" height="100" rx="50" fill="#f4efe3" opacity=".95"/>
         <path d="M80 70 C62 84 62 118 80 134 C98 118 98 84 80 70 Z" fill="#9ad07f"/>
         <path d="M80 76 V130 M80 96 L70 88 M80 108 L90 100 M80 118 L71 112" stroke="#4f7d55" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-        <text x="80" y="176" text-anchor="middle" fill="#fff8e6" font-size="15" font-weight="800">FOREST</text>
+        <text x="80" y="176" text-anchor="middle" fill="#fff8e6" font-size="15" font-weight="800" id="packWord">FOREST</text>
         <text x="80" y="44" text-anchor="middle" fill="#fff8e6" font-size="11" font-weight="700" opacity=".9">MONOMINT · 5 CARDS</text>
         <rect class="pack-shine" x="-60" y="14" width="60" height="188" fill="url(#pkShine)" transform="skewX(-14)"/>
       </svg>
@@ -142,7 +142,7 @@
           <rect x="30" y="52" width="100" height="100" rx="50" fill="#f4efe3" opacity=".95"/>
           <path d="M80 70 C62 84 62 118 80 134 C98 118 98 84 80 70 Z" fill="#9ad07f"/>
           <path d="M80 76 V130 M80 96 L70 88 M80 108 L90 100 M80 118 L71 112" stroke="#4f7d55" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-          <text x="80" y="176" text-anchor="middle" fill="#fff8e6" font-size="15" font-weight="800">FOREST</text>
+          <text x="80" y="176" text-anchor="middle" fill="#fff8e6" font-size="15" font-weight="800" id="packWord2">FOREST</text>
         </svg>
       </button>
       <p class="pack-tip" id="packTip" data-i18n="tapTear">팩을 탭해서 뜯기</p>
@@ -167,7 +167,7 @@
     </div>
     <div class="tabs" role="tablist">
       <button class="tab is-on" type="button" role="tab" aria-selected="true" id="tab1" data-i18n="col1Short">1 숲속 친구들</button>
-      <span class="tab tab--lock" id="tab2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2" fill="currentColor"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span data-i18n="col2Lock">2단계는 1단계를 다 모으면 열려요</span></span>
+      <button class="tab tab--lock" type="button" role="tab" aria-selected="false" aria-disabled="true" id="tab2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2" fill="currentColor"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>2단계는 1단계를 다 모으면 열려요</span></button>
     </div>
     <div class="progress">
       <p class="progress-head"><span id="albumLeft">완성까지 36장</span> <b id="albumCount">0/36</b></p>
@@ -240,7 +240,7 @@
 
   <div class="sheet sheet--done" id="doneSheet" hidden>
     <div class="sheet-in sheet-in--small" role="dialog" aria-modal="true" aria-labelledby="doneTitle">
-      <p class="done-title" id="doneTitle" data-i18n="doneTitle">숲속 친구들 완성!</p>
+      <p class="done-title" id="doneTitle">숲속 친구들 완성!</p>
       <p class="done-body" id="doneBody">보상 500코인을 받았어요</p>
       <button class="btn-main" id="doneOk" type="button" data-i18n="doneOk">앨범 보기</button>
     </div>
@@ -279,17 +279,17 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.0.0</span>
+      <span class="mm-pill">v1.1.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 결제 없음 · 앨범은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.0.0"></script>
+<script src="i18n.js?v=1.1.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="cards.js?v=1.0.0"></script>
-<script src="audio.js?v=1.0.0"></script>
-<script src="game.js?v=1.0.0"></script>
+<script src="cards.js?v=1.1.0"></script>
+<script src="audio.js?v=1.1.0"></script>
+<script src="game.js?v=1.1.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

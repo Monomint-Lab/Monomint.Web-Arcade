@@ -174,3 +174,104 @@ test('versions agree: cards.js, page pill and ?v= queries', () => {
   });
   assert.match(fs.readFileSync(path.join(APP, 'game.js'), 'utf8'), new RegExp("VERSION = '" + pill + "'"));
 });
+
+/* ---------- v1.1.0 · 2단계 바다 친구들 ---------- */
+
+test('set 2: 36 more cards, same rarity split, all pictures differ from set 1', () => {
+  assert.strictEqual(C.SEA.length, 36);
+  assert.strictEqual(C.ALL.length, 72);
+  assert.strictEqual(new Set(C.ALL.map((c) => c.id)).size, 72);
+  const count = {};
+  C.SEA.forEach((c) => { count[c.r] = (count[c.r] || 0) + 1; });
+  assert.deepStrictEqual(count, { common: 14, shiny: 10, rare: 6, hero: 3, legend: 2, rainbow: 1 });
+  C.SEA.forEach((c, i) => {
+    assert.strictEqual(c.id, 'o' + String(i + 1).padStart(2, '0'));
+    assert.strictEqual(c.n, i + 1);
+    assert.ok(c.ko && c.en && c.dko && c.den, c.id + ' has names');
+  });
+  assert.strictEqual(new Set(C.ALL.map((c) => C.art(c.id))).size, 72);
+  assert.ok(C.SEA.every((c) => !/<image|href=/.test(C.art(c.id))), 'inline SVG only, no image files');
+});
+
+test('set 2 stays locked until set 1 is complete', () => {
+  const s = C.newState();
+  s.coins = 1000;
+  assert.strictEqual(C.unlocked(s, 2), false);
+  assert.strictEqual(C.openPack(s, Math.random, 2), null);
+  assert.strictEqual(C.setActive(s, 2), false);
+  assert.strictEqual(C.activeSet(s), 1);
+  assert.strictEqual(s.coins, 1000, 'a locked pack costs nothing');
+});
+
+test('completing set 1 opens set 2, next pack is a sea pack, set 2 pays its own bonus once', () => {
+  const s = C.newState();
+  C.CARDS.forEach((c) => { s.owned[c.id] = 1; });
+  delete s.owned.f02;
+  s.coins = 100; s.sinceNew = 9;
+  const res = C.openPack(s, () => 0.0);
+  assert.ok(res.completed); assert.strictEqual(res.set, 1); assert.strictEqual(res.bonus, 500);
+  assert.strictEqual(C.activeSet(s), 2);
+  s.coins = 100;
+  const sea = C.openPack(s, C.mulberry32(7));
+  assert.strictEqual(sea.set, 2);
+  assert.ok(sea.cards.every((x) => /^o\d\d$/.test(x.id)));
+  assert.strictEqual(C.ownedCount(s, 1), 36);
+  // finish set 2
+  C.SEA.forEach((c) => { s.owned[c.id] = 1; });
+  delete s.owned.o05;
+  s.coins = 100; s.sinceNew2 = 9;
+  const fin = C.openPack(s, () => 0.0);
+  assert.ok(fin.completed); assert.strictEqual(fin.set, 2);
+  assert.ok(s.done2);
+  assert.strictEqual(s.coins, 500);
+  s.coins = 100;
+  assert.ok(!C.openPack(s, () => 0.0).completed);
+  assert.strictEqual(s.coins, 0);
+});
+
+test('guarantee and "sell all" count per set', () => {
+  const s = C.newState();
+  C.CARDS.forEach((c) => { s.owned[c.id] = 1; });
+  s.done = true; s.set = 2;
+  s.owned.f01 = 3;           // set 1 duplicate
+  s.owned.o01 = 2;           // set 2 duplicate
+  assert.deepStrictEqual(C.bulkPreview(s, 2), { coins: 10, cards: 1 });
+  assert.deepStrictEqual(C.bulkPreview(s, 1), { coins: 20, cards: 2 });
+  C.sellAllDupes(s, 2);
+  assert.strictEqual(s.owned.o01, 1); assert.strictEqual(s.owned.f01, 3, 'set 1 untouched');
+  s.sinceNew = 4; s.sinceNew2 = 7;
+  assert.strictEqual(C.packsToGuarantee(s, 1), 6);
+  assert.strictEqual(C.packsToGuarantee(s, 2), 3);
+});
+
+test('v1.0.0 saves keep working and v1.1.0 saves are cleaned', () => {
+  const old = C.sanitize({ coins: 340, owned: { f01: 2, f36: 1 }, packs: 12, sinceNew: 3, done: true, doneAt: '2026-12-19' });
+  assert.strictEqual(old.set, 1); assert.strictEqual(old.done2, false); assert.strictEqual(old.sinceNew2, 0);
+  assert.strictEqual(C.activeSet(old), 1);
+  assert.ok(C.unlocked(old, 2));
+  const cheat = C.sanitize({ set: 2, done: false, done2: true, owned: { o01: 4, f01: 1 } });
+  assert.strictEqual(cheat.set, 1, 'set 2 only when set 1 is done');
+  assert.strictEqual(cheat.done2, false);
+  assert.strictEqual(cheat.owned.o01, 4);
+  const ok = C.sanitize({ set: 2, done: true, done2: true, doneAt2: '2026-12-20T01:00', sinceNew2: 50 });
+  assert.strictEqual(C.activeSet(ok), 2); assert.strictEqual(ok.doneAt2, '2026-12-20'); assert.strictEqual(ok.sinceNew2, 9);
+});
+
+test('a full sea album is reachable too', () => {
+  const packs = [];
+  for (let seed = 1; seed <= 20; seed++) {
+    const rnd = C.mulberry32(seed * 313), s = C.newState();
+    s.done = true; s.set = 2;
+    while (!s.done2 && s.packs < 400) { s.coins += 100; C.openPack(s, rnd); }
+    assert.ok(s.done2, 'seed ' + seed);
+    packs.push(s.packs);
+  }
+  assert.ok(Math.max(...packs) <= 150, 'max ' + Math.max(...packs));
+});
+
+test('the {n} wallet label is filled by the game, not left to the i18n applier', () => {
+  const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+  const tag = html.match(/<span class="wallet" id="walletHome"[^>]*>/)[0];
+  assert.ok(!/data-i18n-aria-label/.test(tag), tag);
+  assert.ok(!/\{n\}/.test(tag));
+});

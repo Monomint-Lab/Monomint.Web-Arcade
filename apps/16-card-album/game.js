@@ -1,4 +1,4 @@
-/* MonoMint · NO.16 숲속 카드 앨범 — Game (v1.0.0)
+/* MonoMint · NO.16 숲속 카드 앨범 — Game (v1.1.0)
    Home → (mini game → coins) → card pack → flip 5 cards → album.
    Rules and numbers live in cards.js (MMCards); this file is screens,
    effects and the save. Everything stays in this browser (localStorage
@@ -11,7 +11,7 @@
   var SND = window.CardAudio || null;
   var I18N = window.MonoMintI18n || null;
   var KEY = 'monomint.cardalbum.v1';
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -29,6 +29,8 @@
   function rarOf(id) { var r = C.RARITIES[C.R_INDEX[id]]; return lang() === 'en' ? r.en : r.ko; }
   function fmt(n) { return Number(n).toLocaleString(lang() === 'en' ? 'en-US' : 'ko-KR'); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
+  /* which collection the album shows (the home screen always shows the active one) */
+  var view = 1;
 
   /* ---------- save ---------- */
   var st = C.newState(), muted = false;
@@ -73,7 +75,7 @@
   function cardHTML(id) {
     var c = C.BY_ID[id];
     return '<div class="mc r-' + c.r + '">' +
-      '<div class="mc-in"><p class="mc-top"><span class="mc-rar">' + rarOf(c.r) + '</span><span>' + pad(c.no) + '</span></p>' +
+      '<div class="mc-in"><p class="mc-top"><span class="mc-rar">' + rarOf(c.r) + '</span><span>' + pad(c.n) + '</span></p>' +
       '<div class="mc-art">' + C.art(id) + '</div>' +
       '<p class="mc-name">' + nameOf(c) + '</p><p class="mc-desc">' + lineOf(c) + '</p></div>' +
       '<i class="mc-holo"></i><i class="mc-spark" style="left:16%;top:22%"></i><i class="mc-spark" style="left:76%;top:12%"></i><i class="mc-spark" style="left:64%;top:60%"></i>' +
@@ -100,7 +102,10 @@
 
   /* ---------- home ---------- */
   function renderHome() {
-    var n = C.ownedCount(st), total = C.CARDS.length;
+    var set = C.activeSet(st), n = C.ownedCount(st, set), total = C.cardsOf(set).length;
+    $('homeCol').textContent = t(set === 2 ? 'col2' : 'col1');
+    $('packWord').textContent = set === 2 ? 'SEA' : 'FOREST';
+    $('packHero').classList.toggle('is-sea', set === 2);
     $('homeCount').textContent = n + '/' + total;
     $('albumSub').textContent = n + '/' + total;
     $('homeBar').style.width = (n / total * 100) + '%';
@@ -194,10 +199,12 @@
     var res = C.openPack(st, rnd);
     if (!res) return false;
     save();
-    pack = { cards: res.cards, guaranteed: res.guaranteed, completed: res.completed, flipped: 0, torn: false };
+    view = res.set;
+    $('packWord2').textContent = res.set === 2 ? 'SEA' : 'FOREST';
+    pack = { set: res.set, cards: res.cards, guaranteed: res.guaranteed, completed: res.completed, bonus: res.bonus, flipped: 0, torn: false };
     show('pack');
     var po = $('packOpen');
-    po.className = 'pack-open'; po.hidden = false;
+    po.className = 'pack-open' + (res.set === 2 ? ' is-sea' : ''); po.hidden = false;
     $('packTip').textContent = t('tapTear'); $('packTip').hidden = false;
     $('rays').classList.remove('is-on');
     $('fan').innerHTML = '';
@@ -274,7 +281,7 @@
     var again = $('packAgainBtn');
     again.hidden = false;
     again.disabled = st.coins < C.PACK_PRICE;
-    if (pack.completed) setTimeout(showDone, reduce ? 0 : 900);
+    if (pack.completed) { var ds = pack.set, db = pack.bonus; setTimeout(function () { showDone(ds, db); }, reduce ? 0 : 900); }
   }
   function packDone() {
     pack = null;
@@ -282,35 +289,44 @@
     show('album');
   }
 
-  function showDone() {
-    $('doneBody').textContent = t('doneBody', { n: fmt(C.COMPLETE_BONUS) });
+  var doneSet = 1;
+  function showDone(set, bonus) {
+    doneSet = set || 1;
+    $('doneTitle').textContent = t(doneSet === 2 ? 'doneTitle2' : 'doneTitle');
+    $('doneBody').textContent = t(doneSet === 2 ? 'doneBody2' : 'doneBody', { n: fmt(bonus || C.SETS[doneSet - 1].bonus) });
     $('doneSheet').hidden = false;
     if (SND) SND.fanfare();
     var w = window.innerWidth || 390;
     burst(w / 2, 220, 60, TIER_FX[5].c, { star: true, dist: 200 });
-    if (!st.doneAt) { st.doneAt = new Date().toISOString().slice(0, 10); save(); }
+    var dk = doneSet === 2 ? 'doneAt2' : 'doneAt';
+    if (!st[dk]) { st[dk] = new Date().toISOString().slice(0, 10); save(); }
     $('doneOk').focus();
   }
 
   /* ---------- album ---------- */
   var filter = 'all', sortBy = 'no';
   function renderAlbum() {
-    var n = C.ownedCount(st), total = C.CARDS.length;
+    if (!C.unlocked(st, view)) view = 1;
+    var n = C.ownedCount(st, view), total = C.cardsOf(view).length, done = C.isDone(st, view);
     $('albumCount').textContent = n + '/' + total;
     $('albumBar').style.width = (n / total * 100) + '%';
     $('albumLeft').textContent = n === total ? t('leftDone') : t('left', { n: total - n });
     var stamp = $('doneStamp');
-    stamp.hidden = !st.done;
-    if (st.done) stamp.textContent = t('stamp', { date: st.doneAt || '' });
-    var lock = $('tab2');
-    lock.classList.toggle('is-open', st.done);
-    lock.querySelector('span').textContent = st.done ? t('col2Open') : t('col2Lock');
+    stamp.hidden = !done;
+    if (done) stamp.textContent = t('stamp', { date: C.doneAt(st, view) || '' });
+    var t1 = $('tab1'), t2 = $('tab2'), open2 = C.unlocked(st, 2);
+    t1.classList.toggle('is-on', view === 1); t1.setAttribute('aria-selected', view === 1 ? 'true' : 'false');
+    t2.classList.toggle('tab--lock', !open2);
+    t2.classList.toggle('is-on', view === 2); t2.setAttribute('aria-selected', view === 2 ? 'true' : 'false');
+    t2.setAttribute('aria-disabled', open2 ? 'false' : 'true');
+    t2.querySelector('svg').style.display = open2 ? 'none' : '';
+    t2.querySelector('span').textContent = open2 ? t('col2Short') : t('col2Lock');
 
-    var prev = C.bulkPreview(st), sa = $('sellAllBtn');
+    var prev = C.bulkPreview(st, view), sa = $('sellAllBtn');
     sa.disabled = prev.cards === 0;
     sa.textContent = prev.cards ? t('sellAll', { n: prev.cards, c: fmt(prev.coins) }) : t('sellAllNone');
 
-    var list = C.CARDS.slice();
+    var list = C.cardsOf(view).slice();
     if (sortBy === 'rar') list.sort(function (a, b) { return C.R_INDEX[b.r] - C.R_INDEX[a.r] || a.no - b.no; });
     list = list.filter(function (c) {
       var k = st.owned[c.id] || 0;
@@ -323,8 +339,8 @@
         html += '<button class="cell" type="button" data-id="' + c.id + '" aria-label="' + t('a11y.card', { name: nameOf(c), rar: rarOf(c.r) }) + '">' + cardHTML(c.id) +
           (k > 1 ? '<span class="cnt">×' + k + '</span>' : '') + (!st.seen[c.id] ? '<span class="new-dot">NEW</span>' : '') + '</button>';
       } else {
-        html += '<div class="cell" role="img" aria-label="' + t('a11y.missing', { no: pad(c.no) }) + '"><div class="miss">' + C.art(c.id, true) +
-          '<b>' + pad(c.no) + '</b><span class="miss-r">' + rarOf(c.r) + '</span></div></div>';
+        html += '<div class="cell" role="img" aria-label="' + t('a11y.missing', { no: pad(c.n) }) + '"><div class="miss">' + C.art(c.id, true) +
+          '<b>' + pad(c.n) + '</b><span class="miss-r">' + rarOf(c.r) + '</span></div></div>';
       }
     });
     if (!list.length) html = '<p class="grid-empty">' + (filter === 'dup' ? t('emptyDup') : t('emptyMiss')) + '</p>';
@@ -335,10 +351,10 @@
   }
 
   function sellAll() {
-    var prev = C.bulkPreview(st);
+    var prev = C.bulkPreview(st, view);
     if (!prev.cards) return;
     var from = $('sellAllBtn');
-    C.sellAllDupes(st); save();
+    C.sellAllDupes(st, view); save();
     if (SND) SND.coin();
     var p = centerOf(from); pop(p.x, p.y, '+' + fmt(prev.coins));
     coinsFly(from, Math.min(12, 4 + prev.cards));
@@ -501,7 +517,7 @@
     var sw = { common: '#B9C7A5', shiny: '#8FD3F0', rare: '#4F86E8', hero: '#9B6CE0', legend: '#E2B34A', rainbow: 'linear-gradient(90deg,#FF8FA3,#FFD27A,#9BE3A8,#8FC8FF,#C3A3FF)' };
     var rows = '<thead><tr><th>' + t('oddsRar') + '</th><th>' + t('oddsRate') + '</th><th>' + t('oddsSell') + '</th></tr></thead><tbody>';
     C.RARITIES.forEach(function (r) {
-      var n = C.CARDS.filter(function (c) { return c.r === r.id; }).length;
+      var n = C.cardsOf(C.activeSet(st)).filter(function (c) { return c.r === r.id; }).length;
       rows += '<tr><td><i class="sw" style="background:' + sw[r.id] + '"></i>' + (lang() === 'en' ? r.en : r.ko) + ' · ' + t('oddsCards', { n: n }) + '</td><td>' + r.rate + '%</td><td>' + fmt(r.sell) + '</td></tr>';
     });
     $('oddsTable').innerHTML = rows + '</tbody>';
@@ -529,7 +545,14 @@
       if (this.getAttribute('data-mode') === 'mini') startMini(); else buy();
     });
     $('packHero').addEventListener('click', function () { if (st.coins >= C.PACK_PRICE) buy(); else startMini(); });
-    $('albumBtn').addEventListener('click', function () { show('album'); });
+    $('albumBtn').addEventListener('click', function () { view = C.activeSet(st); show('album'); });
+    function pickSet(n) {
+      if (!C.unlocked(st, n)) return;
+      view = n; C.setActive(st, n); save();
+      filter = 'all'; renderAlbum();
+    }
+    $('tab1').addEventListener('click', function () { pickSet(1); });
+    $('tab2').addEventListener('click', function () { pickSet(2); });
     $('miniBtn').addEventListener('click', startMini);
     $('soundBtn').addEventListener('click', function () { muted = !muted; setMuteUi(); save(); });
     $('packOpen').addEventListener('click', tear);
@@ -555,7 +578,7 @@
     $('sellBtn').addEventListener('click', trySell);
     $('confirmYes').addEventListener('click', function () { $('confirmSheet').hidden = true; doSell(); $('sellBtn').focus(); });
     $('confirmNo').addEventListener('click', function () { $('confirmSheet').hidden = true; $('sellBtn').focus(); });
-    $('doneOk').addEventListener('click', function () { $('doneSheet').hidden = true; if (screen === 'pack') packDone(); else show('album'); });
+    $('doneOk').addEventListener('click', function () { $('doneSheet').hidden = true; view = doneSet; if (screen === 'pack') packDone(); else show('album'); });
     var dc = $('detailCard');
     dc.addEventListener('pointermove', holo);
     dc.addEventListener('pointerdown', holo);
@@ -593,14 +616,23 @@
     reset: function () { st = C.newState(); save(); pack = null; mini = null; show('home'); },
     grant: function (n) { st.coins += n; save(); renderWallets(); if (screen === 'home') renderHome(); },
     buy: buy, tear: tear, flip: flip, flipAll: flipAll, done: packDone,
-    home: function () { show('home'); }, album: function () { show('album'); },
+    home: function () { show('home'); }, album: function (n) { if (n && C.unlocked(st, n)) view = n; show('album'); },
+    pickSet: function (n) { $(n === 2 ? 'tab2' : 'tab1').click(); },
+    /* own every card of a set but one (QA: reach the completion flow quickly) */
+    fillSet: function (n, leave) {
+      C.cardsOf(n).forEach(function (c, i) { if (i !== leave) st.owned[c.id] = Math.max(1, st.owned[c.id] || 0); });
+      save(); if (screen === 'home') renderHome();
+    },
+    /* next pack of the active set gets the 10th-pack guarantee */
+    guaranteeNext: function () { st[C.activeSet(st) === 2 ? 'sinceNew2' : 'sinceNew'] = C.GUARANTEE_EVERY - 1; save(); },
     filter: function (f) { filter = f; renderAlbum(); },
     detail: openDetail, close: closeDetail, sell: trySell, confirm: function () { $('confirmYes').click(); },
     sellAll: sellAll, mini: startMini, tap: miniTap, finishMini: finishMini,
     state: function () {
       return {
         screen: screen, coins: st.coins, owned: C.ownedCount(st), packs: st.packs, sinceNew: st.sinceNew, plays: st.plays,
-        done: st.done, fan: $('fan').children.length, flipped: pack ? pack.flipped : null,
+        done: st.done, set: C.activeSet(st), view: view, done2: st.done2, owned2: C.ownedCount(st, 2),
+        wallet: $('walletHome').getAttribute('aria-label'), tab2Open: C.unlocked(st, 2), fan: $('fan').children.length, flipped: pack ? pack.flipped : null,
         pack: pack ? pack.cards.map(function (x) { return x.id; }) : null,
         cells: $('grid').querySelectorAll('button.cell').length, missing: $('grid').querySelectorAll('.miss').length,
         detail: detailId, confirm: !$('confirmSheet').hidden, doneSheet: !$('doneSheet').hidden,

@@ -109,7 +109,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.9.11</span>
+      <span class="mm-pill">v1.9.12</span>
       <a class="mm-navlink" href="https://monomint-lab.github.io/Monomint.Services/">도구함</a>
     </div>
   </div>
@@ -566,12 +566,12 @@
         <div class="card-body">
           <p class="kicker"><span class="dot"></span>NO.16 · PLAYABLE</p>
           <h2>숲속 카드 앨범</h2>
-          <p class="desc">미니게임으로 코인을 모아 카드팩을 뜯고, 귀여운 숲속 친구 카드 36장을 앨범에 모으는 수집 게임. 확률은 모두 공개.</p>
+          <p class="desc">미니게임으로 코인을 모아 카드팩을 뜯고, 귀여운 숲속 친구 카드 36장을 앨범에 모으는 수집 게임. 다 모으면 2단계 바다 친구들 36장이 열려요. 확률은 모두 공개.</p>
           <div class="tags">
-            <span>카드 36장</span><span>등급 6</span><span>홀로그램</span>
+            <span>카드 72장</span><span>등급 6</span><span>홀로그램</span>
           </div>
           <p class="card-meta" aria-live="polite">
-            <span><i>모은 카드</i> <b id="caOwned">0</b><b class="u">/36</b></span>
+            <span><i>모은 카드</i> <b id="caOwned">0</b><b class="u">/72</b></span>
             <span><i>연 팩</i> <b id="caPacks">0</b><b class="u">개</b></span>
             <span><i>미니게임</i> <b id="caPlays">0</b><b class="u">판</b></span>
           </p>
@@ -831,8 +831,8 @@
   function renderAlbum() {
     var raw = read('monomint.cardalbum.v1');
     var owned = 0;
-    if (raw && raw.owned) { for (var k in raw.owned) { if (/^f\d\d$/.test(k) && num(raw.owned[k]) > 0) owned++; } }
-    set('caOwned', fmt(Math.min(36, owned)));
+    if (raw && raw.owned) { for (var k in raw.owned) { if (/^[fo]\d\d$/.test(k) && num(raw.owned[k]) > 0) owned++; } }
+    set('caOwned', fmt(Math.min(72, owned)));
     set('caPacks', fmt(raw ? num(raw.packs) : 0));
     set('caPlays', fmt(raw ? num(raw.plays) : 0));
   }

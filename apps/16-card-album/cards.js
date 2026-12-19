@@ -9,7 +9,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
 
   /* ---------- rarity ---------- */
   var RARITIES = [
@@ -36,7 +36,7 @@
   var INK = '#3a2f2a';
   var BLUSH = '#f4a7a0';
 
-  /* ---------- the 36 cards ----------
+  /* ---------- set 1 · the 36 forest cards ----------
      sp: species shape · c: main colour · c2: belly/muzzle · c3: accent
      acc: accessory · bg: two background colours                           */
   var CARDS = [
@@ -83,10 +83,66 @@
     // 무지개 1
     { no: 36, r: 'rainbow', sp: 'fox',     c: '#fff6fb', c2: '#ffffff', c3: '#8a7bd8', acc: 'star',    bg: ['#2b2f5c', '#7b5aa8'], ko: '무지개 여우', en: 'Rainbow Fox', dko: '꼬리 끝에 무지개가 걸려요', den: 'A rainbow hangs from its tail' }
   ];
-  CARDS.forEach(function (c) { c.id = 'f' + (c.no < 10 ? '0' : '') + c.no; });
-  var BY_ID = {};
-  CARDS.forEach(function (c) { BY_ID[c.id] = c; });
+  CARDS.forEach(function (c) { c.set = 1; c.n = c.no; c.id = 'f' + (c.no < 10 ? '0' : '') + c.no; });
 
+  /* ---------- set 2 · 바다 친구들 (opens when set 1 is complete) ----------
+     Same rarity split as set 1. `no` keeps counting (37–72) so every card's
+     backdrop seed differs; `n` is the number printed on the card (1–36). */
+  var SEA = [
+    // 일반 14
+    { r: 'common', sp: 'fish',     c: '#ffb36b', c2: '#fff1de', c3: '#f2885a', acc: 'none',    bg: ['#e3f4f6', '#bfe3ea'], ko: '방울 물고기', en: 'Bubble Fish', dko: '말할 때마다 방울이 퐁퐁', den: 'Bubbles pop out when it talks' },
+    { r: 'common', sp: 'crab',     c: '#f2766a', c2: '#ffe3da', c3: '#c9564c', acc: 'none',    bg: ['#f4efe2', '#e6dcc0'], ko: '꼬마 꽃게', en: 'Little Crab', dko: '옆으로 걷기 대장', den: 'Champion of walking sideways' },
+    { r: 'common', sp: 'starfish', c: '#f6a6a0', c2: '#ffe6e2', c3: '#e07a72', acc: 'none',    bg: ['#e6f3f2', '#c6e4e3'], ko: '분홍 불가사리', en: 'Pink Starfish', dko: '밤마다 하늘 별에게 손 흔들기', den: 'Waves at the stars every night' },
+    { r: 'common', sp: 'clam',     c: '#d9c8ef', c2: '#fbf6ff', c3: '#a994d6', acc: 'none',    bg: ['#e9eef7', '#cfdaee'], ko: '진주 조개', en: 'Pearl Clam', dko: '입 안에 작은 진주를 품었어요', den: 'Hides a tiny pearl inside' },
+    { r: 'common', sp: 'jelly',    c: '#f9d4e6', c2: '#fff1f7', c3: '#e9a6c6', acc: 'none',    bg: ['#e2f1f7', '#c2e0ee'], ko: '둥실 해파리', en: 'Drifty Jelly', dko: '물결 따라 둥실둥실', den: 'Drifts wherever the waves go' },
+    { r: 'common', sp: 'fish',     c: '#ffe07a', c2: '#fff6d2', c3: '#5ea9c4', acc: 'stripes', bg: ['#e3f4f6', '#c4e5e9'], ko: '줄무늬 물고기', en: 'Stripy Fish', dko: '줄무늬는 매일 다시 그려요', den: 'Redraws its stripes every day' },
+    { r: 'common', sp: 'puffer',   c: '#f3e2a6', c2: '#fff8e0', c3: '#c9a85a', acc: 'none',    bg: ['#e4f2ef', '#c5e3dc'], ko: '동글 복어', en: 'Round Puffer', dko: '놀라면 두 배로 동그래져요', den: 'Gets twice as round when surprised' },
+    { r: 'common', sp: 'seahorse', c: '#f7b97c', c2: '#fff0dc', c3: '#e0915a', acc: 'none',    bg: ['#e3f2f4', '#c3e2e6'], ko: '꼬마 해마', en: 'Little Seahorse', dko: '꼬리로 해초를 꼭 잡아요', den: 'Holds the seaweed with its tail' },
+    { r: 'common', sp: 'penguin',  c: '#4c5a6b', c2: '#ffffff', c3: '#f2a33a', acc: 'none',    bg: ['#e8f2f8', '#cbe0ee'], ko: '아기 펭귄', en: 'Baby Penguin', dko: '뒤뚱뒤뚱 걸어도 수영은 1등', den: 'Waddles, but swims like a pro' },
+    { r: 'common', sp: 'turtle',   c: '#9fd08a', c2: '#e3f2d6', c3: '#6f9a58', acc: 'none',    bg: ['#f3efe0', '#e3d9bb'], ko: '아기 거북', en: 'Baby Turtle', dko: '처음 바다로 가는 날', den: 'Heading to the sea for the first time' },
+    { r: 'common', sp: 'octopus',  c: '#f29a8e', c2: '#ffe2dc', c3: '#d9776c', acc: 'none',    bg: ['#e4f1f4', '#c4e1e8'], ko: '꼬마 문어', en: 'Little Octopus', dko: '손이 여덟 개라 정리가 빨라요', den: 'Eight arms make tidying quick' },
+    { r: 'common', sp: 'seal',     c: '#c9cfd6', c2: '#f3f5f7', c3: '#8a96a3', acc: 'none',    bg: ['#e7f1f6', '#cadfea'], ko: '아기 물범', en: 'Seal Pup', dko: '바위 위 낮잠이 최고', den: 'Loves a nap on a warm rock' },
+    { r: 'common', sp: 'sparrow',  c: '#f6f4ef', c2: '#ffffff', c3: '#9aa6b2', acc: 'none',    bg: ['#e6f2f7', '#c8e1ec'], ko: '아기 갈매기', en: 'Baby Gull', dko: '파도 소리에 맞춰 노래해요', den: 'Sings along with the waves' },
+    { r: 'common', sp: 'crab',     c: '#f0a86a', c2: '#ffeedd', c3: '#c97c45', acc: 'conch',   bg: ['#f4eee0', '#e5d9bc'], ko: '소라게', en: 'Hermit Crab', dko: '집이 작아지면 이사 가요', den: 'Moves when its shell gets small' },
+    // 반짝 10
+    { r: 'shiny', sp: 'dolphin',   c: '#8fc3e6', c2: '#e6f4fb', c3: '#5f9dc9', acc: 'none',    bg: ['#dff1f8', '#b9dff0'], ko: '아기 돌고래', en: 'Baby Dolphin', dko: '점프할 때 무지개가 떠요', den: 'Makes a rainbow when it jumps' },
+    { r: 'shiny', sp: 'whale',     c: '#7fa8d8', c2: '#e3eefa', c3: '#5f86b8', acc: 'none',    bg: ['#dcecf7', '#b5d3ec'], ko: '아기 고래', en: 'Baby Whale', dko: '물 뿜기 연습 중', den: 'Practising its water spout' },
+    { r: 'shiny', sp: 'otter',     c: '#a07c5e', c2: '#ecdcc8', c3: '#7fc3d8', acc: 'shell',   bg: ['#dff1f3', '#bde2e6'], ko: '해달', en: 'Sea Otter', dko: '배 위에 조개를 올려 둬요', den: 'Keeps a shell on its tummy' },
+    { r: 'shiny', sp: 'penguin',   c: '#3f4d5e', c2: '#ffffff', c3: '#e2574c', acc: 'scarf',   bg: ['#e6f0f8', '#c6dcee'], ko: '목도리 펭귄', en: 'Scarf Penguin', dko: '차가운 바람도 끄떡없어요', den: 'Cold winds are no problem' },
+    { r: 'shiny', sp: 'jelly',     c: '#c9b8ff', c2: '#f1ecff', c3: '#9fd8ff', acc: 'none',    bg: ['#2c3a5c', '#4a5f8a'], ko: '달빛 해파리', en: 'Moon Jelly', dko: '깊은 바다를 살짝 밝혀요', den: 'Softly lights the deep sea' },
+    { r: 'shiny', sp: 'octopus',   c: '#f4b6d0', c2: '#ffe8f1', c3: '#e58fb6', acc: 'flower',  bg: ['#e9f1f6', '#cde0ea'], ko: '꽃 문어', en: 'Flower Octopus', dko: '바다 꽃을 머리에 꽂았어요', den: 'Wears a sea flower in its hair' },
+    { r: 'shiny', sp: 'turtle',    c: '#8cc9b8', c2: '#dff2ec', c3: '#4f9a8a', acc: 'kelp',    bg: ['#dff1ec', '#bde2d8'], ko: '해초 거북', en: 'Kelp Turtle', dko: '해초 숲의 길을 다 알아요', den: 'Knows every path in the kelp' },
+    { r: 'shiny', sp: 'puffer',    c: '#ffb0a0', c2: '#fff0ea', c3: '#e0806e', acc: 'none',    bg: ['#f4e9ec', '#ead3da'], ko: '산호 복어', en: 'Coral Puffer', dko: '산호 사이 숨바꼭질 대장', den: 'Hide-and-seek champ of the coral' },
+    { r: 'shiny', sp: 'seahorse',  c: '#b9a2e8', c2: '#f1eaff', c3: '#8f78cf', acc: 'none',    bg: ['#ece9f7', '#d6d0ee'], ko: '보라 해마', en: 'Violet Seahorse', dko: '꼬리 끝이 동그랗게 말려요', den: 'Its tail curls into a circle' },
+    { r: 'shiny', sp: 'fish',      c: '#7fe0d2', c2: '#e6fbf7', c3: '#ffe27a', acc: 'stripes', bg: ['#233a4f', '#3f6078'], ko: '네온 물고기', en: 'Neon Fish', dko: '어두울수록 더 빛나요', den: 'Glows brighter in the dark' },
+    // 희귀 6
+    { r: 'rare', sp: 'whale',      c: '#5d6a9c', c2: '#dfe3f3', c3: '#ffe27a', acc: 'moon',    bg: ['#262f52', '#4b578a'], ko: '밤바다 고래', en: 'Night Sea Whale', dko: '달을 보며 자장가를 불러요', den: 'Sings lullabies to the moon' },
+    { r: 'rare', sp: 'seal',       c: '#b8c2cc', c2: '#eef2f5', c3: '#7d8a97', acc: 'lantern', bg: ['#2f3d4a', '#55697a'], ko: '등대 물범', en: 'Lighthouse Seal', dko: '배들에게 길을 비춰 줘요', den: 'Lights the way for the boats' },
+    { r: 'rare', sp: 'crab',       c: '#e2574c', c2: '#ffe0da', c3: '#b8443b', acc: 'sailor',  bg: ['#e4eef7', '#c7d9ec'], ko: '선장 꽃게', en: 'Captain Crab', dko: '작은 배의 용감한 선장', den: 'Brave captain of a tiny boat' },
+    { r: 'rare', sp: 'dolphin',    c: '#6fb5d8', c2: '#e0f2fa', c3: '#3f8fbf', acc: 'wave',    bg: ['#d9eef8', '#a9d6ee'], ko: '파도 돌고래', en: 'Wave Dolphin', dko: '파도를 타고 놀아요', den: 'Rides the waves for fun' },
+    { r: 'rare', sp: 'octopus',    c: '#c99a7a', c2: '#f6e6da', c3: '#a07656', acc: 'letter',  bg: ['#eef0e6', '#d8dcc8'], ko: '우체부 문어', en: 'Postman Octopus', dko: '여덟 통을 한 번에 배달', den: 'Delivers eight letters at once' },
+    { r: 'rare', sp: 'starfish',   c: '#ffd27a', c2: '#fff4d6', c3: '#e2a84a', acc: 'stars',   bg: ['#2f355f', '#5a5f99'], ko: '소원 불가사리', en: 'Wishing Starfish', dko: '하늘에서 떨어진 별이래요', den: 'They say it fell from the sky' },
+    // 영웅 3
+    { r: 'hero', sp: 'turtle',     c: '#7fb27a', c2: '#e1efd6', c3: '#4f7d55', acc: 'staff',   bg: ['#d6eadf', '#9fcbb2'], ko: '바다지기 거북', en: 'Sea Keeper Turtle', dko: '바다를 백 년 동안 지켰어요', den: 'Has guarded the sea for a century' },
+    { r: 'hero', sp: 'whale',      c: '#eef0ff', c2: '#ffffff', c3: '#c9b8ff', acc: 'stars',   bg: ['#353a6b', '#6b6fb0'], ko: '별빛 고래', en: 'Starlight Whale', dko: '물을 뿜으면 별이 쏟아져요', den: 'Its spout showers stars' },
+    { r: 'hero', sp: 'fairy',      c: '#dff4ff', c2: '#f6fcff', c3: '#8fd3f0', acc: 'wand',    bg: ['#e2eef8', '#cfe6f2'], ko: '물방울 요정', en: 'Droplet Fairy', dko: '물방울에 노래를 담아요', den: 'Puts songs inside water drops' },
+    // 전설 2
+    { r: 'legend', sp: 'spirit',   c: '#f6a6a0', c2: '#ffe6e2', c3: '#d9776c', acc: 'none', trunk: '#e07a72', bg: ['#1f3f4f', '#3f7f8f'], ko: '산호 정령', en: 'Coral Spirit', dko: '천 년 된 산호초의 마음', den: 'The heart of a thousand-year reef' },
+    { r: 'legend', sp: 'clam',     c: '#f2c14e', c2: '#fff2c7', c3: '#c48a1c', acc: 'crown',   bg: ['#4a3a1c', '#a07a2a'], ko: '황금 진주 조개', en: 'Golden Pearl Clam', dko: '황금 진주의 주인', den: 'Keeper of the golden pearl' },
+    // 무지개 1
+    { r: 'rainbow', sp: 'whale',   c: '#fff6fb', c2: '#ffffff', c3: '#8a7bd8', acc: 'star',    bg: ['#2b2f5c', '#7b5aa8'], ko: '무지개 고래', en: 'Rainbow Whale', dko: '물을 뿜으면 무지개가 떠요', den: 'Its spout makes a rainbow' }
+  ];
+  SEA.forEach(function (c, i) { c.set = 2; c.n = i + 1; c.no = 36 + i + 1; c.id = 'o' + (c.n < 10 ? '0' : '') + c.n; });
+
+  var BY_ID = {};
+  CARDS.concat(SEA).forEach(function (c) { BY_ID[c.id] = c; });
+  var ALL = CARDS.concat(SEA);
+
+  var COMPLETE_BONUS_2 = 500;
+  var SETS = [
+    { id: 1, ko: '숲속 친구들', en: 'Forest Friends', cards: CARDS, bonus: COMPLETE_BONUS },
+    { id: 2, ko: '바다 친구들', en: 'Sea Friends', cards: SEA, bonus: COMPLETE_BONUS_2 }
+  ];
   var COLLECTION = { id: 1, ko: '숲속 친구들', en: 'Forest Friends', size: CARDS.length };
 
   /* ---------- random ---------- */
@@ -113,17 +169,31 @@
   /* ---------- state ---------- */
   function newState() {
     return { v: 1, coins: START_COINS, owned: {}, packs: 0, sinceNew: 0, plays: 0,
-             sold: 0, done: false, doneAt: null, seen: {} };
+             sold: 0, done: false, doneAt: null, seen: {},
+             set: 1, done2: false, doneAt2: null, sinceNew2: 0 };
   }
+
+  /* per-set state fields: set 1 keeps the v1.0.0 names so old saves load as is */
+  function key(name, n) { return n === 2 ? name + '2' : name; }
+  function cardsOf(n) { return n === 2 ? SEA : CARDS; }
+  function isDone(s, n) { return !!s[key('done', n || 1)]; }
+  function doneAt(s, n) { return s[key('doneAt', n || 1)] || null; }
+  function unlocked(s, n) { return n !== 2 || !!s.done; }
+  function activeSet(s) { return s.set === 2 && s.done ? 2 : 1; }
+  function setActive(s, n) { if (!unlocked(s, n)) return false; s.set = n === 2 ? 2 : 1; return true; }
 
   function sanitize(raw) {
     var s = newState();
     if (!raw || typeof raw !== 'object') return s;
     var n = function (v) { v = Number(v); return isFinite(v) && v > 0 ? Math.floor(v) : 0; };
+    var day = function (v) { return typeof v === 'string' ? v.slice(0, 10) : null; };
     s.coins = raw.coins === undefined ? START_COINS : n(raw.coins);
     s.packs = n(raw.packs); s.sinceNew = Math.min(GUARANTEE_EVERY - 1, n(raw.sinceNew));
+    s.sinceNew2 = Math.min(GUARANTEE_EVERY - 1, n(raw.sinceNew2));
     s.plays = n(raw.plays); s.sold = n(raw.sold);
-    s.done = !!raw.done; s.doneAt = typeof raw.doneAt === 'string' ? raw.doneAt.slice(0, 10) : null;
+    s.done = !!raw.done; s.doneAt = day(raw.doneAt);
+    s.done2 = s.done && !!raw.done2; s.doneAt2 = s.done2 ? day(raw.doneAt2) : null;
+    s.set = s.done && raw.set === 2 ? 2 : 1;
     if (raw.owned && typeof raw.owned === 'object') {
       for (var k in raw.owned) { if (BY_ID[k] && n(raw.owned[k]) > 0) s.owned[k] = Math.min(999, n(raw.owned[k])); }
     }
@@ -133,26 +203,34 @@
     return s;
   }
 
-  function ownedCount(s) { var n = 0; for (var k in s.owned) { if (s.owned[k] > 0) n++; } return n; }
+  function ownedCount(s, set) {
+    var list = cardsOf(set || activeSet(s)), n = 0;
+    list.forEach(function (c) { if (s.owned[c.id] > 0) n++; });
+    return n;
+  }
   function dupes(s, id) { return Math.max(0, (s.owned[id] || 0) - 1); }
-  function packsToGuarantee(s) { return GUARANTEE_EVERY - s.sinceNew; }
+  function packsToGuarantee(s, set) { return GUARANTEE_EVERY - s[key('sinceNew', set || activeSet(s))]; }
 
-  /* Open one pack. Returns {cards:[{id,isNew,guaranteed}], guaranteed, completed}
-     or null when there are not enough coins. Mutates s. */
-  function openPack(s, rnd) {
+  /* Open one pack of the active set (or of `set`). Returns
+     {set, cards:[{id,isNew,guaranteed}], guaranteed, completed, bonus}
+     or null when there are not enough coins or the set is still locked. */
+  function openPack(s, rnd, set) {
     rnd = rnd || Math.random;
+    set = set || activeSet(s);
+    if (!unlocked(s, set)) return null;
     if (s.coins < PACK_PRICE) return null;
+    var list = cardsOf(set), sk = key('sinceNew', set);
     s.coins -= PACK_PRICE;
     var ids = [];
     for (var i = 0; i < PACK_SIZE; i++) {
       var r = rollRarity(rnd);
-      var pool = CARDS.filter(function (c) { return c.r === r; });
+      var pool = list.filter(function (c) { return c.r === r; });
       ids.push(pick(pool, rnd).id);
     }
-    var missing = CARDS.filter(function (c) { return !s.owned[c.id]; });
+    var missing = list.filter(function (c) { return !s.owned[c.id]; });
     var anyNew = ids.some(function (id) { return !s.owned[id]; });
     var guaranteed = false;
-    if (!anyNew && missing.length && s.sinceNew >= GUARANTEE_EVERY - 1) {
+    if (!anyNew && missing.length && s[sk] >= GUARANTEE_EVERY - 1) {
       ids[PACK_SIZE - 1] = pick(missing, rnd).id;
       guaranteed = true;
     }
@@ -164,12 +242,13 @@
       out.push({ id: id, isNew: isNew, guaranteed: guaranteed && idx === PACK_SIZE - 1 });
     });
     s.packs += 1;
-    s.sinceNew = gotNew ? 0 : Math.min(GUARANTEE_EVERY - 1, s.sinceNew + 1);
-    var completed = false;
-    if (!s.done && ownedCount(s) === CARDS.length) {
-      s.done = true; completed = true; s.coins += COMPLETE_BONUS;
+    s[sk] = gotNew ? 0 : Math.min(GUARANTEE_EVERY - 1, s[sk] + 1);
+    var completed = false, bonus = 0, dk = key('done', set);
+    if (!s[dk] && ownedCount(s, set) === list.length) {
+      s[dk] = true; completed = true; bonus = SETS[set - 1].bonus; s.coins += bonus;
+      if (set === 1) s.set = 2;      // the next pack you buy is from 바다 친구들
     }
-    return { cards: out, guaranteed: guaranteed, completed: completed };
+    return { set: set, cards: out, guaranteed: guaranteed, completed: completed, bonus: bonus };
   }
 
   function sellPrice(id) { return RARITIES[R_INDEX[BY_ID[id].r]].sell; }
@@ -185,18 +264,19 @@
 
   /* Sell every duplicate up to and including 영웅. 전설·무지개 are sold one by
      one with a confirm, so a mis-tap can never lose them. */
-  function bulkPreview(s) {
+  function bulkPreview(s, set) {
     var coins = 0, cards = 0;
-    CARDS.forEach(function (c) {
+    cardsOf(set || activeSet(s)).forEach(function (c) {
       if (R_INDEX[c.r] > R_INDEX.hero) return;
       var d = dupes(s, c.id);
       coins += d * sellPrice(c.id); cards += d;
     });
     return { coins: coins, cards: cards };
   }
-  function sellAllDupes(s) {
-    var got = bulkPreview(s);
-    CARDS.forEach(function (c) {
+  function sellAllDupes(s, set) {
+    set = set || activeSet(s);
+    var got = bulkPreview(s, set);
+    cardsOf(set).forEach(function (c) {
       if (R_INDEX[c.r] > R_INDEX.hero) return;
       var d = dupes(s, c.id);
       if (d > 0) { s.owned[c.id] -= d; s.sold += d; }
@@ -393,9 +473,9 @@
       case 'firefly':
         return bodyBase(c, { noBelly: true }) + '<ellipse cx="60" cy="104" rx="16" ry="10" fill="' + c.c3 + '"/><ellipse cx="60" cy="104" rx="24" ry="16" fill="' + c.c3 + '" opacity=".25"/>';
       case 'spirit':
-        return '<path d="M38 118 C40 100 42 86 46 80 L74 80 C78 86 80 100 82 118 Z" fill="#8a6a48"/>' +
+        return '<path d="M38 118 C40 100 42 86 46 80 L74 80 C78 86 80 100 82 118 Z" fill="' + (c.trunk || '#8a6a48') + '"/>' +
                '<path d="M50 118 Q52 100 54 88 M66 118 Q66 104 70 90" stroke="#6f5236" stroke-width="2" fill="none"/>' +
-               '<path d="M38 118 Q30 116 26 118 M82 118 Q90 116 94 118" stroke="#8a6a48" stroke-width="5" stroke-linecap="round"/>';
+               '<path d="M38 118 Q30 116 26 118 M82 118 Q90 116 94 118" stroke="' + (c.trunk || '#8a6a48') + '" stroke-width="5" stroke-linecap="round"/>';
       case 'mushroom':
         return bodyBase(c, { body: c.c2 });
       case 'sheep':
@@ -466,6 +546,139 @@
     }
   }
 
+  /* ---------- set 2 sea creatures (whole figure: back + body + head + face) ---------- */
+  var SEA_SP = { fish: 1, crab: 1, starfish: 1, clam: 1, jelly: 1, puffer: 1, seahorse: 1, penguin: 1, turtle: 1, octopus: 1, seal: 1, dolphin: 1, whale: 1 };
+  function hi(x, y, rx, ry) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="#fff" opacity=".22" transform="rotate(-20 ' + x + ' ' + y + ')"/>'; }
+  function blush(x1, x2, y) {
+    return '<ellipse cx="' + x1 + '" cy="' + y + '" rx="5.5" ry="3.4" fill="' + BLUSH + '" opacity=".6"/><ellipse cx="' + x2 + '" cy="' + y + '" rx="5.5" ry="3.4" fill="' + BLUSH + '" opacity=".6"/>';
+  }
+  function seaFigure(c) {
+    var s = '', i;
+    switch (c.sp) {
+      case 'fish':
+        s += '<path d="M88 66 L112 46 Q106 66 112 86 Z" fill="' + c.c3 + '"/>';
+        s += '<path d="M44 40 Q58 20 74 38 Z" fill="' + c.c3 + '"/>';
+        s += '<ellipse cx="58" cy="66" rx="36" ry="30" fill="' + c.c + '"/>' + hi(46, 48, 11, 5);
+        s += '<ellipse cx="56" cy="80" rx="20" ry="11" fill="' + c.c2 + '"/>';
+        if (c.acc === 'stripes') s += '<path d="M70 40 Q76 66 70 92 M82 46 Q87 66 82 86" stroke="' + c.c3 + '" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/>';
+        s += '<ellipse cx="66" cy="78" rx="8" ry="4" fill="' + c.c3 + '" transform="rotate(25 66 78)"/>';
+        return s + eyes(44, 64, 60, true) + blush(36, 72, 71) + mouth(72) +
+          '<circle cx="28" cy="50" r="3.5" fill="none" stroke="#fff" stroke-width="1.5" opacity=".8"/><circle cx="22" cy="40" r="2.4" fill="none" stroke="#fff" stroke-width="1.3" opacity=".7"/>';
+      case 'puffer':
+        for (i = 0; i < 14; i++) {
+          var a = i / 14 * Math.PI * 2, x1 = h(60 + Math.cos(a) * 32), y1 = h(64 + Math.sin(a) * 32);
+          var x2 = h(60 + Math.cos(a) * 42), y2 = h(64 + Math.sin(a) * 42);
+          s += '<path d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" stroke="' + c.c3 + '" stroke-width="4" stroke-linecap="round"/>';
+        }
+        s += '<circle cx="60" cy="64" r="34" fill="' + c.c + '"/>' + hi(48, 44, 12, 6);
+        s += '<ellipse cx="60" cy="80" rx="22" ry="13" fill="' + c.c2 + '"/>';
+        s += '<ellipse cx="24" cy="70" rx="7" ry="4" fill="' + c.c3 + '" transform="rotate(-25 24 70)"/><ellipse cx="96" cy="70" rx="7" ry="4" fill="' + c.c3 + '" transform="rotate(25 96 70)"/>';
+        return s + eyes(47, 73, 58, true) + cheeks(70) + '<ellipse cx="60" cy="73" rx="4" ry="3.4" fill="' + INK + '"/>';
+      case 'octopus':
+        [[30, 112], [42, 116], [54, 118], [66, 118], [78, 116], [90, 112]].forEach(function (p, k) {
+          var sx = 36 + k * 9.6, mx = h((sx + p[0]) / 2 + (k % 2 ? 6 : -6));
+          s += '<path d="M' + h(sx) + ' 76 Q' + mx + ' 98 ' + p[0] + ' ' + p[1] + '" stroke="' + c.c + '" stroke-width="9" fill="none" stroke-linecap="round"/>';
+          s += '<circle cx="' + h((sx + p[0]) / 2) + '" cy="' + h(96 + (k % 2) * 2) + '" r="1.8" fill="' + c.c2 + '"/>';
+        });
+        s += '<ellipse cx="60" cy="52" rx="33" ry="31" fill="' + c.c + '"/>' + hi(48, 34, 11, 6);
+        s += '<path d="M30 70 Q60 84 90 70 L90 76 Q60 90 30 76 Z" fill="' + c.c + '"/>';
+        return s + eyes(47, 73, 56, false) + cheeks(66) + mouth(67);
+      case 'crab':
+        s += '<path d="M30 80 L14 90 M30 88 L16 100 M34 94 L22 108 M90 80 L106 90 M90 88 L104 100 M86 94 L98 108" stroke="' + c.c3 + '" stroke-width="4" stroke-linecap="round"/>';
+        s += '<path d="M34 70 L24 56 M86 70 L96 56" stroke="' + c.c + '" stroke-width="6" stroke-linecap="round"/>';
+        s += '<circle cx="20" cy="50" r="12" fill="' + c.c + '"/><path d="M14 40 L22 50 L10 48 Z" fill="' + c.bg[0] + '"/>';
+        s += '<circle cx="100" cy="50" r="12" fill="' + c.c + '"/><path d="M106 40 L98 50 L110 48 Z" fill="' + c.bg[0] + '"/>';
+        s += '<path d="M50 62 L46 40 M70 62 L74 40" stroke="' + c.c + '" stroke-width="4" stroke-linecap="round"/>';
+        s += '<ellipse cx="60" cy="78" rx="34" ry="24" fill="' + c.c + '"/>' + hi(46, 64, 11, 5);
+        s += '<ellipse cx="60" cy="86" rx="20" ry="11" fill="' + c.c2 + '"/>';
+        s += '<circle cx="46" cy="38" r="9" fill="#fff"/><circle cx="74" cy="38" r="9" fill="#fff"/>';
+        return s + eyes(46, 74, 38, false) + blush(42, 78, 78) + mouth(82, 'wide');
+      case 'starfish':
+        var pts = [];
+        for (i = 0; i < 10; i++) {
+          var ang = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 22 : 50;
+          pts.push(h(60 + Math.cos(ang) * rr) + ' ' + h(66 + Math.sin(ang) * rr));
+        }
+        s += '<path d="M' + pts.join(' L') + ' Z" fill="' + c.c + '" stroke="' + c.c + '" stroke-width="10" stroke-linejoin="round"/>';
+        s += '<circle cx="60" cy="22" r="2" fill="' + c.c2 + '"/><circle cx="24" cy="54" r="2" fill="' + c.c2 + '"/><circle cx="96" cy="54" r="2" fill="' + c.c2 + '"/><circle cx="36" cy="100" r="2" fill="' + c.c2 + '"/><circle cx="84" cy="100" r="2" fill="' + c.c2 + '"/>';
+        return s + eyes(50, 70, 62, false) + blush(42, 78, 72) + mouth(72);
+      case 'clam':
+        s += '<path d="M18 72 Q20 28 60 24 Q100 28 102 72 Z" fill="' + c.c + '"/>';
+        s += '<path d="M60 26 V70 M42 30 L50 70 M78 30 L70 70 M28 42 L40 70 M92 42 L80 70" stroke="' + c.c3 + '" stroke-width="1.8" opacity=".7"/>' + hi(42, 38, 10, 5);
+        s += '<path d="M22 74 Q60 82 98 74 Q94 104 60 108 Q26 104 22 74 Z" fill="' + c.c3 + '" opacity=".35"/>';
+        s += '<circle cx="60" cy="88" r="9" fill="#fff7f0"/><circle cx="57" cy="85" r="3" fill="#fff"/>';
+        s += '<path d="M18 74 Q60 120 102 74 Q100 82 96 84 Q60 112 24 84 Q20 82 18 74 Z" fill="' + c.c + '"/>';
+        return s + eyes(47, 73, 50, false) + cheeks(60) + mouth(60);
+      case 'jelly':
+        s += '<path d="M36 70 Q30 86 38 96 Q44 104 38 114 M50 72 Q46 90 52 100 Q56 108 52 116 M70 72 Q74 90 68 100 Q64 108 68 116 M84 70 Q90 86 82 96 Q76 104 82 114" stroke="' + c.c3 + '" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
+        s += '<path d="M24 66 Q24 22 60 22 Q96 22 96 66 Q88 74 78 66 Q69 74 60 66 Q51 74 42 66 Q33 74 24 66 Z" fill="' + c.c + '" opacity=".95"/>';
+        s += '<ellipse cx="60" cy="44" rx="20" ry="12" fill="' + c.c2 + '" opacity=".55"/>' + hi(44, 34, 9, 5);
+        return s + eyes(47, 73, 48, false) + cheeks(58) + mouth(58);
+      case 'seahorse':
+        s += '<path d="M50 62 Q36 84 54 94 Q72 102 66 112 Q60 120 50 114" stroke="' + c.c + '" stroke-width="16" fill="none" stroke-linecap="round"/>';
+        s += '<path d="M50 70 Q44 84 56 90" stroke="' + c.c2 + '" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="3 4"/>';
+        s += '<ellipse cx="34" cy="78" rx="8" ry="12" fill="' + c.c3 + '" opacity=".85"/>';
+        s += '<path d="M40 30 L34 22 L44 26 L44 18 L50 26 L54 18 L56 28 Z" fill="' + c.c3 + '"/>';
+        s += '<ellipse cx="82" cy="50" rx="14" ry="7" fill="' + c.c + '"/><circle cx="95" cy="50" r="3.2" fill="' + c.c3 + '"/>';
+        s += '<circle cx="58" cy="46" r="24" fill="' + c.c + '"/>' + hi(50, 32, 8, 4);
+        return s + eyes(52, 68, 44, false) + blush(48, 72, 54) + mouth(55);
+      case 'penguin':
+        s += '<ellipse cx="49" cy="112" rx="8" ry="4.5" fill="' + c.c3 + '"/><ellipse cx="71" cy="112" rx="8" ry="4.5" fill="' + c.c3 + '"/>';
+        s += '<ellipse cx="34" cy="92" rx="7" ry="15" fill="' + c.c + '" transform="rotate(18 34 92)"/><ellipse cx="86" cy="92" rx="7" ry="15" fill="' + c.c + '" transform="rotate(-18 86 92)"/>';
+        s += '<ellipse cx="60" cy="94" rx="25" ry="20" fill="' + c.c + '"/><ellipse cx="60" cy="98" rx="16" ry="14" fill="' + c.c2 + '"/>';
+        s += head(c) + '<circle cx="49" cy="58" r="13" fill="' + c.c2 + '"/><circle cx="71" cy="58" r="13" fill="' + c.c2 + '"/><ellipse cx="60" cy="68" rx="18" ry="11" fill="' + c.c2 + '"/>';
+        return s + eyes(50, 70, 56, false) + cheeks(68) + mouth(66, 'beak');
+      case 'turtle':
+        s += '<ellipse cx="28" cy="98" rx="11" ry="6" fill="' + c.c + '" transform="rotate(-25 28 98)"/><ellipse cx="92" cy="98" rx="11" ry="6" fill="' + c.c + '" transform="rotate(25 92 98)"/>';
+        s += '<ellipse cx="60" cy="96" rx="34" ry="20" fill="' + c.c3 + '"/>';
+        s += '<path d="M48 84 L60 78 L72 84 L72 96 L60 102 L48 96 Z" fill="none" stroke="' + c.c2 + '" stroke-width="2"/><path d="M48 90 H32 M72 90 H88 M60 102 V114" stroke="' + c.c2 + '" stroke-width="2"/>';
+        s += '<circle cx="60" cy="52" r="29" fill="' + c.c + '"/>' + hi(50, 36, 10, 5);
+        return s + eyes(48, 72, 52, false) + blush(40, 80, 62) + mouth(63);
+      case 'seal':
+        s += '<ellipse cx="44" cy="114" rx="11" ry="4" fill="' + c.c3 + '" transform="rotate(-12 44 114)"/><ellipse cx="76" cy="114" rx="11" ry="4" fill="' + c.c3 + '" transform="rotate(12 76 114)"/>';
+        s += '<ellipse cx="60" cy="96" rx="27" ry="20" fill="' + c.c + '"/><ellipse cx="60" cy="100" rx="15" ry="12" fill="' + c.c2 + '"/>';
+        s += '<ellipse cx="32" cy="100" rx="6" ry="11" fill="' + c.c3 + '" transform="rotate(35 32 100)"/><ellipse cx="88" cy="100" rx="6" ry="11" fill="' + c.c3 + '" transform="rotate(-35 88 100)"/>';
+        s += head(c) + '<ellipse cx="60" cy="68" rx="14" ry="9" fill="' + c.c2 + '"/>';
+        s += '<path d="M48 68 H34 M48 71 L35 75 M72 68 H86 M72 71 L85 75" stroke="' + c.c3 + '" stroke-width="1.3" stroke-linecap="round"/>';
+        return s + eyes(47, 73, 54, true) + cheeks(64, 0.45) + nose(64) + mouth(70);
+      case 'dolphin':
+        s += '<path d="M54 30 Q62 10 76 26 Z" fill="' + c.c3 + '"/>';
+        s += '<ellipse cx="60" cy="102" rx="20" ry="13" fill="' + c.c + '"/><ellipse cx="60" cy="104" rx="11" ry="8" fill="' + c.c2 + '"/>';
+        s += '<ellipse cx="36" cy="96" rx="5.5" ry="12" fill="' + c.c3 + '" transform="rotate(40 36 96)"/><ellipse cx="84" cy="96" rx="5.5" ry="12" fill="' + c.c3 + '" transform="rotate(-40 84 96)"/>';
+        s += '<ellipse cx="60" cy="58" rx="32" ry="30" fill="' + c.c + '"/>' + hi(48, 40, 11, 6);
+        s += '<ellipse cx="60" cy="76" rx="15" ry="9" fill="' + c.c2 + '"/>';
+        return s + eyes(46, 74, 56, false) + blush(38, 82, 66) + mouth(77, 'wide');
+      case 'whale':
+        s += '<path d="M96 66 Q110 46 118 40 Q112 54 116 62 Q104 60 98 76 Z" fill="' + c.c3 + '"/>';
+        s += '<path d="M60 30 Q54 18 44 16 M60 30 Q66 18 76 16 M60 30 V14" stroke="#bfe8f5" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
+        s += '<ellipse cx="58" cy="72" rx="44" ry="36" fill="' + c.c + '"/>' + hi(40, 50, 13, 6);
+        s += '<path d="M24 86 Q58 112 92 86 Q86 104 58 106 Q30 104 24 86 Z" fill="' + c.c2 + '"/>';
+        s += '<path d="M40 94 Q58 104 76 94 M46 100 Q58 106 70 100" stroke="' + c.c3 + '" stroke-width="1.4" fill="none" opacity=".6"/>';
+        s += '<ellipse cx="22" cy="96" rx="5" ry="11" fill="' + c.c3 + '" transform="rotate(45 22 96)"/>';
+        return s + eyes(42, 72, 66, false) + blush(34, 80, 76) + mouth(78, 'wide');
+    }
+    return '';
+  }
+  function seaAcc(c) {
+    switch (c.acc) {
+      case 'conch':
+        return '<path d="M86 36 Q104 34 106 52 Q106 66 90 66 Q78 62 80 50 Q84 40 96 46 Q100 54 92 56" fill="#f7d7b6" stroke="#d9a77a" stroke-width="2"/>';
+      case 'kelp':
+        return '<path d="M98 118 Q90 100 100 86 Q110 72 100 56" stroke="#5fae6a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M14 118 Q22 104 14 92" stroke="#7fbf6a" stroke-width="4" fill="none" stroke-linecap="round"/>';
+      case 'sailor':
+        return '<path d="M38 30 Q60 6 82 30 Z" fill="#ffffff" stroke="#c9d3de"/><rect x="36" y="27" width="48" height="7" rx="3" fill="#3f6fb0"/><circle cx="60" cy="18" r="3" fill="#ffd55c"/>';
+      case 'wave':
+        return '<path d="M4 108 Q18 96 30 106 Q42 116 54 104 Q66 94 78 106 Q90 116 102 104 Q110 98 116 102 V120 H4 Z" fill="#ffffff" opacity=".65"/>';
+      case 'staff':
+        return '<path d="M98 112 V40" stroke="#c9a46a" stroke-width="4" stroke-linecap="round"/><circle cx="98" cy="34" r="7" fill="#fff7f0" stroke="#e2b34a" stroke-width="2"/><circle cx="96" cy="32" r="2.2" fill="#fff"/>' +
+               '<path d="M36 84 Q60 94 84 84 L84 90 Q60 100 36 90 Z" fill="' + c.c3 + '"/>';
+      case 'crown':
+        return '<path d="M42 22 L46 6 L54 16 L60 2 L66 16 L74 6 L78 22 Z" fill="#ffd84d" stroke="#c48a1c" stroke-width="1.5"/><circle cx="60" cy="14" r="2.6" fill="#e2574c"/>' +
+               '<circle cx="60" cy="88" r="9" fill="#ffe27a" stroke="#c48a1c"/><circle cx="57" cy="85" r="3" fill="#fff"/>';
+    }
+    return acc(c);
+  }
+
   /* background: soft gradient + little forest decor seeded by card number */
   function backdrop(c) {
     var g = '<defs><radialGradient id="bg' + c.id + '" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="' + c.bg[0] + '"/><stop offset="1" stop-color="' + c.bg[1] + '"/></radialGradient>' +
@@ -474,9 +687,11 @@
     var rnd = mulberry32(c.no * 7919), s = '';
     var dark = /^#[0-5]/.test(c.bg[0]);
     var leaf = dark ? 'rgba(255,255,255,.18)' : 'rgba(95,140,80,.22)';
+    var sea = c.set === 2;
     for (var i = 0; i < 5; i++) {
       var x = h(8 + rnd() * 104), y = h(8 + rnd() * 50), a = Math.round(rnd() * 360);
-      s += '<ellipse cx="' + x + '" cy="' + y + '" rx="5" ry="2.4" fill="' + leaf + '" transform="rotate(' + a + ' ' + x + ' ' + y + ')"/>';
+      if (sea) s += '<circle cx="' + x + '" cy="' + y + '" r="' + h(2 + rnd() * 3) + '" fill="none" stroke="rgba(255,255,255,' + (dark ? '.4' : '.75') + ')" stroke-width="1.3"/>';
+      else s += '<ellipse cx="' + x + '" cy="' + y + '" rx="5" ry="2.4" fill="' + leaf + '" transform="rotate(' + a + ' ' + x + ' ' + y + ')"/>';
     }
     if (R_INDEX[c.r] >= R_INDEX.shiny || dark) {
       for (var j = 0; j < 4 + R_INDEX[c.r]; j++) {
@@ -485,7 +700,7 @@
       }
     }
     // ground
-    s += '<ellipse cx="60" cy="118" rx="48" ry="9" fill="' + (dark ? 'rgba(0,0,0,.22)' : 'rgba(95,125,80,.18)') + '"/>';
+    s += '<ellipse cx="60" cy="118" rx="48" ry="9" fill="' + (dark ? 'rgba(0,0,0,.22)' : (sea ? 'rgba(214,190,140,.45)' : 'rgba(95,125,80,.18)')) + '"/>';
     if (c.r === 'rainbow') s += '<path d="M8 70 A52 52 0 0 1 112 70" fill="none" stroke="url(#rb' + c.id + ')" stroke-width="7" opacity=".55"/>';
     return g + s;
   }
@@ -497,11 +712,12 @@
     if (!c) return '';
     return '<svg class="mc-svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">' +
       (bare ? (c.r === 'rainbow' ? backdrop(c).replace(/<rect[^>]*\/>[\s\S]*$/, '') : '') : backdrop(c)) +
-      back(c) + ears(c) + bodyFor(c) + headFor(c) + face(c) + acc(c) + '</svg>';
+      (SEA_SP[c.sp] ? seaFigure(c) + seaAcc(c) : back(c) + ears(c) + bodyFor(c) + headFor(c) + face(c) + (c.set === 2 ? seaAcc(c) : acc(c))) + '</svg>';
   }
 
   var API = {
-    VERSION: VERSION, RARITIES: RARITIES, R_INDEX: R_INDEX, CARDS: CARDS, BY_ID: BY_ID, COLLECTION: COLLECTION,
+    VERSION: VERSION, RARITIES: RARITIES, R_INDEX: R_INDEX, CARDS: CARDS, SEA: SEA, ALL: ALL, SETS: SETS, BY_ID: BY_ID, COLLECTION: COLLECTION,
+    cardsOf: cardsOf, isDone: isDone, doneAt: doneAt, unlocked: unlocked, activeSet: activeSet, setActive: setActive,
     PACK_PRICE: PACK_PRICE, PACK_SIZE: PACK_SIZE, START_COINS: START_COINS, GUARANTEE_EVERY: GUARANTEE_EVERY,
     COMPLETE_BONUS: COMPLETE_BONUS, MINI_REWARD: MINI_REWARD,
     mulberry32: mulberry32, rollRarity: rollRarity, newState: newState, sanitize: sanitize,

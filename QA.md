@@ -69,30 +69,30 @@
 | `assets/i18n.js?v=` (01·03·07·08·09·10·11·12·13·14·15·16 + 그 가이드) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
 | `assets/mm-cross.js?v=` (01·03·07·08·09·10·11·12·13·14·15·16 결과 화면, B1 교차 유입 배너) | `1.0.0` | 이 파일의 머리 주석·`VERSION`(바꾸면 둘을 함께, 부르는 네 페이지의 `?v=`도) |
 | `assets/mm-kit.js?v=` (봇이 새로 만드는 앱의 셸) | `1.0.0` | 이 파일의 머리 주석·`VERSION`(= `agent.KIT_VER`, 바꾸면 셋을 함께) |
-| 01 게임·01 가이드 pill | `v1.10.1` | 01 앱 버전 |
-| 01 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.10.1` | 01 앱 버전 |
-| 03 앱·03 가이드 pill | `v1.2.3` | 03 앱 버전 |
-| 03 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.3` | 03 앱 버전 |
+| 01 게임·01 가이드 pill | `v1.10.2` | 01 앱 버전 |
+| 01 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.10.2` | 01 앱 버전 |
+| 03 앱·03 가이드 pill | `v1.3.0` | 03 앱 버전 |
+| 03 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.3.0` | 03 앱 버전 |
 | 04 도구·04 가이드·04 프리셋 랜딩 3장 pill | `v1.5.0` | 04 앱 버전 |
 | 04 `style.css?v=` · `presets.js?v=` · `app.js?v=` (랜딩 3장 포함) | `1.5.0` | 04 앱 버전 |
-| 07 앱·07 가이드 pill | `v1.3.0` | 07 앱 버전 |
-| 07 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.3.0` | 07 앱 버전 |
-| 08 앱·08 가이드 pill | `v1.2.1` | 08 앱 버전 |
-| 08 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.1` | 08 앱 버전 |
-| 09 앱·09 가이드 pill | `v1.0.0` | 09 앱 버전 |
-| 09 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.0.0` | 09 앱 버전 |
-| 10 앱·10 가이드 pill | `v1.1.0` | 10 앱 버전 |
-| 10 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 10 앱 버전 |
-| 11 앱·11 가이드 pill | `v1.0.0` | 11 앱 버전 |
-| 11 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `words.js?v=` | `1.0.0` | 11 앱 버전 |
-| 12 앱·12 가이드 pill | `v1.0.0` | 12 앱 버전 |
-| 12 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.0.0` | 12 앱 버전 |
-| 13 앱·13 가이드 pill | `v1.1.0` | 13 앱 버전 |
-| 13 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 13 앱 버전 |
-| 14 앱·14 가이드 pill | `v1.0.0` | 14 앱 버전 |
-| 14 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.0.0` | 14 앱 버전 |
-| 15 앱·15 가이드 pill | `v1.3.0` | 15 앱 버전 |
-| 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` | `1.3.0` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
+| 07 앱·07 가이드 pill | `v1.4.0` | 07 앱 버전 |
+| 07 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.4.0` | 07 앱 버전 |
+| 08 앱·08 가이드 pill | `v1.3.0` | 08 앱 버전 |
+| 08 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.3.0` | 08 앱 버전 |
+| 09 앱·09 가이드 pill | `v1.1.0` | 09 앱 버전 |
+| 09 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 09 앱 버전 |
+| 10 앱·10 가이드 pill | `v1.2.0` | 10 앱 버전 |
+| 10 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.0` | 10 앱 버전 |
+| 11 앱·11 가이드 pill | `v1.1.0` | 11 앱 버전 |
+| 11 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `words.js?v=` | `1.1.0` | 11 앱 버전 |
+| 12 앱·12 가이드 pill | `v1.1.0` | 12 앱 버전 |
+| 12 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 12 앱 버전 |
+| 13 앱·13 가이드 pill | `v1.2.0` | 13 앱 버전 |
+| 13 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.0` | 13 앱 버전 |
+| 14 앱·14 가이드 pill | `v1.1.0` | 14 앱 버전 |
+| 14 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 14 앱 버전 |
+| 15 앱·15 가이드 pill | `v1.3.1` | 15 앱 버전 |
+| 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` | `1.3.1` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
 | 16 앱·16 가이드 pill | `v1.0.0` | 16 앱 버전 |
 | 16 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `cards.js?v=` | `1.0.0` | 16 앱 버전(`cards.js`·`game.js`의 `VERSION`과 같게) |
 

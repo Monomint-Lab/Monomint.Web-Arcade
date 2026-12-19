@@ -916,10 +916,10 @@
   {
     "id": "20261219-120008-93",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-19T12:00:08",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-19T12:01:01",
+    "result": "점검 정상 · 17-mind-tests (31/36) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/17-mind-tests/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-19T12:00:55"

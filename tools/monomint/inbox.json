@@ -993,10 +993,10 @@
   {
     "id": "20261219-190028-100",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-19T19:00:28",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-19T19:01:24",
+    "result": "점검 정상 · blog (2/37) · 링크·그림 17개 · 가이드 없음\nhttps://monomint-lab.github.io/blog/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-19T19:01:15"

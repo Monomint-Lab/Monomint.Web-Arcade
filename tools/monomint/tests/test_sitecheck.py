@@ -149,6 +149,37 @@ class Check(Base):
         self.assertTrue(first.startswith("[실패] 점검 고장 · 01-orbit-merge"))
         self.assertIn("외 1건", first)
 
+    def test_connection_failure_keeps_error_text(self):
+        # 1219-46: 바깥 주소 연결 실패는 오류 문구까지 실패 기록에 남는다.
+        f, _ = site()
+
+        def checker(url, timeout=None):
+            if url == "https://example.com/x":
+                return {"url": url, "status": 0, "ok": False,
+                        "error": "<urlopen error [Errno 8] nodename\n nor servname provided>"}
+            return {"url": url, "status": 200, "ok": True, "error": ""}
+        rep = sitecheck.check_service(self.SVC, f, checker)
+        self.assertFalse(rep["ok"])
+        want = "화면 깨진 주소 https://example.com/x (연결 실패: <urlopen error [Errno 8] nodename nor servname provided>)"
+        self.assertEqual(rep["problems"][0], want)
+        text = sitecheck.summary(rep)
+        self.assertIn("연결 실패: <urlopen error [Errno 8]", text.splitlines()[0])
+        self.assertIn("- " + want, text)
+
+    def test_page_connection_failure_keeps_error_text(self):
+        def fetcher(url, timeout=15):
+            if url == self.SVC["url"]:
+                return 0, "", "timed out"
+            return 200, GOOD, ""
+        _, c = site()
+        rep = sitecheck.check_service(self.SVC, fetcher, c)
+        self.assertEqual(rep["problems"], ["화면 안 열림(연결 실패: timed out)"])
+
+    def test_connection_failure_without_text(self):
+        self.assertEqual(sitecheck._why(0, ""), "연결 실패")
+        self.assertEqual(sitecheck._why(404, "HTTP 404"), "404")
+        self.assertEqual(len(sitecheck._why(0, "x" * 500)), len("연결 실패: ") + 100)
+
     def test_script_strings_are_not_links(self):
         html = ('<a href="ok.html">x</a><!-- <a href="old.html"> -->'
                 '<script>el.innerHTML = \'<a href="\' + tool.href + \'">\';</script>')

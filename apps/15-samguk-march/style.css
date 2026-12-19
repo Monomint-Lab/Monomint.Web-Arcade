@@ -206,13 +206,14 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   gap: 6px;
 }
 .slot {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   min-width: 0;
-  height: 80px;
-  padding: 0 0 4px;
+  min-height: 84px;
+  padding: 2px 2px 5px;
   border: 2px solid var(--ink);
   border-radius: 10px;
   background: var(--card);
@@ -220,18 +221,36 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.slot canvas { display: block; width: 68px; height: 56px; margin: -4px 0 -2px; }
+/* 1219-26: name sits under the feet (no negative margin) and may wrap to
+   two lines instead of being cut; the level moved to a corner badge. */
+.slot canvas { display: block; flex: none; width: 68px; height: 56px; margin: 0; }
 .slot b {
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 13px;
+  display: block;
+  width: 100%;
+  margin-top: 1px;
+  font-size: 12px;
   font-weight: 800;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.slot .slot-lv {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: rgba(43, 33, 24, .78);
+  color: #FFF8E6;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 15px;
 }
 .slot--empty { border-style: dashed; color: var(--sub); justify-content: center; font-size: 22px; }
-.slots--small .slot { height: 70px; }
-.slots--small .slot canvas { margin-bottom: -6px; }
+.slots--small .slot { min-height: 80px; }
 
 .nat-shu { border-color: var(--shu); }
 .nat-wei { border-color: var(--wei); }
@@ -278,8 +297,8 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   flex-direction: column;
   align-items: center;
   min-width: 0;
-  height: 92px;
-  padding: 0 0 4px;
+  min-height: 92px;
+  padding: 0 2px 4px;
   border: 2px solid var(--ink);
   border-radius: 10px;
   background: var(--card);
@@ -289,13 +308,16 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 }
 .u-card canvas { display: block; width: 68px; height: 56px; margin-top: 4px; }
 .u-card b {
-  max-width: 100%;
-  overflow: hidden;
+  display: block;
+  width: 100%;
   margin-top: 4px;
   font-size: 14px;
   font-weight: 800;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .u-card.is-in { background: #FBE2B6; border-width: 3px; }
 .u-card.is-pick { box-shadow: 0 0 0 3px var(--red); }
@@ -678,7 +700,8 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 @media (max-width: 340px) {
   .title { font-size: 34px; margin-top: 24px; }
   .crest + .title { margin-top: 4px; }
-  .slot b, .u-card b { font-size: 12px; }
+  .slot b { font-size: 11px; }
+  .u-card b { font-size: 12px; }
   .d-btn b { font-size: 14px; }
   .tool-btn b { font-size: 15px; }
   .codex { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -46,6 +46,8 @@ function boot(opts) {
     window: win,
     document: {
       getElementById: (id) => (els[id] = els[id] || fakeEl(id)),
+      // 1219-52: v1.2.0 reads the .app wrapper once at boot (document.querySelector).
+      querySelector: (sel) => (els[sel] = els[sel] || fakeEl(sel)),
       createElement: () => fakeEl('x'), body: { appendChild() {}, removeChild() {} },
     },
     localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
@@ -94,9 +96,11 @@ test('a circle drawn off-centre is judged around the dot, not its own centre', (
   assert.ok(off < centred - 5, off + ' vs ' + centred);
 });
 
-test('the fail rules: close, short, back, slow, small', () => {
+test('the fail rules: close, short, back, slow (no size rule since v1.1.0)', () => {
+  // 1219-52: v1.1.0 shrank the dot zone from 70 to 30 and dropped the
+  // 'too small' rule, so only a line through the dot fails as 'close'.
   let C = boot().C;
-  assert.strictEqual(C.circle({ r: 50 }).reason, 'close');
+  assert.strictEqual(C.circle({ r: 20 }).reason, 'close');
 
   C = boot().C;
   assert.strictEqual(C.circle({ r: 300, turns: 0.6 }).reason, 'short');
@@ -110,9 +114,11 @@ test('the fail rules: close, short, back, slow, small', () => {
   C = boot().C;
   assert.strictEqual(C.circle({ r: 300, ms: 12000 }).reason, 'slow');
 
+  // small and very small circles are scored, not failed
   C = boot().C;
-  // a tiny loop that stays outside the 70-unit dot zone except it averages < 140
-  assert.strictEqual(C.circle({ r: 110 }).reason, 'small');
+  assert.strictEqual(C.circle({ r: 110 }).reason, 'done');
+  C = boot().C;
+  assert.strictEqual(C.circle({ r: 40 }).reason, 'done');
 });
 
 test('a quick tap is not a try and does not count', () => {
@@ -139,7 +145,7 @@ test('a finished try counts, keeps the best and the 90%+ count', () => {
   assert.strictEqual(rec.plays, 2);
   // a failed try changes neither plays nor best
   C.ready();
-  C.circle({ r: 40 });
+  C.circle({ r: 20 });
   assert.strictEqual(C.plays, 2);
   // and it all comes back on the next visit
   const again = boot({ store }).C;

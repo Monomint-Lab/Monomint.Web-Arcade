@@ -883,10 +883,10 @@
   {
     "id": "20261219-090032-90",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-19T09:00:32",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-19T09:01:24",
+    "result": "점검 정상 · cheongyak-score (28/36) · 링크·그림 11개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/cheongyak-score/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-19T09:01:18"

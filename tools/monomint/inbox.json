@@ -938,10 +938,10 @@
   {
     "id": "20261219-140018-95",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "error",
     "created_at": "2026-12-19T14:00:18",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-19T14:01:20",
+    "result": "[실패] 점검 고장 · Tools (33/36) · 가이드 깨진 주소 https://cont.insure.or.kr/ (연결 실패)\nhttps://monomint-lab.github.io/Monomint.Tools/\n- 가이드 깨진 주소 https://cont.insure.or.kr/ (연결 실패)\n확인 못 함 3건: https://twitter.com/intent/tweet?text=%EA%B3%A0%EC%A0%95%EB%B9%84%20%EB%88%84%EC%88%98%20%EC%A7%84%EB%8B%A8 확인 못 함(403); https://www.coupang.com/ 확인 못 함(403); https://www.kt.com/ 확인 못 함(403)",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-19T14:01:04"

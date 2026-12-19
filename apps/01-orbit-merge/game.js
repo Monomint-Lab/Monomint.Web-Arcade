@@ -204,6 +204,9 @@
   var nextLv1El = document.getElementById('nextLv1');
   var nextLv2El = document.getElementById('nextLv2');
   var restartBtn = document.getElementById('restartBtn');
+  var pauseBtn = document.getElementById('pauseBtn');
+  var pauseScr = document.getElementById('oscrPause');
+  var resumeBtn = document.getElementById('resumeBtn');
 
   var startScr = document.getElementById('oscr');
   var overScr = document.getElementById('oscrOver');
@@ -261,6 +264,7 @@
     score: 0,
     fullCols: 0,         // columns full to the ceiling as of the last landing
     best: 0,
+    paused: false,       // 1219-27: P / Esc / the pause button freeze the run
     bestStart: 0,        // best when this run began
     newBest: false,      // NEW BEST banner already fired this run
     dailyRun: null,      // { date, target } while a daily challenge is running
@@ -804,7 +808,16 @@
     S.riseAt = -9999;
   }
 
+  /* 1219-27 — a run cut short by restart (R or the button) or by leaving the
+     page used to drop its score: the best was only saved at game over, so a
+     first run restarted mid-way showed BEST 0 again. */
+  function keepBest() {
+    if (S.score > S.best) { S.best = S.score; saveBest(S.best); }
+  }
+
   function startGame(daily) {
+    if (S.mode === 'playing') { keepBest(); }
+    setPaused(false, true);
     var key = dateKey();
     S.dailyRun = daily ? { date: key, target: dailyTarget(key) } : null;
     S.rng = daily ? mulberry32(hashSeed('orbit-' + key)) : null;
@@ -1003,6 +1016,7 @@
     chainEl.classList.toggle('is-on', S.chain >= 2);
     feverEl.style.width = Math.round(S.feverGauge * 100) + '%';
     feverEl.classList.toggle('is-full', S.feverActive);
+    if (pauseBtn) { pauseBtn.hidden = S.mode !== 'playing'; }
     if (restartBtn) {
       restartBtn.hidden = S.mode !== 'playing';
       restartBtn.classList.toggle('is-armed', restartArmed && S.mode === 'playing');
@@ -1317,7 +1331,7 @@
      A second tap (or Space/Enter) while the core is in the air slams it down:
      the effect can be watched, or skipped when the player is in a hurry. */
   function drop() {
-    if (S.mode !== 'playing') { return; }
+    if (S.mode !== 'playing' || S.paused) { return; }
     if (S.fall) { slam(); return; }
     var c = S.aim;
     if (S.cols[c].length >= ROWS) {
@@ -1449,7 +1463,7 @@
      row — the same once-per-piece rule Tetris uses, so an unwanted draw is
      deferred by a decision instead of rerolled for free. */
   function useHold() {
-    if (S.mode !== 'playing' || S.fall) { return; }
+    if (S.mode !== 'playing' || S.paused || S.fall) { return; }
     if (S.holdLeft <= 0 || S.holdLocked) {
       if (window.Sfx) { Sfx.blocked(); }
       return;
@@ -3003,13 +3017,19 @@
    * Loop
    * ------------------------------------------------------------------ */
   var lastTs = 0;
+  /* 1219-27 — while paused the game clock (S.t) stands still: every timer in
+     the run (fall, slam, fever, combo window, floor sweep) reads S.t, so the
+     time spent paused is simply taken out of it. */
+  var pausedMs = 0;
   function frame(ts) {
     if (!lastTs) { lastTs = ts; }
-    var dt = Math.min((ts - lastTs) / 1000, 0.05);
+    var raw = ts - lastTs;
+    var dt = Math.min(raw / 1000, 0.05);
     lastTs = ts;
-    S.t = ts;
+    if (S.paused) { pausedMs += raw; }
+    S.t = ts - pausedMs;
 
-    update(dt);
+    if (!S.paused) { update(dt); }
     render();
     requestAnimationFrame(frame);
   }
@@ -3035,7 +3055,7 @@
   canvas.addEventListener('pointerdown', function (e) {
     if (window.Sfx) { Sfx.unlock(); }
     if (holdBtn && document.activeElement === holdBtn) { holdBtn.blur(); }
-    if (S.mode !== 'playing') { return; }
+    if (S.mode !== 'playing' || S.paused) { return; }
     if (activePointerId !== null) { e.preventDefault(); return; }
     activePointerId = e.pointerId;
     pointerDown = true;
@@ -3086,6 +3106,12 @@
       }
       return;
     }
+    if (k === 'p' || k === 'P' || k === 'Escape') {
+      if (S.mode === 'playing') { setPaused(!S.paused); e.preventDefault(); }
+      return;
+    }
+    /* While paused only sound (M) and restart (R) still work. */
+    if (S.paused && k !== 'm' && k !== 'M' && k !== 'r' && k !== 'R') { return; }
     /* A focused button turns Space/Enter into its own click, so let the button
        have the key instead of dropping a core as well. */
     if ((k === ' ' || k === 'Enter') && e.target && e.target.tagName === 'BUTTON') { return; }
@@ -3111,6 +3137,37 @@
       e.preventDefault();
     }
   });
+
+  /* 1219-27 — pause. The button sits next to restart during a run; P and Esc
+     do the same. The board stays drawn under a dim panel and nothing moves
+     until the player resumes. `quiet` skips sound and focus (used by
+     startGame, which also clears the pause). */
+  function setPaused(on, quiet) {
+    on = !!on && S.mode === 'playing';
+    if (S.paused === on) { return; }
+    S.paused = on;
+    if (on) {
+      pointerDown = false;
+      activePointerId = null;
+      disarmRestart();
+    }
+    if (pauseScr) { pauseScr.classList.toggle('hidden', !on); }
+    if (pauseBtn) {
+      pauseBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      pauseBtn.classList.toggle('is-on', on);
+    }
+    if (!quiet && window.Sfx) {
+      if (on && Sfx.stopBgm) { Sfx.stopBgm(); }
+      else if (!on && Sfx.startBgm) { Sfx.startBgm(); }
+    }
+    if (!quiet) {
+      if (on && resumeBtn) { resumeBtn.focus(); }
+      else if (!on && document.activeElement === resumeBtn) { resumeBtn.blur(); }
+    }
+    updateHud();
+  }
+  if (pauseBtn) { pauseBtn.addEventListener('click', function () { setPaused(!S.paused); }); }
+  if (resumeBtn) { resumeBtn.addEventListener('click', function () { setPaused(false); }); }
 
   /* ------------------------------------------------------------------ *
    * Records sheet (stats + accessibility) and result sharing
@@ -3662,14 +3719,16 @@
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       if (window.Sfx && Sfx.stopBgm) { Sfx.stopBgm(); }
+      if (S.mode === 'playing') { keepBest(); setPaused(true, true); }
       return;
     }
     lastTs = 0;
-    if (window.Sfx && Sfx.startBgm && S.mode === 'playing') { Sfx.startBgm(); }
+    if (window.Sfx && Sfx.startBgm && S.mode === 'playing' && !S.paused) { Sfx.startBgm(); }
   });
 
   /* Closing or bfcaching the page: nothing should keep playing. */
   window.addEventListener('pagehide', function () {
+    if (S.mode === 'playing') { keepBest(); }
     if (window.Sfx && Sfx.stopBgm) { Sfx.stopBgm(); }
   });
 

@@ -71,3 +71,36 @@ def test_load_env(tmp_path):
     values = load_env(env)
     assert values["NOTION_TOKEN"] == "abc"
     assert values["NOTION_POOL1_PAGE"] == "page9"
+
+
+
+def test_command_no_token(monkeypatch):
+    from tools.monomint import notion_status
+    monkeypatch.setattr(notion_status, "config", lambda: {})
+    assert "NOTION_TOKEN" in notion_status.command("")
+
+
+def test_command_403_explains_connection(monkeypatch):
+    import urllib.error
+    from tools.monomint import notion_status
+
+    def boom(self):
+        raise urllib.error.HTTPError("u", 403, "x", {}, None)
+
+    monkeypatch.setattr(notion_status, "config", lambda: {"NOTION_TOKEN": "t"})
+    monkeypatch.setattr(notion_status.NotionStatus, "table_rows", boom)
+    assert "연결" in notion_status.command("")
+
+
+def test_command_sets_only_own_row(monkeypatch):
+    from tools.monomint import notion_status
+    seen = {}
+
+    def fake(self, who, status):
+        seen["who"] = who
+        return "ok"
+
+    monkeypatch.setattr(notion_status, "config", lambda: {"NOTION_TOKEN": "t"})
+    monkeypatch.setattr(notion_status.NotionStatus, "set_row_status", fake)
+    notion_status.command("햄찌 착수")
+    assert seen["who"] == "수박이"

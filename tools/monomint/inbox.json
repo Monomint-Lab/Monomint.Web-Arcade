@@ -1026,10 +1026,10 @@
   {
     "id": "20261220-100016-103",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-20T10:00:16",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-20T10:01:08",
+    "result": "점검 정상 · 07-sequence-memory (7/37) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/07-sequence-memory/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-20T10:01:03"

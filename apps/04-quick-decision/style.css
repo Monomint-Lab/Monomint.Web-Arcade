@@ -671,16 +671,15 @@ textarea#lotNames:focus { outline: 2px solid rgba(56, 242, 199, .55); outline-of
 }
 .result-card .btn { align-self: flex-start; }
 
-/* ---------- 도크·푸터 ---------- */
+/* ---------- 실행 버튼(상단 고정)·푸터 ---------- */
 .dockwrap {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 0 calc(18px + env(safe-area-inset-left)) 0 calc(18px + env(safe-area-inset-right));
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  margin: 12px 0;
 }
-.dockwrap .mm-dock { border-radius: 14px 14px 0 0; }
-@media (max-width: 380px) {
-  .dockwrap { padding-left: 14px; padding-right: 14px; }
-}
+.dockwrap .mm-dock { border-radius: 14px; }
+.dockwrap .mm-btn { width: 100%; min-height: 52px; }
 
 .footwrap {
   max-width: 880px;

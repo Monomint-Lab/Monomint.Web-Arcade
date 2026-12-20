@@ -28,6 +28,11 @@
 | 배포 전 "실제 브라우저로 클릭" 검증 규격이 필요할 때 | [garrytan/gstack](https://github.com/garrytan/gstack) | `/qa` 절차(클릭·스크롤·에러 0)를 `tools/qa.py`가 이미 대신한다. 새 검증 항목만 참고 |
 | 실패를 모아 한 번에 고치는 사이클을 정할 때 | [affaan-m/ECC](https://github.com/affaan-m/ECC) | plan → verify → remember 3단계만 차용. 결과는 `inbox.json`과 노션에 남긴다 |
 
+### 🎮 게임 제작 / 검수
+| 무엇을 할 때 | 저장소 | 1줄 적용법 |
+| --- | --- | --- |
+| 게임을 점검·조작 수리·피드백·튜토리얼 손볼 때 | [ndragun92/gamedev-craft](https://github.com/ndragun92/gamedev-craft) | 20종 중 `audit`·`controls`·`feedback`·`onboarding` 4종만 경량판으로 게임 저장소 `.claude/skills/gamedev-*`에 둔다(MIT). 화면 규격은 `frontend-design`, 버그 절차는 `debug-test-discipline`이 맡는다 |
+
 ### 🔎 트렌드 / 리서치
 | 무엇을 할 때 | 저장소 | 1줄 적용법 |
 | --- | --- | --- |

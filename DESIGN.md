@@ -123,6 +123,8 @@ layout:
 | 15 가이드 | `apps/15-samguk-march/guide.html` | 880px | 상단 바 + 본문(장수 능력치 표 23행, 좁은 화면은 표만 가로 스크롤) + 도크 + 푸터(MonoMint 공통 톤) | `v1.3.0` |
 | 16 게임 | `apps/16-card-album/index.html` | 430px | 화면 전환 레이아웃(홈·팩 개봉·앨범·미니게임·결과 + 카드 크게 보기 시트, 작업 1218-25의 390px 예상 이미지 `docs/mockups/16-card-album-mockup.html` 그대로), 숲속 앨범 톤(#F4EFE3 크림 바탕·세이지 #3F6B4A 주 버튼·샌드 카드, 팩 개봉만 어두운 숲 #17231C, 등급 테두리 6색, 게임 고유 색), 카드 그림은 `cards.js`가 그리는 인라인 SVG, 효과는 transform/opacity만·한 번에 입자 60개 이하 | `v1.0.0` |
 | 16 가이드 | `apps/16-card-album/guide.html` | 880px | 상단 바 + 본문(확률·판매 값 표, 카드 36장 목록) + 도크 + 푸터(MonoMint 공통 톤) | `v1.0.0` |
+| 18 게임 | `apps/18-signal-auction/index.html` | 430px | 화면 전환 레이아웃(시작·입찰·가리고 넘기기·공개·결과 + 일시정지 시트, 작업 1218-34 계획서의 390px 예상 이미지 그대로), 밤하늘 톤(#0F1530 남색 바탕·#F2F4FF 글자·호박 #FFC24B 주 버튼, 카드 4색 민트·코랄·라벤더·호박은 게임 고유 색), 신호탑·봇 얼굴은 인라인 SVG, 효과는 transform/opacity만(입찰 뒤집기·낙찰 카드 내려오기) | `v1.0.0` |
+| 18 가이드 | `apps/18-signal-auction/guide.html` | 880px | 상단 바 + 본문(경매 규칙·점수표·봇 성격 표) + 도크 + 푸터(MonoMint 공통 톤) | `v1.0.0` |
 | 개인정보처리방침 | `privacy.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 | 이용약관 | `terms.html` | 880px | 상단 바 + 본문 + 푸터 | `v1.9.1` (사이트) |
 

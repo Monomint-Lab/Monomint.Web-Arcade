@@ -121,6 +121,7 @@ apps/13-perfect-tower/          퍼펙트 타워(원탭 탑 쌓기 타이밍) �
 apps/14-perfect-moment/         딱 맞는 순간(원을 도는 점 60초 원터치 타이밍) 게임 + guide.html
 apps/15-samguk-march/           삼국 대행진(도트 장수 20명 모집·편성 · 세로 전장 디펜스 · 날씨·전장 사건) 게임 + guide.html
 apps/16-card-album/             숲속 카드 앨범(미니게임 코인 → 카드팩 개봉 → 카드 36장 앨범 수집 · 중복 판매) 게임 + guide.html
+apps/18-signal-auction/         시그널 경매전(코인 100 · 5라운드 · 봇 3명과 숨겨서 입찰 · 오늘의 시드 · 한 폰 2인) 게임 + guide.html (규칙은 engine.js)
 assets/brand.css · portal.css · legal.css · i18n.js
 tools/qa.py                    배포 전 검증 (Playwright)
 tools/monomint/                수박이 봇 운영 코드 (inbox.json 큐)

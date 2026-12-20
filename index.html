@@ -71,7 +71,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="assets/portal.css?v=1.9.11">
+<link rel="stylesheet" href="assets/portal.css?v=1.9.13">
 <link rel="stylesheet" href="assets/brand.css?v=1.9.2">
 <style>
   /* 검은망고 제휴 배지 — 푸터 문구·링크 아래 한 줄. 페이지 CSS에만 두어(portal.css·
@@ -109,7 +109,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.9.12</span>
+      <span class="mm-pill">v1.9.13</span>
       <a class="mm-navlink" href="https://monomint-lab.github.io/Monomint.Services/">도구함</a>
     </div>
   </div>
@@ -590,6 +590,40 @@
     </div>
     <!--/MM:CARD:16-card-album-->
 
+    <!--MM:CARD:18-signal-auction-->
+    <div class="card card--live">
+      <a class="card-main" href="apps/18-signal-auction/" data-app-id="18-signal-auction">
+        <div class="card-art card-art--signal" aria-hidden="true">
+          <span class="art-sg art-sg--a">7</span>
+          <span class="art-sg art-sg--b">9</span>
+          <span class="art-sg art-sg--c">3</span>
+        </div>
+        <div class="card-body">
+          <p class="kicker"><span class="dot"></span>NO.18 · PLAYABLE</p>
+          <h2>시그널 경매전</h2>
+          <p class="desc">코인 100개로 5라운드, 봇 3명과 숨겨서 입찰해 신호 카드를 모으는 3분 두뇌 심리전. 1등은 낸 만큼, 2등은 절반만. 오늘의 시드와 한 폰 2인 대전.</p>
+          <div class="tags">
+            <span>봇 3종</span><span>오늘의 시드</span><span>한 폰 2인</span>
+          </div>
+          <p class="card-meta" aria-live="polite">
+            <span><i>최고 점수</i> <b id="saBest">0</b><b class="u">점</b></span>
+            <span><i>플레이</i> <b id="saPlays">0</b><b class="u">판</b></span>
+          </p>
+          <span class="cta">바로 하기 <i aria-hidden="true">→</i></span>
+        </div>
+      </a>
+      <div class="card-aux">
+        <a class="card-guide mm-btn mm-btn--ghost mm-btn--chip" href="apps/18-signal-auction/guide.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span>가이드</span>
+        </a>
+        <a class="card-daily" href="apps/18-signal-auction/"><span>바로 하기</span> <i aria-hidden="true">→</i></a>
+      </div>
+    </div>
+    <!--/MM:CARD:18-signal-auction-->
+
   </section>
 
   <footer class="mm-foot">
@@ -837,8 +871,15 @@
     set('caPlays', fmt(raw ? num(raw.plays) : 0));
   }
 
+  /* NO.18 — 최고 점수 · 플레이 판 수 */
+  function renderSignal() {
+    var raw = read('monomint.signal.v1');
+    set('saBest', fmt(raw ? num(raw.best) : 0));
+    set('saPlays', fmt(raw ? num(raw.plays) : 0));
+  }
+
   function render() {
-    var jobs = [renderOrbit, renderFive, renderQuick, renderSeq, renderDodge, renderRunner, renderCircle, renderChosung, renderOddColor, renderTower, renderMoment, renderSamguk, renderAlbum];
+    var jobs = [renderOrbit, renderFive, renderQuick, renderSeq, renderDodge, renderRunner, renderCircle, renderChosung, renderOddColor, renderTower, renderMoment, renderSamguk, renderAlbum, renderSignal];
     for (var i = 0; i < jobs.length; i++) {
       try { jobs[i](); } catch (e) { /* one card's store must not blank the rest */ }
     }

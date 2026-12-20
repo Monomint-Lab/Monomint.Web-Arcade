@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060809">
+<meta name="description" content="코인 100개로 봇 3명과 숨겨서 입찰하는 무료 두뇌 심리 게임 시그널 경매전 가이드 — 1등 전액·2등 절반 규칙, 동점 처리, 점수표(같은 색·연속 숫자·보너스), 봇 3종 성격, 오늘의 시드, 한 폰 2인, 이기는 요령과 FAQ.">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="시그널 경매전 — 규칙·점수표·봇 성격·이기는 요령 (가이드·FAQ) | MonoMint">
+<meta property="og:description" content="1등 전액·2등 절반 규칙, 점수표, 봇 3종 성격, 오늘의 시드, 한 폰 2인과 FAQ.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/18-signal-auction/guide.html">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="시그널 경매전 — 규칙·점수표·봇 성격·이기는 요령 (가이드·FAQ) | MonoMint">
+<meta name="twitter:description" content="1등 전액·2등 절반 규칙, 점수표, 봇 3종 성격, 오늘의 시드, 한 폰 2인과 FAQ.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>시그널 경매전 — 규칙·점수표·봇 성격·이기는 요령 (가이드·FAQ) | MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/18-signal-auction/guide.html">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Article",
+   "headline": "시그널 경매전 — 숨겨서 입찰하는 3분 경매 심리전 가이드",
+   "inLanguage": "ko",
+   "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/18-signal-auction/guide.html",
+   "publisher": {
+    "@type": "Organization",
+    "name": "MonoMint",
+    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "시그널 경매전은 어떻게 하나요?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "코인 100개를 들고 봇 3명과 5라운드 동안 경매를 합니다. 매 라운드 신호 카드 4장이 나오면 원하는 카드를 눌러 표시하고, 다른 사람이 못 보게 숨겨서 입찰합니다. 입찰을 한 장씩 뒤집어 공개하면 1등이 카드를 먼저 가져가고 2등이 남은 카드 중 1장을 가져갑니다. 5라운드 뒤 카드 조합과 남은 코인으로 점수를 매깁니다."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "1등과 2등은 코인을 얼마나 내나요?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "1등은 입찰한 코인을 전부 내고, 2등은 낸 코인의 절반만 냅니다(소수점은 버림). 3등과 4등은 카드를 받지 못하고 코인도 내지 않습니다. 남은 카드 2장은 버려집니다. 0을 입찰하면 그 라운드는 쉬는 것이라 2등이 되어도 카드를 받지 않습니다."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "입찰이 같으면 누가 이기나요?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "그 라운드를 시작할 때 코인이 더 적었던 사람이 앞섭니다. 뒤진 사람을 조금 돕는 규칙입니다. 코인까지 같으면 판마다 시드로 정해진 순서를 따릅니다."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "점수는 어떻게 계산하나요?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "카드 숫자의 합에 조합 점수를 더합니다. 같은 색 3장이면 +15, 4장 이상이면 +25, 숫자 3개가 이어지면(예: 4·5·6, 색은 상관없음) +12, 보너스 표시(+5)가 있는 카드는 1장마다 +5, 남은 코인은 5개마다 1점입니다."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "봇은 어떻게 입찰하나요?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "불꽃(공격형)은 마음에 드는 카드가 나오면 남은 코인의 24~40%를 겁니다. 바위(안전형)는 카드가 자기 패에 더해 주는 점수만큼만 계산해서 겁니다. 여우(블러퍼)는 평소엔 계산대로 걸다가, 약한 카드만 나온 라운드에 가끔 크게 걸어 흔듭니다. 봇마다 판마다 성격값이 조금씩 달라집니다."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "오늘의 시드는 무엇인가요?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "날짜로 카드 순서와 봇 성격값을 고정한 모드입니다. 같은 날에는 모두 같은 카드가 같은 순서로 나오므로, 친구와 점수를 비교하기 좋습니다. 결과 복사를 누르면 시드 번호와 점수가 함께 복사됩니다."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "한 폰 2인은 어떻게 하나요?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "한 폰으로 두 사람이 겨룹니다. 1P가 입찰을 정하고 확정하면 「가리고 넘기기」 화면이 나오고, 폰을 받은 2P가 입찰합니다. 둘이 다 정하면 함께 공개합니다. 봇 2명(바위·여우)이 함께 들어와 4명 판을 유지합니다."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "기록은 어디에 저장되나요?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "최고 점수, 오늘의 시드 점수, 연속 일수, 음소거 설정이 이 기기 브라우저의 localStorage(monomint.signal.v1)에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 기록도 사라집니다."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "결제나 광고가 있나요?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "결제는 없습니다. 플레이 중에는 광고가 나오지 않고, 사이트 공통 광고는 결과 화면 아래쪽에만 보일 수 있습니다. 코인은 게임 안에서만 쓰는 점수입니다."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+<!-- Google Analytics 4 (G-SLP33NQ8TS) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--mm-bg);
+    color: var(--mm-ink);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue",
+      Arial, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.7;
+  }
+  a { color: #9fe9d9; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 24px 18px 64px; }
+  .hero { padding: 12px 0 24px; border-bottom: 1px solid var(--mm-line); margin-bottom: 28px; }
+  .hero h1 { margin: 8px 0 10px; }
+  .hero p { margin: 0; color: var(--mm-soft); }
+  section { margin-bottom: 30px; }
+  section h2 { margin: 0 0 12px; color: var(--mm-ink); }
+  .card {
+    background: var(--mm-card);
+    border: 1px solid var(--mm-line);
+    border-radius: 20px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+  }
+  .card p { margin: 0 0 10px; color: var(--mm-soft); }
+  .card p:last-child { margin-bottom: 0; }
+  .card b { color: var(--mm-ink); }
+  .card ul, .card ol { margin: 4px 0 0; padding-left: 20px; }
+  .card li { color: var(--mm-soft); margin-bottom: 10px; }
+  .card li:last-child { margin-bottom: 0; }
+  .card li b { color: var(--mm-ink); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--mm-line); }
+  th { color: var(--mm-dim); font-size: 12px; font-weight: 700; }
+  td { color: var(--mm-soft); }
+  tr:last-child td { border-bottom: none; }
+  .mint { color: var(--mm-mint); font-weight: 800; }
+  .coral { color: var(--mm-coral); font-weight: 800; }
+  @media (max-width: 420px) {
+    table { font-size: 12.5px; }
+    th, td { padding: 9px 5px; }
+    td:first-child { white-space: nowrap; }
+  }
+  details {
+    background: var(--mm-card);
+    border: 1px solid var(--mm-line);
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-bottom: 10px;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--mm-ink);
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  details p { margin: 8px 0 0; color: var(--mm-soft); font-size: 14px; }
+  .more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 460px) { .more-grid { grid-template-columns: 1fr; } }
+  .more-card {
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    min-height: 56px; padding: 12px 14px; border: 1px solid var(--mm-line);
+    border-radius: 14px; background: rgba(255, 255, 255, .025);
+    text-decoration: none; color: var(--mm-ink);
+  }
+  .more-card b { font-size: 13.5px; font-weight: 800; }
+  .more-card span { font-size: 11.5px; color: var(--mm-dim); }
+</style>
+<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
+<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
+</head>
+<body>
+<header class="mm-top">
+  <div class="mm-top-in">
+    <a class="mm-brand" href="../../">
+      <svg class="mm-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f1f5f9"
+              stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36.2" cy="10.6" r="1.9" fill="#38f2c7"/>
+      </svg>
+      <span class="mm-brand-txt">
+        <b>Mono<span>Mint</span></b>
+        <i>NO.18 · AUCTION</i>
+      </span>
+    </a>
+    <div class="mm-top-right">
+      <span class="mm-pill">v1.0.0</span>
+      <a class="mm-navlink mm-navlink--mint" href="./">지금 하기</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Shown only to an English visitor: the guide itself is Korean for now. -->
+  <div id="enNotice" hidden style="margin:0 0 18px;padding:11px 14px;border:1px solid rgba(56,242,199,.35);border-left:3px solid #38f2c7;border-radius:10px;background:rgba(56,242,199,.07);color:#cfe9e2;font-size:12.5px;line-height:1.55">
+    This guide is written in Korean for now. <a href="./">Back to the game →</a>
+  </div>
+
+  <div class="hero">
+    <p class="mm-cap mm-cap--tint">GUIDE · 시그널 경매전</p>
+    <h1 class="mm-h1">시그널 경매전 — 숨겨서 입찰하는 3분 경매 심리전</h1>
+    <p class="mm-body">코인 <b>100개</b>를 들고 AI 봇 3명과 <b>5라운드</b> 동안 경매를 합니다. 매 라운드 나오는 <b>신호 카드 4장</b>을 두고 모두 동시에 숨겨서 입찰하고, 입찰을 한 장씩 뒤집어 공개합니다. <b>1등은 낸 만큼, 2등은 절반만</b> 내고 카드를 가져갑니다. 5라운드 뒤 카드 조합과 남은 코인으로 점수를 겨룹니다. 한 판 2~3분, 설치·회원가입·결제 없이 브라우저에서 바로 합니다.</p>
+  </div>
+
+  <section>
+    <h2 class="mm-h2">01 · 하는 법</h2>
+    <div class="card">
+      <p>시작 화면에서 모드를 고르고 <b>경매 시작</b>을 누릅니다. <b>봇 3명 대결</b>은 판마다 카드가 새로 섞이고, <b>오늘의 시드</b>는 날짜로 카드 순서가 고정되어 오늘 모두 같은 문제를 풉니다. <b>한 폰 2인</b>은 폰 하나로 친구와 겨룹니다.</p>
+      <p>입찰 화면 위에는 라운드와 내 코인, 봇 3명의 코인과 카드 수가 보입니다. 가운데 카드 4장 중 갖고 싶은 카드를 눌러 표시하면, 그 카드가 내 패에 몇 점을 더해 주는지 바로 아래에 미리 계산해 줍니다(예: “민트 7이면 같은 색 3장 +15”). −·＋ 버튼이나 0·+5·+10·절반 칩으로 입찰 코인을 정하고 <b>입찰 확정</b>을 누릅니다.</p>
+      <p>모두 입찰하면 입찰이 낮은 사람부터 한 장씩 뒤집혀 공개됩니다. 1등은 표시한 카드를 가져가고, 2등은 남은 카드 중 표시한 카드(이미 가져갔으면 가장 점수가 높은 카드)를 가져갑니다. 카드를 표시하지 않으면 가장 점수가 높은 카드를 자동으로 고릅니다.</p>
+      <p>PC에서는 ←·→로 1씩, ↑·↓로 5씩 입찰을 바꾸고, 숫자 1~4로 카드를 표시하고, Enter로 확정, Esc로 일시정지, M으로 소리를 끕니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">02 · 경매 규칙 — 1등 전액, 2등 절반</h2>
+    <div class="card">
+      <table class="tbl">
+        <thead><tr><th>순위</th><th>카드</th><th>내는 코인</th></tr></thead>
+        <tbody>
+          <tr><td>1등</td><td>4장 중 1장을 먼저 고름</td><td>입찰한 코인 전부</td></tr>
+          <tr><td>2등</td><td>남은 3장 중 1장</td><td>입찰의 절반(소수점 버림)</td></tr>
+          <tr><td>3·4등</td><td>없음</td><td>0</td></tr>
+        </tbody>
+      </table>
+      <p>남은 카드 2장은 버려집니다. <b>0을 입찰하면 그 라운드는 쉬기</b>라서 2등이 되어도 카드를 받지 않습니다. 라운드 사이에 코인은 채워지지 않으니, 5라운드 동안 100코인을 어떻게 나눠 쓸지가 승부입니다.</p>
+      <p><b>동점</b>이면 그 라운드를 시작할 때 코인이 더 적었던 사람이 앞섭니다(뒤진 쪽 보정). 코인까지 같으면 판마다 시드로 정해진 순서를 따릅니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">03 · 신호 카드와 점수표</h2>
+    <div class="card">
+      <p>카드는 <b>색 4종(민트·코랄·라벤더·호박) × 숫자 1~9</b>, 모두 36장이고 그중 8장에 <b>보너스 +5</b> 표시가 붙습니다. 한 판에는 라운드마다 4장씩 20장이 나옵니다.</p>
+      <table class="tbl">
+        <thead><tr><th>항목</th><th>점수</th></tr></thead>
+        <tbody>
+          <tr><td>카드 숫자 합</td><td>가진 카드 숫자를 모두 더함</td></tr>
+          <tr><td>같은 색 3장</td><td>+15</td></tr>
+          <tr><td>같은 색 4장 이상</td><td>+25</td></tr>
+          <tr><td>연속 숫자 3장(색 상관없음, 예: 4·5·6)</td><td>+12</td></tr>
+          <tr><td>보너스 카드</td><td>1장마다 +5</td></tr>
+          <tr><td>남은 코인</td><td>5개마다 1점</td></tr>
+        </tbody>
+      </table>
+      <p>예: 민트 4·6·7과 보너스 붙은 코랄 5를 모으고 코인 37개를 남겼다면 숫자 합 22 + 민트 3장 15 + 연속 숫자(5·6·7) 12 + 보너스 5 + 코인 7 = <b>61점</b>입니다. 결과 화면의 「내 점수 풀이」에 이렇게 항목별로 나옵니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">04 · 봇 3종의 성격</h2>
+    <div class="card">
+      <table class="tbl">
+        <thead><tr><th>봇</th><th>입찰 방식</th></tr></thead>
+        <tbody>
+          <tr><td>불꽃 · 공격형</td><td>점수를 많이 주는 카드가 나오면 남은 코인의 24~40%를 크게 겁니다. 일찍 코인을 많이 써서 뒤 라운드에 약해지기 쉽습니다.</td></tr>
+          <tr><td>바위 · 안전형</td><td>카드가 자기 패에 더해 주는 점수만큼만 계산해서 겁니다. 무리하지 않아 꾸준히 2등 카드를 챙깁니다.</td></tr>
+          <tr><td>여우 · 블러퍼</td><td>평소엔 계산대로 걸다가, 약한 카드만 나온 라운드에 가끔 크게 걸어 흔듭니다.</td></tr>
+        </tbody>
+      </table>
+      <p>봇은 무작위로만 움직이지 않고 이 성격값 표대로 입찰하며, 판마다 성격값이 조금씩 달라집니다. 봇끼리 1,000판을 붙여 보는 자동 검사에서 어느 봇도 승률 45%를 넘지 않게 맞췄습니다. 마지막 라운드에는 남은 코인의 가치가 낮아서 봇도 더 크게 겁니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">05 · 오늘의 시드와 한 폰 2인</h2>
+    <div class="card">
+      <p><b>오늘의 시드</b>는 날짜(예: #1220)로 카드 순서와 봇 성격값을 고정합니다. 같은 날 같은 입찰을 하면 언제나 같은 결과가 나와서 친구와 점수를 비교하기 좋습니다. 오늘 최고 점수와 연속으로 한 날 수를 기억합니다.</p>
+      <p><b>한 폰 2인</b>은 1P가 입찰을 확정하면 「폰을 넘겨 주세요」 화면이 입찰을 가려 주고, 2P가 이어서 입찰합니다. 봇 2명(바위·여우)이 함께 들어와 4명 판을 유지합니다. 결과에는 두 사람 점수가 함께 나옵니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">06 · 이기는 요령 3가지</h2>
+    <div class="card">
+      <p><b>1. 2등을 노리세요.</b> 2등은 절반만 내고도 카드를 받습니다. 불꽃이 크게 걸 것 같은 라운드엔 조금만 걸어 2등 카드를 챙기는 게 이득일 때가 많습니다.</p>
+      <p><b>2. 같은 색을 모으세요.</b> 같은 색 3장(+15)은 카드 두세 장 값입니다. 같은 색이 2장 있으면 세 번째 카드에 평소보다 크게 걸 만합니다.</p>
+      <p><b>3. 코인을 남기는 것도 점수입니다.</b> 코인 5개가 1점이라, 3점짜리 카드에 20코인 넘게 쓰면 손해입니다. 미리 계산된 “+몇 점”과 입찰 코인을 비교해 보세요.</p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2 class="mm-h2">07 · 자주 묻는 질문</h2>
+    <details>
+      <summary>시그널 경매전은 어떻게 하나요?</summary>
+      <p>코인 100개를 들고 봇 3명과 5라운드 동안 경매를 합니다. 매 라운드 신호 카드 4장이 나오면 원하는 카드를 눌러 표시하고, 다른 사람이 못 보게 숨겨서 입찰합니다. 입찰을 한 장씩 뒤집어 공개하면 1등이 카드를 먼저 가져가고 2등이 남은 카드 중 1장을 가져갑니다. 5라운드 뒤 카드 조합과 남은 코인으로 점수를 매깁니다.</p>
+    </details>
+    <details>
+      <summary>1등과 2등은 코인을 얼마나 내나요?</summary>
+      <p>1등은 입찰한 코인을 전부 내고, 2등은 낸 코인의 절반만 냅니다(소수점은 버림). 3등과 4등은 카드를 받지 못하고 코인도 내지 않습니다. 남은 카드 2장은 버려집니다. 0을 입찰하면 그 라운드는 쉬는 것이라 2등이 되어도 카드를 받지 않습니다.</p>
+    </details>
+    <details>
+      <summary>입찰이 같으면 누가 이기나요?</summary>
+      <p>그 라운드를 시작할 때 코인이 더 적었던 사람이 앞섭니다. 뒤진 사람을 조금 돕는 규칙입니다. 코인까지 같으면 판마다 시드로 정해진 순서를 따릅니다.</p>
+    </details>
+    <details>
+      <summary>점수는 어떻게 계산하나요?</summary>
+      <p>카드 숫자의 합에 조합 점수를 더합니다. 같은 색 3장이면 +15, 4장 이상이면 +25, 숫자 3개가 이어지면(예: 4·5·6, 색은 상관없음) +12, 보너스 표시(+5)가 있는 카드는 1장마다 +5, 남은 코인은 5개마다 1점입니다.</p>
+    </details>
+    <details>
+      <summary>봇은 어떻게 입찰하나요?</summary>
+      <p>불꽃(공격형)은 마음에 드는 카드가 나오면 남은 코인의 24~40%를 겁니다. 바위(안전형)는 카드가 자기 패에 더해 주는 점수만큼만 계산해서 겁니다. 여우(블러퍼)는 평소엔 계산대로 걸다가, 약한 카드만 나온 라운드에 가끔 크게 걸어 흔듭니다. 봇마다 판마다 성격값이 조금씩 달라집니다.</p>
+    </details>
+    <details>
+      <summary>오늘의 시드는 무엇인가요?</summary>
+      <p>날짜로 카드 순서와 봇 성격값을 고정한 모드입니다. 같은 날에는 모두 같은 카드가 같은 순서로 나오므로, 친구와 점수를 비교하기 좋습니다. 결과 복사를 누르면 시드 번호와 점수가 함께 복사됩니다.</p>
+    </details>
+    <details>
+      <summary>한 폰 2인은 어떻게 하나요?</summary>
+      <p>한 폰으로 두 사람이 겨룹니다. 1P가 입찰을 정하고 확정하면 「가리고 넘기기」 화면이 나오고, 폰을 받은 2P가 입찰합니다. 둘이 다 정하면 함께 공개합니다. 봇 2명(바위·여우)이 함께 들어와 4명 판을 유지합니다.</p>
+    </details>
+    <details>
+      <summary>기록은 어디에 저장되나요?</summary>
+      <p>최고 점수, 오늘의 시드 점수, 연속 일수, 음소거 설정이 이 기기 브라우저의 localStorage(monomint.signal.v1)에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 기록도 사라집니다.</p>
+    </details>
+    <details>
+      <summary>결제나 광고가 있나요?</summary>
+      <p>결제는 없습니다. 플레이 중에는 광고가 나오지 않고, 사이트 공통 광고는 결과 화면 아래쪽에만 보일 수 있습니다. 코인은 게임 안에서만 쓰는 점수입니다.</p>
+    </details>
+  </section>
+
+  <section>
+    <h2 class="mm-h2">함께 하는 게임</h2>
+    <div class="more-grid">
+      <a class="more-card" href="../16-card-album/">
+        <b>숲속 카드 앨범</b>
+        <span>카드팩을 뜯어 숲속 친구 카드 36장을 모으는 수집 게임</span>
+      </a>
+      <a class="more-card" href="../07-sequence-memory/">
+        <b>순서 기억</b>
+        <span>불빛 순서를 외워 따라 누르는 기억력 게임</span>
+      </a>
+    </div>
+  </section>
+
+  <div class="mm-dock">
+    <a class="mm-btn" href="./">▶ 지금 하기</a>
+  </div>
+</main>
+
+<footer class="mm-foot">
+  <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 결제 없음 · 개인정보 수집 없음</p>
+  <p class="mm-foot-note">시그널 경매전 GUIDE v1.0.0 · 기록은 기기에만 저장됩니다. 특정 방송·게임의 이름·로고·규칙을 쓰지 않은 MonoMint 오리지널입니다.</p>
+  <p class="mm-foot-links">
+    <a href="../../privacy.html">개인정보처리방침</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../terms.html">이용약관</a>
+    <span aria-hidden="true">·</span>
+    <a href="../../">포털</a>
+  </p>
+</footer>
+
+<script src="../../assets/i18n.js?v=1.9.2"></script>
+<script>
+  /* English visitors land here from the game's English UI; say so plainly
+     instead of letting them guess why the page is Korean. */
+  (function () {
+    try {
+      if (window.MonoMintI18n && window.MonoMintI18n.lang === 'en') {
+        var n = document.getElementById('enNotice');
+        if (n) { n.hidden = false; }
+      }
+    } catch (e) { /* no banner is better than a broken page */ }
+  })();
+</script>
+</body>
+</html>

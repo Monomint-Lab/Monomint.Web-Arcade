@@ -185,7 +185,8 @@ LOC_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>", re.I)
 
 
 def check_url(url: str, timeout: Optional[float] = None) -> Dict[str, Any]:
-    """URL 하나의 HTTP 상태. HEAD가 막히면(405·501) GET으로 다시 본다."""
+    """URL 하나의 HTTP 상태. HEAD가 실패하면(오류 코드·연결 문제 모두) GET으로 한 번 더 본다 —
+    HEAD만 404·403·5xx로 막는 정상 사이트(1220-136: support.google.com·cont.insure.or.kr)를 고장으로 잘못 세지 않게."""
     url = str(url or "").strip()
     if not url:
         return {"url": url, "status": 0, "ok": False, "error": "빈 URL"}
@@ -199,8 +200,8 @@ def check_url(url: str, timeout: Optional[float] = None) -> Dict[str, Any]:
             return {"url": url, "status": code, "ok": 200 <= code < 400, "error": ""}
         except urllib.error.HTTPError as e:
             code = int(getattr(e, "code", 0) or 0)
-            if method == "HEAD" and code in (405, 501):
-                continue
+            if method == "HEAD":
+                continue          # HEAD 오류 코드는 GET 결과로 판정
             return {"url": url, "status": code, "ok": 200 <= code < 400,
                     "error": str(e)[:200]}
         except Exception as e:

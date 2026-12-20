@@ -6,6 +6,7 @@
 ## [Unreleased]
 
 ### Fixed
+- **PR QA 게이트에 node 테스트 단계 추가(작업 1220-129, 1220-4 이어받기)** — `.github/workflows/pr-qa.yml` qa 잡이 `tools/qa.py` 앞에서 `node --test tools/monomint/tests/*.test.js`(게임 규칙 시뮬레이션 테스트 140개)를 돌립니다. 지금까지 이 테스트는 로컬에서만 돌아 CI가 규칙 회귀를 잡지 못했습니다. 게임 코드 변경 없음.
 - **수박이 링크 점검기 오탐(작업 1220-136, 꼬망 12-20 22:34 진단)** — `tools/monomint/ollama_worker.py` `check_url()`이 HEAD가 405·501일 때만 GET으로 다시 봐서, HEAD만 404·403·5xx로 막는 정상 링크(16-post-precheck의 support.google.com, Tools의 cont.insure.or.kr)를 고장으로 셌습니다. 이제 HEAD 오류 코드는 전부 GET 결과로 판정합니다(GET도 404면 그대로 고장). 단위 테스트 2개 추가(HEAD 404·403·500·503 → GET 200 정상, HEAD·GET 모두 404 고장).
 
 ### Added

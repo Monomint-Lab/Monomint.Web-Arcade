@@ -1,4 +1,4 @@
-/* MonoMint · NO.16 숲속 카드 앨범 — Game (v1.1.0)
+/* MonoMint · NO.16 숲속 카드 앨범 — Game (v1.2.0)
    Home → (mini game → coins) → card pack → flip 5 cards → album.
    Rules and numbers live in cards.js (MMCards); this file is screens,
    effects and the save. Everything stays in this browser (localStorage
@@ -11,7 +11,7 @@
   var SND = window.CardAudio || null;
   var I18N = window.MonoMintI18n || null;
   var KEY = 'monomint.cardalbum.v1';
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -27,6 +27,8 @@
   function nameOf(c) { return lang() === 'en' ? c.en : c.ko; }
   function lineOf(c) { return lang() === 'en' ? c.den : c.dko; }
   function rarOf(id) { var r = C.RARITIES[C.R_INDEX[id]]; return lang() === 'en' ? r.en : r.ko; }
+  /* rarity label of a card: 완성 기념 카드 say 기념 / Keepsake instead */
+  function rarCard(c) { return c.keep ? t('keepRar') : rarOf(c.r); }
   function fmt(n) { return Number(n).toLocaleString(lang() === 'en' ? 'en-US' : 'ko-KR'); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   /* which collection the album shows (the home screen always shows the active one) */
@@ -74,8 +76,8 @@
   /* ---------- card markup ---------- */
   function cardHTML(id) {
     var c = C.BY_ID[id];
-    return '<div class="mc r-' + c.r + '">' +
-      '<div class="mc-in"><p class="mc-top"><span class="mc-rar">' + rarOf(c.r) + '</span><span>' + pad(c.n) + '</span></p>' +
+    return '<div class="mc r-' + c.r + (c.keep ? ' is-keep' : '') + '">' +
+      '<div class="mc-in"><p class="mc-top"><span class="mc-rar">' + rarCard(c) + '</span><span>' + (c.keep ? '★' : pad(c.n)) + '</span></p>' +
       '<div class="mc-art">' + C.art(id) + '</div>' +
       '<p class="mc-name">' + nameOf(c) + '</p><p class="mc-desc">' + lineOf(c) + '</p></div>' +
       '<i class="mc-holo"></i><i class="mc-spark" style="left:16%;top:22%"></i><i class="mc-spark" style="left:76%;top:12%"></i><i class="mc-spark" style="left:64%;top:60%"></i>' +
@@ -117,6 +119,9 @@
     $('packHero').classList.toggle('is-off', !can);
     $('packHint').textContent = !can ? t('needCoins', { n: fmt(C.PACK_PRICE - st.coins) })
       : (n === total ? t('guaranteeDone') : t('guarantee', { n: C.packsToGuarantee(st) }));
+    var pb = $('premiumBtn');
+    pb.disabled = st.coins < C.PREMIUM_PRICE;
+    pb.setAttribute('aria-label', t('a11y.premium', { p: fmt(C.PREMIUM_PRICE) }));
   }
 
   /* ---------- effects (≤ 60 particles live) ---------- */
@@ -187,24 +192,26 @@
   ];
 
   /* ---------- pack ---------- */
-  var pack = null;          // { cards, guaranteed, completed, flipped, torn }
+  var pack = null;          // { kind, cards, guaranteed, completed, flipped, torn }
+  var lastKind = 'basic';   // 한 팩 더 buys the same kind of pack again
   function slotPos(i) {
     var w = $('packStage').clientWidth || 390;
     var k = Math.min(1, (w - 12) / 372);
     var P = [[-118, -110, -12], [0, -130, 0], [118, -110, 12], [-62, 96, -6], [62, 96, 6]];
     return 'translate(' + Math.round(P[i][0] * k) + 'px,' + Math.round(P[i][1] * k) + 'px) rotate(' + P[i][2] + 'deg)';
   }
-  function buy() {
-    if (st.coins < C.PACK_PRICE) return false;
-    var res = C.openPack(st, rnd);
+  function buy(kind) {
+    kind = kind === 'premium' ? 'premium' : 'basic';
+    if (st.coins < C.priceOf(kind)) return false;
+    var res = C.openPack(st, rnd, null, kind);
     if (!res) return false;
     save();
-    view = res.set;
-    $('packWord2').textContent = res.set === 2 ? 'SEA' : 'FOREST';
-    pack = { set: res.set, cards: res.cards, guaranteed: res.guaranteed, completed: res.completed, bonus: res.bonus, flipped: 0, torn: false };
+    view = res.set; lastKind = kind;
+    $('packWord2').textContent = (kind === 'premium' ? 'PREMIUM ' : '') + (res.set === 2 ? 'SEA' : 'FOREST');
+    pack = { set: res.set, kind: kind, cards: res.cards, guaranteed: res.guaranteed, completed: res.completed, bonus: res.bonus, keepsake: res.keepsake, flipped: 0, torn: false };
     show('pack');
     var po = $('packOpen');
-    po.className = 'pack-open' + (res.set === 2 ? ' is-sea' : ''); po.hidden = false;
+    po.className = 'pack-open' + (res.set === 2 ? ' is-sea' : '') + (kind === 'premium' ? ' is-premium' : ''); po.hidden = false;
     $('packTip').textContent = t('tapTear'); $('packTip').hidden = false;
     $('rays').classList.remove('is-on');
     $('fan').innerHTML = '';
@@ -251,7 +258,7 @@
     if (!slot || slot.classList.contains('is-flipped')) return;
     var it = pack.cards[i], c = C.BY_ID[it.id], tier = C.R_INDEX[c.r];
     slot.classList.add('is-flipped');
-    slot.setAttribute('aria-label', t('a11y.card', { name: nameOf(c), rar: rarOf(c.r) }) + (it.isNew ? ' · NEW' : ''));
+    slot.setAttribute('aria-label', t('a11y.card', { name: nameOf(c), rar: rarCard(c) }) + (it.isNew ? ' · NEW' : ''));
     pack.flipped += 1;
     if (SND) SND.flip(tier);
     var fx = TIER_FX[tier];
@@ -280,7 +287,9 @@
     $('packDoneBtn').hidden = false;
     var again = $('packAgainBtn');
     again.hidden = false;
-    again.disabled = st.coins < C.PACK_PRICE;
+    again.setAttribute('data-price', C.priceOf(pack.kind));
+    again.querySelector('span').textContent = t(pack.kind === 'premium' ? 'againPremium' : 'again');
+    again.disabled = st.coins < C.priceOf(pack.kind);
     if (pack.completed) { var ds = pack.set, db = pack.bonus; setTimeout(function () { showDone(ds, db); }, reduce ? 0 : 900); }
   }
   function packDone() {
@@ -293,7 +302,10 @@
   function showDone(set, bonus) {
     doneSet = set || 1;
     $('doneTitle').textContent = t(doneSet === 2 ? 'doneTitle2' : 'doneTitle');
+    var kc = C.keepsakeOf(doneSet);
     $('doneBody').textContent = t(doneSet === 2 ? 'doneBody2' : 'doneBody', { n: fmt(bonus || C.SETS[doneSet - 1].bonus) });
+    $('doneKeep').textContent = t('doneKeep', { name: nameOf(kc) });
+    $('doneCard').innerHTML = cardHTML(kc.id);
     $('doneSheet').hidden = false;
     if (SND) SND.fanfare();
     var w = window.innerWidth || 390;
@@ -314,6 +326,11 @@
     var stamp = $('doneStamp');
     stamp.hidden = !done;
     if (done) stamp.textContent = t('stamp', { date: C.doneAt(st, view) || '' });
+    var kc = C.keepsakeOf(view), ks = $('keepSlot');
+    ks.innerHTML = st.owned[kc.id]
+      ? '<button class="cell keep-cell" type="button" data-id="' + kc.id + '" aria-label="' + t('a11y.card', { name: nameOf(kc), rar: rarCard(kc) }) + '">' + cardHTML(kc.id) +
+        (!st.seen[kc.id] ? '<span class="new-dot">NEW</span>' : '') + '</button><p class="keep-txt">' + t('keepOwned') + '</p>'
+      : '<div class="keep-cell keep-cell--lock" role="img" aria-label="' + t('keepLocked') + '"><div class="miss">' + C.art(kc.id, true) + '<b>★</b></div></div><p class="keep-txt">' + t('keepLocked') + '</p>';
     var t1 = $('tab1'), t2 = $('tab2'), open2 = C.unlocked(st, 2);
     t1.classList.toggle('is-on', view === 1); t1.setAttribute('aria-selected', view === 1 ? 'true' : 'false');
     t2.classList.toggle('tab--lock', !open2);
@@ -376,11 +393,11 @@
     $('detailClose').focus();
   }
   function renderDetail() {
-    var k = st.owned[detailId] || 0, d = Math.max(0, k - 1);
-    $('detailOwn').textContent = d ? t('ownDup', { n: k, d: d }) : t('own', { n: k });
+    var k = st.owned[detailId] || 0, d = Math.max(0, k - 1), keep = !!C.BY_ID[detailId].keep;
+    $('detailOwn').textContent = keep ? t('keepOwned') : (d ? t('ownDup', { n: k, d: d }) : t('own', { n: k }));
     var b = $('sellBtn');
-    b.disabled = d === 0;
-    b.textContent = d ? t('sellOne', { p: fmt(C.sellPrice(detailId)) }) : t('sellNo');
+    b.disabled = keep || d === 0;
+    b.textContent = keep ? t('keepNoSell') : (d ? t('sellOne', { p: fmt(C.sellPrice(detailId)) }) : t('sellNo'));
   }
   function closeDetail() {
     $('detail').hidden = true; detailId = null;
@@ -388,7 +405,7 @@
     if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {}
   }
   function trySell() {
-    if (!detailId || C.dupes(st, detailId) < 1) return;
+    if (!detailId || C.BY_ID[detailId].keep || C.dupes(st, detailId) < 1) return;
     var c = C.BY_ID[detailId];
     if (C.R_INDEX[c.r] >= C.R_INDEX.legend) {
       $('confirmText').textContent = t('confirm', { rar: rarOf(c.r), name: nameOf(c), p: fmt(C.sellPrice(detailId)) });
@@ -515,10 +532,10 @@
   /* ---------- odds table ---------- */
   function renderOdds() {
     var sw = { common: '#B9C7A5', shiny: '#8FD3F0', rare: '#4F86E8', hero: '#9B6CE0', legend: '#E2B34A', rainbow: 'linear-gradient(90deg,#FF8FA3,#FFD27A,#9BE3A8,#8FC8FF,#C3A3FF)' };
-    var rows = '<thead><tr><th>' + t('oddsRar') + '</th><th>' + t('oddsRate') + '</th><th>' + t('oddsSell') + '</th></tr></thead><tbody>';
+    var rows = '<thead><tr><th>' + t('oddsRar') + '</th><th>' + t('oddsRate') + '</th><th>' + t('oddsPrem') + '</th><th>' + t('oddsSell') + '</th></tr></thead><tbody>';
     C.RARITIES.forEach(function (r) {
       var n = C.cardsOf(C.activeSet(st)).filter(function (c) { return c.r === r.id; }).length;
-      rows += '<tr><td><i class="sw" style="background:' + sw[r.id] + '"></i>' + (lang() === 'en' ? r.en : r.ko) + ' · ' + t('oddsCards', { n: n }) + '</td><td>' + r.rate + '%</td><td>' + fmt(r.sell) + '</td></tr>';
+      rows += '<tr><td><i class="sw" style="background:' + sw[r.id] + '"></i>' + (lang() === 'en' ? r.en : r.ko) + ' · ' + t('oddsCards', { n: n }) + '</td><td>' + r.rate + '%</td><td>' + r.prem + '%</td><td>' + fmt(r.sell) + '</td></tr>';
     });
     $('oddsTable').innerHTML = rows + '</tbody>';
   }
@@ -544,6 +561,7 @@
       if (SND) SND.unlock();
       if (this.getAttribute('data-mode') === 'mini') startMini(); else buy();
     });
+    $('premiumBtn').addEventListener('click', function () { if (SND) SND.unlock(); buy('premium'); });
     $('packHero').addEventListener('click', function () { if (st.coins >= C.PACK_PRICE) buy(); else startMini(); });
     $('albumBtn').addEventListener('click', function () { view = C.activeSet(st); show('album'); });
     function pickSet(n) {
@@ -558,7 +576,7 @@
     $('packOpen').addEventListener('click', tear);
     $('flipAllBtn').addEventListener('click', flipAll);
     $('packDoneBtn').addEventListener('click', packDone);
-    $('packAgainBtn').addEventListener('click', function () { buy(); });
+    $('packAgainBtn').addEventListener('click', function () { buy(lastKind); });
     $('albumBack').addEventListener('click', function () { show('home'); });
     $('miniBack').addEventListener('click', function () { mini = null; cancelAnimationFrame(raf); show('home'); });
     $('tapBtn').addEventListener('click', function () { miniTap(); });
@@ -570,6 +588,10 @@
     for (var i = 0; i < segs.length; i++) segs[i].addEventListener('click', function () { filter = this.getAttribute('data-filter'); renderAlbum(); });
     $('sellAllBtn').addEventListener('click', sellAll);
     $('grid').addEventListener('click', function (e) {
+      var cell = e.target.closest ? e.target.closest('button.cell') : null;
+      if (cell) openDetail(cell.getAttribute('data-id'));
+    });
+    $('keepSlot').addEventListener('click', function (e) {
       var cell = e.target.closest ? e.target.closest('button.cell') : null;
       if (cell) openDetail(cell.getAttribute('data-id'));
     });
@@ -615,7 +637,7 @@
     setSeed: function (n) { rnd = C.mulberry32(n >>> 0); },
     reset: function () { st = C.newState(); save(); pack = null; mini = null; show('home'); },
     grant: function (n) { st.coins += n; save(); renderWallets(); if (screen === 'home') renderHome(); },
-    buy: buy, tear: tear, flip: flip, flipAll: flipAll, done: packDone,
+    buy: buy, buyPremium: function () { return buy('premium'); }, tear: tear, flip: flip, flipAll: flipAll, done: packDone,
     home: function () { show('home'); }, album: function (n) { if (n && C.unlocked(st, n)) view = n; show('album'); },
     pickSet: function (n) { $(n === 2 ? 'tab2' : 'tab1').click(); },
     /* own every card of a set but one (QA: reach the completion flow quickly) */
@@ -633,7 +655,9 @@
         screen: screen, coins: st.coins, owned: C.ownedCount(st), packs: st.packs, sinceNew: st.sinceNew, plays: st.plays,
         done: st.done, set: C.activeSet(st), view: view, done2: st.done2, owned2: C.ownedCount(st, 2),
         wallet: $('walletHome').getAttribute('aria-label'), tab2Open: C.unlocked(st, 2), fan: $('fan').children.length, flipped: pack ? pack.flipped : null,
-        pack: pack ? pack.cards.map(function (x) { return x.id; }) : null,
+        pack: pack ? pack.cards.map(function (x) { return x.id; }) : null, kind: pack ? pack.kind : null,
+        keep1: !!st.owned.k1, keep2: !!st.owned.k2, keepCell: !!$('keepSlot').querySelector('button.cell'),
+        premiumOff: $('premiumBtn').disabled, doneCard: !!$('doneCard').querySelector('.mc.is-keep'),
         cells: $('grid').querySelectorAll('button.cell').length, missing: $('grid').querySelectorAll('.miss').length,
         detail: detailId, confirm: !$('confirmSheet').hidden, doneSheet: !$('doneSheet').hidden,
         round: mini ? mini.round : null, fx: $('fx').childElementCount

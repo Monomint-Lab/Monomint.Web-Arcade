@@ -1,29 +1,35 @@
-/* MonoMint · NO.16 숲속 카드 앨범 — cards, art and pack rules (v1.0.0)
+/* MonoMint · NO.16 숲속 카드 앨범 — cards, art and pack rules (v1.2.0)
    Pure data + pure functions: the page (game.js) and the node test
    (tools/monomint/tests/cards_sim.test.js) load this same file.
 
    - 36 original chibi characters for collection 1 「숲속 친구들」, every one
      drawn here as inline SVG from simple parts (no image files).
    - Pack odds, duplicate sale prices and the "new card guarantee" are the
-     numbers printed on the page and in guide.html — change them together. */
+     numbers printed on the page and in guide.html — change them together.
+   - v1.2.0: 고급 팩(300코인, `prem` odds) and one 완성 기념 카드 per set,
+     given only when that set is complete (never in a pack, never sold). */
 (function (root) {
   'use strict';
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
 
   /* ---------- rarity ---------- */
+  /* rate: basic pack (100) · prem: 고급 팩 (300). Both add up to 100%.
+     A 고급 팩 of five sold whole brings back about 237 coins on average,
+     still less than its 300 price (cards_sim.test.js checks both packs). */
   var RARITIES = [
-    { id: 'common',  ko: '일반',   en: 'Common',  sell: 10,   rate: 86 },
-    { id: 'shiny',   ko: '반짝',   en: 'Shiny',   sell: 30,   rate: 10 },
-    { id: 'rare',    ko: '희귀',   en: 'Rare',    sell: 80,   rate: 3 },
-    { id: 'hero',    ko: '영웅',   en: 'Hero',    sell: 200,  rate: 0.8 },
-    { id: 'legend',  ko: '전설',   en: 'Legend',  sell: 600,  rate: 0.17 },
-    { id: 'rainbow', ko: '무지개', en: 'Rainbow', sell: 2000, rate: 0.03 }
+    { id: 'common',  ko: '일반',   en: 'Common',  sell: 10,   rate: 86,   prem: 50 },
+    { id: 'shiny',   ko: '반짝',   en: 'Shiny',   sell: 30,   rate: 10,   prem: 30 },
+    { id: 'rare',    ko: '희귀',   en: 'Rare',    sell: 80,   rate: 3,    prem: 14 },
+    { id: 'hero',    ko: '영웅',   en: 'Hero',    sell: 200,  rate: 0.8,  prem: 4.5 },
+    { id: 'legend',  ko: '전설',   en: 'Legend',  sell: 600,  rate: 0.17, prem: 1.2 },
+    { id: 'rainbow', ko: '무지개', en: 'Rainbow', sell: 2000, rate: 0.03, prem: 0.3 }
   ];
   var R_INDEX = {};
   RARITIES.forEach(function (r, i) { R_INDEX[r.id] = i; });
 
   var PACK_PRICE = 100;
+  var PREMIUM_PRICE = 300;
   var PACK_SIZE = 5;
   var START_COINS = 200;          // first visit gift: two packs right away
   var GUARANTEE_EVERY = 10;       // 10th pack in a row without a new card → 1 new card
@@ -134,8 +140,17 @@
   ];
   SEA.forEach(function (c, i) { c.set = 2; c.n = i + 1; c.no = 36 + i + 1; c.id = 'o' + (c.n < 10 ? '0' : '') + c.n; });
 
+  /* ---------- 완성 기념 카드 (one per set) ----------
+     Given with the 500-coin bonus when a set is complete. Not part of the
+     36 (progress, packs and "sell all" never see them) and cannot be sold. */
+  var KEEPSAKES = [
+    { set: 1, id: 'k1', no: 73, r: 'rainbow', keep: true, sp: 'rabbit', c: '#fff4e0', c2: '#fffaf2', c3: '#f2a0b8', acc: 'flowercrown', bg: ['#fff3d2', '#e8cf8e'], ko: '숲속 완성 토끼', en: 'Forest Finale Bunny', dko: '숲속 친구 36장을 다 모은 증표', den: 'Proof you found all 36 forest friends' },
+    { set: 2, id: 'k2', no: 74, r: 'rainbow', keep: true, sp: 'otter',  c: '#d9b48a', c2: '#fff4e4', c3: '#8fc8ff', acc: 'crown',       bg: ['#dff3f6', '#e9d79a'], ko: '바다 완성 수달', en: 'Sea Finale Otter', dko: '바다 친구 36장을 다 모은 증표', den: 'Proof you found all 36 sea friends' }
+  ];
+  function keepsakeOf(set) { return KEEPSAKES[(set === 2 ? 2 : 1) - 1]; }
+
   var BY_ID = {};
-  CARDS.concat(SEA).forEach(function (c) { BY_ID[c.id] = c; });
+  CARDS.concat(SEA, KEEPSAKES).forEach(function (c) { BY_ID[c.id] = c; });
   var ALL = CARDS.concat(SEA);
 
   var COMPLETE_BONUS_2 = 500;
@@ -155,10 +170,10 @@
     };
   }
 
-  function rollRarity(rnd) {
-    var x = rnd() * 100, acc = 0;
+  function rollRarity(rnd, premium) {
+    var x = rnd() * 100, acc = 0, f = premium ? 'prem' : 'rate';
     for (var i = 0; i < RARITIES.length; i++) {
-      acc += RARITIES[i].rate;
+      acc += RARITIES[i][f];
       if (x < acc) return RARITIES[i].id;
     }
     return RARITIES[0].id;
@@ -200,6 +215,9 @@
     if (raw.seen && typeof raw.seen === 'object') {
       for (var j in raw.seen) { if (BY_ID[j] && raw.seen[j]) s.seen[j] = 1; }
     }
+    // keepsakes follow the done flags: a v1.0/v1.1 save that already finished
+    // a set gets its card now, and nobody keeps one for an unfinished set
+    KEEPSAKES.forEach(function (k) { if (isDone(s, k.set)) s.owned[k.id] = 1; else delete s.owned[k.id]; });
     return s;
   }
 
@@ -211,19 +229,24 @@
   function dupes(s, id) { return Math.max(0, (s.owned[id] || 0) - 1); }
   function packsToGuarantee(s, set) { return GUARANTEE_EVERY - s[key('sinceNew', set || activeSet(s))]; }
 
-  /* Open one pack of the active set (or of `set`). Returns
-     {set, cards:[{id,isNew,guaranteed}], guaranteed, completed, bonus}
+  function priceOf(kind) { return kind === 'premium' ? PREMIUM_PRICE : PACK_PRICE; }
+
+  /* Open one pack of the active set (or of `set`). kind 'premium' is the
+     300-coin 고급 팩 (better odds, same guarantee). Returns
+     {set, kind, cards:[{id,isNew,guaranteed}], guaranteed, completed, bonus, keepsake}
      or null when there are not enough coins or the set is still locked. */
-  function openPack(s, rnd, set) {
+  function openPack(s, rnd, set, kind) {
     rnd = rnd || Math.random;
     set = set || activeSet(s);
+    kind = kind === 'premium' ? 'premium' : 'basic';
+    var price = priceOf(kind);
     if (!unlocked(s, set)) return null;
-    if (s.coins < PACK_PRICE) return null;
+    if (s.coins < price) return null;
     var list = cardsOf(set), sk = key('sinceNew', set);
-    s.coins -= PACK_PRICE;
+    s.coins -= price;
     var ids = [];
     for (var i = 0; i < PACK_SIZE; i++) {
-      var r = rollRarity(rnd);
+      var r = rollRarity(rnd, kind === 'premium');
       var pool = list.filter(function (c) { return c.r === r; });
       ids.push(pick(pool, rnd).id);
     }
@@ -243,19 +266,20 @@
     });
     s.packs += 1;
     s[sk] = gotNew ? 0 : Math.min(GUARANTEE_EVERY - 1, s[sk] + 1);
-    var completed = false, bonus = 0, dk = key('done', set);
+    var completed = false, bonus = 0, keepsake = null, dk = key('done', set);
     if (!s[dk] && ownedCount(s, set) === list.length) {
       s[dk] = true; completed = true; bonus = SETS[set - 1].bonus; s.coins += bonus;
+      keepsake = keepsakeOf(set).id; s.owned[keepsake] = 1;
       if (set === 1) s.set = 2;      // the next pack you buy is from 바다 친구들
     }
-    return { set: set, cards: out, guaranteed: guaranteed, completed: completed, bonus: bonus };
+    return { set: set, kind: kind, cards: out, guaranteed: guaranteed, completed: completed, bonus: bonus, keepsake: keepsake };
   }
 
   function sellPrice(id) { return RARITIES[R_INDEX[BY_ID[id].r]].sell; }
 
   /* Sell one duplicate (never the last copy). Returns coins gained or 0. */
   function sellOne(s, id) {
-    if (!BY_ID[id] || dupes(s, id) < 1) return 0;
+    if (!BY_ID[id] || BY_ID[id].keep || dupes(s, id) < 1) return 0;
     s.owned[id] -= 1;
     var p = sellPrice(id);
     s.coins += p; s.sold += 1;
@@ -717,6 +741,7 @@
 
   var API = {
     VERSION: VERSION, RARITIES: RARITIES, R_INDEX: R_INDEX, CARDS: CARDS, SEA: SEA, ALL: ALL, SETS: SETS, BY_ID: BY_ID, COLLECTION: COLLECTION,
+    KEEPSAKES: KEEPSAKES, keepsakeOf: keepsakeOf, PREMIUM_PRICE: PREMIUM_PRICE, priceOf: priceOf,
     cardsOf: cardsOf, isDone: isDone, doneAt: doneAt, unlocked: unlocked, activeSet: activeSet, setActive: setActive,
     PACK_PRICE: PACK_PRICE, PACK_SIZE: PACK_SIZE, START_COINS: START_COINS, GUARANTEE_EVERY: GUARANTEE_EVERY,
     COMPLETE_BONUS: COMPLETE_BONUS, MINI_REWARD: MINI_REWARD,

@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.1.0">
+<link rel="stylesheet" href="style.css?v=1.2.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -116,6 +116,7 @@
 
     <button class="btn-main has-price" id="startBtn" type="button" data-price="100"><span data-i18n="openPack">카드팩 열기</span></button>
     <p class="hint" id="packHint">새 카드 보장까지 10팩</p>
+    <button class="btn-ghost btn-premium has-price" id="premiumBtn" type="button" data-price="300" aria-label="고급 팩 열기 · 300코인" disabled><span data-i18n="openPremium">고급 팩 · 희귀 이상 잘 나와요</span></button>
 
     <div class="home-row">
       <button class="btn-ghost btn-tile" id="albumBtn" type="button">
@@ -174,6 +175,7 @@
       <div class="progress-bar" aria-hidden="true"><i id="albumBar"></i></div>
     </div>
     <p class="stamp" id="doneStamp" hidden></p>
+    <div class="keep-slot" id="keepSlot"></div>
     <div class="filters">
       <div class="seg" role="group" aria-label="보기" data-i18n-aria-label="a11y.filter">
         <button class="seg-btn is-on" type="button" data-filter="all" data-i18n="fAll">전체</button>
@@ -242,6 +244,8 @@
     <div class="sheet-in sheet-in--small" role="dialog" aria-modal="true" aria-labelledby="doneTitle">
       <p class="done-title" id="doneTitle">숲속 친구들 완성!</p>
       <p class="done-body" id="doneBody">보상 500코인을 받았어요</p>
+      <div class="done-card" id="doneCard"></div>
+      <p class="done-keep" id="doneKeep"></p>
       <button class="btn-main" id="doneOk" type="button" data-i18n="doneOk">앨범 보기</button>
     </div>
   </div>
@@ -252,7 +256,7 @@
   <section class="odds" aria-labelledby="oddsTitle">
     <h2 class="odds-title" id="oddsTitle" data-i18n="oddsTitle">카드 한 장 확률 · 중복 판매 값</h2>
     <table class="odds-table" id="oddsTable"></table>
-    <p class="odds-note" data-i18n="oddsNote">팩 1개 = 100코인 · 카드 5장. 새 카드가 안 나온 팩이 9개 이어지면 10번째 팩에서 못 모은 카드 1장이 꼭 나와요. 진짜 돈 결제는 없어요.</p>
+    <p class="odds-note" data-i18n="oddsNote">기본 팩 100코인 · 고급 팩 300코인, 둘 다 카드 5장. 새 카드가 안 나온 팩이 9개 이어지면 10번째 팩에서 못 모은 카드 1장이 꼭 나와요. 단계를 다 모으면 500코인과 그 단계 완성 기념 카드 1장(팩에는 안 나오고 팔 수 없음). 진짜 돈 결제는 없어요.</p>
   </section>
 
   <section class="more" aria-labelledby="moreTitle">
@@ -279,17 +283,17 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.1.0</span>
+      <span class="mm-pill">v1.2.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 결제 없음 · 앨범은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.1.0"></script>
+<script src="i18n.js?v=1.2.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="cards.js?v=1.1.0"></script>
-<script src="audio.js?v=1.1.0"></script>
-<script src="game.js?v=1.1.0"></script>
+<script src="cards.js?v=1.2.0"></script>
+<script src="audio.js?v=1.2.0"></script>
+<script src="game.js?v=1.2.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

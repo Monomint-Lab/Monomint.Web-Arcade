@@ -1,4 +1,4 @@
-/* MonoMint · NO.16 숲속 카드 앨범 — Styles (v1.1.0)
+/* MonoMint · NO.16 숲속 카드 앨범 — Styles (v1.2.0)
    Built to the four 390px mockups made before the build (home / pack opening /
    album / big card): forest-album tone — cream page (#F4EFE3), sage main
    button, sand cards, a dark forest stage for the pack opening, and one frame
@@ -116,6 +116,10 @@ button { font: inherit; color: inherit; }
 /* set 2 · 바다 친구들: the same pack foil, shifted from sage to sea blue */
 .pack-hero.is-sea .pack-svg { filter: hue-rotate(95deg) drop-shadow(0 10px 14px rgba(47, 58, 44, .22)); }
 .pack-open.is-sea .pack-svg { filter: hue-rotate(95deg) drop-shadow(0 0 22px rgba(143, 200, 255, .45)); }
+/* v1.2.0 · 고급 팩: the same foil turned gold */
+.pack-open.is-premium .pack-svg { filter: sepia(.75) saturate(2.4) hue-rotate(-12deg) brightness(1.05) drop-shadow(0 0 26px rgba(255, 224, 138, .6)); }
+.btn-premium { border-color: #E2B34A; background: #FFF6DC; font-size: 16px; }
+.btn-premium:disabled { border-color: var(--line); background: var(--card); }
 
 .btn-main, .btn-ghost {
   display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -357,6 +361,15 @@ button { font: inherit; color: inherit; }
 .confirm-text { margin: 4px 0 0; font-size: 17px; font-weight: 800; line-height: 1.5; }
 .done-title { margin: 0; font-size: 26px; font-weight: 900; color: var(--sage); }
 .done-body { margin: 8px 0 0; font-size: 17px; font-weight: 700; }
+/* v1.2.0 · 완성 기념 카드 */
+.done-card { width: 132px; margin: 14px auto 0; }
+.done-keep { margin: 8px 0 0; font-size: 16px; font-weight: 800; color: var(--sub); }
+.mc.is-keep { --frame: linear-gradient(150deg, #FFE08A, #6E9E73 50%, #FFE08A); }
+.mc.is-keep .mc-in { background: #FFF8E6; }
+.mc.is-keep .mc-rar { color: #23301F; background: #FFE08A; }
+.keep-slot { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; padding: 10px; border: 2px dashed #E2B34A; border-radius: 14px; background: var(--card); }
+.keep-slot .keep-cell { flex: none; width: 92px; }
+.keep-txt { margin: 0; font-size: 16px; font-weight: 800; color: var(--sub); line-height: 1.4; }
 
 /* ---------- odds table ---------- */
 .odds { padding: 30px 0 0; }

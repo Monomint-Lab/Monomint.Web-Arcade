@@ -133,6 +133,35 @@ class NotionStatus:
         return "명령으로 못 함: 기준 줄을 찾지 못함"
 
 
+def explain_http(code: int) -> str:
+    if code in (403, 404):
+        return (f"명령으로 못 함: 노션 오류 {code} — 배정상황판 페이지에 노션 통합이 연결되지 않음"
+                " (페이지 ⋯ → 연결 → 수박이 통합 추가 필요)")
+    if code == 401:
+        return "명령으로 못 함: 노션 오류 401 — 맥미니 .env의 NOTION_TOKEN이 틀렸거나 만료됨"
+    return f"명령으로 못 함: 노션 오류 {code}"
+
+
+SELF = "수박이"
+
+
+def command(arg: str = "") -> str:
+    """텔레그램 `/상황판` — 인자 없으면 읽기 확인, 있으면 수박이 줄 상태 칸만 바꾼다."""
+    token = config().get("NOTION_TOKEN", "")
+    if not token:
+        return "명령으로 못 함: 맥미니 .env에 NOTION_TOKEN이 없음"
+    client = NotionStatus(token, config().get("NOTION_POOL1_PAGE", POOL1_PAGE_ID))
+    status = (arg or "").strip()
+    try:
+        if not status:
+            return client.check()
+        return client.set_row_status(SELF, status[:200])
+    except urllib.error.HTTPError as exc:
+        return explain_http(exc.code)
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        return f"명령으로 못 함: 노션 API 실패 ({type(exc).__name__})"
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     cfg = config()
@@ -151,6 +180,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         else:
             print("쓰는 법: check | set-row <담당> <상태> | set-basis <기준 줄>")
             return 2
+    except urllib.error.HTTPError as exc:
+        print(explain_http(exc.code))
+        return 1
     except (urllib.error.URLError, OSError, ValueError) as exc:
         print(f"명령으로 못 함: 노션 API 실패 ({type(exc).__name__})")
         return 1

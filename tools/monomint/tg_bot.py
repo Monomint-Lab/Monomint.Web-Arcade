@@ -98,6 +98,7 @@ HELP = """🍉 수박이 (MonoMint 텔레그램 봇)
 /psi [url] — PageSpeed 모바일 점수
 /measure — GA4·GSC 일일 측정
 /sitecheck [이름] — 공개 서비스 1개 점검(열림·깨진 링크와 그림·검색 제목과 설명·가이드). 09~22시 매시 자동
+/상황판 [상태] — 노션 배정상황판 읽기 확인, 상태를 주면 수박이 줄 상태 칸만 바꿈(맥미니 NOTION_TOKEN 필요)
 /muse — 쪼꼬(뮤즈) 작업 기록 최근 5건 · /muse 10 · /muse status · /muse check
 /autoloop — 자율 점검(정기 QA·트렌드·아이디어) 상태·지금 실행·켜고 끄기
            /autoloop run · status · on · off · always on|off · cycle
@@ -602,6 +603,9 @@ def dispatch(txt: str) -> str:
         return _improve_text(t.split(maxsplit=1)[1] if " " in t else "")
     if t.startswith(("/muse", "/쪼꼬", "/뮤즈")):
         return muse.command(t.split(maxsplit=1)[1] if " " in t else "")
+    if t.startswith(("/board", "/상황판")):
+        from tools.monomint import notion_status
+        return notion_status.command(t.split(maxsplit=1)[1] if " " in t else "")
     if t.startswith(("/sitecheck", "/점검")):
         from tools.monomint import sitecheck
         return sitecheck.command(t.split(maxsplit=1)[1] if " " in t else "")

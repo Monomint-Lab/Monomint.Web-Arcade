@@ -145,6 +145,31 @@ class CheckUrlTest(unittest.TestCase):
         self.assertTrue(rep["ok"])
         self.assertEqual(methods, ["HEAD", "GET"])
 
+    def test_head_error_codes_fall_back_to_get(self):
+        # 1220-136: HEAD만 404·403·5xx로 막는 정상 링크는 GET 200이면 정상
+        for head_code in (404, 403, 500, 503):
+            methods = []
+
+            def fake(req, timeout=None):
+                methods.append(req.get_method())
+                if req.get_method() == "HEAD":
+                    raise urllib.error.HTTPError(req.full_url, head_code, "HEAD blocked", {}, None)
+                return FakeResp(200)
+
+            with mock.patch.object(w.urllib.request, "urlopen", side_effect=fake):
+                rep = w.check_url("https://example.com/%d" % head_code)
+            self.assertTrue(rep["ok"], head_code)
+            self.assertEqual((rep["status"], methods), (200, ["HEAD", "GET"]))
+
+    def test_head_and_get_404_is_still_bad(self):
+        def fake(req, timeout=None):
+            raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+
+        with mock.patch.object(w.urllib.request, "urlopen", side_effect=fake):
+            rep = w.check_url("https://example.com/gone")
+        self.assertFalse(rep["ok"])
+        self.assertEqual(rep["status"], 404)
+
     def test_404_and_500_are_bad(self):
         for code in (404, 500):
             with mock.patch.object(w.urllib.request, "urlopen",

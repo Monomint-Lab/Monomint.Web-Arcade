@@ -3,7 +3,7 @@
    tools/build_qd_landings.py가 같은 내용을 읽어 landings의 각 slug 폴더에 index.html을 만듭니다.
    landings를 고친 뒤에는 `python3 tools/build_qd_landings.py`를 다시 실행하세요. */
 window.QD_CONFIG = {
-  "version": "1.5.0",
+  "version": "1.5.1",
   "roulette": {
     "lunch": { "label": "점심 메뉴", "items": ["김치찌개", "된장찌개", "제육볶음", "김밥", "파스타", "샐러드"] },
     "weekend": { "label": "주말 계획", "items": ["등산", "영화", "집에서 휴식", "카페 투어", "드라이브", "전시회"] },

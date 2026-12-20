@@ -1048,11 +1048,12 @@
   {
     "id": "20261220-120029-105",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-20T12:00:29",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-20T12:01:16"
   }
 ]

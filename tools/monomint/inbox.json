@@ -1169,10 +1169,10 @@
   {
     "id": "20261220-220035-116",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-20T22:00:35",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-20T22:01:30",
+    "result": "점검 정상 · 01-orbit-merge (4/38) · 링크·그림 9개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-20T22:01:23"

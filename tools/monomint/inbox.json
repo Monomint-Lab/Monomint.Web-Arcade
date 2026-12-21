@@ -1180,10 +1180,10 @@
   {
     "id": "20261221-090036-117",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-21T09:00:36",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-21T09:01:29",
+    "result": "점검 정상 · 03-five-sec (5/38) · 링크·그림 6개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-21T09:01:23"

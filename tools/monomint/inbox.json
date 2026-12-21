@@ -1312,10 +1312,10 @@
   {
     "id": "20261221-210026-129",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-21T21:00:26",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-21T21:01:18",
+    "result": "점검 정상 · 18-signal-auction (17/38) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/18-signal-auction/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-21T21:01:12"

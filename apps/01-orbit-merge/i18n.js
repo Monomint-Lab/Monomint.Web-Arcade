@@ -43,6 +43,8 @@ window.MM_I18N = {
     'pause.hint': 'P 또는 Esc로도 멈추고 이어 할 수 있어요',
     'title.restart': '다시 시작 (R)',
 
+    'brand.no': 'NO.01 · 별수없다',
+    'title.h1': '별수<span>없다</span>',
     'tagline': '같은 등급 코어를 붙여 합성하라.<br>한 손, 한 번의 탭.',
     'r1': '<b>끌어서</b> 칸을 고르고 <b>놓으면</b> 코어가 낙하',
     'r2': '같은 숫자가 맞닿으면 <b>한 단계 위</b>로 합쳐짐',
@@ -216,6 +218,8 @@ window.MM_I18N = {
     'pause.hint': 'P or Esc pauses and resumes too',
     'title.restart': 'Restart (R)',
 
+    'brand.no': 'NO.01 · STARSTUCK',
+    'title.h1': 'STAR<span>STUCK</span>',
     'tagline': 'Merge matching cores.<br>One hand, one tap.',
     'r1': '<b>Drag</b> to a column, <b>release</b> to drop',
     'r2': 'Touching numbers <b>merge one grade up</b>',

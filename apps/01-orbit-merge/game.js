@@ -3668,7 +3668,7 @@
       '<rect width="600" height="315" rx="24" fill="#0b1220"/>' +
       '<rect x="12" y="12" width="576" height="291" rx="16" fill="none" stroke="#38f2c7" stroke-opacity=".45" stroke-width="2"/>' +
       cores +
-      '<text x="40" y="58" fill="#38f2c7" font-size="15" font-weight="700" letter-spacing="2">ORBIT MERGE</text>' +
+      '<text x="40" y="58" fill="#38f2c7" font-size="15" font-weight="700" letter-spacing="2">STARSTUCK</text>' +
       '<text x="40" y="96" fill="#d9f5ec" font-size="20" font-weight="600">' + xml(head) + '</text>' +
       '<text x="40" y="162" fill="#ffffff" font-size="54" font-weight="800">' + xml(big) + '</text>' +
       '<text x="40" y="200" fill="#38f2c7" font-size="22" font-weight="700">' + xml(best) + '</text>' +

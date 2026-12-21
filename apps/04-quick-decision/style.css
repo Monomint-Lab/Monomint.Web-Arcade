@@ -717,6 +717,9 @@ textarea#lotNames:focus { outline: 2px solid rgba(56, 242, 199, .55); outline-of
 .qd-landing .mm-h2 { margin: 0 0 8px; }
 .qd-landing-tips { margin: 0 0 6px; padding-left: 18px; display: grid; gap: 6px; }
 .qd-landing-tips li { line-height: 1.55; overflow-wrap: anywhere; }
+.qd-landing .qd-landing-faq { margin: 16px 0 4px; }
+.qd-landing-q { margin: 10px 0 2px; font-size: 16px; line-height: 1.45; }
+.qd-landing-a { margin: 0; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
 .qd-landing-link {
   display: inline-flex;
   align-items: center;

@@ -52,6 +52,9 @@ def check_landing(cfg: dict, L: dict) -> None:
             raise SystemExit("landing %s: coin.%s 없음" % (L["slug"], L.get("coin")))
     else:
         raise SystemExit("landing %s: mode는 roulette 또는 coin" % L["slug"])
+    for f in L.get("faq", []):
+        if not (isinstance(f, dict) and f.get("q") and f.get("a")):
+            raise SystemExit("landing %s: faq 항목은 q·a가 모두 있어야 함" % L["slug"])
 
 
 def sub1(pattern: str, repl: str, text: str, flags: int = 0) -> str:
@@ -111,12 +114,20 @@ def render(cfg: dict, L: dict, tpl: str) -> str:
         raise SystemExit("index.html 템플릿에서 h1 아래 소개 문단을 찾지 못함")
 
     tips = "\n".join("      <li>%s</li>" % esc(x) for x in L["tips"])
+    # 랜딩마다 다른 질문·답 — 본문이 부모 도구와 거의 같아 Google이 중복으로 묶던 것(1221-7)을 줄입니다.
+    faq = "".join(
+        '    <h3 class="qd-landing-q">%s</h3>\n    <p class="qd-landing-a">%s</p>\n' % (esc(f["q"]), esc(f["a"]))
+        for f in L.get("faq", [])
+    )
+    if faq:
+        faq = '    <h2 class="mm-h2 qd-landing-faq">자주 묻는 질문</h2>\n' + faq
     block = (
         '  <section class="card qd-landing" aria-labelledby="qdLandingTitle">\n'
         '    <h2 class="mm-h2" id="qdLandingTitle">이렇게 써 보세요</h2>\n'
         '    <ul class="qd-landing-tips">\n%s\n    </ul>\n'
+        '%s'
         '    <a class="qd-landing-link" href="../">룰렛·동전·주사위·제비뽑기 전체 보기 →</a>\n'
-        '  </section>\n\n</main>' % tips
+        '  </section>\n\n</main>' % (tips, faq)
     )
     s = sub1(r"\n</main>", "\n" + block, s)
     s = sub1(r"항목은 이 기기에만 저장됩니다\.", "이 페이지는 기기에 아무것도 저장하지 않습니다.", s)

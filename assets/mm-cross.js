@@ -25,7 +25,7 @@
   /* Same order and paths as the hub cards (No.01 … No.12).
      kind: game | tool · kr: Korea-only tool (hidden for English visitors). */
   var LIST = [
-    { path: '/Monomint.Web-Arcade/apps/01-orbit-merge/', kind: 'game', ko: 'Orbit Merge', en: 'Orbit Merge' },
+    { path: '/Monomint.Web-Arcade/apps/01-orbit-merge/', kind: 'game', ko: '별수없다', en: 'Starstuck' },
     { path: '/Monomint.Web-Arcade/apps/03-five-sec/', kind: 'game', ko: '5초 감각 챌린지', en: '5-Second Sense Challenge' },
     { path: '/Monomint.Web-Arcade/apps/07-sequence-memory/', kind: 'game', ko: '순서 기억', en: 'Sequence Memory' },
     { path: '/Monomint.Web-Arcade/apps/08-dodge-rush/', kind: 'game', ko: '닷지 러시', en: 'Dodge Rush' },

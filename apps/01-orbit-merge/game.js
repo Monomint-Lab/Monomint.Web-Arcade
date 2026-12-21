@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.11.0
+ * 별수없다 (Starstuck, 옛 이름 Orbit Merge) — game.js — v1.11.0
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -3645,7 +3645,7 @@
       cores += '<circle cx="' + (452 + i * 26) + '" cy="52" r="' + (7 + i) + '" fill="' + c + '"/>';
     });
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 315" width="1200" height="630" role="img" aria-label="' +
-      xml('Orbit Merge \u00b7 ' + head + ' \u00b7 ' + big) + '">' +
+      xml(t('share.head') + ' \u00b7 ' + head + ' \u00b7 ' + big) + '">' +
       '<style>text{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif}</style>' +
       '<rect width="600" height="315" rx="24" fill="#0b1220"/>' +
       '<rect x="12" y="12" width="576" height="291" rx="16" fill="none" stroke="#38f2c7" stroke-opacity=".45" stroke-width="2"/>' +

@@ -1,17 +1,17 @@
-/* MonoMint · NO.01 Orbit Merge — KO/EN dictionary (v1.11.0)
+/* MonoMint · NO.01 별수없다 (Starstuck) — KO/EN dictionary (v1.11.0)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup
    and in game.js fallbacks, so a failed load shows the Korean page exactly as
    it was. Placeholders: {n} {score} {best} {target} {week} {streak}. */
 window.MM_I18N = {
   ko: {
-    'doc.title': 'Orbit Merge · MonoMint',
-    'doc.description': 'Orbit Merge — 같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 기기 안 기록, 설치·회원가입 없음.',
+    'doc.title': '별수없다 · MonoMint',
+    'doc.description': '별수없다 — 같은 등급 코어를 붙여 더 높은 등급으로 합성하는 오리지널 웹 아케이드. 매일 챌린지, 기기 안 기록, 설치·회원가입 없음.',
     'og.locale': 'ko_KR',
     'meta.inLanguage': 'ko',
-    'meta.appleTitle': 'Orbit Merge',
+    'meta.appleTitle': '별수없다',
 
     'a11y.portal': 'MonoMint 포털로 이동',
-    'a11y.board': '오빗 머지 게임 보드. 좌우로 끌어 칸을 고르고 손을 떼면 코어가 떨어집니다.',
+    'a11y.board': '별수없다 게임 보드. 좌우로 끌어 칸을 고르고 손을 떼면 코어가 떨어집니다.',
     'a11y.soundOff': '소리 끄기',
     'a11y.soundOn': '소리 켜기',
     'a11y.stats': '기록과 설정',
@@ -125,7 +125,7 @@ window.MM_I18N = {
     'opt.motionDesc': '화면 흔들림과 폭발 효과를 줄입니다',
 
     'scoreCopy.label': '오늘 점수 복사',
-    'scoreCopy.text': 'Orbit Merge · 오늘 {score}점 · 최고 {best}점',
+    'scoreCopy.text': '별수없다 · 오늘 {score}점 · 최고 {best}점',
     'toast.scoreCopied': '오늘 점수를 복사했어요',
     'card.save': '점수 카드 저장',
     'card.normal': '일반 모드',
@@ -161,10 +161,10 @@ window.MM_I18N = {
     'toast.copied': '결과를 복사했어요',
     'toast.copyManual': '아래 글을 길게 눌러 복사해 주세요',
     'toast.shared': '공유 창을 열었어요',
-    'share.title': 'Orbit Merge — {score}점',
+    'share.title': '별수없다 — {score}점',
 
-    'share.head': 'Orbit Merge',
-    'share.headDaily': 'Orbit Merge · 일일 챌린지',
+    'share.head': '별수없다',
+    'share.headDaily': '별수없다 · 일일 챌린지',
     'share.score': '{score}점',
     'share.combo': '최고 콤보 ×{n}',
     'share.bursts': '코어 폭발 {n}회',
@@ -178,14 +178,14 @@ window.MM_I18N = {
   },
 
   en: {
-    'doc.title': 'Orbit Merge — a one-hand core-merging arcade | MonoMint',
-    'doc.description': 'Orbit Merge — drop cores and merge matching grades into the next one up. Daily challenge, records on your device, no install, no sign-up.',
+    'doc.title': 'Starstuck — a one-hand core-merging arcade | MonoMint',
+    'doc.description': 'Starstuck — drop cores and merge matching grades into the next one up. Daily challenge, records on your device, no install, no sign-up.',
     'og.locale': 'en_US',
     'meta.inLanguage': 'en',
-    'meta.appleTitle': 'Orbit Merge',
+    'meta.appleTitle': 'Starstuck',
 
     'a11y.portal': 'Go to the MonoMint portal',
-    'a11y.board': 'Orbit Merge board. Drag left or right to pick a column and lift your finger to drop the core.',
+    'a11y.board': 'Starstuck board. Drag left or right to pick a column and lift your finger to drop the core.',
     'a11y.soundOff': 'Turn sound off',
     'a11y.soundOn': 'Turn sound on',
     'a11y.stats': 'Records and settings',
@@ -299,7 +299,7 @@ window.MM_I18N = {
     'opt.motionDesc': 'Cuts screen shake and burst effects',
 
     'scoreCopy.label': "Copy today's score",
-    'scoreCopy.text': 'Orbit Merge · today {score} · best {best}',
+    'scoreCopy.text': 'Starstuck · today {score} · best {best}',
     'toast.scoreCopied': "Today's score copied",
     'card.save': 'Save score card',
     'card.normal': 'Normal mode',
@@ -335,10 +335,10 @@ window.MM_I18N = {
     'toast.copied': 'Result copied',
     'toast.copyManual': 'Press and hold the text below to copy it',
     'toast.shared': 'Share sheet opened',
-    'share.title': 'Orbit Merge — {score}',
+    'share.title': 'Starstuck — {score}',
 
-    'share.head': 'Orbit Merge',
-    'share.headDaily': 'Orbit Merge · daily challenge',
+    'share.head': 'Starstuck',
+    'share.headDaily': 'Starstuck · daily challenge',
     'share.score': '{score} points',
     'share.combo': 'best chain ×{n}',
     'share.bursts': '{n} core bursts',

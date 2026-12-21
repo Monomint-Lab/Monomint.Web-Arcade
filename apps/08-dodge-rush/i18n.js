@@ -79,6 +79,7 @@ window.MM_I18N = {
     'more.title': '함께 하는 게임',
     'more.seq': '순서 기억',
     'more.seqSub': '3×3→5×5 타일 순서',
+    'more.orbit': '별수없다',
     'more.orbitSub': '코어 합성 퍼즐',
     'more.guideSub': '규칙 · 그레이즈 · FEVER · FAQ',
 
@@ -163,6 +164,7 @@ window.MM_I18N = {
     'more.title': 'More games',
     'more.seq': 'Sequence Memory',
     'more.seqSub': '3×3→5×5 tile order',
+    'more.orbit': 'Starstuck',
     'more.orbitSub': 'Core-merging puzzle',
     'more.guideSub': 'Rules · graze · FEVER · FAQ',
 

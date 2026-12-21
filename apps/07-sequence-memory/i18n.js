@@ -71,6 +71,7 @@ window.MM_I18N = {
     'more.title': '함께 하는 게임',
     'more.dodge': '닷지 러시',
     'more.dodgeSub': '3→5차선 회피 · 반사신경',
+    'more.orbit': '별수없다',
     'more.orbitSub': '코어 합성 퍼즐',
     'more.guideSub': '규칙 · 외우는 요령 · FAQ',
 
@@ -147,6 +148,7 @@ window.MM_I18N = {
     'more.title': 'More games',
     'more.dodge': 'Dodge Rush',
     'more.dodgeSub': '3→5 lanes · reflexes',
+    'more.orbit': 'Starstuck',
     'more.orbitSub': 'Core-merging puzzle',
     'more.guideSub': 'Rules · memory tips · FAQ',
 

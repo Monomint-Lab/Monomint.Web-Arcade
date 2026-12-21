@@ -1301,10 +1301,10 @@
   {
     "id": "20261221-200022-128",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-21T20:00:22",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-21T20:01:15",
+    "result": "점검 정상 · 16-card-album (16/38) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/16-card-album/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-21T20:01:09"

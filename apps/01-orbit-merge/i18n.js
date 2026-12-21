@@ -1,4 +1,4 @@
-/* MonoMint · NO.01 별수없다 (Starstuck) — KO/EN dictionary (v1.11.0)
+/* MonoMint · NO.01 별수없다 (Starstuck) — KO/EN dictionary (v1.11.1)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup
    and in game.js fallbacks, so a failed load shows the Korean page exactly as
    it was. Placeholders: {n} {score} {best} {target} {week} {streak}. */
@@ -148,7 +148,7 @@ window.MM_I18N = {
     'board.rise': '바닥 상승까지 {n}수.',
     'board.over': '게임 끝. 점수 {score}점, 최고 {best}점.',
 
-    'canvas.rise': 'RISE! +1즐',
+    'canvas.rise': 'RISE! +1줄',
     'canvas.danger': 'DANGER · 천장 근접',
     'canvas.full': '꽉 찬 열 {n}/{max}',
     'canvas.fullShort': '꽉찬 ',

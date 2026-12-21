@@ -105,3 +105,40 @@ test('skill draw is fixed per board and turn, reroll gives a different one', () 
   assert.notStrictEqual(E.rerollSkill(s, E.skillFor(s)), E.skillFor(s));
   assert.ok(!E.POOL[1].includes('turn'));
 });
+
+test('clear goal: running out of turns with enemies left is a loss', () => {
+  let seen = 0;
+  for (const p of daily.puzzles.filter(x => x.goal === 'clear')) {
+    let s = E.create(p), out;
+    for (let i = 0; i < p.turns; i++) { out = E.turn(s, E.WAIT); s = out.state; if (out.result) break; }
+    assert.strictEqual(out.result, 'lose', p.id);
+    if (!E.lost(s)) seen++;
+  }
+  assert.ok(seen > 0, 'no puzzle reached the out-of-turns case');
+});
+
+test('changes(): the dashed preview matches apply() on every legal action', () => {
+  let n = 0, falls = 0;
+  for (const p of daily.puzzles.concat(base.boards)) {
+    const s = E.create(p);
+    for (const skill of p.size === 6 ? ['shove', 'guard', 'turn'] : [undefined]) {
+      for (const act of E.actions(s, skill)) {
+        const after = E.apply(s, act), ch = {};
+        E.changes(s, act).forEach(m => { ch[m.id] = m; });
+        for (const id of s.order) {
+          const b = s.units[id], a = after.units[id], m = ch[id];
+          if (!a) {
+            assert.ok(m && m.dead, id);
+            assert.notStrictEqual(m.fell, m.hurt);
+            assert.strictEqual(m.fell, p.board[m.to[0]].charAt(m.to[1]) === 'O', p.id + JSON.stringify(act));
+            if (m.fell) falls++;
+          } else if (a.r !== b.r || a.c !== b.c || a.hp !== b.hp) {
+            assert.deepStrictEqual([m.to, m.hurt, m.dead], [[a.r, a.c], a.hp < b.hp, false]);
+          } else assert.ok(!m, p.id + ' ' + id);
+          n++;
+        }
+      }
+    }
+  }
+  assert.ok(n > 1000 && falls > 10);
+});

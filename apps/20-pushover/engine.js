@@ -152,6 +152,31 @@
     return n;
   }
 
+  /* what apply() does to each unit, for the dashed preview and the animation:
+     [{ id, from, to, fell, hurt, dead }] — only units that something happens to */
+  function changes(s, act) {
+    var n = apply(s, act), out = [];
+    s.order.forEach(function (id) {
+      var b = s.units[id], a = n.units[id];
+      if (!b) return;
+      var to = a ? [a.r, a.c] : [b.r, b.c], fell = false;
+      if (!a && act.t === id) {
+        var back = act.a === 'pull', steps = act.a === 'shove' ? 2 : 1;
+        for (var i = 1; i <= steps; i++) {
+          var r = b.r + DV[act.d][0] * (back ? -i : i), c = b.c + DV[act.d][1] * (back ? -i : i);
+          if (!inBoard(s, r, c) || cell(s, r, c) === 'X' || unitAt(s, r, c)) break;
+          to = [r, c];
+          if (cell(s, r, c) === 'O') { fell = true; break; }
+        }
+      }
+      var hurt = a ? a.hp < b.hp : !fell;
+      if (hurt || fell || to[0] !== b.r || to[1] !== b.c) {
+        out.push({ id: id, from: [b.r, b.c], to: to, fell: fell, hurt: hurt, dead: !a });
+      }
+    });
+    return out;
+  }
+
   /* cells an enemy is about to hit, and the unit it would hit (or null) */
   function telegraph(s, id) {
     var e = s.units[id], cells = [], hit = null;
@@ -230,7 +255,8 @@
     n = enemyPhase(n);
     if (lost(n)) return { state: n, result: 'lose' };
     if (goalMetByClearing && cleared(n)) return { state: n, result: 'win' };
-    if (n.goal === 'survive' && n.turn >= n.turns) return { state: n, result: 'win' };
+    /* last turn: surviving wins, a clear goal with enemies left loses */
+    if (n.turn >= n.turns) return { state: n, result: n.goal === 'survive' ? 'win' : 'lose' };
     return { state: n, result: null };
   }
 
@@ -279,7 +305,7 @@
   return {
     DIRS: DIRS, DV: DV, POOL: POOL, WAIT: WAIT,
     create: create, clone: clone, isAlly: isAlly, ids: ids, unitAt: unitAt, scan: scan,
-    actions: actions, same: same, apply: apply, telegraph: telegraph,
+    actions: actions, same: same, apply: apply, changes: changes, telegraph: telegraph,
     enemyPhase: enemyPhase, turn: turn, lost: lost, cleared: cleared,
     solve: solve, skillFor: skillFor, rerollSkill: rerollSkill
   };

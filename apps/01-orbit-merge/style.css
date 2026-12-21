@@ -1,4 +1,4 @@
-/* Orbit Merge — v1.9.1
+/* 별수없다 (Starstuck, 옛 이름 Orbit Merge) — v1.9.1
    MonoMint chrome: charcoal base, one mint accent, coral for loss; gold stays
    only for in-game achievements (core burst · FEVER · NEW BEST). The six core
    grades keep their own colours because that is how the board is read.
@@ -106,6 +106,18 @@ body {
   transform: translateY(-1px);
 }
 .chain.is-on { opacity: 1; }
+/* v1.11.0 — combo gauge: drains under the CHAIN chip while the combo is shown. */
+.chain { position: relative; padding-bottom: 4px; }
+.chain::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: left center;
+  transform: scaleX(var(--chain-left, 0));
+}
 
 /* HUD combo pulse, re-triggered on each chain. */
 .chain.is-pop { animation: chainPop .4s cubic-bezier(.2, .9, .3, 1); }
@@ -1408,3 +1420,11 @@ body.a11y-reduce * { animation-duration: .001ms !important; transition-duration:
 .overlay--pause .panel { margin: auto 0; }
 .pause-title { margin: 4px 0 0; font-size: 30px; font-weight: 800; letter-spacing: .04em; color: #f0f4f2; }
 .pause-hint { margin: 12px 0 0; font-size: 12px; color: #8b9794; }
+
+/* 1221-49 — reward hooks card (revive · bomb · core swap) */
+.overlay--rescue { background: rgba(6, 8, 9, .92); }
+.overlay--rescue .panel { gap: 10px; }
+.overlay--rescue .pause-title { font-size: 24px; }
+.rescue-alt { display: flex; gap: 8px; width: 100%; }
+.rescue-alt > .btn { flex: 1 1 0; min-height: 44px; padding: 8px 6px; font-size: 13px; }
+.rescue-alt > .btn[hidden] { display: none; }

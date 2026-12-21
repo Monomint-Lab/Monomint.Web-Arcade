@@ -8,7 +8,7 @@
 - 브랜드: **MonoMint**(모노민트) — 1인 스튜디오, `monomint.lab@gmail.com`
 - 저장소: https://github.com/Monomint-Lab/Monomint.Web-Arcade (2026-12-08 `woong0327-debug/web-arcade`에서 이전)
 - 라이브(포털): https://monomint-lab.github.io/Monomint.Web-Arcade/
-- 1호 게임: **Orbit Merge** — https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/
+- 1호 게임: **별수없다**(Starstuck, 옛 이름 Orbit Merge) — https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/
 - 가이드·공략: https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/guide.html
 - 2호 **도구함으로 이전**: 2026 vs 2027 연봉 실수령 비교기 — https://monomint-lab.github.io/Monomint.Services/apps/02-salary-2027/ (옛 주소는 리다이렉트)
 - 2호 가이드(2027 요율) — https://monomint-lab.github.io/Monomint.Services/apps/02-salary-2027/guide.html

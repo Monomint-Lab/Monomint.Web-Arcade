@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.10.0
+ * 별수없다 (Starstuck, 옛 이름 Orbit Merge) — game.js — v1.11.0
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -207,6 +207,13 @@
   var pauseBtn = document.getElementById('pauseBtn');
   var pauseScr = document.getElementById('oscrPause');
   var resumeBtn = document.getElementById('resumeBtn');
+  var rescueScr = document.getElementById('oscrRescue');
+  var rescueEyebrow = document.getElementById('rescueEyebrow');
+  var rescueTitleEl = document.getElementById('rescueTitle');
+  var rescueSubEl = document.getElementById('rescueSub');
+  var rescueMainBtn = document.getElementById('rescueMainBtn');
+  var rescueSwapBtn = document.getElementById('rescueSwapBtn');
+  var rescueSkipBtn = document.getElementById('rescueSkipBtn');
 
   var startScr = document.getElementById('oscr');
   var overScr = document.getElementById('oscrOver');
@@ -285,6 +292,7 @@
     maxLvl: 1,           // highest core level reached this run (merge ladder)
     chain: 0,
     chainAt: -9999,
+    chainGaugeKey: -1,  // last drawn CHAIN gauge step (0..50)
     feverGauge: 0,
     feverActive: false,
     feverUntil: 0,
@@ -806,6 +814,12 @@
     S.fullCols = 0;
     S.riseIn = risePeriod();
     S.riseAt = -9999;
+    /* 1221-49 — reward hooks: one bomb, two core swaps and one revive per
+       normal run (1221-70 data pack). The daily challenge never offers them, so its target stays
+       the same for everyone. */
+    S.boost = { bomb: 1, swap: 2, revive: 1 };
+    S.reward = null;
+    if (window.MMAdGate) { MMAdGate.resetRound(APP_ID); }
   }
 
   /* 1219-27 — a run cut short by restart (R or the button) or by leaving the
@@ -817,6 +831,7 @@
 
   function startGame(daily) {
     if (S.mode === 'playing') { keepBest(); }
+    if (S.reward) { closeReward(); }
     setPaused(false, true);
     var key = dateKey();
     S.dailyRun = daily ? { date: key, target: dailyTarget(key) } : null;
@@ -1312,7 +1327,7 @@
 
     var fullNow = fullCols();
     S.fullCols = fullNow;
-    if (fullNow >= MAX_FULL_COLS) { gameOver(); }
+    if (fullNow >= MAX_FULL_COLS) { if (!offerRevive()) { gameOver(); } }
   }
 
   /* One drop spent against the countdown. Called at the end of land(), once
@@ -1448,14 +1463,189 @@
         t('canvas.full', { n: fullNow, max: MAX_FULL_COLS }), '#ffc0c9', 16, true);
       if (window.Sfx && Sfx.warn) { Sfx.warn(); }
     }
+    var fullBefore = S.fullCols;
     S.fullCols = fullNow;
     S.boardRev += 1;
-    if (fullNow >= MAX_FULL_COLS) { gameOver(); return; }
+    if (fullNow >= MAX_FULL_COLS) { if (!offerRevive()) { gameOver(); } return; }
+    if (fullNow > fullBefore && offerRescue()) { return; }
 
     /* v1.6.2 — the floor pushes up every few drops. The countdown is spent
        once the landing, the multi merge and the whole chain have settled, and
        never on the drop that just ended the run. */
     tickRise();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 1221-49 — reward hooks (revive · bomb · core swap)
+   * Every hook goes through ../../assets/mm-adgate.js. No ad provider is
+   * plugged in yet, so available() is false, no card opens and the run plays
+   * as before. ?adtest=1 turns on the fake provider for checks.
+   * ------------------------------------------------------------------ */
+  var HOOKS = {
+    revive: { placement: 'revive', limit: 1, give: { ko: '이어 하기', en: 'a continue' } },
+    bomb: { placement: 'bomb', limit: 1, give: { ko: '폭탄 1개', en: 'one bomb' } },
+    swap: { placement: 'core_swap', limit: 2, give: { ko: '코어 교체 1번', en: 'one core swap' } }
+  };
+  function canReward(kind) {
+    var h = HOOKS[kind];
+    return !!(window.MMAdGate && S.boost && S.boost[kind] > 0 && MMAdGate.available(APP_ID, h.placement, h.limit));
+  }
+
+  function setKey(el, key) {
+    if (!el) { return; }
+    el.setAttribute('data-i18n', key);
+    el.textContent = t(key);
+  }
+
+  function openReward(kind) {
+    if (!rescueScr) { return false; }
+    S.reward = kind;
+    S.paused = true;
+    pointerDown = false;
+    activePointerId = null;
+    var revive = kind === 'revive';
+    if (rescueEyebrow) { rescueEyebrow.textContent = revive ? 'CONTINUE?' : 'RESCUE'; }
+    setKey(rescueTitleEl, revive ? 'revive.title' : 'rescue.title');
+    setKey(rescueSubEl, revive ? 'revive.sub' : 'rescue.sub');
+    setKey(rescueSkipBtn, revive ? 'revive.skip' : 'rescue.skip');
+    if (revive) {
+      setKey(rescueMainBtn, 'revive.go');
+      rescueMainBtn.hidden = false;
+      rescueSwapBtn.hidden = true;
+    } else {
+      /* The bomb leads; once it is spent the swap takes the main button. */
+      var bomb = canReward('bomb');
+      setKey(rescueMainBtn, bomb ? 'rescue.bomb' : 'rescue.swap');
+      rescueMainBtn.setAttribute('data-kind', bomb ? 'bomb' : 'swap');
+      rescueMainBtn.hidden = false;
+      rescueSwapBtn.hidden = !(bomb && canReward('swap'));
+      paintSwapLabel();
+    }
+    rescueScr.classList.remove('hidden');
+    if (window.Sfx && Sfx.warn) { Sfx.warn(); }
+    rescueMainBtn.focus();
+    return true;
+  }
+
+  /* The swap button shows how many swaps are left this run. Called again
+     after a language switch, because the shared apply() has no {n}. */
+  function paintSwapLabel() {
+    if (S.reward !== 'rescue' || !S.boost) { return; }
+    var swapEl = rescueMainBtn.getAttribute('data-kind') === 'bomb' ? rescueSwapBtn : rescueMainBtn;
+    if (swapEl) { swapEl.textContent = t('rescue.swap', { n: S.boost.swap }); }
+  }
+
+  function closeReward() {
+    S.reward = null;
+    S.paused = false;
+    if (rescueScr) { rescueScr.classList.add('hidden'); }
+    if (document.activeElement && rescueScr && rescueScr.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+    updateHud();
+  }
+
+  /* Normal runs only, and only while a hook is left and an ad is ready. */
+  function offerRescue() {
+    if (S.dailyRun || !S.boost || S.mode !== 'playing') { return false; }
+    if (!canReward('bomb') && !canReward('swap')) { return false; }
+    return openReward('rescue');
+  }
+  function offerRevive() {
+    if (S.dailyRun || !S.boost || S.mode !== 'playing' || !canReward('revive')) { return false; }
+    return openReward('revive');
+  }
+
+  function tallestCol() {
+    var best = 0;
+    for (var c = 1; c < COLS; c++) { if (S.cols[c].length > S.cols[best].length) { best = c; } }
+    return best;
+  }
+
+  /* Pop the top n cores of one column with the usual burst effects. */
+  function clearTop(c, n) {
+    var col = S.cols[c];
+    var k = 0;
+    while (col.length && k < n) {
+      var i = col.length - 1;
+      var core = col.pop();
+      burst(colX(c), rowY(i), LEVELS[core.lvl].g, 10);
+      addRing(colX(c), rowY(i), LEVELS[core.lvl].g, G.cell * 0.9, 2);
+      k += 1;
+    }
+    return k;
+  }
+
+  function settleAfterReward() {
+    S.fullCols = fullCols();
+    S.boardRev += 1;
+    AIM_FB.sig = '';
+    S.shake = calm() ? 0 : 5;
+    S.flash = calm() ? 0 : 0.3;
+    vibrate(14);
+  }
+
+  function grantReward(kind) {
+    if (kind === 'revive') {
+      S.boost.revive = 0;
+      for (var c = 0; c < COLS; c++) {
+        if (S.cols[c].length >= ROWS - 2) { clearTop(c, 3); }
+      }
+      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.3, 'REVIVE', '#9dfbe6', 22, true);
+    } else if (kind === 'bomb') {
+      S.boost.bomb = 0;
+      var tc = tallestCol();
+      clearTop(tc, 3);
+      addFloat(colX(tc), G.gy + G.gridH * 0.3, 'BOMB', '#ffc0c9', 20, true);
+      if (window.Sfx && Sfx.burst) { Sfx.burst(); }
+    } else if (kind === 'swap') {
+      S.boost.swap = Math.max(0, S.boost.swap - 1);
+      /* The new core matches the top of the tallest column, and the aim moves
+         there, so the very next drop merges and lowers that stack. */
+      var sc = tallestCol();
+      var top = S.cols[sc][S.cols[sc].length - 1];
+      S.current = top ? top.lvl : rollLevel();
+      S.aim = sc;
+      addFloat(colX(sc), G.launchY - G.cell * 0.08, 'SWAP', '#9dfbe6', 16, true);
+      if (window.Sfx && Sfx.hold) { Sfx.hold(); }
+    }
+    settleAfterReward();
+  }
+
+  /* One sheet at a time: the card steps aside while the ad sheet is open and
+     comes back if the ad was not finished, so nothing is lost by a miss. */
+  function takeReward(kind) {
+    var h = HOOKS[kind];
+    rescueScr.classList.add('hidden');
+    MMAdGate.offer({
+      app: APP_ID, placement: h.placement, limit: h.limit, give: h.give,
+      onClose: function (result) {
+        if (!S.reward) { return; }              // the run was restarted meanwhile
+        if (result === 'rewarded') { closeReward(); grantReward(kind); return; }
+        rescueScr.classList.remove('hidden');
+        rescueMainBtn.focus();
+      }
+    });
+  }
+
+  if (rescueMainBtn) {
+    rescueMainBtn.addEventListener('click', function () {
+      if (!S.reward) { return; }
+      takeReward(S.reward === 'revive' ? 'revive' : (rescueMainBtn.getAttribute('data-kind') || 'bomb'));
+    });
+  }
+  if (rescueSwapBtn) {
+    rescueSwapBtn.addEventListener('click', function () {
+      if (S.reward === 'rescue') { takeReward('swap'); }
+    });
+  }
+  if (rescueSkipBtn) {
+    rescueSkipBtn.addEventListener('click', function () {
+      var kind = S.reward;
+      if (!kind) { return; }
+      closeReward();
+      if (kind === 'revive') { gameOver(); }
+    });
   }
 
   /* Park the falling core in the hold slot, or take the parked one back.
@@ -1935,6 +2125,15 @@
 
     if (S.chain >= 2 && S.t - S.chainAt > CHAIN_SHOW_MS) {
       chainEl.classList.remove('is-on');
+    }
+    /* v1.11.0 (1221-49) — the CHAIN chip carries a thin gauge that drains
+       over CHAIN_SHOW_MS, so the player sees how long the combo stays on the
+       HUD. Width only (no animation), so the calm-motion setting is unaffected. */
+    var chainLeft = (S.chain >= 2) ? clamp(1 - (S.t - S.chainAt) / CHAIN_SHOW_MS, 0, 1) : 0;
+    var chainKey = Math.round(chainLeft * 50);
+    if (chainKey !== S.chainGaugeKey) {
+      S.chainGaugeKey = chainKey;
+      chainEl.style.setProperty('--chain-left', String(chainKey / 50));
     }
   }
 
@@ -3143,6 +3342,7 @@
      until the player resumes. `quiet` skips sound and focus (used by
      startGame, which also clears the pause). */
   function setPaused(on, quiet) {
+    if (S.reward) { return; }
     on = !!on && S.mode === 'playing';
     if (S.paused === on) { return; }
     S.paused = on;
@@ -3463,12 +3663,12 @@
       cores += '<circle cx="' + (452 + i * 26) + '" cy="52" r="' + (7 + i) + '" fill="' + c + '"/>';
     });
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 315" width="1200" height="630" role="img" aria-label="' +
-      xml('Orbit Merge \u00b7 ' + head + ' \u00b7 ' + big) + '">' +
+      xml(t('share.head') + ' \u00b7 ' + head + ' \u00b7 ' + big) + '">' +
       '<style>text{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif}</style>' +
       '<rect width="600" height="315" rx="24" fill="#0b1220"/>' +
       '<rect x="12" y="12" width="576" height="291" rx="16" fill="none" stroke="#38f2c7" stroke-opacity=".45" stroke-width="2"/>' +
       cores +
-      '<text x="40" y="58" fill="#38f2c7" font-size="15" font-weight="700" letter-spacing="2">ORBIT MERGE</text>' +
+      '<text x="40" y="58" fill="#38f2c7" font-size="15" font-weight="700" letter-spacing="2">STARSTUCK</text>' +
       '<text x="40" y="96" fill="#d9f5ec" font-size="20" font-weight="600">' + xml(head) + '</text>' +
       '<text x="40" y="162" fill="#ffffff" font-size="54" font-weight="800">' + xml(big) + '</text>' +
       '<text x="40" y="200" fill="#38f2c7" font-size="22" font-weight="700">' + xml(best) + '</text>' +
@@ -3763,6 +3963,7 @@
       syncSoundBtn();
       refreshDailySub();
       paintOverSwitch();
+      paintSwapLabel();
       if (S.mode === 'over') { paintRunSummary(); paintDailyResult(); }
       if (statsSheet && !statsSheet.classList.contains('hidden')) { renderStats(); }
     });

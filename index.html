@@ -109,7 +109,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.9.13</span>
+      <span class="mm-pill">v1.9.14</span>
       <a class="mm-navlink" href="https://monomint-lab.github.io/Monomint.Services/">도구함</a>
     </div>
   </div>
@@ -138,7 +138,7 @@
         </div>
         <div class="card-body">
           <p class="kicker"><span class="dot"></span>NO.01 · PLAYABLE</p>
-          <h2>Orbit Merge</h2>
+          <h2>별수없다</h2>
           <p class="desc">같은 등급 코어를 붙여 위로. 동시 합체와 코어 보류, 콤보 FEVER, 매일 바뀌는 일일 챌린지가 있는 5×8 합성 퍼즐.</p>
           <div class="tags">
             <span>합성 퍼즐</span><span>동시 합체</span><span>매일 챌린지</span>
@@ -199,39 +199,6 @@
       </div>
     </div>
 
-    <!--MM:CARD:04-quick-decision-->
-    <div class="card card--live">
-      <a class="card-main" href="apps/04-quick-decision/" data-app-id="04-quick-decision">
-        <div class="card-art card-art--coin" aria-hidden="true">
-          <span class="art-coin art-coin--back"></span>
-          <span class="art-coin art-coin--front"></span>
-        </div>
-        <div class="card-body">
-          <p class="kicker"><span class="dot"></span>NO.04 · PLAYABLE</p>
-          <h2>1초 결정기</h2>
-          <p class="desc">점심 메뉴부터 발표 순서까지. 룰렛·동전·주사위·제비뽑기로 1초에 정하고 결과는 한 줄로 복사합니다.</p>
-          <div class="tags">
-            <span>룰렛</span><span>동전·주사위</span><span>결과 복사</span>
-          </div>
-          <p class="card-meta" aria-live="polite">
-            <span><i>최근 방식</i> <b id="qdMode">룰렛</b></span>
-            <span><i>항목</i> <b id="qdItems">6</b><b class="u">개</b></span>
-            <span><i>저장</i> <b>이 기기에만</b></span>
-          </p>
-          <span class="cta">바로 하기 <i aria-hidden="true">→</i></span>
-        </div>
-      </a>
-      <div class="card-aux">
-        <a class="card-guide mm-btn mm-btn--ghost mm-btn--chip" href="apps/04-quick-decision/guide.html">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-          </svg>
-          <span>가이드</span>
-        </a>
-        <a class="card-daily" href="apps/04-quick-decision/"><span>바로 하기</span> <i aria-hidden="true">→</i></a>
-      </div>
-    </div>
-    <!--/MM:CARD:04-quick-decision-->
 
     <!--MM:CARD:07-sequence-memory-->
     <div class="card card--live">
@@ -771,14 +738,6 @@
     }
   }
 
-  /* NO.04 — 최근 방식 · 항목 수 (both from the tool's own 저장값) */
-  function renderQuick() {
-    var labels = { roulette: '룰렛', coin: '동전', dice: '주사위', lots: '제비뽑기' };
-    var raw = read('quickdecision.v1');
-    set('qdMode', (raw && labels[raw.mode]) || '룰렛');
-    set('qdItems', String(raw && Array.isArray(raw.items) ? raw.items.length : 6));
-  }
-
   /* NO.07 — 최고 단계 · 플레이 · 클리어 단계 */
   function renderSeq() {
     var raw = read('monomint.seqmem.v1');
@@ -879,7 +838,7 @@
   }
 
   function render() {
-    var jobs = [renderOrbit, renderFive, renderQuick, renderSeq, renderDodge, renderRunner, renderCircle, renderChosung, renderOddColor, renderTower, renderMoment, renderSamguk, renderAlbum, renderSignal];
+    var jobs = [renderOrbit, renderFive, renderSeq, renderDodge, renderRunner, renderCircle, renderChosung, renderOddColor, renderTower, renderMoment, renderSamguk, renderAlbum, renderSignal];
     for (var i = 0; i < jobs.length; i++) {
       try { jobs[i](); } catch (e) { /* one card's store must not blank the rest */ }
     }

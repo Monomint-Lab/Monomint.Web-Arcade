@@ -12,7 +12,8 @@ are dropped or unlinked so the game never sends the player off the portal.
 Everything else stays as the site serves it.
 
 Run it again after any change to apps/01-orbit-merge/ or the shared files it
-loads (assets/i18n.js, assets/portal.js, assets/mm-cross.js).
+loads (assets/i18n.js, assets/portal.js, assets/mm-adgate.js,
+assets/mm-cross.js).
 """
 import argparse
 import os
@@ -37,6 +38,7 @@ FILES = [
     ("assets/brand.css", os.path.join(ASSETS, "brand.css")),
     ("assets/i18n.js", os.path.join(ASSETS, "i18n.js")),
     ("assets/portal.js", os.path.join(ASSETS, "portal.js")),
+    ("assets/mm-adgate.js", os.path.join(ASSETS, "mm-adgate.js")),
     ("assets/mm-cross.js", os.path.join(ASSETS, "mm-cross.js")),
     ("assets/icon.svg", os.path.join(ASSETS, "icon.svg")),
     ("assets/icon-192.png", os.path.join(ASSETS, "icon-192.png")),

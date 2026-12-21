@@ -155,9 +155,6 @@
      coast into high scores. A quarter-mix still leans away from a new top
      core, but survival now costs a little board management. */
   var RESCUE_W = [0.66, 0.30, 0.04, 0.00];
-  /* 1221-70 data pack (T7: drops ×1.50 · score ×1.68 on 1,000 runs) — the
-     core swap is offered twice per run, the bomb and the revive once. */
-  var SWAP_CHARGES = 2;
   var RESCUE_MIX = 0.25;
 
   /* Fixed orbit of fever starlight streaks (visual only, seeded at load). */
@@ -817,11 +814,12 @@
     S.fullCols = 0;
     S.riseIn = risePeriod();
     S.riseAt = -9999;
-    /* 1221-49 — reward hooks: one bomb, one core swap and one revive per
-       normal run. The daily challenge never offers them, so its target stays
+    /* 1221-49 — reward hooks: one bomb, two core swaps and one revive per
+       normal run (1221-70 data pack). The daily challenge never offers them, so its target stays
        the same for everyone. */
-    S.boost = { bomb: 1, swap: SWAP_CHARGES, revive: 1 };
+    S.boost = { bomb: 1, swap: 2, revive: 1 };
     S.reward = null;
+    if (window.MMAdGate) { MMAdGate.resetRound(APP_ID); }
   }
 
   /* 1219-27 — a run cut short by restart (R or the button) or by leaving the
@@ -1479,16 +1477,18 @@
 
   /* ------------------------------------------------------------------ *
    * 1221-49 — reward hooks (revive · bomb · core swap)
-   * The ad is a placeholder: window.MonoMintAdGate.show(kind, done) is the
-   * slot a real rewarded-ad SDK would fill later. Without it the reward is
-   * granted at once. GA4 gets the hook name only.
+   * Every hook goes through ../../assets/mm-adgate.js. No ad provider is
+   * plugged in yet, so available() is false, no card opens and the run plays
+   * as before. ?adtest=1 turns on the fake provider for checks.
    * ------------------------------------------------------------------ */
-  function adGate(kind, done) {
-    var g = window.MonoMintAdGate;
-    if (g && typeof g.show === 'function') {
-      try { g.show(kind, function (ok) { done(!!ok); }); return; } catch (e) { /* fall through */ }
-    }
-    done(true);
+  var HOOKS = {
+    revive: { placement: 'revive', limit: 1, give: { ko: '이어 하기', en: 'a continue' } },
+    bomb: { placement: 'bomb', limit: 1, give: { ko: '폭탄 1개', en: 'one bomb' } },
+    swap: { placement: 'core_swap', limit: 2, give: { ko: '코어 교체 1번', en: 'one core swap' } }
+  };
+  function canReward(kind) {
+    var h = HOOKS[kind];
+    return !!(window.MMAdGate && S.boost && S.boost[kind] > 0 && MMAdGate.available(APP_ID, h.placement, h.limit));
   }
 
   function setKey(el, key) {
@@ -1514,15 +1514,14 @@
       rescueSwapBtn.hidden = true;
     } else {
       /* The bomb leads; once it is spent the swap takes the main button. */
-      var bomb = S.boost.bomb > 0;
+      var bomb = canReward('bomb');
       setKey(rescueMainBtn, bomb ? 'rescue.bomb' : 'rescue.swap');
       rescueMainBtn.setAttribute('data-kind', bomb ? 'bomb' : 'swap');
       rescueMainBtn.hidden = false;
-      rescueSwapBtn.hidden = !(bomb && S.boost.swap > 0);
+      rescueSwapBtn.hidden = !(bomb && canReward('swap'));
       paintSwapLabel();
     }
     rescueScr.classList.remove('hidden');
-    track('reward_offer', { app_id: APP_ID, kind: kind });
     if (window.Sfx && Sfx.warn) { Sfx.warn(); }
     rescueMainBtn.focus();
     return true;
@@ -1532,7 +1531,7 @@
      after a language switch, because the shared apply() has no {n}. */
   function paintSwapLabel() {
     if (S.reward !== 'rescue' || !S.boost) { return; }
-    var swapEl = S.boost.bomb > 0 ? rescueSwapBtn : rescueMainBtn;
+    var swapEl = rescueMainBtn.getAttribute('data-kind') === 'bomb' ? rescueSwapBtn : rescueMainBtn;
     if (swapEl) { swapEl.textContent = t('rescue.swap', { n: S.boost.swap }); }
   }
 
@@ -1546,14 +1545,14 @@
     updateHud();
   }
 
-  /* Normal runs only, and only while a hook is left. */
+  /* Normal runs only, and only while a hook is left and an ad is ready. */
   function offerRescue() {
     if (S.dailyRun || !S.boost || S.mode !== 'playing') { return false; }
-    if (S.boost.bomb <= 0 && S.boost.swap <= 0) { return false; }
+    if (!canReward('bomb') && !canReward('swap')) { return false; }
     return openReward('rescue');
   }
   function offerRevive() {
-    if (S.dailyRun || !S.boost || S.mode !== 'playing' || S.boost.revive <= 0) { return false; }
+    if (S.dailyRun || !S.boost || S.mode !== 'playing' || !canReward('revive')) { return false; }
     return openReward('revive');
   }
 
@@ -1611,14 +1610,21 @@
       if (window.Sfx && Sfx.hold) { Sfx.hold(); }
     }
     settleAfterReward();
-    track('reward_grant', { app_id: APP_ID, kind: kind });
   }
 
+  /* One sheet at a time: the card steps aside while the ad sheet is open and
+     comes back if the ad was not finished, so nothing is lost by a miss. */
   function takeReward(kind) {
-    adGate(kind, function (ok) {
-      closeReward();
-      if (ok) { grantReward(kind); }
-      else if (kind === 'revive') { gameOver(); }
+    var h = HOOKS[kind];
+    rescueScr.classList.add('hidden');
+    MMAdGate.offer({
+      app: APP_ID, placement: h.placement, limit: h.limit, give: h.give,
+      onClose: function (result) {
+        if (!S.reward) { return; }              // the run was restarted meanwhile
+        if (result === 'rewarded') { closeReward(); grantReward(kind); return; }
+        rescueScr.classList.remove('hidden');
+        rescueMainBtn.focus();
+      }
     });
   }
 

@@ -1428,4 +1428,3 @@ body.a11y-reduce * { animation-duration: .001ms !important; transition-duration:
 .rescue-alt { display: flex; gap: 8px; width: 100%; }
 .rescue-alt > .btn { flex: 1 1 0; min-height: 44px; padding: 8px 6px; font-size: 13px; }
 .rescue-alt > .btn[hidden] { display: none; }
-.rescue-note { margin: 0; font-size: 12px; color: #9aa6a3; text-align: center; }

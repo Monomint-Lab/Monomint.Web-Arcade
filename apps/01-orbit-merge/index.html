@@ -166,10 +166,9 @@
       </div>
     </section>
 
-    <!-- 1221-49 — reward hooks (revive · bomb · core swap). The ad itself is a
-         placeholder: window.MonoMintAdGate is not wired to any SDK yet, so the
-         reward is granted at once. One offer of each per normal run; never in
-         the daily challenge. -->
+    <!-- 1221-49 — reward hooks (revive · bomb · core swap). Opens only
+         when assets/mm-adgate.js has an ad provider; none is wired yet, so
+         players do not see it. Never in the daily challenge. -->
     <section class="overlay overlay--pause overlay--rescue hidden" id="oscrRescue" role="dialog" aria-modal="false" aria-labelledby="rescueTitle">
       <div class="panel">
         <p class="eyebrow" id="rescueEyebrow">RESCUE</p>
@@ -180,7 +179,6 @@
           <button class="btn btn--ghost" id="rescueSwapBtn" type="button" data-i18n="rescue.swap">광고 보고 코어 교체 · 남은 2번</button>
           <button class="btn btn--ghost" id="rescueSkipBtn" type="button" data-i18n="rescue.skip">그냥 계속</button>
         </div>
-        <p class="rescue-note" data-i18n="rescue.note">광고 자리(준비 중) · 지금은 바로 보상이 들어와요</p>
       </div>
     </section>
     <section class="overlay overlay--over hidden" id="oscrOver">
@@ -374,6 +372,7 @@
 <script src="../../assets/i18n.js?v=1.9.2"></script>
 <script src="../../assets/portal.js?v=1.0.0"></script>
 <script src="audio.js?v=1.11.0"></script>
+<script src="../../assets/mm-adgate.js?v=1.0.0"></script>
 <script src="game.js?v=1.11.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>

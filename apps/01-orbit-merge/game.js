@@ -1,5 +1,5 @@
 /*!
- * Orbit Merge — game.js — v1.10.0
+ * Orbit Merge — game.js — v1.11.0
  * A drop-and-merge arcade puzzle. 100% original vanilla JavaScript,
  * no libraries, no external assets. (The page loads one GA4 tag; this
  * file itself never talks to a server.)
@@ -207,6 +207,13 @@
   var pauseBtn = document.getElementById('pauseBtn');
   var pauseScr = document.getElementById('oscrPause');
   var resumeBtn = document.getElementById('resumeBtn');
+  var rescueScr = document.getElementById('oscrRescue');
+  var rescueEyebrow = document.getElementById('rescueEyebrow');
+  var rescueTitleEl = document.getElementById('rescueTitle');
+  var rescueSubEl = document.getElementById('rescueSub');
+  var rescueMainBtn = document.getElementById('rescueMainBtn');
+  var rescueSwapBtn = document.getElementById('rescueSwapBtn');
+  var rescueSkipBtn = document.getElementById('rescueSkipBtn');
 
   var startScr = document.getElementById('oscr');
   var overScr = document.getElementById('oscrOver');
@@ -806,6 +813,11 @@
     S.fullCols = 0;
     S.riseIn = risePeriod();
     S.riseAt = -9999;
+    /* 1221-49 — reward hooks: one bomb, one core swap and one revive per
+       normal run. The daily challenge never offers them, so its target stays
+       the same for everyone. */
+    S.boost = { bomb: 1, swap: 1, revive: 1 };
+    S.reward = null;
   }
 
   /* 1219-27 — a run cut short by restart (R or the button) or by leaving the
@@ -817,6 +829,7 @@
 
   function startGame(daily) {
     if (S.mode === 'playing') { keepBest(); }
+    if (S.reward) { closeReward(); }
     setPaused(false, true);
     var key = dateKey();
     S.dailyRun = daily ? { date: key, target: dailyTarget(key) } : null;
@@ -1312,7 +1325,7 @@
 
     var fullNow = fullCols();
     S.fullCols = fullNow;
-    if (fullNow >= MAX_FULL_COLS) { gameOver(); }
+    if (fullNow >= MAX_FULL_COLS) { if (!offerRevive()) { gameOver(); } }
   }
 
   /* One drop spent against the countdown. Called at the end of land(), once
@@ -1448,14 +1461,172 @@
         t('canvas.full', { n: fullNow, max: MAX_FULL_COLS }), '#ffc0c9', 16, true);
       if (window.Sfx && Sfx.warn) { Sfx.warn(); }
     }
+    var fullBefore = S.fullCols;
     S.fullCols = fullNow;
     S.boardRev += 1;
-    if (fullNow >= MAX_FULL_COLS) { gameOver(); return; }
+    if (fullNow >= MAX_FULL_COLS) { if (!offerRevive()) { gameOver(); } return; }
+    if (fullNow > fullBefore && offerRescue()) { return; }
 
     /* v1.6.2 — the floor pushes up every few drops. The countdown is spent
        once the landing, the multi merge and the whole chain have settled, and
        never on the drop that just ended the run. */
     tickRise();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 1221-49 — reward hooks (revive · bomb · core swap)
+   * The ad is a placeholder: window.MonoMintAdGate.show(kind, done) is the
+   * slot a real rewarded-ad SDK would fill later. Without it the reward is
+   * granted at once. GA4 gets the hook name only.
+   * ------------------------------------------------------------------ */
+  function adGate(kind, done) {
+    var g = window.MonoMintAdGate;
+    if (g && typeof g.show === 'function') {
+      try { g.show(kind, function (ok) { done(!!ok); }); return; } catch (e) { /* fall through */ }
+    }
+    done(true);
+  }
+
+  function setKey(el, key) {
+    if (!el) { return; }
+    el.setAttribute('data-i18n', key);
+    el.textContent = t(key);
+  }
+
+  function openReward(kind) {
+    if (!rescueScr) { return false; }
+    S.reward = kind;
+    S.paused = true;
+    pointerDown = false;
+    activePointerId = null;
+    var revive = kind === 'revive';
+    if (rescueEyebrow) { rescueEyebrow.textContent = revive ? 'CONTINUE?' : 'RESCUE'; }
+    setKey(rescueTitleEl, revive ? 'revive.title' : 'rescue.title');
+    setKey(rescueSubEl, revive ? 'revive.sub' : 'rescue.sub');
+    setKey(rescueSkipBtn, revive ? 'revive.skip' : 'rescue.skip');
+    if (revive) {
+      setKey(rescueMainBtn, 'revive.go');
+      rescueMainBtn.hidden = false;
+      rescueSwapBtn.hidden = true;
+    } else {
+      /* The bomb leads; once it is spent the swap takes the main button. */
+      var bomb = S.boost.bomb > 0;
+      setKey(rescueMainBtn, bomb ? 'rescue.bomb' : 'rescue.swap');
+      rescueMainBtn.setAttribute('data-kind', bomb ? 'bomb' : 'swap');
+      rescueMainBtn.hidden = false;
+      rescueSwapBtn.hidden = !(bomb && S.boost.swap > 0);
+    }
+    rescueScr.classList.remove('hidden');
+    track('reward_offer', { app_id: APP_ID, kind: kind });
+    if (window.Sfx && Sfx.warn) { Sfx.warn(); }
+    rescueMainBtn.focus();
+    return true;
+  }
+
+  function closeReward() {
+    S.reward = null;
+    S.paused = false;
+    if (rescueScr) { rescueScr.classList.add('hidden'); }
+    if (document.activeElement && rescueScr && rescueScr.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+    updateHud();
+  }
+
+  /* Normal runs only, and only while a hook is left. */
+  function offerRescue() {
+    if (S.dailyRun || !S.boost || S.mode !== 'playing') { return false; }
+    if (S.boost.bomb <= 0 && S.boost.swap <= 0) { return false; }
+    return openReward('rescue');
+  }
+  function offerRevive() {
+    if (S.dailyRun || !S.boost || S.mode !== 'playing' || S.boost.revive <= 0) { return false; }
+    return openReward('revive');
+  }
+
+  function tallestCol() {
+    var best = 0;
+    for (var c = 1; c < COLS; c++) { if (S.cols[c].length > S.cols[best].length) { best = c; } }
+    return best;
+  }
+
+  /* Pop the top n cores of one column with the usual burst effects. */
+  function clearTop(c, n) {
+    var col = S.cols[c];
+    var k = 0;
+    while (col.length && k < n) {
+      var i = col.length - 1;
+      var core = col.pop();
+      burst(colX(c), rowY(i), LEVELS[core.lvl].g, 10);
+      addRing(colX(c), rowY(i), LEVELS[core.lvl].g, G.cell * 0.9, 2);
+      k += 1;
+    }
+    return k;
+  }
+
+  function settleAfterReward() {
+    S.fullCols = fullCols();
+    S.boardRev += 1;
+    AIM_FB.sig = '';
+    S.shake = calm() ? 0 : 5;
+    S.flash = calm() ? 0 : 0.3;
+    vibrate(14);
+  }
+
+  function grantReward(kind) {
+    if (kind === 'revive') {
+      S.boost.revive = 0;
+      for (var c = 0; c < COLS; c++) {
+        if (S.cols[c].length >= ROWS - 2) { clearTop(c, 3); }
+      }
+      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.3, 'REVIVE', '#9dfbe6', 22, true);
+    } else if (kind === 'bomb') {
+      S.boost.bomb = 0;
+      var tc = tallestCol();
+      clearTop(tc, 3);
+      addFloat(colX(tc), G.gy + G.gridH * 0.3, 'BOMB', '#ffc0c9', 20, true);
+      if (window.Sfx && Sfx.burst) { Sfx.burst(); }
+    } else if (kind === 'swap') {
+      S.boost.swap = 0;
+      /* The new core matches the top of the tallest column, and the aim moves
+         there, so the very next drop merges and lowers that stack. */
+      var sc = tallestCol();
+      var top = S.cols[sc][S.cols[sc].length - 1];
+      S.current = top ? top.lvl : rollLevel();
+      S.aim = sc;
+      addFloat(colX(sc), G.launchY - G.cell * 0.08, 'SWAP', '#9dfbe6', 16, true);
+      if (window.Sfx && Sfx.hold) { Sfx.hold(); }
+    }
+    settleAfterReward();
+    track('reward_grant', { app_id: APP_ID, kind: kind });
+  }
+
+  function takeReward(kind) {
+    adGate(kind, function (ok) {
+      closeReward();
+      if (ok) { grantReward(kind); }
+      else if (kind === 'revive') { gameOver(); }
+    });
+  }
+
+  if (rescueMainBtn) {
+    rescueMainBtn.addEventListener('click', function () {
+      if (!S.reward) { return; }
+      takeReward(S.reward === 'revive' ? 'revive' : (rescueMainBtn.getAttribute('data-kind') || 'bomb'));
+    });
+  }
+  if (rescueSwapBtn) {
+    rescueSwapBtn.addEventListener('click', function () {
+      if (S.reward === 'rescue') { takeReward('swap'); }
+    });
+  }
+  if (rescueSkipBtn) {
+    rescueSkipBtn.addEventListener('click', function () {
+      var kind = S.reward;
+      if (!kind) { return; }
+      closeReward();
+      if (kind === 'revive') { gameOver(); }
+    });
   }
 
   /* Park the falling core in the hold slot, or take the parked one back.
@@ -3143,6 +3314,7 @@
      until the player resumes. `quiet` skips sound and focus (used by
      startGame, which also clears the pause). */
   function setPaused(on, quiet) {
+    if (S.reward) { return; }
     on = !!on && S.mode === 'playing';
     if (S.paused === on) { return; }
     S.paused = on;

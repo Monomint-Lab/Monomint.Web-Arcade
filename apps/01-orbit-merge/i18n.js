@@ -1,4 +1,4 @@
-/* MonoMint · NO.01 Orbit Merge — KO/EN dictionary (v1.10.0)
+/* MonoMint · NO.01 Orbit Merge — KO/EN dictionary (v1.11.0)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup
    and in game.js fallbacks, so a failed load shows the Korean page exactly as
    it was. Placeholders: {n} {score} {best} {target} {week} {streak}. */
@@ -29,6 +29,16 @@ window.MM_I18N = {
     'a11y.restart': '다시 시작',
     'a11y.pause': '일시정지',
     'title.pause': '일시정지 (P · Esc)',
+    'rescue.title': '한 열이 꽉 찼어요',
+    'rescue.sub': '한 열이 더 차면 끝나요. 구조 한 번 받을까요?',
+    'rescue.bomb': '광고 보고 폭탄 · 높은 열 3칸 비우기',
+    'rescue.swap': '광고 보고 코어 교체',
+    'rescue.skip': '그냥 계속',
+    'rescue.note': '광고 자리(준비 중) · 지금은 바로 보상이 들어와요',
+    'revive.title': '여기서 끝내기 아까워요',
+    'revive.sub': '이어 하면 높은 열 위 3칸씩 비워 드려요 (한 판에 1번)',
+    'revive.go': '광고 보고 이어 하기',
+    'revive.skip': '결과 보기',
     'pause.title': '일시정지',
     'pause.resume': '계속하기',
     'pause.hint': 'P 또는 Esc로도 멈추고 이어 할 수 있어요',
@@ -193,6 +203,16 @@ window.MM_I18N = {
     'a11y.restart': 'Restart',
     'a11y.pause': 'Pause',
     'title.pause': 'Pause (P · Esc)',
+    'rescue.title': 'A column is full',
+    'rescue.sub': 'One more full column ends the run. Take a rescue?',
+    'rescue.bomb': 'Watch an ad: bomb the tallest column',
+    'rescue.swap': 'Watch an ad: swap core',
+    'rescue.skip': 'Keep going',
+    'rescue.note': 'Ad slot (coming soon) · the reward is instant for now',
+    'revive.title': 'Too good to stop here',
+    'revive.sub': 'Continue and the top 3 cores of tall columns clear (once per run)',
+    'revive.go': 'Watch an ad to continue',
+    'revive.skip': 'See result',
     'pause.title': 'Paused',
     'pause.resume': 'Resume',
     'pause.hint': 'P or Esc pauses and resumes too',

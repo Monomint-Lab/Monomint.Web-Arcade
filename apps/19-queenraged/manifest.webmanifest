@@ -1,0 +1,20 @@
+{
+  "name": "킹받는 퀸",
+  "short_name": "킹받는 퀸",
+  "description": "줄·열·색 구역마다 왕관 하나, 서로 닿지 않게 놓는 한 손 데일리 논리 퍼즐. 기기 안 기록.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060809",
+  "theme_color": "#060809",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "../../assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "../../assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../../assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

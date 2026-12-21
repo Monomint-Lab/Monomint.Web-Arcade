@@ -37,7 +37,7 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.14"},
+    {"path": "", "label": "/", "pill": "v1.9.15"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.11.1"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.11.1"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.3.0"},
@@ -69,6 +69,8 @@ PAGES = (
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v1.2.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
     {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.0.0"},
+    {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v1.0.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -100,6 +102,7 @@ EN_TARGETS = (
     ("apps/15-samguk-march/?lang=en", "#startBtn", "March!"),
     ("apps/16-card-album/?lang=en", "#startBtn", "Open a pack"),
     ("apps/18-signal-auction/?lang=en", "#startBtn", "Start"),
+    ("apps/19-queenraged/?lang=en", "#hintBtn", "Hint · free"),
 )
 
 # Moved apps (2026-12-11): 02 and 05 now live on Monomint.Services. The old

@@ -1257,11 +1257,12 @@
   {
     "id": "20261221-160006-124",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-21T16:00:06",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-21T16:00:53"
   }
 ]

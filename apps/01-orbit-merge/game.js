@@ -292,6 +292,7 @@
     maxLvl: 1,           // highest core level reached this run (merge ladder)
     chain: 0,
     chainAt: -9999,
+    chainGaugeKey: -1,  // last drawn CHAIN gauge step (0..50)
     feverGauge: 0,
     feverActive: false,
     feverUntil: 0,
@@ -2106,6 +2107,15 @@
 
     if (S.chain >= 2 && S.t - S.chainAt > CHAIN_SHOW_MS) {
       chainEl.classList.remove('is-on');
+    }
+    /* v1.11.0 (1221-49) — the CHAIN chip carries a thin gauge that drains
+       over CHAIN_SHOW_MS, so the player sees how long the combo stays on the
+       HUD. Width only (no animation), so the calm-motion setting is unaffected. */
+    var chainLeft = (S.chain >= 2) ? clamp(1 - (S.t - S.chainAt) / CHAIN_SHOW_MS, 0, 1) : 0;
+    var chainKey = Math.round(chainLeft * 50);
+    if (chainKey !== S.chainGaugeKey) {
+      S.chainGaugeKey = chainKey;
+      chainEl.style.setProperty('--chain-left', String(chainKey / 50));
     }
   }
 

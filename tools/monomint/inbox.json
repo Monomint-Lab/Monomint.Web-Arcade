@@ -1308,5 +1308,27 @@
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-21T20:01:09"
+  },
+  {
+    "id": "20261221-210026-129",
+    "cmd": "/sitecheck",
+    "status": "done",
+    "created_at": "2026-12-21T21:00:26",
+    "done_at": "2026-12-21T21:01:18",
+    "result": "점검 정상 · 18-signal-auction (17/38) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/18-signal-auction/",
+    "by": "sitecheck",
+    "quiet": true,
+    "started_at": "2026-12-21T21:01:12"
+  },
+  {
+    "id": "20261221-220021-130",
+    "cmd": "/sitecheck",
+    "status": "done",
+    "created_at": "2026-12-21T22:00:21",
+    "done_at": "2026-12-21T22:01:22",
+    "result": "점검 정상 · Services (18/38) · 링크·그림 40개 · 가이드 없음\nhttps://monomint-lab.github.io/Monomint.Services/\n확인 못 함 1건: 화면 링크 49개 중 40개만 확인",
+    "by": "sitecheck",
+    "quiet": true,
+    "started_at": "2026-12-21T22:01:08"
   }
 ]

@@ -6,6 +6,7 @@
 ## [Unreleased]
 
 ### Fixed
+- **04 1초 결정기 v1.5.2 — 프리셋 랜딩 3장 색인 중복(canonical) 수리(작업 1221-7)** — Search Console 「중복 페이지, Google에서 사용자와 다른 표준 선택」 점검. 페이지 42장의 canonical·og:url·sitemap·내부 링크는 서로 맞았고(어긋남 0), 원인은 `lunch-roulette/`·`weekend-roulette/`·`yes-or-no-coin/` 본문 글자의 약 80%가 부모 `04-quick-decision/`과 같아(같은 도구 화면) Google이 부모를 표준으로 고른 것으로 판단했습니다. `presets.js` `landings[].faq`에 랜딩마다 다른 질문·답 3개를 넣고 `tools/build_qd_landings.py`가 「자주 묻는 질문」으로 그리게 했습니다(부모와 본문 글자 유사도 0.78~0.82 → 0.65~0.68). pill·`?v=`·`softwareVersion`·`QA.md` §4·`tools/qa.py` `PAGES` 1.5.1 → 1.5.2. 게임·도구 동작 변경 없음.
 - **PR QA 게이트에 node 테스트 단계 추가(작업 1220-129, 1220-4 이어받기)** — `.github/workflows/pr-qa.yml` qa 잡이 `tools/qa.py` 앞에서 `node --test tools/monomint/tests/*.test.js`(게임 규칙 시뮬레이션 테스트 140개)를 돌립니다. 지금까지 이 테스트는 로컬에서만 돌아 CI가 규칙 회귀를 잡지 못했습니다. 게임 코드 변경 없음.
 - **수박이 링크 점검기 오탐(작업 1220-136, 꼬망 12-20 22:34 진단)** — `tools/monomint/ollama_worker.py` `check_url()`이 HEAD가 405·501일 때만 GET으로 다시 봐서, HEAD만 404·403·5xx로 막는 정상 링크(16-post-precheck의 support.google.com, Tools의 cont.insure.or.kr)를 고장으로 셌습니다. 이제 HEAD 오류 코드는 전부 GET 결과로 판정합니다(GET도 404면 그대로 고장). 단위 테스트 2개 추가(HEAD 404·403·500·503 → GET 200 정상, HEAD·GET 모두 404 고장).
 

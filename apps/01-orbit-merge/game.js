@@ -155,6 +155,9 @@
      coast into high scores. A quarter-mix still leans away from a new top
      core, but survival now costs a little board management. */
   var RESCUE_W = [0.66, 0.30, 0.04, 0.00];
+  /* 1221-70 data pack (T7: drops ×1.50 · score ×1.68 on 1,000 runs) — the
+     core swap is offered twice per run, the bomb and the revive once. */
+  var SWAP_CHARGES = 2;
   var RESCUE_MIX = 0.25;
 
   /* Fixed orbit of fever starlight streaks (visual only, seeded at load). */
@@ -817,7 +820,7 @@
     /* 1221-49 — reward hooks: one bomb, one core swap and one revive per
        normal run. The daily challenge never offers them, so its target stays
        the same for everyone. */
-    S.boost = { bomb: 1, swap: 1, revive: 1 };
+    S.boost = { bomb: 1, swap: SWAP_CHARGES, revive: 1 };
     S.reward = null;
   }
 
@@ -1516,12 +1519,21 @@
       rescueMainBtn.setAttribute('data-kind', bomb ? 'bomb' : 'swap');
       rescueMainBtn.hidden = false;
       rescueSwapBtn.hidden = !(bomb && S.boost.swap > 0);
+      paintSwapLabel();
     }
     rescueScr.classList.remove('hidden');
     track('reward_offer', { app_id: APP_ID, kind: kind });
     if (window.Sfx && Sfx.warn) { Sfx.warn(); }
     rescueMainBtn.focus();
     return true;
+  }
+
+  /* The swap button shows how many swaps are left this run. Called again
+     after a language switch, because the shared apply() has no {n}. */
+  function paintSwapLabel() {
+    if (S.reward !== 'rescue' || !S.boost) { return; }
+    var swapEl = S.boost.bomb > 0 ? rescueSwapBtn : rescueMainBtn;
+    if (swapEl) { swapEl.textContent = t('rescue.swap', { n: S.boost.swap }); }
   }
 
   function closeReward() {
@@ -1588,7 +1600,7 @@
       addFloat(colX(tc), G.gy + G.gridH * 0.3, 'BOMB', '#ffc0c9', 20, true);
       if (window.Sfx && Sfx.burst) { Sfx.burst(); }
     } else if (kind === 'swap') {
-      S.boost.swap = 0;
+      S.boost.swap = Math.max(0, S.boost.swap - 1);
       /* The new core matches the top of the tallest column, and the aim moves
          there, so the very next drop merges and lowers that stack. */
       var sc = tallestCol();
@@ -3945,6 +3957,7 @@
       syncSoundBtn();
       refreshDailySub();
       paintOverSwitch();
+      paintSwapLabel();
       if (S.mode === 'over') { paintRunSummary(); paintDailyResult(); }
       if (statsSheet && !statsSheet.classList.contains('hidden')) { renderStats(); }
     });

@@ -1,6 +1,6 @@
 ---
 name: gamedev-onboarding
-description: 첫 판 튜토리얼·안내 카드·막힘 감지·힌트를 만들거나, 팁이 거슬리거나 막힌 사람을 못 돕는 문제를 고칠 때 쓴다 — 글 대신 플레이로 가르치기. gamedev-craft onboarding 경량판.
+description: 첫 판 튜토리얼·안내 카드·막힘 힌트를 만들거나 고칠 때 쓴다.
 ---
 
 # gamedev-onboarding (MonoMint 경량판)

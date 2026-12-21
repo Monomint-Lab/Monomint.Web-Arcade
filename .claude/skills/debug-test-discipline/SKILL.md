@@ -1,6 +1,6 @@
 ---
 name: debug-test-discipline
-description: 버그·CI 빨간불·테스트 실패·"안 된다" 보고를 고치거나, 규칙·계산을 바꾸기 전에 쓴다. 원인 먼저 → 실패하는 확인 먼저 → 고친 뒤 증거로 보고하는 압축 규율(obra/superpowers의 systematic-debugging·test-driven-development·verification-before-completion 요지).
+description: 버그·CI 실패를 고칠 때 원인 먼저, 실패 확인 먼저, 증거로 보고하는 규율.
 ---
 
 # debug-test-discipline (MonoMint 경량판)

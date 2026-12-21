@@ -1,6 +1,6 @@
 ---
 name: gamedev-audit
-description: 게임 전체를 점검해 "지금 되는 것·빠진 것·먼저 고칠 1개·확인 방법"을 우선순위로 낼 때 쓴다(출시 전 점검·갭 분석·개선 로드맵). 기본은 읽기 전용 리뷰. gamedev-craft audit 경량판.
+description: 게임 전체를 점검해 되는 것·빠진 것·먼저 고칠 1개를 정할 때 쓴다.
 ---
 
 # gamedev-audit (MonoMint 경량판)

@@ -1,6 +1,6 @@
 ---
 name: gamedev-feedback
-description: 타격감(히트스톱·흔들림·숫자)·위험 경고(체력 낮음·적 예고)·주의 신호를 만들거나, 경고가 늦거나 깜빡이거나 과하다는 문제를 고칠 때 쓴다. 효과 줄이기 대응 포함. gamedev-craft feedback 경량판.
+description: 타격감·위험 경고·주의 신호를 만들거나 늦고 과한 경고를 고칠 때 쓴다.
 ---
 
 # gamedev-feedback (MonoMint 경량판)

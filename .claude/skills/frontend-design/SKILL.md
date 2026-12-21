@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: 화면(HTML·CSS·JS)을 새로 만들거나 고칠 때 쓴다 — 카드·버튼·폼·결과 화면·가이드 레이아웃, 390/320px 모바일 깨짐 수리. MonoMint 토큰 안에서 또렷하고 읽기 쉬운 화면을 만드는 압축 체크리스트(anthropics/skills frontend-design 요지 + MonoMint 공통 기준 v1).
+description: 화면(HTML·CSS·JS)을 만들거나 고칠 때 쓰는 MonoMint 화면 체크리스트.
 ---
 
 # frontend-design (MonoMint 경량판)

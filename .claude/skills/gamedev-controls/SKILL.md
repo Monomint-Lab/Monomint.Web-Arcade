@@ -1,6 +1,6 @@
 ---
 name: gamedev-controls
-description: 게임 입력(탭·드래그·키보드)이 씹히거나 두 번 먹거나, 메뉴·포커스 전환·브라우저 단축키와 부딪칠 때 쓴다 — 입력 매핑·버퍼·소유권·키 충돌 수리. gamedev-craft controls 경량판.
+description: 탭·드래그·키 입력이 씹히거나 두 번 먹거나 단축키와 부딪칠 때 쓴다.
 ---
 
 # gamedev-controls (MonoMint 경량판)

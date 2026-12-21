@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060809">
+<meta name="description" content="킹받는 퀸 — 가로·세로·색 구역마다 왕관을 딱 하나씩, 서로 닿지 않게 놓는 한 손 데일리 논리 퍼즐. 매일 새 퍼즐, 힌트는 이유와 함께, 되돌리기 무제한. 설치·회원가입 없음.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="킹받는 퀸 · MonoMint">
+<meta property="og:description" content="줄·열·색 구역마다 왕관 하나, 서로 닿지 않게. 매일 새 퍼즐, 한 손 논리 퍼즐.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="킹받는 퀸 · MonoMint">
+<meta name="twitter:description" content="줄·열·색 구역마다 왕관 하나, 서로 닿지 않게 놓는 한 손 데일리 논리 퍼즐.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>킹받는 퀸 · MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "VideoGame",
+   "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/#game",
+   "name": "킹받는 퀸",
+   "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/",
+   "description": "가로·세로·색 구역마다 왕관을 딱 하나씩, 서로 닿지 않게 놓는 한 손 데일리 논리 퍼즐. 5×5부터 8×8까지.",
+   "applicationCategory": "GameApplication",
+   "genre": "Puzzle",
+   "gamePlatform": "Web browser",
+   "operatingSystem": "Any web browser (mobile or desktop)",
+   "inLanguage": "ko",
+   "isAccessibleForFree": true,
+   "publisher": {
+    "@type": "Organization",
+    "name": "MonoMint",
+    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/"
+   }
+  }
+ ]
+}
+</script>
+<!-- Google Analytics 4 (G-SLP33NQ8TS) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="킹받는 퀸" data-i18n-content="meta.appleTitle">
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
+<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
+</head>
+<body>
+<div class="app">
+
+  <header class="hud">
+    <a class="hud-brand" href="../../" aria-label="MonoMint 포털로 이동" data-i18n-aria-label="a11y.portal">
+      <svg class="hud-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f0f4f2" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36.2" cy="10.6" r="1.9" fill="#38f2c7"/>
+      </svg>
+      <span class="hud-title">Mono<span>Mint</span></span>
+    </a>
+    <div class="hud-right">
+      <span class="mm-pill">v1.0.0</span>
+      <span data-lang-slot></span>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="head">
+      <p class="kicker">NO.19 · QUEENRAGED</p>
+      <h1 class="title" data-i18n="h1">킹받는 퀸</h1>
+      <p class="tagline" data-i18n="tagline">줄·열·색 구역마다 왕관 하나, 서로 닿지 않게</p>
+    </div>
+
+    <p class="statline" id="statline" role="status" aria-live="polite" aria-label="오늘 상태" data-i18n-aria-label="a11y.stat">
+      <span id="dateVal">—</span>
+      <span id="streakWrap"><span class="dot" aria-hidden="true">·</span> <span id="streakVal"></span></span>
+      <span class="dot" aria-hidden="true">·</span>
+      <b id="timeVal">0:00</b>
+      <span class="miss" id="missVal">실수 0</span>
+    </p>
+
+    <div class="banner" id="banner" hidden>
+      <p id="bannerMsg"></p>
+      <div class="banner-btns">
+        <button class="mm-btn" id="bannerBtn" type="button"></button>
+        <button class="mm-btn mm-btn--ghost" id="bannerAd" type="button" hidden></button>
+      </div>
+    </div>
+
+    <section class="stage" id="stage" aria-label="퍼즐 판">
+      <div id="board"></div>
+      <p class="hintline" id="hintLine" role="status" aria-live="polite"></p>
+    </section>
+
+    <div class="tools" id="tools" role="group" aria-label="도구">
+      <button class="tool" id="undoBtn" type="button"><span data-i18n="tool.undo">되돌리기</span></button>
+      <button class="tool" id="hintBtn" type="button"><span id="hintLabel" data-i18n="tool.hint">힌트</span></button>
+      <button class="tool" id="clearBtn" type="button"><span data-i18n="tool.clear">지우기</span></button>
+    </div>
+    <div class="adrow" id="adrow" hidden>
+      <button class="mm-btn mm-btn--ghost" id="mistakeAd" type="button" hidden data-i18n="ad.mistake">실수 1회 지우기</button>
+    </div>
+
+    <section class="result" id="result" hidden aria-live="polite">
+      <p class="result-k" id="resultTitle" data-i18n="result.title">오늘 완료</p>
+      <p class="result-big" id="resultBig">0:00</p>
+      <p class="result-line" id="resultLine"></p>
+      <p class="result-line" id="resultStreak"></p>
+      <div class="share" id="shareBar"></div>
+      <button class="mm-btn mm-btn--ghost" id="practiceBtn" type="button" data-i18n="btn.practice">연습 판 하기</button>
+      <p class="result-next" id="resultNext"></p>
+      <div class="cross" id="crossSlot" data-mm-cross data-mm-cross-count="1" data-mm-cross-watch="result"></div>
+    </section>
+  </main>
+
+  <footer class="mm-foot mm-foot--compact foot">
+    <p class="mm-foot-links">
+      <a href="../../">← MonoMint</a>
+      <span aria-hidden="true">·</span>
+      <a href="guide.html" data-i18n="footer.guide">가이드</a>
+    </p>
+    <p class="mm-foot-note" data-i18n="footer.note">재미로 하는 퍼즐 게임이에요</p>
+  </footer>
+</div>
+
+<script src="i18n.js?v=1.0.0"></script>
+<script src="../../assets/i18n.js?v=1.9.2"></script>
+<script src="../../assets/mm-kit.js?v=1.1.0"></script>
+<script src="../../assets/mm-adgate.js?v=1.0.0"></script>
+<script src="../../assets/mm-grid.js?v=1.0.0"></script>
+<script src="engine.js?v=1.0.0"></script>
+<script src="game.js?v=1.0.0"></script>
+<script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
+</body>
+</html>

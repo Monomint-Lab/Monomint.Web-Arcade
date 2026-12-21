@@ -46,7 +46,7 @@ MAX_HEAL_ROUNDS = 2       # G1~G5 평가 횟수 상한(최초 1회 + 수리 1회
 BASE = "https://monomint-lab.github.io/Monomint.Web-Arcade"
 BRAND_VER = "1.9.1"   # assets/brand.css · 아이콘 쿼리 (사이트 버전)
 APP_VER = "v1.0.0"    # 새 앱의 첫 버전
-KIT_VER = "1.0.0"     # assets/mm-kit.js (리텐션·공유 모듈) 쿼리 — 파일 머리 주석 버전과 같게
+KIT_VER = "1.1.0"     # assets/mm-kit.js (리텐션·공유 모듈) 쿼리 — 파일 머리 주석 버전과 같게
 
 BODY_OPEN, BODY_CLOSE = "<!--MM:BODY-->", "<!--/MM:BODY-->"
 CSS_OPEN, CSS_CLOSE = "/* MM:EXTRA */", "/* /MM:EXTRA */"

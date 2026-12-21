@@ -450,6 +450,14 @@ body {
 .art-sg--b { transform: translateY(-4px); border-color: #ffc24b; color: #ffc24b; }
 .art-sg--c { transform: translateX(32px) rotate(12deg); border-color: #ff7a6b; color: #ff7a6b; }
 
+/* NO.19 킹받는 퀸 — 색 구역 세 칸과 왕관 한 개(CSS만) */
+.card-art--queen { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.art-qn { width: 44px; height: 44px; border-radius: 8px; border: 2px solid rgba(4,18,14,.7); }
+.art-qn--a { background: #f4b6b0; }
+.art-qn--b { background: #bfe3b4; position: relative; }
+.art-qn--b::after { content: ""; position: absolute; left: 11px; top: 12px; width: 22px; height: 20px; background: #0b0f10; border: 2px solid #38f2c7; border-radius: 3px; clip-path: polygon(0 100%, 0 25%, 25% 55%, 50% 0, 75% 55%, 100% 25%, 100% 100%); }
+.art-qn--c { background: #a9d8ec; }
+
 /* v1.9.10 — NO.15 samguk march: two castles on a hanji lane, a green and a
    blue pixel soldier facing each other. CSS only (box-shadow pixels). */
 .card-art--samguk {

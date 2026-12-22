@@ -1,16 +1,17 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.1.0
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.2.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.1.0';
+  var APP = '20-pushover', VER = '1.2.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';
   var DAY_MS = 86400000, FREE_UNDO = 1, AD_UNDO = 2, STEP_MS = 220;
   var ARROW = { N: '↑', E: '→', S: '↓', W: '←' };
   var TURN_DEG = { N: 0, E: 90, S: 180, W: 270 };
+  var Chars = window.PushChars;
   var E = window.PushoverEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid;
   var I18N = window.MonoMintI18n || null;
 
@@ -81,17 +82,15 @@
     for (var i = 0; i < max; i++) { h += '<i' + (i < hp ? ' class="on"' : '') + '></i>'; }
     return '<span class="po-pips">' + h + '</span>';
   }
-  /* 우리 말 = 동그라미, 적 = 각진 포탑(포신이 공격 방향). 색 없이도 모양으로 갈린다 */
+  /* 우리 편 = 썸녀(a1)·썸남(a2), 훼방꾼 = 눈치 없는 친구. 친구의 배지가 끼어드는 방향과 거리(긴 화살표 = 한 줄) */
+  function whoIs(id) { return E.isAlly(id) ? (id === 'a2' ? 'him' : 'her') : 'bug'; }
   function unitEl(st, id, cls) {
-    var u = st.units[id], svg;
-    if (E.isAlly(id)) {
-      svg = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="#38f2c7"/><circle cx="9.2" cy="11" r="1.3" fill="#04120e"/>' +
-        '<circle cx="14.8" cy="11" r="1.3" fill="#04120e"/><path d="M9.4 14.6q2.6 2 5.2 0" fill="none" stroke="#04120e" stroke-width="1.4" stroke-linecap="round"/>' +
-        (st.guard[id] ? '<path d="M12 .8l9.4 3.4v7.6c0 5.6-4 9.6-9.4 11.4C6.6 21.4 2.6 17.4 2.6 11.8V4.2z" fill="none" stroke="#f0f4f2" stroke-width="1.8"/>' : '') + '</svg>';
-    } else {
-      svg = '<svg viewBox="0 0 24 24"><g transform="rotate(' + TURN_DEG[u.atk.dir] + ' 12 12)">' +
-        (u.atk.type === 'line' ? '<path d="M10.2 1h3.600v8h-3.600z" fill="#ff9b8e"/>' : '<path d="M12 1.500l4 6H8z" fill="#ff9b8e"/>') +
-        '</g><rect x="5" y="6.5" width="14" height="12.5" rx="1.5" fill="#ff7a6b"/><path d="M8 11.500h8" stroke="#2a0c07" stroke-width="2.2" stroke-linecap="square"/></svg>';
+    var u = st.units[id], svg = Chars.svg(whoIs(id));
+    if (!E.isAlly(id)) {
+      svg += '<svg class="po-aim po-aim--' + u.atk.dir + '" viewBox="0 0 24 24"><g transform="rotate(' + TURN_DEG[u.atk.dir] + ' 12 12)">' +
+        (u.atk.type === 'line' ? '<path d="M12 3l7 8h-4.5v10h-5V11H5z"/>' : '<path d="M12 5l8 11H4z"/>') + '</g></svg>';
+    } else if (st.guard[id]) {
+      svg += '<svg class="po-shield" viewBox="0 0 24 24"><path d="M12 1l9 3.4v7.4c0 5.6-3.8 9.400-9 11.200-5.2-1.800-9-5.600-9-11.200V4.400z"/></svg>';
     }
     var showHp = !E.isAlly(id) || st.mode === 'base';
     var s = el('po-unit' + (cls ? ' ' + cls : ''), svg + (showHp ? pips(u.hp, S.maxHp[id]) : ''));
@@ -179,6 +178,7 @@
   }
 
   function unitName(id) {
+    if (id === 'a1' || id === 'a2') { return t(id === 'a2' ? 'unit.him' : 'unit.her'); }
     var n = S.puzzle.units.filter(function (u) { return E.isAlly(u.id) === E.isAlly(id); }).map(function (u) { return u.id; }).indexOf(id) + 1;
     return t(E.isAlly(id) ? 'unit.me' : 'unit.foe', { n: n });
   }
@@ -209,7 +209,11 @@
     for (var r = 0; r < n; r++) {
       for (var c = 0; c < n; c++) {
         var ch = S.puzzle.board[r].charAt(c);
-        if (ch !== '.') { S.grid.cellEl(r, c).classList.add(ch === 'X' ? 'po-rock' : 'po-pit'); }
+        if (ch !== '.') {
+          var cell = S.grid.cellEl(r, c);
+          cell.classList.add(ch === 'X' ? 'po-rock' : 'po-pit');
+          cell.setAttribute('data-name', t(ch === 'X' ? 'cell.rock' : 'cell.pit'));
+        }
       }
     }
   }
@@ -573,6 +577,7 @@
     return {
       id: APP, app: t('share.app'), title: daily ? date : t('stat.base', { n: S.baseNo }),
       big: daily ? S.won.turns + '/' + S.puzzle.par : S.st.turn + '/' + S.st.turns, size: 'og',
+      draw: function (canvas) { Chars.card(canvas, head, daily ? S.won.turns + '/' + S.puzzle.par : S.st.turn + '/' + S.st.turns, [statLine()].concat(streak ? [streak] : []), url); },
       lines: [statLine()].concat(streak ? [streak] : []),
       shareText: 'MonoMint ' + head + '\n' + statLine() + (streak ? ' · ' + streak : '') + '\n' + url, url: url
     };
@@ -583,6 +588,9 @@
     window.clearInterval(S.countdown);
     $('play').hidden = true; $('result').hidden = false;
     $('resultTitle').textContent = t(base ? 'result.baseTitle' : daily ? 'result.title' : 'result.tutorial');
+    var won = daily || S.mode === 'tutorial';
+    $('resultDuo').hidden = !won;
+    $('resultCheer').hidden = !won;
     $('resultBig').textContent = daily ? S.won.turns + '/' + S.puzzle.par : base ? S.st.turn + '/' + S.st.turns : '✓';
     $('resultLine').textContent = daily || base ? statLine() : t('result.tutorialLine');
     var d = daily ? log.daily(S.now) : null, si = log.streakInfo(S.now);
@@ -732,6 +740,8 @@
   $('loseRestart').addEventListener('click', restart);
   $('sndBtn').addEventListener('click', toggleSound);
   renderSound();
+  var duo = Chars.svg('her') + '<b>♥</b>' + Chars.svg('him', true);
+  $('duo').innerHTML = duo; $('resultDuo').innerHTML = Chars.svg('her', true) + Chars.svg('him');
   $('nextBtn').addEventListener('click', function () {
     if (S.mode === 'tutorial') { route(); return; }
     if (S.mode === 'base') { prog.base += 1; saveProg(); }

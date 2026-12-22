@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#060809">
-<meta name="description" content="밀당 — 적이 다음에 칠 칸을 미리 보고, 밀고 당기고 자리를 바꿔 피하는 한 손 전술 퍼즐. 매일 새 5×5 퍼즐과 5턴 버티기 기본 판. 설치·회원가입 없음.">
+<meta name="theme-color" content="#ffdbe9">
+<meta name="description" content="썸 밀당 — 눈치 없는 친구가 다음에 칠 칸을 미리 보고, 밀고 당기고 자리를 바꿔 피하는 한 손 전술 퍼즐. 매일 새 5×5 퍼즐과 5턴 버티기 기본 판. 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="밀당 · MonoMint">
+<meta property="og:title" content="썸 밀당 · MonoMint">
 <meta property="og:description" content="적이 칠 칸을 미리 보고 밀고 당겨 피하는 한 손 전술 퍼즐. 매일 새 퍼즐.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="밀당 · MonoMint">
+<meta name="twitter:title" content="썸 밀당 · MonoMint">
 <meta name="twitter:description" content="적이 칠 칸을 미리 보고 밀고 당겨 피하는 한 손 전술 퍼즐.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
-<title>밀당 · MonoMint</title>
+<title>썸 밀당 · MonoMint</title>
 <link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/">
 <script type="application/ld+json">
 {
@@ -25,7 +25,7 @@
   {
    "@type": "VideoGame",
    "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/#game",
-   "name": "밀당",
+   "name": "썸 밀당",
    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/",
    "description": "적이 다음에 칠 칸을 미리 보고 밀기·당기기·바꾸기로 피하는 전술 퍼즐. 매일 5×5 퍼즐과 6×6 기본 판.",
    "applicationCategory": "GameApplication",
@@ -55,12 +55,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="밀당" data-i18n-content="meta.appleTitle">
+<meta name="apple-mobile-web-app-title" content="썸 밀당" data-i18n-content="meta.appleTitle">
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.1.0">
+<link rel="stylesheet" href="style.css?v=1.2.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -71,14 +71,14 @@
   <header class="hud">
     <a class="hud-brand" href="../../" aria-label="MonoMint 포털로 이동" data-i18n-aria-label="a11y.portal">
       <svg class="hud-mark" viewBox="0 0 48 48" aria-hidden="true">
-        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
-        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f0f4f2" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="36.2" cy="10.6" r="1.9" fill="#38f2c7"/>
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#c92a5c" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#5a1836" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="36.2" cy="10.6" r="1.9" fill="#c92a5c"/>
       </svg>
       <span class="hud-title">Mono<span>Mint</span></span>
     </a>
     <div class="hud-right">
-      <span class="mm-pill">v1.1.0</span>
+      <span class="mm-pill">v1.2.0</span>
       <button class="icon-btn" id="sndBtn" type="button" aria-pressed="true" aria-label="소리" data-i18n-aria-label="a11y.sound">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="snd-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="snd-off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
       </button>
@@ -88,9 +88,11 @@
 
   <main class="main">
     <div class="head">
-      <h1 class="title" data-i18n="h1">밀당</h1>
-      <p class="tagline" data-i18n="tagline">적이 칠 칸을 보고, 밀고 당겨 피하세요</p>
+      <h1 class="title" data-i18n="h1">썸 밀당</h1>
+      <p class="tagline" data-i18n="tagline">끼어들 칸을 보고, 밀고 당겨 피하세요</p>
     </div>
+
+    <div class="duo" id="duo" aria-hidden="true"></div>
 
     <div class="banner" id="banner" hidden>
       <p id="bannerMsg"></p>
@@ -114,7 +116,7 @@
 
       <div class="acts" id="acts" role="group" aria-label="행동" data-i18n-aria-label="a11y.acts">
         <div class="chips" id="chips"></div>
-        <button class="mm-btn go" id="goBtn" type="button" disabled data-i18n="act.go">확정</button>
+        <button class="mm-btn go" id="goBtn" type="button" disabled data-i18n="act.go">고백!</button>
       </div>
       <div class="tools" id="tools" role="group" aria-label="도구" data-i18n-aria-label="a11y.tools">
         <button class="tool" id="undoBtn" type="button">되돌리기</button>
@@ -129,6 +131,8 @@
 
     <section class="result" id="result" hidden aria-live="polite">
       <p class="result-k" id="resultTitle" tabindex="-1"></p>
+      <div class="duo duo--result" id="resultDuo" aria-hidden="true"></div>
+      <p class="result-cheer" id="resultCheer" data-i18n="say.cheer">“당겨 줘서 고마워…♡”</p>
       <p class="result-big" id="resultBig"></p>
       <p class="result-line" id="resultLine"></p>
       <p class="result-line" id="resultMore"></p>
@@ -151,13 +155,14 @@
   </footer>
 </div>
 
-<script src="i18n.js?v=1.1.0"></script>
+<script src="i18n.js?v=1.2.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="../../assets/mm-kit.js?v=1.1.0"></script>
+<script src="../../assets/mm-kit.js?v=1.2.0"></script>
 <script src="../../assets/mm-adgate.js?v=1.0.0"></script>
 <script src="../../assets/mm-grid.js?v=1.0.0"></script>
-<script src="engine.js?v=1.1.0"></script>
-<script src="game.js?v=1.1.0"></script>
+<script src="chars.js?v=1.2.0"></script>
+<script src="engine.js?v=1.2.0"></script>
+<script src="game.js?v=1.2.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

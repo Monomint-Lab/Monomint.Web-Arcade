@@ -126,6 +126,7 @@ apps/19-queenraged/            킹받는 퀸(줄·열·색 구역마다 왕관 �
 apps/20-pushover/             밀당(적의 다음 공격 칸을 보고 밀기·당기기·바꾸기 · 데일리 5×5 · 5턴 버티기 6×6) 게임 + guide.html (규칙은 engine.js, 데일리는 puzzles.json, 기본 판은 boards.json)
 assets/brand.css · portal.css · legal.css · i18n.js
 tools/qa.py                    배포 전 검증 (Playwright)
+tools/content_check.js         웹게임 3종(01·19·20) 데일리 판 전수 검사·공개된 날짜 불변 (장부 content_published.json, 판을 늘리면 `--freeze` · 사용법 tools/README.md)
 tools/monomint/                수박이 봇 운영 코드 (inbox.json 큐)
 .claude/agents/Explore.md      읽기 전용 탐색 서브에이전트(model: haiku) — §5.8
 QA.md · DESIGN.md · CHANGELOG.md · sitemap.xml · privacy.html · terms.html

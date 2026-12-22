@@ -116,10 +116,15 @@ button { font: inherit; }
 .foot .mm-foot-links, .foot .mm-foot-links a, .foot .mm-foot-note { font-size: 14px; }
 .result-k:focus { outline: none; }
 
+@media (max-width: 389px) {
+  .chip { padding: 0 8px; } .chips { column-gap: 6px; }
+  .chip--more .chip-w { display: none; }
+  .go { min-width: 60px; padding: 0 10px; }
+}
 @media (max-width: 359px) {
   .title { font-size: 22px; }
   .result-big { font-size: 44px; }
-  .acts { gap: 6px; } .chips { gap: 6px; } .chip { padding: 0 8px; } .go { min-width: 64px; padding: 0 10px; }
+  .acts { gap: 6px; } .chips { gap: 6px; } .chip { padding: 0 5px; } .go { min-width: 56px; padding: 0 8px; }
 }
 /* 낮은 화면(앱 안 창 등): 판을 세로에 맞춰 줄여 도구 버튼까지 보이게 (1222-31 §3) */
 @media (max-height: 700px) {
@@ -137,6 +142,18 @@ button { font: inherit; }
   .acts { min-height: 48px; }
   .chip, .go, .tool { min-height: 48px; }
   .play:has(#skillLine:not([hidden])) #board { max-width: min(100%, max(268px, calc(100svh - 360px))); }
+}
+/* 낮은 세로 화면의 기본 판: 행동이 두 줄이 돼도 도구 줄이 밀리지 않게 두 줄 자리를 늘 비워 두고,
+   고르기 전에는 그 자리에 스킬 설명을, 고른 뒤에는 행동 칩을 보여 준다 (1222-36) */
+@media (max-height: 700px) and (max-width: 639px) {
+  .chips { gap: 4px 6px; }
+  .skillline { display: flex; align-items: center; justify-content: center; min-height: 48px; }
+  .play:has(#skillLine:not([hidden])):has(.chip) .skillline { display: none; }
+  .play:has(#skillLine:not([hidden])):has(.chip) .acts { min-height: 110px; }
+}
+@media (max-height: 600px) and (max-width: 639px) {
+  .play:has(#skillLine:not([hidden])):has(.chip) .acts { min-height: 100px; }
+  .skillline { min-height: 49px; }
 }
 /* 가로 화면: 판은 왼쪽, 글과 버튼은 오른쪽 (1222-32 X1) */
 @media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) {

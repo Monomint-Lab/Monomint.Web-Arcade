@@ -254,8 +254,6 @@
     if (S.skill) { $('skillLine').textContent = t('skill.now', { s: t('skill.' + S.skill), d: t('skill.' + S.skill + '.desc') }); }
   }
 
-  function chipName(a) { return a.a === 'turn' ? t('act.turn') + ' ' + ARROW[a.d] : t('act.' + a.a); }
-
   function renderActs() {
     var list = [];
     if (S.ally && !S.busy && !S.over) {
@@ -267,9 +265,15 @@
       box.textContent = '';
       list.forEach(function (a) {
         var b = document.createElement('button');
-        b.type = 'button'; b.className = 'chip'; b.textContent = chipName(a);
+        b.type = 'button'; b.className = 'chip'; b.textContent = t('act.' + a.a);
         b.setAttribute('data-act', a.a);
-        if (a.a === 'turn') { b.setAttribute('aria-label', t('act.turnTo', { d: t('dir.' + a.d) })); }
+        if (a.a === 'turn') {
+          /* 좁은 화면에서는 둘째 화살표부터 「틀기」 글자를 접는다(style.css .chip--more) */
+          b.innerHTML = '<span class="chip-w"></span>' + ARROW[a.d];
+          b.firstChild.textContent = t('act.turn') + ' ';
+          b.classList.toggle('chip--more', !!box.querySelector('[data-act="turn"]'));
+          b.setAttribute('aria-label', t('act.turnTo', { d: t('dir.' + a.d) }));
+        }
         b._act = a;
         b.addEventListener('click', function () { onChip(a); });
         box.appendChild(b);

@@ -79,6 +79,14 @@
  },
  {
   "@type": "Question",
+  "name": "소리를 끌 수 있나요?",
+  "acceptedAnswer": {
+   "@type": "Answer",
+   "text": "화면 위쪽 스피커 버튼으로 끄고 켭니다. 다음에 열어도 그대로 유지됩니다. 진동을 지원하는 휴대폰에서는 행동을 확정하거나 맞았을 때 짧게 울리며, 소리를 꺼도 진동은 남습니다."
+  }
+ },
+ {
+  "@type": "Question",
   "name": "결과를 공유하면 정답이 드러나나요?",
   "acceptedAnswer": {
    "@type": "Answer",
@@ -90,7 +98,7 @@
   "name": "기록은 어디에 저장되나요?",
   "acceptedAnswer": {
    "@type": "Answer",
-   "text": "걸린 시간과 연속 일수, 기본 판 진행은 이 기기 브라우저의 localStorage(mm.kit.20-pushover, mm.kit.20-pushover.p)에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다."
+   "text": "걸린 시간과 연속 일수, 기본 판 진행, 소리 설정은 이 기기 브라우저의 localStorage(mm.kit.20-pushover, mm.kit.20-pushover.p, mm.kit.20-pushover.snd)에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다."
   }
  },
  {
@@ -215,7 +223,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.0.0</span>
+      <span class="mm-pill">v1.1.0</span>
       <a class="mm-navlink mm-navlink--mint" href="./">지금 하기</a>
     </div>
   </div>
@@ -304,12 +312,16 @@
       <p>한국 시간(UTC+9) 자정에 바뀝니다. 1턴, 2턴, 3턴 퍼즐이 차례로 돌아옵니다. 오늘의 퍼즐을 풀면 연속 일수가 1 늘어나고, 기본 판과 처음 안내는 연속 기록에 들어가지 않습니다.</p>
     </details>
     <details>
+      <summary>소리를 끌 수 있나요?</summary>
+      <p>화면 위쪽 스피커 버튼으로 끄고 켭니다. 다음에 열어도 그대로 유지됩니다. 진동을 지원하는 휴대폰에서는 행동을 확정하거나 맞았을 때 짧게 울리며, 소리를 꺼도 진동은 남습니다.</p>
+    </details>
+    <details>
       <summary>결과를 공유하면 정답이 드러나나요?</summary>
       <p>아닙니다. 공유 글에는 날짜, 쓴 턴 수, 되돌리기 수, 연속 일수와 주소만 들어갑니다. 어떤 말을 어디로 움직였는지는 들어가지 않습니다.</p>
     </details>
     <details>
       <summary>기록은 어디에 저장되나요?</summary>
-      <p>걸린 시간과 연속 일수, 기본 판 진행은 이 기기 브라우저의 localStorage(mm.kit.20-pushover, mm.kit.20-pushover.p)에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다.</p>
+      <p>걸린 시간과 연속 일수, 기본 판 진행, 소리 설정은 이 기기 브라우저의 localStorage(mm.kit.20-pushover, mm.kit.20-pushover.p, mm.kit.20-pushover.snd)에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다.</p>
     </details>
     <details>
       <summary>결제나 광고가 있나요?</summary>
@@ -338,7 +350,7 @@
 
 <footer class="mm-foot">
   <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 결제 없음 · 개인정보 수집 없음</p>
-  <p class="mm-foot-note">밀당 GUIDE v1.0.0 · 기록은 기기에만 저장됩니다. 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널입니다.</p>
+  <p class="mm-foot-note">밀당 GUIDE v1.1.0 · 기록은 기기에만 저장됩니다. 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널입니다.</p>
   <p class="mm-foot-links">
     <a href="../../privacy.html">개인정보처리방침</a>
     <span aria-hidden="true">·</span>

@@ -1369,7 +1369,15 @@ body.a11y-reduce * { animation-duration: .001ms !important; transition-duration:
 /* Short result screens: the score is centred, so it can sit beside the corner
    button instead of below it, which keeps the share row in view. */
 @media (max-height: 660px) and (max-width: 639px) {
-  .stage.tools-on #oscrOver.overlay { padding-top: 18px; }
+  .stage.tools-on #oscrOver.overlay { padding-top: 12px; padding-bottom: 10px; }
+  /* A daily run adds its result line (two lines once the goal is met), so the
+     copy/card pair drops its box and the gaps tighten: the share row stays
+     fully in view. */
+  #oscrOver .eyebrow { margin-bottom: 4px; }
+  #oscrOver .over-tools { margin-top: 8px; padding: 0; border: 0; background: none; }
+  #oscrOver .over-stats { margin-top: 8px; }
+  #oscrOver .daily-result { margin-top: 6px; line-height: 1.4; }
+  #oscrOver .over-primary > .btn, #oscrOver .over-row > .btn { margin-top: 8px; }
 }
 /* Wide and short: score and replay on the left, details and share on the right. */
 @media (min-width: 640px) and (max-height: 600px) {

@@ -3829,6 +3829,13 @@
     if (window.Sfx && Sfx.isEnabled()) { Sfx.tap(); }
   });
 
+  /* The KR/EN button is built by the shared i18n.js, so it is caught here: same
+     rule as the sound button, the next Space drops a core. */
+  document.addEventListener('click', function (e) {
+    var langBtn = e.target && e.target.closest ? e.target.closest('.mm-lang-btn') : null;
+    if (langBtn && e.detail > 0) { langBtn.blur(); }
+  });
+
   startBtn.addEventListener('click', function () {
     startGame(false);
   });

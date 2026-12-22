@@ -32,6 +32,7 @@ FILES = [
     ("guide.html", os.path.join(APP, "guide.html")),
     ("style.css", os.path.join(APP, "style.css")),
     ("audio.js", os.path.join(APP, "audio.js")),
+    ("rules.js", os.path.join(APP, "rules.js")),
     ("game.js", os.path.join(APP, "game.js")),
     ("i18n.js", os.path.join(APP, "i18n.js")),
     ("manifest.webmanifest", os.path.join(APP, "manifest.webmanifest")),

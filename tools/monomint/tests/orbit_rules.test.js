@@ -51,3 +51,9 @@ test('게임이 이 모듈을 game.js보다 먼저 읽고 실제로 쓴다', () 
     assert.ok(game.includes('Rules.' + name), name);
   }
 });
+
+test('itch 패키징 zip이 rules.js를 game.js보다 먼저 담는다', () => {
+  const packer = fs.readFileSync(path.join(__dirname, '../../itch_pack.py'), 'utf8');
+  assert.ok(packer.includes('("rules.js"'), 'itch_pack.py FILES에 rules.js 없음');
+  assert.ok(packer.indexOf('("rules.js"') < packer.indexOf('("game.js"'));
+});

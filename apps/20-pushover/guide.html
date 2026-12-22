@@ -205,6 +205,10 @@
   /* 썸 밀당 분홍 테마 (1222-48) */
   :root { --mm-bg: #fff1f6; --mm-bg-2: #fff; --mm-ink: #5a1836; --mm-soft: #7a3553; --mm-dim: #8a5468; --mm-mint: #c92a5c; --mm-mint-deep: #b0214e; --mm-mint-dim: #a01d47; --mm-mint-ink: #fff; --mm-line: rgba(138,26,62,.18); --mm-line-2: #e59ab1; --mm-card: #fff; }
   html, body { background: #fff1f6; color: #5a1836; }
+  a { color: #a01d47; }
+  .mm-body, .mm-body li, .mm-foot-line, .mm-foot-note { color: #6b2a46; }
+  .mm-body b, .mm-foot-line b, .mm-h1, .mm-h2 { color: #5a1836; }
+  #enNotice { color: #6b2a46 !important; border-color: #e59ab1 !important; background: #fff !important; }
   .mm-top { background: #ffe3ee; }
   .mm-mark rect, .mm-mark circle { stroke: #c92a5c; } .mm-mark circle { fill: #c92a5c; } .mm-mark path { stroke: #5a1836; }
 </style>
@@ -261,7 +265,7 @@
     <h2 class="mm-h2">02 · 행동 네 가지</h2>
     <ul class="mm-body">
       <li><b>밀기</b> — 바로 옆 말을 한 칸 밉니다. 판 밖이나 철벽에 부딪히면 피해 1, 다른 말과 부딪히면 둘 다 피해 1입니다.</li>
-      <li><b>당기기</b> — 한 줄로 2~4칸 떨어진 말을 한 칸 끌어옵니다. 사이에 철벽가 있으면 못 당깁니다.</li>
+      <li><b>당기기</b> — 한 줄로 2~4칸 떨어진 말을 한 칸 끌어옵니다. 사이에 철벽이 있으면 못 당깁니다.</li>
       <li><b>바꾸기</b> — 한 줄로 3칸 안에 있는 말과 자리를 바꿉니다. 맞을 자리를 친구에게 넘길 수 있습니다.</li>
       <li><b>기다리기</b> — 아무것도 하지 않고 턴을 넘깁니다. 누르면 바로 친구 차례입니다.</li>
     </ul>
@@ -288,7 +292,7 @@
     <p class="mm-body">6×6 판에서 <b>5턴을 버티면</b> 이깁니다. 훼방꾼을 모두 보내면 그 자리에서 끝납니다. 우리 편 체력은 2이고, 세모를 단 친구는 끼어든 뒤 한 칸씩 다가오며 모든 친구가 가까운 우리 편을 다시 겨눕니다. 턴마다 스킬이 하나 나오고, 기본 행동 <b>대신</b> 쓸 수 있습니다.</p>
     <ul class="mm-body">
       <li><b>세게 밀기</b> — 바로 옆 말을 두 칸까지 밉니다. 첫 판부터 나옵니다.</li>
-      <li><b>막기</b> — 고른 말이 이번 턴 공격을 한 번 막습니다. 어장는 막지 못합니다. 둘째 판부터 나옵니다.</li>
+      <li><b>막기</b> — 고른 말이 이번 턴 공격을 한 번 막습니다. 어장은 막지 못합니다. 둘째 판부터 나옵니다.</li>
       <li><b>방향 틀기</b> — 한 줄로 세 칸 안에 있는 친구의 끼어들기 방향을 돌립니다. 우리 편이 둘인 판에서 나옵니다.</li>
     </ul>
     <p class="mm-body">같은 판의 같은 턴에는 늘 같은 스킬이 나오므로, 되돌려도 스킬이 바뀌지 않습니다.</p>

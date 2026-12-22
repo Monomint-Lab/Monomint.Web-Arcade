@@ -147,6 +147,7 @@ button { font: inherit; }
 .foot { margin-top: 16px; }
 .foot .mm-foot-links, .foot .mm-foot-links a, .foot .mm-foot-note { font-size: 14px; }
 .result-k:focus { outline: none; }
+.foot .mm-foot-note, .foot .mm-foot-links, .foot .mm-foot-links a, .foot .linkbtn { color: #7a3553; }
 
 @media (max-width: 389px) {
   .chip { padding: 0 8px; } .chips { column-gap: 6px; }

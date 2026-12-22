@@ -259,7 +259,7 @@
   }
   /* o: { app, sub, grade, time, line, url, regions } */
   function drawResult(canvas, o) {
-    var W = 1080, ctx, g, n = o.regions.length, B = 520, bx = (W - B) / 2, by = 190, cell = (B - 28) / n;
+    var W = 1080, ctx, g, n = o.regions.length, B = 460, bx = (W - B) / 2, by = 176, cell = (B - 28) / n;
     canvas.width = W; canvas.height = W;
     ctx = canvas.getContext('2d');
     if (!ctx) { return canvas; }
@@ -274,7 +274,7 @@
         ctx.fillStyle = JEWEL[idx(ch)]; ctx.fill();
       });
     });
-    ctx.save(); ctx.translate(W / 2 - 60, by + B - 62); ctx.scale(5, 5);
+    ctx.save(); ctx.translate(W / 2 - 60, by + B + 10); ctx.scale(5, 5);
     CROWN.forEach(function (x) { ctx.fillStyle = x[0]; ctx.fill(new root.Path2D(x[1])); });
     ctx.restore();
     text(ctx, o.grade, W / 2, 826, 54, 800, '#ffd35c', 'center', W - 160);

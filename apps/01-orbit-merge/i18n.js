@@ -1,4 +1,4 @@
-/* MonoMint · NO.01 별수없다 (Starstuck) — KO/EN dictionary (v1.12.1)
+/* MonoMint · NO.01 별수없다 (Starstuck) — KO/EN dictionary (v1.13.0)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup
    and in game.js fallbacks, so a failed load shows the Korean page exactly as
    it was. Placeholders: {n} {score} {best} {target} {week} {streak}. */
@@ -45,7 +45,7 @@ window.MM_I18N = {
 
     'brand.no': 'NO.01 · 별수없다',
     'title.h1': '별수<span>없다</span>',
-    'tagline': '같은 숫자를 떨어뜨려 합치세요.<br>끌어서 고르고, 놓으면 떨어져요.',
+    'tagline': '같은 숫자끼리 붙이면 펑, 더 커져요.<br>끌어서 고르고, 손을 떼면 떨어져요.',
     'r1': '<b>끌어서</b> 칸을 고르고 <b>놓으면</b> 떨어져요',
     'r2': '같은 숫자가 맞닿으면 <b>한 단계</b> 커져요',
     'r3': '바닥이 <b>몇 번마다 한 줄</b>씩 올라와요',
@@ -76,7 +76,7 @@ window.MM_I18N = {
     'daily.result.miss': '목표까지 {gap}점 부족 · 오늘 목표 {target}',
 
     'sheet.records': '기록',
-    'sheet.games': '총 플레이',
+    'sheet.games': '플레이 횟수',
     'sheet.unitGames': '판',
     'sheet.best': '최고 점수',
     'sheet.chain': '최고 콤보',
@@ -143,6 +143,7 @@ window.MM_I18N = {
     'live.rise': '바닥이 한 줄 올라왔어요. 가장 높은 열 {top}칸.',
     'board.over': '게임 끝. 점수 {score}점, 최고 {best}점.',
 
+    'canvas.firstDrop': '끌어서 고르고, 손을 떼면 떨어져요',
     'canvas.rise': 'RISE! +1줄',
     'canvas.danger': '위험 · 천장에 가까워요',
     'canvas.full': '꽉 찬 열 {n}/{max}',
@@ -215,7 +216,7 @@ window.MM_I18N = {
 
     'brand.no': 'NO.01 · STARSTUCK',
     'title.h1': 'STAR<span>STUCK</span>',
-    'tagline': 'Drop matching numbers to merge them.<br>Drag to aim, release to drop.',
+    'tagline': 'Match two numbers and they pop into a bigger one.<br>Drag to aim, let go to drop.',
     'r1': '<b>Drag</b> to a column, <b>release</b> to drop',
     'r2': 'Matching numbers <b>merge</b> into the next one up',
     'r3': 'The floor <b>rises a row</b> every few drops',
@@ -313,6 +314,7 @@ window.MM_I18N = {
     'live.rise': 'The floor rose a row. Tallest column {top}.',
     'board.over': 'Game over. Score {score}, best {best}.',
 
+    'canvas.firstDrop': 'Drag to aim, let go to drop',
     'canvas.rise': 'RISE! +1',
     'canvas.danger': 'DANGER · near the top',
     'canvas.full': '{n}/{max} FULL',

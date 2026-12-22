@@ -506,6 +506,32 @@
   /* True only while the player has switched "모션 줄이기" on themselves. */
   function calm() { return A11Y.motion; }
 
+  var Rules = window.OrbitRules;
+
+  /* v1.13.0 — the effects added here (hit-stop, star sparks, extra shake)
+     also stay off under the OS reduced-motion flag. The older board effects
+     still follow only the in-game toggle, for the reason given above. */
+  var OS_REDUCE = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+  function stillFx() { return calm() || !!(OS_REDUCE && OS_REDUCE.matches); }
+
+  function punch(fx, x, y) {
+    if (!fx || stillFx()) { return; }
+    S.hitStop = Math.max(S.hitStop || 0, fx.stopMs);
+    S.shake = Math.max(S.shake, fx.shake);
+    addRing(x, y, '#ffe9a8', G.cell * (1.3 + fx.stars * 0.05), 3);
+    for (var i = 0; i < fx.stars; i++) {
+      var a = (i / fx.stars) * Math.PI * 2 + Math.random() * 0.3;
+      var sp = rand(120, 270);
+      S.particles.push({
+        x: x, y: y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60,
+        life: rand(0.35, 0.75), max: 0.75,
+        size: rand(2.6, 5), color: i % 3 ? '#ffd76a' : '#fff6d8', star: true
+      });
+    }
+  }
+
   function applyA11y() {
     var b = document.body;
     if (b) {
@@ -797,6 +823,7 @@
     S.phase = 0;
     S.lastMerge = null;
     S.shake = 0;
+    S.hitStop = 0;
     S.flash = 0;
     S.aim = Math.floor(COLS / 2);
     S.run = { bestChain: 0, bursts: 0 };
@@ -1174,11 +1201,9 @@
       S.cols[order[k].c].splice(order[k].i, 1);
     }
 
-    var mult = Math.min(chain, 5) * (S.feverActive ? 2 : 1);
-
     if (lvl >= MAX_LEVEL) {
       if (S.run) { S.run.bursts += 1; }
-      var bonus = 600 * mult;
+      var bonus = Rules.burstPoints(chain, S.feverActive);
       S.score += bonus;
       S.lastMerge = { x: tx, y: ty };
       addFloat(tx, ty - G.cell * 0.5, '+' + fmt(bonus), '#ffffff', 24, false, '#ffe9a8');
@@ -1186,6 +1211,7 @@
       burst(tx, ty, LEVELS[MAX_LEVEL].g, 42);
       S.shake = Math.max(S.shake, 13);
       S.flash = 0.55;
+      punch(Rules.impact('burst'), tx, ty);
       if (window.Sfx) { Sfx.burst(); }
       return bonus;
     }
@@ -1196,7 +1222,7 @@
     target.splice(at, 0, { lvl: newLvl, t0: S.t, pop: true });
     if (newLvl > S.maxLvl) { S.maxLvl = newLvl; }
 
-    var pts = Math.round(10 * Math.pow(1.55, lvl - 1)) * mult;
+    var pts = Rules.mergePoints(lvl, chain, S.feverActive);
     S.score += pts;
     S.lastMerge = { x: colX(t.c), y: rowY(at) };
     addFloat(colX(t.c), rowY(at) - G.cell * 0.62, '+' + fmt(pts), '#ffffff', 19 + lvl, false, LEVELS[newLvl].g);
@@ -1241,10 +1267,9 @@
     if (newLvl > S.maxLvl) { S.maxLvl = newLvl; }
 
     var n = group.length - 1;                       // neighbours merged at once
-    var kind = n >= 3 ? 'triple' : 'double';
-    var factor = kind === 'triple' ? 2 : 1.5;
-    var mult = S.feverActive ? 2 : 1;
-    var pts = Math.round(10 * Math.pow(1.55, lvl - 1) * mult * factor);
+    var scored = Rules.multiPoints(lvl, n, S.feverActive);
+    var kind = scored.kind;
+    var pts = scored.pts;
     S.score += pts;
     S.multis += 1;
 
@@ -1262,6 +1287,7 @@
     burst(tx, ty, LEVELS[newLvl].g, 16 + n * 8);
     S.shake = Math.max(S.shake, 4 + n * 1.8);
     S.flash = Math.max(S.flash, 0.18 + n * 0.07);
+    punch(Rules.impact('multi', n), tx, ty);
     if (window.Sfx && Sfx.multi) { Sfx.multi(n); }
     return { kind: kind, neighbours: n, pts: pts, lvl: newLvl, row: at };
   }
@@ -1286,6 +1312,7 @@
       if (S.feverGauge >= 1 && !S.feverActive) { startFever(); }
       if (chain >= 2) {
         popChainHud();
+        if (S.lastMerge) { punch(Rules.impact('chain', chain), S.lastMerge.x, S.lastMerge.y); }
         if (chain >= 3 && S.lastMerge) {
           var step = Math.min(chain, 9);
           addFloat(S.lastMerge.x, S.lastMerge.y - G.cell * 0.64, '\u00d7' + step + ' COMBO', '#9dfbe6', 14 + step * 1.4, true);
@@ -1697,9 +1724,7 @@
   /* 0 = room to breathe, 1 = one drop from full, 2 = full. */
   function columnDanger(c) {
     var h = S.cols[c] ? S.cols[c].length : 0;
-    if (h >= ROWS) { return 2; }
-    if (h >= DANGER_ROWS) { return 1; }
-    return 0;
+    return Rules.columnDanger(h, ROWS, DANGER_ROWS);
   }
 
   /* How many columns are one drop from the ceiling (7 cells). */
@@ -2439,6 +2464,55 @@
     ctx.restore();
   }
 
+  /* v1.13.0 — the deadline along the top of the board and a soft glow on both
+     sides, beating like a heart while the board is in danger. Amber for a
+     warning, red and faster at match point; still under reduced motion. */
+  function drawDeadline() {
+    if (S.mode !== 'playing') { return; }
+    var level = Rules.dangerStage(dangerCols(), fullCols(), S.riseIn);
+    if (!level) { return; }
+    var hot = level === 2;
+    var hue = hot ? '255,66,92' : '255,176,92';
+    var beat = stillFx() ? 0.5 : Math.pow(Math.abs(Math.sin(S.t / (hot ? 240 : 420))), 4);
+    var w = G.cell * 0.5;
+    ctx.save();
+    for (var side = 0; side < 2; side++) {
+      var x0 = side ? G.gx + G.gridW : G.gx;
+      var x1 = side ? x0 - w : x0 + w;
+      var g = ctx.createLinearGradient(x0, 0, x1, 0);
+      g.addColorStop(0, 'rgba(' + hue + ',' + (0.1 + beat * (hot ? 0.26 : 0.16)).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(' + hue + ',0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(Math.min(x0, x1), G.gy, w, G.gridH);
+    }
+    ctx.fillStyle = 'rgba(' + hue + ',' + (0.55 + beat * 0.45).toFixed(3) + ')';
+    ctx.fillRect(G.gx, G.gy - 2, G.gridW, 2 + beat * 2);
+    ctx.restore();
+  }
+
+  /* v1.13.0 — until the first drop of a run, one line says what to do. */
+  function drawFirstHint() {
+    if (S.mode !== 'playing' || S.drops || S.fall) { return; }
+    var text = t('canvas.firstDrop');
+    var fs = Math.max(13, Math.round(G.cell * 0.24));
+    ctx.save();
+    ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
+    var tw = Math.min(ctx.measureText(text).width, G.gridW - 24);
+    var x = G.gx + G.gridW / 2;
+    var y = G.gy + G.gridH * 0.34;
+    rr(x - tw / 2 - 11, y - fs, tw + 22, fs * 2, fs);
+    ctx.fillStyle = 'rgba(4,6,14,.9)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,215,106,.7)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#ffe9a8';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y + 0.5, G.gridW - 24);
+    ctx.restore();
+  }
+
   /* The last drop before a push: a red dashed line and a soft ember glow along
      the floor, so the row that is about to appear under the stack is visible
      before it arrives. Static under 줄이기 모션. */
@@ -3142,8 +3216,20 @@
       k = Math.max(0, p.life / p.max);
       ctx.globalAlpha = Math.min(1, k * 1.05);
       ctx.fillStyle = p.color;
+      var pr = p.size * (0.5 + k * 1.05);
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * (0.5 + k * 1.05), 0, Math.PI * 2);
+      if (p.star) {
+        /* four-point star: long tips, pinched waist */
+        var q = pr * 0.28;
+        ctx.moveTo(p.x, p.y - pr * 1.7);
+        ctx.lineTo(p.x + q, p.y - q); ctx.lineTo(p.x + pr * 1.7, p.y);
+        ctx.lineTo(p.x + q, p.y + q); ctx.lineTo(p.x, p.y + pr * 1.7);
+        ctx.lineTo(p.x - q, p.y + q); ctx.lineTo(p.x - pr * 1.7, p.y);
+        ctx.lineTo(p.x - q, p.y - q);
+        ctx.closePath();
+      } else {
+        ctx.arc(p.x, p.y, pr, 0, Math.PI * 2);
+      }
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -3210,6 +3296,7 @@
     drawFeverFrame();
     drawDanger();
     drawRiseWarn();
+    drawDeadline();
     drawAim();
     drawMergeLink();
     drawCores();
@@ -3218,6 +3305,7 @@
     drawFall();
     drawLauncher();
     drawFx();
+    drawFirstHint();
     ctx.restore();
 
     if (S.flash > 0.01 && !calmMode) {
@@ -3239,10 +3327,14 @@
     var raw = ts - lastTs;
     var dt = Math.min(raw / 1000, 0.05);
     lastTs = ts;
-    if (S.paused) { pausedMs += raw; }
+    /* A hit-stop holds the game clock for a few frames, the same way a pause
+       does, so falls and effects freeze together and then carry on. */
+    var held = !S.paused && S.hitStop > 0;
+    if (held) { S.hitStop = Math.max(0, S.hitStop - raw); }
+    if (S.paused || held) { pausedMs += raw; }
     S.t = ts - pausedMs;
 
-    if (!S.paused) { update(dt); }
+    if (!S.paused && !held) { update(dt); }
     render();
     requestAnimationFrame(frame);
   }

@@ -258,7 +258,7 @@ window.MM_I18N = {
     'grade.s': 'S rank',
     'grade.a': 'A rank',
     'grade.c': 'Clear',
-    'grade.next': '{g}: within {time}, at most {m} mistakes',
+    'grade.next': '{g}: within {time}, mistakes allowed: {m}',
     'grade.next0': '{g}: within {time}, no mistakes',
     'share.save': 'Save image',
     'share.share': 'Share',

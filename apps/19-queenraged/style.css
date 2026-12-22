@@ -150,6 +150,7 @@ button:focus-visible { outline: 3px solid var(--mm-mint); outline-offset: 2px; }
 .mmg-mag .mmg-glyph path { stroke: #3a2410; } .mmg-mag .mmg-glyph:not(.mmg-x) path { fill: #ffd21f; }
 
 .foot { margin-top: 16px; }
+.foot .mm-foot-links, .foot .mm-foot-note { font-size: 13px; }
 
 /* 튜토리얼 · 규칙 창 */
 .q-dlg { width: min(100% - 24px, 440px); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 10px 24px 12px 22px; background: var(--mm-bg-2); color: var(--mm-ink); }

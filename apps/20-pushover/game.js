@@ -1,0 +1,721 @@
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.0.0
+   화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
+   규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
+   광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
+(function () {
+  'use strict';
+
+  var APP = '20-pushover', VER = '1.0.0';
+  var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
+  var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';
+  var DAY_MS = 86400000, FREE_UNDO = 1, AD_UNDO = 2, STEP_MS = 220;
+  var ARROW = { N: '↑', E: '→', S: '↓', W: '←' };
+  var TURN_DEG = { N: 0, E: 90, S: 180, W: 270 };
+  var E = window.PushoverEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid;
+  var I18N = window.MonoMintI18n || null;
+
+  function $(id) { return document.getElementById(id); }
+  function t(key, vars) {
+    var d = window.MM_I18N && window.MM_I18N.ko;
+    var s = I18N ? I18N.t(key, vars) : (d && d[key] != null ? d[key] : key);
+    return String(s).replace(/\{(\w+)\}/g, function (m, k) { return vars && vars[k] != null ? String(vars[k]) : m; });
+  }
+  function lang() { return I18N ? I18N.lang : 'ko'; }
+  function track(name, params) {
+    try { if (typeof window.gtag === 'function') { window.gtag('event', name, params); } } catch (e) { /* 무시 */ }
+  }
+  function calm() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+
+  var log = Kit.log(APP, { lowerIsBetter: true, tz: 'KST' });
+
+  /* 안내를 봤는지·기본 판 몇 번째인지. 기록 키와 따로 두고, 못 써도 화면은 계속 */
+  var PKEY = 'mm.kit.' + APP + '.p', prog = { tut: 0, base: 0, clash: 0, won: null };
+  try {
+    var saved = JSON.parse(window.localStorage.getItem(PKEY)) || {};
+    ['tut', 'base', 'clash'].forEach(function (k) { if (saved[k] > 0) { prog[k] = Math.floor(saved[k]); } });
+    prog.won = saved.won || null;
+  } catch (e) { /* 무시 */ }
+  function saveProg() { try { window.localStorage.setItem(PKEY, JSON.stringify(prog)); } catch (e) { /* 무시 */ } }
+
+  var S = {
+    pack: null, bases: null, puzzle: null, mode: null, grid: null, maxHp: {},
+    st: null, saves: [], skill: null, pool: null,
+    ally: null, target: null, act: null, busy: false, over: null, run: 0,
+    undos: 0, hints: 0, hurt: false, cause: '', tut: 0, tutTimer: 0, note: '',
+    elapsed: 0, since: 0, now: Date.now(), countdown: 0
+  };
+
+  /* ---------- 날짜·시간 ---------- */
+
+  function dayLabel(key) {
+    var m = /^\d{4}-(\d{2})-(\d{2})$/.exec(key || '');
+    if (!m) { return ''; }
+    if (lang() === 'en') {
+      return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[1] - 1] + ' ' + (+m[2]);
+    }
+    return (+m[1]) + '월 ' + (+m[2]) + '일';
+  }
+  function two(n) { return ('0' + n).slice(-2); }
+  function fmtTime(sec) { return Math.floor(sec / 60) + ':' + two(Math.floor(sec % 60)); }
+  function fmtLeft(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    return Math.floor(s / 3600) + ':' + two(Math.floor((s % 3600) / 60)) + ':' + two(s % 60);
+  }
+  function clockOn() { if (!S.since && !S.over && S.st) { S.since = Date.now(); } }
+  function clockOff() { if (S.since) { S.elapsed += Date.now() - S.since; S.since = 0; } }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { clockOff(); } else if (S.elapsed) { clockOn(); }
+  });
+
+  /* ---------- 판 그리기 ---------- */
+
+  function el(cls, html) {
+    var s = document.createElement('span');
+    s.className = 'po-l ' + cls;
+    s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = html || '';
+    return s;
+  }
+  function pips(hp, max) {
+    var h = '';
+    for (var i = 0; i < max; i++) { h += '<i' + (i < hp ? ' class="on"' : '') + '></i>'; }
+    return '<span class="po-pips">' + h + '</span>';
+  }
+  /* 우리 말 = 동그라미, 적 = 각진 포탑(포신이 공격 방향). 색 없이도 모양으로 갈린다 */
+  function unitEl(st, id, cls) {
+    var u = st.units[id], svg;
+    if (E.isAlly(id)) {
+      svg = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="#38f2c7"/><circle cx="9.2" cy="11" r="1.3" fill="#04120e"/>' +
+        '<circle cx="14.8" cy="11" r="1.3" fill="#04120e"/><path d="M9.4 14.6q2.6 2 5.2 0" fill="none" stroke="#04120e" stroke-width="1.4" stroke-linecap="round"/>' +
+        (st.guard[id] ? '<path d="M12 .8l9.4 3.4v7.6c0 5.6-4 9.6-9.4 11.4C6.6 21.4 2.6 17.4 2.6 11.8V4.2z" fill="none" stroke="#f0f4f2" stroke-width="1.8"/>' : '') + '</svg>';
+    } else {
+      svg = '<svg viewBox="0 0 24 24"><g transform="rotate(' + TURN_DEG[u.atk.dir] + ' 12 12)">' +
+        (u.atk.type === 'line' ? '<path d="M10.2 1h3.600v8h-3.600z" fill="#ff9b8e"/>' : '<path d="M12 1.500l4 6H8z" fill="#ff9b8e"/>') +
+        '</g><rect x="5" y="6.5" width="14" height="12.5" rx="1.5" fill="#ff7a6b"/><path d="M8 11.500h8" stroke="#2a0c07" stroke-width="2.2" stroke-linecap="square"/></svg>';
+    }
+    var showHp = !E.isAlly(id) || st.mode === 'base';
+    var s = el('po-unit' + (cls ? ' ' + cls : ''), svg + (showHp ? pips(u.hp, S.maxHp[id]) : ''));
+    s.setAttribute('data-id', id);
+    return s;
+  }
+
+  function cellAt(p) { return S.grid.cellEl(p[0], p[1]); }
+
+  function draw(st, opt) {
+    opt = opt || {};
+    var g = S.grid, before = {}, danger = {}, moves = opt.moves || [];
+    Array.prototype.forEach.call($('board').querySelectorAll('.po-unit[data-id]:not(.is-from)'), function (n) {
+      before[n.getAttribute('data-id')] = n.getBoundingClientRect();
+    });
+    Array.prototype.forEach.call($('board').querySelectorAll('.po-l'), function (n) { n.remove(); });
+    g.clearOverlay();
+    if (!opt.keepHint) { g.clearFlags(); }
+
+    /* 적이 다음에 칠 칸: 빗금 + 들어오는 쪽 화살표, 맞을 말에는 느낌표 */
+    if (!opt.noAim) {
+      E.ids(st, false).forEach(function (id) {
+        var tg = E.telegraph(st, id), dir = st.units[id].atk.dir;
+        g.overlay(tg.cells, 'hatch');
+        g.overlay(tg.cells, 'arrow:' + dir);
+        tg.cells.forEach(function (p) {
+          danger[p] = true;
+          Array.prototype.forEach.call(cellAt(p).querySelectorAll('.mmg-ov-arrow:not([data-dir])'), function (n) { n.setAttribute('data-dir', dir); });
+        });
+        if (tg.hit) {
+          var h = st.units[tg.hit];
+          if (!cellAt([h.r, h.c]).querySelector('.po-bang')) { cellAt([h.r, h.c]).appendChild(el('po-bang', '!')); }
+        }
+      });
+    }
+
+    var changed = {};
+    moves.forEach(function (m) { changed[m.id] = m; });
+    st.order.forEach(function (id) {
+      var u = st.units[id];
+      if (!u) { return; }
+      var ghost = opt.preview && changed[id] && (changed[id].to + '' !== changed[id].from + '');
+      cellAt([u.r, u.c]).appendChild(unitEl(st, id, ghost ? 'is-ghost' : ''));
+    });
+
+    /* 점선 미리보기: 있던 자리(흐림) → 갈 자리(점선), 구덩이·피해 표시 */
+    moves.forEach(function (m) {
+      if (opt.preview) {
+        if (m.to + '' !== m.from + '') {
+          if (!E.unitAt(st, m.from[0], m.from[1])) { cellAt(m.from).appendChild(unitEl(S.st, m.id, 'is-from')); }
+          g.overlay([m.to], 'dash');
+          var dir = m.to[0] < m.from[0] ? 'N' : m.to[0] > m.from[0] ? 'S' : m.to[1] > m.from[1] ? 'E' : 'W';
+          cellAt(m.from).appendChild(el('po-go go-' + dir, ARROW[dir]));
+        }
+        if (m.fell) { g.overlay([m.to], 'fall'); cellAt(m.to).appendChild(unitEl(S.st, m.id, 'is-ghost')); cellAt(m.to).appendChild(el('po-tag', t('tag.fall'))); }
+        if (m.hurt) { cellAt(m.to).appendChild(el('po-tag', m.dead ? t('tag.out') : '−1')); g.overlay([m.to], 'dash'); }
+      } else if (m.dead && !calm()) {
+        var gone = unitEl(S.st, m.id, 'is-gone');
+        gone.removeAttribute('data-id');
+        cellAt(m.to).appendChild(gone);
+      }
+    });
+
+    if (!opt.preview && !calm()) {
+      Array.prototype.forEach.call($('board').querySelectorAll('.po-unit[data-id]'), function (n) {
+        var b = before[n.getAttribute('data-id')], a = n.getBoundingClientRect();
+        if (b && n.animate && (Math.abs(b.left - a.left) > 2 || Math.abs(b.top - a.top) > 2)) {
+          n.animate([{ transform: 'translate(' + (b.left - a.left) + 'px,' + (b.top - a.top) + 'px)' }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
+        }
+      });
+    }
+
+    var targets = S.ally && !S.busy && !S.over ? legal().filter(function (a) { return a.u === S.ally && a.t !== S.ally; }).map(function (a) { return a.t; }) : [];
+    for (var r = 0; r < st.size; r++) {
+      for (var c = 0; c < st.size; c++) {
+        var node = g.cellEl(r, c), id = E.unitAt(st, r, c), real = E.unitAt(S.st, r, c);
+        node.classList.toggle('po-me', !!S.ally && real === S.ally);
+        node.classList.toggle('po-can', !!real && targets.indexOf(real) >= 0);
+        node.classList.toggle('po-target', !!real && !!S.target && real === S.target);
+        node.classList.toggle('po-safe', !danger[[r, c]]);
+        var tail = real && (real === S.ally || real === S.target) ? ', ' + t('cell.picked') : real && targets.indexOf(real) >= 0 ? ', ' + t('cell.can') : '';
+        node.setAttribute('aria-label', cellLabel(st, r, c, id, danger[[r, c]]) + tail);
+      }
+    }
+  }
+
+  function unitName(id) {
+    var n = S.puzzle.units.filter(function (u) { return E.isAlly(u.id) === E.isAlly(id); }).map(function (u) { return u.id; }).indexOf(id) + 1;
+    return t(E.isAlly(id) ? 'unit.me' : 'unit.foe', { n: n });
+  }
+  function unitInfo(st, id) {
+    var u = st.units[id], s = unitName(id);
+    if (!E.isAlly(id) || st.mode === 'base') { s += ', ' + t('unit.hp', { n: u.hp }); }
+    if (u.atk) { s += ', ' + t(u.atk.type === 'line' ? 'unit.line' : 'unit.melee', { d: t('dir.' + u.atk.dir) }); }
+    if (st.guard[id]) { s += ', ' + t('skill.guard'); }
+    return s;
+  }
+  function cellLabel(st, r, c, id, hit) {
+    var ch = st.board[r].charAt(c);
+    var what = id ? unitInfo(st, id) : t(ch === 'X' ? 'cell.rock' : ch === 'O' ? 'cell.pit' : 'cell.empty');
+    return t('cell.at', { r: r + 1, c: c + 1 }) + ', ' + what + (hit ? ', ' + t('cell.danger') : '');
+  }
+
+  /* 격자의 flag()는 칸 설명을 덮어쓰므로, 게임의 설명에 「힌트」를 붙여 다시 넣는다 */
+  function flagHint(cells) {
+    var labels = cells.map(function (p) { return cellAt(p).getAttribute('aria-label'); });
+    S.grid.flag(cells, 'hint');
+    cells.forEach(function (p, i) { cellAt(p).setAttribute('aria-label', labels[i] + ', ' + t('cell.hint')); });
+  }
+
+  function buildGrid() {
+    if (S.grid) { S.grid.destroy(); }
+    var n = S.puzzle.size;
+    S.grid = Grid.create($('board'), { rows: n, cols: n, cycle: null, drag: null, label: t('a11y.board'), onSelect: onCell });
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        var ch = S.puzzle.board[r].charAt(c);
+        if (ch !== '.') { S.grid.cellEl(r, c).classList.add(ch === 'X' ? 'po-rock' : 'po-pit'); }
+      }
+    }
+  }
+
+  /* ---------- 글·버튼 ---------- */
+
+  function legal() { return E.actions(S.st, S.skill || undefined); }
+  function say(msg, on) { S.note = msg; $('sayLine').textContent = msg; $('sayLine').classList.toggle('on', !!on); }
+  function left() { return S.st.turns - S.st.turn; }
+  function goalText() { return t(S.st.mode === 'base' ? 'goal.base' : S.st.goal === 'clear' ? 'goal.clear' : 'goal.survive', { n: left() }); }
+  function tutText() { return S.tut ? t('tut.' + S.tut) : ''; }
+  /* 점선 미리보기를 말로도: 「적 1 당기기: 구덩이로 낙하. 확정할까요?」 */
+  function confirmText(a) {
+    var res;
+    if (a.a === 'guard') { res = t('res.guard'); }
+    else if (a.a === 'turn') { res = t('res.turn', { d: t('dir.' + a.d) }); }
+    else {
+      res = E.changes(S.st, a).filter(function (m) { return m.id === a.t || m.hurt; }).map(function (m) {
+        var s = m.fell ? t('res.fall') : m.dead ? t('res.out') : m.hurt ? t('res.hurt') : t('res.move', { r: m.to[0] + 1, c: m.to[1] + 1 });
+        return m.id === a.t ? s : unitName(m.id) + ' ' + s;
+      }).join(', ');
+    }
+    return t('say.confirm', { t: unitName(a.t), a: t('act.' + a.a), r: res });
+  }
+  function defaultSay() {
+    if (S.tut) { say(tutText(), true); return; }
+    say(S.act ? confirmText(S.act) : S.target ? t('say.action') : S.ally ? t('say.target') : goalText(), !!S.ally);
+  }
+
+  function renderStat() {
+    var scored = S.mode === 'daily';
+    $('dateVal').textContent = scored ? dayLabel(Kit.dayKeyKST(S.now)) : S.mode === 'base' ? t('stat.base', { n: prog.base + 1 }) : t('stat.tutorial');
+    var si = scored ? log.streakInfo(S.now) : { state: '' }, txt = '';
+    if (si.state === 'alive') { txt = t('stat.streak', { n: si.count }); }
+    if (si.state === 'atRisk') { txt = t('stat.streakNext', { n: si.count, m: si.count + 1 }); }
+    $('streakVal').textContent = txt;
+    $('streakVal').hidden = !txt;
+    $('turnVal').textContent = t('stat.turn', { n: Math.min(S.st.turn + 1, S.st.turns), m: S.st.turns });
+    $('skipBtn').hidden = !S.tut;
+    $('restartBtn').hidden = !!S.tut;
+    $('skillLine').hidden = !S.skill || !!S.over;
+    if (S.skill) { $('skillLine').textContent = t('skill.now', { s: t('skill.' + S.skill), d: t('skill.' + S.skill + '.desc') }); }
+  }
+
+  function renderActs() {
+    var list = [];
+    if (S.ally && !S.busy && !S.over) {
+      list = legal().filter(function (a) { return a.u === S.ally && (S.target ? a.t === S.target : a.t === S.ally); });
+    }
+    var box = $('chips'), sig = JSON.stringify(list) + lang() + S.target;
+    if (box.getAttribute('data-sig') !== sig) {
+      box.setAttribute('data-sig', sig);
+      box.textContent = '';
+      list.forEach(function (a) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'chip'; b.textContent = t('act.' + a.a);
+        b.setAttribute('data-act', a.a);
+        if (a.a === 'turn') {
+          /* 좁은 화면에서는 둘째 화살표부터 「틀기」 글자를 접는다(style.css .chip--more) */
+          b.innerHTML = '<span class="chip-w"></span>' + ARROW[a.d];
+          b.firstChild.textContent = t('act.turn') + ' ';
+          b.classList.toggle('chip--more', !!box.querySelector('[data-act="turn"]'));
+          b.setAttribute('aria-label', t('act.turnTo', { d: t('dir.' + a.d) }));
+        }
+        b._act = a;
+        b.addEventListener('click', function () { onChip(a); });
+        box.appendChild(b);
+      });
+      /* 다른 우리 말은 대상도 되고 새로 고를 말도 된다 */
+      if (S.target && E.isAlly(S.target)) {
+        var other = S.target, p = document.createElement('button');
+        p.type = 'button'; p.className = 'chip chip--pick'; p.textContent = t('act.pick');
+        p.addEventListener('click', function () { pickAlly(other); });
+        box.appendChild(p);
+      }
+    }
+    Array.prototype.forEach.call(box.children, function (b) {
+      b.setAttribute('aria-pressed', b._act && S.act && E.same(b._act, S.act) ? 'true' : 'false');
+    });
+    $('goBtn').disabled = !S.act || S.busy || !!S.over;
+  }
+
+  function undoState() {      /* free | ad | none */
+    if (S.undos < FREE_UNDO) { return 'free'; }
+    return Gate.available(APP, 'undo', AD_UNDO) ? 'ad' : 'none';
+  }
+  function renderTools() {
+    var u = undoState(), idle = !S.busy && !S.over;
+    $('undoBtn').textContent = t(u === 'ad' ? 'tool.undoAd' : 'tool.undo');
+    $('undoBtn').disabled = !idle || !S.saves.length || u === 'none';
+    $('waitBtn').disabled = !idle || !!S.tut;
+    $('restartBtn').disabled = S.busy;
+    var third = $('thirdBtn');
+    if (S.mode === 'base') {
+      third.hidden = !Gate.available(APP, 'skill_reroll', 1) || S.pool.length < 2;
+      third.textContent = t('tool.reroll');
+      third.disabled = !idle;
+    } else {
+      third.hidden = !!S.tut;
+      third.textContent = t(S.hints ? 'tool.hintUsed' : 'tool.hint');
+      third.disabled = !idle || S.hints > 0;
+    }
+    $('tools').hidden = !!S.over;
+    $('acts').hidden = !!S.over;
+  }
+  function render(keepHint) {
+    if (S.act) { draw(E.apply(S.st, S.act), { preview: true, moves: E.changes(S.st, S.act) }); }
+    else { draw(S.st, { keepHint: keepHint }); }
+    renderStat(); renderActs(); renderTools();
+    $('board').classList.toggle('po-dim', S.tut === 1);
+  }
+
+  /* ---------- 고르기 ---------- */
+
+  function clearPick() { S.ally = S.target = S.act = null; }
+  function pickAlly(id) {
+    /* 처음 안내: 적에게 닿지 않는 말이면 반짝이던 말로 다시 이끈다 */
+    if (S.tut && !legal().some(function (a) { return a.u === id && !E.isAlly(a.t); })) {
+      clearPick(); S.tut = 2; render(); flagTut(); say(t('tut.other'), true);
+      return;
+    }
+    S.ally = id; S.target = S.act = null;
+    if (S.tut && S.tut < 3) { S.tut = 3; }
+    defaultSay(); render();
+  }
+
+  function onCell(r, c) {
+    if (S.busy || S.over || !S.st) { return; }
+    clockOn();
+    if (S.tut === 1) { tutNext(); }
+    var id = E.unitAt(S.st, r, c);
+    if (!id) {
+      var had = S.ally;
+      clearPick(); defaultSay();
+      if (!had && !S.tut) { say(t('say.none')); }
+      render(); return;
+    }
+    if (id === S.ally) { clearPick(); if (S.tut) { S.tut = 2; } defaultSay(); render(); return; }
+    var can = S.ally && legal().some(function (a) { return a.u === S.ally && a.t === id; });
+    if (can) { S.target = id; S.act = null; if (S.tut) { S.tut = 3; } defaultSay(); render(); return; }
+    if (E.isAlly(id)) { pickAlly(id); return; }
+    /* 닿지 않는 적: 무엇을 하는 적인지 읽어 준다 */
+    S.target = S.act = null;
+    render();
+    say(S.ally ? t('say.far') : unitInfo(S.st, id));
+  }
+
+  function onChip(a) {
+    if (S.busy || S.over) { return; }
+    if (S.act && E.same(S.act, a)) { commit(a); return; }
+    S.act = a;
+    if (S.tut) { S.tut = 4; }
+    defaultSay(); render();
+  }
+
+  /* ---------- 한 턴 ---------- */
+
+  function snapshot() { return { st: S.st, skill: S.skill, hurt: S.hurt }; }
+  function wait(ms, fn) {
+    var run = S.run;
+    window.setTimeout(function () { if (run === S.run) { fn(); } }, calm() ? 0 : ms);
+  }
+
+  function commit(act) {
+    if (S.busy || S.over || !act) { return; }
+    clockOn();
+    var from = S.st, out = E.turn(from, act), mid = E.apply(from, act), moves = E.changes(from, act);
+    var hadFocus = $('acts').contains(document.activeElement);
+    S.saves.push(snapshot());
+    S.busy = true;
+    clearPick();
+    renderActs(); renderTools();
+    draw(mid, { moves: moves });
+    var stop = E.lost(mid) || (out.result === 'win' && E.cleared(mid));
+    var fell = moves.some(function (m) { return m.fell && E.isAlly(m.id); });
+    var foeHitsFoe = !stop && E.ids(mid, false).some(function (id) { var h = E.telegraph(mid, id).hit; return h && !E.isAlly(h); });
+    if (!stop) {
+      wait(STEP_MS, function () {
+        $('board').classList.add('po-fire');
+        wait(STEP_MS, function () { $('board').classList.remove('po-fire'); settle(); });
+      });
+    } else { wait(STEP_MS, settle); }
+
+    function settle() {
+      var hp = function (st) { return E.ids(st, true).reduce(function (n, id) { return n + st.units[id].hp; }, 0); };
+      var lostHp = hp(from) - hp(out.state);
+      S.st = out.state; S.busy = false;
+      if (lostHp > 0) { S.hurt = true; }
+      if (out.result) {
+        S.cause = fell ? 'fall' : lostHp > 0 ? 'hit' : 'turns';
+        finish(out.result);
+        return;
+      }
+      if (S.pool) { S.skill = E.skillFor(S.st, S.pool); }
+      render(); defaultSay();
+      if (lostHp > 0) { say(t('say.hurt', { n: hp(S.st) })); }
+      else if (foeHitsFoe && !prog.clash) { prog.clash = 1; saveProg(); say(t('say.clash'), true); }
+      if (hadFocus) { focusBoard(); }
+    }
+  }
+  function focusBoard() {
+    var id = E.ids(S.st, true)[0], u = id && S.st.units[id];
+    if (u) { S.grid.cellEl(u.r, u.c).focus({ preventScroll: true }); }
+  }
+
+  /* 직전 턴 시작으로. 무료 1번 → 광고 보상 2번 (횟수는 판이 바뀔 때만 다시 센다) */
+  function rewind() {
+    var s = S.saves.pop();
+    if (!s) { return; }
+    S.undos += 1; S.over = null; S.busy = false; S.run += 1;
+    S.st = s.st; S.skill = s.skill; S.hurt = s.hurt;
+    clearPick(); $('lose').hidden = true;
+    if (S.tut) { S.tut = 2; }
+    render(); defaultSay(); clockOn();
+    if (S.undos === FREE_UNDO && !S.tut) { say(t('say.undoUsed')); }
+    focusBoard();
+  }
+  function offer(placement, limit, give, onReward) {
+    clockOff();
+    Gate.offer({
+      app: APP, placement: placement, limit: limit, give: { ko: t(give), en: t(give) }, onReward: onReward
+    }).then(function () { if (!S.over) { clockOn(); } renderTools(); if (S.over === 'lose') { renderLose(); } });
+  }
+  function undo() {
+    if (S.busy || S.over || !S.saves.length) { return; }
+    var u = undoState();
+    if (u === 'free') { rewind(); } else if (u === 'ad') { offer('undo', AD_UNDO, 'ad.undoGive', rewind); }
+  }
+
+  function restart() {
+    if (S.busy || !S.puzzle) { return; }
+    S.run += 1; S.over = null; S.saves = []; S.hurt = false;
+    $('lose').hidden = true;
+    S.st = E.create(S.puzzle);
+    S.skill = S.pool ? E.skillFor(S.st, S.pool) : null;
+    clearPick();
+    if (S.tut) { S.tut = 2; }
+    render(); defaultSay(); clockOn();
+  }
+
+  function third() {
+    if (S.busy || S.over) { return; }
+    if (S.mode === 'base') {
+      offer('skill_reroll', 1, 'ad.rerollGive', function () {
+        S.skill = E.rerollSkill(S.st, S.skill, S.pool); clearPick(); render(); defaultSay();
+      });
+      return;
+    }
+    clockOn();
+    clearPick(); render();
+    /* 시작 상태면 저장된 힌트 길, 그 뒤에는 지금 판에서 다시 푼다 */
+    var line = S.st.turn === 0 ? S.puzzle.hintPath : E.solve(S.st);
+    if (!line) { say(t('hint.stuck'), true); return; }
+    S.hints = 1;
+    var a = line[0];
+    renderTools();
+    if (a.a === 'wait') { say(t('hint.wait'), true); return; }
+    var me = S.st.units[a.u], tg = S.st.units[a.t];
+    flagHint([[me.r, me.c], [tg.r, tg.c]]);
+    say(t('hint.do', { u: unitName(a.u), t: unitName(a.t), a: t('act.' + a.a) }), true);
+  }
+
+  /* ---------- 끝 ---------- */
+
+  function finish(result) {
+    clockOff();
+    S.over = result;
+    render();
+    track('game_over', { app: APP, mode: S.mode, result: result, undos: S.undos, hints: S.hints });
+    if (result === 'lose') {
+      say(S.cause === 'turns' ? t('lose.turns', { n: E.ids(S.st, false).length }) : t('lose.' + S.cause), true);
+      renderLose();
+      $('lose').hidden = false;
+      ($('loseUndo').hidden ? $('loseRestart') : $('loseUndo')).focus({ preventScroll: true });
+      return;
+    }
+    if (S.tut || S.mode === 'tutorial') { prog.tut = 1; saveProg(); S.tut = 0; }
+    if (S.mode === 'daily') { log.finishDaily({ time: Math.round(S.elapsed / 1000), hints: S.hints }, S.now); S.won = { turns: S.st.turn, undos: S.undos }; saveWon(); }
+    say(t('say.win'), true);
+    wait(600, function () { showResult(); $('resultTitle').focus({ preventScroll: true }); });
+  }
+
+  /* 지면: 무료 되돌리기 → 광고 이어하기(1) → 광고 되돌리기. 처음부터는 늘 무료 */
+  function loseWay() {
+    if (S.undos < FREE_UNDO) { return 'free'; }
+    if (Gate.available(APP, 'revive', 1)) { return 'revive'; }
+    return undoState();
+  }
+  function renderLose() {
+    var w = loseWay(), b = $('loseUndo');
+    b.hidden = w === 'none';
+    b.textContent = t(w === 'free' ? 'btn.undoFree' : w === 'revive' ? 'btn.revive' : 'tool.undoAd');
+    $('loseRestart').classList.toggle('mm-btn--ghost', w !== 'none');
+  }
+  function onLoseUndo() {
+    var w = loseWay();
+    if (w === 'free') { rewind(); }
+    else if (w === 'revive') { offer('revive', 1, 'ad.undoGive', rewind); }
+    else if (w === 'ad') { offer('undo', AD_UNDO, 'ad.undoGive', rewind); }
+  }
+
+  /* 오늘 결과(쓴 턴·되돌리기)는 다시 열었을 때도 같은 카드가 보이게 남긴다 */
+  function saveWon() {
+    prog.won = { d: Kit.dayKeyKST(S.now), t: S.won.turns, u: S.won.undos };
+    saveProg();
+  }
+  function loadWon() {
+    var w = prog.won;
+    return w && w.d === Kit.dayKeyKST(S.now) && w.t > 0 ? { turns: Math.floor(w.t), undos: Math.max(0, Math.floor(w.u) || 0) } : { turns: S.puzzle.par, undos: 0 };
+  }
+
+  function statLine() {
+    if (S.mode === 'base') { return t('result.base', { n: S.st.turn, m: S.st.turns }) + ' · ' + t(S.hurt ? 'result.hurt' : 'result.clean'); }
+    return t('result.daily', { n: S.won.turns, m: S.puzzle.par, u: S.won.undos });
+  }
+  function shareParts() {
+    var daily = S.mode === 'daily', date = Kit.dayKeyKST(S.now);
+    var head = t('share.app') + ' · ' + (daily ? date : t('stat.base', { n: S.baseNo }));
+    var streak = daily ? t('stat.streak', { n: log.streakInfo(S.now).count }) : '';
+    var url = BASE_URL + (daily ? '?d=' + date : '');
+    return {
+      id: APP, app: t('share.app'), title: daily ? date : t('stat.base', { n: S.baseNo }),
+      big: daily ? S.won.turns + '/' + S.puzzle.par : S.st.turn + '/' + S.st.turns, size: 'og',
+      lines: [statLine()].concat(streak ? [streak] : []),
+      shareText: 'MonoMint ' + head + '\n' + statLine() + (streak ? ' · ' + streak : '') + '\n' + url, url: url
+    };
+  }
+
+  function showResult() {
+    var base = S.mode === 'base', daily = S.mode === 'daily', nx = $('resultNext');
+    window.clearInterval(S.countdown);
+    $('play').hidden = true; $('result').hidden = false;
+    $('resultTitle').textContent = t(base ? 'result.baseTitle' : daily ? 'result.title' : 'result.tutorial');
+    $('resultBig').textContent = daily ? S.won.turns + '/' + S.puzzle.par : base ? S.st.turn + '/' + S.st.turns : '✓';
+    $('resultLine').textContent = daily || base ? statLine() : t('result.tutorialLine');
+    var d = daily ? log.daily(S.now) : null, si = log.streakInfo(S.now);
+    $('resultMore').textContent = daily ? [t('result.time', { t: fmtTime(d.time || 0) }), si.count ? t('stat.streak', { n: si.count }) : ''].filter(Boolean).join(' · ') : '';
+    $('resultMore').hidden = !daily;
+    $('shareBar').hidden = !(daily || base);
+    if (daily || base) { Kit.shareBar($('shareBar'), shareParts, { copy: true }); }
+    $('nextBtn').textContent = t(base ? 'btn.nextBase' : daily ? 'btn.base' : 'btn.today');
+    $('nextBtn').classList.toggle('mm-btn--ghost', daily || base);
+    nx.hidden = !daily;
+    if (daily) {
+      var tickLeft = function () {
+        var n = Date.now(), mid = (Math.floor((n + 9 * 3600000) / DAY_MS) + 1) * DAY_MS - 9 * 3600000;
+        nx.textContent = t('result.next', { left: fmtLeft(mid - n) });
+      };
+      tickLeft(); S.countdown = window.setInterval(tickLeft, 1000);
+    }
+  }
+
+  /* ---------- 온보딩 (p5-0001, 4단계) ---------- */
+
+  function tutNext() {
+    window.clearTimeout(S.tutTimer);
+    if (S.tut !== 1) { return; }
+    S.tut = 2;
+    render(); defaultSay(); flagTut();
+  }
+  function flagTut() {
+    var a = S.st.units[S.puzzle.hintPath[0].u];
+    if (a) { flagHint([[a.r, a.c]]); }
+  }
+  function skipTut() {
+    window.clearTimeout(S.tutTimer);
+    prog.tut = 1; saveProg(); S.tut = 0;
+    if (S.mode === 'tutorial') { route(); return; }
+    clearPick(); render(); defaultSay();
+  }
+
+  /* ---------- 판 시작·진입 ---------- */
+
+  function start(puzzle, mode, tut, quiet) {
+    S.run += 1;
+    window.clearInterval(S.countdown); window.clearTimeout(S.tutTimer);
+    S.puzzle = puzzle; S.mode = mode; S.over = null; S.busy = false; S.saves = [];
+    S.undos = 0; S.hints = 0; S.hurt = false; S.elapsed = 0; S.since = 0; S.tut = tut ? 1 : 0;
+    S.maxHp = {};
+    puzzle.units.forEach(function (u) { S.maxHp[u.id] = u.hp || 1; });
+    S.st = E.create(puzzle);
+    S.pool = null; S.skill = null;
+    if (mode === 'base') {
+      S.baseNo = prog.base + 1;
+      S.pool = prog.base === 0 ? ['shove'] : E.POOL[S.st.allies];
+      S.skill = E.skillFor(S.st, S.pool);
+    }
+    clearPick();
+    Gate.resetRound(APP);
+    $('result').hidden = true; $('lose').hidden = true; $('play').hidden = false;
+    buildGrid(); render(); defaultSay();
+    if (tut) { S.tutTimer = window.setTimeout(tutNext, 2000); }
+    if (!quiet) { track('game_start', { app: APP, mode: mode }); }
+  }
+
+  /* 처음 3판은 말 1개, 그다음부터 1개·2개 번갈아 */
+  function orderBases(list) {
+    var by = function (n) { return list.filter(function (b) { return b.units.filter(function (u) { return E.isAlly(u.id); }).length === n; }); };
+    var one = by(1), pair = by(2), out = one.splice(0, 3);
+    while (one.length || pair.length) {
+      if (one.length) { out.push(one.shift()); }
+      if (pair.length) { out.push(pair.shift()); }
+    }
+    return out;
+  }
+  function startBase() { hideBanner(); start(S.bases[prog.base % S.bases.length], 'base'); }
+
+  function banner(msg, label, fn) {
+    $('banner').hidden = false;
+    $('bannerMsg').textContent = msg;
+    $('bannerBtn').hidden = !label; $('bannerBtn').textContent = label || ''; $('bannerBtn').onclick = fn || null;
+  }
+  function hideBanner() { $('banner').hidden = true; }
+
+  function route() {
+    S.now = Date.now();
+    hideBanner();
+    var today = Kit.dayKeyKST(S.now), d = new URLSearchParams(window.location.search).get('d');
+    if (!S.pack) {
+      $('play').hidden = true; $('result').hidden = true;
+      banner(t('banner.load'), t('btn.retry'), init);
+      return;
+    }
+    if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today) {
+      $('play').hidden = true; $('result').hidden = true;
+      banner(t('banner.past'), t('btn.today'), function () {
+        var u = new URL(window.location.href);
+        u.searchParams.delete('d');
+        window.history.replaceState(null, '', u.toString());
+        route();
+      });
+      return;
+    }
+    var p = S.pack.byDate[today], first = !prog.tut && !log.plays();
+    if (first && !(p && p.id === TUTORIAL)) { start(S.pack.byId[TUTORIAL], 'tutorial', true); return; }
+    if (!p) { banner(t('banner.out')); start(S.bases[prog.base % S.bases.length], 'base'); return; }
+    if (log.daily(S.now).done) {
+      start(p, 'daily', false, true);
+      S.over = 'win'; S.hints = log.daily(S.now).hints; S.won = S.won || loadWon();
+      showResult();
+      return;
+    }
+    start(p, 'daily', first);
+    var si = log.streakInfo(S.now);
+    if (si.state === 'restorable' && Gate.available(APP, 'streak_restore', 1)) {
+      banner(t('banner.streak', { n: si.count }), t('ad.streak'), function () {
+        offer('streak_restore', 1, 'ad.streakGive', function () { log.restoreStreak(S.now); hideBanner(); renderStat(); });
+      });
+    }
+  }
+
+  function getJson(name, version, key) {
+    return fetch(name + '?v=' + VER, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) { throw new Error(name); }
+      return r.json();
+    }).then(function (d) {
+      if (d.version !== version || d.v !== 1 || !Array.isArray(d[key])) { throw new Error(name); }
+      return d;
+    });
+  }
+  function init() {
+    Promise.all([getJson('puzzles.json', PACK_V, 'puzzles'), getJson('boards.json', BASE_V, 'boards')]).then(function (r) {
+      var byId = {}, byDate = {};
+      r[0].puzzles.forEach(function (p) { byId[p.id] = p; });
+      r[0].daily.forEach(function (x) { byDate[x.date] = byId[x.id]; });
+      S.pack = { byId: byId, byDate: byDate };
+      S.bases = orderBases(r[1].boards);
+    }, function () { S.pack = null; }).then(route);
+  }
+
+  /* ---------- 이벤트 ---------- */
+
+  $('goBtn').addEventListener('click', function () { commit(S.act); });
+  $('undoBtn').addEventListener('click', undo);
+  $('waitBtn').addEventListener('click', function () { commit(E.WAIT); });
+  $('thirdBtn').addEventListener('click', third);
+  $('restartBtn').addEventListener('click', restart);
+  $('skipBtn').addEventListener('click', skipTut);
+  $('loseUndo').addEventListener('click', onLoseUndo);
+  $('loseRestart').addEventListener('click', restart);
+  $('nextBtn').addEventListener('click', function () {
+    if (S.mode === 'tutorial') { route(); return; }
+    if (S.mode === 'base') { prog.base += 1; saveProg(); }
+    startBase();
+  });
+  $('againTut').addEventListener('click', function () {
+    if (!S.pack) { return; }
+    hideBanner();
+    start(S.pack.byId[TUTORIAL], 'tutorial', true);
+    window.scrollTo(0, 0);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || !S.st || $('play').hidden) { return; }
+    if (e.key === 'Escape' && S.ally && !S.busy && !S.over) { clearPick(); if (S.tut) { S.tut = 2; } render(); defaultSay(); }
+    else if (e.key === 'z' || e.key === 'Z') { undo(); }
+  });
+  document.addEventListener('monomint:langchange', function () {
+    if (!S.st) { if (!S.pack && !$('banner').hidden) { route(); } return; }
+    if (!$('result').hidden) { showResult(); return; }
+    if (S.busy) { return; }
+    buildGrid(); render(); defaultSay();
+    if (S.over === 'lose') { renderLose(); }
+  });
+
+  /* QA용 읽기 전용 손잡이 */
+  window.PushoverDebug = { state: function () { return S; }, orderBases: orderBases };
+
+  init();
+})();

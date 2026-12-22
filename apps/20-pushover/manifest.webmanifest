@@ -1,0 +1,20 @@
+{
+  "name": "밀당",
+  "short_name": "밀당",
+  "description": "적이 칠 칸을 미리 보고 밀고 당겨 피하는 한 손 전술 퍼즐. 기기 안 기록.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060809",
+  "theme_color": "#060809",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "../../assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "../../assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../../assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

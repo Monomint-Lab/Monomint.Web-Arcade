@@ -458,6 +458,14 @@ body {
 .art-qn--b::after { content: ""; position: absolute; left: 11px; top: 12px; width: 22px; height: 20px; background: #0b0f10; border: 2px solid #38f2c7; border-radius: 3px; clip-path: polygon(0 100%, 0 25%, 25% 55%, 50% 0, 75% 55%, 100% 25%, 100% 100%); }
 .art-qn--c { background: #a9d8ec; }
 
+/* v1.9.16 — NO.20 pushover: 우리 말이 적을 구덩이로 미는 한 줄. CSS만 */
+.card-art--push { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.art-po { width: 40px; height: 40px; }
+.art-po--me { border-radius: 50%; background: #38f2c7; }
+.art-po--go { width: 26px; height: 0; border-top: 3px dashed #38f2c7; }
+.art-po--foe { border-radius: 5px; background: #ff7a6b; }
+.art-po--pit { border-radius: 50%; border: 3px dashed #6b7a75; background: #000; }
+
 /* v1.9.10 — NO.15 samguk march: two castles on a hanji lane, a green and a
    blue pixel soldier facing each other. CSS only (box-shadow pixels). */
 .card-art--samguk {

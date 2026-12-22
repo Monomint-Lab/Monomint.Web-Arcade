@@ -450,21 +450,20 @@ body {
 .art-sg--b { transform: translateY(-4px); border-color: #ffc24b; color: #ffc24b; }
 .art-sg--c { transform: translateX(32px) rotate(12deg); border-color: #ff7a6b; color: #ff7a6b; }
 
-/* NO.19 킹받는 퀸 — 색 구역 세 칸과 왕관 한 개(CSS만) */
-.card-art--queen { display: flex; align-items: center; justify-content: center; gap: 6px; }
-.art-qn { width: 44px; height: 44px; border-radius: 8px; border: 2px solid rgba(4,18,14,.7); }
-.art-qn--a { background: #f4b6b0; }
-.art-qn--b { background: #bfe3b4; position: relative; }
-.art-qn--b::after { content: ""; position: absolute; left: 11px; top: 12px; width: 22px; height: 20px; background: #0b0f10; border: 2px solid #38f2c7; border-radius: 3px; clip-path: polygon(0 100%, 0 25%, 25% 55%, 50% 0, 75% 55%, 100% 25%, 100% 100%); }
-.art-qn--c { background: #a9d8ec; }
+/* v1.9.19 — NO.19 킹받는 퀸: 크림색 종이 위 색종이 세 칸과 오려 붙인 왕관(CSS만) */
+.card-art--queen { display: flex; align-items: center; justify-content: center; gap: 8px; background: #f3dfb8; }
+.art-qn { width: 48px; height: 48px; border-radius: 9px 14px 8px 13px; box-shadow: 3px 5px 0 #b89a66; }
+.art-qn--a { background: #ff9e8a; transform: rotate(-4deg); }
+.art-qn--b { background: #9fd486; position: relative; }
+.art-qn--b::before, .art-qn--b::after { content: ""; position: absolute; clip-path: polygon(0 100%, 0 14%, 28% 48%, 50% 0, 72% 48%, 100% 14%, 100% 100%); }
+.art-qn--b::before { inset: 9px 7px 10px; background: #3a2410; }
+.art-qn--b::after { inset: 14px 10px 13px; background: #ffd21f; }
+.art-qn--c { background: #8fc3f0; transform: rotate(4deg); }
 
-/* v1.9.16 — NO.20 pushover: 우리 말이 적을 구덩이로 미는 한 줄. CSS만 */
-.card-art--push { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.art-po { width: 40px; height: 40px; }
-.art-po--me { border-radius: 50%; background: #38f2c7; }
-.art-po--go { width: 26px; height: 0; border-top: 3px dashed #38f2c7; }
-.art-po--foe { border-radius: 5px; background: #ff7a6b; }
-.art-po--pit { border-radius: 50%; border: 3px dashed #6b7a75; background: #000; }
+/* v1.9.19 — NO.20 썸 밀당: 분홍 바탕에 썸녀·썸남(앱 chars.js와 같은 색)과 하트. index.html의 인라인 SVG */
+.card-art--push { display: flex; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(180deg, #ffdbe9, #fff6ec); }
+.card-art--push svg { width: 74px; height: 74px; flex: none; }
+.card-art--push .art-heart { width: 26px; height: 26px; }
 
 /* v1.9.10 — NO.15 samguk march: two castles on a hanji lane, a green and a
    blue pixel soldier facing each other. CSS only (box-shadow pixels). */

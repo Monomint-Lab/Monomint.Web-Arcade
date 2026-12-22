@@ -1,4 +1,4 @@
-/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.2.0)
+/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.2.1)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup. */
 window.MM_I18N = {
   ko: {
@@ -20,7 +20,7 @@ window.MM_I18N = {
     'cell.at': '{r}행 {c}열', 'cell.empty': '빈칸', 'cell.rock': '철벽', 'cell.pit': '어장', 'cell.danger': '다음에 맞는 칸',
     'cell.picked': '선택됨', 'cell.can': '고를 수 있음', 'cell.hint': '힌트',
     'act.push': '밀기', 'act.pull': '당기기', 'act.swap': '바꾸기', 'act.shove': '세게 밀기', 'act.guard': '막기', 'act.turn': '틀기', 'act.turnTo': '공격을 {d}으로 틀기', 'act.pick': '이 말 고르기', 'act.go': '고백!',
-    'tag.fall': '낙하', 'tag.out': '쓰러짐',
+    'tag.fall': '풍덩', 'tag.out': '쓰러짐',
     'skill.now': '이번 턴 스킬 · {s}: {d}',
     'skill.shove': '세게 밀기', 'skill.guard': '막기', 'skill.turn': '방향 틀기',
     'skill.shove.desc': '옆의 말을 두 칸까지 밀어요', 'skill.guard.desc': '고른 말이 공격을 한 번 막아요', 'skill.turn.desc': '세 칸 안 적의 공격 방향을 돌려요',

@@ -62,7 +62,7 @@ body {
 .hud-block--right { flex-direction: row; align-items: center; justify-content: flex-end; gap: 12px; }
 
 .hud-label {
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: .18em;
   color: var(--dim);
   font-weight: 700;
@@ -97,7 +97,7 @@ body {
 .hud-center { text-align: center; width: 128px; }
 
 .chain {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: .16em;
   color: var(--cyan);
@@ -175,35 +175,32 @@ body.a11y-reduce .chain.is-pop { animation: none; }
    the centre gauge a few pixels back and tightening the gaps, so SCORE / the
    chain gauge / BEST + sound never wrap and take height away from the board.
    Nothing here changes the desktop layout. */
+/* The right block (BEST · KR/EN · sound) is wider than an equal 1fr share, so a
+   390px phone pushed the gauge into a 4-digit BEST. The score side gives way. */
+@media (min-width: 376px) and (max-width: 459px) {
+  .hud { gap: 6px; grid-template-columns: minmax(0, 1fr) auto auto; }
+  .hud-center { width: 104px; }
+  .hud-block--right { gap: 6px; }
+}
 @media (max-width: 375px) {
   /* v1.9.0 — with KR/EN in the right block the tracks can no longer share an
      equal 1fr: the score side is the one that gives way, and the centre gauge
      narrows so BEST · KR/EN · sound stay on one row at 320px. */
   .hud { gap: 6px; padding-bottom: 7px; grid-template-columns: minmax(0, 1fr) auto auto; }
-  .hud-center { width: 88px; }
+  .hud-center { width: 72px; }
   .hud-block--right { gap: 6px; }
-  .hud-value { font-size: 23px; }
-  .chain { font-size: 9.5px; letter-spacing: .12em; }
+  .hud-value:not(.hud-value--sm) { font-size: 18px; }
+  .chain { letter-spacing: .02em; }
   /* A touch phone has no keyboard to hint at, and dropping the two key
      hints keeps the footer on one line so it never takes height from the
      board. */
   .mm-foot-kb { display: none; }
-  /* v1.7.2 — a 360px phone gets a slightly tighter records sheet (a few px of
-     padding and section gaps) so the panel ends above the stage border at
-     360x740 without any inner scrolling. */
-  .sheet { padding: 10px 12px; }
-  .sheet-panel { padding: 11px 13px 10px; }
-  .stat-grid { margin-top: 8px; }
-  .recent { margin-top: 8px; padding-top: 8px; }
-  .dist { margin-top: 6px; padding-top: 6px; }
-  .week { margin-top: 8px; padding-top: 8px; }
-  .a11y { margin-top: 8px; padding-top: 7px; }
-  .a11y.snd { margin-top: 7px; padding-top: 7px; }
+  .sheet { padding: 8px 10px; }
+  .sheet-panel { padding: 12px 12px 14px; }
   /* v1.7.3 — the result chips give back a few pixels so the game-over panel
      keeps its whole self (chips, daily line, both buttons) above the border. */
   .over-stats { gap: 5px; margin-top: 11px; }
   .over-stat { padding: 7px 3px 6px; border-radius: 10px; }
-  .over-k { font-size: 9px; }
   .over-v { font-size: 16px; }
   /* v1.9.1 — on a 320px-wide phone the ladder switches to a 3×2 grid (see the
      rule next to .over-merge); the result overlay gives back the padding the
@@ -327,7 +324,7 @@ html[data-boot="daily"] #oscr { display: none; }
 .st-brand-txt b span { color: var(--mint); }
 .st-brand-txt i {
   font-style: normal;
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: .14em;
   color: var(--dim);
@@ -343,7 +340,7 @@ html[data-boot="daily"] #oscr { display: none; }
   border-radius: 999px;
   background: rgba(255, 255, 255, .035);
   color: #c3cdca;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: .1em;
   font-variant-numeric: tabular-nums;
@@ -371,7 +368,7 @@ html[data-boot="daily"] #oscr { display: none; }
   color: transparent;
 }
 
-.tagline { margin: 10px 0 0; font-size: 12.5px; line-height: 1.65; color: #98a3a0; }
+.tagline { margin: 10px 0 0; font-size: 16px; line-height: 1.65; color: #98a3a0; }
 
 .rules {
   list-style: none;
@@ -380,7 +377,7 @@ html[data-boot="daily"] #oscr { display: none; }
   display: grid;
   gap: 9px;
   text-align: left;
-  font-size: 12px;
+  font-size: 16px;
   line-height: 1.45;
   color: #b6c1be;
   border: 1px solid var(--line);
@@ -447,7 +444,7 @@ html[data-boot="daily"] #oscr { display: none; }
   color: #d3dedb;
 }
 .btn--daily .daily-sub {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: .02em;
   color: #98a3a0;
@@ -458,7 +455,7 @@ html[data-boot="daily"] #oscr { display: none; }
 
 .daily-result {
   margin: 12px 0 0;
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.5;
   letter-spacing: .03em;
   color: #98a3a0;
@@ -466,20 +463,23 @@ html[data-boot="daily"] #oscr { display: none; }
 .daily-result.is-clear { color: var(--mint); }
 .daily-result.hidden { display: none; }
 
-.fine { margin: 12px 0 0; font-size: 10.5px; line-height: 1.6; color: #6f7a77; }
+.fine { margin: 12px 0 0; font-size: 12px; line-height: 1.6; color: #6f7a77; }
 
-.eyebrow { margin: 0 0 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .24em; color: var(--dim); }
+.eyebrow { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .24em; color: var(--dim); }
 
 .final-score {
-  font-size: 56px;
+  font-size: 16px;
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
   background: linear-gradient(180deg, #ffffff, #7dffe0);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
+/* The run's own score leads; its label and the best score stay small so a
+   five-digit pair never wraps into two giant lines. */
+#finalScore { display: block; font-size: 56px; line-height: 1.05; }
 .final-meta { margin-top: 10px; font-size: 11.5px; letter-spacing: .08em; color: #98a3a0; }
 
 /* v1.7.3 — the game-over panel's own run summary: three equal chips under the
@@ -506,7 +506,7 @@ html[data-boot="daily"] #oscr { display: none; }
   background: rgba(255, 255, 255, .035);
 }
 .over-k {
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .04em;
   line-height: 1.2;
@@ -553,10 +553,11 @@ html[data-boot="daily"] #oscr { display: none; }
   right: 9px;
   z-index: 3;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   transition: opacity .2s ease;
 }
-.stage.tools-on .stage-tools { opacity: 1; pointer-events: auto; }
+.stage.tools-on .stage-tools { opacity: 1; visibility: visible; pointer-events: auto; }
 .tool-btn {
   position: relative;
   width: 32px;
@@ -613,17 +614,15 @@ html[data-boot="daily"] #oscr { display: none; }
   gap: 10px;
 }
 .sheet-title-wrap { min-width: 0; }
-.eyebrow--tight { margin: 0 0 3px; font-size: 9px; letter-spacing: .2em; }
+.eyebrow--tight { margin: 0 0 3px; font-size: 12px; letter-spacing: .2em; }
 .sheet-title {
   margin: 0;
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 800;
   letter-spacing: .01em;
 }
-.sheet-head .icon-btn { width: 30px; height: 30px; border-radius: 9px; flex: 0 0 auto; }
-/* the close button is drawn at 26-30px inside the packed sheet; its tap area
-   still reaches 44px (26 + 2*9) so it is a one-thumb target everywhere */
-.sheet-head .icon-btn::after { inset: -9px; }
+.sheet-head .icon-btn { width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto; }
+.sheet-head .icon-btn::after { content: none; }
 .sheet-head .icon-btn svg { width: 16px; height: 16px; }
 
 .stat-grid {
@@ -641,10 +640,10 @@ html[data-boot="daily"] #oscr { display: none; }
   border: 1px solid rgba(255, 255, 255, .08);
   background: rgba(255, 255, 255, .028);
 }
-.stat-k { font-size: 9px; letter-spacing: .1em; color: #7f8a87; font-weight: 700; }
+.stat-k { font-size: 13px; letter-spacing: .1em; color: #7f8a87; font-weight: 700; }
 .stat-v { display: flex; align-items: baseline; gap: 4px; font-variant-numeric: tabular-nums; }
 .stat-v b { font-size: 19px; font-weight: 800; line-height: 1.05; color: #f0f4f2; }
-.stat-v i { font-style: normal; font-size: 9px; color: #7f8a87; }
+.stat-v i { font-style: normal; font-size: 13px; color: #7f8a87; }
 
 .week {
   margin-top: 10px;
@@ -653,14 +652,15 @@ html[data-boot="daily"] #oscr { display: none; }
 }
 .week-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 10.5px;
+  gap: 2px 8px;
+  font-size: 14px;
   color: #98a3a0;
   letter-spacing: .02em;
 }
-.week-sum { font-size: 9.5px; color: #7f8a87; text-align: right; }
+.week-sum { font-size: 13px; color: #7f8a87; text-align: right; }
 .week-sum b { color: #d3dedb; font-weight: 700; }
 
 .week-strip {
@@ -680,18 +680,18 @@ html[data-boot="daily"] #oscr { display: none; }
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, .07);
   background: rgba(255, 255, 255, .02);
-  font-size: 9px;
+  font-size: 12px;
   color: #7f8a87;
 }
-.week-strip li b { font-size: 9.5px; font-weight: 700; color: #98a3a0; }
+.week-strip li b { font-size: 12px; font-weight: 700; color: #98a3a0; }
 .week-strip .mk {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   display: grid;
   place-items: center;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, .14);
-  font-size: 8.5px;
+  font-size: 12px;
   font-weight: 800;
   color: #7f8a87;
 }
@@ -700,7 +700,7 @@ html[data-boot="daily"] #oscr { display: none; }
 .week-strip li.is-clear .mk { background: var(--mint); border-color: var(--mint); color: #04120e; }
 .week-strip li.is-miss .mk { border-color: rgba(255, 107, 122, .45); color: #ff8b98; }
 .week-strip li.is-today { box-shadow: inset 0 0 0 1px rgba(56, 242, 199, .5); }
-.week-streak { margin: 8px 0 0; font-size: 10px; color: #98a3a0; }
+.week-streak { margin: 8px 0 0; font-size: 14px; color: #98a3a0; }
 
 /* ---------- last-7-runs score trend ---------- */
 .recent {
@@ -710,14 +710,15 @@ html[data-boot="daily"] #oscr { display: none; }
 }
 .recent-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 10.5px;
+  gap: 2px 8px;
+  font-size: 14px;
   color: #98a3a0;
   letter-spacing: .02em;
 }
-.recent-avg { font-size: 9.5px; color: #7f8a87; font-variant-numeric: tabular-nums; }
+.recent-avg { font-size: 13px; color: #7f8a87; font-variant-numeric: tabular-nums; }
 .recent-avg b { color: #d3dedb; font-weight: 700; }
 
 /* v1.7.2 — the chart's top padding is the lane the score label of a 100% bar
@@ -728,8 +729,8 @@ html[data-boot="daily"] #oscr { display: none; }
   display: flex;
   align-items: flex-end;
   gap: 5px;
-  height: 46px;
-  padding-top: 12px;
+  height: 64px;
+  padding-top: 15px;
   margin: 10px 0 1px;
 }
 .recent-chart.is-empty { display: none; }
@@ -753,7 +754,7 @@ html[data-boot="daily"] #oscr { display: none; }
   right: 0;
   bottom: 0;
   text-align: center;
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: #98a3a0;
@@ -765,7 +766,7 @@ html[data-boot="daily"] #oscr { display: none; }
 }
 .rc.is-latest .rc-v { color: var(--mint); font-weight: 800; }
 
-.recent-empty { margin: 9px 0 0; font-size: 10px; line-height: 1.45; color: #7f8a87; }
+.recent-empty { margin: 9px 0 0; font-size: 16px; line-height: 1.45; color: #7f8a87; }
 .recent-empty.hidden { display: none; }
 
 /* ---------- lifetime score distribution (v1.6.9) ---------- */
@@ -776,14 +777,15 @@ html[data-boot="daily"] #oscr { display: none; }
 }
 .dist-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 10.5px;
+  gap: 2px 8px;
+  font-size: 14px;
   color: #98a3a0;
   letter-spacing: .02em;
 }
-.dist-sum { font-size: 9.5px; color: #7f8a87; font-variant-numeric: tabular-nums; }
+.dist-sum { font-size: 13px; color: #7f8a87; font-variant-numeric: tabular-nums; }
 .dist-sum b { color: #d3dedb; font-weight: 700; }
 
 .dist-chart {
@@ -801,7 +803,7 @@ html[data-boot="daily"] #oscr { display: none; }
   min-width: 0;
 }
 .dq-v {
-  font-size: 8.5px;
+  font-size: 12px;
   line-height: 1;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -825,7 +827,7 @@ html[data-boot="daily"] #oscr { display: none; }
   transition: height .3s ease;
 }
 .dq-k {
-  font-size: 8px;
+  font-size: 12px;
   line-height: 1;
   letter-spacing: .01em;
   font-variant-numeric: tabular-nums;
@@ -834,7 +836,7 @@ html[data-boot="daily"] #oscr { display: none; }
 /* A band with even one run keeps a visible stub on short screens. */
 .dq:not(.is-zero) .dq-bar { min-height: 2px; }
 .dq.is-zero .dq-v { color: #7f8a87; font-weight: 600; }
-.dist-empty { margin: 8px 0 0; font-size: 10px; line-height: 1.45; color: #7f8a87; }
+.dist-empty { margin: 8px 0 0; font-size: 16px; line-height: 1.45; color: #7f8a87; }
 .dist-empty.hidden { display: none; }
 
 /* Colour is never the only cue on the histogram (counts + band labels carry
@@ -852,7 +854,7 @@ body.a11y-contrast .dq.is-zero .dq-v { color: #b6c1be; }
   padding-top: 9px;
   border-top: 1px solid rgba(255, 255, 255, .08);
 }
-.a11y-title { margin: 0; font-size: 9px; font-weight: 700; letter-spacing: .16em; color: #7f8a87; }
+.a11y-title { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .16em; color: #7f8a87; }
 /* Sound settings sit above the accessibility list: same rows, tighter lead so
    both switches stay reachable in the 390x844 sheet without extra scrolling. */
 .a11y.snd { margin-top: 9px; padding-top: 8px; }
@@ -862,12 +864,13 @@ body.a11y-contrast .dq.is-zero .dq-v { color: #b6c1be; }
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-top: 8px;
+  min-height: 44px;
+  padding-top: 10px;
   cursor: pointer;
 }
 .opt-txt { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
-.opt-txt b { font-size: 12px; font-weight: 700; color: #d3dedb; }
-.opt-txt i { font-style: normal; font-size: 10px; line-height: 1.4; color: #7f8a87; }
+.opt-txt b { font-size: 16px; font-weight: 700; color: #d3dedb; }
+.opt-txt i { font-style: normal; font-size: 16px; line-height: 1.4; color: #7f8a87; }
 .opt input {
   position: absolute;
   right: 0;
@@ -931,6 +934,7 @@ body.a11y-contrast .dq.is-zero .dq-v { color: #b6c1be; }
   width: auto;
   margin-top: 10px;
   padding: 12px 10px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -995,9 +999,9 @@ body.a11y-contrast .dq.is-zero .dq-v { color: #b6c1be; }
   border-radius: 6px;
   background: rgba(255, 255, 255, .05);
   color: #cfd9d6;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: .01em;
+  letter-spacing: 0;
   line-height: 1.2;
   text-align: center;
   white-space: nowrap;
@@ -1040,7 +1044,7 @@ body.a11y-contrast .dq.is-zero .dq-v { color: #b6c1be; }
   border: 1px solid rgba(56, 242, 199, .3);
   background: rgba(6, 10, 9, .93);
   color: #d3dedb;
-  font-size: 11.5px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -1048,6 +1052,10 @@ body.a11y-contrast .dq.is-zero .dq-v { color: #b6c1be; }
   box-shadow: 0 14px 30px -16px rgba(0, 0, 0, .95);
 }
 .toast.hidden { display: none; }
+
+/* Read by screen readers only (floor push, end of the run). */
+.sr-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#overTitle:focus { outline: none; }
 
 /* ---------- accessibility prefs applied to the page ---------- */
 body.a11y-contrast {
@@ -1086,7 +1094,7 @@ body.a11y-reduce *::after {
 }
 
 .tray-k {
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .16em;
   color: #7f8a87;
@@ -1147,7 +1155,7 @@ body.a11y-reduce *::after {
 
 .tray-n {
   min-width: 20px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .02em;
   text-align: right;
@@ -1167,12 +1175,11 @@ body.a11y-contrast .tray-k { color: #d3dedb; }
    (amber ring), the second tap starts a fresh run. */
 .restart {
   flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   padding: 0;
-  margin-left: 2px;
   border-radius: 50%;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, .04);
@@ -1180,7 +1187,7 @@ body.a11y-contrast .tray-k { color: #d3dedb; }
   cursor: pointer;
   transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
 }
-.restart svg { width: 16px; height: 16px; }
+.restart svg { width: 18px; height: 18px; }
 .restart:hover { color: #d3dedb; }
 .restart:active { transform: scale(.94); }
 .restart[hidden] { display: none; }
@@ -1194,6 +1201,14 @@ body.a11y-contrast .tray-k { color: #d3dedb; }
 @keyframes restartPulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(255, 215, 106, .34); }
   50%      { box-shadow: 0 0 0 5px rgba(255, 215, 106, 0); }
+}
+
+/* 320px: hold + two next cores + two 44px buttons share one row. */
+@media (max-width: 375px) {
+  .tray-k { letter-spacing: 0; }
+  .tray, .tray-tail, .hold { gap: 4px; }
+  .nexts { gap: 3px; }
+  .hold { padding: 3px 6px; }
 }
 
 /* ---------- footer ----------
@@ -1211,17 +1226,16 @@ body.a11y-contrast .tray-k { color: #d3dedb; }
 
 @media (max-height: 640px) {
   .title { font-size: 22px; }
-  .rules { gap: 5px; padding: 10px 11px; font-size: 11px; }
+  .rules { gap: 5px; padding: 10px 11px; font-size: 15px; }
   .rules li { padding-left: 16px; }
   .tagline { display: none; }
   .st-top { margin-bottom: 7px; }
   .btn { margin-top: 12px; padding: 12px 16px; min-height: 44px; }
   .btn--daily { padding: 10px 15px; min-height: 44px; }
-  .final-score { font-size: 44px; }
+  #finalScore { font-size: 44px; }
   /* v1.7.3 — a 640px-tall phone is the tightest fit for the game-over panel. */
   .over-stats { margin-top: 10px; }
   .over-stat { padding: 6px 3px 5px; }
-  .over-k { font-size: 8.5px; }
   .over-v { font-size: 15px; }
   .tray { padding-top: 5px; }
   .chip { width: 23px; height: 23px; }
@@ -1232,19 +1246,7 @@ body.a11y-contrast .tray-k { color: #d3dedb; }
    the start panel used to run a few pixels past the stage's bottom border, so
    its footer line sat on the border. Dropping the crest and the storage note
    keeps the panel clear of the border; both come back on taller screens. */
-/* A 1280x800 laptop window leaves roughly 660px of stage, which the records
-   sheet only just fills: the two score charts give back a few pixels so the
-   panel still ends at the stage border. Phones at 390x844 keep the taller
-   bars (the sheet fits there without this). */
-@media (max-height: 820px) {
-  .recent-chart { height: 34px; margin-top: 13px; }
-  .dq-track { height: 14px; }
-  .dist { margin-top: 5px; padding-top: 5px; }
-  .recent { padding-top: 8px; }
-  .week-strip li { padding: 4px 0 3px; }
-}
-
-@media (max-height: 700px) {
+@media (max-height: 760px) {
   /* A phone in portrait or a short desktop window: the tagline is the first
      thing to go, so the whole start panel stays clear of the stage border. */
   .tagline { display: none; }
@@ -1260,39 +1262,31 @@ body.a11y-contrast .tray-k { color: #d3dedb; }
 
 @media (max-height: 600px) {
   .fine { display: none; }
-  /* Seven one-line rules have to fit a 568px-tall phone without scrolling. */
-  .rules { margin-top: 10px; font-size: 11px; gap: 5px; padding: 10px 11px; }
+  .title span { display: inline; }
+  .rules { margin-top: 8px; font-size: 14px; line-height: 1.35; gap: 4px; padding: 8px 10px; }
+  .btn--daily { margin-top: 8px; }
   .panel { max-width: 320px; }
 }
 
 /* Short landscape (e.g. 844x390): keep the start button reachable without a
-   long scroll by trimming the decorative header and two of the longer rule
-   lines. v1.6.2 adds the floor push as an eighth rule, so the chain line joins
-   them here to keep the two entry buttons above the stage border. */
+   long scroll by trimming the decorative header and tightening
+   the four rules. */
 @media (max-height: 480px) {
   .st-top { display: none; }
   .title { font-size: 19px; letter-spacing: .1em; }
   .title span { display: inline; }
   .fine { display: none; }
-  .rules { margin-top: 8px; font-size: 10px; gap: 3px; padding: 7px 9px; }
-  .rules li:nth-child(2) { display: none; }
-  .rules li:nth-child(3) { display: none; }
-  .rules li:nth-child(5) { display: none; }
+  .rules { margin-top: 8px; font-size: 14px; line-height: 1.3; gap: 3px; padding: 7px 9px; }
   .btn { margin-top: 8px; padding: 8px 14px; font-size: 13.5px; }
-  .fine { margin-top: 8px; font-size: 9.5px; }
-  /* Short landscape: the records sheet must still show the trend without
-     pushing the toggles out of reach, so the chart is a little shorter. */
-  .recent-chart { height: 38px; margin-top: 8px; }
   /* v1.7.3 — the result panel's three chips would add ~18px of inner scroll on
      a 390px-tall landscape stage; a tighter chip row keeps the whole panel
      (chips · 다시 하기 · 결과 공유 · 아케이드) visible without scrolling. */
   .over-stats { gap: 4px; margin-top: 6px; }
   .over-stat { gap: 2px; padding: 4px 3px 3px; border-radius: 9px; }
-  .over-k { font-size: 8px; }
   .over-v { font-size: 13px; }
   .final-meta { margin-top: 6px; }
   .eyebrow { margin-bottom: 5px; }
-  .final-score { font-size: 38px; }
+  #finalScore { font-size: 38px; }
   .over-row > .btn { margin-top: 6px; padding: 9px 8px; }
   /* v1.7.4 — the mode switch row would add ~45px of inner scroll on a 375px-tall
      landscape stage (the daily-result line is on screen there too), so the two
@@ -1303,85 +1297,14 @@ body.a11y-contrast .tray-k { color: #d3dedb; }
   #oscrOver .panel { max-width: 460px; }
   .over-primary { flex-direction: row; gap: 8px; }
   .over-primary > .btn { flex: 1 1 0; width: auto; margin-top: 6px; padding: 8px 8px; font-size: 12px; }
-  .daily-result { margin-top: 7px; font-size: 10.5px; }
-  .final-score { font-size: 32px; }
-  /* The histogram keeps its five bands but loses some bar height so the
-     records sheet still ends above the stage border. */
-  .dq-track { height: 18px; }
+  .daily-result { margin-top: 7px; }
+  #finalScore { font-size: 32px; }
 }
 
 /* Very short landscape strips (360-380px tall): the rule list goes away and
    only the title and the two entry buttons stay, so neither is ever cut. */
 @media (max-height: 380px) {
   .rules { display: none; }
-}
-
-/* v1.7.2 — short phones (740px tall and under, e.g. 390x740) need about 45px
-   less sheet than a 844px-tall phone: the two score charts give a little back,
-   the stat tiles lose a couple of pixels of padding and the section gaps close
-   by a couple of pixels each, which keeps the whole panel (sound +
-   accessibility rows included) above the stage border. */
-@media (max-height: 760px) {
-  .sheet-panel { padding-top: 10px; padding-bottom: 6px; }
-  .stat-grid { gap: 6px; margin-top: 8px; }
-  .stat { padding: 5px 9px 4px; }
-  .recent { margin-top: 6px; padding-top: 6px; }
-  .recent-chart { height: 26px; margin-top: 7px; }
-  .dist { margin-top: 5px; padding-top: 5px; }
-  .dq-track { height: 10px; }
-  .week { margin-top: 6px; padding-top: 6px; }
-  .week-strip li { padding: 2px 0 1px; }
-  .week-streak { margin-top: 4px; }
-  .a11y { margin-top: 6px; padding-top: 6px; }
-  .a11y.snd { margin-top: 5px; padding-top: 6px; }
-  .opt { padding-top: 6px; }
-  .a11y.snd .opt { padding-top: 5px; }
-}
-
-/* v1.7.2 — small phones at 640px tall or below (320x640, 360x640, 375x667)
-   cannot hold the standard sheet at all: it needs roughly 150px more than the
-   stage gives. The layout keeps every section and every label but packs it:
-   smaller numerals and labels, a 24px trend lane, 10px histogram bars, a 10px
-   7-day strip and one-line setting rows. Everything that was readable at 390
-   stays readable here; only the air comes out. */
-@media (max-height: 690px) {
-  .sheet { padding: 8px 12px; }
-  .sheet-panel { padding: 9px 12px 9px; border-radius: 15px; }
-  .eyebrow--tight { margin-bottom: 2px; font-size: 8px; }
-  .sheet-title { font-size: 16px; }
-  .sheet-head .icon-btn { width: 26px; height: 26px; border-radius: 8px; }
-  .sheet-head .icon-btn svg { width: 14px; height: 14px; }
-  .stat-grid { gap: 5px; margin-top: 6px; }
-  .stat { gap: 2px; padding: 4px 8px 3px; border-radius: 9px; }
-  .stat-k { font-size: 8px; }
-  .stat-v b { font-size: 15px; }
-  .stat-v i { font-size: 8px; }
-  .recent { margin-top: 6px; padding-top: 6px; }
-  .recent-head, .dist-head, .week-head { font-size: 9.5px; }
-  .recent-chart { height: 24px; margin: 8px 0 0; }
-  .rc-v { font-size: 7.5px; }
-  .recent-empty, .dist-empty { margin-top: 6px; font-size: 9px; }
-  .dist { margin-top: 5px; padding-top: 5px; }
-  .dist-chart { gap: 5px; margin-top: 3px; }
-  .dq-track { height: 10px; }
-  .dq-v { font-size: 7.5px; }
-  .dq-k { font-size: 7px; }
-  .week { margin-top: 6px; padding-top: 6px; }
-  .week-strip { gap: 3px; margin-top: 4px; }
-  .week-strip li { gap: 1px; padding: 2px 0 1px; border-radius: 6px; font-size: 8px; }
-  .week-strip li b { font-size: 8px; }
-  .week-strip .mk { width: 10px; height: 10px; font-size: 7px; }
-  .week-streak { margin-top: 4px; font-size: 9px; }
-  .a11y { margin-top: 6px; padding-top: 6px; }
-  .a11y.snd { margin-top: 6px; padding-top: 6px; }
-  .a11y.snd .opt { padding-top: 4px; }
-  .a11y-title { font-size: 8px; }
-  .opt { padding-top: 5px; }
-  .opt-txt b { font-size: 11px; }
-  .opt-txt i { font-size: 9px; line-height: 1.3; }
-  .opt-sw { width: 34px; height: 20px; }
-  .opt-sw::after { top: 2px; left: 2px; }
-  .opt input { width: 34px; height: 20px; }
 }
 
 body.a11y-reduce * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
@@ -1408,7 +1331,7 @@ body.a11y-reduce * { animation-duration: .001ms !important; transition-duration:
 .st-top { padding-right: 40px; }
 .stage.tools-on #oscrOver.overlay { padding-top: 52px; }
 @media (max-height: 760px) and (min-height: 641px) {
-  .rules { gap: 6px; padding: 11px 12px; font-size: 11.5px; }
+  .rules { gap: 6px; padding: 11px 12px; }
 }
 @media (max-height: 480px) {
   .stage.tools-on #oscrOver.overlay { padding-top: 10px; padding-right: 50px; }
@@ -1419,7 +1342,7 @@ body.a11y-reduce * { animation-duration: .001ms !important; transition-duration:
 .overlay--pause { align-items: center; background: rgba(6, 8, 9, .72); }
 .overlay--pause .panel { margin: auto 0; }
 .pause-title { margin: 4px 0 0; font-size: 30px; font-weight: 800; letter-spacing: .04em; color: #f0f4f2; }
-.pause-hint { margin: 12px 0 0; font-size: 12px; color: #8b9794; }
+.pause-hint { margin: 12px 0 0; font-size: 16px; color: #8b9794; }
 
 /* 1221-49 — reward hooks card (revive · bomb · core swap) */
 .overlay--rescue { background: rgba(6, 8, 9, .92); }
@@ -1428,3 +1351,42 @@ body.a11y-reduce * { animation-duration: .001ms !important; transition-duration:
 .rescue-alt { display: flex; gap: 8px; width: 100%; }
 .rescue-alt > .btn { flex: 1 1 0; min-height: 44px; padding: 8px 6px; font-size: 13px; }
 .rescue-alt > .btn[hidden] { display: none; }
+
+/* A wide but short window has the width for one-line rules. */
+@media (min-width: 640px) and (max-height: 600px) {
+  #oscr .panel { max-width: 420px; }
+}
+
+/* The merge table repeats the ladder above the board; a short result screen
+   gives that row to the share button. */
+@media (max-height: 600px) {
+  .over-merge { display: none; }
+}
+@media (max-width: 375px) {
+  .st-brand-txt i { letter-spacing: .02em; }
+}
+
+/* Short result screens: the score is centred, so it can sit beside the corner
+   button instead of below it, which keeps the share row in view. */
+@media (max-height: 660px) and (max-width: 639px) {
+  .stage.tools-on #oscrOver.overlay { padding-top: 18px; }
+}
+/* Wide and short: score and replay on the left, details and share on the right. */
+@media (min-width: 640px) and (max-height: 600px) {
+  #oscrOver .panel {
+    max-width: 500px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 8px 18px;
+    align-items: center;
+  }
+  #oscrOver .panel > * { grid-column: 1 / -1; margin-top: 0; margin-bottom: 0; }
+  #oscrOver .panel > .eyebrow { grid-area: 1 / 1; }
+  #oscrOver .panel > .final { grid-area: 2 / 1 / span 2; }
+  #oscrOver .panel > .over-primary { grid-area: 4 / 1; }
+  #oscrOver .panel > .over-stats { grid-area: 1 / 2 / span 2; }
+  #oscrOver .panel > .over-tools { grid-area: 3 / 2; }
+  #oscrOver .panel > .over-row { grid-area: 4 / 2; }
+  #oscrOver .over-primary { flex-direction: column; }
+  #oscrOver .over-primary > .btn, #oscrOver .over-row > .btn { margin-top: 0; }
+}

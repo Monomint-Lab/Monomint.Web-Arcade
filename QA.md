@@ -62,13 +62,13 @@
 
 | 위치 | 지금 값 | 무엇을 따르나 |
 | --- | --- | --- |
-| 포털 pill `.mm-pill` | `v1.9.14` | 사이트 버전(1.9.14: 04 1초 결정기 카드가 빠짐 · 1.9.13: 18 시그널 경매전 카드가 더해짐) |
-| `assets/portal.css?v=` (포털) | `1.9.13` | 사이트 버전(1.9.4에서 09, 1.9.5에서 10, 1.9.6에서 11, 1.9.7에서 12, 1.9.8에서 13, 1.9.9에서 14, 1.9.10에서 15, 1.9.11에서 16, 1.9.13에서 18 카드 아트가 더해짐) |
+| 포털 pill `.mm-pill` | `v1.9.15` | 사이트 버전(1.9.15: 19 킹받는 퀸 카드가 더해짐 · 1.9.14: 04 1초 결정기 카드가 빠짐 · 1.9.13: 18 시그널 경매전 카드가 더해짐) |
+| `assets/portal.css?v=` (포털) | `1.9.15` | 사이트 버전(1.9.15에서 19 카드 아트가 더해짐 · 1.9.4에서 09, 1.9.5에서 10, 1.9.6에서 11, 1.9.7에서 12, 1.9.8에서 13, 1.9.9에서 14, 1.9.10에서 15, 1.9.11에서 16, 1.9.13에서 18 카드 아트가 더해짐) |
 | `assets/brand.css?v=` (모든 페이지 공통) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
 | `assets/legal.css?v=` (법적 문서 두 장) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
 | `assets/i18n.js?v=` (01·03·07·08·09·10·11·12·13·14·15·16·18 + 그 가이드) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
 | `assets/mm-cross.js?v=` (01·03·07·08·09·10·11·12·13·14·15·16·18 결과 화면, B1 교차 유입 배너) | `1.0.0` | 이 파일의 머리 주석·`VERSION`(바꾸면 둘을 함께, 부르는 네 페이지의 `?v=`도) |
-| `assets/mm-kit.js?v=` (봇이 새로 만드는 앱의 셸) | `1.0.0` | 이 파일의 머리 주석·`VERSION`(= `agent.KIT_VER`, 바꾸면 셋을 함께) |
+| `assets/mm-kit.js?v=` (봇이 새로 만드는 앱의 셸 · 19 킹받는 퀸) | `1.1.0` | 이 파일의 머리 주석·`VERSION`(= `agent.KIT_VER`, 바꾸면 셋을 함께) |
 | `assets/mm-adgate.js?v=` (01 보상형 광고 훅, 킹받는 퀸·밀당에서 재사용 예정) | `1.0.0` | 이 파일의 머리 주석·`VERSION`(바꾸면 둘을 함께) |
 | 01 게임·01 가이드 pill | `v1.11.1` | 01 앱 버전 |
 | 01 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.11.1` | 01 앱 버전 |
@@ -96,6 +96,8 @@
 | 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` | `1.3.1` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
 | 16 앱·16 가이드 pill | `v1.2.0` | 16 앱 버전 |
 | 16 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `cards.js?v=` | `1.2.0` | 16 앱 버전(`cards.js`·`game.js`의 `VERSION`과 같게) |
+| 19 앱·19 가이드 pill | `v1.0.0` | 19 앱 버전 |
+| 19 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `engine.js?v=` · `assets/mm-grid.js?v=` | `1.0.0` | 19 앱 버전(`engine.js`·`mm-grid.js`의 `VERSION`과 같게) |
 | 18 앱·18 가이드 pill | `v1.0.0` | 18 앱 버전 |
 | 18 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `engine.js?v=` | `1.0.0` | 18 앱 버전(`engine.js`의 `VERSION`과 같게) |
 
@@ -136,6 +138,7 @@ for p in "" apps/01-orbit-merge/ apps/01-orbit-merge/guide.html \
          apps/15-samguk-march/ apps/15-samguk-march/guide.html \
          apps/16-card-album/ apps/16-card-album/guide.html \
          apps/18-signal-auction/ apps/18-signal-auction/guide.html \
+         apps/19-queenraged/ apps/19-queenraged/guide.html \
          privacy.html terms.html; do
   printf "%-34s " "/$p"
   curl -s -o /dev/null -w "%{http_code}\n" "https://monomint-lab.github.io/Monomint.Web-Arcade/$p"

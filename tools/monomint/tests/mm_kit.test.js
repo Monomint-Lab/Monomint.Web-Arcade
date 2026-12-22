@@ -49,7 +49,7 @@ test('log keeps recent (newest first, max 10), best, plays and streak in one key
   assert.equal(log.streak(day('2026-12-05')), 2);
   assert.equal(log.streak(day('2026-12-07')), 0);
   assert.deepEqual([...store.keys()], ['mm.kit.09-demo']);
-  assert.equal(JSON.parse(store.get('mm.kit.09-demo')).v, 1);
+  assert.equal(JSON.parse(store.get('mm.kit.09-demo')).v, 2);
 });
 
 test('lowerIsBetter, visit, and broken saves', () => {
@@ -79,4 +79,69 @@ test('drawCard paints a 1080 square with the watermark and page address', () => 
   assert.ok(texts.includes('1,234점'));
   assert.equal(texts.filter(t => ['최고 2,000점', '3일 연속', 'a', 'b'].includes(t)).length, 3, 'at most 3 lines');
   assert.equal(kit._pure.fileName('09 Demo!'), '09-demo-result.png');
+});
+
+/* ---- v1.1.0 (1221-54 §2): 한국 시간 날짜 · 데일리 · 스트릭 복구 ---- */
+const at = iso => Date.parse(iso);
+
+test('dayKeyKST flips at 15:00 UTC (00:00 KST)', () => {
+  const { kit } = fresh();
+  assert.equal(kit.dayKeyKST(new Date('2026-12-21T14:59:59Z')), '2026-12-21');
+  assert.equal(kit.dayKeyKST(new Date('2026-12-21T15:00:00Z')), '2026-12-22');
+  assert.equal(kit.dayKeyKST(at('2026-12-31T15:00:00Z')), '2027-01-01');
+});
+
+test('v1 saves are read as-is and gain an empty daily map', () => {
+  const { kit, store } = fresh();
+  store.set('mm.kit.19-queenraged', JSON.stringify({ v: 1, recent: [{ d: '2026-12-01', s: 5 }], best: 5, plays: 1, streak: { last: '2026-12-01', count: 2 } }));
+  const log = kit.log('19-queenraged', { lowerIsBetter: true, tz: 'KST' });
+  assert.equal(log.best(), 5);
+  assert.equal(log.daily(at('2026-12-22T03:00:00Z')).done, false);
+});
+
+test('finishDaily counts once a day and extends the streak', () => {
+  const { kit } = fresh();
+  const log = kit.log('19-queenraged', { lowerIsBetter: true, tz: 'KST' });
+  const d1 = at('2026-12-22T03:00:00Z'), d2 = at('2026-12-23T03:00:00Z');
+  assert.equal(log.finishDaily({ time: 42, hints: 1 }, d1), true);
+  assert.equal(log.finishDaily({ time: 10, hints: 0 }, d1), false, 'second finish the same day is ignored');
+  assert.deepEqual(log.daily(d1), { key: '2026-12-22', done: true, time: 42, hints: 1, mistakes: 0, hintRows: [] });
+  assert.equal(log.best(), 42);
+  assert.equal(log.streakInfo(d1).state, 'alive');
+  assert.equal(log.streakInfo(d2).state, 'atRisk');
+  log.finishDaily({ time: 30 }, d2);
+  assert.equal(log.streakInfo(d2).count, 2);
+  assert.equal(log.streakInfo(d2).best, 2);
+});
+
+test('daily mistakes and hint rows survive a reload; older saves read as 0 and []', () => {
+  const now = at('2026-12-22T03:00:00Z');
+  const { kit, store } = fresh();
+  kit.log('19-queenraged', { lowerIsBetter: true, tz: 'KST' })
+    .finishDaily({ time: 42, hints: 3, mistakes: 2, hintRows: [4, 1, 4, -1, 1.5, 'x'] }, now);
+  const want = { key: '2026-12-22', done: true, time: 42, hints: 3, mistakes: 2, hintRows: [1, 4] };
+  /* 새 log = 새로고침: 메모리 없이 저장소에서 다시 읽는다 */
+  assert.deepEqual(kit.log('19-queenraged', { lowerIsBetter: true, tz: 'KST' }).daily(now), want);
+  store.set('mm.kit.19-queenraged', JSON.stringify({ v: 2, daily: { '2026-12-22': { time: 42, hints: 1 } } }));
+  assert.deepEqual(kit.log('19-queenraged', { lowerIsBetter: true, tz: 'KST' }).daily(now),
+    { key: '2026-12-22', done: true, time: 42, hints: 1, mistakes: 0, hintRows: [] });
+});
+
+test('streak states: restorable after exactly one missed day, once per 7 days', () => {
+  const { kit } = fresh();
+  const log = kit.log('19-queenraged', { lowerIsBetter: true, tz: 'KST' });
+  const day = n => at('2026-12-' + String(10 + n).padStart(2, '0') + 'T03:00:00Z');
+  log.finishDaily({ time: 50 }, day(0)); log.finishDaily({ time: 50 }, day(1));
+  assert.equal(log.streakInfo(day(3)).state, 'restorable');
+  assert.equal(log.streakInfo(day(3)).missed, 1);
+  assert.equal(log.streakInfo(day(4)).state, 'broken', 'two missed days cannot be restored');
+  assert.equal(log.restoreStreak(day(4)), false);
+  assert.equal(log.restoreStreak(day(3)), true);
+  assert.equal(log.streakInfo(day(3)).state, 'atRisk', 'the missed day counts, today is still to do');
+  assert.equal(log.streakInfo(day(3)).count, 3);
+  log.finishDaily({ time: 50 }, day(3));
+  assert.equal(log.streakInfo(day(3)).count, 4);
+  /* 같은 7일 안에 또 하루 빠지면 복구 불가 */
+  assert.equal(log.streakInfo(day(5)).state, 'broken', 'second restore inside 7 days is refused');
+  assert.equal(log.restoreStreak(day(5)), false);
 });

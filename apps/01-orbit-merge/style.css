@@ -463,7 +463,9 @@ html[data-boot="daily"] #oscr { display: none; }
 .daily-result.is-clear { color: var(--mint); }
 .daily-result.hidden { display: none; }
 
-.fine { margin: 12px 0 0; font-size: 12px; line-height: 1.6; color: #6f7a77; }
+.fine { margin: 12px 0 0; font-size: 12px; line-height: 1.6; color: #8b9794; }
+/* v1.12.1 — the inactive half of KR/EN (9.5px) measured 4.2:1 on this HUD */
+.hud .mm-lang-btn { color: #8b9794; }
 
 .eyebrow { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .24em; color: var(--dim); }
 

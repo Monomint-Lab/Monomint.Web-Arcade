@@ -52,8 +52,9 @@ test('게임이 이 모듈을 game.js보다 먼저 읽고 실제로 쓴다', () 
   }
 });
 
-test('itch 패키징 zip이 rules.js를 game.js보다 먼저 담는다', () => {
+test('itch 패키징 목록에 rules.js가 있다', () => {
+  /* zip을 실제로 만들어 내용·스크립트 순서를 보는 검사는 itch_pack.test.js */
   const packer = fs.readFileSync(path.join(__dirname, '../../itch_pack.py'), 'utf8');
-  assert.ok(packer.includes('("rules.js"'), 'itch_pack.py FILES에 rules.js 없음');
-  assert.ok(packer.indexOf('("rules.js"') < packer.indexOf('("game.js"'));
+  const list = packer.match(/"dir": "01-orbit-merge"[\s\S]*?"app": \[([^\]]*)\]/);
+  assert.ok(list && list[1].includes('"rules.js"'), 'itch_pack.py GAMES 01에 rules.js 없음');
 });

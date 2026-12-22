@@ -186,4 +186,6 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
+  <url><loc>https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/</loc></url>
+  <url><loc>https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/guide.html</loc></url>
 </urlset>

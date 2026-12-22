@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#060809">
+<meta name="theme-color" content="#f3dfb8">
 <meta name="description" content="줄·열·색 구역마다 왕관을 딱 하나씩 놓는 무료 데일리 논리 퍼즐 킹받는 퀸 가이드 — 규칙, 칸 표시 방법, 힌트 3단계, 매일 바뀌는 퍼즐과 연속 기록, 결과 공유와 FAQ.">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="article">
@@ -194,6 +194,19 @@
   }
   .more-card b { font-size: 13.5px; font-weight: 800; }
   .more-card span { font-size: 11.5px; color: var(--mm-dim); }
+  /* 종이 왕국 테마 (1222-48) */
+  :root { --mm-bg: #f3dfb8; --mm-bg-2: #fff8ea; --mm-ink: #2b1d12; --mm-soft: #5c462c; --mm-dim: #6b5438; --mm-mint: #a3271a; --mm-mint-ink: #fff; --mm-coral: #a3160a; --mm-line: rgba(58,36,16,.2); --mm-line-2: #8a6a35; --mm-card: #fff8ea; }
+  a { color: #a3271a; }
+  .mm-body, .mm-body li { color: #5c462c; }
+  .card, details, .more-card { border: 0; border-radius: 8px 20px 10px 18px; background: #fff8ea; box-shadow: 3px 5px 0 #b89a66; }
+  .mm-top { background: #f3dfb8; } .mm-dock { background: #f3dfb8; }
+  .mm-pill { background: #fff8ea; border-color: transparent; color: #5c462c; }
+  .mm-navlink--mint, .mm-navlink--mint:hover { background: #fff8ea; border-color: #8a6a35; color: #a3271a; }
+  .mm-btn, .mm-btn:hover { background: #c93a27; border-color: #c93a27; color: #fff; border-radius: 999px; box-shadow: 0 4px 0 #8e2a1d; }
+  .mm-foot-links a { min-width: 44px; }
+  .mm-foot, .mm-foot :is(p, b, a, span) { color: #5c462c; }
+  :where(a, summary):focus-visible { outline: 3px solid #2f6b3a; }
+  #enNotice { color: #5c462c !important; border-color: #8a6a35 !important; background: #fff8ea !important; }
 </style>
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
@@ -204,10 +217,10 @@
   <div class="mm-top-in">
     <a class="mm-brand" href="../../">
       <svg class="mm-mark" viewBox="0 0 48 48" aria-hidden="true">
-        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#38f2c7" stroke-width="3.4"/>
-        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#f1f5f9"
+        <rect x="4" y="4" width="40" height="40" rx="6" fill="none" stroke="#c93a27" stroke-width="3.4"/>
+        <path d="M12.6 33.4V15L24 27.1 35.4 15v18.4" fill="none" stroke="#2b1d12"
               stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="36.2" cy="10.6" r="1.9" fill="#38f2c7"/>
+        <circle cx="36.2" cy="10.6" r="1.9" fill="#c93a27"/>
       </svg>
       <span class="mm-brand-txt">
         <b>Mono<span>Mint</span></b>
@@ -215,7 +228,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.1.0</span>
+      <span class="mm-pill">v1.2.0</span>
       <a class="mm-navlink mm-navlink--mint" href="./">지금 하기</a>
     </div>
   </div>
@@ -336,7 +349,7 @@
 
 <footer class="mm-foot">
   <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 결제 없음 · 개인정보 수집 없음</p>
-  <p class="mm-foot-note">킹받는 퀸 GUIDE v1.1.0 · 기록은 기기에만 저장됩니다. 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널입니다.</p>
+  <p class="mm-foot-note">킹받는 퀸 GUIDE v1.2.0 · 기록은 기기에만 저장됩니다. 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널입니다.</p>
   <p class="mm-foot-links">
     <a href="../../privacy.html">개인정보처리방침</a>
     <span aria-hidden="true">·</span>

@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.1.0
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.2.0
    로더·데일리 선택·칸 규칙·실수·힌트 단계기·결과·공유·adGate 연결 (1221-72 §1).
    튜토리얼·규칙 창·구역색·효과음은 ui.js, 규칙·힌트 계산은 engine.js, 판 그리기는 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 광고 버튼은 숨김)가 맡습니다. */
@@ -7,7 +7,7 @@
 
   var APP = '19-queenraged';
   var PACK_V = 'queens-pack-1.0.0';
-  var VER = '1.1.0';
+  var VER = '1.2.0';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
   var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI;
   var I18N = window.MonoMintI18n || null;

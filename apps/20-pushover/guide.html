@@ -50,7 +50,7 @@
   "name": "빗금 칸은 무엇인가요?",
   "acceptedAnswer": {
    "@type": "Answer",
-   "text": "눈치 없는 친구가 이번 턴 끝에 끼어들 칸입니다. 화살표는 공격이 날아오는 방향이고, 그 칸에 말이 있으면 느낌표가 붙습니다. 긴 화살표를 단 친구는 네 칸까지 한 줄로, 세모를 단 친구는 바로 옆 한 칸만 칩니다. 철벽는 공격을 막습니다."
+   "text": "눈치 없는 친구가 이번 턴 끝에 끼어들 칸입니다. 화살표는 공격이 날아오는 방향이고, 그 칸에 말이 있으면 느낌표가 붙습니다. 긴 화살표를 단 친구는 네 칸까지 한 줄로, 세모를 단 친구는 바로 옆 한 칸만 칩니다. 철벽은 공격을 막습니다."
   }
  },
  {
@@ -210,6 +210,15 @@
   .mm-body b, .mm-foot-line b, .mm-h1, .mm-h2 { color: #5a1836; }
   #enNotice { color: #6b2a46 !important; border-color: #e59ab1 !important; background: #fff !important; }
   .mm-top { background: #ffe3ee; }
+  .mm-pill { background: #fff; border-color: #e59ab1; color: #7a3553; }
+  .mm-navlink--mint, .mm-navlink--mint:hover { background: #fff; border-color: #e59ab1; color: #a01d47; }
+  .mm-dock { background: #fff1f6; }
+  .mm-btn, .mm-btn:hover { background: #c92a5c; border-color: #c92a5c; color: #fff; box-shadow: 0 4px 0 #8a1a3e; }
+  .mm-brand-txt b span { color: #a01d47; }
+  .mm-foot-links a { min-width: 44px; }
+  .mm-foot, .mm-foot :is(p, b, a, span) { color: #6b2a46; }
+  .more-card { background: #fff; }
+  :where(a, summary):focus-visible { outline: 3px solid #5a1836; }
   .mm-mark rect, .mm-mark circle { stroke: #c92a5c; } .mm-mark circle { fill: #c92a5c; } .mm-mark path { stroke: #5a1836; }
 </style>
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
@@ -232,7 +241,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.2.0</span>
+      <span class="mm-pill">v1.2.1</span>
       <a class="mm-navlink mm-navlink--mint" href="./">지금 하기</a>
     </div>
   </div>
@@ -241,7 +250,7 @@
 <main class="wrap">
   <!-- Shown only to an English visitor: the guide itself is Korean for now. -->
   <div id="enNotice" hidden style="margin:0 0 18px;padding:11px 14px;border:1px solid rgba(56,242,199,.35);border-left:3px solid #38f2c7;border-radius:10px;background:rgba(56,242,199,.07);color:#cfe9e2;font-size:14px;line-height:1.6">
-    This guide is written in Korean for now. <a href="./">Back to the game →</a>
+    This guide is written in Korean for now. <a href="./" style="display:inline-flex;align-items:center;min-height:44px">Back to the game →</a>
   </div>
 
   <div class="hero">
@@ -269,7 +278,7 @@
       <li><b>바꾸기</b> — 한 줄로 3칸 안에 있는 말과 자리를 바꿉니다. 맞을 자리를 친구에게 넘길 수 있습니다.</li>
       <li><b>기다리기</b> — 아무것도 하지 않고 턴을 넘깁니다. 누르면 바로 친구 차례입니다.</li>
     </ul>
-    <p class="mm-body">밀리거나 끌려간 칸이 <b>어장</b>면 체력과 상관없이 떨어져 사라집니다. 우리 편도 마찬가지이고, 우리 편끼리도 밀고 당기고 바꿀 수 있습니다.</p>
+    <p class="mm-body">밀리거나 끌려간 칸이 <b>어장</b>이면 체력과 상관없이 떨어져 사라집니다. 우리 편도 마찬가지이고, 우리 편끼리도 밀고 당기고 바꿀 수 있습니다.</p>
   </section>
 
   <section>
@@ -306,7 +315,7 @@
     </details>
     <details>
       <summary>빗금 칸은 무엇인가요?</summary>
-      <p>눈치 없는 친구가 이번 턴 끝에 끼어들 칸입니다. 화살표는 공격이 날아오는 방향이고, 그 칸에 말이 있으면 느낌표가 붙습니다. 긴 화살표를 단 친구는 네 칸까지 한 줄로, 세모를 단 친구는 바로 옆 한 칸만 칩니다. 철벽는 공격을 막습니다.</p>
+      <p>눈치 없는 친구가 이번 턴 끝에 끼어들 칸입니다. 화살표는 공격이 날아오는 방향이고, 그 칸에 말이 있으면 느낌표가 붙습니다. 긴 화살표를 단 친구는 네 칸까지 한 줄로, 세모를 단 친구는 바로 옆 한 칸만 칩니다. 철벽은 공격을 막습니다.</p>
     </details>
     <details>
       <summary>되돌리기와 힌트는 몇 번 쓸 수 있나요?</summary>
@@ -359,7 +368,7 @@
 
 <footer class="mm-foot">
   <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 결제 없음 · 개인정보 수집 없음</p>
-  <p class="mm-foot-note">썸 밀당 GUIDE v1.2.0 · 기록은 기기에만 저장됩니다. 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널입니다.</p>
+  <p class="mm-foot-note">썸 밀당 GUIDE v1.2.1 · 기록은 기기에만 저장됩니다. 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널입니다.</p>
   <p class="mm-foot-links">
     <a href="../../privacy.html">개인정보처리방침</a>
     <span aria-hidden="true">·</span>

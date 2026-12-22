@@ -47,3 +47,26 @@ test('KO and EN share the same keys and placeholders', () => {
   assert.deepEqual(Object.keys(ko).sort(), Object.keys(en).sort());
   Object.keys(ko).forEach((k) => assert.equal(holes(ko[k]), holes(en[k]), k));
 });
+
+test('grade follows the goal time and mistakes at every size', () => {
+  for (const [n, g] of Object.entries(UI.goal)) {
+    const size = Number(n);
+    assert.equal(UI.grade(size, g, 0), 'gm');
+    assert.equal(UI.grade(size, g, 1), 's');
+    assert.equal(UI.grade(size, g + 1, 0), 's');
+    assert.equal(UI.grade(size, g * 2 + 1, 0), 'a');
+    assert.equal(UI.grade(size, g, 2), 'a');
+    assert.equal(UI.grade(size, g * 4 + 1, 0), 'c');
+    assert.equal(UI.grade(size, g, 4), 'c');
+  }
+});
+
+test('auto × (empty cells that clash) never covers an answer cell while the crowns are right', () => {
+  for (const p of pack.puzzles) {
+    const st = blank(p.size);
+    p.solution.forEach((c, r) => {
+      st[r][c] = 'place';
+      for (let x = r + 1; x < p.size; x++) { assert.equal(E.clashes(p.regions, st, x, p.solution[x]), false, p.id); }
+    });
+  }
+});

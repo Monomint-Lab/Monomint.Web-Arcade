@@ -37,7 +37,7 @@
     pack: null, loadError: false, puzzle: null, mode: null, grid: null, over: false,
     elapsed: 0, lastTick: 0, running: false, timer: 0,
     mistakes: 0, hints: 0, reveals: 0, hintRows: {}, ctx: null, now: Date.now(),
-    countdown: 0, level: 'daily', stash: null, cleared: null, newBest: false
+    countdown: 0, level: 'daily', stash: null, cleared: null, newBest: false, archDate: null, auto: true
   };
 
   /* ---------- 날짜·판 고르기 ---------- */
@@ -108,11 +108,10 @@
 
   /* 표 1-4의 순서: 먼저 맞는 줄 */
   function pickBoard(pack, now, params) {
-    var today = Kit.dayKeyKST(now), yest = Kit.dayKeyKST(now - DAY_MS);
+    var today = Kit.dayKeyKST(now);
     var d = params.get('d');
     if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today) {
-      if (d === yest && pack.byDate[d]) { return { mode: 'yesterday', puzzle: pack.byDate[d] }; }
-      return { mode: 'past' };
+      return pack.byDate[d] ? { mode: 'archive', puzzle: pack.byDate[d], date: d } : { mode: 'past' };
     }
     /* 난이도 판 공유 주소(?b=). 데일리에 쓰는 판은 미리 보이지 않게 연습 판만 연다 */
     var shared = pack.practice.filter(function (p) { return p.id === params.get('b'); })[0];
@@ -147,8 +146,7 @@
   /* ---------- 화면 갱신 ---------- */
 
   function streakText() {
-    if (S.mode === 'yesterday') { return t('stat.yesterday'); }
-    if (S.mode === 'practice') { return ''; }
+    if (S.mode !== 'daily') { return ''; }
     var si = log.streakInfo(S.now);
     if (si.state === 'alive') { return t('stat.streak', { n: si.count }); }
     if (si.state === 'atRisk') { return t('stat.streakNext', { n: si.count, m: si.count + 1 }); }
@@ -161,7 +159,7 @@
     $('streakWrap').style.display = st ? '' : 'none';
     $('missVal').textContent = t('stat.mistakes', { n: S.mistakes });
     $('timeVal').textContent = fmtTime(S.elapsed / 1000);
-    var best = S.puzzle ? getBest() : null;
+    var best = S.puzzle && S.mode !== 'archive' ? getBest() : null;
     $('bestVal').hidden = best === null;
     $('bestVal').textContent = best === null ? '' : t('stat.best', { time: fmtTime(best) });
     renderCrowns(); renderHook(); renderLevels();
@@ -175,10 +173,13 @@
   /* 도발 한 줄: 크기마다 목표 시간이 다르다 */
   function renderHook() {
     if (!S.puzzle) { return; }
-    var n = S.puzzle.size, sec = { 5: 30, 6: 60, 7: 120, 8: 180 }[n] || 180;
+    if (S.mode === 'archive') { $('hook').textContent = t('tagline.arch', { lv: boardName() }); return; }
+    var n = S.puzzle.size, sec = UI.goal[n] || 180;
     $('hook').textContent = t(S.mode === 'daily' ? 'tagline.daily' : 'tagline.level',
       { n: n, s: sec < 60 ? t('goal.sec', { n: sec }) : t('goal.min', { n: sec / 60 }) });
   }
+  /* 결과 제목·공유 글에 쓰는 판 이름: 「12월 21일 판」 또는 난이도 */
+  function boardName() { return S.mode === 'archive' ? t('arch.lv', { d: dayLabel(S.archDate) }) : t('lv.' + levelOf(S.puzzle.size)); }
   function renderLevels() {
     Array.prototype.forEach.call($('levels').children, function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-lv') === S.level ? 'true' : 'false');
@@ -226,7 +227,8 @@
     });
     S.grid.size = S.puzzle.size;
     UI.dressBoard(S.grid, S.puzzle.regions);
-    if (snap) { S.grid.restore(snap); refreshFlags(); }
+    if (snap) { S.grid.restore(snap); }
+    refreshFlags();
   }
 
   /* 첫 칸을 누르기 전 안내. 아직 한 판도 안 끝낸 사람에게는 자리가 정해진 칸을 짚어 준다 */
@@ -289,7 +291,11 @@
   function refreshFlags() {
     S.grid.clearFlags('conflict');
     S.grid.flag(E.conflicts(S.puzzle.regions, stateGrid()), 'conflict');
+    decorate();
   }
+  function decorate() { if (S.grid && S.puzzle && S.grid.size === S.puzzle.size) { UI.decorate(S.grid, S.puzzle.regions, stateGrid(), S.auto, t('auto.cell')); } }
+  function renderAuto() { $('autoBtn').setAttribute('aria-pressed', S.auto ? 'true' : 'false'); }
+  function toggleAuto() { S.auto = !S.auto; store('auto', S.auto ? 1 : 0); renderAuto(); if (!S.over) { decorate(); } }
 
   function onCellChange(r, c, from, to, how) {
     if (how !== 'hint') { clearHint(); }
@@ -302,8 +308,8 @@
       if (why) { S.mistakes += 1; renderStat(); say(t('why.' + why), true); }
     }
     if (how === 'tap') {
-      UI.play(why ? 'bad' : to === 'place' ? 'crown' : 'mark');
-      if (to === 'place' && navigator.vibrate) { try { navigator.vibrate(why ? [20, 40, 20] : 12); } catch (e) { /* 무시 */ } }
+      UI.play(why ? 'bad' : to === 'place' ? 'crown' : 'mark', E.crownCount(stateGrid()));
+      if (to === 'place' && navigator.vibrate) { try { navigator.vibrate(why ? [20, 40, 20] : 15); } catch (e) { /* 무시 */ } }
     }
     renderCrowns();
     refreshFlags();
@@ -315,7 +321,7 @@
 
   function clearHint() {
     S.ctx = null;
-    if (S.grid) { S.grid.clearFlags('hint'); }
+    if (S.grid) { S.grid.clearFlags('hint'); decorate(); }
     var hl = $('hintLine'); hl.textContent = ''; hl.classList.remove('on', 'warn');
   }
   function say(msg, warn) { var hl = $('hintLine'); hl.textContent = msg; hl.classList.toggle('warn', !!warn); hl.classList.toggle('on', !warn); }
@@ -333,11 +339,11 @@
     S.grid.clearFlags('hint');
     if (stage === 1) {
       cells = h.type === 'fix' ? h.cells : h.step.group;
-      S.grid.flag(cells, 'hint');
+      S.grid.flag(cells, 'hint'); decorate();
       say(t(h.type === 'fix' ? 'hint.whereCell' : 'hint.where'));
     } else if (stage === 2) {
       cells = h.type === 'fix' ? h.cells : h.step.cells;
-      S.grid.flag(cells, 'hint');
+      S.grid.flag(cells, 'hint'); decorate();
       say(reasonText(h));
       cells.forEach(function (p) { S.hintRows[p[0]] = true; });
     } else {
@@ -346,7 +352,7 @@
       var act = h.type === 'fix' ? (h.why === 'wrongCrown' ? 'empty' : 'place') : (h.step.act === 'place' ? 'place' : 'mark');
       S.ctx = null;
       for (i = 0; i < cells.length; i++) { S.grid.set(cells[i][0], cells[i][1], act, 'hint'); }
-      S.grid.clearFlags('hint');
+      S.grid.clearFlags('hint'); decorate();
       say(t('hint.applied'));
       return;
     }
@@ -419,19 +425,53 @@
       return row.split('').map(function (ch) { return EMOJI[(ch.charCodeAt(0) - 65) % 8]; }).join('') + (S.hintRows[r] ? '💡' : '');
     }).join('\n');
   }
+  function gradeNow() { return UI.grade(S.puzzle.size, Math.round(S.elapsed / 1000), S.mistakes); }
   function shareParts() {
-    var daily = S.mode === 'daily';
-    var n = S.puzzle.size, date = Kit.dayKeyKST(S.now), time = Math.round(S.elapsed / 1000), lv = t('lv.' + levelOf(n));
-    var streak = log.streakInfo(S.now).count;
-    var url = BASE_URL + (daily ? '?d=' + date : '?b=' + S.puzzle.id);
-    var head = t('share.head', { date: daily ? date : lv, n: n });
-    var stat = t(daily ? 'share.stat' : 'share.statLv', { time: fmtTime(time), hints: S.hints, mistakes: S.mistakes, streak: streak });
-    var dare = t(daily ? 'share.dare' : 'share.dareLv', { time: fmtTime(time), lv: lv });
+    var daily = S.mode === 'daily', arch = S.mode === 'archive';
+    var n = S.puzzle.size, date = arch ? S.archDate : Kit.dayKeyKST(S.now), time = fmtTime(Math.round(S.elapsed / 1000)), lv = boardName();
+    var streak = log.streakInfo(S.now).count, name = daily || arch ? date : lv, g = t('grade.' + gradeNow());
+    var url = BASE_URL + (daily || arch ? '?d=' + date : '?b=' + S.puzzle.id);
+    var vars = { time: time, hints: S.hints, mistakes: S.mistakes, streak: streak, lv: lv, grade: g };
     return {
-      id: APP, app: t('share.app'), title: t('share.imgTitle', { date: daily ? date : lv, n: n }), big: fmtTime(time), size: 'og',
-      lines: [t('share.imgLine1', { hints: S.hints, mistakes: S.mistakes }), daily ? t('share.imgLine2', { streak: streak }) : ''],
-      shareText: dare + '\n' + head + '\n' + stat + '\n' + emojiGrid() + '\n' + url, url: url
+      card: {
+        app: t('share.app'), sub: t('share.imgTitle', { date: name, n: n }), grade: g, time: time, regions: S.puzzle.regions,
+        line: t('share.imgLine1', vars) + (daily && streak ? ' · ' + t('share.imgLine2', vars) : ''),
+        url: BASE_URL.replace(/^https:\/\/|\/$/g, '')
+      },
+      title: t('share.head', { date: name, n: n }),
+      text: t(daily ? 'share.dare' : 'share.dareLv', vars) + '\n' + t('share.head', { date: name, n: n }) + '\n' +
+        t(daily ? 'share.stat' : 'share.statLv', vars) + '\n' + emojiGrid() + '\n' + url
     };
+  }
+
+  /* 결과 공유: 정사각 PNG 저장 · 휴대폰 공유 창(이미지+글) · 글 복사. 안 되는 기기에서는 다음 방법으로 넘어간다 */
+  function shareSay(k) { $('shareMsg').textContent = t(k); }
+  function shareTrack(method) { track('share_result', { app_id: APP, method: method }); }
+  function pngOf(card) {
+    return new Promise(function (ok) { UI.drawResult(document.createElement('canvas'), card).toBlob(ok, 'image/png'); });
+  }
+  function saveBlob(blob) {
+    if (!blob) { shareSay('share.fail'); return; }
+    var a = document.createElement('a'), href = URL.createObjectURL(blob);
+    a.href = href; a.download = 'queenraged-result.png';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    window.setTimeout(function () { URL.revokeObjectURL(href); }, 4000);
+    shareSay('share.saved'); shareTrack('image');
+  }
+  function copyResult() {
+    var p = shareParts();
+    if (!navigator.clipboard || !navigator.clipboard.writeText) { shareSay('share.fail'); return Promise.resolve(); }
+    return navigator.clipboard.writeText(p.text).then(function () { shareSay('share.copied'); shareTrack('copy'); }, function () { shareSay('share.fail'); });
+  }
+  function shareResult() {
+    if (!navigator.share) { copyResult(); return; }
+    var p = shareParts();
+    pngOf(p.card).then(function (blob) {
+      var file = null, data = { title: p.title, text: p.text };
+      try { file = blob && new File([blob], 'queenraged-result.png', { type: 'image/png' }); } catch (e) { file = null; }
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { data.files = [file]; }
+      return navigator.share(data).then(function () { shareTrack(data.files ? 'share_image' : 'share_link'); });
+    }).catch(function (e) { if (!e || e.name !== 'AbortError') { copyResult(); } });
   }
 
   /* 저장된 오늘 결과를 화면 상태로 — 끝낸 직후와 새로고침 뒤의 결과 카드·공유 글이 같은 값을 쓴다 */
@@ -455,23 +495,29 @@
       useSavedDaily();
     }
     if (S.mode === 'daily' || S.mode === 'practice') { S.newBest = saveBest(time); }
-    UI.play('win');
+    if (S.mode === 'archive') { saveArchive(S.archDate, { time: time, mistakes: S.mistakes }); }
+    UI.play('win'); UI.confetti();
     renderTools();
     var pid = S.puzzle.id;
-    window.setTimeout(function () { if (S.over && S.puzzle.id === pid) { showResult(scored); $('resultTitle').focus({ preventScroll: true }); $('resultTitle').scrollIntoView({ block: 'nearest' }); } }, 700);
+    window.setTimeout(function () { if (S.over && S.puzzle.id === pid) { showResult(scored); $('resultTitle').focus({ preventScroll: true }); $('resultTitle').scrollIntoView({ block: 'nearest' }); } }, 1000);
   }
 
   function showResult(scored) {
     var time = Math.round(S.elapsed / 1000);
-    $('resultTitle').textContent = t(scored ? 'result.title' : 'result.practice', { lv: S.mode === 'yesterday' ? t('stat.yesterday') : t('lv.' + levelOf(S.puzzle.size)) }) + (S.newBest ? ' · ' + t('result.newBest') : '');
-    $('emoji').textContent = emojiGrid();
+    $('resultTitle').textContent = t(scored ? 'result.title' : 'result.practice', { lv: boardName() }) + (S.newBest ? ' · ' + t('result.newBest') : '');
+    var g = gradeNow();
+    $('gradeBadge').className = 'grade grade--' + g;
+    $('gradeBadge').innerHTML = UI.crownSvg() + '<span></span>';
+    $('gradeBadge').lastChild.textContent = t('grade.' + g);
+    $('gradeWhy').textContent = g === 'gm' ? '' : t(g === 's' ? 'grade.next0' : 'grade.next', { g: t('grade.' + { s: 'gm', a: 's', c: 'a' }[g]), time: fmtTime(UI.goal[S.puzzle.size] * { s: 1, a: 2, c: 4 }[g]), m: { s: 0, a: 1, c: 3 }[g] });
+    UI.drawResult($('cardPreview'), shareParts().card);
+    $('shareMsg').textContent = '';
     $('resultBig').textContent = fmtTime(time);
     $('resultLine').textContent = t('result.line', { hints: S.hints, mistakes: S.mistakes });
     var si = log.streakInfo(S.now);
-    $('resultStreak').textContent = scored && si.count ? t('result.streak', { n: si.count }) : '';
+    $('resultStreak').innerHTML = UI.flameSvg() + '<span></span>';
+    $('resultStreak').lastChild.textContent = scored && si.count ? t('result.streak', { n: si.count }) : '';
     $('resultStreak').hidden = !(scored && si.count);
-    Kit.shareBar($('shareBar'), shareParts, { copy: true });
-    $('shareBar').hidden = !(scored || S.mode === 'practice');
     $('practiceBtn').hidden = false;
     var nx = $('resultNext');
     window.clearInterval(S.countdown);
@@ -488,6 +534,32 @@
     renderHook(); renderLevels();
     $('statline').hidden = true;
   }
+
+  /* ---------- 지난 판 ---------- */
+
+  function saveArchive(date, res) {
+    var a = store('arch'), old;
+    if (!a || typeof a !== 'object') { a = {}; }
+    old = a[date];
+    if (!old || !(old.time <= res.time)) { a[date] = res; store('arch', a); }
+  }
+  /* 그날 바로 푼 기록과 나중에 다시 푼 기록 중 빠른 쪽 */
+  function doneOn(date) {
+    var a = store('arch'), x = a && a[date], d = log.daily(Date.parse(date + 'T03:00:00Z'));
+    if (x && !(typeof x.time === 'number' && isFinite(x.time))) { x = null; }
+    if (d.done && (!x || d.time <= x.time)) { x = d; }
+    return x || null;
+  }
+  function showArchive() {
+    if (!S.pack) { return; }
+    pauseTimer();
+    var today = Kit.dayKeyKST(Date.now());
+    UI.openArchive(t, Object.keys(S.pack.byDate).filter(function (d) { return d < today; }).sort().reverse().map(function (d) {
+      var x = doneOn(d), n = S.pack.byDate[d].size;
+      return { date: d, label: dayLabel(d), size: n, done: x && { time: fmtTime(x.time), grade: t('grade.' + UI.grade(n, x.time, x.mistakes || 0)) } };
+    }), function (d) { stashDaily(); hideBanner(); startArchive(d); });
+  }
+  function startArchive(date) { S.archDate = date; S.level = 'archive'; startPuzzle(S.pack.byDate[date], 'archive'); }
 
   /* ---------- 진입 ---------- */
 
@@ -524,22 +596,7 @@
       renderStat();
       return;
     }
-    if (pick.mode === 'yesterday') {
-      setPlayVisible(false); $('result').hidden = true;
-      var ad = Gate.available(APP, 'yesterday_unlock', 1) ? {
-        label: t('ad.yesterday'),
-        fn: function () {
-          Gate.offer({
-            app: APP, placement: 'yesterday_unlock', limit: 1,
-            give: { ko: t('ad.yesterdayGive'), en: t('ad.yesterdayGive') },
-            onReward: function () { hideBanner(); startPuzzle(pick.puzzle, 'yesterday'); }
-          });
-        }
-      } : null;
-      showBanner(t('banner.yesterday'), t('btn.today'), goToday, ad);
-      renderStat();
-      return;
-    }
+    if (pick.mode === 'archive') { startArchive(pick.date); return; }
     if (pick.mode === 'shared') { S.level = levelOf(pick.puzzle.size); startPuzzle(pick.puzzle, 'practice'); return; }
     if (pick.mode === 'done') {
       S.level = 'daily';
@@ -571,7 +628,7 @@
     if (!S.pack) { return; }
     window.clearInterval(S.countdown);
     hideBanner();
-    S.level = LEVELS[lv] ? lv : (S.level === 'daily' ? levelOf(S.puzzle.size) : S.level);
+    S.level = LEVELS[lv] ? lv : (LEVELS[S.level] ? S.level : levelOf(S.puzzle.size));
     startPuzzle(nextPractice(S.pack, S.level), 'practice');
   }
 
@@ -594,6 +651,14 @@
   function renderSound() { $('sndBtn').setAttribute('aria-pressed', UI.soundOn() ? 'true' : 'false'); }
   $('sndBtn').addEventListener('click', function () { UI.setSound(!UI.soundOn()); renderSound(); UI.play('crown'); });
   renderSound();
+  $('streakIcon').innerHTML = UI.flameSvg();
+  S.auto = store('auto') !== 0; renderAuto();
+  $('autoBtn').addEventListener('click', toggleAuto);
+  $('archBtn').addEventListener('click', showArchive);
+  $('archBtn2').addEventListener('click', showArchive);
+  $('saveBtn').addEventListener('click', function () { pngOf(shareParts().card).then(saveBlob); });
+  $('shareBtn').addEventListener('click', shareResult);
+  $('copyBtn').addEventListener('click', copyResult);
   $('undoBtn').addEventListener('click', undoOne);
   $('hintBtn').addEventListener('click', onHint);
   $('clearBtn').addEventListener('click', clearAll);

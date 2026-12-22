@@ -1,4 +1,4 @@
-/* MonoMint · NO.01 별수없다 (Starstuck) — KO/EN dictionary (v1.13.0)
+/* MonoMint · NO.01 별수없다 (Starstuck) — KO/EN dictionary (v1.13.1)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup
    and in game.js fallbacks, so a failed load shows the Korean page exactly as
    it was. Placeholders: {n} {score} {best} {target} {week} {streak}. */
@@ -144,6 +144,8 @@ window.MM_I18N = {
     'board.over': '게임 끝. 점수 {score}점, 최고 {best}점.',
 
     'canvas.firstDrop': '끌어서 고르고, 손을 떼면 떨어져요',
+    'canvas.dare': '친구 점수 {score}점 · 넘겨 보세요',
+    'start.dare': '친구 점수 {score}점 · 넘겨 보세요',
     'canvas.rise': 'RISE! +1줄',
     'canvas.danger': '위험 · 천장에 가까워요',
     'canvas.full': '꽉 찬 열 {n}/{max}',
@@ -315,6 +317,8 @@ window.MM_I18N = {
     'board.over': 'Game over. Score {score}, best {best}.',
 
     'canvas.firstDrop': 'Drag to aim, let go to drop',
+    'canvas.dare': "Friend's score {score} · Try to beat it",
+    'start.dare': "Friend's score {score} · Try to beat it",
     'canvas.rise': 'RISE! +1',
     'canvas.danger': 'DANGER · near the top',
     'canvas.full': '{n}/{max} FULL',

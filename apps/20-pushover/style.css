@@ -1,4 +1,4 @@
-/* MonoMint · NO.20 밀당 (Pushover) — Styles (v1.2.1)
+/* MonoMint · NO.20 밀당 (Pushover) — Styles (v1.2.2)
    Tokens and the shell come from ../../assets/brand.css (shell); this game overrides them with its own pink theme.
    The board itself is drawn by ../../assets/mm-grid.js. CSS only, no image files. */
 
@@ -29,7 +29,7 @@ button { font: inherit; }
 .hud-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--mm-ink, #f0f4f2); text-decoration: none; }
 .hud-mark { width: 26px; height: 26px; }
 .hud-title { font-weight: 800; font-size: 16px; letter-spacing: .01em; }
-.hud-title span { color: var(--mm-mint, #38f2c7); }
+.hud-title span { color: var(--mm-mint-deep, #38f2c7); }
 .hud-right { display: flex; align-items: center; gap: 8px; }
 .icon-btn { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--mm-soft, #b6c1be); cursor: pointer; display: grid; place-items: center; }
 .icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -49,13 +49,13 @@ button { font: inherit; }
 .play { display: flex; flex-direction: column; gap: 8px; }
 .statline { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
 .stat { display: flex; flex-wrap: wrap; gap: 0 10px; margin: 0; font-size: 16px; line-height: 1.4; color: var(--mm-soft, #b6c1be); }
-.stat b { color: var(--mm-mint, #38f2c7); font-variant-numeric: tabular-nums; }
+.stat b { color: var(--mm-mint-deep, #38f2c7); font-variant-numeric: tabular-nums; }
 .mini {
   flex: none; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--mm-line-2, rgba(255,255,255,.15));
   background: transparent; color: var(--mm-soft, #b6c1be); font-size: 16px; cursor: pointer;
 }
 .sayline { display: flex; align-items: center; justify-content: center; margin: 0; min-height: 46px; text-align: center; font-size: 16px; line-height: 1.4; word-break: keep-all; }
-.sayline.on { color: var(--mm-mint, #38f2c7); }
+.sayline.on { color: var(--mm-mint-deep, #38f2c7); }
 .skillline { margin: 0; text-align: center; font-size: 16px; line-height: 1.4; color: var(--mm-soft, #b6c1be); word-break: keep-all; }
 
 /* 판: 격자는 mm-grid.js, 칸 모양·말·철벽·어장·표시만 여기서 그린다 */

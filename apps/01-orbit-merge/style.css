@@ -1400,3 +1400,24 @@ body.a11y-reduce * { animation-duration: .001ms !important; transition-duration:
   #oscrOver .over-primary { flex-direction: column; }
   #oscrOver .over-primary > .btn, #oscrOver .over-row > .btn { margin-top: 0; }
 }
+
+/* v1.13.0 — next core outlined in gold so it reads before the drop */
+#nx1 { outline: 2px solid #ffd76a; outline-offset: 2px; }
+
+/* v1.13.0 — records: best score first and largest, the three counts below */
+.stat-grid { grid-template-columns: repeat(3, 1fr); }
+.stat { min-width: 0; }
+.stat-grid .stat:nth-child(2) {
+  grid-column: 1 / -1;
+  order: -1;
+  align-items: center;
+  border-color: rgba(255, 215, 106, .45);
+  background: rgba(255, 215, 106, .08);
+}
+.stat-grid .stat:nth-child(2) .stat-v b { font-size: 30px; color: #ffd76a; }
+.stat-k { letter-spacing: 0; color: #98a3a0; }
+.stat-v { flex-wrap: wrap; }
+
+/* v1.13.0 — result panel: the run's best combo leads */
+.over-stat--chain:not(.is-zero) { border-color: rgba(255, 215, 106, .5); background: rgba(255, 215, 106, .08); }
+.over-stat--chain:not(.is-zero) .over-v { color: #ffd76a; font-size: 20px; }

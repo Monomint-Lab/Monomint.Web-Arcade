@@ -4,7 +4,7 @@
 window.MM_I18N = {
   ko: {
     'doc.title': '킹받는 퀸 · MonoMint',
-    'doc.description': '킹받는 퀸 — 가로·세로·색 구역마다 왕관을 딱 하나씩, 서로 닿지 않게 놓는 한 손 데일리 논리 퍼즐. 매일 새 퍼즐, 힌트는 이유와 함께, 되돌리기 무제한. 설치·회원가입 없음.',
+    'doc.description': '킹받는 퀸 — 가로·세로·색 구역마다 왕관을 딱 하나씩, 서로 닿지 않게 놓는 한 손 데일리 논리 퍼즐. 매일 새 퍼즐, 볼 곳을 짚어 주는 힌트, 되돌리기 무제한. 설치·회원가입 없음.',
     'meta.appleTitle': '킹받는 퀸',
     'a11y.portal': 'MonoMint 포털로 이동',
     'a11y.board': '왕관 퍼즐 판',
@@ -67,7 +67,7 @@ window.MM_I18N = {
   },
   en: {
     'doc.title': 'Queenraged — a one-hand daily crown logic puzzle | MonoMint',
-    'doc.description': 'Queenraged — place exactly one crown in every row, column and colour region, with no two touching. A new puzzle every day, hints that explain why, unlimited undo. No install, no sign-up.',
+    'doc.description': 'Queenraged — place exactly one crown in every row, column and colour region, with no two touching. A new puzzle every day, hints that show you where to look, unlimited undo. No install, no sign-up.',
     'meta.appleTitle': 'Queenraged',
     'a11y.portal': 'Go to the MonoMint portal',
     'a11y.board': 'Crown puzzle board',

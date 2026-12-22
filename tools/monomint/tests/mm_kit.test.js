@@ -105,13 +105,26 @@ test('finishDaily counts once a day and extends the streak', () => {
   const d1 = at('2026-12-22T03:00:00Z'), d2 = at('2026-12-23T03:00:00Z');
   assert.equal(log.finishDaily({ time: 42, hints: 1 }, d1), true);
   assert.equal(log.finishDaily({ time: 10, hints: 0 }, d1), false, 'second finish the same day is ignored');
-  assert.deepEqual(log.daily(d1), { key: '2026-12-22', done: true, time: 42, hints: 1 });
+  assert.deepEqual(log.daily(d1), { key: '2026-12-22', done: true, time: 42, hints: 1, mistakes: 0, hintRows: [] });
   assert.equal(log.best(), 42);
   assert.equal(log.streakInfo(d1).state, 'alive');
   assert.equal(log.streakInfo(d2).state, 'atRisk');
   log.finishDaily({ time: 30 }, d2);
   assert.equal(log.streakInfo(d2).count, 2);
   assert.equal(log.streakInfo(d2).best, 2);
+});
+
+test('daily mistakes and hint rows survive a reload; older saves read as 0 and []', () => {
+  const now = at('2026-12-22T03:00:00Z');
+  const { kit, store } = fresh();
+  kit.log('19-queenraged', { lowerIsBetter: true, tz: 'KST' })
+    .finishDaily({ time: 42, hints: 3, mistakes: 2, hintRows: [4, 1, 4, -1, 1.5, 'x'] }, now);
+  const want = { key: '2026-12-22', done: true, time: 42, hints: 3, mistakes: 2, hintRows: [1, 4] };
+  /* 새 log = 새로고침: 메모리 없이 저장소에서 다시 읽는다 */
+  assert.deepEqual(kit.log('19-queenraged', { lowerIsBetter: true, tz: 'KST' }).daily(now), want);
+  store.set('mm.kit.19-queenraged', JSON.stringify({ v: 2, daily: { '2026-12-22': { time: 42, hints: 1 } } }));
+  assert.deepEqual(kit.log('19-queenraged', { lowerIsBetter: true, tz: 'KST' }).daily(now),
+    { key: '2026-12-22', done: true, time: 42, hints: 1, mistakes: 0, hintRows: [] });
 });
 
 test('streak states: restorable after exactly one missed day, once per 7 days', () => {

@@ -82,6 +82,19 @@
     return out.slice(0, max || RECENT_MAX);
   }
 
+  /* 데일리 결과 한 건: 시간·힌트·실수 + 힌트가 가리킨 줄 번호(0부터, 중복 없이 정렬). 옛 저장에 없는 값은 0·[] */
+  function dailyEntry(x) {
+    var rows = Array.isArray(x.hintRows) ? x.hintRows : [];
+    return {
+      time: Number(x.time),
+      hints: x.hints > 0 ? Math.floor(x.hints) : 0,
+      mistakes: x.mistakes > 0 ? Math.floor(x.mistakes) : 0,
+      hintRows: rows.filter(function (r, i) {
+        return typeof r === 'number' && r >= 0 && r < 100 && r === Math.floor(r) && rows.indexOf(r) === i;
+      }).sort(function (a, b) { return a - b; })
+    };
+  }
+
   function clean(raw) {
     var d = raw && typeof raw === 'object' ? raw : {};
     var daily = {};
@@ -89,7 +102,7 @@
       Object.keys(d.daily).sort().slice(-DAILY_MAX).forEach(function (k) {
         var x = d.daily[k];
         if (/^\d{4}-\d{2}-\d{2}$/.test(k) && x && typeof x.time === 'number' && isFinite(x.time)) {
-          daily[k] = { time: x.time, hints: x.hints > 0 ? Math.floor(x.hints) : 0 };
+          daily[k] = dailyEntry(x);
         }
       });
     }
@@ -162,13 +175,14 @@
       /* 오늘 데일리 상태 */
       daily: function (now) {
         var k = keyOf(now), x = read().daily[k];
-        return x ? { key: k, done: true, time: x.time, hints: x.hints } : { key: k, done: false, time: null, hints: 0 };
+        return x ? { key: k, done: true, time: x.time, hints: x.hints, mistakes: x.mistakes, hintRows: x.hintRows.slice() }
+          : { key: k, done: false, time: null, hints: 0, mistakes: 0, hintRows: [] };
       },
       /* 오늘 데일리 완료 + 스트릭 +1 (하루 한 번만, 두 번째부터 false) */
       finishDaily: function (res, now) {
         var d = read(), k = keyOf(now), r = res || {}, t = Number(r.time);
         if (!isFinite(t) || d.daily[k]) { return false; }
-        d.daily[k] = { time: t, hints: r.hints > 0 ? Math.floor(r.hints) : 0 };
+        d.daily[k] = dailyEntry(r);
         d.recent = pushRecent(d.recent, { d: k, s: t }, RECENT_MAX);
         if (d.best === null || (lowerIsBetter ? t < d.best : t > d.best)) { d.best = t; }
         d.plays += 1;

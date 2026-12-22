@@ -314,6 +314,13 @@
     };
   }
 
+  /* 저장된 오늘 결과를 화면 상태로 — 끝낸 직후와 새로고침 뒤의 결과 카드·공유 글이 같은 값을 쓴다 */
+  function useSavedDaily() {
+    var d = log.daily(S.now);
+    S.elapsed = d.time * 1000; S.hints = d.hints; S.mistakes = d.mistakes; S.hintRows = {};
+    d.hintRows.forEach(function (r) { S.hintRows[r] = true; });
+  }
+
   function finish() {
     if (S.over) { return; }
     pauseTimer(); S.over = true; S.running = false;
@@ -322,18 +329,20 @@
     S.grid.done(cells);
     var time = Math.round(S.elapsed / 1000);
     var scored = S.mode === 'daily';
-    if (scored) { log.finishDaily({ time: time, hints: S.hints }, S.now); }
     track('game_over', { app: APP, mode: S.mode, size: S.puzzle.size, hints: S.hints, mistakes: S.mistakes });
+    if (scored) {
+      log.finishDaily({ time: time, hints: S.hints, mistakes: S.mistakes, hintRows: Object.keys(S.hintRows).map(Number) }, S.now);
+      useSavedDaily();
+    }
     renderTools();
     window.setTimeout(function () { showResult(scored); }, 700);
   }
 
   function showResult(scored) {
-    var time = scored ? log.daily(S.now).time : Math.round(S.elapsed / 1000);
-    var hints = scored ? log.daily(S.now).hints : S.hints;
+    var time = Math.round(S.elapsed / 1000);
     $('resultTitle').textContent = t(scored ? 'result.title' : 'result.practice');
     $('resultBig').textContent = fmtTime(time);
-    $('resultLine').textContent = t('result.line', { hints: hints, mistakes: S.mistakes });
+    $('resultLine').textContent = t('result.line', { hints: S.hints, mistakes: S.mistakes });
     var si = log.streakInfo(S.now);
     $('resultStreak').textContent = scored && si.count ? t('result.streak', { n: si.count }) : '';
     $('resultStreak').hidden = !(scored && si.count);
@@ -407,8 +416,7 @@
     }
     if (pick.mode === 'done') {
       S.puzzle = pick.puzzle; S.mode = 'daily'; S.over = true;
-      var d = log.daily(S.now);
-      S.elapsed = d.time * 1000; S.hints = d.hints; S.mistakes = 0; S.hintRows = {};
+      useSavedDaily();
       showResult(true);
       return;
     }

@@ -5,3 +5,9 @@
 3. `python3 tools/qa.py --json` — 같은 결과를 JSON으로(`rows`·`fails`·`warnings`·`duration_s`, `--live`와 함께 사용 가능).
 4. 차단은 P0(HTTP·콘솔 에러·가로 스크롤·게임 딥링크·계산 회귀)뿐이고, 탭 44px 미만·버전 pill·본문 대비는 `WARN`으로만 표시한다. 기준은 `QA.md`.
 5. `LD_LIBRARY_PATH` — `/workspace/.libs/usr/lib/x86_64-linux-gnu`·`/workspace/tmp/libfix/root/usr/lib/x86_64-linux-gnu`가 있으면 스크립트가 자동으로 붙인다. 다른 경로는 `QA_LD_LIBRARY_PATH=/path[:/path2]`로 추가.
+
+# tools/content_check.js — 웹게임 3종 데일리 콘텐츠 검사
+
+1. `node tools/content_check.js` — 킹받는 퀸(정답 1개·힌트·난이도·중복), 밀당(정답·가장 짧은 턴·중복), 별수없다(날짜 시드·목표), 날짜표와 자정 경계, 이미 공개된 날짜의 판이 그대로인지를 한 번에 본다. 통과 **exit 0**, 고장 **exit 1**(무엇이 왜 틀렸고 어떻게 고치는지 한 줄씩), 파일 오류 **exit 2**. CI의 Node 테스트가 같은 검사를 돌린다.
+2. `node tools/content_check.js --freeze` — 날짜를 늘리거나 공개 전 판을 바꿨을 때 장부(`tools/content_published.json`)를 갱신한다. 이미 공개된 판이 바뀌어 있으면 거부한다.
+3. `node tools/content_candidates.js queens|mildang --count 14 --seed 1 --out 파일.json` — 날짜표 다음 날부터 쓸 후보를 만든다. `apps/`에는 쓰지 않는다. 고른 판을 `puzzles.json`에 넣은 뒤 1·2번을 돌린다.

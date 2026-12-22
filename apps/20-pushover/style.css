@@ -113,10 +113,38 @@ button { font: inherit; }
 .cross { width: 100%; margin-top: 8px; }
 
 .foot { margin-top: 16px; }
+.foot .mm-foot-links, .foot .mm-foot-links a, .foot .mm-foot-note { font-size: 14px; }
+.result-k:focus { outline: none; }
 
 @media (max-width: 359px) {
   .title { font-size: 22px; }
   .result-big { font-size: 44px; }
   .acts { gap: 6px; } .chips { gap: 6px; } .chip { padding: 0 8px; } .go { min-width: 64px; padding: 0 10px; }
+}
+/* 낮은 화면(앱 안 창 등): 판을 세로에 맞춰 줄여 도구 버튼까지 보이게 (1222-31 §3) */
+@media (max-height: 700px) {
+  .tagline { display: none; }
+  .main, .play { gap: 6px; }
+  .title { font-size: 22px; }
+  .sayline { min-height: 44px; }
+  #board { width: 100%; max-width: min(100%, max(288px, calc(100svh - 304px))); margin: 0 auto; }
+  .play:has(#skillLine:not([hidden])) #board { max-width: min(100%, max(276px, calc(100svh - 360px))); }
+}
+@media (max-height: 600px) {
+  .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .main, .play { gap: 3px; }
+  .statline { min-height: 44px; }
+  .acts { min-height: 48px; }
+  .chip, .go, .tool { min-height: 48px; }
+  .play:has(#skillLine:not([hidden])) #board { max-width: min(100%, max(268px, calc(100svh - 360px))); }
+}
+/* 가로 화면: 판은 왼쪽, 글과 버튼은 오른쪽 (1222-32 X1) */
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) {
+  .tagline { display: none; }
+  .title { font-size: 22px; margin: 0; }
+  .main { gap: 4px; padding-top: 0; }
+  .play { display: grid; grid-template-columns: auto minmax(260px, 1fr); grid-template-rows: auto auto auto auto auto 1fr; gap: 8px 20px; align-items: start; }
+  .play > * { grid-column: 2; min-width: 0; }
+  .play > #board { grid-column: 1; grid-row: 1 / span 6; width: min(480px, calc(100svh - 124px)); max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

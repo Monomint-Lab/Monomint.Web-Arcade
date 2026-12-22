@@ -172,7 +172,8 @@
         node.classList.toggle('po-can', !!real && targets.indexOf(real) >= 0);
         node.classList.toggle('po-target', !!real && !!S.target && real === S.target);
         node.classList.toggle('po-safe', !danger[[r, c]]);
-        node.setAttribute('aria-label', cellLabel(st, r, c, id, danger[[r, c]]));
+        var tail = real && (real === S.ally || real === S.target) ? ', ' + t('cell.picked') : real && targets.indexOf(real) >= 0 ? ', ' + t('cell.can') : '';
+        node.setAttribute('aria-label', cellLabel(st, r, c, id, danger[[r, c]]) + tail);
       }
     }
   }
@@ -194,6 +195,13 @@
     return t('cell.at', { r: r + 1, c: c + 1 }) + ', ' + what + (hit ? ', ' + t('cell.danger') : '');
   }
 
+  /* 격자의 flag()는 칸 설명을 덮어쓰므로, 게임의 설명에 「힌트」를 붙여 다시 넣는다 */
+  function flagHint(cells) {
+    var labels = cells.map(function (p) { return cellAt(p).getAttribute('aria-label'); });
+    S.grid.flag(cells, 'hint');
+    cells.forEach(function (p, i) { cellAt(p).setAttribute('aria-label', labels[i] + ', ' + t('cell.hint')); });
+  }
+
   function buildGrid() {
     if (S.grid) { S.grid.destroy(); }
     var n = S.puzzle.size;
@@ -213,9 +221,22 @@
   function left() { return S.st.turns - S.st.turn; }
   function goalText() { return t(S.st.mode === 'base' ? 'goal.base' : S.st.goal === 'clear' ? 'goal.clear' : 'goal.survive', { n: left() }); }
   function tutText() { return S.tut ? t('tut.' + S.tut) : ''; }
+  /* 점선 미리보기를 말로도: 「적 1 당기기: 구덩이로 낙하. 확정할까요?」 */
+  function confirmText(a) {
+    var res;
+    if (a.a === 'guard') { res = t('res.guard'); }
+    else if (a.a === 'turn') { res = t('res.turn', { d: t('dir.' + a.d) }); }
+    else {
+      res = E.changes(S.st, a).filter(function (m) { return m.id === a.t || m.hurt; }).map(function (m) {
+        var s = m.fell ? t('res.fall') : m.dead ? t('res.out') : m.hurt ? t('res.hurt') : t('res.move', { r: m.to[0] + 1, c: m.to[1] + 1 });
+        return m.id === a.t ? s : unitName(m.id) + ' ' + s;
+      }).join(', ');
+    }
+    return t('say.confirm', { t: unitName(a.t), a: t('act.' + a.a), r: res });
+  }
   function defaultSay() {
     if (S.tut) { say(tutText(), true); return; }
-    say(S.act ? t('say.confirm') : S.target ? t('say.action') : S.ally ? t('say.target') : goalText(), !!S.ally);
+    say(S.act ? confirmText(S.act) : S.target ? t('say.action') : S.ally ? t('say.target') : goalText(), !!S.ally);
   }
 
   function renderStat() {
@@ -301,6 +322,11 @@
 
   function clearPick() { S.ally = S.target = S.act = null; }
   function pickAlly(id) {
+    /* 처음 안내: 적에게 닿지 않는 말이면 반짝이던 말로 다시 이끈다 */
+    if (S.tut && !legal().some(function (a) { return a.u === id && !E.isAlly(a.t); })) {
+      clearPick(); S.tut = 2; render(); flagTut(); say(t('tut.other'), true);
+      return;
+    }
     S.ally = id; S.target = S.act = null;
     if (S.tut && S.tut < 3) { S.tut = 3; }
     defaultSay(); render();
@@ -438,7 +464,7 @@
     renderTools();
     if (a.a === 'wait') { say(t('hint.wait'), true); return; }
     var me = S.st.units[a.u], tg = S.st.units[a.t];
-    S.grid.flag([[me.r, me.c], [tg.r, tg.c]], 'hint');
+    flagHint([[me.r, me.c], [tg.r, tg.c]]);
     say(t('hint.do', { u: unitName(a.u), t: unitName(a.t), a: t('act.' + a.a) }), true);
   }
 
@@ -459,7 +485,7 @@
     if (S.tut || S.mode === 'tutorial') { prog.tut = 1; saveProg(); S.tut = 0; }
     if (S.mode === 'daily') { log.finishDaily({ time: Math.round(S.elapsed / 1000), hints: S.hints }, S.now); S.won = { turns: S.st.turn, undos: S.undos }; saveWon(); }
     say(t('say.win'), true);
-    wait(600, showResult);
+    wait(600, function () { showResult(); $('resultTitle').focus({ preventScroll: true }); });
   }
 
   /* 지면: 무료 되돌리기 → 광고 이어하기(1) → 광고 되돌리기. 처음부터는 늘 무료 */
@@ -538,9 +564,11 @@
     window.clearTimeout(S.tutTimer);
     if (S.tut !== 1) { return; }
     S.tut = 2;
-    render(); defaultSay();
-    var a = S.st.units.a2;
-    if (a) { S.grid.flag([[a.r, a.c]], 'hint'); }
+    render(); defaultSay(); flagTut();
+  }
+  function flagTut() {
+    var a = S.st.units[S.puzzle.hintPath[0].u];
+    if (a) { flagHint([[a.r, a.c]]); }
   }
   function skipTut() {
     window.clearTimeout(S.tutTimer);

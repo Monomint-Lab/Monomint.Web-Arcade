@@ -237,6 +237,7 @@
   var copyScoreBtn = document.getElementById('copyScoreBtn');
   var cardBtn = document.getElementById('cardBtn');
 
+  var overTitleEl = document.getElementById('overTitle');
   var statsBtn = document.getElementById('statsBtn');
   var statsSheet = document.getElementById('statsSheet');
   var statsClose = document.getElementById('statsClose');
@@ -839,6 +840,7 @@
     if (dailyResultEl) { dailyResultEl.classList.add('hidden'); }
     if (shareOutEl) { shareOutEl.classList.add('hidden'); shareOutEl.value = ''; }
     reset();
+    announce('');
     S.mode = 'playing';
     S.bestStart = S.best;
     disarmRestart();
@@ -940,6 +942,10 @@
     track('game_over', overParams);
     overScr.classList.remove('hidden');
     setTools(true);
+    announce(t('board.over', { score: fmt(S.score), best: fmt(S.best) }));
+    /* Keyboard and screen-reader users continue from the result, not from the
+       top of the document. */
+    if (overTitleEl) { overTitleEl.focus({ preventScroll: true }); }
     if (shareOutEl) { shareOutEl.classList.add('hidden'); shareOutEl.value = ''; }
     /* Guard against the last fast tap landing on "다시 하기" and skipping the score. */
     overScr.style.pointerEvents = 'none';
@@ -1027,7 +1033,7 @@
     }
     scoreEl.classList.toggle('is-goal', !!(S.dailyRun && S.score >= S.dailyRun.target));
     bestEl.textContent = fmt(Math.max(S.best, S.score));
-    chainEl.textContent = 'CHAIN \u00d7' + (S.chain >= 2 ? Math.min(S.chain, 9) : 0);
+    chainEl.textContent = 'COMBO \u00d7' + (S.chain >= 2 ? Math.min(S.chain, 9) : 0);
     chainEl.classList.toggle('is-on', S.chain >= 2);
     feverEl.style.width = Math.round(S.feverGauge * 100) + '%';
     feverEl.classList.toggle('is-full', S.feverActive);
@@ -1043,6 +1049,13 @@
      role="img", so the label is rewritten only when the aim column, the held
      core, the stack height, the score or the mode actually changes: no live
      region and no per-frame DOM writes. */
+  /* Two moments a screen reader must hear without asking: the floor push and
+     the end of the run. Drops stay silent (the board label carries them). */
+  var liveEl = document.getElementById('liveLine');
+  function announce(msg) {
+    if (liveEl) { liveEl.textContent = msg; }
+  }
+
   var boardBaseLabel = canvas.getAttribute('aria-label') || '';
   var boardLabelSig = '';
   function updateBoardLabel() {
@@ -1324,6 +1337,7 @@
     addFloat(G.gx + G.gridW / 2, G.gy + G.gridH - G.cell * 0.55, t('canvas.rise'), '#ff9aa8', 21, true, '#ffc2ca');
     vibrate(16);
     if (window.Sfx && Sfx.rise) { Sfx.rise(); }
+    announce(t('live.rise', { top: tallest() }));
 
     var fullNow = fullCols();
     S.fullCols = fullNow;
@@ -1482,7 +1496,7 @@
    * as before. ?adtest=1 turns on the fake provider for checks.
    * ------------------------------------------------------------------ */
   var HOOKS = {
-    revive: { placement: 'revive', limit: 1, give: { ko: '이어 하기', en: 'a continue' } },
+    revive: { placement: 'revive', limit: 1, give: { ko: '이어 하기 1번', en: 'one continue' } },
     bomb: { placement: 'bomb', limit: 1, give: { ko: '폭탄 1개', en: 'one bomb' } },
     swap: { placement: 'core_swap', limit: 2, give: { ko: '코어 교체 1번', en: 'one core swap' } }
   };
@@ -3807,9 +3821,19 @@
     syncSoundBtn();
   }
 
-  soundBtn.addEventListener('click', function () {
+  soundBtn.addEventListener('click', function (e) {
     toggleSound();
+    /* After a mouse or touch click the next Space must drop a core, not flip
+       the sound again. Keyboard users (detail 0) keep their focus. */
+    if (e.detail > 0) { soundBtn.blur(); }
     if (window.Sfx && Sfx.isEnabled()) { Sfx.tap(); }
+  });
+
+  /* The KR/EN button is built by the shared i18n.js, so it is caught here: same
+     rule as the sound button, the next Space drops a core. */
+  document.addEventListener('click', function (e) {
+    var langBtn = e.target && e.target.closest ? e.target.closest('.mm-lang-btn') : null;
+    if (langBtn && e.detail > 0) { langBtn.blur(); }
   });
 
   startBtn.addEventListener('click', function () {

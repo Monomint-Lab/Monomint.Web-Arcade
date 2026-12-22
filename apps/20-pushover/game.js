@@ -1,11 +1,11 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.0.0
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.1.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.0.0';
+  var APP = '20-pushover', VER = '1.1.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';
   var DAY_MS = 86400000, FREE_UNDO = 1, AD_UNDO = 2, STEP_MS = 220;
@@ -361,8 +361,46 @@
     if (S.busy || S.over) { return; }
     if (S.act && E.same(S.act, a)) { commit(a); return; }
     S.act = a;
+    play('pick');
     if (S.tut) { S.tut = 4; }
     defaultSay(); render();
+  }
+
+  /* ---------- 효과음·진동 (누른 뒤에만, 기본 켬 · Web Audio 합성, 파일 없음) ---------- */
+
+  var SKEY = 'mm.kit.20-pushover.snd', ac = null, sndOn = true;
+  try { sndOn = window.localStorage.getItem(SKEY) !== '0'; } catch (e) { sndOn = true; }
+  function tone(f0, f1, at, len, type, vol) {
+    var o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(f0, s); o.frequency.exponentialRampToValueAtTime(f1, s + len);
+    g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(0.0001, s + len);
+    o.connect(g); g.connect(ac.destination); o.start(s); o.stop(s + len + 0.02);
+  }
+  var NOTES = {          /* [시작음, 끝음, 늦추기, 길이, 파형, 크기] */
+    pick: [[520, 620, 0, 0.05, 'triangle', 0.05]],
+    push: [[190, 95, 0, 0.14, 'triangle', 0.18]],
+    pull: [[240, 430, 0, 0.14, 'triangle', 0.12]],
+    swap: [[392, 587, 0, 0.1, 'triangle', 0.1], [587, 392, 0.07, 0.1, 'triangle', 0.1]],
+    wait: [[330, 300, 0, 0.08, 'sine', 0.06]],
+    hurt: [[150, 62, 0, 0.2, 'triangle', 0.2]],
+    lose: [[330, 247, 0, 0.2, 'triangle', 0.1], [247, 165, 0.18, 0.3, 'triangle', 0.1]],
+    win: [[523, 523, 0, 0.3, 'triangle', 0.1], [659, 659, 0.09, 0.3, 'triangle', 0.1], [784, 784, 0.18, 0.3, 'triangle', 0.1], [1047, 1047, 0.27, 0.36, 'triangle', 0.1]]
+  };
+  var BUZZ = { push: 15, pull: 15, swap: 15, hurt: [20, 40, 20], lose: [20, 40, 20], win: 30 };
+  function play(kind) {
+    if (BUZZ[kind] && navigator.vibrate) { try { navigator.vibrate(BUZZ[kind]); } catch (e) { /* 무시 */ } }
+    if (!sndOn || !NOTES[kind]) { return; }
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') { ac.resume(); }
+      NOTES[kind].forEach(function (n) { tone.apply(null, n); });
+    } catch (e) { /* 소리가 안 나도 게임은 계속 */ }
+  }
+  function renderSound() { $('sndBtn').setAttribute('aria-pressed', sndOn ? 'true' : 'false'); }
+  function toggleSound() {
+    sndOn = !sndOn;
+    try { window.localStorage.setItem(SKEY, sndOn ? '1' : '0'); } catch (e) { /* 저장 못 해도 이번 판은 적용 */ }
+    renderSound(); play('pick');
   }
 
   /* ---------- 한 턴 ---------- */
@@ -380,6 +418,7 @@
     var hadFocus = $('acts').contains(document.activeElement);
     S.saves.push(snapshot());
     S.busy = true;
+    play(act.a);
     clearPick();
     renderActs(); renderTools();
     draw(mid, { moves: moves });
@@ -397,7 +436,7 @@
       var hp = function (st) { return E.ids(st, true).reduce(function (n, id) { return n + st.units[id].hp; }, 0); };
       var lostHp = hp(from) - hp(out.state);
       S.st = out.state; S.busy = false;
-      if (lostHp > 0) { S.hurt = true; }
+      if (lostHp > 0) { S.hurt = true; if (!out.result) { play('hurt'); } }
       if (out.result) {
         S.cause = fell ? 'fall' : lostHp > 0 ? 'hit' : 'turns';
         finish(out.result);
@@ -477,6 +516,7 @@
   function finish(result) {
     clockOff();
     S.over = result;
+    play(result);
     render();
     track('game_over', { app: APP, mode: S.mode, result: result, undos: S.undos, hints: S.hints });
     if (result === 'lose') {
@@ -690,6 +730,8 @@
   $('skipBtn').addEventListener('click', skipTut);
   $('loseUndo').addEventListener('click', onLoseUndo);
   $('loseRestart').addEventListener('click', restart);
+  $('sndBtn').addEventListener('click', toggleSound);
+  renderSound();
   $('nextBtn').addEventListener('click', function () {
     if (S.mode === 'tutorial') { route(); return; }
     if (S.mode === 'base') { prog.base += 1; saveProg(); }

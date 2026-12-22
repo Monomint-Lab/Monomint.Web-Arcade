@@ -1,11 +1,11 @@
-/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.0.0)
+/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.1.0)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup. */
 window.MM_I18N = {
   ko: {
     'doc.title': '밀당 · MonoMint',
     'doc.description': '밀당 — 적이 다음에 칠 칸을 미리 보고, 밀고 당기고 자리를 바꿔 피하는 한 손 전술 퍼즐. 매일 새 5×5 퍼즐과 5턴 버티기 기본 판. 설치·회원가입 없음.',
     'meta.appleTitle': '밀당',
-    'a11y.portal': 'MonoMint 포털로 이동', 'a11y.board': '밀당 판', 'a11y.stat': '지금 상태', 'a11y.tools': '도구', 'a11y.acts': '행동',
+    'a11y.portal': 'MonoMint 포털로 이동', 'a11y.sound': '소리', 'a11y.board': '밀당 판', 'a11y.stat': '지금 상태', 'a11y.tools': '도구', 'a11y.acts': '행동',
     'h1': '밀당', 'tagline': '적이 칠 칸을 보고, 밀고 당겨 피하세요',
     'stat.base': '기본 판 {n}', 'stat.tutorial': '처음 안내', 'stat.streak': '연속 {n}일', 'stat.streakNext': '연속 {n}일 · 오늘 하면 {m}일', 'stat.turn': '턴 {n}/{m}',
     'goal.clear': '{n}턴 안에 적을 모두 없애세요', 'goal.survive': '{n}턴 동안 한 번도 맞지 마세요', 'goal.base': '{n}턴만 더 버티면 이겨요',
@@ -40,7 +40,7 @@ window.MM_I18N = {
     'doc.title': 'Pushover — a one-hand push-and-pull tactics puzzle | MonoMint',
     'doc.description': 'Pushover — see every enemy attack before it lands, then push, pull or swap to dodge it. A new 5×5 puzzle every day plus 5-turn survival boards. No install, no sign-up.',
     'meta.appleTitle': 'Pushover',
-    'a11y.portal': 'Go to the MonoMint portal', 'a11y.board': 'Pushover board', 'a11y.stat': 'Current status', 'a11y.tools': 'Tools', 'a11y.acts': 'Actions',
+    'a11y.portal': 'Go to the MonoMint portal', 'a11y.sound': 'Sound', 'a11y.board': 'Pushover board', 'a11y.stat': 'Current status', 'a11y.tools': 'Tools', 'a11y.acts': 'Actions',
     'h1': 'Pushover', 'tagline': 'See where enemies will hit, then push or pull',
     'stat.base': 'Board {n}', 'stat.tutorial': 'First steps', 'stat.streak': '{n}-day streak', 'stat.streakNext': '{n}-day streak · {m} if you play today', 'stat.turn': 'Turn {n}/{m}',
     'goal.clear': 'Remove every enemy. Turns left: {n}', 'goal.survive': "Don't get hit. Turns left: {n}", 'goal.base': 'Stay alive to win. Turns left: {n}',

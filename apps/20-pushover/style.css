@@ -1,4 +1,4 @@
-/* MonoMint · NO.20 밀당 (Pushover) — Styles (v1.0.0)
+/* MonoMint · NO.20 밀당 (Pushover) — Styles (v1.1.0)
    Tokens and the shell come from ../../assets/brand.css (dark only, one accent: mint).
    The board itself is drawn by ../../assets/mm-grid.js. CSS only, no image files. */
 
@@ -24,6 +24,10 @@ button { font: inherit; }
 .hud-title { font-weight: 800; font-size: 16px; letter-spacing: .01em; }
 .hud-title span { color: var(--mm-mint, #38f2c7); }
 .hud-right { display: flex; align-items: center; gap: 8px; }
+.icon-btn { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--mm-soft, #b6c1be); cursor: pointer; display: grid; place-items: center; }
+.icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn[aria-pressed="true"] .snd-off, .icon-btn[aria-pressed="false"] .snd-on { display: none; }
+.icon-btn:focus-visible { outline: 2px solid var(--mm-mint, #38f2c7); outline-offset: -2px; }
 
 .main { display: flex; flex-direction: column; gap: 8px; }
 .head { text-align: center; }

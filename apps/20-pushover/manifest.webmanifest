@@ -1,6 +1,6 @@
 {
-  "name": "밀당",
-  "short_name": "밀당",
+  "name": "썸 밀당",
+  "short_name": "썸 밀당",
   "description": "적이 칠 칸을 미리 보고 밀고 당겨 피하는 한 손 전술 퍼즐. 기기 안 기록.",
   "lang": "ko",
   "dir": "ltr",
@@ -8,8 +8,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#060809",
-  "theme_color": "#060809",
+  "background_color": "#ffdbe9",
+  "theme_color": "#ffdbe9",
   "categories": ["games", "entertainment"],
   "icons": [
     { "src": "../../assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },

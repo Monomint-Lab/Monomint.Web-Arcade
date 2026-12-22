@@ -13,7 +13,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   var RECENT_MAX = 10;
   var DAILY_MAX = 60;
   var RESTORE_EVERY = 7;
@@ -386,7 +386,8 @@
 
   function render(opts) {
     var canvas = root.document.createElement('canvas');
-    drawCard(canvas, opts);
+    if (opts && typeof opts.draw === 'function') { opts.draw(canvas); }   /* 게임 고유 색·그림 카드 */
+    else { drawCard(canvas, opts); }
     return toBlob(canvas);
   }
 

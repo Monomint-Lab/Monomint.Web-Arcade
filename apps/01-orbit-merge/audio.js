@@ -392,8 +392,8 @@
     /* Pitch rises with the level and with the combo step. */
     merge: function (level, chain) {
       var base = 300 * Math.pow(1.115, Math.max(0, level - 1));
-      var step = Math.min(chain || 1, 6);
-      var lift = 1 + (step - 1) * 0.06;
+      var step = Math.min(chain || 1, 7);
+      var lift = Math.pow(2, (step - 1) / 6);   // one whole tone per chain link
       note({ freq: base * lift, to: base * lift * 1.9, dur: 0.13, type: 'triangle', gain: 0.20 });
       note({ freq: base * 2 * lift, to: base * 2.6 * lift, dur: 0.10, type: 'sine', gain: 0.10, delay: 0.045 });
     },

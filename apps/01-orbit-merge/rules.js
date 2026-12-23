@@ -43,7 +43,7 @@
     }
     if (n < 2) { return null; }
     var step = Math.min(n, 5);
-    return { stopMs: 20 + step * 10, shake: 3 + step * 1.6, stars: 4 + step * 3 };
+    return { stopMs: 22 + step * 11, shake: 3 + step * 1.6, stars: 4 + step * 3 };
   }
 
   /* Daily streak (1223-33). Keys are local 'YYYY-MM-DD'. The day before is taken

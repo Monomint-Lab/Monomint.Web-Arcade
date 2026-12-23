@@ -1249,7 +1249,7 @@
     S.lastMerge = { x: colX(t.c), y: rowY(at) };
     addFloat(colX(t.c), rowY(at) - G.cell * 0.62, '+' + fmt(pts), '#ffffff', 19 + lvl, false, LEVELS[newLvl].g);
     addRing(colX(t.c), rowY(at), LEVELS[newLvl].g, G.cell * (0.95 + lvl * 0.09), 1.4 + newLvl * 0.3);
-    burst(colX(t.c), rowY(at), LEVELS[newLvl].g, 10 + lvl * 3);
+    burst(colX(t.c), rowY(at), LEVELS[newLvl].g, 10 + lvl * 3 + Math.min((chain || 1) - 1, 4) * 5);
     S.shake = Math.max(S.shake, 1.5 + lvl);
     if (window.Sfx) { Sfx.merge(lvl, chain); }
     return pts;
@@ -1771,9 +1771,24 @@
     var fullN = fullCols();
     for (var c = 0; c < COLS; c++) {
       var d = columnDanger(c);
-      if (!d) { continue; }
       var x = G.gx + c * G.cell;
       var top = G.gy;
+
+      /* ---- 6칸: v1.16.0 — approaching. A faint slow amber breath at the
+         ceiling, no mark and no frame, so it never reads as the 7칸 warning. */
+      if (!d) {
+        if (!S.cols[c] || S.cols[c].length !== DANGER_ROWS - 1) { continue; }
+        var near = still ? 0.5 : 0.5 + 0.5 * Math.sin(S.t / 420);
+        var na = (0.05 + near * 0.11) * (hi ? 1.8 : 1);
+        var soft = ctx.createLinearGradient(0, top, 0, top + G.cell);
+        soft.addColorStop(0, 'rgba(255,166,66,' + na.toFixed(3) + ')');
+        soft.addColorStop(1, 'rgba(255,166,66,0)');
+        ctx.fillStyle = soft;
+        ctx.fillRect(x + 1.5, top, G.cell - 3, G.cell);
+        ctx.fillStyle = 'rgba(255,190,110,' + (0.3 + near * 0.35).toFixed(3) + ')';
+        ctx.fillRect(x + G.cell * 0.2, top, G.cell * 0.6, hi ? 2.4 : 1.6);
+        continue;
+      }
 
       /* ---- 8칸: already full — a closed door, not a warning ---------- */
       if (d === 2) {
@@ -1796,7 +1811,7 @@
       var match = fullN >= 1;
       var hue = match ? '255,66,92' : '255,166,66';
       var pulse = still ? 0.72 : 0.5 + 0.5 * Math.sin(S.t / (match ? 132 : 260));
-      var a = (match ? 0.20 : 0.13) + pulse * (match ? 0.26 : 0.18);
+      var a = (match ? 0.24 : 0.16) + pulse * (match ? 0.34 : 0.24);
       if (hi) { a = Math.min(0.9, a * 1.35 + 0.18); }
 
       /* Glow inside the empty top cell — the space a loss would take. */
@@ -1849,6 +1864,17 @@
         ctx.fillText(mark, x + G.cell / 2, top + G.cell * 0.54);
         ctx.restore();
       }
+    }
+
+    /* v1.16.0 — match point also beats around the whole board. */
+    if (fullN >= 1 && dangerCols() >= 1) {
+      var beat = still ? 0.5 : Math.pow(0.5 + 0.5 * Math.sin(S.t / 132), 2);
+      ctx.save();
+      rr(G.gx - 1, G.gy - 1, G.gridW + 2, G.gridH + 2, G.cell * 0.2);
+      ctx.strokeStyle = 'rgba(255,66,92,' + (0.22 + beat * 0.55).toFixed(3) + ')';
+      ctx.lineWidth = hi ? 3.6 : 2 + beat * 1.4;
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -2689,19 +2715,24 @@
     ctx.fillRect(x + G.cell * 0.3, beamTop, G.cell * 0.4, beamBot - beamTop);
 
     ctx.save();
-    ctx.setLineDash([4, 7]);
-    ctx.lineDashOffset = calm() ? 0 : -(S.t / 55) % 11;
+    ctx.lineCap = 'round';
+    ctx.setLineDash([7, 6]);
+    ctx.lineDashOffset = calm() ? 0 : -(S.t / 55) % 13;
     ctx.beginPath();
     ctx.moveTo(x + G.cell / 2, G.launchY + G.cell * 0.34);
     ctx.lineTo(x + G.cell / 2, G.gy + G.gridH);
+    /* v1.16.0 — a dark underlay keeps the dashes legible over bright cores. */
+    ctx.strokeStyle = 'rgba(4,10,22,.6)';
+    ctx.lineWidth = hi ? 4.4 : 4;
+    ctx.stroke();
     ctx.strokeStyle = full
-      ? (hi ? 'rgba(255,150,168,.9)' : 'rgba(255,110,130,.5)')
+      ? (hi ? 'rgba(255,150,168,.9)' : 'rgba(255,110,130,.7)')
       : warn
-        ? 'rgba(' + warnHue + ',' + (hi ? 0.9 : 0.42 + warnPulse * 0.2).toFixed(3) + ')'
+        ? 'rgba(' + warnHue + ',' + (hi ? 0.9 : 0.68 + warnPulse * 0.25).toFixed(3) + ')'
         : escape
-          ? (hi ? 'rgba(255,232,160,.7)' : 'rgba(255,224,138,.3)')
-          : (hi ? 'rgba(160,245,255,.62)' : 'rgba(120,230,255,.24)');
-    ctx.lineWidth = hi ? 1.9 : (warn ? 1.5 : 1.1);
+          ? (hi ? 'rgba(255,232,160,.85)' : 'rgba(255,224,138,.66)')
+          : (hi ? 'rgba(170,248,255,.85)' : 'rgba(140,235,255,.62)');
+    ctx.lineWidth = hi ? 2.4 : 2;
     ctx.stroke();
     ctx.restore();
 
@@ -2764,12 +2795,12 @@
         ctx.stroke();
       }
     } else if (merge) {
-      ctx.strokeStyle = gold + (hi ? 0.95 : 0.36 + pulse * 0.22) + ')';
-      ctx.lineWidth = hi ? 2.2 : 1;
+      ctx.strokeStyle = gold + (hi ? 0.95 : 0.66 + pulse * 0.24) + ')';
+      ctx.lineWidth = hi ? 2.4 : 1.8;
       ctx.stroke();
     } else {
-      ctx.strokeStyle = hi ? 'rgba(190,245,255,.72)' : 'rgba(150,235,255,.14)';
-      ctx.lineWidth = hi ? 2.2 : 1;
+      ctx.strokeStyle = hi ? 'rgba(200,248,255,.9)' : 'rgba(160,238,255,.55)';
+      ctx.lineWidth = hi ? 2.4 : 1.6;
       ctx.stroke();
     }
 
@@ -2783,14 +2814,14 @@
       ? 'rgba(205,250,255,' + (0.72 + pulse * 0.24) + ')'
       : (warn
         ? 'rgba(' + warnHue + ',' + (0.45 + pulse * 0.3).toFixed(3) + ')'
-        : 'rgba(170,240,255,' + (0.34 + pulse * 0.2) + ')');
+        : 'rgba(180,242,255,' + (0.58 + pulse * 0.24) + ')');
     ctx.lineWidth = hi ? 2.4 : (warn ? 1.7 : 1.3);
     ctx.stroke();
     ctx.restore();
 
     drawCore(cx, cy, G.cell * 0.37, S.current, merge
       ? (hi ? 0.56 : 0.34)
-      : (hi ? 0.46 : 0.24), 0);
+      : (hi ? 0.56 : 0.4), 0);
   }
 
   /* Merge Link (v1.5.4): the held core's landing spot and every core it will

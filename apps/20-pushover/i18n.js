@@ -1,4 +1,4 @@
-/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.5.1)
+/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.6.1)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup. */
 window.MM_I18N = {
   ko: {
@@ -12,7 +12,8 @@ window.MM_I18N = {
     'say.target': '테두리가 켜진 대상을 누르세요', 'say.action': '행동을 고르면 결과가 점선으로 보여요', 'say.confirm': '{t} {a}: {r}. 고백할까요?',
     'say.none': '썸녀나 썸남부터 눌러 주세요', 'say.far': '그 칸에는 할 수 있는 행동이 없어요',
     'say.hurt': '맞았어요. 체력 {n} 남았어요', 'say.clash': '훼방꾼끼리도 부딪쳐요', 'say.undoUsed': '무료 되돌리기를 썼어요. 처음부터는 늘 무료예요', 'say.win': '잘했어요!',
-    'tut.1': '판을 눌러요. 빗금 칸은 친구가 다음에 끼어들 곳이에요', 'tut.2': '분홍 고리가 깜빡이는 썸남을 눌러요', 'tut.3': '친구를 누르고 「당기기」를 골라요. 한 칸 끌려와 어장에 빠져요', 'tut.4': '점선이 결과예요. 「고백!」을 누르면 그대로 움직여요',
+    'tut.pull.ally': '반짝이는 말을 눌러요', 'tut.pull.friend': '친구를 눌러요', 'tut.pull.act': '「당기기」를 눌러요', 'tut.pull.go': '「고백!」을 눌러요', 'tut.pull.done': '어장에 풍덩! 이번엔 밀어 봐요',
+    'tut.push.ally': '반짝이는 말을 눌러요', 'tut.push.friend': '친구를 눌러요', 'tut.push.act': '「밀기」로 도도 철벽에!', 'tut.push.go': '「고백!」을 눌러요', 'tag.huff': '흥!',
     'tut.other': '여기서는 친구에게 닿지 않아요. 점선이 있는 쪽을 눌러요',
     'res.fall': '어장에 풍덩', 'res.out': '쓰러짐', 'res.hurt': '피해 1', 'res.move': '{r}행 {c}열로 이동', 'res.turn': '{d}으로 공격', 'res.guard': '공격 한 번 막기',
     'unit.me': '우리 편 {n}', 'unit.her': '썸녀', 'unit.him': '썸남', 'unit.foe': '눈치 없는 친구 {n}', 'unit.hp': '체력 {n}', 'unit.line': '{d} 직선 공격', 'unit.melee': '{d} 바로 옆 공격',
@@ -24,7 +25,7 @@ window.MM_I18N = {
     'tip.survive': '버티기 판이에요. 훼방꾼을 다 보내지 않아도 돼요. 빗금 칸을 피해서 {n}턴을 넘기면 이겨요',
     'tip.wall': '철벽이나 다른 말에 부딪히면 쿵, 체력이 1 줄어요. 철벽은 친구의 공격도 막아 줘요',
     'banner.dareDone': '친구는 {n}턴, 나는 {m}턴에 풀었어요',
-    'banner.dareTut': '친구는 {n}턴에 풀었어요 · 안내가 끝나면 같은 판이 열려요',
+    'banner.dareTut': '친구는 {n}턴 · 안내 뒤 같은 판이 열려요',
     'skill.now': '이번 턴 스킬 · {s}: {d}',
     'skill.shove': '세게 밀기', 'skill.guard': '막기', 'skill.turn': '방향 틀기',
     'skill.shove.desc': '옆의 말을 두 칸까지 밀어요', 'skill.guard.desc': '고른 말이 공격을 한 번 막아요', 'skill.turn.desc': '세 칸 안 적의 공격 방향을 돌려요',
@@ -33,14 +34,14 @@ window.MM_I18N = {
     'lose.hit': '들켰어요! 빗금 칸을 다시 봐요', 'lose.fall': '어장에 빠졌어요', 'lose.turns': '턴이 끝났어요. 훼방꾼 {n}명이 남았어요',
     'btn.undoFree': '한 수 되돌리기', 'btn.revive': '광고 보고 한 턴 전으로', 'btn.today': '오늘의 퍼즐로', 'btn.retry': '다시 불러오기', 'btn.base': '기본 판 하기', 'btn.nextBase': '다음 판',
     'ad.undoGive': '한 수 되돌리기', 'ad.rerollGive': '스킬 바꾸기', 'ad.streak': '광고 보고 연속 기록 이어 가기', 'ad.streakGive': '연속 기록 지키기',
-    'banner.load': '퍼즐을 불러오지 못했어요', 'banner.loading': '판을 준비하고 있어요', 'banner.pastOpen': '지난 퍼즐이에요. 연습으로 풀 수 있고 기록에는 남지 않아요', 'banner.lost': '공유받은 판을 찾지 못했어요', 'banner.lostToday': '공유받은 판을 찾지 못해서 오늘 퍼즐을 열었어요', 'banner.dare': '친구는 {n}턴에 풀었어요 · 같은 턴 안에 풀어 보세요', 'banner.past': '지난 퍼즐이에요. 오늘 퍼즐을 풀어 보세요', 'banner.out': '오늘은 새 퍼즐이 없어요. 기본 판을 할 수 있어요', 'banner.streak': '연속 {n}일 기록을 이어 갈 수 있어요',
+    'banner.load': '퍼즐을 불러오지 못했어요', 'banner.loading': '판을 준비하고 있어요', 'banner.pastOpen': '기록 안 남는 연습', 'banner.pastDare': '연습 · 친구는 {n}턴', 'banner.lost': '공유받은 판을 찾지 못했어요', 'banner.lostToday': '공유받은 판을 찾지 못해서 오늘 퍼즐을 열었어요', 'banner.dare': '친구는 {n}턴 · 그 안에 풀어 보세요', 'banner.past': '지난 퍼즐이에요. 오늘 퍼즐을 풀어 보세요', 'banner.out': '오늘은 새 퍼즐이 없어요. 기본 판을 할 수 있어요', 'banner.streak': '연속 {n}일 기록을 이어 갈 수 있어요',
     'result.title': '고백 성공! ♥', 'result.baseTitle': '버텼어요', 'result.tutorial': '잘했어요!', 'result.tutorialLine': '이제 오늘의 퍼즐을 풀어 봐요',
     'result.daily': '쓴 턴 {n}/{m} · 되돌리기 {u}', 'result.base': '버틴 턴 {n}/{m}', 'result.clean': '무피해 ✓', 'result.hurt': '맞은 적 있음',
     'result.time': '걸린 시간 {t}', 'result.next': '내일 새 퍼즐까지 {left}',
     'share.app': '썸 밀당', 'share.dare': '같은 판 {n}턴에 끝냈어요, 같은 턴 안에 풀어 보세요',
     'say.cheer': '“당겨 줘서 고마워…♡”',
     'say.cheerPush': '“밀어 줘서 고마워…♡”', 'say.cheerSafe': '“지켜 줘서 고마워…♡”',
-    'banner.pastTut': '지난 퍼즐이에요 · 안내 뒤 오늘 퍼즐로 갈 수 있어요',
+    'banner.pastTut': '지난 퍼즐이에요 · 안내 뒤 오늘 판으로',
     'footer.guide': '가이드', 'footer.tut': '처음 안내 다시 보기', 'footer.note': '재미로 하는 퍼즐 게임이에요'
   },
   en: {
@@ -54,7 +55,8 @@ window.MM_I18N = {
     'say.target': 'Tap an outlined target', 'say.action': 'Pick a move to see the result dotted', 'say.confirm': '{t}, {a}: {r}. Go?',
     'say.none': 'Tap her or him first', 'say.far': 'No move there',
     'say.hurt': 'You got hit. {n} HP left', 'say.clash': 'Meddlers bump each other too', 'say.undoUsed': 'Free undo used. Restart is always free', 'say.win': 'Well done!',
-    'tut.1': 'Tap the board. The friend butts into the striped cells next', 'tut.2': 'Tap Him, inside the blinking pink ring', 'tut.3': 'Tap the friend, then Pull. One square closer and into the fish pond!', 'tut.4': 'The dotted outline shows what happens. Tap Go! to make it happen',
+    'tut.pull.ally': 'Tap the glowing piece', 'tut.pull.friend': 'Tap the friend', 'tut.pull.act': 'Tap Pull', 'tut.pull.go': 'Tap Go!', 'tut.pull.done': 'Splash! Now try a push',
+    'tut.push.ally': 'Tap the glowing piece', 'tut.push.friend': 'Tap the friend', 'tut.push.act': 'Push into the snooty wall!', 'tut.push.go': 'Tap Go!', 'tag.huff': 'Hmph!',
     'tut.other': "This piece can't reach. Tap the one with the dashed outline",
     'res.fall': 'splashes into the pond', 'res.out': 'is out', 'res.hurt': 'takes 1 damage', 'res.move': 'moves to row {r} col {c}', 'res.turn': 'will attack {d}', 'res.guard': 'blocks one hit',
     'unit.me': 'Your side {n}', 'unit.her': 'Her', 'unit.him': 'Him', 'unit.foe': 'Nosy friend {n}', 'unit.hp': '{n} HP', 'unit.line': 'attacks {d} in a line', 'unit.melee': 'attacks {d}, next cell only',
@@ -66,7 +68,7 @@ window.MM_I18N = {
     'tip.survive': "A hold-out board: you don't need to send anyone away. Stay off the striped cells for {n} turns to win",
     'tip.wall': 'Bumping into an iron wall or another piece costs 1 HP. Iron walls also block your friend\'s attacks',
     'banner.dareDone': 'Your friend: {n} turns · You: {m} turns',
-    'banner.dareTut': 'Your friend solved it in {n} turns · the same puzzle opens after this guide',
+    'banner.dareTut': 'Friend: {n} turns · Same puzzle is next',
     'skill.now': 'Skill this turn · {s}: {d}',
     'skill.shove': 'Shove', 'skill.guard': 'Guard', 'skill.turn': 'Rotate',
     'skill.shove.desc': 'push a neighbor up to 2 cells', 'skill.guard.desc': 'your piece blocks one hit', 'skill.turn.desc': 'turn an enemy attack within 3 cells',
@@ -75,14 +77,14 @@ window.MM_I18N = {
     'lose.hit': 'Caught! Check the striped cells', 'lose.fall': 'Splash — into the fish pond', 'lose.turns': 'Out of turns. Meddlers left: {n}',
     'btn.undoFree': 'Undo one move', 'btn.revive': 'Watch an ad to go back one turn', 'btn.today': "Today's puzzle", 'btn.retry': 'Try again', 'btn.base': 'Play survival boards', 'btn.nextBase': 'Next board',
     'ad.undoGive': 'one undo', 'ad.rerollGive': 'a new skill', 'ad.streak': 'Watch an ad to keep your streak', 'ad.streakGive': 'your streak back',
-    'banner.load': "Couldn't load the puzzles", 'banner.loading': 'Getting the puzzle ready', 'banner.pastOpen': "This is a past puzzle. Play it for practice. It won't count toward your record", 'banner.lost': "Couldn't find the shared board", 'banner.lostToday': "Couldn't find the shared board, so today's puzzle is open", 'banner.dare': 'Your friend took {n} turns · Can you solve it too?', 'banner.past': "This puzzle has ended. Try today's", 'banner.out': 'No new puzzle today. Survival boards are open', 'banner.streak': 'You can keep your {n}-day streak',
+    'banner.load': "Couldn't load the puzzles", 'banner.loading': 'Getting the puzzle ready', 'banner.pastOpen': 'Practice, no record', 'banner.pastDare': 'Practice · Friend: {n}', 'banner.lost': "Couldn't find the shared board", 'banner.lostToday': "Couldn't find the shared board, so today's puzzle is open", 'banner.dare': 'Friend: {n} turns · Can you match it?', 'banner.past': "This puzzle has ended. Try today's", 'banner.out': 'No new puzzle today. Survival boards are open', 'banner.streak': 'You can keep your {n}-day streak',
     'result.title': 'She said yes! ♥', 'result.baseTitle': 'You made it', 'result.tutorial': 'Well done!', 'result.tutorialLine': "Now try today's puzzle",
     'result.daily': 'Turns {n}/{m} · undos {u}', 'result.base': 'Turns {n}/{m}', 'result.clean': 'no damage ✓', 'result.hurt': 'took a hit',
     'result.time': 'Time {t}', 'result.next': 'New puzzle in {left}',
     'share.app': 'Crush Pushover', 'share.dare': 'Same board, turns used: {n}. Can you solve it too?',
     'say.cheer': '“Thanks for pulling me in… ♡”',
     'say.cheerPush': '“Thanks for the push… ♡”', 'say.cheerSafe': '“Thanks for keeping me safe… ♡”',
-    'banner.pastTut': "This puzzle has ended · Today's opens after the guide",
+    'banner.pastTut': "Puzzle ended · Today's is next",
     'footer.guide': 'Guide', 'footer.tut': 'Show the first steps again', 'footer.note': 'A puzzle game just for fun'
   }
 };

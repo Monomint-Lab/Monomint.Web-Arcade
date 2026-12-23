@@ -61,8 +61,8 @@ button { font: inherit; }
 /* 판: 격자는 mm-grid.js, 칸 모양·말·철벽·어장·표시만 여기서 그린다 */
 #board.mmg { gap: 4px; padding: 5px; border: 0; border-radius: 20px; background: #fff; box-shadow: 0 6px 0 #f3b6ca; overflow: visible; }
 #board .mmg-cell { border: 0; border-radius: 12px; --mmg-bg: #ffe9f1; box-shadow: 0 3px 0 #f3c3d3; }
-/* v1.4.0 철벽: 같은 회분홍 벽돌 + 가운데 흰 방패, 이름표는 진한 알약 · 어장: 물결과 작은 물고기 */
-#board .po-rock { --mmg-bg: #c4b2b9; box-shadow: 0 3px 0 #7d6a72; background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M12 1.5l9 3.3v7.2c0 5.4-3.7 9-9 10.6C6.7 21 3 17.4 3 12V4.8z%27 fill=%27%23fff%27 stroke=%27%235a1836%27 stroke-width=%271.6%27/%3E%3Cpath d=%27M8 8l8 8M16 8l-8 8%27 stroke=%27%23c92a5c%27 stroke-width=%272.6%27 stroke-linecap=%27round%27/%3E%3C/svg%3E"), repeating-linear-gradient(0deg, transparent 0 11px, #b09ca4 11px 13px), linear-gradient(90deg, transparent 47%, #b09ca4 47% 53%, transparent 53%); background-repeat: no-repeat, repeat, repeat-x; background-size: 46% auto, 100% 100%, 100% 13px; background-position: 50% 30%, 0 0, 0 0; }
+/* v1.6.0 도도 철벽: 벽돌 + 눈 감고 팔짱 낀 새침한 얼굴, 이름표는 진한 알약 · 어장: 물결과 작은 물고기 */
+#board .po-rock { --mmg-bg: #c4b2b9; box-shadow: 0 3px 0 #7d6a72, inset 0 0 0 3px #7d6a72; background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2040%2036%27%3E%3Cpath%20d=%27M7%208l10-1M24%205l10-2%27%20stroke=%27%235a1836%27%20stroke-width=%272.4%27%20stroke-linecap=%27round%27%20fill=%27none%27/%3E%3Cpath%20d=%27M8%2013q4%203.5%208%200M24%2012q4%203.5%208%200%27%20stroke=%27%235a1836%27%20stroke-width=%272.4%27%20stroke-linecap=%27round%27%20fill=%27none%27/%3E%3Cpath%20d=%27M17%2019q3-2.5%206%200%27%20stroke=%27%235a1836%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20fill=%27none%27/%3E%3Cpath%20d=%27M5%2024l26%209M35%2024L9%2033%27%20stroke=%27%235a1836%27%20stroke-width=%277.5%27%20stroke-linecap=%27round%27/%3E%3Cpath%20d=%27M5%2024l26%209M35%2024L9%2033%27%20stroke=%27%23fff%27%20stroke-width=%274.5%27%20stroke-linecap=%27round%27/%3E%3C/svg%3E"), repeating-linear-gradient(0deg, transparent 0 11px, #b09ca4 11px 13px); background-repeat: no-repeat, repeat; background-size: 80% auto, 100% 100%; background-position: 50% 22%, 0 0; }
 #board .po-pit { --mmg-bg: #2f6c9e; box-shadow: inset 0 5px 7px #1d4a73; background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Cpath d=%27M8 22q6-6 12 0t12 0M10 29q5-4 10 0t10 0%27 fill=%27none%27 stroke=%27%239fd0ff%27 stroke-width=%272%27 stroke-linecap=%27round%27/%3E%3Cellipse cx=%2714%27 cy=%2712%27 rx=%274%27 ry=%272.4%27 fill=%27%23ff9ab8%27/%3E%3Cpath d=%27M10 12l-3-2.6v5.2z%27 fill=%27%23ff9ab8%27/%3E%3Ccircle cx=%2715.4%27 cy=%2711.4%27 r=%27.7%27 fill=%27%231d4a73%27/%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 86% auto; background-position: 50% 30%; }
 #board .po-rock::before, #board .po-pit::before { content: attr(data-name); position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); z-index: 2; padding: 2px 5px; border-radius: 6px; font-size: 12px; font-weight: 800; line-height: 1.1; white-space: nowrap; color: #fff; background: #5a1836; }
 #board .po-pit::before { background: #1d4a73; }
@@ -123,6 +123,18 @@ button { font: inherit; }
 .po-hearts i { font-style: normal; animation: po-rise .9s ease-out forwards; }
 .po-hearts i:nth-child(2) { animation-delay: .12s; } .po-hearts i:nth-child(3) { animation-delay: .24s; }
 #board.po-tut .mmg-cell.mmg-hint, #board.po-tut[data-tut="3"] .po-can { outline: 3px solid #c92a5c; outline-offset: 1px; animation: po-ring 1.2s ease-in-out infinite; }
+/* v1.6.0 철벽 충돌: 0.18초에 닿음 → 납작하게 멈춤(히트스톱) → 벽 흔들림·파편·「흥!」 */
+#board .po-clang { animation: po-shake .24s linear .18s 2; box-shadow: 0 3px 0 #7d6a72, inset 0 0 0 4px #c92a5c; }
+.po-huff { left: 50%; top: -8px; transform: translateX(-50%); z-index: 7; font: 800 14px/1 system-ui, sans-serif; white-space: nowrap; color: #5a1836; background: #fff; border: 2px solid #5a1836; border-radius: 10px; padding: 3px 6px; animation: po-huff .25s ease-out .2s backwards; }
+.po-unit.is-slammed { animation: po-slam .46s ease-out; }
+.po-unit.is-slam { animation: po-slam .46s ease-out, po-gone .06s linear .44s forwards; }
+.po-shards { inset: 0; z-index: 6; }
+.po-shards--E { left: 50%; right: -50%; } .po-shards--W { left: -50%; right: 50%; } .po-shards--S { top: 50%; bottom: -50%; } .po-shards--N { top: -50%; bottom: 50%; }
+.po-shards i { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; background: #7d6a72; border: 1px solid #fff; clip-path: polygon(50% 0, 100% 100%, 0 70%); opacity: 0; animation: po-drop .34s ease-out .2s; }
+.po-shards i:nth-child(1) { --dx: -22px; --dy: -20px; } .po-shards i:nth-child(2) { --dx: 22px; --dy: -18px; } .po-shards i:nth-child(3) { --dx: -26px; --dy: 12px; } .po-shards i:nth-child(4) { --dx: 24px; --dy: 16px; } .po-shards i:nth-child(5) { --dx: 0; --dy: -28px; }
+@keyframes po-slam { 0%, 35% { transform: none; filter: none; } 40%, 85% { transform: scale(.78, 1.14) rotate(-6deg); filter: brightness(1.35); } 100% { transform: none; filter: none; } }
+@keyframes po-shake { 25% { transform: translate(3px, -1px); } 75% { transform: translate(-3px, 1px); } }
+@keyframes po-huff { from { opacity: 0; transform: translateX(-50%) scale(.4); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
 @keyframes po-spark { from { opacity: 1; transform: scale(1); } 50% { opacity: .5; transform: scale(1.5); } to { opacity: 1; transform: scale(1); } }
 @keyframes po-fade { from { opacity: .9; } to { opacity: 0; } }
 @keyframes po-bump { 0% { transform: none; } 30% { transform: scale(1.1, .86); } 55% { transform: translateY(-4px) scale(.96, 1.06); } 100% { transform: none; } }
@@ -246,3 +258,13 @@ html .mm-lang-btn { font-size: 12px; }
 html .mm-lang-btn span { color: #6b2f45; }
 html .mm-lang-btn .is-on { color: #b0214e; }
 @media (max-height: 600px) { .banner { padding: 4px 10px; } .banner p { margin: 0; line-height: 1.35; } }
+
+/* 1223-21 K1 — 안내 줄과 판이 함께 보일 때(친구 링크 등)는 판과 「고백!」을 위로 */
+.main:has(#banner:not([hidden])):has(#play:not([hidden])) > #duo,
+.main:has(#banner:not([hidden])):has(#play:not([hidden])) .tagline { display: none; }
+.main:has(#play:not([hidden])) > .banner { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px 10px; }
+.main:has(#play:not([hidden])) > .banner p { margin: 0; line-height: 1.35; }
+.main:has(#play:not([hidden])) > .banner .mm-btn { flex: none; width: auto; min-height: 44px; padding: 0 12px; }
+@media (max-height: 700px) {
+  .main:has(#banner:not([hidden])):has(#play:not([hidden])) .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

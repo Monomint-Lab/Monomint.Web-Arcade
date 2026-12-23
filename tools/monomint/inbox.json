@@ -1605,5 +1605,27 @@
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-23T19:01:05"
+  },
+  {
+    "id": "20261223-200011-156",
+    "cmd": "/sitecheck",
+    "status": "done",
+    "created_at": "2026-12-23T20:00:11",
+    "done_at": "2026-12-23T20:01:04",
+    "result": "점검 정상 · 03-five-sec (6/40) · 링크·그림 6개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/03-five-sec/",
+    "by": "sitecheck",
+    "quiet": true,
+    "started_at": "2026-12-23T20:00:57"
+  },
+  {
+    "id": "20261223-210012-157",
+    "cmd": "/sitecheck",
+    "status": "done",
+    "created_at": "2026-12-23T21:00:12",
+    "done_at": "2026-12-23T21:01:05",
+    "result": "점검 정상 · 07-sequence-memory (7/41) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/07-sequence-memory/",
+    "by": "sitecheck",
+    "quiet": true,
+    "started_at": "2026-12-23T21:00:59"
   }
 ]

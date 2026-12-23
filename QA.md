@@ -144,6 +144,7 @@ for p in "" apps/01-orbit-merge/ apps/01-orbit-merge/guide.html \
          apps/18-signal-auction/ apps/18-signal-auction/guide.html \
          apps/19-queenraged/ apps/19-queenraged/guide.html \
          apps/20-pushover/ apps/20-pushover/guide.html \
+         apps/21-cat-box/ apps/21-cat-box/guide.html \
          privacy.html terms.html; do
   printf "%-34s " "/$p"
   curl -s -o /dev/null -w "%{http_code}\n" "https://monomint-lab.github.io/Monomint.Web-Arcade/$p"

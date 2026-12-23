@@ -1,0 +1,18 @@
+{
+  "name": "고양이 상자",
+  "short_name": "고양이 상자",
+  "description": "몸을 구부린 고양이들을 골판지 상자에 빈틈없이 담는 1분 퍼즐. 매일 새 상자.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7e7d3",
+  "theme_color": "#f7e7d3",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

@@ -40,19 +40,19 @@ GAMES = {
     "01": {
         "dir": "01-orbit-merge", "zip": "orbit-merge-itch.zip",
         "app": ["index.html", "guide.html", "style.css", "audio.js", "rules.js", "game.js",
-                "i18n.js", "manifest.webmanifest"],
+                "i18n.js", "manifest.webmanifest", "icon.svg"],
         "assets": ["brand.css", "i18n.js", "portal.js", "mm-adgate.js", "feel.js"] + ICONS,
     },
     "19": {
         "dir": "19-queenraged", "zip": "queenraged-itch.zip",
         "app": ["index.html", "guide.html", "style.css", "engine.js", "ui.js", "game.js",
-                "i18n.js", "puzzles.json", "manifest.webmanifest"],
+                "i18n.js", "puzzles.json", "manifest.webmanifest", "icon.svg"],
         "assets": ["brand.css", "i18n.js", "portal.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js", "feel.js"] + ICONS,
     },
     "20": {
         "dir": "20-pushover", "zip": "pushover-itch.zip",
         "app": ["index.html", "guide.html", "style.css", "chars.js", "engine.js", "game.js",
-                "i18n.js", "puzzles.json", "boards.json", "manifest.webmanifest"],
+                "i18n.js", "puzzles.json", "boards.json", "manifest.webmanifest", "icon.svg"],
         "assets": ["brand.css", "i18n.js", "portal.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js", "feel.js"] + ICONS,
     },
 }
@@ -69,6 +69,8 @@ HTML_REWRITES = [
     (r'href="\.\./\.\./"', 'href="%s" target="_blank" rel="noopener"' % LIVE),
     # a portal CDN has no directory index: name the file
     (r'href="\./"', 'href="index.html"'),
+    # no service worker inside a portal: drop the registration block
+    (r"(?s)<script>\s*/\* 오프라인 캐시는.*?</script>\n", ""),
 ]
 
 # Portal submissions (itch.io and the other web-game portals) must not load
@@ -201,7 +203,8 @@ def unlisted(game):
         dirs[:] = [d for d in dirs if not d.startswith(".")]
         found += [os.path.relpath(os.path.join(base, n), app).replace(os.sep, "/")
                   for n in names if not n.startswith(".")]
-    return sorted(set(found) - set(g["app"]))
+    # sw.js is for the installed web app only; portals do not get it
+    return sorted(set(found) - set(g["app"]) - {"sw.js"})
 
 
 # ---------------------------------------------------------------- verify

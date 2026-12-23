@@ -201,6 +201,10 @@ button:focus-visible { outline: 3px solid var(--mm-mint); outline-offset: 2px; }
   .stage { gap: 2px; } .frame { margin-bottom: 7px; padding: 6px; } .hintline { min-height: 24px; line-height: 1.25; font-size: 15px; text-wrap: wrap; }
   .frame { width: min(100%, max(240px, calc(100svh - 328px))); }
 }
+/* 낮은 세로 화면에서 연속 기록이 보이면 상태줄이 두 줄이 된다: 이미 해 본 사람이니 탭 순서 줄을 접어 도구 줄을 화면 안에 둔다 */
+@media (max-height: 760px) and (max-aspect-ratio: 5/4) {
+  .main:has(#streakWrap:not([hidden])) .chips { display: none; }
+}
 /* 가로 화면: 판은 왼쪽, 글과 버튼은 오른쪽 */
 @media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) {
   .app { max-width: 960px; }

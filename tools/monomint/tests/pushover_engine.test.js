@@ -22,7 +22,7 @@ function play(puzzle, line) {
 }
 
 test('daily: every solution and hint path wins', () => {
-  assert.strictEqual(daily.puzzles.length, 100);
+  assert.strictEqual(daily.puzzles.length, 114);
   for (const p of daily.puzzles) {
     assert.strictEqual(play(p, p.solution), 'win', p.id + ' solution');
     assert.strictEqual(play(p, p.hintPath), 'win', p.id + ' hintPath');

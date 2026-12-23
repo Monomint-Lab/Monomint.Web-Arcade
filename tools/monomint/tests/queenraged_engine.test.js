@@ -1,5 +1,5 @@
 'use strict';
-/* apps/19-queenraged/engine.js — 힌트 단계기가 저장된 hints[]와 130판 모두 같고, 규칙 검사가 맞는지 확인.
+/* apps/19-queenraged/engine.js — 힌트 단계기가 저장된 hints[]와 144판 모두 같고, 규칙 검사가 맞는지 확인.
    실행: node --test tools/monomint/tests/queenraged_engine.test.js */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -12,7 +12,7 @@ const pack = JSON.parse(fs.readFileSync(path.join(dir, 'puzzles.json'), 'utf8'))
 const empty = n => Array.from({ length: n }, () => Array(n).fill('empty'));
 
 test('hint stepper on an empty board reproduces hints[] for all 60 puzzles', () => {
-  assert.equal(pack.puzzles.length, 130);
+  assert.equal(pack.puzzles.length, 144);
   for (const p of pack.puzzles) {
     assert.deepEqual(E.hintsFromEmpty(p.regions), p.hints, p.id);
   }

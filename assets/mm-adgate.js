@@ -1,4 +1,4 @@
-/* MonoMint rewarded-ad gate v1.0.0 (1221-54 §4 · 1221-58)
+/* MonoMint rewarded-ad gate v1.0.1 (1221-54 §4 · 1221-58)
  *
  * One hook in front of every "watch an ad, get a reward" button. There is no
  * ad SDK and no key in here: a real provider is plugged in with setProvider()
@@ -22,7 +22,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.0.1';
   var LOAD_MS = 8000;
 
   var TEXT = {
@@ -73,7 +73,7 @@
   }
   function track(name, o) {
     try {
-      if (typeof root.gtag === 'function') { root.gtag('event', name, { app: o.app, placement: o.placement }); }
+      if (typeof root.gtag === 'function') { root.gtag('event', name, { app: o.app, app_id: o.app, placement: o.placement }); }
     } catch (e) { /* a blocked gtag never breaks the game */ }
   }
   function ready(placement) {

@@ -1,4 +1,4 @@
-/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.4.0)
+/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.5.0)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup. */
 window.MM_I18N = {
   ko: {
@@ -37,6 +37,8 @@ window.MM_I18N = {
     'result.time': '걸린 시간 {t}', 'result.next': '내일 새 퍼즐까지 {left}',
     'share.app': '썸 밀당', 'share.dare': '같은 판 {n}턴에 끝냈어요, 같은 턴 안에 풀어 보세요',
     'say.cheer': '“당겨 줘서 고마워…♡”',
+    'say.cheerPush': '“밀어 줘서 고마워…♡”', 'say.cheerSafe': '“지켜 줘서 고마워…♡”',
+    'banner.pastTut': '지난 퍼즐이에요 · 안내 뒤 오늘 퍼즐로 갈 수 있어요',
     'footer.guide': '가이드', 'footer.tut': '처음 안내 다시 보기', 'footer.note': '재미로 하는 퍼즐 게임이에요'
   },
   en: {
@@ -75,6 +77,8 @@ window.MM_I18N = {
     'result.time': 'Time {t}', 'result.next': 'New puzzle in {left}',
     'share.app': 'Crush Pushover', 'share.dare': 'Same board, turns used: {n}. Can you solve it too?',
     'say.cheer': '“Thanks for pulling me in… ♡”',
+    'say.cheerPush': '“Thanks for the push… ♡”', 'say.cheerSafe': '“Thanks for keeping me safe… ♡”',
+    'banner.pastTut': "This puzzle has ended · Today's opens after the guide",
     'footer.guide': 'Guide', 'footer.tut': 'Show the first steps again', 'footer.note': 'A puzzle game just for fun'
   }
 };

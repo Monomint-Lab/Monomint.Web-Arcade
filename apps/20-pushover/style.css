@@ -240,3 +240,9 @@ button { font: inherit; }
   .play > #board { grid-column: 1; grid-row: 1 / span 6; width: min(480px, calc(100svh - 124px)); max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* 1223-13 — 분홍 바탕 위 언어 버튼 글자 대비 */
+html .mm-lang-btn { font-size: 12px; }
+html .mm-lang-btn span { color: #6b2f45; }
+html .mm-lang-btn .is-on { color: #b0214e; }
+@media (max-height: 600px) { .banner { padding: 4px 10px; } .banner p { margin: 0; line-height: 1.35; } }

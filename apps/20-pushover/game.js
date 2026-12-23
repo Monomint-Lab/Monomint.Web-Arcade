@@ -1,11 +1,11 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.4.0
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.5.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.4.0';
+  var APP = '20-pushover', VER = '1.5.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';
   var DAY_MS = 86400000, FREE_UNDO = 1, AD_UNDO = 2, STEP_MS = 220;
@@ -136,7 +136,7 @@
           danger[p] = true;
           Array.prototype.forEach.call(cellAt(p).querySelectorAll('.mmg-ov-arrow:not([data-dir])'), function (n) { n.setAttribute('data-dir', dir); });
         });
-        /* v1.4.0 철벽이 막은 공격: 공격이 들어오는 쪽 벽 가장자리에 흰 방패 불꽃 */
+        /* v1.5.0 철벽이 막은 공격: 공격이 들어오는 쪽 벽 가장자리에 흰 방패 불꽃 */
         var last = tg.cells.length ? tg.cells[tg.cells.length - 1] : [st.units[id].r, st.units[id].c];
         var nr = last[0] + DV[dir][0], nc = last[1] + DV[dir][1];
         if (!tg.hit && nr >= 0 && nc >= 0 && nr < st.size && nc < st.size && st.board[nr].charAt(nc) === 'X') {
@@ -175,7 +175,7 @@
           gone.removeAttribute('data-id');
           cellAt(m.to).appendChild(gone);
         }
-        /* v1.4.0 부딪힘은 「쿵! −1」, 어장은 물방울 + 「풍덩」. 모션 줄이기에서도 글자는 보이고 움직임만 뺀다 */
+        /* v1.5.0 부딪힘은 「쿵! −1」, 어장은 물방울 + 「풍덩」. 모션 줄이기에서도 글자는 보이고 움직임만 뺀다 */
         if (m.fell) { cellAt(m.to).appendChild(el('po-splash', '<i></i><i></i><i></i><i></i><i></i><i></i>')); cellAt(m.to).appendChild(el('po-tag po-tag--pop', t('tag.fall'))); }
         else if (m.hurt && !m.dead) {
           cellAt(m.to).appendChild(el('po-tag po-tag--bump po-tag--pop', t('tag.bump')));
@@ -191,7 +191,7 @@
         if (b && n.animate && (Math.abs(b.left - a.left) > 2 || Math.abs(b.top - a.top) > 2)) {
           var dx = b.left - a.left, dy = b.top - a.top;
           n.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none', offset: 0.75 }, { transform: 'scale(1.08, .9)', offset: 0.88 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
-          /* v1.4.0 지나온 쪽으로 분홍 잔상 3줄 */
+          /* v1.5.0 지나온 쪽으로 분홍 잔상 3줄 */
           var trail = el('po-trail po-trail--' + (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'S' : 'N')), '<i></i><i></i><i></i>');
           n.appendChild(trail);
           window.setTimeout(function (x) { return function () { x.remove(); }; }(trail), 320);
@@ -276,7 +276,7 @@
   }
   function defaultSay() {
     if (S.tut) { say(tutText(), true); return; }
-    /* v1.4.0 처음으로 점선이 부딪힘(−1)을 보여 줄 때 철벽 규칙을 한 번만 */
+    /* v1.5.0 처음으로 점선이 부딪힘(−1)을 보여 줄 때 철벽 규칙을 한 번만 */
     if (S.act && !prog.wall && E.changes(S.st, S.act).some(function (m) { return m.hurt && !m.dead; })) {
       prog.wall = 1; saveProg(); say(t('tip.wall'), true); return;
     }
@@ -463,6 +463,7 @@
     if (S.busy || S.over || !act) { return; }
     clockOn();
     var from = S.st, out = E.turn(from, act), mid = E.apply(from, act), moves = E.changes(from, act);
+    S.lastAct = act.a;
     var hadFocus = $('acts').contains(document.activeElement);
     S.saves.push(snapshot());
     S.busy = true;
@@ -470,7 +471,7 @@
     clearPick();
     renderActs(); renderTools();
     draw(mid, { moves: moves });
-    /* v1.4.0 말이 도착할 때쯤 부딪힘 「쿵」·어장 「풍덩」 소리 */
+    /* v1.5.0 말이 도착할 때쯤 부딪힘 「쿵」·어장 「풍덩」 소리 */
     var fx = moves.some(function (m) { return m.fell; }) ? 'splash' : moves.some(function (m) { return m.hurt && !m.dead; }) ? 'bump' : '';
     if (fx) { wait(180, function () { play(fx); }); }
     var stop = E.lost(mid) || (out.result === 'win' && E.cleared(mid));
@@ -577,12 +578,12 @@
       ($('loseUndo').hidden ? $('loseRestart') : $('loseUndo')).focus({ preventScroll: true });
       return;
     }
-    if (S.tut || S.mode === 'tutorial') { prog.tut = 1; saveProg(); S.tut = 0; }
-    if (S.mode === 'daily') { log.finishDaily({ time: Math.round(S.elapsed / 1000), hints: S.hints }, S.now); S.won = { turns: S.st.turn, undos: S.undos }; saveWon(); }
+    if (S.tut || S.mode === 'tutorial') { track('tutorial_end', { app: APP, app_id: APP, how: 'done' }); prog.tut = 1; saveProg(); S.tut = 0; }
+    if (S.mode === 'daily') { log.finishDaily({ time: Math.round(S.elapsed / 1000), hints: S.hints }, S.now); S.won = { turns: S.st.turn, undos: S.undos, last: S.lastAct }; saveWon(); }
     /* 지난 판은 기록·연속에 넣지 않고 이번 결과만 들고 있는다 */
-    if (S.mode === 'past') { S.pastWon = { turns: S.st.turn, undos: S.undos }; }
+    if (S.mode === 'past') { S.pastWon = { turns: S.st.turn, undos: S.undos, last: S.lastAct }; }
     say(t('say.win'), true);
-    /* v1.4.0 고백 성공: 우리 편 말 위로 하트 3개 */
+    /* v1.5.0 고백 성공: 우리 편 말 위로 하트 3개 */
     if (!calm()) {
       E.ids(S.st, true).forEach(function (id) { var u = S.st.units[id]; cellAt([u.r, u.c]).appendChild(el('po-hearts', '<i>♥</i><i>♥</i><i>♥</i>')); });
     }
@@ -610,12 +611,12 @@
 
   /* 오늘 결과(쓴 턴·되돌리기)는 다시 열었을 때도 같은 카드가 보이게 남긴다 */
   function saveWon() {
-    prog.won = { d: Kit.dayKeyKST(S.now), t: S.won.turns, u: S.won.undos };
+    prog.won = { d: Kit.dayKeyKST(S.now), t: S.won.turns, u: S.won.undos, a: S.won.last };
     saveProg();
   }
   function loadWon() {
     var w = prog.won;
-    return w && w.d === Kit.dayKeyKST(S.now) && w.t > 0 ? { turns: Math.floor(w.t), undos: Math.max(0, Math.floor(w.u) || 0) } : { turns: S.puzzle.par, undos: 0 };
+    return w && w.d === Kit.dayKeyKST(S.now) && w.t > 0 ? { turns: Math.floor(w.t), undos: Math.max(0, Math.floor(w.u) || 0), last: w.a } : { turns: S.puzzle.par, undos: 0 };
   }
 
   function statLine() {
@@ -650,6 +651,9 @@
     var won = daily || S.mode === 'tutorial';
     $('resultDuo').hidden = !won;
     $('resultCheer').hidden = !won;
+    var last = daily ? wonNow().last : S.lastAct;
+    var cheer = last === 'pull' ? 'say.cheer' : last === 'push' || last === 'shove' ? 'say.cheerPush' : 'say.cheerSafe';
+    $('resultCheer').setAttribute('data-i18n', cheer); $('resultCheer').textContent = t(cheer);
     $('resultBig').textContent = daily ? wonNow().turns + '/' + S.puzzle.par : base ? S.st.turn + '/' + S.st.turns : '✓';
     $('resultLine').textContent = daily || base ? statLine() : t('result.tutorialLine');
     var d = daily && !past ? log.daily(S.now) : null, si = log.streakInfo(S.now);
@@ -683,6 +687,7 @@
   }
   function skipTut() {
     window.clearTimeout(S.tutTimer);
+    track('tutorial_end', { app: APP, app_id: APP, how: 'skip' });
     prog.tut = 1; saveProg(); S.tut = 0;
     if (S.mode === 'tutorial') { route(); return; }
     clearPick(); render(); defaultSay();
@@ -761,8 +766,9 @@
     /* 처음 온 사람은 공유 주소로 와도 안내 판부터. 안내가 끝나면 같은 주소로 다시 골라 그 판이 열린다 */
     if (first && !(p && p.id === TUTORIAL)) {
       start(S.pack.byId[TUTORIAL], 'tutorial', true);
-      /* v1.4.0 도전 링크로 처음 온 사람도 안내 중에 친구 숫자를 본다 */
-      if (dare > 0) { banner(t('banner.dareTut', { n: dare })); }
+      /* v1.5.0 도전 링크로 처음 온 사람도 안내 중에 친구 숫자를 본다 */
+      if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today && !S.pack.byDate[d]) { banner(t('banner.pastTut')); }
+      else if (dare > 0) { banner(t('banner.dareTut', { n: dare })); }
       return;
     }
     if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today) {

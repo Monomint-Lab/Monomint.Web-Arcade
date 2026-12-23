@@ -1,11 +1,11 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.2.3
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.3.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.2.3';
+  var APP = '20-pushover', VER = '1.3.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';
   var DAY_MS = 86400000, FREE_UNDO = 1, AD_UNDO = 2, STEP_MS = 220;
@@ -43,7 +43,8 @@
     st: null, saves: [], skill: null, pool: null,
     ally: null, target: null, act: null, busy: false, over: null, run: 0,
     undos: 0, hints: 0, hurt: false, cause: '', tut: 0, tutTimer: 0, note: '',
-    elapsed: 0, since: 0, now: Date.now(), countdown: 0
+    elapsed: 0, since: 0, now: Date.now(), countdown: 0,
+    pastDate: null, pastWon: null, baseIdx: null, loading: false
   };
 
   /* ---------- 날짜·시간 ---------- */
@@ -245,7 +246,7 @@
 
   function renderStat() {
     var scored = S.mode === 'daily';
-    $('dateVal').textContent = scored ? dayLabel(Kit.dayKeyKST(S.now)) : S.mode === 'base' ? t('stat.base', { n: prog.base + 1 }) : t('stat.tutorial');
+    $('dateVal').textContent = scored ? dayLabel(Kit.dayKeyKST(S.now)) : S.mode === 'past' ? t('stat.past', { d: dayLabel(S.pastDate) }) : S.mode === 'base' ? t('stat.base', { n: S.baseNo }) : t('stat.tutorial');
     var si = scored ? log.streakInfo(S.now) : { state: '' }, txt = '';
     if (si.state === 'alive') { txt = t('stat.streak', { n: si.count }); }
     if (si.state === 'atRisk') { txt = t('stat.streakNext', { n: si.count, m: si.count + 1 }); }
@@ -532,6 +533,8 @@
     }
     if (S.tut || S.mode === 'tutorial') { prog.tut = 1; saveProg(); S.tut = 0; }
     if (S.mode === 'daily') { log.finishDaily({ time: Math.round(S.elapsed / 1000), hints: S.hints }, S.now); S.won = { turns: S.st.turn, undos: S.undos }; saveWon(); }
+    /* 지난 판은 기록·연속에 넣지 않고 이번 결과만 들고 있는다 */
+    if (S.mode === 'past') { S.pastWon = { turns: S.st.turn, undos: S.undos }; }
     say(t('say.win'), true);
     wait(600, function () { showResult(); $('resultTitle').focus({ preventScroll: true }); });
   }
@@ -567,41 +570,46 @@
 
   function statLine() {
     if (S.mode === 'base') { return t('result.base', { n: S.st.turn, m: S.st.turns }) + ' · ' + t(S.hurt ? 'result.hurt' : 'result.clean'); }
-    return t('result.daily', { n: S.won.turns, m: S.puzzle.par, u: S.won.undos });
+    var w = wonNow();
+    return t('result.daily', { n: w.turns, m: S.puzzle.par, u: w.undos });
   }
+  function wonNow() { return (S.mode === 'past' ? S.pastWon : S.won) || { turns: 0, undos: 0 }; }
+  /* v1.3.0 공유 주소(1223-4 규격): 오늘·지난 판은 ?d=날짜&t=쓴 턴, 기본 판은 ?b=판 번호. 이름·기기·정답은 넣지 않는다 */
   function shareParts() {
-    var daily = S.mode === 'daily', date = Kit.dayKeyKST(S.now);
-    var head = t('share.app') + ' · ' + (daily ? date : t('stat.base', { n: S.baseNo }));
+    var daily = S.mode === 'daily', past = S.mode === 'past', dated = daily || past;
+    var date = past ? S.pastDate : Kit.dayKeyKST(S.now), w = wonNow();
+    var head = t('share.app') + ' · ' + (dated ? date : t('stat.base', { n: S.baseNo }));
     var streak = daily ? t('stat.streak', { n: log.streakInfo(S.now).count }) : '';
-    var url = BASE_URL + (daily ? '?d=' + date : '');
+    var url = BASE_URL + (dated ? '?d=' + date + '&t=' + w.turns : '?b=' + S.puzzle.id);
+    var big = dated ? w.turns + '/' + S.puzzle.par : S.st.turn + '/' + S.st.turns;
     return {
-      id: APP, app: t('share.app'), title: daily ? date : t('stat.base', { n: S.baseNo }),
-      big: daily ? S.won.turns + '/' + S.puzzle.par : S.st.turn + '/' + S.st.turns, size: 'og',
-      draw: function (canvas) { Chars.card(canvas, head, daily ? S.won.turns + '/' + S.puzzle.par : S.st.turn + '/' + S.st.turns, [statLine()].concat(streak ? [streak] : []), url); },
+      id: APP, app: t('share.app'), title: dated ? date : t('stat.base', { n: S.baseNo }),
+      big: big, size: 'og',
+      draw: function (canvas) { Chars.card(canvas, head, big, [statLine()].concat(streak ? [streak] : []), url); },
       lines: [statLine()].concat(streak ? [streak] : []),
       shareText: 'MonoMint ' + head + '\n' + statLine() + (streak ? ' · ' + streak : '') + '\n' + url, url: url
     };
   }
 
   function showResult() {
-    var base = S.mode === 'base', daily = S.mode === 'daily', nx = $('resultNext');
+    var base = S.mode === 'base', past = S.mode === 'past', daily = S.mode === 'daily' || past, nx = $('resultNext');
     window.clearInterval(S.countdown);
     $('play').hidden = true; $('result').hidden = false;
     $('resultTitle').textContent = t(base ? 'result.baseTitle' : daily ? 'result.title' : 'result.tutorial');
     var won = daily || S.mode === 'tutorial';
     $('resultDuo').hidden = !won;
     $('resultCheer').hidden = !won;
-    $('resultBig').textContent = daily ? S.won.turns + '/' + S.puzzle.par : base ? S.st.turn + '/' + S.st.turns : '✓';
+    $('resultBig').textContent = daily ? wonNow().turns + '/' + S.puzzle.par : base ? S.st.turn + '/' + S.st.turns : '✓';
     $('resultLine').textContent = daily || base ? statLine() : t('result.tutorialLine');
-    var d = daily ? log.daily(S.now) : null, si = log.streakInfo(S.now);
-    $('resultMore').textContent = daily ? [t('result.time', { t: fmtTime(d.time || 0) }), si.count ? t('stat.streak', { n: si.count }) : ''].filter(Boolean).join(' · ') : '';
-    $('resultMore').hidden = !daily;
+    var d = daily && !past ? log.daily(S.now) : null, si = log.streakInfo(S.now);
+    $('resultMore').textContent = d ? [t('result.time', { t: fmtTime(d.time || 0) }), si.count ? t('stat.streak', { n: si.count }) : ''].filter(Boolean).join(' · ') : '';
+    $('resultMore').hidden = !d;
     $('shareBar').hidden = !(daily || base);
     if (daily || base) { Kit.shareBar($('shareBar'), shareParts, { copy: true }); }
-    $('nextBtn').textContent = t(base ? 'btn.nextBase' : daily ? 'btn.base' : 'btn.today');
+    $('nextBtn').textContent = t(base ? 'btn.nextBase' : daily && !past ? 'btn.base' : 'btn.today');
     $('nextBtn').classList.toggle('mm-btn--ghost', daily || base);
-    nx.hidden = !daily;
-    if (daily) {
+    nx.hidden = !d;
+    if (d) {
       var tickLeft = function () {
         var n = Date.now(), mid = (Math.floor((n + 9 * 3600000) / DAY_MS) + 1) * DAY_MS - 9 * 3600000;
         nx.textContent = t('result.next', { left: fmtLeft(mid - n) });
@@ -641,8 +649,10 @@
     S.st = E.create(puzzle);
     S.pool = null; S.skill = null;
     if (mode === 'base') {
-      S.baseNo = prog.base + 1;
-      S.pool = prog.base === 0 ? ['shove'] : E.POOL[S.st.allies];
+      /* 공유받은 기본 판(?b=)은 그 판의 자리로 열고, 내 진행(prog.base)은 건드리지 않는다 */
+      var bi = S.baseIdx != null ? S.baseIdx : prog.base;
+      S.baseNo = bi + 1;
+      S.pool = bi === 0 ? ['shove'] : E.POOL[S.st.allies];
       S.skill = E.skillFor(S.st, S.pool);
     }
     clearPick();
@@ -663,7 +673,18 @@
     }
     return out;
   }
-  function startBase() { hideBanner(); start(S.bases[prog.base % S.bases.length], 'base'); }
+  function startBase(idx) {
+    hideBanner();
+    S.baseIdx = idx == null ? null : idx;
+    start(S.bases[idx == null ? prog.base % S.bases.length : idx], 'base');
+  }
+  /* 주소의 d·b·t를 지우고 오늘로 돌아간다(새로 불러오지 않음) */
+  function clearLink() {
+    var u = new URL(window.location.href);
+    ['d', 'b', 't'].forEach(function (k) { u.searchParams.delete(k); });
+    try { window.history.replaceState(null, '', u.toString()); } catch (e) { /* 주소를 못 고쳐도 판은 계속 */ }
+  }
+  function goToday() { clearLink(); route(); }
 
   function banner(msg, label, fn) {
     $('banner').hidden = false;
@@ -675,25 +696,38 @@
   function route() {
     S.now = Date.now();
     hideBanner();
-    var today = Kit.dayKeyKST(S.now), d = new URLSearchParams(window.location.search).get('d');
+    var q = new URLSearchParams(window.location.search);
+    var today = Kit.dayKeyKST(S.now), d = q.get('d'), bid = q.get('b');
+    /* 도전 링크의 t는 친구가 쓴 턴 수. 숫자가 아니면 무시하고, 다른 안내가 없을 때만 한 줄 띄운다 */
+    var dare = /^\d{1,2}$/.test(q.get('t') || '') ? Number(q.get('t')) : 0;
+    var dareLine = function () { if (dare > 0 && $('banner').hidden) { banner(t('banner.dare', { n: dare })); } };
     if (!S.pack) {
       $('play').hidden = true; $('result').hidden = true;
       banner(t('banner.load'), t('btn.retry'), init);
       return;
     }
+    var p = S.pack.byDate[today], first = !prog.tut && !log.plays();
+    /* 처음 온 사람은 공유 주소로 와도 안내 판부터. 안내가 끝나면 같은 주소로 다시 골라 그 판이 열린다 */
+    if (first && !(p && p.id === TUTORIAL)) { start(S.pack.byId[TUTORIAL], 'tutorial', true); return; }
     if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today) {
-      $('play').hidden = true; $('result').hidden = true;
-      banner(t('banner.past'), t('btn.today'), function () {
-        var u = new URL(window.location.href);
-        u.searchParams.delete('d');
-        window.history.replaceState(null, '', u.toString());
-        route();
-      });
+      /* v1.3.0 지난 날짜 주소: 팩에 있는 날이면 그 판을 연습으로 연다(기록·연속에는 넣지 않음). 없으면 이유 한 줄과 오늘 버튼 */
+      if (!S.pack.byDate[d]) {
+        $('play').hidden = true; $('result').hidden = true;
+        banner(t('banner.past'), t('btn.today'), goToday);
+        return;
+      }
+      S.pastDate = d; S.pastWon = null;
+      start(S.pack.byDate[d], 'past');
+      banner(t('banner.pastOpen') + (dare ? ' · ' + t('banner.dare', { n: dare }) : ''), t('btn.today'), goToday);
       return;
     }
-    var p = S.pack.byDate[today], first = !prog.tut && !log.plays();
-    if (first && !(p && p.id === TUTORIAL)) { start(S.pack.byId[TUTORIAL], 'tutorial', true); return; }
-    if (!p) { banner(t('banner.out')); start(S.bases[prog.base % S.bases.length], 'base'); return; }
+    if (bid) {
+      var bi = -1;
+      S.bases.forEach(function (b, i) { if (bi < 0 && b.id === bid) { bi = i; } });
+      if (bi >= 0) { startBase(bi); return; }
+    }
+    var lost = !!bid;
+    if (!p) { startBase(); banner(lost ? t('banner.lost') + ' · ' + t('banner.out') : t('banner.out')); return; }
     if (log.daily(S.now).done) {
       start(p, 'daily', false, true);
       S.over = 'win'; S.hints = log.daily(S.now).hints; S.won = S.won || loadWon();
@@ -706,7 +740,8 @@
       banner(t('banner.streak', { n: si.count }), t('ad.streak'), function () {
         offer('streak_restore', 1, 'ad.streakGive', function () { log.restoreStreak(S.now); hideBanner(); renderStat(); });
       });
-    }
+    } else if (lost) { banner(t('banner.lostToday')); }
+    dareLine();
   }
 
   function getJson(name, version, key) {
@@ -719,13 +754,14 @@
     });
   }
   function init() {
+    if (!S.pack) { S.loading = true; $('play').hidden = true; $('result').hidden = true; banner(t('banner.loading')); }
     Promise.all([getJson('puzzles.json', PACK_V, 'puzzles'), getJson('boards.json', BASE_V, 'boards')]).then(function (r) {
       var byId = {}, byDate = {};
       r[0].puzzles.forEach(function (p) { byId[p.id] = p; });
       r[0].daily.forEach(function (x) { byDate[x.date] = byId[x.id]; });
       S.pack = { byId: byId, byDate: byDate };
       S.bases = orderBases(r[1].boards);
-    }, function () { S.pack = null; }).then(route);
+    }, function () { S.pack = null; }).then(function () { S.loading = false; route(); });
   }
 
   /* ---------- 이벤트 ---------- */
@@ -744,6 +780,9 @@
   $('duo').innerHTML = duo; $('resultDuo').innerHTML = Chars.svg('her', true) + Chars.svg('him');
   $('nextBtn').addEventListener('click', function () {
     if (S.mode === 'tutorial') { route(); return; }
+    if (S.mode === 'past') { goToday(); return; }
+    /* 공유받은 판을 마치면 내 진행 순서로 돌아간다(내 판 번호는 올리지 않음) */
+    if (S.mode === 'base' && S.baseIdx != null) { clearLink(); startBase(); return; }
     if (S.mode === 'base') { prog.base += 1; saveProg(); }
     startBase();
   });
@@ -759,6 +798,7 @@
     else if (e.key === 'z' || e.key === 'Z') { undo(); }
   });
   document.addEventListener('monomint:langchange', function () {
+    if (S.loading) { banner(t('banner.loading')); return; }
     if (!S.st) { if (!S.pack && !$('banner').hidden) { route(); } return; }
     if (!$('result').hidden) { showResult(); return; }
     if (S.busy) { return; }

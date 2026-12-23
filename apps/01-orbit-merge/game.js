@@ -109,6 +109,15 @@
       return new URLSearchParams(window.location.search).get('mode');
     } catch (e) { return null; }
   })();
+  /* v1.13.1 — challenge link (1223-4 spec): ?t= is the friend's score to beat.
+     Anything that is not a plain whole number is ignored. Nothing else about
+     the friend (name, device, time) is in the link. */
+  var BOOT_DARE = (function () {
+    try {
+      var v = new URLSearchParams(window.location.search).get('t') || '';
+      return /^\d{1,7}$/.test(v) && Number(v) > 0 ? Number(v) : 0;
+    } catch (e) { return 0; }
+  })();
   var WEEKDAYS = ['\uc77c', '\uc6d4', '\ud654', '\uc218', '\ubaa9', '\uae08', '\ud1a0'];
   var WEEKDAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   function weekdayShort(i) {
@@ -2493,13 +2502,16 @@
   /* v1.13.0 — until the first drop of a run, one line says what to do. */
   function drawFirstHint() {
     if (S.mode !== 'playing' || S.drops || S.fall) { return; }
-    var text = t('canvas.firstDrop');
     var fs = Math.max(13, Math.round(G.cell * 0.24));
+    drawHintPill(t('canvas.firstDrop'), G.gy + G.gridH * 0.34, fs);
+    /* v1.13.1 — a friend's score from a shared link sits one line below */
+    if (BOOT_DARE) { drawHintPill(t('canvas.dare', { score: fmt(BOOT_DARE) }), G.gy + G.gridH * 0.34 + fs * 2.6, fs); }
+  }
+  function drawHintPill(text, y, fs) {
     ctx.save();
     ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
     var tw = Math.min(ctx.measureText(text).width, G.gridW - 24);
     var x = G.gx + G.gridW / 2;
-    var y = G.gy + G.gridH * 0.34;
     rr(x - tw / 2 - 11, y - fs, tw + 22, fs * 2, fs);
     ctx.fillStyle = 'rgba(4,6,14,.9)';
     ctx.fill();
@@ -3738,7 +3750,8 @@
      would not reach the game frame there), on our own site it is unchanged. */
   function shareUrl() {
     if (P.onPortal) { return P.pageUrl || LIVE_URL; }
-    return LIVE_URL + (S.dailyRun ? '?mode=daily' : '');
+    /* v1.13.1 — the score rides along as &t= so the friend sees what to beat */
+    return LIVE_URL + (S.dailyRun ? '?mode=daily&t=' : '?t=') + Math.max(0, Math.round(S.score || 0));
   }
   function cardHost() {
     var u = (P.onPortal && P.pageUrl) ? P.pageUrl : LIVE_URL.replace(/apps\/01-orbit-merge\/$/, '');
@@ -4089,11 +4102,22 @@
      the first frame. Everything after this (다시 하기, 모드 전환, 아케이드) is
      the untouched v1.7.4 flow, because startGame() is the same entry point the
      start-screen button uses. */
+  /* v1.13.1 — a friend's score from a shared link: one line on the start
+     screen (and read out), or on the board before the first drop when the
+     link opens today's challenge straight away. */
+  (function () {
+    var el = document.getElementById('dareLine');
+    if (!el || !BOOT_DARE) { return; }
+    var put = function () { el.textContent = t('start.dare', { score: fmt(BOOT_DARE) }); };
+    put(); el.classList.remove('hidden');
+    document.addEventListener('monomint:langchange', put);
+  })();
   if (BOOT_MODE === 'daily') {
     /* Drop the pre-paint tag in the same tick, so a failure here would fall
        back to the ordinary start screen instead of a blank stage. */
     document.documentElement.removeAttribute('data-boot');
     startGame(true);
+    if (BOOT_DARE) { announce(t('start.dare', { score: fmt(BOOT_DARE) })); }
   } else if (document.documentElement.hasAttribute('data-boot')) {
     document.documentElement.removeAttribute('data-boot');
   }

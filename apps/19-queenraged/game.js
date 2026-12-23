@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.2.2
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.3.0
    로더·데일리 선택·칸 규칙·실수·힌트 단계기·결과·공유·adGate 연결 (1221-72 §1).
    튜토리얼·규칙 창·구역색·효과음은 ui.js, 규칙·힌트 계산은 engine.js, 판 그리기는 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 광고 버튼은 숨김)가 맡습니다. */
@@ -7,7 +7,7 @@
 
   var APP = '19-queenraged';
   var PACK_V = 'queens-pack-1.0.0';
-  var VER = '1.2.2';
+  var VER = '1.3.0';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
   var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI;
   var I18N = window.MonoMintI18n || null;
@@ -37,7 +37,8 @@
     pack: null, loadError: false, puzzle: null, mode: null, grid: null, over: false,
     elapsed: 0, lastTick: 0, running: false, timer: 0,
     mistakes: 0, hints: 0, reveals: 0, hintRows: {}, ctx: null, now: Date.now(),
-    countdown: 0, level: 'daily', stash: null, cleared: null, newBest: false, archDate: null, auto: true
+    countdown: 0, level: 'daily', stash: null, cleared: null, newBest: false, archDate: null, auto: true,
+    bankUsed: 0, bankNote: null, dare: null
   };
 
   /* ---------- 날짜·판 고르기 ---------- */
@@ -85,6 +86,33 @@
     } catch (e) { /* 저장을 못 해도 화면은 계속 */ }
     return null;
   }
+  /* v1.3.0 힌트 저금통(1223-5, 대표님 12-23 확정): 힌트 없이 풀면 한국 날짜로 하루 1개, 최대 3개까지 모인다.
+     쓰는 순서는 판마다 무료 1번 → 저금 → 광고(공급자가 생기면). 저금은 판마다 2개까지. 광고는 저금통을 채우지 않는다.
+     저장을 못 하는 기기는 읽으면 0개라 예전과 똑같이 돈다 */
+  var BANK_MAX = 3, BANK_PER_BOARD = 2;
+  function bankGet() {
+    var b = store('bank'), n = b && typeof b === 'object' ? Math.floor(b.n) : 0;
+    return { n: n >= 0 && n <= BANK_MAX ? n : 0, day: b && typeof b.day === 'string' ? b.day : '' };
+  }
+  function bankCanSpend() { return S.bankUsed < BANK_PER_BOARD && bankGet().n > 0; }
+  function bankSpend() {
+    var b = bankGet();
+    if (b.n < 1) { return false; }
+    store('bank', { n: b.n - 1, day: b.day });
+    if (bankGet().n !== b.n - 1) { return false; }
+    S.bankUsed += 1;
+    track('hint_spend', { app_id: APP });
+    return true;
+  }
+  function bankEarn() {
+    var b = bankGet(), today = Kit.dayKeyKST(Date.now());
+    if (b.n >= BANK_MAX) { return { k: 'full' }; }
+    if (b.day === today) { return { k: 'today' }; }
+    store('bank', { n: b.n + 1, day: today });
+    if (bankGet().n !== b.n + 1) { return null; }
+    track('hint_save', { app_id: APP });
+    return { k: 'saved', n: b.n + 1 };
+  }
   function nextPractice(pack, level) {
     var list = pack.practice.filter(function (p) { return LEVELS[level].indexOf(p.size) >= 0; });
     var at = store('lv'), i;
@@ -116,9 +144,10 @@
     /* 난이도 판 공유 주소(?b=). 데일리에 쓰는 판은 미리 보이지 않게 연습 판만 연다 */
     var shared = pack.practice.filter(function (p) { return p.id === params.get('b'); })[0];
     if (shared) { return { mode: 'shared', puzzle: shared }; }
+    var lost = !!params.get('b');
     if (!pack.byDate[today]) { return { mode: 'out', puzzle: nextPractice(pack, 'normal') }; }
     if (log.daily(now).done) { return { mode: 'done', puzzle: pack.byDate[today] }; }
-    return { mode: 'daily', puzzle: pack.byDate[today] };
+    return { mode: 'daily', puzzle: pack.byDate[today], lost: lost };
   }
 
   /* ---------- 타이머 ---------- */
@@ -199,7 +228,7 @@
 
   function goToday() {
     var u = new URL(window.location.href);
-    u.searchParams.delete('d'); u.searchParams.delete('b');
+    u.searchParams.delete('d'); u.searchParams.delete('b'); u.searchParams.delete('t');
     /* 새로 불러오지 않는다: 맡아 둔 오늘 판이 사라지지 않게 주소만 고치고 다시 고른다 */
     try { window.history.replaceState(null, '', u.toString()); } catch (e) { window.location.href = u.toString(); return; }
     S.level = 'daily'; route();
@@ -247,14 +276,14 @@
     pauseTimer();
     S.stash = {
       id: S.puzzle.id, snap: S.grid.snapshot(), elapsed: S.elapsed, mistakes: S.mistakes, hints: S.hints,
-      reveals: S.reveals, hintRows: S.hintRows, cleared: S.cleared
+      reveals: S.reveals, hintRows: S.hintRows, cleared: S.cleared, bankUsed: S.bankUsed
     };
   }
   function unstash() {
     var k = S.stash;
     S.stash = null;
     if (!k || S.mode !== 'daily' || k.id !== S.puzzle.id) { return; }
-    S.elapsed = k.elapsed; S.mistakes = k.mistakes; S.hints = k.hints; S.reveals = k.reveals; S.hintRows = k.hintRows; S.cleared = k.cleared;
+    S.elapsed = k.elapsed; S.mistakes = k.mistakes; S.hints = k.hints; S.reveals = k.reveals; S.hintRows = k.hintRows; S.cleared = k.cleared; S.bankUsed = k.bankUsed || 0;
     S.started = true;
     clearHint(); endGuide();
     S.grid.restore(k.snap); refreshFlags();
@@ -272,6 +301,7 @@
   function startPuzzle(p, mode) {
     S.puzzle = p; S.mode = mode; S.over = false; S.started = false;
     S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false;
+    S.bankUsed = 0; S.bankNote = null;
     if (mode === 'daily') { S.level = 'daily'; }
     window.clearInterval(S.timer); S.running = false;
     window.clearInterval(S.countdown);
@@ -369,7 +399,8 @@
     }
     var stage = S.ctx.stage + 1;
     if (S.reveals === 0) { revealStage(stage); renderTools(); return; }
-    if (!Gate.available(APP, 'hint', 3)) { say(t('hint.cappedMsg')); renderTools(); return; }
+    if (bankCanSpend()) { if (bankSpend()) { revealStage(stage); } renderTools(); return; }
+    if (!Gate.available(APP, 'hint', 3)) { say(t(bankGet().n > 0 ? 'hint.boardCap' : 'hint.cappedMsg')); renderTools(); return; }
     pauseTimer();
     Gate.offer({
       app: APP, placement: 'hint', limit: 3,
@@ -399,9 +430,10 @@
     $('clearBtn').disabled = S.over || !S.grid || isBlank();
     var canAd = Gate.available(APP, 'hint', 3);
     if (S.reveals === 0) { label.textContent = t('hint.free'); hint.disabled = S.over; }
-    else if (S.ctx && S.ctx.stage > 0 && S.ctx.stage < 3 && canAd) { label.textContent = t('hint.ad'); hint.disabled = S.over; }
+    else if (bankCanSpend()) { label.textContent = t('hint.bank', { n: bankGet().n }); hint.disabled = S.over; }
     else if (canAd) { label.textContent = t('hint.ad'); hint.disabled = S.over; }
-    else { label.textContent = t('hint.capped'); hint.disabled = true; }
+    /* 힌트가 끝나도 누르면 다음에 할 일(힌트 없이 풀면 1개 모임)을 말해 준다 */
+    else { label.textContent = t('hint.capped'); hint.disabled = S.over; }
     var m = $('mistakeAd'), row = $('adrow');
     var showM = !S.over && S.mistakes >= 1 && Gate.available(APP, 'mistake_undo', 1);
     m.hidden = !showM; row.hidden = !showM;
@@ -430,7 +462,7 @@
     var daily = S.mode === 'daily', arch = S.mode === 'archive';
     var n = S.puzzle.size, date = arch ? S.archDate : Kit.dayKeyKST(S.now), time = fmtTime(Math.round(S.elapsed / 1000)), lv = boardName();
     var streak = log.streakInfo(S.now).count, name = daily || arch ? date : lv, g = t('grade.' + gradeNow());
-    var url = BASE_URL + (daily || arch ? '?d=' + date : '?b=' + S.puzzle.id);
+    var url = BASE_URL + (daily || arch ? '?d=' + date : '?b=' + S.puzzle.id) + '&t=' + Math.round(S.elapsed / 1000);
     var vars = { time: time, hints: S.hints, mistakes: S.mistakes, streak: streak, lv: lv, grade: g };
     return {
       card: {
@@ -496,6 +528,7 @@
     }
     if (S.mode === 'daily' || S.mode === 'practice') { S.newBest = saveBest(time); }
     if (S.mode === 'archive') { saveArchive(S.archDate, { time: time, mistakes: S.mistakes }); }
+    S.bankNote = S.hints === 0 ? bankEarn() : null;
     UI.play('win'); UI.confetti();
     renderTools();
     var pid = S.puzzle.id;
@@ -518,6 +551,9 @@
     $('resultStreak').innerHTML = UI.flameSvg() + '<span></span>';
     $('resultStreak').lastChild.textContent = scored && si.count ? t('result.streak', { n: si.count }) : '';
     $('resultStreak').hidden = !(scored && si.count);
+    var bn = S.bankNote, bl = $('resultBank');
+    bl.textContent = bn ? t('result.bank.' + bn.k, { n: bn.n }) : '';
+    bl.hidden = !bn;
     $('practiceBtn').hidden = false;
     var nx = $('resultNext');
     window.clearInterval(S.countdown);
@@ -589,18 +625,22 @@
       return;
     }
     $('statline').hidden = false;
-    var pick = pickBoard(S.pack, S.now, new URLSearchParams(window.location.search));
+    var params = new URLSearchParams(window.location.search);
+    var pick = pickBoard(S.pack, S.now, params);
+    /* v1.3.0 도전 링크(1223-4 규격): t는 친구가 푼 시간(초). 숫자가 아니면 무시하고, 다른 안내가 없을 때만 한 줄 띄운다 */
+    var dare = /^\d{1,5}$/.test(params.get('t') || '') ? Number(params.get('t')) : 0;
+    var dareLine = function () { if (dare > 0 && $('banner').hidden) { showBanner(t('banner.dare', { time: fmtTime(dare) })); } };
     if (pick.mode === 'past') {
       setPlayVisible(false); $('result').hidden = true;
       showBanner(t('banner.past'), t('btn.today'), goToday);
       renderStat();
       return;
     }
-    if (pick.mode === 'archive') { startArchive(pick.date); return; }
-    if (pick.mode === 'shared') { S.level = levelOf(pick.puzzle.size); startPuzzle(pick.puzzle, 'practice'); return; }
+    if (pick.mode === 'archive') { startArchive(pick.date); dareLine(); return; }
+    if (pick.mode === 'shared') { S.level = levelOf(pick.puzzle.size); startPuzzle(pick.puzzle, 'practice'); dareLine(); return; }
     if (pick.mode === 'done') {
       S.level = 'daily';
-      S.puzzle = pick.puzzle; S.mode = 'daily'; S.over = true;
+      S.puzzle = pick.puzzle; S.mode = 'daily'; S.over = true; S.bankNote = null;
       useSavedDaily();
       showResult(true);
       return;
@@ -613,12 +653,16 @@
     }
     var restore = offerStreakRestore();
     if (restore) { showBanner(t('stat.streak', { n: log.streakInfo(S.now).count }), null, null, restore); }
+    else if (pick.lost) { showBanner(t('banner.lost')); }
     startPuzzle(pick.puzzle, 'daily');
     unstash();
+    dareLine();
   }
 
   function init() {
+    if (!S.pack) { S.loading = true; setPlayVisible(false); showBanner(t('banner.loading')); }
     loadPack().then(function (p) {
+      S.loading = false;
       if (p.error) { S.loadError = true; S.pack = null; } else { S.loadError = false; S.pack = p; }
       route();
     });
@@ -673,6 +717,7 @@
   $('practiceBtn').addEventListener('click', function () { practiceNow(); });
 
   document.addEventListener('monomint:langchange', function () {
+    if (S.loading) { showBanner(t('banner.loading')); return; }
     if ($('helpDlg').open) { $('helpDlg').close(); }
     if (S.grid && !S.over) { buildGrid(S.grid.snapshot()); clearHint(); if (!S.started) { firstGuide(); } }
     renderStat(); renderTools();

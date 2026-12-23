@@ -1,4 +1,4 @@
-/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.2.2)
+/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.3.0)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup. */
 window.MM_I18N = {
   ko: {
@@ -7,7 +7,7 @@ window.MM_I18N = {
     'meta.appleTitle': '썸 밀당',
     'a11y.portal': 'MonoMint 포털로 이동', 'a11y.sound': '소리', 'a11y.board': '썸 밀당 판', 'a11y.stat': '지금 상태', 'a11y.tools': '도구', 'a11y.acts': '행동',
     'h1': '썸 밀당', 'tagline': '끼어들 칸을 보고, 밀고 당겨 피하세요',
-    'stat.base': '기본 판 {n}', 'stat.tutorial': '처음 안내', 'stat.streak': '연속 {n}일', 'stat.streakNext': '연속 {n}일 · 오늘 하면 {m}일', 'stat.turn': '턴 {n}/{m}',
+    'stat.base': '기본 판 {n}', 'stat.past': '{d} 지난 판', 'stat.tutorial': '처음 안내', 'stat.streak': '연속 {n}일', 'stat.streakNext': '연속 {n}일 · 오늘 하면 {m}일', 'stat.turn': '턴 {n}/{m}',
     'goal.clear': '{n}턴 안에 훼방꾼을 모두 보내세요', 'goal.survive': '{n}턴 동안 한 번도 방해받지 마세요', 'goal.base': '{n}턴만 더 버티면 이겨요',
     'say.target': '테두리가 켜진 대상을 누르세요', 'say.action': '행동을 고르면 결과가 점선으로 보여요', 'say.confirm': '{t} {a}: {r}. 고백할까요?',
     'say.none': '썸녀나 썸남부터 눌러 주세요', 'say.far': '그 칸에는 할 수 있는 행동이 없어요',
@@ -29,7 +29,7 @@ window.MM_I18N = {
     'lose.hit': '들켰어요! 빗금 칸을 다시 봐요', 'lose.fall': '어장에 빠졌어요', 'lose.turns': '턴이 끝났어요. 훼방꾼 {n}명이 남았어요',
     'btn.undoFree': '한 수 되돌리기', 'btn.revive': '광고 보고 한 턴 전으로', 'btn.today': '오늘의 퍼즐로', 'btn.retry': '다시 불러오기', 'btn.base': '기본 판 하기', 'btn.nextBase': '다음 판',
     'ad.undoGive': '한 수 되돌리기', 'ad.rerollGive': '스킬 바꾸기', 'ad.streak': '광고 보고 연속 기록 이어 가기', 'ad.streakGive': '연속 기록 지키기',
-    'banner.load': '퍼즐을 불러오지 못했어요', 'banner.past': '지난 퍼즐이에요. 오늘 퍼즐을 풀어 보세요', 'banner.out': '오늘은 새 퍼즐이 없어요. 기본 판을 할 수 있어요', 'banner.streak': '연속 {n}일 기록을 이어 갈 수 있어요',
+    'banner.load': '퍼즐을 불러오지 못했어요', 'banner.loading': '판을 준비하고 있어요', 'banner.pastOpen': '지난 퍼즐이에요. 연습으로 풀 수 있고 기록에는 남지 않아요', 'banner.lost': '공유받은 판을 찾지 못했어요', 'banner.lostToday': '공유받은 판을 찾지 못해서 오늘 퍼즐을 열었어요', 'banner.dare': '친구는 {n}턴에 풀었어요 · 더 적은 턴에 도전해 보세요', 'banner.past': '지난 퍼즐이에요. 오늘 퍼즐을 풀어 보세요', 'banner.out': '오늘은 새 퍼즐이 없어요. 기본 판을 할 수 있어요', 'banner.streak': '연속 {n}일 기록을 이어 갈 수 있어요',
     'result.title': '고백 성공! ♥', 'result.baseTitle': '버텼어요', 'result.tutorial': '잘했어요!', 'result.tutorialLine': '이제 오늘의 퍼즐을 풀어 봐요',
     'result.daily': '쓴 턴 {n}/{m} · 되돌리기 {u}', 'result.base': '버틴 턴 {n}/{m}', 'result.clean': '무피해 ✓', 'result.hurt': '맞은 적 있음',
     'result.time': '걸린 시간 {t}', 'result.next': '내일 새 퍼즐까지 {left}',
@@ -43,7 +43,7 @@ window.MM_I18N = {
     'meta.appleTitle': 'Crush Pushover',
     'a11y.portal': 'Go to the MonoMint portal', 'a11y.sound': 'Sound', 'a11y.board': 'Crush Pushover board', 'a11y.stat': 'Current status', 'a11y.tools': 'Tools', 'a11y.acts': 'Actions',
     'h1': 'Crush Pushover', 'tagline': 'See where they butt in, then push or pull',
-    'stat.base': 'Board {n}', 'stat.tutorial': 'First steps', 'stat.streak': '{n}-day streak', 'stat.streakNext': '{n}-day streak · {m} if you play today', 'stat.turn': 'Turn {n}/{m}',
+    'stat.base': 'Board {n}', 'stat.past': 'Past · {d}', 'stat.tutorial': 'First steps', 'stat.streak': '{n}-day streak', 'stat.streakNext': '{n}-day streak · {m} if you play today', 'stat.turn': 'Turn {n}/{m}',
     'goal.clear': 'Send every meddler away. Turns left: {n}', 'goal.survive': "Don't get interrupted. Turns left: {n}", 'goal.base': 'Stay alive to win. Turns left: {n}',
     'say.target': 'Tap an outlined target', 'say.action': 'Pick a move to see the result dotted', 'say.confirm': '{t}, {a}: {r}. Go?',
     'say.none': 'Tap her or him first', 'say.far': 'No move there',
@@ -65,7 +65,7 @@ window.MM_I18N = {
     'lose.hit': 'Caught! Check the striped cells', 'lose.fall': 'Splash — into the fish pond', 'lose.turns': 'Out of turns. Meddlers left: {n}',
     'btn.undoFree': 'Undo one move', 'btn.revive': 'Watch an ad to go back one turn', 'btn.today': "Today's puzzle", 'btn.retry': 'Try again', 'btn.base': 'Play survival boards', 'btn.nextBase': 'Next board',
     'ad.undoGive': 'one undo', 'ad.rerollGive': 'a new skill', 'ad.streak': 'Watch an ad to keep your streak', 'ad.streakGive': 'your streak back',
-    'banner.load': "Couldn't load the puzzles", 'banner.past': "This puzzle has ended. Try today's", 'banner.out': 'No new puzzle today. Survival boards are open', 'banner.streak': 'You can keep your {n}-day streak',
+    'banner.load': "Couldn't load the puzzles", 'banner.loading': 'Getting the puzzle ready', 'banner.pastOpen': "This is a past puzzle. Play it for practice. It won't count toward your record", 'banner.lost': "Couldn't find the shared board", 'banner.lostToday': "Couldn't find the shared board, so today's puzzle is open", 'banner.dare': 'Your friend took {n} turns · Try it in fewer', 'banner.past': "This puzzle has ended. Try today's", 'banner.out': 'No new puzzle today. Survival boards are open', 'banner.streak': 'You can keep your {n}-day streak',
     'result.title': 'She said yes! ♥', 'result.baseTitle': 'You made it', 'result.tutorial': 'Well done!', 'result.tutorialLine': "Now try today's puzzle",
     'result.daily': 'Turns {n}/{m} · undos {u}', 'result.base': 'Turns {n}/{m}', 'result.clean': 'no damage ✓', 'result.hurt': 'took a hit',
     'result.time': 'Time {t}', 'result.next': 'New puzzle in {left}',

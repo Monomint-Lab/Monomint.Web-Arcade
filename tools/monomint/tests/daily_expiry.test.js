@@ -92,7 +92,7 @@ function mildang(now, plays = 1, base = 0) {
     Gate: {}, APP: '', offer() {}, renderStat() {}, hideBanner() {}, showResult() {}, loadWon() {},
     banner: text => calls.banner.push(text), start: (p, mode) => calls.start.push([p, mode])
   };
-  new Function(...Object.keys(env), fn(mSrc, 'route') + '\nroute();')(...Object.values(env));
+  new Function(...Object.keys(env), fn(mSrc, 'startBase') + '\n' + fn(mSrc, 'route') + '\nroute();')(...Object.values(env));
   return { calls, byId, byDate, tutorial };
 }
 

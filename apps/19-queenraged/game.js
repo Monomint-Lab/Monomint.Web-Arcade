@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.3.2
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.3.3
    로더·데일리 선택·칸 규칙·실수·힌트 단계기·결과·공유·adGate 연결 (1221-72 §1).
    튜토리얼·규칙 창·구역색·효과음은 ui.js, 규칙·힌트 계산은 engine.js, 판 그리기는 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 광고 버튼은 숨김)가 맡습니다. */
@@ -7,7 +7,7 @@
 
   var APP = '19-queenraged';
   var PACK_V = 'queens-pack-1.0.0';
-  var VER = '1.3.2';
+  var VER = '1.3.3';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
   var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI;
   var I18N = window.MonoMintI18n || null;
@@ -658,6 +658,8 @@
       S.puzzle = pick.puzzle; S.mode = 'daily'; S.over = true; S.bankNote = null;
       useSavedDaily();
       showResult(true);
+      /* v1.3.3 오늘 판을 이미 푼 사람이 친구 링크로 오면, 다시 못 푸니 두 기록을 나란히 */
+      if (dare > 0) { showBanner(t('banner.dareDone', { time: fmtTime(dare), mine: fmtTime(Math.round(S.elapsed / 1000)) })); }
       return;
     }
     if (pick.mode === 'out') {

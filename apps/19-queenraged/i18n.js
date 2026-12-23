@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — KO/EN dictionary (v1.3.2)
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — KO/EN dictionary (v1.3.3)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup and in
    game.js fallbacks. Placeholders: {n} {date} {time} {hints} {mistakes} {streak} {left}. */
 window.MM_I18N = {
@@ -46,6 +46,7 @@ window.MM_I18N = {
     'banner.loading': '판을 준비하고 있어요',
     'banner.lost': '공유받은 판을 찾지 못해서 오늘 퍼즐을 열었어요',
     'banner.dare': '친구 기록 {time} · 더 빨리 풀어 보세요',
+    'banner.dareDone': '친구 기록 {time} · 내 기록 {mine}',
     'btn.today': '오늘 퍼즐로 가기',
     'btn.retry': '다시 불러오기',
     'btn.practice': '한 판 더',
@@ -187,6 +188,7 @@ window.MM_I18N = {
     'banner.loading': 'Getting the puzzle ready',
     'banner.lost': "Couldn't find the shared puzzle, so today's is open",
     'banner.dare': "Friend's time {time} · Try to beat it",
+    'banner.dareDone': "Friend's time {time} · Yours {mine}",
     'btn.today': "Go to today's puzzle",
     'btn.retry': 'Try again',
     'btn.practice': 'Play another',

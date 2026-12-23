@@ -1,11 +1,11 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.5.0
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.5.1
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.5.0';
+  var APP = '20-pushover', VER = '1.5.1';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';
   var DAY_MS = 86400000, FREE_UNDO = 1, AD_UNDO = 2, STEP_MS = 220;
@@ -45,10 +45,10 @@
   var log = Kit.log(APP, { lowerIsBetter: true, tz: 'KST' });
 
   /* 안내를 봤는지·기본 판 몇 번째인지. 기록 키와 따로 두고, 못 써도 화면은 계속 */
-  var PKEY = 'mm.kit.' + APP + '.p', prog = { tut: 0, base: 0, clash: 0, wall: 0, won: null };
+  var PKEY = 'mm.kit.' + APP + '.p', prog = { tut: 0, base: 0, clash: 0, wall: 0, surv: 0, won: null };
   try {
     var saved = JSON.parse(window.localStorage.getItem(PKEY)) || {};
-    ['tut', 'base', 'clash', 'wall'].forEach(function (k) { if (saved[k] > 0) { prog[k] = Math.floor(saved[k]); } });
+    ['tut', 'base', 'clash', 'wall', 'surv'].forEach(function (k) { if (saved[k] > 0) { prog[k] = Math.floor(saved[k]); } });
     prog.won = saved.won || null;
   } catch (e) { /* 무시 */ }
   function saveProg() { try { window.localStorage.setItem(PKEY, JSON.stringify(prog)); } catch (e) { /* 무시 */ } }
@@ -715,6 +715,10 @@
     Gate.resetRound(APP);
     $('result').hidden = true; $('lose').hidden = true; $('play').hidden = false;
     buildGrid(); render(); defaultSay();
+    /* v1.5.1 버티기 판을 처음 만나면 「모두 보내기」와 다르다는 걸 한 번만 */
+    if (!tut && !quiet && mode !== 'base' && S.st.goal === 'survive' && !prog.surv) {
+      prog.surv = 1; saveProg(); say(t('tip.survive', { n: S.st.turns }), true);
+    }
     if (tut) { S.tutTimer = window.setTimeout(tutNext, 2000); }
     if (!quiet) { track('game_start', { app: APP, mode: mode }); }
   }
@@ -794,6 +798,8 @@
       start(p, 'daily', false, true);
       S.over = 'win'; S.hints = log.daily(S.now).hints; S.won = S.won || loadWon();
       showResult();
+      /* v1.5.1 오늘 판을 이미 푼 사람이 친구 링크로 오면 두 턴 수를 나란히 */
+      if (dare > 0) { banner(t('banner.dareDone', { n: dare, m: S.won.turns })); }
       return;
     }
     start(p, 'daily', first);

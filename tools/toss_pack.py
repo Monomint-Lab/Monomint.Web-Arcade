@@ -124,6 +124,9 @@ def toss_entries(game, entries):
     return list(files.items())
 
 
+BLANK_MARK = "[빈칸"  # tools/toss-legal 약관·방침 빈칸 표기. 운영 주체·문의처·시행일은 대표 결정 후 채웁니다.
+
+
 def toss_problems(entries):
     bad = []
     for name, raw in entries:
@@ -131,6 +134,10 @@ def toss_problems(entries):
             for word in ("monomint-lab.github.io", "adtest", "사이트 공통 광고"):
                 if word in raw.decode("utf-8"):
                     bad.append("%s: %s left in the Toss copy" % (name, word))
+        if name in ("terms.html", "privacy.html"):
+            blanks = raw.decode("utf-8").count(BLANK_MARK)
+            if blanks:
+                bad.append("%s: %d blank(s) %s left in the legal page (대표 결정 전)" % (name, blanks, BLANK_MARK))
     return bad
 
 

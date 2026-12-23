@@ -14,6 +14,19 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-toss-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const run = (...args) => spawnSync('python3', args, { encoding: 'utf8' });
+// 약관·방침의 [빈칸은 대표 결정 전까지 빌드를 막는다(1223 검사). 골격 테스트는 빈칸만 채운 사본으로 빌드한다.
+// 실제 파일은 건드리지 않는다. 빈칸 검사 자체는 아래 '빈칸' 테스트가 실제 도구로 본다.
+const LEGAL_LIVE = path.join(root, 'tools/toss-legal');
+const LEGAL_FILLED = path.join(tmp, 'legal-filled');
+fs.mkdirSync(LEGAL_FILLED);
+for (const f of ['terms.html', 'privacy.html']) {
+  const text = fs.readFileSync(path.join(LEGAL_LIVE, f), 'utf8');
+  fs.writeFileSync(path.join(LEGAL_FILLED, f), text.replace(/\[빈칸[^\]]*\]/g, '테스트값'));
+}
+const WRAP = path.join(tmp, 'wrap.py');
+fs.writeFileSync(WRAP, 'import sys\nsys.path.insert(0, ' + JSON.stringify(path.join(root, 'tools')) + ')\n' +
+  'import toss_pack\ntoss_pack.LEGAL_DIR = ' + JSON.stringify(LEGAL_FILLED) + '\nsys.exit(toss_pack.main(sys.argv[1:]))\n');
+const build = (...args) => run(WRAP, ...args);
 const READ = 'import json,sys,zipfile\nz=zipfile.ZipFile(sys.argv[1])\n' +
   'print(json.dumps({n:z.read(n).decode("utf-8","replace") for n in z.namelist()}))';
 function unzip(file) {
@@ -23,7 +36,7 @@ function unzip(file) {
 }
 
 const out = path.join(tmp, 'orbit-merge-toss.zip');
-const built = run(tool, '01', '--out', out);
+const built = build('01', '--out', out);
 
 test('01 빌드: 종료 0, zip 생성, 루트에 index.html', () => {
   assert.equal(built.status, 0, built.stderr);
@@ -47,7 +60,7 @@ test('토스 목록에 없는 게임은 거절 (종료 2)', () => {
 });
 
 test('19·20 빌드: 종료 0, 루트 index.html, 광고·분석·허브 링크 없음', () => {
-  const r = run(tool, '19', '20', '--out-dir', tmp);
+  const r = build('19', '20', '--out-dir', tmp);
   assert.equal(r.status, 0, r.stderr);
   const bad = /googletagmanager|googlesyndication|google-adsense-account|gtag\s*\(|\.\.\/\.\.\/assets\/|\.\.\/\.\.\/(?:["'#?])/;
   for (const zip of ['queenraged-toss.zip', 'pushover-toss.zip']) {
@@ -60,7 +73,7 @@ test('19·20 빌드: 종료 0, 루트 index.html, 광고·분석·허브 링크 
 });
 
 test('01·19·20 zip JS: GA ID·gtag 0건, 문법 정상', () => {
-  const r = run(tool, '--out-dir', tmp);
+  const r = build('--out-dir', tmp);
   assert.equal(r.status, 0, r.stderr);
   for (const zip of ['orbit-merge-toss.zip', 'queenraged-toss.zip', 'pushover-toss.zip']) {
     const scripts = Object.entries(unzip(path.join(tmp, zip))).filter(([name]) => name.endsWith('.js'));
@@ -109,7 +122,7 @@ test('--verify: 광고 태그를 심은 zip은 1', () => {
 });
 
 test('1223-13: 토스 zip에 웹 주소·광고 안내·시험 광고가 없고 약관·방침이 들어 있다', () => {
-  assert.equal(run(tool, '--out-dir', tmp).status, 0);
+  assert.equal(build('--out-dir', tmp).status, 0);
   for (const zip of ['orbit-merge-toss.zip', 'queenraged-toss.zip', 'pushover-toss.zip']) {
     const files = unzip(path.join(tmp, zip));
     assert.ok('terms.html' in files && 'privacy.html' in files, zip + ': legal pages');
@@ -128,4 +141,26 @@ test('1223-13: --verify는 웹 주소가 남은 토스 zip을 1로 거절', () =
   const input = JSON.stringify({ ...files, 'game.js': files['game.js'] + '\n// https://monomint-lab.github.io/x' });
   assert.equal(spawnSync('python3', ['-c', py, zip], { input, encoding: 'utf8' }).status, 0);
   assert.equal(run(tool, '--verify', zip).status, 1);
+});
+
+test('1223-14: 약관·방침에 [빈칸이 남으면 실제 도구는 3게임 모두 종료 1, zip을 쓰지 않는다', () => {
+  const dir = path.join(tmp, 'blank-real');
+  const r = run(tool, '01', '19', '20', '--out-dir', dir);
+  assert.equal(r.status, 1, r.stderr);
+  const lines = r.stderr.split('\n').filter((l) => /blank\(s\) \[빈칸/.test(l));
+  assert.equal(lines.length, 6, r.stderr);  // 3게임 × (terms.html + privacy.html)
+  for (const game of ['01', '19', '20']) assert.match(r.stderr, new RegExp('^FAIL ' + game + ' ', 'm'));
+  assert.equal(fs.existsSync(dir), false, 'no zip folder is written when a check fails');
+});
+
+test('1223-14: --verify는 약관에 [빈칸이 남은 zip을 1로 거절', () => {
+  const files = unzip(out);
+  const zip = path.join(tmp, 'blank.zip');
+  const py = 'import json,sys,zipfile\nz=zipfile.ZipFile(sys.argv[1],"w")\n' +
+    'for n,t in json.load(sys.stdin).items(): z.writestr(n,t)\nz.close()';
+  const input = JSON.stringify({ ...files, 'terms.html': files['terms.html'] + '<p>[빈칸 — 대표 결정]</p>' });
+  assert.equal(spawnSync('python3', ['-c', py, zip], { input, encoding: 'utf8' }).status, 0);
+  const r = run(tool, '--verify', zip);
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stderr, /terms\.html: 1 blank\(s\)/);
 });

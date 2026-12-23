@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7e7d3">
+<meta name="description" content="고양이 상자 — 몸을 구부린 고양이들을 골판지 상자에 빈틈없이 담는 1분 퍼즐. 매일 새 상자, 설치·회원가입 없음." data-i18n-content="doc.description">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MonoMint">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="고양이 상자 · MonoMint">
+<meta property="og:description" content="고양이 상자 — 몸을 구부린 고양이들을 골판지 상자에 빈틈없이 담는 1분 퍼즐. 매일 새 상자, 설치·회원가입 없음.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/21-cat-box/">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="고양이 상자 · MonoMint">
+<meta name="twitter:description" content="고양이 상자 — 몸을 구부린 고양이들을 골판지 상자에 빈틈없이 담는 1분 퍼즐. 매일 새 상자, 설치·회원가입 없음.">
+<meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<title>고양이 상자 · MonoMint</title>
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/21-cat-box/">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"고양이 상자","url":"https://monomint-lab.github.io/Monomint.Web-Arcade/apps/21-cat-box/","description":"고양이 상자 — 몸을 구부린 고양이들을 골판지 상자에 빈틈없이 담는 1분 퍼즐. 매일 새 상자, 설치·회원가입 없음.","applicationCategory":"GameApplication","genre":"Puzzle","gamePlatform":"Web browser","operatingSystem":"Any","inLanguage":["ko","en"],"isAccessibleForFree":true,"publisher":{"@type":"Organization","name":"MonoMint","url":"https://monomint-lab.github.io/Monomint.Web-Arcade/"}}
+</script>
+<!-- Google Analytics 4 (G-SLP33NQ8TS) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
+<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
+</head>
+<body>
+<main class="app">
+  <header class="cb-hud">
+    <a href="../../" aria-label="MonoMint 포털로 이동" data-i18n-aria-label="a11y.portal">←</a>
+    <h1 data-i18n="h1">고양이 상자</h1>
+    <span class="mm-pill">v1.0.0</span>
+    <button type="button" id="sndBtn" aria-pressed="true" aria-label="소리" data-i18n-aria-label="a11y.sound">♪</button>
+    <span data-lang-slot></span>
+  </header>
+  <nav class="tabs"><button type="button" id="dayBtn" aria-pressed="false" data-i18n="tab.daily">오늘의 상자</button><select id="stageSel" aria-label="단계 고르기" data-i18n-aria-label="a11y.stage"></select></nav>
+  <p class="stat" id="stat"></p>
+  <div id="board"></div>
+  <div class="acts">
+    <button type="button" id="outBtn" data-i18n="out">꺼내기</button>
+    <button type="button" id="restartBtn" data-i18n="restart">처음부터</button>
+    <button type="button" id="turnBtn" data-i18n="turn" hidden>돌리기</button>
+    <button type="button" id="hintBtn" data-i18n="hint">힌트</button>
+  </div>
+  <div id="tray"></div>
+</main>
+<div class="sheet" id="hsheet" role="dialog" aria-labelledby="hTitle" hidden>
+  <h2 id="hTitle" data-i18n="h.title">힌트</h2>
+  <button type="button" id="softBtn"><span data-i18n="h.soft">살짝 힌트 · 무료</span><small data-i18n="h.softSub">불편한 고양이가 티를 내요</small><small id="softLeft"></small></button>
+  <button type="button" id="bigBtn" hidden><span data-i18n="h.big">큰 힌트 · 영상 보기</span><small data-i18n="h.bigSub">한 마리를 제자리에 앉혀 줘요</small><small id="bigLeft"></small></button>
+  <button type="button" id="closeBtn" data-i18n="h.close">닫기</button>
+</div>
+<div class="sheet" id="win" role="dialog" aria-labelledby="winTitle" hidden>
+  <h2 id="winTitle" tabindex="-1" data-i18n="win">골골골… 다 들어갔어요</h2>
+  <p id="winLine"></p>
+  <div id="shareBar"></div>
+  <button type="button" id="nextBtn">다음 상자</button>
+  <button type="button" id="stageBtn">다음 단계</button>
+  <button type="button" id="winClose" data-i18n="h.close">닫기</button>
+</div>
+<footer class="foot">
+  <p data-i18n="how">고양이를 누르고 상자 칸을 누르거나, 끌어다 놓으세요</p>
+  <p><a href="../../">← MonoMint</a> <a href="guide.html" data-i18n="foot.guide">가이드</a></p>
+</footer>
+<script src="i18n.js?v=1.0.0"></script>
+<script src="../../assets/i18n.js?v=1.9.2"></script>
+<script src="../../assets/mm-kit.js?v=1.2.0"></script>
+<script src="../../assets/mm-adgate.js?v=1.0.1"></script>
+<script src="engine.js?v=1.0.0"></script>
+<script src="chars.js?v=1.0.0"></script>
+<script src="game.js?v=1.0.0"></script>
+</body>
+</html>

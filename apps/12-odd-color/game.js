@@ -1,19 +1,13 @@
-/* MonoMint · NO.12 다른 색 찾기 — Game logic (v1.1.0)
+/* MonoMint · NO.12 너만 다름 — Game logic (v2.0.0)
    100% vanilla JS, 0 dependencies, localStorage only.
    Loop: idle → count (3·2·1) → play (60 s) → over.
 
-   Each board is an n×n grid of one colour with exactly one tile a little
-   lighter or darker. Tap it and the next board is bigger and closer in
-   colour (2×2 up to 8×8; the lightness gap shrinks from 22 % toward 2 %).
-   A wrong tile costs 3 seconds, every 10 found give 3 back, and after
-   10 seconds on one board the odd tile starts to pulse. Score = tiles found.
-
-   v1.1.0 polish: finds within 1.5 s of the board keep a SPEED COMBO; from
-   the 5th in a row the stage goes FEVER (gold border, wave + sparks, +0.5 s
-   per find), a wrong tap breaks the combo and flashes the stage, passing the
-   old best mid-round shows a live NEW BEST burst, the last odd tile gets a
-   gold outline with a tag, and the result card carries a colour grade and
-   top level / best combo / smallest gap. Web Audio effects in audio.js.
+   Each board is an n×n grid (2×2 up to 7×7) of little faces with exactly one
+   that differs. Every level takes the next wave kind: colour, shape, tilt,
+   face, then decoy (identical tiles wiggle to mislead). A wrong tile costs
+   3 seconds, every 10 found give 3 back, and after 10 seconds on one board
+   the odd tile starts to pulse. 5 correct in a row turns on FEVER
+   (+0.5 s per find) until a wrong tap. Score = tiles found.
 
    KO/EN: every dynamic string goes through the shared switch
    (../../assets/i18n.js). */
@@ -50,12 +44,11 @@
   var HURRY_MS = 5000;         // the last seconds tick
   var GUARD_MS = 140;          // taps this soon after a new board are a carried-over double tap
   var AGAIN_MS = 450;          // the result card ignores presses this soon after time up
-  var MAX_N = 8;               // the biggest grid
+  var MAX_N = 7;               // the biggest grid
   var GAP0 = 22;               // lightness gap (percentage points) on level 1
   var GAP_DECAY = 0.88;        // each level keeps this share of the gap
   var GAP_MIN = 2;             // the gap never gets smaller than this
-  var SPEED_MS = 1500;         // a find this soon after the board appears is a speed find
-  var FEVER_AT = 5;            // this many speed finds in a row turns on FEVER
+  var FEVER_AT = 5;            // this many correct taps in a row turns on FEVER
   var FEVER_BONUS = 500;       // every find while FEVER lasts gives this much time back
   var WRONG_MS = 380;          // the red stage flash after a wrong tile
   var BURST_MS = 1000;         // the live NEW BEST stamp stays this long
@@ -123,11 +116,15 @@
     base: null,             // {h, s, l}
     oddL: 0,                // the odd tile's lightness
     gap: GAP0,
+    kind: 'color',          // this wave's difference
+    look: null,
+    oddLook: null,
+    decoys: [],
     finest: 0,              // smallest gap found this round
     biggest: 0,             // biggest grid found this round
     boardElapsed: 0,
     hintShown: false,
-    combo: 0,               // consecutive speed finds (board solved within SPEED_MS)
+    combo: 0,               // consecutive correct taps
     maxCombo: 0,            // best combo this round
     bestCombo: 0,           // best combo ever (saved)
     fever: false,           // true while combo >= FEVER_AT
@@ -242,6 +239,34 @@
     return String(v);
   }
 
+  /* ---------- wave variants ---------- */
+  /* each level takes the next kind, so colour is only one wave in five */
+  var KINDS = ['color', 'shape', 'rotate', 'face', 'decoy'];
+  function kindFor(level) { return KINDS[(level - 1) % KINDS.length]; }
+
+  var SHAPES = [
+    '<circle cx="50" cy="50" r="38"/>',
+    '<rect x="14" y="14" width="72" height="72" rx="14"/>',
+    '<path d="M50 9 93 85H7Z" stroke-linejoin="round"/>',
+    '<path d="M50 6 94 50 50 94 6 50Z"/>'
+  ];
+  var EYES = '<circle cx="38" cy="47" r="5"/><circle cx="62" cy="47" r="5"/>';
+  function mouth(d) { return '<path d="' + d + '" fill="none" stroke="#111" stroke-width="6" stroke-linecap="round"/>'; }
+  var SMILE = 'M37 63Q50 75 63 63';
+  var FACES = [
+    EYES + mouth(SMILE),
+    EYES + mouth('M37 71Q50 59 63 71'),
+    EYES + mouth('M38 66H62'),
+    '<circle cx="38" cy="47" r="5"/>' + mouth('M56 47H68') + mouth(SMILE),
+    EYES + '<circle cx="50" cy="67" r="7"/>'
+  ];
+
+  function creature(shape, face, deg) {
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(' + deg + ' 50 50)">' +
+      '<g fill="#fff" fill-opacity=".5">' + SHAPES[shape] + '</g>' +
+      '<g fill="#111">' + FACES[face] + '</g></g></svg>';
+  }
+
   /* ---------- boards ---------- */
   function newBoard() {
     var n = sizeFor(S.level);
@@ -262,6 +287,25 @@
     S.base = { h: h, s: s, l: l };
     S.oddL = oddL;
     S.odd = Math.floor(rand() * n * n);
+    S.kind = kindFor(S.level);
+    var shape = Math.floor(rand() * SHAPES.length);
+    S.look = { shape: shape, face: 0, deg: 0 };
+    S.oddLook = { shape: shape, face: 0, deg: 0 };
+    S.decoys = [];
+    if (S.kind === 'shape') {
+      S.oddLook.shape = (shape + 1 + Math.floor(rand() * (SHAPES.length - 1))) % SHAPES.length;
+    } else if (S.kind === 'rotate') {
+      S.oddLook.deg = Math.round(Math.max(18, 90 * Math.pow(0.95, S.level))) * (rand() < 0.5 ? -1 : 1);
+    } else if (S.kind === 'face' || S.kind === 'decoy') {
+      S.oddLook.face = 1 + Math.floor(rand() * (FACES.length - 1));
+    }
+    /* decoys look like everyone else; they only wiggle to pull the eye */
+    if (S.kind === 'decoy') {
+      while (S.decoys.length < n - 1) {
+        var j = Math.floor(rand() * n * n);
+        if (j !== S.odd && S.decoys.indexOf(j) < 0) S.decoys.push(j);
+      }
+    }
     S.boardElapsed = 0;
     S.hintShown = false;
     S.guardUntil = now() + GUARD_MS;
@@ -339,10 +383,8 @@
 
   function found() {
     var tile = (board.children || [])[S.odd];
-    var fast = S.boardElapsed <= SPEED_MS;
     S.score++;
-    if (fast) S.combo++;
-    else S.combo = 0;
+    S.combo++;
     if (S.combo > S.maxCombo) S.maxCombo = S.combo;
     if (S.combo > S.bestCombo) {
       S.bestCombo = S.combo;
@@ -351,7 +393,7 @@
     var feverNow = S.combo >= FEVER_AT;
     var enteredFever = feverNow && !S.fever;
     S.fever = feverNow;
-    if (!S.finest || S.gap < S.finest) S.finest = S.gap;
+    if (S.kind === 'color' && (!S.finest || S.gap < S.finest)) S.finest = S.gap;
     if (S.n > S.biggest) S.biggest = S.n;
 
     var bonus = S.score % BONUS_EVERY === 0;
@@ -574,7 +616,7 @@
     }
     scoreNow.textContent = String(S.score);
     levelVal.textContent = t('level', { n: S.level });
-    diffVal.textContent = t('diff', { d: oneDecimal(S.gap) });
+    diffVal.textContent = t('kind.' + (S.kind || 'color'));
   }
 
   function renderBoard() {
@@ -594,7 +636,10 @@
       tile.className = 'tile';
       tile.setAttribute('data-i', String(i));
       tile.setAttribute('aria-label', t('a11y.tile', { r: Math.floor(i / n) + 1, c: (i % n) + 1 }));
-      tile.style.background = i === S.odd ? oddColor : baseColor;
+      tile.style.background = (i === S.odd && S.kind === 'color') ? oddColor : baseColor;
+      var look = i === S.odd ? S.oddLook : S.look;
+      tile.innerHTML = creature(look.shape, look.face, look.deg);
+      if (S.decoys.indexOf(i) >= 0) tile.className += ' is-decoy';
       board.appendChild(tile);
     }
     board.classList.remove('is-new');
@@ -823,6 +868,7 @@
     get score() { return S.score; },
     get n() { return S.n; },
     get odd() { return S.odd; },
+    get kind() { return S.kind; },
     get gap() { return Math.round(S.gap * 100) / 100; },
     get base() { return S.base ? { h: S.base.h, s: S.base.s, l: S.base.l } : null; },
     get oddL() { return S.oddL; },

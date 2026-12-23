@@ -3,6 +3,13 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## 12 너만 다름 / ODD ONE v2.0.0 (2026-12-24)
+
+- 「다른 색 찾기」를 **너만 다름 / ODD ONE**으로 리브랜딩. 주소(`apps/12-odd-color/`)와 저장 키(`monomint.oddcolor.v1`)는 그대로.
+- 웨이브 변주: 색 → 모양 → 기울기 → 표정 → 미끼(들썩이는 똑같은 칸). CSS·SVG만 사용.
+- 콤보 기준을 1.5초 이내에서 **연속 정답**으로 변경, 5콤보부터 FEVER.
+- 시작 화면 설명 문구 제거, 최대 판 8×8 → 7×7(누르는 칸 크기 확보).
+
 ## [Unreleased]
 
 ### Fixed — 20 썸 밀당 v1.7.1 · 지난 판 결과 버튼 중복·고친 도전 링크 턴 수 (1223, 소피 P2·P3)

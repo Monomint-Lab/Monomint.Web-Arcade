@@ -40,10 +40,53 @@ test('01 zip: 광고·분석 태그와 사이트 복귀 링크가 없다', () =>
   }
 });
 
-test('19·20은 토스 목록에 없어서 거절 (종료 2)', () => {
-  const r = run(tool, '19', '--out-dir', tmp);
+test('토스 목록에 없는 게임은 거절 (종료 2)', () => {
+  const r = run(tool, '02', '--out-dir', tmp);
   assert.equal(r.status, 2);
   assert.match(r.stderr, /not in the Toss list/);
+});
+
+test('19·20 빌드: 종료 0, 루트 index.html, 광고·분석·허브 링크 없음', () => {
+  const r = run(tool, '19', '20', '--out-dir', tmp);
+  assert.equal(r.status, 0, r.stderr);
+  const bad = /googletagmanager|googlesyndication|google-adsense-account|gtag\s*\(|\.\.\/\.\.\/assets\/|\.\.\/\.\.\/(?:["'#?])/;
+  for (const zip of ['queenraged-toss.zip', 'pushover-toss.zip']) {
+    const files = unzip(path.join(tmp, zip));
+    assert.ok('index.html' in files, zip + ': index.html at root');
+    for (const [name, text] of Object.entries(files)) {
+      if (/\.(html|webmanifest)$/.test(name)) assert.doesNotMatch(text, bad, zip + ' ' + name);
+    }
+  }
+});
+
+test('01·19·20 zip JS: GA ID·gtag 0건, 문법 정상', () => {
+  const r = run(tool, '--out-dir', tmp);
+  assert.equal(r.status, 0, r.stderr);
+  for (const zip of ['orbit-merge-toss.zip', 'queenraged-toss.zip', 'pushover-toss.zip']) {
+    const scripts = Object.entries(unzip(path.join(tmp, zip))).filter(([name]) => name.endsWith('.js'));
+    assert.ok(scripts.some(([name]) => name === 'game.js'), zip + ': game.js packed');
+    for (const [name, text] of scripts) {
+      assert.doesNotMatch(text, /G-[A-Z0-9]{8,}|gtag/, zip + ' ' + name);
+      const file = path.join(tmp, 'check.js');
+      fs.writeFileSync(file, text);
+      const c = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+      assert.equal(c.status, 0, zip + ' ' + name + '\n' + c.stderr);
+    }
+  }
+});
+
+test('--verify: JS에 gtag 호출이나 GA ID가 남은 zip은 1', () => {
+  const files = unzip(out);
+  const py = 'import json,sys,zipfile\nz=zipfile.ZipFile(sys.argv[1],"w")\n' +
+    'for n,t in json.load(sys.stdin).items(): z.writestr(n,t)\nz.close()';
+  for (const left of [';window.gtag("event", "x");', '// G-TEST123456']) {
+    const zip = path.join(tmp, 'left.zip');
+    const input = JSON.stringify({ ...files, 'game.js': files['game.js'] + '\n' + left });
+    assert.equal(spawnSync('python3', ['-c', py, zip], { input, encoding: 'utf8' }).status, 0);
+    const r = run(tool, '--verify', zip);
+    assert.equal(r.status, 1, left);
+    assert.match(r.stderr, /game\.js: analytics left in the copy/);
+  }
 });
 
 test('--verify: 정상 zip은 0, 깨진 zip 경로는 2', () => {

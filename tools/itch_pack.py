@@ -87,6 +87,16 @@ GOOGLE_TAG_RES = [
     re.compile(r'[ \t]*<script\b[^>]*>(?:(?!</script>).)*?adsbygoogle(?:(?!</script>).)*?</script>[ \t]*\n?', re.S),
 ]
 
+# The same for the scripts: comments naming the GA ID or gtag, and the guarded
+# event calls. The track() wrappers stay as no-ops, so their callers still work.
+# A call written another way is not removed here; verify_entries fails the build.
+GA_JS_RES = [
+    re.compile(r'[ \t]*/\*(?:(?!\*/).)*?(?:\bG-[A-Z0-9]{8,}|\bgtag\b)(?:(?!\*/).)*\*/(?:[ \t]*\n)?', re.S),
+    re.compile(r"if \(typeof (?:window|root)\.gtag === 'function'\) \{\s*(?:try \{\s*)?"
+               r"(?:window|root)\.gtag\([^;]*\);\s*(?:\} catch \(\w+\) \{[^{}]*\}\s*)?\}"),
+]
+GA_LEFT_RE = re.compile(r'\bG-[A-Z0-9]{8,}|\bgtag\b')
+
 # The cross-promo banner is nothing but links to other MonoMint pages.
 CROSS_RES = [
     re.compile(r'[ \t]*<script\b[^>]*\bsrc="[^"]*mm-cross\.js[^"]*"[^>]*>\s*</script>[ \t]*\n?'),
@@ -154,10 +164,18 @@ def portal_clean(out):
     return strip_external_links(out)
 
 
+def script_clean(out):
+    for pattern in GA_JS_RES:
+        out = pattern.sub('', out)
+    return out
+
+
 def rewritten(name, text):
     if name.endswith(".webmanifest"):
         # icon src entries sit inside the one level the zip serves as its root
         return text.replace("../../assets/", "assets/")
+    if name.endswith(".js"):
+        return script_clean(text)
     if not name.endswith(".html"):
         return text
     out = text
@@ -305,6 +323,9 @@ def verify_entries(entries):
         except UnicodeDecodeError:
             bad.append("%s: not UTF-8" % name)
             continue
+        if name.endswith((".html", ".js")):
+            bad += ["%s: analytics left in the copy: %s" % (name, t)
+                    for t in sorted(set(GA_LEFT_RE.findall(text)))]
         if name.endswith(".html"):
             bad += ["%s: tracker or ad tag %s" % (name, t) for t in TRACKERS if t in text]
             page = _Refs()
@@ -342,7 +363,7 @@ def build(game):
         for name, src in files_of(game):
             with open(src, "rb") as f:
                 raw = f.read()
-            if name.endswith((".html", ".webmanifest")):
+            if name.endswith((".html", ".js", ".webmanifest")):
                 raw = rewritten(name, raw.decode("utf-8")).encode("utf-8")
             z.writestr(name, raw)
     return buf.getvalue()

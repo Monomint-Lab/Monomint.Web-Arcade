@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — KO/EN dictionary (v1.3.0)
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — KO/EN dictionary (v1.3.1)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup and in
    game.js fallbacks. Placeholders: {n} {date} {time} {hints} {mistakes} {streak} {left}. */
 window.MM_I18N = {
@@ -116,7 +116,7 @@ window.MM_I18N = {
     'result.newBest': '내 최고 기록!',
     'result.nextPlain': '다음 판까지 {left}',
     'share.statLv': '{grade} · ⏱ {time} · 힌트 {hints} · 실수 {mistakes}',
-    'share.dare': '오늘 킹받는 퀸 {time} 컷, 너도?',
+    'share.dare': '오늘 같은 판 {time} 컷, 너도 되나?',
     'share.dareLv': '킹받는 퀸 {lv} {time} 컷, 너도?',
     'a11y.clear': '모두 지우기',
     'tool.auto': '자동 ×',
@@ -257,7 +257,7 @@ window.MM_I18N = {
     'result.newBest': 'New personal best!',
     'result.nextPlain': 'Next puzzle in {left}',
     'share.statLv': '{grade} · ⏱ {time} · hints {hints} · mistakes {mistakes}',
-    'share.dare': 'I beat today\'s Queenraged in {time}. You?',
+    'share.dare': 'I beat today\'s board in {time}. Can you?',
     'share.dareLv': 'I beat a {lv} Queenraged board in {time}. You?',
     'a11y.clear': 'Clear all',
     'tool.auto': 'Auto ×',

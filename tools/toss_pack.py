@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""토스 제출용 zip 묶기 (골격, 1223). 지금은 01(궤도 합체)만.
+"""토스 제출용 zip 묶기 (골격, 1223). 목록: 01(궤도 합체), 19(킹받는 퀸), 20(썸 밀당).
 
     python3 tools/toss_pack.py 01                    # -> ../downloads/orbit-merge-toss.zip
+    python3 tools/toss_pack.py 19 20 --out-dir /tmp/x  # 여러 개, 출력 폴더 지정
     python3 tools/toss_pack.py 01 --out /tmp/x.zip   # 파일 이름 지정
     python3 tools/toss_pack.py --verify a.zip        # 기존 zip만 검사
 
 빌드·검사는 tools/itch_pack.py를 그대로 가져다 씁니다(복제 없음). 여기서 하는 일은
-묶을 게임 목록(TOSS)과 출력 이름을 정하는 것뿐입니다. 19·20은 아직 넣지 않았습니다.
+묶을 게임 목록(TOSS)과 출력 이름을 정하는 것뿐입니다. 라이브 파일은 건드리지 않고,
+zip 안의 사본에서만 GA·AdSense·허브·다른 앱 링크를 뺍니다(itch_pack.portal_clean).
 제출 규격(용량·진입 방식 등)은 여기서 판정하지 않습니다 — 미확인 항목으로 남깁니다.
 업로드·제출은 하지 않습니다. 제출은 Carpe.diem 결정 후에 합니다.
 종료 코드: 0 OK · 1 검사 실패(zip 안 씀) · 2 인자·파일 오류.
@@ -22,6 +24,8 @@ import itch_pack as ip  # noqa: E402  (same folder; shared build and checks)
 # 토스 묶음 목록. 키는 itch_pack.GAMES 의 키와 같아야 합니다.
 TOSS = {
     "01": {"zip": "orbit-merge-toss.zip"},
+    "19": {"zip": "queenraged-toss.zip"},
+    "20": {"zip": "pushover-toss.zip"},
 }
 
 DEFAULT_OUT_DIR = os.path.join(os.path.dirname(os.path.dirname(ip.ROOT)), "downloads")
@@ -37,7 +41,7 @@ def pack(game):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Build and check the Toss zip (skeleton: 01 only).")
+    ap = argparse.ArgumentParser(description="Build and check the Toss zips (01, 19, 20).")
     ap.add_argument("games", nargs="*", metavar="GAME", help="01 (default: all listed in TOSS)")
     ap.add_argument("--out-dir", default=DEFAULT_OUT_DIR)
     ap.add_argument("--out", help="exact zip path (needs exactly one GAME)")

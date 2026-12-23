@@ -39,8 +39,8 @@ test('rewarded pays once, then the limit holds until resetRound', async () => {
   assert.equal(gate.available('b', 'bomb', 1), true, 'another app has its own count');
   gate.resetRound('a');
   assert.equal((await ask(gate)).result, 'rewarded');
-  assert.deepEqual(events[0], ['ad_offer', { app: 'a', placement: 'bomb' }]);
-  assert.deepEqual(events[1], ['ad_reward', { app: 'a', placement: 'bomb' }]);
+  assert.deepEqual(events[0], ['ad_offer', { app: 'a', app_id: 'a', placement: 'bomb' }]);
+  assert.deepEqual(events[1], ['ad_reward', { app: 'a', app_id: 'a', placement: 'bomb' }]);
 });
 
 test('skipped, failed and a throwing provider pay nothing and keep the count', async () => {

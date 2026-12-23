@@ -823,7 +823,7 @@
       }
       S.pastDate = d; S.pastWon = null;
       start(S.pack.byDate[d], 'past');
-      if (dare > S.st.turns) { dare = 0; }  /* 1223-34 (소피 P3) 손으로 고친 주소의 턴 수가 판의 턴 수보다 크면 보이지 않음 */
+      if (S.st && dare > S.st.turns) { dare = 0; }  /* 1223-34 (소피 P3) 손으로 고친 주소의 턴 수가 판의 턴 수보다 크면 보이지 않음 */
       banner(dare ? t('banner.pastDare', { n: dare }) : t('banner.pastOpen'), t('btn.today'), goToday);
       return;
     }
@@ -836,7 +836,7 @@
     if (!p) { startBase(); banner(lost ? t('banner.lost') + ' · ' + t('banner.out') : t('banner.out')); return; }
     if (log.daily(S.now).done) {
       start(p, 'daily', false, true);
-      if (dare > S.st.turns) { dare = 0; }
+      if (S.st && dare > S.st.turns) { dare = 0; }
       S.over = 'win'; S.hints = log.daily(S.now).hints; S.won = S.won || loadWon();
       showResult();
       /* v1.5.1 오늘 판을 이미 푼 사람이 친구 링크로 오면 두 턴 수를 나란히 */
@@ -844,7 +844,7 @@
       return;
     }
     start(p, 'daily');
-    if (dare > S.st.turns) { dare = 0; }
+    if (S.st && dare > S.st.turns) { dare = 0; }
     var si = log.streakInfo(S.now);
     if (si.state === 'restorable' && Gate.available(APP, 'streak_restore', 1)) {
       banner(t('banner.streak', { n: si.count }), t('ad.streak'), function () {

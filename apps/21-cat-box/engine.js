@@ -15,7 +15,18 @@
     { id: 7, W: 6, H: 7, lo: 3, hi: 5, rotate: true, soft: 4, big: 3 },
     { id: 8, W: 6, H: 8, lo: 3, hi: 5, rotate: false, soft: 4, big: 3 },
     { id: 9, W: 7, H: 7, lo: 3, hi: 5, rotate: false, soft: 5, big: 3 },
-    { id: 10, W: 7, H: 7, lo: 3, hi: 5, rotate: true, soft: 5, big: 3 }
+    { id: 10, W: 7, H: 7, lo: 3, hi: 5, rotate: true, soft: 5, big: 3 },
+    /* 11~20: ok = 솔버가 해답을 확인한 연습 번호만 낸다(tools/catbox_verify.js). 7×8을 넘기지 않는다 */
+    { id: 11, W: 6, H: 8, lo: 3, hi: 5, rotate: true, soft: 5, big: 3, ok: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] },
+    { id: 12, W: 7, H: 7, lo: 3, hi: 4, rotate: false, soft: 5, big: 3, ok: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] },
+    { id: 13, W: 7, H: 8, lo: 4, hi: 5, rotate: false, soft: 5, big: 3, ok: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] },
+    { id: 14, W: 7, H: 7, lo: 3, hi: 4, rotate: true, soft: 5, big: 3, ok: [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] },
+    { id: 15, W: 7, H: 8, lo: 3, hi: 5, rotate: false, soft: 5, big: 3, ok: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] },
+    { id: 16, W: 7, H: 8, lo: 3, hi: 4, rotate: false, soft: 5, big: 3, ok: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] },
+    { id: 17, W: 6, H: 8, lo: 3, hi: 4, rotate: true, soft: 5, big: 3, ok: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] },
+    { id: 18, W: 7, H: 8, lo: 4, hi: 5, rotate: true, soft: 5, big: 3, ok: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] },
+    { id: 19, W: 7, H: 8, lo: 3, hi: 5, rotate: true, soft: 5, big: 3, ok: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] },
+    { id: 20, W: 7, H: 8, lo: 3, hi: 4, rotate: true, soft: 5, big: 3, ok: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] }
   ];
 
   function rng(s) {
@@ -109,8 +120,26 @@
     var st = STAGES[stage - 1], W = st.W, H = st.H, out = placed.slice(), nodes = 0;
     var g = occupancy(W, H, out);
     var shapes = pieces.map(function (p) { return turns(p.shape, st.rotate); });
+    /* 남은 가장 작은 고양이도 못 들어가는 빈 구역이 있으면 그 가지는 버린다 */
+    function dead() {
+      var min = Infinity, seen = {};
+      pieces.forEach(function (p, k) { if (!out[k]) { min = Math.min(min, p.shape.length); } });
+      for (var i = 0; i < W * H; i++) {
+        if (g[i] >= 0 || seen[i]) { continue; }
+        var list = [i]; seen[i] = 1;
+        for (var j = 0; j < list.length; j++) {
+          var x = list[j] % W, y = list[j] / W | 0;
+          SIDES.forEach(function (d) {
+            var u = x + d[0], v = y + d[1], n = v * W + u;
+            if (u >= 0 && u < W && v >= 0 && v < H && g[n] < 0 && !seen[n]) { seen[n] = 1; list.push(n); }
+          });
+        }
+        if (list.length < min) { return true; }
+      }
+      return false;
+    }
     return (function go() {
-      if (++nodes > 200000) { return null; }
+      if (++nodes > 200000 || dead()) { return null; }
       var i = g.indexOf(-1);
       if (i < 0) { return out.slice(); }
       var x = i % W, y = i / W | 0;
@@ -189,7 +218,10 @@
     var day = new Date(key + 'T00:00:00Z').getUTCDay();
     return { stage: day === 6 ? 4 : 3, seed: hash('catbox:' + key) };
   }
-  function practice(stage, n) { return { stage: stage, seed: hash('catbox:p' + stage + ':' + n) }; }
+  function practice(stage, n) {
+    var ok = STAGES[stage - 1].ok;
+    return { stage: stage, seed: hash('catbox:p' + stage + ':' + (ok && ok.length ? ok[n % ok.length] : n)) };
+  }
 
   var api = {
     STAGES: STAGES, make: make, rot: rot, norm: norm, occupancy: occupancy, fitAt: fitAt,

@@ -15,7 +15,8 @@ window.MM_I18N = {
     'mood.corner': '구석 최고다냥|아늑~', 'mood.squish': '꾸깃…|만두 됐다냥', 'mood.boss': '내가 대장이다냥', 'mood.loaf': '바닥 뜨끈하다냥|식빵 굽는 중',
     'mood.lean': '벽 기대기~', 'mood.love': '골골골~|여기 좋다냥', 'mood.calm': '냐암…|zzz', 'mood.lonely': '휑하다냥…',
     'win': '골골골… 다 들어갔어요', 'win.line': '{n}마리 · {t}', 'win.next': '다음 상자', 'win.stage': '다음 단계',
-    'share.text': '고양이 상자 {name} · {n}마리를 {t}에 담았어요. 너도 해 봐', 'time': '{m}분 {s}초',
+    'share.text': '고양이 상자 {name} · {n}마리를 {t}에 담았어요. 이 기록 이길 수 있어요?', 'time': '{m}분 {s}초', 'time.s': '{s}초',
+    'vs.go': '도전: {t} 안에!', 'vs.win': '도전 성공 (상대 {t})', 'vs.lose': '아깝다 (상대 {t})', 'vs.tie': '무승부 (상대 {t})',
     'foot.guide': '가이드'
   },
   en: {
@@ -33,7 +34,8 @@ window.MM_I18N = {
     'mood.corner': 'Corners are best|Cozy~', 'mood.squish': 'Squished…|I am a dumpling', 'mood.boss': "I'm the boss", 'mood.loaf': 'Warm floor|Loaf mode',
     'mood.lean': 'Leaning~', 'mood.love': 'Purrr~|Love it here', 'mood.calm': 'Mmm…|zzz', 'mood.lonely': 'So empty here…',
     'win': 'Purrr… everyone fits', 'win.line': '{n} cats · {t}', 'win.next': 'Next box', 'win.stage': 'Next level',
-    'share.text': 'Cat Box {name} · I packed {n} cats in {t}. Your turn', 'time': '{m}m {s}s',
+    'share.text': 'Cat Box {name} · I packed {n} cats in {t}. Can you beat it?', 'time': '{m}m {s}s', 'time.s': '{s}s',
+    'vs.go': 'Beat {t}!', 'vs.win': 'You beat {t}', 'vs.lose': 'So close (theirs: {t})', 'vs.tie': 'Tied at {t}',
     'foot.guide': 'Guide'
   }
 };

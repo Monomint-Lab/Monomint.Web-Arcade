@@ -70,8 +70,8 @@
 | `assets/mm-cross.js?v=` (01·03·07·08·09·10·11·12·13·14·15·16·18 결과 화면, B1 교차 유입 배너) | `1.0.0` | 이 파일의 머리 주석·`VERSION`(바꾸면 둘을 함께, 부르는 네 페이지의 `?v=`도) |
 | `assets/mm-kit.js?v=` (봇이 새로 만드는 앱의 셸 · 19 킹받는 퀸 · 20 밀당) | `1.2.0` | 이 파일의 머리 주석·`VERSION`(= `agent.KIT_VER`, 바꾸면 셋을 함께) |
 | `assets/mm-adgate.js?v=` (01 보상형 광고 훅, 킹받는 퀸·밀당에서 재사용 예정) | `1.0.0` | 이 파일의 머리 주석·`VERSION`(바꾸면 둘을 함께) |
-| 01 게임·01 가이드 pill | `v1.13.2` | 01 앱 버전 |
-| 01 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `rules.js?v=` | `1.13.2` | 01 앱 버전 |
+| 01 게임·01 가이드 pill | `v1.13.3` | 01 앱 버전 |
+| 01 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `rules.js?v=` | `1.13.3` | 01 앱 버전 |
 | 03 앱·03 가이드 pill | `v1.3.0` | 03 앱 버전 |
 | 03 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.3.0` | 03 앱 버전 |
 | 04 도구·04 가이드·04 프리셋 랜딩 3장 pill | `v1.5.3` | 04 앱 버전 |
@@ -96,11 +96,11 @@
 | 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` | `1.3.1` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
 | 16 앱·16 가이드 pill | `v1.2.0` | 16 앱 버전 |
 | 16 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `cards.js?v=` | `1.2.0` | 16 앱 버전(`cards.js`·`game.js`의 `VERSION`과 같게) |
-| 19 앱·19 가이드 pill | `v1.3.1` | 19 앱 버전 |
-| 19 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `ui.js?v=` | `1.3.1` | 19 앱 버전 |
+| 19 앱·19 가이드 pill | `v1.3.2` | 19 앱 버전 |
+| 19 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `ui.js?v=` | `1.3.2` | 19 앱 버전 |
 | 19 `engine.js?v=` · `assets/mm-grid.js?v=` | `1.0.0` | 이 파일들의 `VERSION`(1.2.0에서도 바뀌지 않음) |
-| 20 앱·20 가이드 pill | `v1.3.1` | 20 앱 버전 |
-| 20 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `engine.js?v=` · `chars.js?v=` | `1.3.1` | 20 앱 버전(`game.js`의 `VER`와 같게, `mm-grid.js?v=`는 19와 같은 값) |
+| 20 앱·20 가이드 pill | `v1.3.2` | 20 앱 버전 |
+| 20 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `engine.js?v=` · `chars.js?v=` | `1.3.2` | 20 앱 버전(`game.js`의 `VER`와 같게, `mm-grid.js?v=`는 19와 같은 값) |
 | 18 앱·18 가이드 pill | `v1.0.0` | 18 앱 버전 |
 | 18 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `engine.js?v=` | `1.0.0` | 18 앱 버전(`engine.js`의 `VERSION`과 같게) |
 

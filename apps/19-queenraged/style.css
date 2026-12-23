@@ -218,3 +218,7 @@ button:focus-visible { outline: 3px solid var(--mm-mint); outline-offset: 2px; }
 }
 @media (min-width: 640px) and (max-width: 1000px) and (min-aspect-ratio: 5/4) and (max-height: 880px) { .tool svg { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* 1223-21 K2 — 안내 줄과 판이 함께 보일 때(친구 링크 등)는 소개 줄과 탭 순서 줄을 접어 도구 줄을 위로 */
+.main:has(#banner:not([hidden])):has(#stage:not([hidden])) .tagline,
+.main:has(#banner:not([hidden])):has(#stage:not([hidden])) .chips { display: none; }

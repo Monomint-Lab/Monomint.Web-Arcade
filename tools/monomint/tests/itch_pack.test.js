@@ -26,6 +26,9 @@ function unzip(file) {
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout);
 }
+/* zip 사본은 GA만 뺀다: 주석, gtag 줄, 그 자리에 남는 빈 try를 빼면 원본 코드와 같아야 한다 */
+const codeWithoutGa = text => text.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map(l => l.trim())
+  .filter(l => l && !/gtag/.test(l) && !/^try \{\s*\} catch \(\w+\) \{\s*\}$/.test(l));
 const built = run(tool, '--out-dir', tmp);
 
 test('인자 없이 돌리면 3종 zip이 모두 나온다', () => {
@@ -39,7 +42,9 @@ for (const [dir, zip] of GAMES) {
     const app = path.join(root, 'apps', dir);
     for (const n of fs.readdirSync(app).filter(n => !n.startsWith('.'))) {
       assert.ok(n in files, n + ' 없음');
-      if (/\.(js|css|json)$/.test(n)) assert.equal(files[n], fs.readFileSync(path.join(app, n), 'utf8'), n);
+      const source = fs.readFileSync(path.join(app, n), 'utf8');
+      if (/\.js$/.test(n) && /gtag|G-[A-Z0-9]{8,}/.test(source)) assert.deepEqual(codeWithoutGa(files[n]), codeWithoutGa(source), n);
+      else if (/\.(js|css|json)$/.test(n)) assert.equal(files[n], source, n);
     }
     const scripts = html => [...html.matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].map(m => m[1].replace('../../', ''))
       .filter(s => !/^https:|mm-cross/.test(s));

@@ -1631,10 +1631,10 @@
   {
     "id": "20261223-220034-158",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-23T22:00:34",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-23T22:01:30",
+    "result": "점검 정상 · 08-dodge-rush (8/41) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/08-dodge-rush/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-23T22:01:22"

@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.5.1';
+  var APP = '20-pushover', VER = '1.7.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';
   var DAY_MS = 86400000, FREE_UNDO = 1, AD_UNDO = 2, STEP_MS = 220;
@@ -436,7 +436,7 @@
   };
   var BUZZ = { push: 15, pull: 15, swap: 15, bump: 25, splash: 20, hurt: [20, 40, 20], lose: [20, 40, 20], win: 30 };
   function play(kind) {
-    if (BUZZ[kind] && navigator.vibrate) { try { navigator.vibrate(BUZZ[kind]); } catch (e) { /* 무시 */ } }
+    if (sndOn && BUZZ[kind] && navigator.vibrate) { try { navigator.vibrate(BUZZ[kind]); } catch (e) { /* 무시 */ } }
     if (!sndOn || !NOTES[kind]) { return; }
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();

@@ -7,7 +7,7 @@
 
   var APP = '19-queenraged';
   var PACK_V = 'queens-pack-1.0.0';
-  var VER = '1.3.3';
+  var VER = '1.4.0';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
   var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI;
   var I18N = window.MonoMintI18n || null;
@@ -354,7 +354,7 @@
     }
     if (how === 'tap') {
       UI.play(why ? 'bad' : to === 'place' ? 'crown' : 'mark', E.crownCount(stateGrid()));
-      if (to === 'place' && navigator.vibrate) { try { navigator.vibrate(why ? [20, 40, 20] : 15); } catch (e) { /* 무시 */ } }
+      if (to === 'place' && UI.soundOn() && navigator.vibrate) { try { navigator.vibrate(why ? [20, 40, 20] : 15); } catch (e) { /* 무시 */ } }
     }
     renderCrowns();
     refreshFlags();

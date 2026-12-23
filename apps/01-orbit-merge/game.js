@@ -1983,7 +1983,7 @@
 
   function vibrate(ms) {
     try {
-      if (navigator.vibrate) { navigator.vibrate(ms); }
+      if (navigator.vibrate && localStorage.getItem('orbitmerge.muted') !== '1') { navigator.vibrate(ms); }
     } catch (e) { /* unsupported or blocked */ }
   }
 

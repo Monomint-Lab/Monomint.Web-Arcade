@@ -1444,3 +1444,6 @@ html .badge { box-shadow: 0 0 0 2px #060809, 0 0 0 3px #fff6d8; }
 /* 터치 화면에는 키보드 안내를 띄우지 않는다 */
 @media (hover: none) and (pointer: coarse) { .pause-hint { display: none; } }
 html :focus-visible { outline-color: rgba(255, 201, 60, .8); }
+
+/* 한 손 터치 영역 44px */
+.sound, #sound { min-width: 44px; min-height: 44px; }

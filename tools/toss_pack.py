@@ -16,7 +16,9 @@ zip 안의 사본에서만 GA·AdSense·허브·다른 앱 링크를 뺍니다(i
 import argparse
 import io
 import os
+import re
 import sys
+import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import itch_pack as ip  # noqa: E402  (same folder; shared build and checks)
@@ -31,13 +33,117 @@ TOSS = {
 DEFAULT_OUT_DIR = os.path.join(os.path.dirname(os.path.dirname(ip.ROOT)), "downloads")
 
 
+# ---- 1223-13: Toss-only changes, applied to the zip copy (live files and the itch zips stay) ----
+LEGAL_DIR = os.path.join(ip.ROOT, "tools", "toss-legal")
+NO_ADS = "이 버전에는 광고가 없어요."
+
+# (file, old, new). Each must match: if the source changes, the build fails here.
+REPLACE = {
+    "01": [
+        ("game.js", "var LIVE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/';", "var LIVE_URL = '';"),
+        ("game.js", "lines.push(t('share.play', { url: shareUrl() }));", ""),
+    ],
+    "19": [
+        ("game.js", "var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';", "var BASE_URL = '';"),
+        ("game.js", "var url = BASE_URL + (daily || arch ? '?d=' + date : '?b=' + S.puzzle.id) + '&t=' + Math.round(S.elapsed / 1000);", ""),
+        ("game.js", "emojiGrid() + '\\n' + url", "emojiGrid()"),
+        ("guide.html", "광고 보상 버튼은 보상형 광고 공급자가 연결된 뒤에만 나타나며, 지금은 연결되어 있지 않습니다.", NO_ADS),
+        ("guide.html", "광고 보상은 아직 연결되어 있지 않습니다.", NO_ADS),
+        ("guide.html", "보상형 광고 버튼은 광고 공급자가 연결된 뒤에만 나타납니다.", ""),
+        ("guide.html", "어제 빠뜨렸다면 다시 하루를 채워 이어 가는 복구가 있지만, 광고 보상이 연결된 뒤에 7일에 1번만 쓸 수 있습니다.", "어제 빠뜨리면 연속 일수는 1부터 다시 셉니다."),
+        ("guide.html", " 저금은 이 기기에만 남고 광고로는 채워지지 않습니다.", " 저금은 이 기기에만 남습니다."),
+        ("guide.html", "플레이 중에는 광고가 나오지 않고, 사이트 공통 광고는 화면 아래쪽에만 보일 수 있습니다.", NO_ADS),
+    ],
+    "20": [
+        ("game.js", "var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';", "var BASE_URL = '';"),
+        ("game.js", "var url = BASE_URL + (dated ? '?d=' + date + '&t=' + w.turns : '?b=' + S.puzzle.id);", "var url = '';"),
+        ("game.js", "statLine() + (streak ? ' · ' + streak : '') + '\\n' + url, url: url", "statLine() + (streak ? ' · ' + streak : ''), url: url"),
+        ("game.js", "Kit.shareBar($('shareBar'), shareParts, { copy: true });", "Kit.shareBar($('shareBar'), shareParts, { copy: false });"),
+        ("guide.html", "사이트 공통 광고가 화면에 보일 수 있습니다. 광고를 보고 보상을 받는 버튼은 보상형 광고가 연결된 뒤에만 나타나며, 지금은 연결되어 있지 않습니다.", NO_ADS),
+    ],
+}
+# mm-kit falls back to the page address when a game gives no share link
+KIT_REPLACE = [
+    ("var url = shortUrl(o.url || (root.location ? root.location.href : ''));", "var url = '';"),
+    ("var url = o.url || (root.location ? root.location.href.replace(/[?#].*$/, '') : '');", "var url = '';"),
+    ("text: text, url: url })", "text: text })"),
+]
+ADTEST_RE = re.compile(r"[ \t]*if \(/\[\?&\]adtest=1.*?\n[ \t]*api\.setProvider\(.*?\n[ \t]*\}\n", re.S)
+ADTEST_NOTE_RE = re.compile(r"[ \t]*\* \?adtest=1[^\n]*\n")
+WEB_META_RES = [
+    re.compile(r'[ \t]*<script type="application/ld\+json">.*?</script>[ \t]*\n?', re.S),
+    re.compile(r'[ \t]*<link rel="canonical"[^>]*>[ \t]*\n?'),
+    re.compile(r'[ \t]*<meta (?:property|name)="(?:og:url|og:image|twitter:image)"[^>]*>[ \t]*\n?'),
+]
+# 01 rescue section describes ads the Toss build does not have
+RESCUE_RE = re.compile(r'[ \t]*<h3 class="mm-h3">위기 구조.*?</p>[ \t]*\n', re.S)
+# short screens: the tagline and the tap legend give their room to the 8x8 board
+TOSS_CSS = {
+    "19": "\n@media (max-height: 760px) and (max-aspect-ratio: 5/4) {\n  .tagline, .chips { display: none; }\n"
+          "  .frame { width: min(100%, max(248px, calc(100svh - 302px))); }\n}\n",
+}
+LEGAL_LINKS = ('<p style="text-align:center;padding:16px"><a style="display:inline-block;min-height:44px;margin:0 12px" href="terms.html">이용약관</a>'
+               '<a style="display:inline-block;min-height:44px;margin:0 12px" href="privacy.html">개인정보처리방침</a></p>\n</body>')
+
+
+def _sub(game, name, text, old, new):
+    if old not in text:
+        raise ValueError("%s %s: Toss replacement no longer matches: %s" % (game, name, old[:60]))
+    return text.replace(old, new)
+
+
+def toss_entries(game, entries):
+    files = {n: b for n, b in entries}
+    text = {n: b.decode("utf-8") for n, b in files.items() if n.endswith((".html", ".js", ".css"))}
+    for name, old, new in REPLACE[game]:
+        text[name] = _sub(game, name, text[name], old, new)
+    if "assets/mm-kit.js" in text:
+        for old, new in KIT_REPLACE:
+            text["assets/mm-kit.js"] = _sub(game, "mm-kit.js", text["assets/mm-kit.js"], old, new)
+    gate = text["assets/mm-adgate.js"]
+    gate, n = ADTEST_RE.subn("", gate)
+    if n != 1:
+        raise ValueError("%s mm-adgate.js: the adtest block no longer matches" % game)
+    text["assets/mm-adgate.js"] = ADTEST_NOTE_RE.sub("", gate)
+    for name in [n for n in text if n.endswith(".js")]:
+        text[name] = text[name].replace("?adtest=1", "a test flag")  # comments only, the code is gone
+    if game == "01":
+        text["game.js"] = _sub(game, "game.js", text["game.js"], "xml(cardHost())", "''")
+        text["guide.html"], n = RESCUE_RE.subn("", text["guide.html"])
+        if n != 1:
+            raise ValueError("01 guide.html: the rescue section no longer matches")
+    for name in [n for n in text if n.endswith(".html")]:
+        for pattern in WEB_META_RES:
+            text[name] = pattern.sub("", text[name])
+    text["style.css"] += TOSS_CSS.get(game, "")
+    text["guide.html"] = _sub(game, "guide.html", text["guide.html"], "</body>", LEGAL_LINKS)
+    files.update({n: t.encode("utf-8") for n, t in text.items()})
+    for name in ("terms.html", "privacy.html"):
+        with open(os.path.join(LEGAL_DIR, name), "rb") as f:
+            files[name] = f.read()
+    return list(files.items())
+
+
+def toss_problems(entries):
+    bad = []
+    for name, raw in entries:
+        if name.endswith((".html", ".js", ".json", ".css", ".webmanifest")):
+            for word in ("monomint-lab.github.io", "adtest", "사이트 공통 광고"):
+                if word in raw.decode("utf-8"):
+                    bad.append("%s: %s left in the Toss copy" % (name, word))
+    return bad
+
+
 def pack(game):
     """(zip bytes, entries, problems) for one game. Nothing is written here."""
-    data = ip.build(game)
-    entries = ip.read_zip(io.BytesIO(data))
+    entries = toss_entries(game, ip.read_zip(io.BytesIO(ip.build(game))))
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, raw in entries:
+            z.writestr(name, raw)
     bad = (["%s: in the app folder but not packed" % n for n in ip.unlisted(game)]
-           + ip.verify_entries(entries))
-    return data, entries, bad
+           + ip.verify_entries(entries) + toss_problems(entries))
+    return buf.getvalue(), entries, bad
 
 
 def main(argv=None):
@@ -51,7 +157,13 @@ def main(argv=None):
     if args.verify:
         if args.games or args.out:
             ap.error("--verify does not build: drop GAME and --out")
-        return ip.main(["--verify", *args.verify])
+        code = ip.main(["--verify", *args.verify])
+        for path in args.verify:
+            if code == 2:
+                break
+            if ip.report(path, toss_problems(ip.read_zip(path))):
+                code = 1
+        return code
 
     games = list(dict.fromkeys(args.games)) or sorted(TOSS)
     unknown = [g for g in games if g not in TOSS]
@@ -66,7 +178,12 @@ def main(argv=None):
         if missing:
             print("missing files: %s" % ", ".join(missing), file=sys.stderr)
             return 2
-        data, entries, bad = pack(game)
+        try:
+            data, entries, bad = pack(game)
+        except (KeyError, ValueError) as e:
+            print(e, file=sys.stderr)
+            code = 1
+            continue
         if ip.report(game, bad):
             code = 1
             continue

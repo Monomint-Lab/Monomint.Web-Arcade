@@ -46,7 +46,26 @@
     return { stopMs: 20 + step * 10, shake: 3 + step * 1.6, stars: 4 + step * 3 };
   }
 
+  /* Daily streak (1223-33). Keys are local 'YYYY-MM-DD'. The day before is taken
+     from the run's own date, not from the clock, so a daily started before
+     midnight and finished after it still continues yesterday's streak. */
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  function dayBefore(key) {
+    var p = String(key).split('-');
+    var d = new Date(+p[0], +p[1] - 1, +p[2] - 1);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  /* The streak after clearing the daily of runDate; prev is { last, count } or null. */
+  function streakAfter(prev, runDate) {
+    var last = prev && prev.last, count = (prev && prev.count) || 0;
+    if (last === runDate) { return { last: runDate, count: Math.max(1, count) }; }
+    if (last && last === dayBefore(runDate)) { return { last: runDate, count: count + 1 }; }
+    return { last: runDate, count: 1 };
+  }
+
   var api = {
+    dayBefore: dayBefore,
+    streakAfter: streakAfter,
     comboMult: comboMult,
     mergePoints: mergePoints,
     burstPoints: burstPoints,

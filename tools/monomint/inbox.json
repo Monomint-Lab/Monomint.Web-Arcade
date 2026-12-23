@@ -1609,11 +1609,12 @@
   {
     "id": "20261223-200011-156",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-23T20:00:11",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-23T20:00:57"
   }
 ]

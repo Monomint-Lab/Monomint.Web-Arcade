@@ -45,8 +45,8 @@ REPLACE = {
     ],
     "19": [
         ("game.js", "var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';", "var BASE_URL = '';"),
-        ("game.js", "var url = BASE_URL + (daily || arch ? '?d=' + date : '?b=' + S.puzzle.id) + '&t=' + Math.round(S.elapsed / 1000);", ""),
-        ("game.js", "emojiGrid() + '\\n' + url", "emojiGrid()"),
+        ("game.js", "var url = P.onPortal ? (P.pageUrl || '') : BASE_URL + (daily || arch ? '?d=' + date : '?b=' + S.puzzle.id) + '&t=' + Math.round(S.elapsed / 1000);", ""),
+        ("game.js", "emojiGrid() + (url ? '\\n' + url : '')", "emojiGrid()"),
         ("guide.html", "광고 보상 버튼은 보상형 광고 공급자가 연결된 뒤에만 나타나며, 지금은 연결되어 있지 않습니다.", NO_ADS),
         ("guide.html", "광고 보상은 아직 연결되어 있지 않습니다.", NO_ADS),
         ("guide.html", "보상형 광고 버튼은 광고 공급자가 연결된 뒤에만 나타납니다.", ""),
@@ -56,8 +56,8 @@ REPLACE = {
     ],
     "20": [
         ("game.js", "var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';", "var BASE_URL = '';"),
-        ("game.js", "var url = BASE_URL + (dated ? '?d=' + date + '&t=' + w.turns : '?b=' + S.puzzle.id);", "var url = '';"),
-        ("game.js", "statLine() + (streak ? ' · ' + streak : '') + '\\n' + url, url: url", "statLine() + (streak ? ' · ' + streak : ''), url: url"),
+        ("game.js", "var url = P.onPortal ? (P.pageUrl || '') : BASE_URL + (dated ? '?d=' + date + '&t=' + w.turns : '?b=' + S.puzzle.id);", "var url = '';"),
+        ("game.js", "statLine() + (streak ? ' · ' + streak : '') + (url ? '\\n' + url : ''), url: url", "statLine() + (streak ? ' · ' + streak : ''), url: url"),
         ("game.js", "Kit.shareBar($('shareBar'), shareParts, { copy: true });", "Kit.shareBar($('shareBar'), shareParts, { copy: false });"),
         ("guide.html", "사이트 공통 광고가 화면에 보일 수 있습니다. 광고를 보고 보상을 받는 버튼은 보상형 광고가 연결된 뒤에만 나타나며, 지금은 연결되어 있지 않습니다.", NO_ADS),
     ],

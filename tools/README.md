@@ -15,6 +15,12 @@
 
 # tools/toss_pack.py — 토스 제출용 zip (01·19·20, 빌드·검사만, 업로드 없음)
 
+# tools/toss_art.py · tools/toss_capture.py · tools/toss_ait.py — 토스 제출 자산 (1223-20, 제출·업로드 없음)
+
+1. `MM_FONT_DIR=Pretendard/static python3 tools/toss_art.py` — 로고 600×600·썸네일 1932×828을 `tools/toss-assets/{01,19,20}/`에 만든다(게임별 세계관 색·그림, Pillow·cairosvg·node 필요).
+2. `python3 tools/toss_capture.py` — 한국어 390×844 @2x로 게임당 3장(1223-12 캡션 장면)을 같은 폴더에 찍는다. 콘솔 오류가 있으면 exit 1. 이 파일을 바꾼 PR에서는 `Toss capture` 워크플로가 같은 9장을 아티팩트로 올린다.
+3. `python3 tools/toss_ait.py 20 --app-name <콘솔 appName>` — toss_pack 검사를 통과한 zip을 `npx ait build`로 `.ait`에 묶는다. appName은 대표 결정 뒤에만 넣고, `ait deploy`는 하지 않는다.
+
 # tools/content_check.js — 웹게임 3종 데일리 콘텐츠 검사
 
 1. `node tools/content_check.js` — 킹받는 퀸(정답 1개·힌트·난이도·중복), 밀당(정답·가장 짧은 턴·중복), 별수없다(날짜 시드·목표), 날짜표와 자정 경계, 이미 공개된 날짜의 판이 그대로인지를 한 번에 본다. 통과 **exit 0**, 고장 **exit 1**(무엇이 왜 틀렸고 어떻게 고치는지 한 줄씩), 파일 오류 **exit 2**. CI의 Node 테스트가 같은 검사를 돌린다.

@@ -258,3 +258,13 @@ html .mm-lang-btn { font-size: 12px; }
 html .mm-lang-btn span { color: #6b2f45; }
 html .mm-lang-btn .is-on { color: #b0214e; }
 @media (max-height: 600px) { .banner { padding: 4px 10px; } .banner p { margin: 0; line-height: 1.35; } }
+
+/* 1223-21 K1 — 안내 줄과 판이 함께 보일 때(친구 링크 등)는 판과 「고백!」을 위로 */
+.main:has(#banner:not([hidden])):has(#play:not([hidden])) > #duo,
+.main:has(#banner:not([hidden])):has(#play:not([hidden])) .tagline { display: none; }
+.main:has(#play:not([hidden])) > .banner { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px 10px; }
+.main:has(#play:not([hidden])) > .banner p { margin: 0; line-height: 1.35; }
+.main:has(#play:not([hidden])) > .banner .mm-btn { flex: none; width: auto; min-height: 44px; padding: 0 12px; }
+@media (max-height: 700px) {
+  .main:has(#banner:not([hidden])):has(#play:not([hidden])) .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

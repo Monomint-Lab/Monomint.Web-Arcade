@@ -7,7 +7,7 @@
 
 ### Changed — 19 킹받는 퀸 v1.3.6 · 20 썸 밀당 v1.6.2 · portal.js 1.1.0 · Poki 모드·포털 공유 (1223)
 - `assets/portal.js`: `poki` 모드(`?portal=poki`·호스트·`PokiSDK`)와 `gameplayStart`·`gameplayStop`·`commercialBreak` 훅. SDK를 직접 불러오지 않고, Poki 밖에서는 아무 일도 하지 않음.
-- 19·20: 포털 모드에서는 공유 글·결과 이미지에 github.io 주소를 넣지 않고(포털 페이지 주소를 알면 그 주소), 허브 링크·다른 게임 배너를 숨김. 판 시작·끝에 훅 호출.
+- 19·20: 포털 모드에서는 공유 글·결과 이미지에 github.io 주소를 넣지 않고(포털 페이지 주소를 알면 그 주소), 허브 링크·다른 게임 배너를 숨김. 판 시작·끝에 훅 호출. 20은 진 뒤 「되돌리기」·「처음부터」로 이어 할 때도 시작 훅을 부름.
 - `tools/itch_pack.py`: 19·20 zip에 `portal.js` 포함.
 - `tools/toss_pack.py`: 19·20 공유 줄이 바뀐 만큼 치환 문자열만 맞춤(묶음 결과는 그대로).
 

@@ -539,6 +539,7 @@
   function rewind() {
     var s = S.saves.pop();
     if (!s) { return; }
+    if (S.over) { P.gameplayStart(); } /* 끝난 판(stop을 보낸 판)을 이어 할 때만 */
     S.undos += 1; S.over = null; S.busy = false; S.run += 1;
     S.st = s.st; S.skill = s.skill; S.hurt = s.hurt;
     clearPick(); $('lose').hidden = true;
@@ -561,6 +562,7 @@
 
   function restart() {
     if (S.busy || !S.puzzle) { return; }
+    if (S.over) { P.gameplayStart(); }
     S.run += 1; S.over = null; S.saves = []; S.hurt = false;
     $('lose').hidden = true;
     S.st = E.create(S.puzzle);

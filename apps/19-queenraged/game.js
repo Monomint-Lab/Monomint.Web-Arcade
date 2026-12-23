@@ -30,8 +30,10 @@
   function track(name, params) {
     params = params || {};
     if (params.app && !params.app_id) { params.app_id = params.app; }  /* 1222-45: 3종 같은 이름 app_id */
+    if (name === 'game_start' && VIA_DARE) { params.via = 'dare'; }  /* 도전 링크로 들어온 판 */
     try { if (typeof window.gtag === 'function') { window.gtag('event', name, params); } } catch (e) { /* 무시 */ }
-  }  /* 1222-45: 스크립트 오류 측정 — 앱 이름과 문구 앞 80자만(주소는 지움), 같은 오류는 한 번 */
+  }  var VIA_DARE = /[?&]t=\d/.test(window.location.search);
+  /* 1222-45: 스크립트 오류 측정 — 앱 이름과 문구 앞 80자만(주소는 지움), 같은 오류는 한 번 */
   var seenErr = {};
   window.addEventListener('error', function (e) {
     var m = String((e && e.message) || 'error').replace(/https?:\S+/g, '').slice(0, 80);

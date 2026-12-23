@@ -6,6 +6,13 @@
 4. 차단은 P0(HTTP·콘솔 에러·가로 스크롤·게임 딥링크·계산 회귀)뿐이고, 탭 44px 미만·버전 pill·본문 대비는 `WARN`으로만 표시한다. 기준은 `QA.md`.
 5. `LD_LIBRARY_PATH` — `/workspace/.libs/usr/lib/x86_64-linux-gnu`·`/workspace/tmp/libfix/root/usr/lib/x86_64-linux-gnu`가 있으면 스크립트가 자동으로 붙인다. 다른 경로는 `QA_LD_LIBRARY_PATH=/path[:/path2]`로 추가.
 
+# tools/itch_pack.py — 해외 포털용 zip (01·19·20)
+
+1. `python3 tools/itch_pack.py --out-dir /tmp/zips` — 3종 zip을 한 번에 만든다. `19 20`처럼 번호를 주면 그 게임만. `--out-dir`이 없으면 저장소 밖 `downloads/`.
+2. zip을 쓰기 전에 항상 검사한다: 앱 폴더 파일 누락, 깨진 참조, 외부 주소·절대경로, 광고·분석 태그, 깨진 JSON, `index.html` 위치. 통과 **exit 0**, 문제 발견 **exit 1**(그 zip은 쓰지 않음), 인자·파일 오류 **exit 2**.
+3. `python3 tools/itch_pack.py --verify 파일.zip` — 이미 있는 zip만 검사한다.
+4. 앱에 파일을 추가하면 `GAMES` 목록에도 넣는다(빠지면 빌드가 실패한다). 업로드는 하지 않는다. 포털 제출은 Carpe.diem 결정 후에.
+
 # tools/content_check.js — 웹게임 3종 데일리 콘텐츠 검사
 
 1. `node tools/content_check.js` — 킹받는 퀸(정답 1개·힌트·난이도·중복), 밀당(정답·가장 짧은 턴·중복), 별수없다(날짜 시드·목표), 날짜표와 자정 경계, 이미 공개된 날짜의 판이 그대로인지를 한 번에 본다. 통과 **exit 0**, 고장 **exit 1**(무엇이 왜 틀렸고 어떻게 고치는지 한 줄씩), 파일 오류 **exit 2**. CI의 Node 테스트가 같은 검사를 돌린다.

@@ -75,7 +75,7 @@ test('망가뜨리지 않은 표본은 어느 날짜에 돌려도 통과', () =>
 });
 
 test('판이 얼마 안 남으면 실패가 아니라 주의', () => {
-  const r = C.run(copy(), Date.parse('2027-01-10T00:00:00Z'));
+  const r = C.run(copy(), Date.parse('2027-03-25T00:00:00Z'));
   assert.equal(r.ok, true);
   assert.equal(r.warns.length, 2);
 });

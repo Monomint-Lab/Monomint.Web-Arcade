@@ -1,51 +1,61 @@
 #!/usr/bin/env python3
-"""01-orbit-merge → itch.io HTML5 zip.
+"""Web-game portal zips (itch.io, CrazyGames) for 01, 19 and 20.
 
-    python3 tools/itch_pack.py                 # → downloads/orbit-merge-itch.zip
-    python3 tools/itch_pack.py --out /tmp/x.zip
+    python3 tools/itch_pack.py                        # all three -> downloads/
+    python3 tools/itch_pack.py 19 20 --out-dir /tmp/x # some games, another folder
+    python3 tools/itch_pack.py 01 --out /tmp/x.zip    # one game, exact file name
+    python3 tools/itch_pack.py --verify a.zip b.zip   # only check existing zips
 
-itch.io serves the zip root as the game's origin, so the page cannot use the
+A portal serves the zip root as the game's origin, so the page cannot use the
 live site's `../../assets/` paths. This copies the app folder and rewrites
-those paths to `assets/`. For portal submissions the copy is also cleaned:
-GA4/AdSense tags are removed and outbound links (hub, legal pages, GitHub)
-are dropped or unlinked so the game never sends the player off the portal.
-Everything else stays as the site serves it.
+those paths to `assets/`. The copy is also cleaned: GA4/AdSense tags and the
+cross-promo banner are removed, and outbound links (hub, legal pages, GitHub,
+other games) are dropped or unlinked so the game never sends the player off
+the portal. Everything else stays as the site serves it.
 
-Run it again after any change to apps/01-orbit-merge/ or the shared files it
-loads (assets/i18n.js, assets/portal.js, assets/mm-adgate.js,
-assets/mm-cross.js).
+Every build is verified before it is written (see verify_entries). Exit 0 ok,
+1 the check found a problem (that zip is not written), 2 bad arguments/files.
+
+Nothing is uploaded. Submitting to a portal is the owner's call.
 """
 import argparse
+from html.parser import HTMLParser
+import io
+import json
 import os
+import posixpath
 import re
 import sys
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP = os.path.join(ROOT, "apps", "01-orbit-merge")
 ASSETS = os.path.join(ROOT, "assets")
 LIVE = "https://monomint-lab.github.io/Monomint.Web-Arcade/"
 
-# Files that go into the zip, in the order they are written.
-FILES = [
-    ("index.html", os.path.join(APP, "index.html")),
-    ("guide.html", os.path.join(APP, "guide.html")),
-    ("style.css", os.path.join(APP, "style.css")),
-    ("audio.js", os.path.join(APP, "audio.js")),
-    ("rules.js", os.path.join(APP, "rules.js")),
-    ("game.js", os.path.join(APP, "game.js")),
-    ("i18n.js", os.path.join(APP, "i18n.js")),
-    ("manifest.webmanifest", os.path.join(APP, "manifest.webmanifest")),
-    ("assets/brand.css", os.path.join(ASSETS, "brand.css")),
-    ("assets/i18n.js", os.path.join(ASSETS, "i18n.js")),
-    ("assets/portal.js", os.path.join(ASSETS, "portal.js")),
-    ("assets/mm-adgate.js", os.path.join(ASSETS, "mm-adgate.js")),
-    ("assets/mm-cross.js", os.path.join(ASSETS, "mm-cross.js")),
-    ("assets/icon.svg", os.path.join(ASSETS, "icon.svg")),
-    ("assets/icon-192.png", os.path.join(ASSETS, "icon-192.png")),
-    ("assets/icon-512.png", os.path.join(ASSETS, "icon-512.png")),
-    ("assets/icon-maskable-512.png", os.path.join(ASSETS, "icon-maskable-512.png")),
-]
+ICONS = ["icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png"]
+
+# app: every file of the app folder (a new file that is not listed fails the
+# build). assets: the shared files its pages load.
+GAMES = {
+    "01": {
+        "dir": "01-orbit-merge", "zip": "orbit-merge-itch.zip",
+        "app": ["index.html", "guide.html", "style.css", "audio.js", "rules.js", "game.js",
+                "i18n.js", "manifest.webmanifest"],
+        "assets": ["brand.css", "i18n.js", "portal.js", "mm-adgate.js"] + ICONS,
+    },
+    "19": {
+        "dir": "19-queenraged", "zip": "queenraged-itch.zip",
+        "app": ["index.html", "guide.html", "style.css", "engine.js", "ui.js", "game.js",
+                "i18n.js", "puzzles.json", "manifest.webmanifest"],
+        "assets": ["brand.css", "i18n.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js"] + ICONS,
+    },
+    "20": {
+        "dir": "20-pushover", "zip": "pushover-itch.zip",
+        "app": ["index.html", "guide.html", "style.css", "chars.js", "engine.js", "game.js",
+                "i18n.js", "puzzles.json", "boards.json", "manifest.webmanifest"],
+        "assets": ["brand.css", "i18n.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js"] + ICONS,
+    },
+}
 
 HTML_REWRITES = [
     # shared site assets live inside the zip
@@ -57,6 +67,8 @@ HTML_REWRITES = [
     (r'href="\.\./\.\./terms\.html"',
      'href="%sterms.html" target="_blank" rel="noopener"' % LIVE),
     (r'href="\.\./\.\./"', 'href="%s" target="_blank" rel="noopener"' % LIVE),
+    # a portal CDN has no directory index: name the file
+    (r'href="\./"', 'href="index.html"'),
 ]
 
 # Portal submissions (itch.io and the other web-game portals) must not load
@@ -75,6 +87,15 @@ GOOGLE_TAG_RES = [
     re.compile(r'[ \t]*<script\b[^>]*>(?:(?!</script>).)*?adsbygoogle(?:(?!</script>).)*?</script>[ \t]*\n?', re.S),
 ]
 
+# The cross-promo banner is nothing but links to other MonoMint pages.
+CROSS_RES = [
+    re.compile(r'[ \t]*<script\b[^>]*\bsrc="[^"]*mm-cross\.js[^"]*"[^>]*>\s*</script>[ \t]*\n?'),
+    re.compile(r'[ \t]*<div\b[^>]*\bdata-mm-cross\b[^>]*>\s*</div>[ \t]*\n?'),
+]
+# The "more games" block of a guide: those games are not in the zip.
+MORE_GAMES_RE = re.compile(
+    r'[ \t]*<section\b[^>]*>(?:(?!</section>).)*?class="more-grid"(?:(?!</section>).)*</section>[ \t]*\n?', re.S)
+
 # Links that leave the game: the hub, the legal pages, GitHub.
 EXTERNAL_HREF_RE = re.compile(r'\bhref="(?:https?:)?//', re.I)
 ANCHOR_RE = re.compile(r'<a\b([^>]*)>(.*?)</a>', re.S)
@@ -82,6 +103,10 @@ DATA_OFFSITE_RE = re.compile(
     r'[ \t]*<(?:a|span)\b[^>]*\bdata-offsite\b[^>]*>.*?</(?:a|span)>[ \t]*\n?', re.S)
 FOOTER_LINKS_RE = re.compile(
     r'[ \t]*<p\b[^>]*\bclass="[^"]*\bmm-foot-links\b[^"]*"[^>]*>.*?</p>[ \t]*\n?', re.S)
+# "<- MonoMint ." at the head of a footer row that also has in-game links
+BACK_LINK_RE = re.compile(
+    r'[ \t]*<a\b[^>]*\bhref="https?://[^"]*"[^>]*>\s*←[^<]*</a>\s*'
+    r'(?:<span aria-hidden="true">·</span>[ \t]*\n?)?')
 
 # The canvas renders Korean glyphs, so the English page still needs a font that
 # has them: the CSS already lists the system Korean stacks. Nothing to do here;
@@ -117,12 +142,14 @@ def strip_external_links(out):
     out = DATA_OFFSITE_RE.sub('', out)
     # the guide footer link row is all outbound links: remove the whole row
     out = FOOTER_LINKS_RE.sub(_drop_external_footer, out)
+    out = MORE_GAMES_RE.sub('', out)
+    out = BACK_LINK_RE.sub('', out)
     # every other outbound anchor: drop the button, or unlink the brand mark
     return ANCHOR_RE.sub(_defuse_anchor, out)
 
 
 def portal_clean(out):
-    for pattern in GOOGLE_TAG_RES:
+    for pattern in GOOGLE_TAG_RES + CROSS_RES:
         out = pattern.sub('', out)
     return strip_external_links(out)
 
@@ -139,28 +166,242 @@ def rewritten(name, text):
     return portal_clean(out)
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description="Build the itch.io HTML5 zip for 01-orbit-merge.")
-    ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.dirname(ROOT)), "downloads",
-                                                   "orbit-merge-itch.zip"))
-    args = ap.parse_args(argv)
+def files_of(game):
+    """[(name in the zip, source path)] in the order they are written."""
+    g = GAMES[game]
+    app = os.path.join(ROOT, "apps", g["dir"])
+    return ([(n, os.path.join(app, n)) for n in g["app"]] +
+            [("assets/" + n, os.path.join(ASSETS, n)) for n in g["assets"]])
 
-    missing = [src for _n, src in FILES if not os.path.isfile(src)]
-    if missing:
-        print("missing files: %s" % ", ".join(missing), file=sys.stderr)
-        return 2
 
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
-    with zipfile.ZipFile(args.out, "w", zipfile.ZIP_DEFLATED) as z:
-        for name, src in FILES:
+def unlisted(game):
+    """App files on disk that the list above forgot."""
+    g = GAMES[game]
+    app = os.path.join(ROOT, "apps", g["dir"])
+    found = []
+    for base, dirs, names in os.walk(app):
+        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        found += [os.path.relpath(os.path.join(base, n), app).replace(os.sep, "/")
+                  for n in names if not n.startswith(".")]
+    return sorted(set(found) - set(g["app"]))
+
+
+# ---------------------------------------------------------------- verify
+
+MAX_FILES = 1000                     # our ceilings, far above what we ship
+MAX_BYTES = 20 * 1024 * 1024
+TRACKERS = ("googletagmanager", "google-analytics", "googlesyndication", "adsbygoogle",
+            "google-adsense-account")
+# Hosts a script may name as text: our own share link and the SVG namespace.
+TEXT_HOSTS = ("monomint-lab.github.io", "www.w3.org")
+LOAD_TAGS = ("script", "img", "iframe", "source", "audio", "video", "embed", "track", "input")
+META_RELS = {"canonical", "alternate"}
+EXTERNAL_RE = re.compile(r'(?:[a-z][a-z0-9+.-]*:)?//', re.I)
+INLINE_RE = re.compile(r'(?:data|blob|about|javascript|mailto):|#', re.I)
+CSS_URL_RE = re.compile(r'url\(\s*["\']?([^"\')]+)["\']?\s*\)|@import\s+["\']([^"\']+)["\']', re.I)
+COMMENT_RE = re.compile(r'/\*.*?\*/', re.S)
+JS_LOAD_RE = re.compile(
+    r'(?:\bfetch|\bimport|\bimportScripts|\bnew\s+(?:Worker|Audio|EventSource|WebSocket)|\.register)'
+    r'\s*\(\s*["\'`]([^"\'`]*)|\.src\s*=\s*["\'`]([^"\'`]+)|\bfrom\s+["\']([^"\']+)["\']')
+JS_FILE_RE = re.compile(
+    r'["\'`]((?:[\w.-]*/)*[\w.-]+\.(?:json|js|css|html|mp3|ogg|wav|webp|woff2?|wasm))(?:\?[^"\'`]*)?["\'`]')
+JS_HOST_RE = re.compile(r'\b(?:https?|wss?)://([a-z0-9.-]+)', re.I)
+
+
+class _Refs(HTMLParser):
+    def __init__(self):
+        HTMLParser.__init__(self)
+        self.refs, self.css, self.js, self._in = [], [], [], None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict((k, v or "") for k, v in attrs)
+        if tag == "link":
+            if not META_RELS & set(a.get("rel", "").lower().split()):
+                self.refs.append(a.get("href", ""))
+        elif tag in ("a", "area", "use", "image", "base"):
+            self.refs += [a[k] for k in ("href", "xlink:href") if k in a]
+        elif tag == "form" and a.get("action"):
+            self.refs.append(a["action"])
+        elif tag in LOAD_TAGS:
+            self.refs += [a[k] for k in ("src", "poster") if k in a]
+        if a.get("srcset"):
+            self.refs += [p.split()[0] for p in a["srcset"].split(",") if p.strip()]
+        if a.get("style"):
+            self.css.append(a["style"])
+        if tag == "style":
+            self._in = self.css
+        elif tag == "script" and "src" not in a and "json" not in a.get("type", ""):
+            self._in = self.js
+
+    def handle_endtag(self, tag):
+        if tag in ("style", "script"):
+            self._in = None
+
+    def handle_data(self, data):
+        if self._in is not None:
+            self._in.append(data)
+
+
+def verify_entries(entries):
+    """entries: [(name, bytes)]. Returns a list of problems, empty when clean.
+
+    Script checks read string literals only: a URL glued together at run time
+    is not seen, so a new game still needs one real run from the zip.
+    """
+    bad = []
+    names = [n for n, _ in entries]
+    have = set(names)
+    if "index.html" not in have:
+        bad.append("index.html is not at the zip root")
+    for n in sorted(have):
+        if names.count(n) > 1:
+            bad.append("%s: listed twice" % n)
+        if n.startswith("/") or "\\" in n or ":" in n or ".." in n.split("/"):
+            bad.append("%s: unsafe path" % n)
+    if len(names) > MAX_FILES:
+        bad.append("too many files: %d" % len(names))
+    if sum(len(b) for _, b in entries) > MAX_BYTES:
+        bad.append("larger than %d MB unpacked" % (MAX_BYTES // 1048576))
+
+    def ref(where, url, base):
+        url = url.strip()
+        if not url:
+            bad.append("%s: empty reference" % where)
+        elif INLINE_RE.match(url):
+            return
+        elif EXTERNAL_RE.match(url):
+            bad.append("%s: external reference %s" % (where, url))
+        elif url.startswith("/"):
+            bad.append("%s: absolute path %s" % (where, url))
+        else:
+            path = re.split(r'[?#]', url)[0]
+            if path and posixpath.normpath(posixpath.join(base, path)) not in have:
+                bad.append("%s: missing file %s" % (where, url))
+
+    def css(name, text, base):
+        for m in CSS_URL_RE.finditer(COMMENT_RE.sub('', text)):
+            ref(name, m.group(1) or m.group(2), base)
+
+    def js(name, text):
+        # script URLs resolve against the page, and every page is at the root
+        text = COMMENT_RE.sub('', text)
+        urls = [m.group(1) or m.group(2) or m.group(3) for m in JS_LOAD_RE.finditer(text)]
+        urls += [m.group(1) for m in JS_FILE_RE.finditer(text)]
+        for url in sorted(set(u for u in urls if u)):
+            ref(name, url, "")
+        for host in sorted(set(h.lower() for h in JS_HOST_RE.findall(text))):
+            if host not in TEXT_HOSTS:
+                bad.append("%s: external host %s" % (name, host))
+
+    for name, raw in entries:
+        base = posixpath.dirname(name)
+        if not raw:
+            bad.append("%s: empty file" % name)
+            continue
+        if not name.endswith((".html", ".css", ".js", ".json", ".webmanifest")):
+            continue
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            bad.append("%s: not UTF-8" % name)
+            continue
+        if name.endswith(".html"):
+            bad += ["%s: tracker or ad tag %s" % (name, t) for t in TRACKERS if t in text]
+            page = _Refs()
+            page.feed(text)
+            page.close()
+            for url in page.refs:
+                ref(name, url, base)
+            css(name, "\n".join(page.css), base)
+            js(name, "\n".join(page.js))
+        elif name.endswith(".css"):
+            css(name, text, base)
+        elif name.endswith(".js"):
+            js(name, text)
+        else:
+            try:
+                data = json.loads(text)
+            except ValueError as e:
+                bad.append("%s: broken JSON (%s)" % (name, e))
+                continue
+            if name.endswith(".webmanifest"):
+                for icon in data.get("icons", []):
+                    ref(name, icon.get("src", ""), base)
+    return bad
+
+
+def read_zip(src):
+    with zipfile.ZipFile(src) as z:
+        return [(i.filename, z.read(i)) for i in z.infolist() if not i.is_dir()]
+
+
+def build(game):
+    """Returns the finished zip as bytes."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, src in files_of(game):
             with open(src, "rb") as f:
                 raw = f.read()
             if name.endswith((".html", ".webmanifest")):
                 raw = rewritten(name, raw.decode("utf-8")).encode("utf-8")
             z.writestr(name, raw)
-    size = os.path.getsize(args.out)
-    print("%s  (%d files, %.0f KB)" % (args.out, len(FILES), size / 1024.0))
-    return 0
+    return buf.getvalue()
+
+
+def report(label, bad):
+    for b in bad:
+        print("FAIL %s  %s" % (label, b), file=sys.stderr)
+    return 1 if bad else 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Build and check the portal zips (01, 19, 20).")
+    ap.add_argument("games", nargs="*", metavar="GAME", help="01, 19, 20 (default: all)")
+    ap.add_argument("--out-dir", default=os.path.join(os.path.dirname(os.path.dirname(ROOT)), "downloads"))
+    ap.add_argument("--out", help="exact zip path (needs exactly one GAME)")
+    ap.add_argument("--verify", nargs="+", metavar="ZIP", help="check existing zips, build nothing")
+    args = ap.parse_args(argv)
+
+    if args.verify:
+        if args.games or args.out:
+            ap.error("--verify does not build: drop GAME and --out")
+        code = 0
+        for path in args.verify:
+            try:
+                bad = verify_entries(read_zip(path))
+            except (OSError, zipfile.BadZipFile) as e:
+                print("cannot read %s: %s" % (path, e), file=sys.stderr)
+                return 2
+            code = max(code, report(path, bad))
+            if not bad:
+                print("OK   %s" % path)
+        return code
+
+    games = list(dict.fromkeys(args.games)) or sorted(GAMES)
+    unknown = [g for g in games if g not in GAMES]
+    if unknown:
+        ap.error("unknown game: %s" % ", ".join(unknown))
+    if args.out and len(games) != 1:
+        ap.error("--out needs exactly one GAME")
+
+    code = 0
+    for game in games:
+        missing = [src for _n, src in files_of(game) if not os.path.isfile(src)]
+        if missing:
+            print("missing files: %s" % ", ".join(missing), file=sys.stderr)
+            return 2
+        data = build(game)
+        entries = read_zip(io.BytesIO(data))
+        bad = ["%s: in the app folder but not packed" % n for n in unlisted(game)] + verify_entries(entries)
+        if report(game, bad):
+            code = 1
+            continue
+        out = args.out or os.path.join(args.out_dir, GAMES[game]["zip"])
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        with open(out, "wb") as f:
+            f.write(data)
+        print("%s  (%d files, %.0f KB, checked)" % (out, len(entries), len(data) / 1024.0))
+    return code
 
 
 if __name__ == "__main__":

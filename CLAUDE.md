@@ -124,6 +124,7 @@ apps/16-card-album/             숲속 카드 앨범(미니게임 코인 → 카
 apps/18-signal-auction/         시그널 경매전(코인 100 · 5라운드 · 봇 3명과 숨겨서 입찰 · 오늘의 시드 · 한 폰 2인) 게임 + guide.html (규칙은 engine.js)
 apps/19-queenraged/            킹받는 퀸(줄·열·색 구역마다 왕관 하나 · 데일리 논리 퍼즐 · 5×5~8×8 · 힌트 3단계 · 자동 × · 등급 · 지난 판) 게임 + guide.html (규칙·힌트는 engine.js, 안내·등급·결과 이미지는 ui.js, 퍼즐은 puzzles.json)
 apps/20-pushover/             썸 밀당(눈치 없는 친구가 끼어들 칸을 보고 밀기·당기기·바꾸기 · 데일리 5×5 · 5턴 버티기 6×6) 게임 + guide.html (규칙은 engine.js, 데일리는 puzzles.json, 기본 판은 boards.json)
+apps/22-stamp-snap/            도장 쾅!(STAMP SNAP — 기준 카드와 티켓 비교 ◯/✕ 30초 눈썰미) 게임 + guide.html (규칙은 engine.js)
 assets/brand.css · portal.css · legal.css · i18n.js
 tools/qa.py                    배포 전 검증 (Playwright)
 tools/content_check.js         웹게임 3종(01·19·20) 데일리 판 전수 검사·공개된 날짜 불변 (장부 content_published.json, 판을 늘리면 `--freeze` · 사용법 tools/README.md)

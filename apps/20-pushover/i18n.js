@@ -1,4 +1,4 @@
-/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.7.0)
+/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.7.1)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup. */
 window.MM_I18N = {
   ko: {

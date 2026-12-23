@@ -138,7 +138,8 @@
     try {
       if (typeof window.gtag === 'function') { window.gtag('event', name, params); }
     } catch (_) {}
-  }  var VIA_DARE = /[?&]t=\d/.test(window.location.search);
+  }
+  var VIA_DARE = /[?&]t=\d/.test(window.location.search);
   /* 1222-45: 스크립트 오류 측정 — 앱 이름과 문구 앞 80자만(주소는 지움), 같은 오류는 한 번 */
   var seenErr = {};
   window.addEventListener('error', function (e) {

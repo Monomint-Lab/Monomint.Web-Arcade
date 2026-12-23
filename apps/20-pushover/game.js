@@ -798,6 +798,8 @@
       start(p, 'daily', false, true);
       S.over = 'win'; S.hints = log.daily(S.now).hints; S.won = S.won || loadWon();
       showResult();
+      /* v1.5.1 오늘 판을 이미 푼 사람이 친구 링크로 오면 두 턴 수를 나란히 */
+      if (dare > 0) { banner(t('banner.dareDone', { n: dare, m: S.won.turns })); }
       return;
     }
     start(p, 'daily', first);

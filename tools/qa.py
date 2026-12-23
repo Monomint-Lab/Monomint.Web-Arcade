@@ -69,8 +69,8 @@ PAGES = (
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v1.2.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
     {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.0"},
-    {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.3.2"},
-    {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v1.3.2"},
+    {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.3.3"},
+    {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v1.3.3"},
     {"path": "apps/20-pushover/", "label": "/apps/20-pushover/", "pill": "v1.5.1"},
     {"path": "apps/20-pushover/guide.html", "label": "/apps/20-pushover/guide.html", "pill": "v1.5.1"},
 

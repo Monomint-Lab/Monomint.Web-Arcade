@@ -1,4 +1,4 @@
-/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.5.0)
+/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.5.1)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup. */
 window.MM_I18N = {
   ko: {
@@ -21,6 +21,7 @@ window.MM_I18N = {
     'cell.picked': '선택됨', 'cell.can': '고를 수 있음', 'cell.hint': '힌트',
     'act.push': '밀기', 'act.pull': '당기기', 'act.swap': '바꾸기', 'act.shove': '세게 밀기', 'act.guard': '막기', 'act.turn': '틀기', 'act.turnTo': '공격을 {d}으로 틀기', 'act.pick': '이 말 고르기', 'act.go': '고백!',
     'tag.fall': '풍덩', 'tag.out': '쓰러짐', 'tag.bump': '쿵! −1',
+    'tip.survive': '버티기 판이에요. 훼방꾼을 다 보내지 않아도 돼요. 빗금 칸을 피해서 {n}턴을 넘기면 이겨요',
     'tip.wall': '철벽이나 다른 말에 부딪히면 쿵, 체력이 1 줄어요. 철벽은 친구의 공격도 막아 줘요',
     'banner.dareTut': '친구는 {n}턴에 풀었어요 · 안내가 끝나면 같은 판이 열려요',
     'skill.now': '이번 턴 스킬 · {s}: {d}',
@@ -61,6 +62,7 @@ window.MM_I18N = {
     'cell.picked': 'selected', 'cell.can': 'can be picked', 'cell.hint': 'hint',
     'act.push': 'Push', 'act.pull': 'Pull', 'act.swap': 'Swap', 'act.shove': 'Shove', 'act.guard': 'Guard', 'act.turn': 'Rotate', 'act.turnTo': 'Rotate the attack {d}', 'act.pick': 'Pick this', 'act.go': 'Go!',
     'tag.fall': 'Falls', 'tag.out': 'Out', 'tag.bump': 'Bump! −1',
+    'tip.survive': "A hold-out board: you don't need to send anyone away. Stay off the striped cells for {n} turns to win",
     'tip.wall': 'Bumping into an iron wall or another piece costs 1 HP. Iron walls also block your friend\'s attacks',
     'banner.dareTut': 'Your friend solved it in {n} turns · the same puzzle opens after this guide',
     'skill.now': 'Skill this turn · {s}: {d}',

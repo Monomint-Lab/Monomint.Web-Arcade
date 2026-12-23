@@ -1510,10 +1510,10 @@
   {
     "id": "20261223-110027-147",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-23T11:00:27",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-23T11:01:21",
+    "result": "점검 정상 · meeting-cost (37/40) · 링크·그림 6개 · 가이드 없음\nhttps://monomint-lab.github.io/Monomint.Services/apps/meeting-cost/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-23T11:01:14"

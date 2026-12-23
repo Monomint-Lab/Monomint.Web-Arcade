@@ -1532,10 +1532,10 @@
   {
     "id": "20261223-130034-149",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-23T13:00:34",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-23T13:01:28",
+    "result": "점검 정상 · ReviewReply (39/40) · 링크·그림 8개 · 가이드 없음\nhttps://monomint-lab.github.io/Monomint.ReviewReply/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-23T13:01:21"

@@ -1,0 +1,39 @@
+# 토스 제출용 스크린샷 9장 찍기 (1223-20) — tools/toss_capture.py 가 바뀐 PR과 수동 실행에서만.
+# 찍은 PNG는 아티팩트로만 올리고 저장소에 쓰지 않습니다. 시크릿을 읽지 않습니다.
+name: Toss capture
+
+on:
+  pull_request:
+    branches: [main]
+    paths: [tools/toss_capture.py]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-v1
+      - name: Install Playwright (Chromium)
+        run: |
+          python -m pip install -q playwright
+          python -m playwright install --with-deps chromium
+      - name: Capture
+        run: python3 tools/toss_capture.py --out _caps
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: toss-captures
+          path: _caps
+          retention-days: 7

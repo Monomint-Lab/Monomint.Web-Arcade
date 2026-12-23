@@ -78,8 +78,8 @@
     $('board').innerHTML = s + '</svg>';
 
     var rest = placed.filter(function (c) { return !c; }).length;
-    var streak = log.streak();
-    $('stat').textContent = t('left', { n: rest }) + (mode === 0 && streak ? ' · ' + t('streak', { n: streak }) : '');
+    var streak = window.CatMeta.streakText();
+    $('stat').textContent = t('left', { n: rest }) + (mode === 0 && streak ? ' · ' + streak : '');
     $('turnBtn').hidden = !st.rotate;
     $('dayBtn').setAttribute('aria-pressed', mode === 0);
     $('stageSel').innerHTML = [0].concat(E.STAGES.map(function (s) { return s.id; })).map(function (m) {
@@ -219,6 +219,9 @@
     if (placed.every(Boolean)) {
       won = Math.max(1, Math.round((Date.now() - started) / 1000));
       if (mode === 0) { log.add(won); }
+      var mood = E.moods(st.W, st.H, placed);
+      var fresh = window.CatMeta.win(runKey, placed.map(function (c, i) { return { kind: E.kind(c), mood: mood[i] }; }), Kit.dayKeyKST());
+      $('winNew').textContent = fresh.length ? '📖 ' + fresh.join(', ') + ' +' : '';
       track('game_over', { app_id: APP, mode: mode ? 'practice' : 'daily', stage: st.id, hints: softUsed + bigUsed });
     }
     save(); render();
@@ -241,12 +244,13 @@
     $('winTitle').focus();
   }
   /* 결과 이미지: 상자 색으로 직접 그린다(정답 자리는 담지 않음) */
+  function css(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
   function drawShare(cv) {
     cv.width = cv.height = 1080;
     var c = cv.getContext('2d');
-    c.fillStyle = '#f7e7d3'; c.fillRect(0, 0, 1080, 1080);
-    c.fillStyle = '#c48a4f'; c.fillRect(140, 300, 800, 520);
-    c.fillStyle = '#8a5a2f'; c.fillRect(180, 340, 720, 440);
+    c.fillStyle = css('--cb-bg'); c.fillRect(0, 0, 1080, 1080);
+    c.fillStyle = css('--cb-box'); c.fillRect(140, 300, 800, 520);
+    c.fillStyle = css('--cb-hole'); c.fillRect(180, 340, 720, 440);
     c.textAlign = 'center'; c.fillStyle = '#3a2417';
     c.font = '800 80px sans-serif'; c.fillText(t('h1'), 540, 180);
     c.font = '150px sans-serif'; c.fillText('🐱📦', 540, 610);
@@ -392,5 +396,6 @@
   var timer;
   window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(render, 100); });
   window.addEventListener('monomint:langchange', render);
+  window.CatMeta.init(log);
   load(typeof store.mode === 'number' && store.mode >= 0 && store.mode <= E.STAGES.length ? store.mode : 0);
 }());

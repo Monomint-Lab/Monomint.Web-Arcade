@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.3.5
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.4.0
    로더·데일리 선택·칸 규칙·실수·힌트 단계기·결과·공유·adGate 연결 (1221-72 §1).
    튜토리얼·규칙 창·구역색·효과음은 ui.js, 규칙·힌트 계산은 engine.js, 판 그리기는 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 광고 버튼은 숨김)가 맡습니다. */
@@ -44,6 +44,8 @@
   });
 
 
+  var P = window.MMPortal || { onPortal: false, pageUrl: null, gameplayStart: function () {}, gameplayStop: function () {}, hideOffsite: function () {} };
+  P.hideOffsite();
   var log = Kit.log(APP, { lowerIsBetter: true, tz: 'KST' });
 
   var S = {
@@ -317,6 +319,7 @@
     S.puzzle = p; S.mode = mode; S.over = false; S.started = false;
     S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false;
     S.bankUsed = 0; S.bankNote = null;
+    P.gameplayStart();
     if (mode === 'daily') { S.level = 'daily'; }
     window.clearInterval(S.timer); S.running = false;
     window.clearInterval(S.countdown);
@@ -477,17 +480,18 @@
     var daily = S.mode === 'daily', arch = S.mode === 'archive';
     var n = S.puzzle.size, date = arch ? S.archDate : Kit.dayKeyKST(S.now), time = fmtTime(Math.round(S.elapsed / 1000)), lv = boardName();
     var streak = log.streakInfo(S.now).count, name = daily || arch ? date : lv, g = t('grade.' + gradeNow());
-    var url = BASE_URL + (daily || arch ? '?d=' + date : '?b=' + S.puzzle.id) + '&t=' + Math.round(S.elapsed / 1000);
+    /* 포털에서는 github.io 주소 대신 포털 게임 페이지(모르면 주소 없이) */
+    var url = P.onPortal ? (P.pageUrl || '') : BASE_URL + (daily || arch ? '?d=' + date : '?b=' + S.puzzle.id) + '&t=' + Math.round(S.elapsed / 1000);
     var vars = { time: time, hints: S.hints, mistakes: S.mistakes, streak: streak, lv: lv, grade: g };
     return {
       card: {
         app: t('share.app'), sub: t('share.imgTitle', { date: name, n: n }), grade: g, time: time, regions: S.puzzle.regions,
         line: t('share.imgLine1', vars) + (daily && streak ? ' · ' + t('share.imgLine2', vars) : ''),
-        url: BASE_URL.replace(/^https:\/\/|\/$/g, '')
+        url: (P.onPortal ? (P.pageUrl || '') : BASE_URL).replace(/^https:\/\/|\/$/g, '')
       },
       title: t('share.head', { date: name, n: n }),
       text: t(daily ? 'share.dare' : 'share.dareLv', vars) + '\n' + t('share.head', { date: name, n: n }) + '\n' +
-        t(daily ? 'share.stat' : 'share.statLv', vars) + '\n' + emojiGrid() + '\n' + url
+        t(daily ? 'share.stat' : 'share.statLv', vars) + '\n' + emojiGrid() + (url ? '\n' + url : '')
     };
   }
 
@@ -531,6 +535,7 @@
   function finish() {
     if (S.over) { return; }
     pauseTimer(); S.over = true; S.running = false;
+    P.gameplayStop();
     var cells = [], r;
     for (r = 0; r < S.puzzle.size; r++) { cells.push([r, S.puzzle.solution[r]]); }
     S.grid.done(cells);

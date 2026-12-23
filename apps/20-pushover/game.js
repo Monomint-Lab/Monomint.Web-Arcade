@@ -1,4 +1,4 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.6.1
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.7.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
@@ -49,6 +49,8 @@
 
   function calm() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
 
+  var P = window.MMPortal || { onPortal: false, pageUrl: null, gameplayStart: function () {}, gameplayStop: function () {}, hideOffsite: function () {} };
+  P.hideOffsite();
   var log = Kit.log(APP, { lowerIsBetter: true, tz: 'KST' });
 
   /* 안내를 봤는지·기본 판 몇 번째인지. 기록 키와 따로 두고, 못 써도 화면은 계속 */
@@ -537,6 +539,7 @@
   function rewind() {
     var s = S.saves.pop();
     if (!s) { return; }
+    if (S.over) { P.gameplayStart(); } /* 끝난 판(stop을 보낸 판)을 이어 할 때만 */
     S.undos += 1; S.over = null; S.busy = false; S.run += 1;
     S.st = s.st; S.skill = s.skill; S.hurt = s.hurt;
     clearPick(); $('lose').hidden = true;
@@ -559,6 +562,7 @@
 
   function restart() {
     if (S.busy || !S.puzzle) { return; }
+    if (S.over) { P.gameplayStart(); }
     S.run += 1; S.over = null; S.saves = []; S.hurt = false;
     $('lose').hidden = true;
     S.st = E.create(S.puzzle);
@@ -595,6 +599,7 @@
   function finish(result) {
     clockOff();
     S.over = result;
+    P.gameplayStop();
     play(result);
     render();
     track('game_over', { app: APP, mode: S.mode, result: result, undos: S.undos, hints: S.hints });
@@ -665,7 +670,7 @@
     var date = past ? S.pastDate : Kit.dayKeyKST(S.now), w = wonNow();
     var head = t('share.app') + ' · ' + (dated ? date : t('stat.base', { n: S.baseNo }));
     var streak = daily ? t('stat.streak', { n: log.streakInfo(S.now).count }) : '';
-    var url = BASE_URL + (dated ? '?d=' + date + '&t=' + w.turns : '?b=' + S.puzzle.id);
+    var url = P.onPortal ? (P.pageUrl || '') : BASE_URL + (dated ? '?d=' + date + '&t=' + w.turns : '?b=' + S.puzzle.id);
     var big = dated ? w.turns + '/' + S.puzzle.par : S.st.turn + '/' + S.st.turns;
     return {
       id: APP, app: t('share.app'), title: dated ? date : t('stat.base', { n: S.baseNo }),
@@ -673,7 +678,7 @@
       draw: function (canvas) { Chars.card(canvas, head, big, [statLine()].concat(streak ? [streak] : []), url); },
       lines: [statLine()].concat(streak ? [streak] : []),
       /* 도전 문장은 오늘·지난 판만. 기본 판(?b=) 공유에는 넣지 않는다 */
-      shareText: (dated ? t('share.dare', { n: w.turns }) + '\n' : '') + 'MonoMint ' + head + '\n' + statLine() + (streak ? ' · ' + streak : '') + '\n' + url, url: url
+      shareText: (dated ? t('share.dare', { n: w.turns }) + '\n' : '') + 'MonoMint ' + head + '\n' + statLine() + (streak ? ' · ' + streak : '') + (url ? '\n' + url : ''), url: url
     };
   }
 
@@ -740,6 +745,7 @@
     }
     clearPick();
     Gate.resetRound(APP);
+    P.gameplayStart();
     $('result').hidden = true; $('lose').hidden = true; $('play').hidden = false;
     buildGrid(); render(); defaultSay();
     /* v1.5.1 버티기 판을 처음 만나면 「모두 보내기」와 다르다는 걸 한 번만 */

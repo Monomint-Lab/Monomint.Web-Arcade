@@ -7,8 +7,10 @@
     : path.indexOf('19-queen') > -1 ? ['mm.kit.19-queenraged.snd', '0']
     : ['mm.kit.20-pushover.snd', '0'];
   function muted() { try { return localStorage.getItem(MUTE[0]) === MUTE[1]; } catch (e) { return false; } }
+  /* 누를 때마다 읽어, 게임 도중 설정을 바꿔도 바로 따른다 */
+  function calm() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   function buzz(p) {
-    if (muted() || !navigator.vibrate) { return; }
+    if (muted() || calm() || !navigator.vibrate) { return; }
     try { navigator.vibrate(p); } catch (e) { /* 미지원·차단 기기는 무시 */ }
   }
   var ac = null;

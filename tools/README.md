@@ -7,12 +7,13 @@
 5. `LD_LIBRARY_PATH` — `/workspace/.libs/usr/lib/x86_64-linux-gnu`·`/workspace/tmp/libfix/root/usr/lib/x86_64-linux-gnu`가 있으면 스크립트가 자동으로 붙인다. 다른 경로는 `QA_LD_LIBRARY_PATH=/path[:/path2]`로 추가.
 
 # tools/itch_pack.py — 해외 포털용 zip (01·19·20)
-# tools/toss_pack.py — 토스 제출용 zip (01·19·20, 빌드·검사만, 업로드 없음)
 
 1. `python3 tools/itch_pack.py --out-dir /tmp/zips` — 3종 zip을 한 번에 만든다. `19 20`처럼 번호를 주면 그 게임만. `--out-dir`이 없으면 저장소 밖 `downloads/`.
 2. zip을 쓰기 전에 항상 검사한다: 앱 폴더 파일 누락, 깨진 참조, 외부 주소·절대경로, 광고·분석 태그, 깨진 JSON, `index.html` 위치. 통과 **exit 0**, 문제 발견 **exit 1**(그 zip은 쓰지 않음), 인자·파일 오류 **exit 2**.
 3. `python3 tools/itch_pack.py --verify 파일.zip` — 이미 있는 zip만 검사한다.
 4. 앱에 파일을 추가하면 `GAMES` 목록에도 넣는다(빠지면 빌드가 실패한다). 업로드는 하지 않는다. 포털 제출은 Carpe.diem 결정 후에.
+
+# tools/toss_pack.py — 토스 제출용 zip (01·19·20, 빌드·검사만, 업로드 없음)
 
 # tools/content_check.js — 웹게임 3종 데일리 콘텐츠 검사
 

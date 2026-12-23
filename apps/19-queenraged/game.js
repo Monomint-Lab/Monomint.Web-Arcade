@@ -235,7 +235,7 @@
   }
 
   /* 아직 한 판도 안 끝낸 사람. 첫 판을 끝낼 때까지 상태줄을 숨긴다(도중에 켜면 판이 밀려 다음 탭이 빗나간다) */
-  function firstRun() { return !store('best') && log.plays() === 0; }
+  function firstRun() { return !store('best') && !store('arch') && log.plays() === 0; }
   function setPlayVisible(on) {
     $('stage').hidden = !on; $('tools').hidden = !on; $('statline').hidden = firstRun();
     $('hook').hidden = !on && $('result').hidden;

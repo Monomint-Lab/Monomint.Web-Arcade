@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Web-game portal zips (itch.io, CrazyGames) for 01, 19 and 20.
+"""Web-game portal zips (itch.io, CrazyGames) for 01, 19, 20 and 21.
 
-    python3 tools/itch_pack.py                        # all three -> downloads/
+    python3 tools/itch_pack.py                        # all games -> downloads/
     python3 tools/itch_pack.py 19 20 --out-dir /tmp/x # some games, another folder
     python3 tools/itch_pack.py 01 --out /tmp/x.zip    # one game, exact file name
     python3 tools/itch_pack.py --verify a.zip b.zip   # only check existing zips
@@ -55,6 +55,11 @@ GAMES = {
                 "i18n.js", "puzzles.json", "boards.json", "manifest.webmanifest"],
         "assets": ["brand.css", "i18n.js", "portal.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js", "feel.js"] + ICONS,
     },
+    "21": {
+        "dir": "21-cat-box", "zip": "cat-box-itch.zip",
+        "app": ["index.html", "guide.html", "style.css", "chars.js", "engine.js", "game.js", "i18n.js"],
+        "assets": ["brand.css", "i18n.js", "mm-kit.js", "mm-adgate.js"] + ICONS,
+    },
 }
 
 HTML_REWRITES = [
@@ -94,6 +99,8 @@ GA_JS_RES = [
     re.compile(r'[ \t]*/\*(?:(?!\*/).)*?(?:\bG-[A-Z0-9]{8,}|\bgtag\b)(?:(?!\*/).)*\*/(?:[ \t]*\n)?', re.S),
     re.compile(r"if \(typeof (?:window|root)\.gtag === 'function'\) \{\s*(?:try \{\s*)?"
                r"(?:window|root)\.gtag\([^;]*\);\s*(?:\} catch \(\w+\) \{[^{}]*\}\s*)?\}"),
+    # 21: try { if (window.gtag) { window.gtag(...); } } catch (e) {}
+    re.compile(r"if \(window\.gtag\) \{\s*window\.gtag\([^;]*\);\s*\}"),
 ]
 GA_LEFT_RE = re.compile(r'\bG-[A-Z0-9]{8,}|\bgtag\b')
 
@@ -376,8 +383,8 @@ def report(label, bad):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Build and check the portal zips (01, 19, 20).")
-    ap.add_argument("games", nargs="*", metavar="GAME", help="01, 19, 20 (default: all)")
+    ap = argparse.ArgumentParser(description="Build and check the portal zips (01, 19, 20, 21).")
+    ap.add_argument("games", nargs="*", metavar="GAME", help="01, 19, 20, 21 (default: all)")
     ap.add_argument("--out-dir", default=os.path.join(os.path.dirname(os.path.dirname(ROOT)), "downloads"))
     ap.add_argument("--out", help="exact zip path (needs exactly one GAME)")
     ap.add_argument("--verify", nargs="+", metavar="ZIP", help="check existing zips, build nothing")

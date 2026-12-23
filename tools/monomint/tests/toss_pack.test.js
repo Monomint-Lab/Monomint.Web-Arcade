@@ -107,3 +107,25 @@ test('--verify: 광고 태그를 심은 zip은 1', () => {
   assert.equal(w.status, 0, w.stderr);
   assert.equal(run(tool, '--verify', hacked).status, 1);
 });
+
+test('1223-13: 토스 zip에 웹 주소·광고 안내·시험 광고가 없고 약관·방침이 들어 있다', () => {
+  assert.equal(run(tool, '--out-dir', tmp).status, 0);
+  for (const zip of ['orbit-merge-toss.zip', 'queenraged-toss.zip', 'pushover-toss.zip']) {
+    const files = unzip(path.join(tmp, zip));
+    assert.ok('terms.html' in files && 'privacy.html' in files, zip + ': legal pages');
+    assert.match(files['guide.html'], /href="privacy\.html"/);
+    for (const [name, text] of Object.entries(files)) {
+      assert.doesNotMatch(text, /monomint-lab\.github\.io|adtest|사이트 공통 광고/, zip + ' ' + name);
+    }
+  }
+});
+
+test('1223-13: --verify는 웹 주소가 남은 토스 zip을 1로 거절', () => {
+  const files = unzip(out);
+  const zip = path.join(tmp, 'url.zip');
+  const py = 'import json,sys,zipfile\nz=zipfile.ZipFile(sys.argv[1],"w")\n' +
+    'for n,t in json.load(sys.stdin).items(): z.writestr(n,t)\nz.close()';
+  const input = JSON.stringify({ ...files, 'game.js': files['game.js'] + '\n// https://monomint-lab.github.io/x' });
+  assert.equal(spawnSync('python3', ['-c', py, zip], { input, encoding: 'utf8' }).status, 0);
+  assert.equal(run(tool, '--verify', zip).status, 1);
+});

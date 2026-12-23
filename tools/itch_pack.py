@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Web-game portal zips (itch.io, CrazyGames) for 01, 19 and 20.
+"""Web-game portal zips (itch.io, CrazyGames) for 01, 19, 20 (and 10, 12, 15).
 
-    python3 tools/itch_pack.py                        # all three -> downloads/
+    python3 tools/itch_pack.py                        # 01 19 20 -> downloads/
+    python3 tools/itch_pack.py 10 12 15               # the sub games, by number
     python3 tools/itch_pack.py 19 20 --out-dir /tmp/x # some games, another folder
     python3 tools/itch_pack.py 01 --out /tmp/x.zip    # one game, exact file name
     python3 tools/itch_pack.py --verify a.zip b.zip   # only check existing zips
@@ -42,6 +43,24 @@ GAMES = {
         "app": ["index.html", "guide.html", "style.css", "audio.js", "rules.js", "game.js",
                 "i18n.js", "manifest.webmanifest"],
         "assets": ["brand.css", "i18n.js", "portal.js", "mm-adgate.js", "feel.js"] + ICONS,
+    },
+    "10": {
+        "dir": "10-perfect-circle", "zip": "perfect-circle-itch.zip",
+        "app": ["index.html", "guide.html", "style.css", "audio.js", "game.js",
+                "i18n.js", "manifest.webmanifest"],
+        "assets": ["brand.css", "i18n.js"] + ICONS,
+    },
+    "12": {
+        "dir": "12-odd-color", "zip": "odd-color-itch.zip",
+        "app": ["index.html", "guide.html", "style.css", "audio.js", "game.js",
+                "i18n.js", "manifest.webmanifest"],
+        "assets": ["brand.css", "i18n.js"] + ICONS,
+    },
+    "15": {
+        "dir": "15-samguk-march", "zip": "samguk-march-itch.zip",
+        "app": ["index.html", "guide.html", "style.css", "audio.js", "units.js", "engine.js",
+                "game.js", "i18n.js", "manifest.webmanifest"],
+        "assets": ["brand.css", "i18n.js"] + ICONS,
     },
     "19": {
         "dir": "19-queenraged", "zip": "queenraged-itch.zip",
@@ -94,6 +113,8 @@ GA_JS_RES = [
     re.compile(r'[ \t]*/\*(?:(?!\*/).)*?(?:\bG-[A-Z0-9]{8,}|\bgtag\b)(?:(?!\*/).)*\*/(?:[ \t]*\n)?', re.S),
     re.compile(r"if \(typeof (?:window|root)\.gtag === 'function'\) \{\s*(?:try \{\s*)?"
                r"(?:window|root)\.gtag\([^;]*\);\s*(?:\} catch \(\w+\) \{[^{}]*\}\s*)?\}"),
+    # the braceless one-liner (10, 12)
+    re.compile(r"if \(typeof window\.gtag === 'function'\) window\.gtag\([^;{}]*\);"),
 ]
 GA_LEFT_RE = re.compile(r'\bG-[A-Z0-9]{8,}|\bgtag\b')
 
@@ -164,7 +185,20 @@ def portal_clean(out):
     return strip_external_links(out)
 
 
+# 10 and 12 share "this page's address", which inside a portal is the CDN frame
+# URL, not the game page. The zip copy shares the text and score only.
+SHARE_RES = [
+    (re.compile(r'var url = shareUrl\((?:true)?\);'), "var url = '';"),
+    (re.compile(r'url: url \}'), 'url: url || undefined }'),
+    (re.compile(r"base = 'https://monomint-lab\.github\.io/[^']*';"), "base = '';"),
+]
+
+
 def script_clean(out):
+    # only those two: shared scripts (mm-kit) also say `url: url }` and must stay
+    if 'var url = shareUrl(' in out:
+        for pattern, repl in SHARE_RES:
+            out = pattern.sub(repl, out)
     for pattern in GA_JS_RES:
         out = pattern.sub('', out)
     return out
@@ -377,7 +411,7 @@ def report(label, bad):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Build and check the portal zips (01, 19, 20).")
-    ap.add_argument("games", nargs="*", metavar="GAME", help="01, 19, 20 (default: all)")
+    ap.add_argument("games", nargs="*", metavar="GAME", help="01, 10, 12, 15, 19, 20 (default: 01 19 20)")
     ap.add_argument("--out-dir", default=os.path.join(os.path.dirname(os.path.dirname(ROOT)), "downloads"))
     ap.add_argument("--out", help="exact zip path (needs exactly one GAME)")
     ap.add_argument("--verify", nargs="+", metavar="ZIP", help="check existing zips, build nothing")
@@ -398,7 +432,7 @@ def main(argv=None):
                 print("OK   %s" % path)
         return code
 
-    games = list(dict.fromkeys(args.games)) or sorted(GAMES)
+    games = list(dict.fromkeys(args.games)) or ["01", "19", "20"]  # 10/12/15: by number only
     unknown = [g for g in games if g not in GAMES]
     if unknown:
         ap.error("unknown game: %s" % ", ".join(unknown))

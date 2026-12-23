@@ -1,16 +1,18 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.3.2
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.4.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.3.2';
+  var APP = '20-pushover', VER = '1.4.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';
   var DAY_MS = 86400000, FREE_UNDO = 1, AD_UNDO = 2, STEP_MS = 220;
   var ARROW = { N: '↑', E: '→', S: '↓', W: '←' };
   var TURN_DEG = { N: 0, E: 90, S: 180, W: 270 };
+  var DV = { N: [-1, 0], E: [0, 1], S: [1, 0], W: [0, -1] };
+  var FLIP = { N: 'S', S: 'N', E: 'W', W: 'E' };
   var Chars = window.PushChars;
   var E = window.PushoverEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid;
   var I18N = window.MonoMintI18n || null;
@@ -43,10 +45,10 @@
   var log = Kit.log(APP, { lowerIsBetter: true, tz: 'KST' });
 
   /* 안내를 봤는지·기본 판 몇 번째인지. 기록 키와 따로 두고, 못 써도 화면은 계속 */
-  var PKEY = 'mm.kit.' + APP + '.p', prog = { tut: 0, base: 0, clash: 0, won: null };
+  var PKEY = 'mm.kit.' + APP + '.p', prog = { tut: 0, base: 0, clash: 0, wall: 0, won: null };
   try {
     var saved = JSON.parse(window.localStorage.getItem(PKEY)) || {};
-    ['tut', 'base', 'clash'].forEach(function (k) { if (saved[k] > 0) { prog[k] = Math.floor(saved[k]); } });
+    ['tut', 'base', 'clash', 'wall'].forEach(function (k) { if (saved[k] > 0) { prog[k] = Math.floor(saved[k]); } });
     prog.won = saved.won || null;
   } catch (e) { /* 무시 */ }
   function saveProg() { try { window.localStorage.setItem(PKEY, JSON.stringify(prog)); } catch (e) { /* 무시 */ } }
@@ -134,6 +136,12 @@
           danger[p] = true;
           Array.prototype.forEach.call(cellAt(p).querySelectorAll('.mmg-ov-arrow:not([data-dir])'), function (n) { n.setAttribute('data-dir', dir); });
         });
+        /* v1.4.0 철벽이 막은 공격: 공격이 들어오는 쪽 벽 가장자리에 흰 방패 불꽃 */
+        var last = tg.cells.length ? tg.cells[tg.cells.length - 1] : [st.units[id].r, st.units[id].c];
+        var nr = last[0] + DV[dir][0], nc = last[1] + DV[dir][1];
+        if (!tg.hit && nr >= 0 && nc >= 0 && nr < st.size && nc < st.size && st.board[nr].charAt(nc) === 'X') {
+          cellAt([nr, nc]).appendChild(el('po-block po-block--' + FLIP[dir], ''));
+        }
         if (tg.hit) {
           var h = st.units[tg.hit];
           if (!cellAt([h.r, h.c]).querySelector('.po-bang')) { cellAt([h.r, h.c]).appendChild(el('po-bang', '!')); }
@@ -160,11 +168,20 @@
           cellAt(m.from).appendChild(el('po-go go-' + dir, ARROW[dir]));
         }
         if (m.fell) { g.overlay([m.to], 'fall'); cellAt(m.to).appendChild(unitEl(S.st, m.id, 'is-ghost')); cellAt(m.to).appendChild(el('po-tag', t('tag.fall'))); }
-        if (m.hurt) { cellAt(m.to).appendChild(el('po-tag', m.dead ? t('tag.out') : '−1')); g.overlay([m.to], 'dash'); }
-      } else if (m.dead && !calm()) {
-        var gone = unitEl(S.st, m.id, 'is-gone');
-        gone.removeAttribute('data-id');
-        cellAt(m.to).appendChild(gone);
+        if (m.hurt) { cellAt(m.to).appendChild(el('po-tag' + (m.dead ? '' : ' po-tag--bump'), m.dead ? t('tag.out') : t('tag.bump'))); g.overlay([m.to], 'dash'); }
+      } else {
+        if (m.dead && !calm()) {
+          var gone = unitEl(S.st, m.id, 'is-gone');
+          gone.removeAttribute('data-id');
+          cellAt(m.to).appendChild(gone);
+        }
+        /* v1.4.0 부딪힘은 「쿵! −1」, 어장은 물방울 + 「풍덩」. 모션 줄이기에서도 글자는 보이고 움직임만 뺀다 */
+        if (m.fell) { cellAt(m.to).appendChild(el('po-splash', '<i></i><i></i><i></i><i></i><i></i><i></i>')); cellAt(m.to).appendChild(el('po-tag po-tag--pop', t('tag.fall'))); }
+        else if (m.hurt && !m.dead) {
+          cellAt(m.to).appendChild(el('po-tag po-tag--bump po-tag--pop', t('tag.bump')));
+          var hit = cellAt(m.to).querySelector('.po-unit[data-id="' + m.id + '"]');
+          if (hit) { hit.classList.add('is-bump'); }
+        }
       }
     });
 
@@ -172,7 +189,12 @@
       Array.prototype.forEach.call($('board').querySelectorAll('.po-unit[data-id]'), function (n) {
         var b = before[n.getAttribute('data-id')], a = n.getBoundingClientRect();
         if (b && n.animate && (Math.abs(b.left - a.left) > 2 || Math.abs(b.top - a.top) > 2)) {
-          n.animate([{ transform: 'translate(' + (b.left - a.left) + 'px,' + (b.top - a.top) + 'px)' }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
+          var dx = b.left - a.left, dy = b.top - a.top;
+          n.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none', offset: 0.75 }, { transform: 'scale(1.08, .9)', offset: 0.88 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+          /* v1.4.0 지나온 쪽으로 분홍 잔상 3줄 */
+          var trail = el('po-trail po-trail--' + (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'S' : 'N')), '<i></i><i></i><i></i>');
+          n.appendChild(trail);
+          window.setTimeout(function (x) { return function () { x.remove(); }; }(trail), 320);
         }
       });
     }
@@ -254,6 +276,10 @@
   }
   function defaultSay() {
     if (S.tut) { say(tutText(), true); return; }
+    /* v1.4.0 처음으로 점선이 부딪힘(−1)을 보여 줄 때 철벽 규칙을 한 번만 */
+    if (S.act && !prog.wall && E.changes(S.st, S.act).some(function (m) { return m.hurt && !m.dead; })) {
+      prog.wall = 1; saveProg(); say(t('tip.wall'), true); return;
+    }
     say(S.act ? confirmText(S.act) : S.target ? t('say.action') : S.ally ? t('say.target') : goalText(), !!S.ally);
   }
 
@@ -338,6 +364,8 @@
     else { draw(S.st, { keepHint: keepHint }); }
     renderStat(); renderActs(); renderTools();
     $('board').classList.toggle('po-dim', S.tut === 1);
+    $('board').classList.toggle('po-tut', !!S.tut);
+    $('board').setAttribute('data-tut', S.tut || 0);
   }
 
   /* ---------- 고르기 ---------- */
@@ -401,10 +429,12 @@
     swap: [[392, 587, 0, 0.1, 'triangle', 0.1], [587, 392, 0.07, 0.1, 'triangle', 0.1]],
     wait: [[330, 300, 0, 0.08, 'sine', 0.06]],
     hurt: [[150, 62, 0, 0.2, 'triangle', 0.2]],
+    bump: [[180, 90, 0, 0.12, 'square', 0.08], [120, 70, 0.05, 0.12, 'triangle', 0.12]],
+    splash: [[900, 300, 0, 0.18, 'sine', 0.08], [500, 180, 0.06, 0.22, 'sine', 0.06]],
     lose: [[330, 247, 0, 0.2, 'triangle', 0.1], [247, 165, 0.18, 0.3, 'triangle', 0.1]],
     win: [[523, 523, 0, 0.3, 'triangle', 0.1], [659, 659, 0.09, 0.3, 'triangle', 0.1], [784, 784, 0.18, 0.3, 'triangle', 0.1], [1047, 1047, 0.27, 0.36, 'triangle', 0.1]]
   };
-  var BUZZ = { push: 15, pull: 15, swap: 15, hurt: [20, 40, 20], lose: [20, 40, 20], win: 30 };
+  var BUZZ = { push: 15, pull: 15, swap: 15, bump: 25, splash: 20, hurt: [20, 40, 20], lose: [20, 40, 20], win: 30 };
   function play(kind) {
     if (BUZZ[kind] && navigator.vibrate) { try { navigator.vibrate(BUZZ[kind]); } catch (e) { /* 무시 */ } }
     if (!sndOn || !NOTES[kind]) { return; }
@@ -440,6 +470,9 @@
     clearPick();
     renderActs(); renderTools();
     draw(mid, { moves: moves });
+    /* v1.4.0 말이 도착할 때쯤 부딪힘 「쿵」·어장 「풍덩」 소리 */
+    var fx = moves.some(function (m) { return m.fell; }) ? 'splash' : moves.some(function (m) { return m.hurt && !m.dead; }) ? 'bump' : '';
+    if (fx) { wait(180, function () { play(fx); }); }
     var stop = E.lost(mid) || (out.result === 'win' && E.cleared(mid));
     var fell = moves.some(function (m) { return m.fell && E.isAlly(m.id); });
     var foeHitsFoe = !stop && E.ids(mid, false).some(function (id) { var h = E.telegraph(mid, id).hit; return h && !E.isAlly(h); });
@@ -549,6 +582,10 @@
     /* 지난 판은 기록·연속에 넣지 않고 이번 결과만 들고 있는다 */
     if (S.mode === 'past') { S.pastWon = { turns: S.st.turn, undos: S.undos }; }
     say(t('say.win'), true);
+    /* v1.4.0 고백 성공: 우리 편 말 위로 하트 3개 */
+    if (!calm()) {
+      E.ids(S.st, true).forEach(function (id) { var u = S.st.units[id]; cellAt([u.r, u.c]).appendChild(el('po-hearts', '<i>♥</i><i>♥</i><i>♥</i>')); });
+    }
     wait(600, function () { showResult(); $('resultTitle').focus({ preventScroll: true }); });
   }
 
@@ -722,7 +759,12 @@
     }
     var p = S.pack.byDate[today], first = !prog.tut && !log.plays();
     /* 처음 온 사람은 공유 주소로 와도 안내 판부터. 안내가 끝나면 같은 주소로 다시 골라 그 판이 열린다 */
-    if (first && !(p && p.id === TUTORIAL)) { start(S.pack.byId[TUTORIAL], 'tutorial', true); return; }
+    if (first && !(p && p.id === TUTORIAL)) {
+      start(S.pack.byId[TUTORIAL], 'tutorial', true);
+      /* v1.4.0 도전 링크로 처음 온 사람도 안내 중에 친구 숫자를 본다 */
+      if (dare > 0) { banner(t('banner.dareTut', { n: dare })); }
+      return;
+    }
     if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today) {
       /* v1.3.0 지난 날짜 주소: 팩에 있는 날이면 그 판을 연습으로 연다(기록·연속에는 넣지 않음). 없으면 이유 한 줄과 오늘 버튼 */
       if (!S.pack.byDate[d]) {

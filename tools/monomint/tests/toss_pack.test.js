@@ -144,8 +144,19 @@ test('1223-13: --verify는 웹 주소가 남은 토스 zip을 1로 거절', () =
 });
 
 test('1223-14: 약관·방침에 [빈칸이 남으면 실제 도구는 3게임 모두 종료 1, zip을 쓰지 않는다', () => {
+  // 운영 주체·문의처·시행일을 채운 뒤에도 검사가 살아 있는지 보려고, 빈칸 문구를 되돌린 사본으로 실제 도구를 돌린다.
+  const BLANK_LINE = '운영 주체: [빈칸 — 대표 결정]<br>문의처: [빈칸 — 대표 결정]<br>시행일: [빈칸 — 출시일]</p>';
+  const blankDir = path.join(tmp, 'legal-blank');
+  fs.mkdirSync(blankDir);
+  for (const f of ['terms.html', 'privacy.html']) {
+    const text = fs.readFileSync(path.join(LEGAL_LIVE, f), 'utf8');
+    fs.writeFileSync(path.join(blankDir, f), text.replace(/운영 주체: [^<]*<br>문의처: [^<]*<br>시행일: [^<]*<\/p>/, BLANK_LINE));
+  }
+  const blankWrap = path.join(tmp, 'wrap-blank.py');
+  fs.writeFileSync(blankWrap, 'import sys\nsys.path.insert(0, ' + JSON.stringify(path.join(root, 'tools')) + ')\n' +
+    'import toss_pack\ntoss_pack.LEGAL_DIR = ' + JSON.stringify(blankDir) + '\nsys.exit(toss_pack.main(sys.argv[1:]))\n');
   const dir = path.join(tmp, 'blank-real');
-  const r = run(tool, '01', '19', '20', '--out-dir', dir);
+  const r = run(blankWrap, '01', '19', '20', '--out-dir', dir);
   assert.equal(r.status, 1, r.stderr);
   const lines = r.stderr.split('\n').filter((l) => /blank\(s\) \[빈칸/.test(l));
   assert.equal(lines.length, 6, r.stderr);  // 3게임 × (terms.html + privacy.html)

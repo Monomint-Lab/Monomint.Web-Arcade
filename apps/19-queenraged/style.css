@@ -225,3 +225,5 @@ button:focus-visible { outline: 3px solid var(--mm-mint); outline-offset: 2px; }
 /* 버튼 없는 한 줄 안내는 빈 여백을 걷어 낸다: 기록 있는 사람은 상태줄이 더 보여서 도구 줄이 화면 밖으로 밀렸다 */
 .main:has(#stage:not([hidden])) #banner:not(:has(.mm-btn:not([hidden]))) { padding: 4px 12px; box-shadow: 2px 3px 0 var(--q-sh); }
 .main:has(#stage:not([hidden])) #banner:not(:has(.mm-btn:not([hidden]))) p { margin: 0; }
+/* 연속 기록·내 최고 배지도 이때만 화면에서 접는다: 상태줄이 2~3줄이 되면 도구 줄이 화면 밖으로 밀린다. 읽어 주는 글은 남긴다 */
+.main:has(#banner:not([hidden])):has(#stage:not([hidden])) .statline .badge { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

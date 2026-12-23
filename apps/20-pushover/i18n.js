@@ -1,4 +1,4 @@
-/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.3.2)
+/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.4.0)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup. */
 window.MM_I18N = {
   ko: {
@@ -12,7 +12,7 @@ window.MM_I18N = {
     'say.target': '테두리가 켜진 대상을 누르세요', 'say.action': '행동을 고르면 결과가 점선으로 보여요', 'say.confirm': '{t} {a}: {r}. 고백할까요?',
     'say.none': '썸녀나 썸남부터 눌러 주세요', 'say.far': '그 칸에는 할 수 있는 행동이 없어요',
     'say.hurt': '맞았어요. 체력 {n} 남았어요', 'say.clash': '훼방꾼끼리도 부딪쳐요', 'say.undoUsed': '무료 되돌리기를 썼어요. 처음부터는 늘 무료예요', 'say.win': '잘했어요!',
-    'tut.1': '판을 눌러요. 빗금 칸은 친구가 다음에 끼어들 곳이에요', 'tut.2': '반짝인 주인공을 눌러요', 'tut.3': '친구를 누르고 「당기기」를 골라요. 어장에 빠져요', 'tut.4': '점선이 결과예요. 「고백!」을 눌러요',
+    'tut.1': '판을 눌러요. 빗금 칸은 친구가 다음에 끼어들 곳이에요', 'tut.2': '분홍 고리가 깜빡이는 썸남을 눌러요', 'tut.3': '친구를 누르고 「당기기」를 골라요. 한 칸 끌려와 어장에 빠져요', 'tut.4': '점선이 결과예요. 「고백!」을 누르면 그대로 움직여요',
     'tut.other': '여기서는 친구에게 닿지 않아요. 점선이 있는 쪽을 눌러요',
     'res.fall': '어장에 풍덩', 'res.out': '쓰러짐', 'res.hurt': '피해 1', 'res.move': '{r}행 {c}열로 이동', 'res.turn': '{d}으로 공격', 'res.guard': '공격 한 번 막기',
     'unit.me': '우리 편 {n}', 'unit.her': '썸녀', 'unit.him': '썸남', 'unit.foe': '눈치 없는 친구 {n}', 'unit.hp': '체력 {n}', 'unit.line': '{d} 직선 공격', 'unit.melee': '{d} 바로 옆 공격',
@@ -20,7 +20,9 @@ window.MM_I18N = {
     'cell.at': '{r}행 {c}열', 'cell.empty': '빈칸', 'cell.rock': '철벽', 'cell.pit': '어장', 'cell.danger': '다음에 맞는 칸',
     'cell.picked': '선택됨', 'cell.can': '고를 수 있음', 'cell.hint': '힌트',
     'act.push': '밀기', 'act.pull': '당기기', 'act.swap': '바꾸기', 'act.shove': '세게 밀기', 'act.guard': '막기', 'act.turn': '틀기', 'act.turnTo': '공격을 {d}으로 틀기', 'act.pick': '이 말 고르기', 'act.go': '고백!',
-    'tag.fall': '풍덩', 'tag.out': '쓰러짐',
+    'tag.fall': '풍덩', 'tag.out': '쓰러짐', 'tag.bump': '쿵! −1',
+    'tip.wall': '철벽이나 다른 말에 부딪히면 쿵, 체력이 1 줄어요. 철벽은 친구의 공격도 막아 줘요',
+    'banner.dareTut': '친구는 {n}턴에 풀었어요 · 안내가 끝나면 같은 판이 열려요',
     'skill.now': '이번 턴 스킬 · {s}: {d}',
     'skill.shove': '세게 밀기', 'skill.guard': '막기', 'skill.turn': '방향 틀기',
     'skill.shove.desc': '옆의 말을 두 칸까지 밀어요', 'skill.guard.desc': '고른 말이 공격을 한 번 막아요', 'skill.turn.desc': '세 칸 안 적의 공격 방향을 돌려요',
@@ -48,7 +50,7 @@ window.MM_I18N = {
     'say.target': 'Tap an outlined target', 'say.action': 'Pick a move to see the result dotted', 'say.confirm': '{t}, {a}: {r}. Go?',
     'say.none': 'Tap her or him first', 'say.far': 'No move there',
     'say.hurt': 'You got hit. {n} HP left', 'say.clash': 'Meddlers bump each other too', 'say.undoUsed': 'Free undo used. Restart is always free', 'say.win': 'Well done!',
-    'tut.1': 'Tap the board. The friend butts into the striped cells next', 'tut.2': 'Tap the one that flashed', 'tut.3': 'Tap the friend, then Pull. Into the fish pond!', 'tut.4': 'The dotted outline is the result. Tap Go!',
+    'tut.1': 'Tap the board. The friend butts into the striped cells next', 'tut.2': 'Tap Him, inside the blinking pink ring', 'tut.3': 'Tap the friend, then Pull. One square closer and into the fish pond!', 'tut.4': 'The dotted outline shows what happens. Tap Go! to make it happen',
     'tut.other': "This piece can't reach. Tap the one with the dashed outline",
     'res.fall': 'splashes into the pond', 'res.out': 'is out', 'res.hurt': 'takes 1 damage', 'res.move': 'moves to row {r} col {c}', 'res.turn': 'will attack {d}', 'res.guard': 'blocks one hit',
     'unit.me': 'Your side {n}', 'unit.her': 'Her', 'unit.him': 'Him', 'unit.foe': 'Nosy friend {n}', 'unit.hp': '{n} HP', 'unit.line': 'attacks {d} in a line', 'unit.melee': 'attacks {d}, next cell only',
@@ -56,7 +58,9 @@ window.MM_I18N = {
     'cell.at': 'Row {r} col {c}', 'cell.empty': 'empty', 'cell.rock': 'iron wall', 'cell.pit': 'fish pond', 'cell.danger': 'gets hit next',
     'cell.picked': 'selected', 'cell.can': 'can be picked', 'cell.hint': 'hint',
     'act.push': 'Push', 'act.pull': 'Pull', 'act.swap': 'Swap', 'act.shove': 'Shove', 'act.guard': 'Guard', 'act.turn': 'Rotate', 'act.turnTo': 'Rotate the attack {d}', 'act.pick': 'Pick this', 'act.go': 'Go!',
-    'tag.fall': 'Falls', 'tag.out': 'Out',
+    'tag.fall': 'Falls', 'tag.out': 'Out', 'tag.bump': 'Bump! −1',
+    'tip.wall': 'Bumping into an iron wall or another piece costs 1 HP. Iron walls also block your friend\'s attacks',
+    'banner.dareTut': 'Your friend solved it in {n} turns · the same puzzle opens after this guide',
     'skill.now': 'Skill this turn · {s}: {d}',
     'skill.shove': 'Shove', 'skill.guard': 'Guard', 'skill.turn': 'Rotate',
     'skill.shove.desc': 'push a neighbor up to 2 cells', 'skill.guard.desc': 'your piece blocks one hit', 'skill.turn.desc': 'turn an enemy attack within 3 cells',

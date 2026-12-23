@@ -2,7 +2,10 @@
 (function () {
 'use strict';
 const FUR=[['#f39a3d','#c96f1c'],['#4a4450','#2b2630'],['#fffaf2','#d8cbb8'],['#9aa4b2','#6d7887'],['#e9cfa6','#7a5236'],['#f6c9a0','#d9824f'],['#7d6252','#4f3b30'],['#c9c2d6','#948aa8'],['#ffd56b','#d9a21f'],['#8b8f7a','#5f634f'],['#efe3d3','#3b332e']];
-function draw1(cells,S,fur,k,awake){const K=window.CatBox.kind(cells);const has=new Set(cells.map(c=>''+c)),m=Math.max(2,S*.07),d=S-2*m;let s='';const[F,D]=fur;
+/* 모양이 곧 성격: 뚱냥이(chonk)·치즈(long)·삼색(diva)·까망(imp)·아깽이(baby)·액체냥(wavy). WIN 은 완성 때 표정 */
+const LOOK={chonk:['#9aa4b2','#6d7887'],long:['#f39a3d','#c96f1c'],diva:['#fffaf2','#c9b49a'],imp:['#4a4450','#2b2630'],baby:['#f3ddb8','#c99f6a'],wavy:['#b9dcea','#6b9db5']};
+const WIN={chonk:'loaf',long:'love',diva:'corner',imp:'wink',baby:'love',wavy:'yawn'};
+function draw1(cells,S,fur,k,awake){const K=window.CatBox.kind(cells);const has=new Set(cells.map(c=>''+c)),m=Math.max(2,S*.07),d=S-2*m;let s='';const[F,D]=LOOK[K]||fur;
  const body=(c,o)=>{let t='';const R=(x,y,w,h,r)=>`<rect x="${x-o}" y="${y-o}" width="${w+2*o}" height="${h+2*o}" rx="${r?r+o:0}" fill="${c}"/>`;
   for(const[x,y]of cells){const a=has.has(''+[x+1,y]),b=has.has(''+[x,y+1]);t+=R(x*S+m,y*S+m,d,d,S*.4);
    if(a)t+=R(x*S+S/2,y*S+m,S,d,0);if(b)t+=R(x*S+m,y*S+S/2,d,S,0);if(a&&b&&has.has(''+[x+1,y+1]))t+=R(x*S+S/2,y*S+S/2,S,S,0)}return t};
@@ -10,7 +13,9 @@ function draw1(cells,S,fur,k,awake){const K=window.CatBox.kind(cells);const has=
  const[hx,hy]=cells[0],cx=hx*S+S/2,cy=hy*S+S/2,u=S/100;
  const[tx,ty]=cells[cells.length-1],ex=tx*S+S/2,ey=ty*S+S/2;
  s+=`<path d="M${ex-22*u} ${ey+20*u}q${30*u} ${22*u} ${46*u} ${-4*u}q${8*u} ${-20*u} ${-10*u} ${-22*u}" fill="none" stroke="${D}" stroke-width="${11*u}" stroke-linecap="round"/>`;
- for(const[x,y]of cells.slice(1,-1))for(const i of[-1,0,1])s+=`<path d="M${x*S+S/2+i*14*u} ${y*S+S*.2}q${4*u} ${9*u} 0 ${18*u}" stroke="${D}" stroke-width="${6*u}" fill="none" stroke-linecap="round" opacity=".75"/>`;
+ if(K==='diva')cells.forEach(([x,y],i)=>s+=`<ellipse cx="${x*S+S*(i%2?.32:.68)}" cy="${y*S+S*.34}" rx="${22*u}" ry="${18*u}" fill="${i%2?'#4a4450':'#f39a3d'}"/>`);
+ if(K==='wavy')for(const[x,y]of cells)s+=`<path class="glint" d="M${x*S+S*.22} ${y*S+S*.76}q${14*u} ${-10*u} ${28*u} 0t${28*u} 0" fill="none" stroke="#fff" stroke-width="${5*u}" stroke-linecap="round" opacity=".8"/>`;
+ if(K==='long')for(const[x,y]of cells.slice(1,-1))for(const i of[-1,0,1])s+=`<path d="M${x*S+S/2+i*14*u} ${y*S+S*.2}q${4*u} ${9*u} 0 ${18*u}" stroke="${D}" stroke-width="${6*u}" fill="none" stroke-linecap="round" opacity=".75"/>`;
  const ear=sx=>`<path d="M${cx+sx*36*u} ${cy-4*u}L${cx+sx*33*u} ${cy-43*u}L${cx+sx*6*u} ${cy-27*u}z" fill="${F}" stroke="${D}" stroke-width="${3*u}" stroke-linejoin="round"/><path d="M${cx+sx*29*u} ${cy-20*u}L${cx+sx*29*u} ${cy-34*u}L${cx+sx*17*u} ${cy-27*u}z" fill="#ff9fb0"/>`;
   const ink=F==='#4a4450'?'#ffe58a':'#2b1d18',md=awake===true?'wait':awake||'calm';
  const P_=(d,w,c)=>`<path d="${d}" fill="none" stroke="${c||ink}" stroke-width="${w*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -42,6 +47,6 @@ function draw1(cells,S,fur,k,awake){const K=window.CatBox.kind(cells);const has=
   wavy:[-1,1].map(i=>[0,1,2].map(j=>`<circle cx="${cx+i*(20+j*5)*u}" cy="${cy+(7+(j%2)*5)*u}" r="${1.8*u}" fill="${ink}"/>`).join('')).join('')+P_(`M${at(-2,-22)}q${-10*u} ${-6*u} ${0} ${-10*u}q${10*u} ${-2*u} ${6*u} ${6*u}`,2.5)}[K];
  const paws=md==='love'?[-1,1].map(i=>`<ellipse class="knead k${i>0?2:1}" cx="${cx+i*17*u}" cy="${cy+36*u}" rx="${10*u}" ry="${7*u}" fill="${F}" stroke="${D}" stroke-width="${3*u}"/>`).join(''):'';
  s+=`<g class="head">${ear(-1)}${ear(1)}<ellipse cx="${cx}" cy="${cy+4*u}" rx="${37*u}" ry="${31*u}" fill="${F}"/>${e}<path d="M${at(-4,11)}h${8*u}l${-4*u} ${5*u}z" fill="#e8607a"/>${mo}${whisk}${T}</g>${paws}${ex_}`;
- return `<g class="cat ${md}" style="pointer-events:none">${s}</g>`}
-window.CatChars = { draw: draw1, FUR: FUR };
+ return `<g class="cat ${md} kd-${K}" style="pointer-events:none">${s}</g>`}
+window.CatChars = { draw: draw1, FUR: FUR, win: cells => WIN[window.CatBox.kind(cells)] || 'love' };
 }());

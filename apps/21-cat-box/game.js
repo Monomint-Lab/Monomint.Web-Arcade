@@ -19,7 +19,7 @@
   if (!store.run) { store.run = {}; }
   function persist() { try { localStorage.setItem(SAVE, JSON.stringify(store)); } catch (e) { /* 저장 불가여도 진행 */ } }
 
-  var mode, st, P, placed, order, sel, flagged, softUsed, bigUsed, started, won, runKey, mute = !!store.mute;
+  var mode, st, P, placed, order, sel, flagged, softUsed, bigUsed, started, won, runKey, combo = 0, guide = null, mute = !!store.mute;
 
   function puzzle() {
     if (mode === 0) { var day = Kit.dayKeyKST(); var d = E.daily(day); return { stage: d.stage, seed: d.seed, key: 'd' + day }; }
@@ -37,11 +37,19 @@
     } else {
       placed = P.map(function () { return null; }); order = []; softUsed = 0; bigUsed = 0; started = 0; won = 0;
     }
-    sel = null; flagged = -1;
-    closeSheets();
+    sel = null; flagged = -1; combo = 0; guide = null;
+    /* 첫 방문: 글 없이 고양이 하나와 들어갈 칸을 짚어 준다(돌리지 않아도 되는 조각만) */
+    if (!store.seen && !order.length && !won) {
+      var full = E.solve(st.id, P, placed);
+      P.some(function (p, i) {
+        if (full && String(E.norm(full[i])) === String(E.norm(p.shape))) { guide = { i: i, cells: full[i] }; }
+        return !!guide;
+      });
+    }
+    closeSheets();$('board').classList.remove('cheer', 'shake');
     if (Ad) { Ad.resetRound(APP); }
     render();
-    if (won) { showWin(); }
+    if (won) { $('board').classList.remove('shake'); $('board').classList.add('cheer'); showWin(); }
   }
   function save() {
     store.run[mode] = { key: runKey, placed: placed, order: order, soft: softUsed, big: bigUsed, started: started, won: won, shapes: P.map(function (p) { return p.shape; }) };
@@ -51,7 +59,7 @@
   /* ---------- 그리기 ---------- */
   function cellSize() {
     var w = (Math.min(window.innerWidth, 390) - 48) / st.W;
-    var h = (window.innerHeight * (window.innerHeight < 700 ? 0.42 : 0.45)) / st.H;
+    var h = (window.innerHeight * (window.innerHeight < 700 ? (st.H > 6 ? 0.32 : 0.4) : 0.45)) / st.H;
     return Math.floor(Math.max(24, Math.min(56, w, h)));
   }
   function spot(x, y) { return t('cell', { r: y + 1, c: x + 1 }); }
@@ -60,11 +68,12 @@
     var s = '<svg width="' + st.W * n + '" height="' + st.H * n + '" role="group" aria-label="' + t('a11y.board') + '">';
     for (y = 0; y < st.H; y++) {
       for (x = 0; x < st.W; x++) {
-        s += '<rect class="cell" tabindex="0" role="button" aria-label="' + spot(x, y) + '" data-x="' + x + '" data-y="' + y + '" x="' + (x * n + 2) + '" y="' + (y * n + 2) + '" width="' + (n - 4) + '" height="' + (n - 4) + '" rx="7"/>';
+        var goal = guide && guide.cells.some(function (c) { return c[0] === x && c[1] === y; });
+        s += '<rect class="cell' + (goal ? ' goal' : '') + '" tabindex="0" role="button" aria-label="' + spot(x, y) + '" data-x="' + x + '" data-y="' + y + '" x="' + (x * n + 2) + '" y="' + (y * n + 2) + '" width="' + (n - 4) + '" height="' + (n - 4) + '" rx="7"/>';
       }
     }
     placed.forEach(function (c, i) {
-      if (c) { s += '<g data-p="' + i + '">' + C.draw(c, n, C.FUR[i % C.FUR.length], i, won ? 'love' : (i === flagged ? 'grumpy' : md[i])) + '</g>'; }
+      if (c) { s += '<g data-p="' + i + '">' + C.draw(c, n, C.FUR[i % C.FUR.length], i, won ? C.win(c) : (i === flagged ? 'grumpy' : md[i])) + '</g>'; }
     });
     $('board').innerHTML = s + '</svg>';
 
@@ -73,7 +82,7 @@
     $('stat').textContent = t('left', { n: rest }) + (mode === 0 && streak ? ' · ' + t('streak', { n: streak }) : '');
     $('turnBtn').hidden = !st.rotate;
     $('dayBtn').setAttribute('aria-pressed', mode === 0);
-    $('stageSel').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(function (m) {
+    $('stageSel').innerHTML = [0].concat(E.STAGES.map(function (s) { return s.id; })).map(function (m) {
       return '<option value="' + m + '"' + (m === mode ? ' selected' : '') + (m ? '' : ' disabled') + '>' + (m ? t('tab.stage', { n: m }) : t('tab.pick')) + '</option>';
     }).join('');
     $('outBtn').disabled = !order.length || !!won;
@@ -82,6 +91,7 @@
     $('sndBtn').textContent = mute ? '✕' : '♪';
     $('sndBtn').setAttribute('aria-pressed', !mute);
     renderTray();
+    if (guide) { var hint = $('tray').querySelector('[data-i="' + guide.i + '"]'); if (hint) { hint.classList.add('nudge'); } }
   }
   function bounds(shape) {
     return { w: Math.max.apply(null, shape.map(function (c) { return c[0]; })) + 1, h: Math.max.apply(null, shape.map(function (c) { return c[1]; })) + 1 };
@@ -96,12 +106,12 @@
     function fill(m) {
       tray.innerHTML = P.map(function (p, i) {
         if (placed[i]) { return ''; }
-        var mood = sel === i ? 'wow' : (idle && idle.i === i ? idle.mood : 'wait');
+        var mood = idle && idle.i === i ? idle.mood : (sel === i ? 'wow' : 'wait');
         return '<button type="button" class="pc" data-i="' + i + '" aria-pressed="' + (sel === i) + '" aria-label="' + t('cat', { n: i + 1, s: p.shape.length }) + '">' + catSvg(i, m, mood) + '</button>';
       }).join('');
     }
     /* 남은 고양이가 첫 화면에 다 들어가는 가장 큰 크기. 칸(tray)은 늘어나므로 내용 높이를 잰다 */
-    var room = window.innerHeight - tray.getBoundingClientRect().top - window.pageYOffset - 6;
+    var room = window.innerHeight - tray.getBoundingClientRect().top - window.pageYOffset - document.querySelector('.foot').offsetHeight - 6;
     for (trayM = 30; trayM > 12; trayM -= 2) {
       fill(trayM);
       var list = tray.children;
@@ -115,17 +125,31 @@
 
   /* ---------- 효과 ---------- */
   var ac;
-  function sound(f0, f1, d, type) {
+  /* 첫 터치에서 오디오를 연다(모바일 자동재생 제한). 음소거면 만들지 않는다 */
+  function unlock() {
     if (mute) { return; }
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') { ac.resume(); }
+    } catch (e) { /* 소리 없이 진행 */ }
+  }
+  function ring(x, y) {
+    var r = document.createElement('i');
+    r.className = 'ring'; r.setAttribute('aria-hidden', 'true'); r.style.left = x + 'px'; r.style.top = y + 'px';
+    document.body.appendChild(r);
+    setTimeout(r.remove.bind(r), 350);
+  }
+  function sound(f0, f1, d, type) {
+    if (mute) { return; }
+    try {
+      unlock();
       var o = ac.createOscillator(), g = ac.createGain(), now = ac.currentTime;
       o.type = type || 'triangle'; o.frequency.setValueAtTime(f0, now); o.frequency.exponentialRampToValueAtTime(f1, now + d);
       g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + d);
       o.connect(g).connect(ac.destination); o.start(now); o.stop(now + d);
     } catch (e) { /* 소리 없이 진행 */ }
   }
-  function buzz(p) { if (!mute && navigator.vibrate) { navigator.vibrate(p); } }
+  function buzz(p) { try { if (!mute && navigator.vibrate) { navigator.vibrate(p); } } catch (e) { /* 진동 없이 진행 */ } }
   function burst(x, y, list) {
     for (var i = 0; i < 10; i++) {
       var s = document.createElement('i');
@@ -156,8 +180,18 @@
     burst(p.x, p.cy, m === 'love' || m === 'corner' ? ['♥', '✨'] : m === 'lonely' ? ['💧'] : ['🐾', '✨']);
     if (m === 'love' || m === 'corner') { sound(500, 800, 0.25); } else if (m === 'lonely') { sound(600, 380, 0.3); } else { sound(420, 520, 0.18); }
   }
+  /* 3연속 스냅: 골골 + 반짝. 못 놓거나 꺼내면 다시 센다 */
+  function purr() {
+    var b = $('board'), p = b.getBoundingClientRect(), x = p.left + p.width / 2;
+    b.classList.remove('purr'); void b.offsetWidth; b.classList.add('purr');
+    burst(x, p.top + p.height / 2, ['✨', '✦', '♥']); say(t('say.purr'), x, p.top);
+    [0, 90, 180, 270].forEach(function (ms) { setTimeout(function () { sound(130, 90, 0.08, 'sawtooth'); }, ms); });
+    buzz([20, 30, 40]);
+  }
   function refuse(x, y) {
+    combo = 0;
     say(t('say.no'), x, y - 40); burst(x, y, ['💨']); sound(220, 90, 0.25, 'sawtooth'); buzz([30, 30, 30]);
+    if (sel !== null) { renderTray({ i: sel, mood: 'grumpy' }); }
     var b = $('board'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
   }
 
@@ -169,11 +203,15 @@
     var cells = E.fitAt(st.W, st.H, placed, P[i].shape, x, y, grab);
     if (!cells) { refuse(px, py); return; }
     begin();
-    placed[i] = cells; order.push(i); sel = null; flagged = -1; buzz(15);
+    placed[i] = cells; order.push(i); sel = null; flagged = -1; buzz(15); sound(900, 600, 0.07);
+    guide = null; store.seen = 1; combo++;
     finishOrSave();
-    if (!won) { react(i); }
+    var seated = $('board').querySelector('[data-p="' + i + '"]');
+    if (seated) { seated.classList.add('snap'); }
+    if (!won) { react(i); if (combo % 3 === 0) { purr(); } }
   }
   function take(i) {
+    combo = 0;
     placed[i] = null; order = order.filter(function (j) { return j !== i; }); sel = i; flagged = -1;
     save(); render();
   }
@@ -184,14 +222,14 @@
       track('game_over', { app_id: APP, mode: mode ? 'practice' : 'daily', stage: st.id, hints: softUsed + bigUsed });
     }
     save(); render();
-    if (won) { sound(500, 900, 0.5); buzz([30, 40, 30]); burst(window.innerWidth / 2, window.innerHeight / 3, ['♥', '✨', '🐾']); showWin(); }
+    if (won) { var box = $('board'); box.classList.remove('shake', 'purr', 'cheer'); void box.offsetWidth; box.classList.add('cheer'); sound(500, 900, 0.5); buzz([30, 40, 30]); burst(window.innerWidth / 2, window.innerHeight / 3, ['♥', '✨', '🐾']); showWin(); }
   }
   function timeText(sec) { return t('time', { m: sec / 60 | 0, s: sec % 60 }); }
   function showWin() {
     $('winLine').textContent = t('win.line', { n: P.length, t: timeText(won) });
     $('nextBtn').hidden = mode === 0;
     $('nextBtn').textContent = t('win.next');
-    $('stageBtn').hidden = mode === 6;
+    $('stageBtn').hidden = mode === E.STAGES.length;
     $('stageBtn').textContent = t('win.stage');
     Kit.shareBar($('shareBar'), function () {
       var name = mode ? t('tab.stage', { n: mode }) : t('tab.daily') + ' ' + runKey.slice(1);
@@ -265,6 +303,10 @@
 
   /* ---------- 입력 ---------- */
   var drag = null, skipClick = false;
+  document.addEventListener('pointerdown', function (e) {
+    unlock();
+    if (e.target.closest && e.target.closest('button, .cell, #board [data-p]')) { ring(e.clientX, e.clientY); }
+  }, true);
   function cellUnder(x, y) {
     var el = document.elementFromPoint(x, y);
     if (el && el.closest && el.closest('#board')) {
@@ -316,11 +358,11 @@
     if (cat) { if (!won) { take(+cat.getAttribute('data-p')); } return; }
     if (el.classList.contains('cell')) { onCell(el, e.clientX, e.clientY); return; }
     if (!b) { return; }
-    if (b.classList.contains('pc')) { sel = +b.getAttribute('data-i'); renderTray(); sound(700, 950, 0.12); }
+    if (b.classList.contains('pc')) { sel = +b.getAttribute('data-i'); renderTray(); sound(700, 950, 0.12); buzz(8); }
     else if (b.id === 'dayBtn') { load(0); persist(); }
     else if (b.id === 'outBtn') { if (order.length) { take(order[order.length - 1]); } }
     else if (b.id === 'restartBtn') { placed = P.map(function () { return null; }); order = []; sel = null; flagged = -1; won = 0; started = 0; closeSheets(); save(); render(); }
-    else if (b.id === 'turnBtn') { if (sel !== null) { P[sel].shape = E.rot(P[sel].shape); save(); renderTray(); } }
+    else if (b.id === 'turnBtn') { if (sel !== null) { P[sel].shape = E.rot(P[sel].shape); save(); renderTray(); sound(1000, 700, 0.05); buzz(8); } }
     else if (b.id === 'hintBtn') { openHints(); }
     else if (b.id === 'softBtn') { smallHint(); }
     else if (b.id === 'bigBtn') { bigHint(); }
@@ -350,5 +392,5 @@
   var timer;
   window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(render, 100); });
   window.addEventListener('monomint:langchange', render);
-  load(typeof store.mode === 'number' && store.mode >= 0 && store.mode <= 6 ? store.mode : 0);
+  load(typeof store.mode === 'number' && store.mode >= 0 && store.mode <= E.STAGES.length ? store.mode : 0);
 }());

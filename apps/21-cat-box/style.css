@@ -40,13 +40,30 @@ button:focus-visible, a:focus-visible, .cell:focus-visible { outline: 3px solid 
 .sheet p { margin-top: 6px; }
 .mm-share { display: flex; gap: 6px; flex-wrap: wrap; }
 .mm-share button { flex: 1; width: auto; }
-.foot { max-width: 390px; margin: 0 auto; padding: 4px 12px calc(14px + env(safe-area-inset-bottom)); text-align: center; }
+.foot { max-width: 390px; margin: 0 auto; padding: 0 12px calc(2px + env(safe-area-inset-bottom)); text-align: center; }
+/* 설명 0줄: 조작 설명은 화면 낭독기에만 남긴다. 푸터 46px 만큼 앱 높이를 줄여 한 화면에 담는다 */
+.foot p:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.app { min-height: calc(100vh - 46px - env(safe-area-inset-bottom)); min-height: calc(100dvh - 46px - env(safe-area-inset-bottom)); }
 .foot a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; color: var(--cb-ink); padding: 0 8px; }
 .bit { position: fixed; pointer-events: none; font-style: normal; font-size: 22px; color: #ff5d7a; z-index: 9; animation: bit .7s ease-out forwards; }
 .say { position: fixed; transform: translate(-50%, 0); pointer-events: none; background: #fff; color: #3a2417; border: 3px solid #3a2417; border-radius: 16px; padding: 4px 10px; white-space: nowrap; z-index: 9; font-weight: 700; animation: say .9s ease-out forwards; }
 
 .cat { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 2.6s ease-in-out infinite; }
-#board .cat { animation: plop .35s ease-out, breathe 2.6s ease-in-out .35s infinite; }
+#board g.snap .cat:not(.lonely):not(.grumpy) { animation: plop .35s ease-out, breathe 2.6s ease-in-out .35s infinite; }
+#board.cheer { animation: cheer .5s ease-out; }
+.pc:active svg { transform: scale(.92); }
+#board g.snap .cat.kd-chonk:not(.lonely):not(.grumpy) { animation: thud .45s ease-out, breathe 2.6s ease-in-out .45s infinite; }
+#board g.snap .cat.kd-baby:not(.lonely):not(.grumpy) { animation: hop .45s ease-out, breathe 2.6s ease-in-out .45s infinite; }
+#board g.snap .cat.kd-wavy:not(.lonely):not(.grumpy) { animation: flow .6s ease-out, breathe 2.6s ease-in-out .6s infinite; }
+#board.purr { animation: purr .9s ease-out; }
+.cell.goal { stroke: #ffd56b; stroke-width: 3; fill: rgba(255, 213, 107, .35); animation: goal .8s ease-in-out infinite alternate; }
+.pc.nudge svg { animation: wiggle .7s ease-in-out infinite; }
+@keyframes thud { 0% { transform: scale(.85, 1.2); } 45% { transform: scale(1.25, .72); } }
+@keyframes hop { 30% { transform: translateY(-22%); } 60% { transform: translateY(0) scale(1.15, .85); } }
+@keyframes flow { 0% { transform: scale(.6, 1.45); } 50% { transform: scale(1.2, .75); } 75% { transform: scale(.94, 1.07); } }
+@keyframes purr { 20%, 60% { box-shadow: 0 0 0 6px #ffd56b; } 40% { box-shadow: 0 0 0 2px #ffd56b; } }
+@keyframes goal { to { fill: rgba(255, 213, 107, .8); } }
+.ring { position: fixed; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 3px solid var(--cb-ink); border-radius: 50%; pointer-events: none; z-index: 10; animation: ring .32s ease-out forwards; }
 #board .cat.lonely { animation: shiver .35s linear infinite; }
 #board .cat.grumpy { animation: shiver .2s linear 6; }
 .eye { transform-box: fill-box; transform-origin: center; animation: blink 3.8s infinite; }
@@ -58,6 +75,8 @@ button:focus-visible, a:focus-visible, .cell:focus-visible { outline: 3px solid 
 .knead { transform-box: fill-box; transform-origin: center; animation: knead .6s ease-in-out infinite alternate; }
 .k2 { animation-delay: .6s; }
 @keyframes breathe { 50% { transform: scale(1.025, .975); } }
+@keyframes ring { from { transform: scale(.4); opacity: .7; } to { transform: scale(1.3); opacity: 0; } }
+@keyframes cheer { 35% { transform: scale(1.05, .96); } 65% { transform: scale(.97, 1.03); } }
 @keyframes plop { 0% { transform: scale(.8, 1.25); } 55% { transform: scale(1.15, .85); } }
 @keyframes shiver { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
 @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
@@ -68,7 +87,7 @@ button:focus-visible, a:focus-visible, .cell:focus-visible { outline: 3px solid 
 @keyframes wiggle { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
 @keyframes bit { to { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.4); } }
 @keyframes say { 15% { transform: translate(-50%, -10px) scale(1.1); } 80% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -22px); } }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .bit { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .bit, .ring { display: none; } }
 @media (max-height: 700px) {
   .app { gap: 4px; padding-top: 4px; }
   .stat { font-size: 14px; min-height: 18px; }

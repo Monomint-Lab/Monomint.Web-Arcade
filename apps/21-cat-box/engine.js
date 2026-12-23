@@ -11,7 +11,11 @@
     { id: 3, W: 5, H: 5, lo: 3, hi: 4, rotate: false, soft: 3, big: 2 },
     { id: 4, W: 5, H: 6, lo: 3, hi: 4, rotate: false, soft: 3, big: 3 },
     { id: 5, W: 5, H: 6, lo: 3, hi: 4, rotate: true, soft: 3, big: 3 },
-    { id: 6, W: 6, H: 7, lo: 3, hi: 5, rotate: false, soft: 4, big: 3 }
+    { id: 6, W: 6, H: 7, lo: 3, hi: 5, rotate: false, soft: 4, big: 3 },
+    { id: 7, W: 6, H: 7, lo: 3, hi: 5, rotate: true, soft: 4, big: 3 },
+    { id: 8, W: 6, H: 8, lo: 3, hi: 5, rotate: false, soft: 4, big: 3 },
+    { id: 9, W: 7, H: 7, lo: 3, hi: 5, rotate: false, soft: 5, big: 3 },
+    { id: 10, W: 7, H: 7, lo: 3, hi: 5, rotate: true, soft: 5, big: 3 }
   ];
 
   function rng(s) {

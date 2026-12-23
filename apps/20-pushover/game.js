@@ -1,11 +1,11 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.3.1
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.3.2
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.3.1';
+  var APP = '20-pushover', VER = '1.3.2';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';
   var DAY_MS = 86400000, FREE_UNDO = 1, AD_UNDO = 2, STEP_MS = 220;
@@ -23,8 +23,21 @@
   }
   function lang() { return I18N ? I18N.lang : 'ko'; }
   function track(name, params) {
+    params = params || {};
+    if (params.app && !params.app_id) { params.app_id = params.app; }  /* 1222-45: 3종 같은 이름 app_id */
+    if (name === 'game_start' && VIA_DARE) { params.via = 'dare'; }  /* 도전 링크로 들어온 판 */
     try { if (typeof window.gtag === 'function') { window.gtag('event', name, params); } } catch (e) { /* 무시 */ }
   }
+  var VIA_DARE = /[?&]t=\d/.test(window.location.search);
+  /* 1222-45: 스크립트 오류 측정 — 앱 이름과 문구 앞 80자만(주소는 지움), 같은 오류는 한 번 */
+  var seenErr = {};
+  window.addEventListener('error', function (e) {
+    var m = String((e && e.message) || 'error').replace(/https?:\S+/g, '').slice(0, 80);
+    if (seenErr[m]) { return; }
+    seenErr[m] = 1;
+    track('app_error', { app_id: APP, message: m });
+  });
+
   function calm() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
 
   var log = Kit.log(APP, { lowerIsBetter: true, tz: 'KST' });
@@ -762,7 +775,7 @@
       r[0].daily.forEach(function (x) { byDate[x.date] = byId[x.id]; });
       S.pack = { byId: byId, byDate: byDate };
       S.bases = orderBases(r[1].boards);
-    }, function () { S.pack = null; }).then(function () { S.loading = false; route(); });
+    }, function () { S.pack = null; track('load_error', { app_id: APP }); }).then(function () { S.loading = false; route(); });
   }
 
   /* ---------- 이벤트 ---------- */

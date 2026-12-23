@@ -38,8 +38,8 @@ LIB_DIRS = (
 
 PAGES = (
     {"path": "", "label": "/", "pill": "v1.9.19"},
-    {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.13.2"},
-    {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.13.2"},
+    {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.13.3"},
+    {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.13.3"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.3.0"},
     {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.3.0"},
     {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.5.3"},
@@ -69,10 +69,10 @@ PAGES = (
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v1.2.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
     {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.0"},
-    {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.3.1"},
-    {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v1.3.1"},
-    {"path": "apps/20-pushover/", "label": "/apps/20-pushover/", "pill": "v1.3.1"},
-    {"path": "apps/20-pushover/guide.html", "label": "/apps/20-pushover/guide.html", "pill": "v1.3.1"},
+    {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.3.2"},
+    {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v1.3.2"},
+    {"path": "apps/20-pushover/", "label": "/apps/20-pushover/", "pill": "v1.3.2"},
+    {"path": "apps/20-pushover/guide.html", "label": "/apps/20-pushover/guide.html", "pill": "v1.3.2"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -156,6 +156,25 @@ JS_TAPS = r"""
     });
   }
   return out;
+}
+"""
+
+# 1222-45: the three focus games (별수없다 · 킹받는 퀸 · 밀당) on a short phone,
+# in Korean and English, with reduced motion on.
+TRIO_PATHS = ("apps/01-orbit-merge/", "apps/19-queenraged/", "apps/20-pushover/")
+TRIO_VIEWS = ((320, 568), (390, 844))
+TRIO_TABS = 12
+
+# After each Tab: is the focused element on screen with a visible focus mark?
+JS_FOCUS = r"""
+() => {
+  const el = document.activeElement;
+  if (!el || el === document.body || el === document.documentElement) return {el: null};
+  const r = el.getBoundingClientRect();
+  const cs = getComputedStyle(el);
+  const ring = (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || (cs.boxShadow && cs.boxShadow !== 'none');
+  const name = el.id ? '#' + el.id : el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : '');
+  return {el: name, ring: !!ring, onscreen: r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth};
 }
 """
 
@@ -1292,6 +1311,58 @@ def run(live=False):
                     page.close()
                 ctx.close()
             detail["en"] = en_detail
+
+            # 4e2. 1222-45 three focus games: 320x568 (short phone) and 390x844,
+            #      Korean and ?lang=en, prefers-reduced-motion on. Console errors and
+            #      horizontal scroll fail; taps under 44px and Tab stops without a
+            #      visible focus mark are warnings (QA.md §6.3 keeps 7x7/8x8 cells exempt).
+            trio_detail = {"ok": True, "views": []}
+            for width, height in TRIO_VIEWS:
+                for loc, suffix in ((KO_LOCALE, ""), ("en-US", "?lang=en")):
+                    ctx = browser.new_context(viewport={"width": width, "height": height}, locale=loc,
+                                              reduced_motion="reduce")
+                    for path in TRIO_PATHS:
+                        page = ctx.new_page()
+                        seen = []
+                        page.on("console", lambda m: seen.append(m.text) if m.type == "error" else None)
+                        page.on("pageerror", lambda e: seen.append(str(e)))
+                        tag = "TRIO %s%s %dx%d" % (path, suffix, width, height)
+                        rec = {"path": path + suffix, "width": width, "height": height,
+                               "errors": [], "scroll": None, "taps": [], "nofocus": []}
+                        try:
+                            page.goto(base + path + suffix, wait_until="load", timeout=30000)
+                            page.wait_for_timeout(500)
+                            rec["scroll"] = page.evaluate(JS_SCROLL)
+                            rec["taps"] = page.evaluate(JS_TAPS)
+                            for _ in range(TRIO_TABS):
+                                page.keyboard.press("Tab")
+                                f = page.evaluate(JS_FOCUS)
+                                if f.get("el") and not (f.get("ring") and f.get("onscreen")):
+                                    if f["el"] not in rec["nofocus"]:
+                                        rec["nofocus"].append(f["el"])
+                        except Exception as e:
+                            failures.append("%s: could not observe (%s)" % (tag, short_err(str(e))))
+                            trio_detail["ok"] = False
+                            page.close()
+                            continue
+                        rec["errors"] = [short_err(x) for x in seen]
+                        if rec["errors"]:
+                            failures.append("%s: %d console/page error(s): %s" % (tag, len(rec["errors"]), rec["errors"][0]))
+                            trio_detail["ok"] = False
+                        if rec["scroll"][0] > rec["scroll"][1] + 1:
+                            failures.append("%s: horizontal scroll %dpx wide in %dpx viewport"
+                                            % (tag, rec["scroll"][0], rec["scroll"][1]))
+                            trio_detail["ok"] = False
+                        if rec["taps"]:
+                            desc = ", ".join("%s %sx%s" % (t["el"], t["w"], t["h"]) for t in rec["taps"][:3])
+                            warnings.append("%s: tap<44 %d element(s) - %s" % (tag, len(rec["taps"]), desc))
+                        if rec["nofocus"]:
+                            warnings.append("%s: Tab stop without a visible focus mark - %s"
+                                            % (tag, ", ".join(rec["nofocus"][:3])))
+                        trio_detail["views"].append(rec)
+                        page.close()
+                    ctx.close()
+            detail["trio"] = trio_detail
 
             # 4f. Portal cards — equal columns, nothing clipped, no wrapped bar.
             #     Checked at every breakpoint the layout has: 1 column (320·390),
@@ -2730,6 +2801,7 @@ def run(live=False):
         "samguk": detail.get("samguk", {}),
         "album": detail.get("album", {}),
         "en": detail.get("en", {}),
+        "trio": detail.get("trio", {}),
         "cards": detail.get("cards", {}),
         "legacy": detail.get("legacy", {}),
         "http": detail["http"],
@@ -2786,6 +2858,9 @@ def print_table(rep):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None
                or p["errors"] or (p["scroll"] and p["scroll"][0] > p["scroll"][1] + 1)]
         lines.append("EN ?lang=en          %s (%d views)" % ("ok" if not bad else "FAIL", len(en["pages"])))
+    tr = rep.get("trio", {})
+    if tr.get("views"):
+        lines.append("TRIO 3 games low/en  %s (%d views)" % ("ok" if tr.get("ok") else "FAIL", len(tr["views"])))
     cd = rep.get("cards", {})
     if cd.get("views"):
         delta = max((v.get("row_delta") or 0) for v in cd["views"])

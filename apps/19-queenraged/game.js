@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.3.1
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.3.2
    로더·데일리 선택·칸 규칙·실수·힌트 단계기·결과·공유·adGate 연결 (1221-72 §1).
    튜토리얼·규칙 창·구역색·효과음은 ui.js, 규칙·힌트 계산은 engine.js, 판 그리기는 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 광고 버튼은 숨김)가 맡습니다. */
@@ -7,7 +7,7 @@
 
   var APP = '19-queenraged';
   var PACK_V = 'queens-pack-1.0.0';
-  var VER = '1.3.1';
+  var VER = '1.3.2';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
   var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI;
   var I18N = window.MonoMintI18n || null;
@@ -28,8 +28,21 @@
   function lang() { return I18N ? I18N.lang : 'ko'; }
   function $(id) { return document.getElementById(id); }
   function track(name, params) {
+    params = params || {};
+    if (params.app && !params.app_id) { params.app_id = params.app; }  /* 1222-45: 3종 같은 이름 app_id */
+    if (name === 'game_start' && VIA_DARE) { params.via = 'dare'; }  /* 도전 링크로 들어온 판 */
     try { if (typeof window.gtag === 'function') { window.gtag('event', name, params); } } catch (e) { /* 무시 */ }
   }
+  var VIA_DARE = /[?&]t=\d/.test(window.location.search);
+  /* 1222-45: 스크립트 오류 측정 — 앱 이름과 문구 앞 80자만(주소는 지움), 같은 오류는 한 번 */
+  var seenErr = {};
+  window.addEventListener('error', function (e) {
+    var m = String((e && e.message) || 'error').replace(/https?:\S+/g, '').slice(0, 80);
+    if (seenErr[m]) { return; }
+    seenErr[m] = 1;
+    track('app_error', { app_id: APP, message: m });
+  });
+
 
   var log = Kit.log(APP, { lowerIsBetter: true, tz: 'KST' });
 
@@ -665,7 +678,7 @@
     if (!S.pack) { S.loading = true; setPlayVisible(false); showBanner(t('banner.loading')); }
     loadPack().then(function (p) {
       S.loading = false;
-      if (p.error) { S.loadError = true; S.pack = null; } else { S.loadError = false; S.pack = p; }
+      if (p.error) { S.loadError = true; S.pack = null; track('load_error', { app_id: APP }); } else { S.loadError = false; S.pack = p; }
       route();
     });
   }

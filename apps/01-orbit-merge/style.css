@@ -24,7 +24,7 @@ html, body { height: 100%; }
 body {
   margin: 0;
   background:
-    radial-gradient(120% 76% at 50% -10%, #0e1a18 0%, #080c0b 46%, var(--bg) 100%);
+    radial-gradient(120% 76% at 50% -10%, #1a1608 0%, #0c0a06 46%, var(--bg) 100%);
   color: var(--ink);
   font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue",
     Arial, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
@@ -77,7 +77,7 @@ body {
 }
 
 .hud-value--sm { font-size: 15px; color: #98a3a0; }
-.hud-value.is-goal { color: var(--mint); text-shadow: 0 0 14px rgba(56, 242, 199, .4); }
+.hud-value.is-goal { color: var(--mint); text-shadow: 0 0 14px rgba(255, 201, 60, .4); }
 /* v1.7.6 — the score label carries the daily target, so it tightens its
    tracking to stay on one line at 320px and turns mint once the run clears. */
 .hud-label.is-tight { letter-spacing: .1em; }
@@ -86,7 +86,7 @@ body {
 
 /* Live record break: the BEST block turns mint and pops once. */
 .best.is-record .hud-label { color: var(--mint-dim); }
-.best.is-record .hud-value--sm { color: var(--mint); text-shadow: 0 0 12px rgba(56, 242, 199, .5); }
+.best.is-record .hud-value--sm { color: var(--mint); text-shadow: 0 0 12px rgba(255, 201, 60, .5); }
 .best.is-record { animation: bestPop .5s cubic-bezier(.2, .9, .3, 1); }
 @keyframes bestPop {
   0%   { transform: scale(1); }
@@ -123,7 +123,7 @@ body {
 .chain.is-pop { animation: chainPop .4s cubic-bezier(.2, .9, .3, 1); }
 @keyframes chainPop {
   0%   { transform: translateY(-1px) scale(1); }
-  35%  { transform: translateY(-1px) scale(1.32); text-shadow: 0 0 14px rgba(56, 242, 199, .85); }
+  35%  { transform: translateY(-1px) scale(1.32); text-shadow: 0 0 14px rgba(255, 201, 60, .85); }
   100% { transform: translateY(-1px) scale(1); text-shadow: none; }
 }
 /* The in-game "모션 줄이기" toggle (body.a11y-reduce) is the only thing that
@@ -221,7 +221,7 @@ body.a11y-reduce .chain.is-pop { animation: none; }
   overflow: hidden;
   border: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, 0));
-  box-shadow: 0 24px 60px -30px rgba(56, 242, 199, .26), inset 0 1px 0 rgba(255, 255, 255, .05);
+  box-shadow: 0 24px 60px -30px rgba(255, 201, 60, .26), inset 0 1px 0 rgba(255, 255, 255, .05);
 }
 
 #board {
@@ -236,7 +236,7 @@ body.a11y-reduce .chain.is-pop { animation: none; }
 .stage.is-fever {
   border-color: rgba(255, 214, 122, .55);
   box-shadow:
-    0 24px 60px -30px rgba(56, 242, 199, .35),
+    0 24px 60px -30px rgba(255, 201, 60, .35),
     0 0 0 1px rgba(255, 214, 122, .35),
     0 0 38px -8px rgba(255, 196, 64, .5),
     0 0 74px -22px rgba(167, 101, 255, .5),
@@ -246,7 +246,7 @@ body.a11y-reduce .chain.is-pop { animation: none; }
 @keyframes feverAura {
   0%, 100% {
     box-shadow:
-      0 24px 60px -30px rgba(56, 242, 199, .35),
+      0 24px 60px -30px rgba(255, 201, 60, .35),
       0 0 0 1px rgba(255, 214, 122, .3),
       0 0 32px -10px rgba(255, 196, 64, .42),
       0 0 60px -24px rgba(167, 101, 255, .4),
@@ -254,7 +254,7 @@ body.a11y-reduce .chain.is-pop { animation: none; }
   }
   50% {
     box-shadow:
-      0 24px 60px -30px rgba(56, 242, 199, .35),
+      0 24px 60px -30px rgba(255, 201, 60, .35),
       0 0 0 1px rgba(255, 226, 150, .62),
       0 0 56px -6px rgba(255, 201, 60, .62),
       0 0 96px -26px rgba(167, 101, 255, .6),
@@ -345,7 +345,7 @@ html[data-boot="daily"] #oscr { display: none; }
   letter-spacing: .1em;
   font-variant-numeric: tabular-nums;
 }
-.st-brand:focus-visible { outline: 2px solid rgba(56, 242, 199, .6); outline-offset: 2px; }
+.st-brand:focus-visible { outline: 2px solid rgba(255, 201, 60, .6); outline-offset: 2px; }
 /* v1.10.1 — on a phone the stage is barely wider than the 330px panel, so the
    records button (.stage-tools, top-right of the stage, 44px) landed on top of
    the version pill and hid it (320–412px). Keep the pill clear of the button. */
@@ -362,7 +362,7 @@ html[data-boot="daily"] #oscr { display: none; }
 }
 .title span {
   display: block;
-  background: linear-gradient(95deg, #a9fff0, #38f2c7 55%, #1fcfa6);
+  background: linear-gradient(95deg, #ffefc0, #ffc93c 55%, #e0a61f);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -415,14 +415,14 @@ html[data-boot="daily"] #oscr { display: none; }
 }
 .btn--primary {
   background: var(--mint);
-  color: #04120e;
-  box-shadow: 0 12px 30px -14px rgba(56, 242, 199, .75);
+  color: #1a1200;
+  box-shadow: 0 12px 30px -14px rgba(255, 201, 60, .75);
 }
 .btn--primary:active { transform: scale(.975); }
 .btn--ghost {
   margin-top: 10px;
-  background: rgba(56, 242, 199, .06);
-  border-color: rgba(56, 242, 199, .3);
+  background: rgba(255, 201, 60, .06);
+  border-color: rgba(255, 201, 60, .3);
   color: var(--mint);
   font-size: 13.5px;
 }
@@ -450,7 +450,7 @@ html[data-boot="daily"] #oscr { display: none; }
   color: #98a3a0;
   white-space: nowrap;
 }
-.btn--daily.is-clear { border-color: rgba(56, 242, 199, .5); background: rgba(56, 242, 199, .13); }
+.btn--daily.is-clear { border-color: rgba(255, 201, 60, .5); background: rgba(255, 201, 60, .13); }
 .btn--daily.is-clear .daily-sub { color: var(--mint); }
 
 .daily-result {
@@ -478,7 +478,7 @@ html[data-boot="daily"] #oscr { display: none; }
   font-weight: 800;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
-  background: linear-gradient(180deg, #ffffff, #7dffe0);
+  background: linear-gradient(180deg, #ffffff, #ffd76a);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -546,7 +546,7 @@ html[data-boot="daily"] #oscr { display: none; }
   font-size: 9px;
   font-weight: 800;
   letter-spacing: .12em;
-  color: #04120e;
+  color: #1a1200;
   background: #ffe08a;
   vertical-align: 1px;
 }
@@ -701,11 +701,11 @@ html[data-boot="daily"] #oscr { display: none; }
   font-weight: 800;
   color: #7f8a87;
 }
-.week-strip li.is-clear { border-color: rgba(56, 242, 199, .34); background: rgba(56, 242, 199, .07); }
+.week-strip li.is-clear { border-color: rgba(255, 201, 60, .34); background: rgba(255, 201, 60, .07); }
 .week-strip li.is-clear b { color: var(--mint); }
-.week-strip li.is-clear .mk { background: var(--mint); border-color: var(--mint); color: #04120e; }
+.week-strip li.is-clear .mk { background: var(--mint); border-color: var(--mint); color: #1a1200; }
 .week-strip li.is-miss .mk { border-color: rgba(255, 107, 122, .45); color: #ff8b98; }
-.week-strip li.is-today { box-shadow: inset 0 0 0 1px rgba(56, 242, 199, .5); }
+.week-strip li.is-today { box-shadow: inset 0 0 0 1px rgba(255, 201, 60, .5); }
 .week-streak { margin: 8px 0 0; font-size: 14px; color: #98a3a0; }
 
 /* ---------- last-7-runs score trend ---------- */
@@ -750,7 +750,7 @@ html[data-boot="daily"] #oscr { display: none; }
   bottom: 0;
   min-height: 3px;
   border-radius: 4px 4px 1px 1px;
-  background: linear-gradient(180deg, rgba(56, 242, 199, .92), rgba(14, 105, 88, .85));
+  background: linear-gradient(180deg, rgba(255, 201, 60, .92), rgba(14, 105, 88, .85));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28);
   transition: height .3s ease;
 }
@@ -767,8 +767,8 @@ html[data-boot="daily"] #oscr { display: none; }
   white-space: nowrap;
 }
 .rc.is-latest .rc-bar {
-  background: linear-gradient(180deg, #9dffe9, #17a184);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 0 10px -3px rgba(56, 242, 199, .7);
+  background: linear-gradient(180deg, #ffe6a0, #a87a12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 0 10px -3px rgba(255, 201, 60, .7);
 }
 .rc.is-latest .rc-v { color: var(--mint); font-weight: 800; }
 
@@ -828,7 +828,7 @@ html[data-boot="daily"] #oscr { display: none; }
   max-width: 26px;
   height: 0;
   border-radius: 4px 4px 1px 1px;
-  background: linear-gradient(180deg, rgba(56, 242, 199, .9), rgba(14, 105, 88, .8));
+  background: linear-gradient(180deg, rgba(255, 201, 60, .9), rgba(14, 105, 88, .8));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26);
   transition: height .3s ease;
 }
@@ -849,7 +849,7 @@ html[data-boot="daily"] #oscr { display: none; }
    it), but the contrast mode adds a solid outline and brighter labels so the
    bars still separate on a washed-out or low-vision screen. */
 body.a11y-contrast .dq-bar {
-  box-shadow: inset 0 0 0 1.5px #ffffff, 0 0 8px -3px rgba(56, 242, 199, .8);
+  box-shadow: inset 0 0 0 1.5px #ffffff, 0 0 8px -3px rgba(255, 201, 60, .8);
 }
 body.a11y-contrast .dq-track { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .3); }
 body.a11y-contrast .dq-k { color: #d3dedb; }
@@ -911,7 +911,7 @@ body.a11y-contrast .dq.is-zero .dq-v { color: #b6c1be; }
   background: var(--mint);
   border-color: transparent;
 }
-.opt input:checked + .opt-sw::after { transform: translateX(16px); background: #04120e; }
+.opt input:checked + .opt-sw::after { transform: translateX(16px); background: #1a1200; }
 .opt input:focus-visible + .opt-sw { outline: 2px solid var(--mint); outline-offset: 2px; }
 .opt input:disabled + .opt-sw { opacity: .5; }
 
@@ -932,7 +932,7 @@ body.a11y-contrast .dq.is-zero .dq-v { color: #b6c1be; }
 }
 /* The same gold tone the start screen's daily button uses once the day is
    cleared, so "✓ 클리어" reads the same on both screens. */
-.btn--switch.is-clear { border-color: rgba(56, 242, 199, .42); color: var(--mint); }
+.btn--switch.is-clear { border-color: rgba(255, 201, 60, .42); color: var(--mint); }
 
 .over-row { display: flex; gap: 8px; }
 .over-row > .btn {
@@ -974,8 +974,8 @@ body.a11y-contrast .dq.is-zero .dq-v { color: #b6c1be; }
   min-height: 44px;
   padding: 0 12px;
   border-radius: 10px;
-  border: 1px solid rgba(56, 242, 199, .28);
-  background: rgba(56, 242, 199, .06);
+  border: 1px solid rgba(255, 201, 60, .28);
+  background: rgba(255, 201, 60, .06);
   color: var(--mint);
   font: inherit;
   font-size: 12.5px;
@@ -983,7 +983,7 @@ body.a11y-contrast .dq.is-zero .dq-v { color: #b6c1be; }
   cursor: pointer;
   transition: background .18s ease, border-color .18s ease;
 }
-.over-copy:active { background: rgba(56, 242, 199, .13); border-color: rgba(56, 242, 199, .45); }
+.over-copy:active { background: rgba(255, 201, 60, .13); border-color: rgba(255, 201, 60, .45); }
 .over-copy svg { width: 14px; height: 14px; flex: 0 0 auto; }
 /* v1.10.0 — the score copy and the score card sit side by side, so the
    result panel gains no height (RESULTCARD: no inner scroll at 390·320). */
@@ -1047,7 +1047,7 @@ body.a11y-contrast .dq.is-zero .dq-v { color: #b6c1be; }
   max-width: calc(100% - 24px);
   padding: 9px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(56, 242, 199, .3);
+  border: 1px solid rgba(255, 201, 60, .3);
   background: rgba(6, 10, 9, .93);
   color: #d3dedb;
   font-size: 14px;
@@ -1074,7 +1074,7 @@ body.a11y-contrast .tagline,
 body.a11y-contrast .fine,
 body.a11y-contrast .daily-result { color: #d3dedb; }
 body.a11y-contrast .rules { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .18); }
-body.a11y-contrast .rules li::before { color: #a9fff0; }
+body.a11y-contrast .rules li::before { color: #ffefc0; }
 body.a11y-contrast .foot { color: #98a3a0; }
 body.a11y-contrast .btn--ghost { color: #d3dedb; border-color: rgba(255, 255, 255, .24); }
 body.a11y-contrast .daily-sub { color: #b6c1be; }
@@ -1128,8 +1128,8 @@ body.a11y-reduce *::after {
 }
 .hold:active { background: rgba(255, 255, 255, .1); }
 .hold:disabled { opacity: .42; cursor: default; }
-.hold:not(:disabled) { border-color: rgba(56, 242, 199, .3); }
-.hold:not(:disabled) .tray-k { color: #9dfbe6; }
+.hold:not(:disabled) { border-color: rgba(255, 201, 60, .3); }
+.hold:not(:disabled) .tray-k { color: #ffe6a0; }
 .hold:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .hold.is-locked { border-color: rgba(255, 255, 255, .18); }
 .hold.is-locked .tray-k { color: #7f8a87; }
@@ -1141,14 +1141,14 @@ body.a11y-reduce *::after {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: linear-gradient(160deg, var(--ca, #a9fff0), var(--cb, #0b566e));
+  background: linear-gradient(160deg, var(--ca, #ffefc0), var(--cb, #0b566e));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), 0 0 10px -3px var(--cg, #39d9ff);
 }
 .chip b {
   font-size: 12.5px;
   font-weight: 800;
   line-height: 1;
-  color: #03110d;
+  color: #1a1200;
   font-variant-numeric: tabular-nums;
 }
 .chip--sm { width: 22px; height: 22px; }
@@ -1165,7 +1165,7 @@ body.a11y-reduce *::after {
   font-weight: 800;
   letter-spacing: .02em;
   text-align: right;
-  color: #9dfbe6;
+  color: #ffe6a0;
   font-variant-numeric: tabular-nums;
 }
 .hold:disabled .tray-n { color: #6f7a77; }
@@ -1344,7 +1344,7 @@ body.a11y-reduce * { animation-duration: .001ms !important; transition-duration:
 }
 
 /* 1219-27 — ② pause: a button beside restart and a dim panel over the board. */
-.pause-btn.is-on { color: #04120e; background: var(--cyan); border-color: var(--cyan); }
+.pause-btn.is-on { color: #1a1200; background: var(--cyan); border-color: var(--cyan); }
 .overlay--pause { align-items: center; background: rgba(6, 8, 9, .72); }
 .overlay--pause .panel { margin: auto 0; }
 .pause-title { margin: 4px 0 0; font-size: 30px; font-weight: 800; letter-spacing: .04em; color: #f0f4f2; }
@@ -1425,3 +1425,22 @@ body.a11y-reduce * { animation-duration: .001ms !important; transition-duration:
 /* v1.13.0 — result panel: the run's best combo leads */
 .over-stat--chain:not(.is-zero) { border-color: rgba(255, 215, 106, .5); background: rgba(255, 215, 106, .08); }
 .over-stat--chain:not(.is-zero) .over-v { color: #ffd76a; font-size: 20px; }
+
+/* 1223-13 — 별빛 골드. brand.css loads after this file, so html:root outranks it
+   and only this game swaps the shared accent. */
+html:root {
+  --mm-mint: #ffc93c;
+  --mm-mint-deep: #f5b82e;
+  --mm-mint-dim: #e0a61f;
+  --mm-mint-ink: #1a1200;
+  --mm-accent: #ffc93c;
+}
+html .mm-lang-btn { font-size: 12px; }
+html .mm-lang-btn:hover { border-color: rgba(255, 201, 60, .45); }
+html .mm-lang-btn:focus-visible { outline-color: #ffc93c; }
+html .over-stat.is-zero .over-v { color: #8b9794; }
+html .stat-v i { color: #98a3a0; }
+html .badge { box-shadow: 0 0 0 2px #060809, 0 0 0 3px #fff6d8; }
+/* 터치 화면에는 키보드 안내를 띄우지 않는다 */
+@media (hover: none) and (pointer: coarse) { .pause-hint { display: none; } }
+html :focus-visible { outline-color: rgba(255, 201, 60, .8); }

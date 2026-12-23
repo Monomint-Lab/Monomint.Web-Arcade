@@ -41,19 +41,19 @@ GAMES = {
         "dir": "01-orbit-merge", "zip": "orbit-merge-itch.zip",
         "app": ["index.html", "guide.html", "style.css", "audio.js", "rules.js", "game.js",
                 "i18n.js", "manifest.webmanifest"],
-        "assets": ["brand.css", "i18n.js", "portal.js", "mm-adgate.js"] + ICONS,
+        "assets": ["brand.css", "i18n.js", "portal.js", "mm-adgate.js", "feel.js"] + ICONS,
     },
     "19": {
         "dir": "19-queenraged", "zip": "queenraged-itch.zip",
         "app": ["index.html", "guide.html", "style.css", "engine.js", "ui.js", "game.js",
                 "i18n.js", "puzzles.json", "manifest.webmanifest"],
-        "assets": ["brand.css", "i18n.js", "portal.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js"] + ICONS,
+        "assets": ["brand.css", "i18n.js", "portal.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js", "feel.js"] + ICONS,
     },
     "20": {
         "dir": "20-pushover", "zip": "pushover-itch.zip",
         "app": ["index.html", "guide.html", "style.css", "chars.js", "engine.js", "game.js",
                 "i18n.js", "puzzles.json", "boards.json", "manifest.webmanifest"],
-        "assets": ["brand.css", "i18n.js", "portal.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js"] + ICONS,
+        "assets": ["brand.css", "i18n.js", "portal.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js", "feel.js"] + ICONS,
     },
 }
 

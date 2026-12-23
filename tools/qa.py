@@ -38,8 +38,8 @@ LIB_DIRS = (
 
 PAGES = (
     {"path": "", "label": "/", "pill": "v1.9.19"},
-    {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.14.0"},
-    {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.14.0"},
+    {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.15.0"},
+    {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.15.0"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.3.0"},
     {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.3.0"},
     {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.5.3"},
@@ -69,10 +69,10 @@ PAGES = (
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v1.2.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
     {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.0"},
-    {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.3.6"},
-    {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v1.3.6"},
-    {"path": "apps/20-pushover/", "label": "/apps/20-pushover/", "pill": "v1.6.2"},
-    {"path": "apps/20-pushover/guide.html", "label": "/apps/20-pushover/guide.html", "pill": "v1.6.2"},
+    {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.4.0"},
+    {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v1.4.0"},
+    {"path": "apps/20-pushover/", "label": "/apps/20-pushover/", "pill": "v1.7.0"},
+    {"path": "apps/20-pushover/guide.html", "label": "/apps/20-pushover/guide.html", "pill": "v1.7.0"},
     {"path": "apps/21-cat-box/", "label": "/apps/21-cat-box/", "pill": "v1.0.0"},
     {"path": "apps/21-cat-box/guide.html", "label": "/apps/21-cat-box/guide.html", "pill": "v1.0.0"},
 

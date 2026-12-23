@@ -1,11 +1,11 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.6.2
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.7.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.6.2';
+  var APP = '20-pushover', VER = '1.7.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   /* 연습 2판(밀기): 눈치 없는 친구를 도도 철벽에 박는다. 데일리·기본 판 팩과 따로 */
   var PUSH_LESSON = {
@@ -463,7 +463,7 @@
   };
   var BUZZ = { push: 15, pull: 15, swap: 15, bump: 25, clang: [45, 30, 20], splash: 20, hurt: [20, 40, 20], lose: [20, 40, 20], win: 30 };
   function play(kind) {
-    if (BUZZ[kind] && navigator.vibrate) { try { navigator.vibrate(BUZZ[kind]); } catch (e) { /* 무시 */ } }
+    if (sndOn && BUZZ[kind] && navigator.vibrate) { try { navigator.vibrate(BUZZ[kind]); } catch (e) { /* 무시 */ } }
     if (!sndOn || !NOTES[kind]) { return; }
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();

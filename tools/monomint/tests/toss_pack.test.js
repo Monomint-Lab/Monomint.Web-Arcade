@@ -175,3 +175,22 @@ test('1223-14: --verify는 약관에 [빈칸이 남은 zip을 1로 거절', () =
   assert.equal(r.status, 1, r.stderr);
   assert.match(r.stderr, /terms\.html: 1 blank\(s\)/);
 });
+
+test('1223-21: 별수없다 토스 zip의 게임 글과 가이드에 광고 말이 없고, 가이드는 「광고가 없어요」', () => {
+  const files = unzip(out);
+  for (const name of ['index.html', 'i18n.js', 'guide.html']) {
+    assert.doesNotMatch(files[name], /광고 보고|광고를 보고|Watch an ad|광고 시청/, name);
+  }
+  assert.match(files['guide.html'], /이 버전에는 광고가 없어요/);
+});
+
+test('1223-21: --verify는 광고 말이 남은 별수없다 토스 zip을 1로 거절', () => {
+  const files = unzip(out);
+  const dir = fs.mkdtempSync(path.join(tmp, 'ad-'));
+  const zip = path.join(dir, 'orbit-merge-toss.zip');
+  const py = 'import json,sys,zipfile\nz=zipfile.ZipFile(sys.argv[1],"w")\n' +
+    'for n,t in json.load(sys.stdin).items(): z.writestr(n,t)\nz.close()';
+  const input = JSON.stringify({ ...files, 'i18n.js': files['i18n.js'] + "\n// '광고 보고 폭탄'" });
+  assert.equal(spawnSync('python3', ['-c', py, zip], { input, encoding: 'utf8' }).status, 0);
+  assert.equal(run(tool, '--verify', zip).status, 1);
+});

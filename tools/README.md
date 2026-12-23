@@ -19,7 +19,7 @@
 
 1. `MM_FONT_DIR=Pretendard/static python3 tools/toss_art.py` — 로고 600×600·썸네일 1932×828을 `tools/toss-assets/{01,19,20}/`에 만든다(게임별 세계관 색·그림, Pillow·cairosvg·node 필요).
 2. `python3 tools/toss_capture.py` — 한국어 390×844 @2x로 게임당 3장(1223-12 캡션 장면)을 같은 폴더에 찍는다. 콘솔 오류가 있으면 exit 1. 이 파일을 바꾼 PR에서는 `Toss capture` 워크플로가 같은 9장을 아티팩트로 올린다.
-3. `python3 tools/toss_ait.py 20 --app-name <콘솔 appName>` — toss_pack 검사를 통과한 zip을 `npx ait build`로 `.ait`에 묶는다. appName은 대표 결정 뒤에만 넣고, `ait deploy`는 하지 않는다.
+3. `python3 tools/toss_ait.py 20` — toss_pack 검사를 통과한 zip을 `npx ait build`로 `.ait`에 묶는다. appName은 대표 확정값(01 `monomint-starstuck` · 19 `monomint-queenraged` · 20 `monomint-pushover`), `ait deploy`·콘솔 등록은 하지 않는다.
 
 # tools/content_check.js — 웹게임 3종 데일리 콘텐츠 검사
 

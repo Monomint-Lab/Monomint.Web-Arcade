@@ -42,6 +42,21 @@ REPLACE = {
     "01": [
         ("game.js", "var LIVE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/';", "var LIVE_URL = '';"),
         ("game.js", "lines.push(t('share.play', { url: shareUrl() }));", ""),
+        # 1223-21: the rescue/revive card never opens without an ad provider, but its words
+        # still say "watch an ad". The Toss copy has no ads, so its words say nothing about ads.
+        ("index.html", "한 열이 더 차면 끝나요. 광고를 보고 도움을 받을까요?", "한 열이 더 차면 끝나요."),
+        ("index.html", "광고 보고 폭탄 · 높은 열 3칸 비우기", "폭탄 · 높은 열 3칸 비우기"),
+        ("index.html", "광고 보고 코어 교체 · 남은 2번", "코어 교체 · 남은 2번"),
+        ("i18n.js", "'rescue.sub': '한 열이 더 차면 끝나요. 광고를 보고 도움을 받을까요?',", "'rescue.sub': '한 열이 더 차면 끝나요.',"),
+        ("i18n.js", "'rescue.bomb': '광고 보고 폭탄 · 높은 열 3칸 비우기',", "'rescue.bomb': '폭탄 · 높은 열 3칸 비우기',"),
+        ("i18n.js", "'rescue.swap': '광고 보고 코어 교체 · 남은 {n}번',", "'rescue.swap': '코어 교체 · 남은 {n}번',"),
+        ("i18n.js", "'revive.go': '광고 보고 이어 하기',", "'revive.go': '이어 하기',"),
+        ("i18n.js", "'rescue.sub': 'One more full column ends the run. Watch an ad for help?',", "'rescue.sub': 'One more full column ends the run.',"),
+        ("i18n.js", "'rescue.bomb': 'Watch an ad: bomb the tallest column',", "'rescue.bomb': 'Bomb the tallest column',"),
+        ("i18n.js", "'rescue.swap': 'Watch an ad: swap core · {n} left',", "'rescue.swap': 'Swap core · {n} left',"),
+        ("i18n.js", "'revive.go': 'Watch an ad to continue',", "'revive.go': 'Continue',"),
+        ("guide.html", "<p>아니요. 링크만 열면 바로 플레이됩니다. 광고 시청이나 결제 없이 시작할 수 있고, 브라우저 메뉴의 <b>홈 화면에 추가</b>를 쓰면 앱처럼 전체 화면으로 열 수 있습니다.</p>",
+         "<p>아니요. 링크만 열면 바로 플레이됩니다. 결제 없이 시작할 수 있습니다. " + NO_ADS + "</p>"),
     ],
     "19": [
         ("game.js", "var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';", "var BASE_URL = '';"),
@@ -127,11 +142,14 @@ def toss_entries(game, entries):
 BLANK_MARK = "[빈칸"  # tools/toss-legal 약관·방침 빈칸 표기. 운영 주체·문의처·시행일은 대표 결정 후 채웁니다.
 
 
-def toss_problems(entries):
+def toss_problems(entries, game=None):
     bad = []
     for name, raw in entries:
         if name.endswith((".html", ".js", ".json", ".css", ".webmanifest")):
-            for word in ("monomint-lab.github.io", "adtest", "사이트 공통 광고"):
+            words = ("monomint-lab.github.io", "adtest", "사이트 공통 광고")
+            if game == "01" and not name.startswith("assets/"):  # 1223-21: 01 only; the shared ad gate keeps its never-shown labels
+                words += ("광고 보고", "광고를 보고", "Watch an ad")
+            for word in words:
                 if word in raw.decode("utf-8"):
                     bad.append("%s: %s left in the Toss copy" % (name, word))
         if name in ("terms.html", "privacy.html"):
@@ -149,7 +167,7 @@ def pack(game):
         for name, raw in entries:
             z.writestr(name, raw)
     bad = (["%s: in the app folder but not packed" % n for n in ip.unlisted(game)]
-           + ip.verify_entries(entries) + toss_problems(entries))
+           + ip.verify_entries(entries) + toss_problems(entries, game))
     return buf.getvalue(), entries, bad
 
 
@@ -168,7 +186,8 @@ def main(argv=None):
         for path in args.verify:
             if code == 2:
                 break
-            if ip.report(path, toss_problems(ip.read_zip(path))):
+            guess = next((g for g, t in TOSS.items() if os.path.basename(path) == t["zip"]), None)
+            if ip.report(path, toss_problems(ip.read_zip(path), guess)):
                 code = 1
         return code
 

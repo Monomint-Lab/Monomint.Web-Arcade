@@ -1,11 +1,11 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.7.0
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.7.1
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.7.0';
+  var APP = '20-pushover', VER = '1.7.1';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   /* 연습 2판(밀기): 눈치 없는 친구를 도도 철벽에 박는다. 데일리·기본 판 팩과 따로 */
   var PUSH_LESSON = {
@@ -686,6 +686,8 @@
     var base = S.mode === 'base', past = S.mode === 'past', daily = S.mode === 'daily' || past, nx = $('resultNext');
     window.clearInterval(S.countdown);
     $('play').hidden = true; $('result').hidden = false;
+    /* 1223-34 (소피 P2) 지난 판 결과에는 결과 카드에 「오늘의 퍼즐」이 있으니 배너 쪽 같은 버튼은 숨긴다 */
+    if (past) { $('bannerBtn').hidden = true; }
     $('resultTitle').textContent = t(base ? 'result.baseTitle' : daily ? 'result.title' : 'result.tutorial');
     var won = daily || S.mode === 'tutorial';
     $('resultDuo').hidden = !won;
@@ -821,6 +823,7 @@
       }
       S.pastDate = d; S.pastWon = null;
       start(S.pack.byDate[d], 'past');
+      if (S.st && dare > S.st.turns) { dare = 0; }  /* 1223-34 (소피 P3) 손으로 고친 주소의 턴 수가 판의 턴 수보다 크면 보이지 않음 */
       banner(dare ? t('banner.pastDare', { n: dare }) : t('banner.pastOpen'), t('btn.today'), goToday);
       return;
     }
@@ -833,6 +836,7 @@
     if (!p) { startBase(); banner(lost ? t('banner.lost') + ' · ' + t('banner.out') : t('banner.out')); return; }
     if (log.daily(S.now).done) {
       start(p, 'daily', false, true);
+      if (S.st && dare > S.st.turns) { dare = 0; }
       S.over = 'win'; S.hints = log.daily(S.now).hints; S.won = S.won || loadWon();
       showResult();
       /* v1.5.1 오늘 판을 이미 푼 사람이 친구 링크로 오면 두 턴 수를 나란히 */
@@ -840,6 +844,7 @@
       return;
     }
     start(p, 'daily');
+    if (S.st && dare > S.st.turns) { dare = 0; }
     var si = log.streakInfo(S.now);
     if (si.state === 'restorable' && Gate.available(APP, 'streak_restore', 1)) {
       banner(t('banner.streak', { n: si.count }), t('ad.streak'), function () {

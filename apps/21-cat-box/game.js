@@ -38,10 +38,10 @@
       placed = P.map(function () { return null; }); order = []; softUsed = 0; bigUsed = 0; started = 0; won = 0;
     }
     sel = null; flagged = -1;
-    closeSheets();
+    closeSheets(); $('board').classList.remove('cheer', 'shake');
     if (Ad) { Ad.resetRound(APP); }
     render();
-    if (won) { showWin(); }
+    if (won) { $('board').classList.remove('shake'); $('board').classList.add('cheer'); showWin(); }
   }
   function save() {
     store.run[mode] = { key: runKey, placed: placed, order: order, soft: softUsed, big: bigUsed, started: started, won: won, shapes: P.map(function (p) { return p.shape; }) };
@@ -73,7 +73,7 @@
     $('stat').textContent = t('left', { n: rest }) + (mode === 0 && streak ? ' · ' + t('streak', { n: streak }) : '');
     $('turnBtn').hidden = !st.rotate;
     $('dayBtn').setAttribute('aria-pressed', mode === 0);
-    $('stageSel').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(function (m) {
+    $('stageSel').innerHTML = [0].concat(E.STAGES.map(function (s) { return s.id; })).map(function (m) {
       return '<option value="' + m + '"' + (m === mode ? ' selected' : '') + (m ? '' : ' disabled') + '>' + (m ? t('tab.stage', { n: m }) : t('tab.pick')) + '</option>';
     }).join('');
     $('outBtn').disabled = !order.length || !!won;
@@ -96,7 +96,7 @@
     function fill(m) {
       tray.innerHTML = P.map(function (p, i) {
         if (placed[i]) { return ''; }
-        var mood = sel === i ? 'wow' : (idle && idle.i === i ? idle.mood : 'wait');
+        var mood = idle && idle.i === i ? idle.mood : (sel === i ? 'wow' : 'wait');
         return '<button type="button" class="pc" data-i="' + i + '" aria-pressed="' + (sel === i) + '" aria-label="' + t('cat', { n: i + 1, s: p.shape.length }) + '">' + catSvg(i, m, mood) + '</button>';
       }).join('');
     }
@@ -115,17 +115,31 @@
 
   /* ---------- 효과 ---------- */
   var ac;
-  function sound(f0, f1, d, type) {
+  /* 첫 터치에서 오디오를 연다(모바일 자동재생 제한). 음소거면 만들지 않는다 */
+  function unlock() {
     if (mute) { return; }
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') { ac.resume(); }
+    } catch (e) { /* 소리 없이 진행 */ }
+  }
+  function ring(x, y) {
+    var r = document.createElement('i');
+    r.className = 'ring'; r.setAttribute('aria-hidden', 'true'); r.style.left = x + 'px'; r.style.top = y + 'px';
+    document.body.appendChild(r);
+    setTimeout(r.remove.bind(r), 350);
+  }
+  function sound(f0, f1, d, type) {
+    if (mute) { return; }
+    try {
+      unlock();
       var o = ac.createOscillator(), g = ac.createGain(), now = ac.currentTime;
       o.type = type || 'triangle'; o.frequency.setValueAtTime(f0, now); o.frequency.exponentialRampToValueAtTime(f1, now + d);
       g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + d);
       o.connect(g).connect(ac.destination); o.start(now); o.stop(now + d);
     } catch (e) { /* 소리 없이 진행 */ }
   }
-  function buzz(p) { if (!mute && navigator.vibrate) { navigator.vibrate(p); } }
+  function buzz(p) { try { if (!mute && navigator.vibrate) { navigator.vibrate(p); } } catch (e) { /* 진동 없이 진행 */ } }
   function burst(x, y, list) {
     for (var i = 0; i < 10; i++) {
       var s = document.createElement('i');
@@ -158,6 +172,7 @@
   }
   function refuse(x, y) {
     say(t('say.no'), x, y - 40); burst(x, y, ['💨']); sound(220, 90, 0.25, 'sawtooth'); buzz([30, 30, 30]);
+    if (sel !== null) { renderTray({ i: sel, mood: 'grumpy' }); }
     var b = $('board'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
   }
 
@@ -169,8 +184,10 @@
     var cells = E.fitAt(st.W, st.H, placed, P[i].shape, x, y, grab);
     if (!cells) { refuse(px, py); return; }
     begin();
-    placed[i] = cells; order.push(i); sel = null; flagged = -1; buzz(15);
+    placed[i] = cells; order.push(i); sel = null; flagged = -1; buzz(15); sound(900, 600, 0.07);
     finishOrSave();
+    var seated = $('board').querySelector('[data-p="' + i + '"]');
+    if (seated) { seated.classList.add('snap'); }
     if (!won) { react(i); }
   }
   function take(i) {
@@ -191,7 +208,7 @@
     $('winLine').textContent = t('win.line', { n: P.length, t: timeText(won) });
     $('nextBtn').hidden = mode === 0;
     $('nextBtn').textContent = t('win.next');
-    $('stageBtn').hidden = mode === 6;
+    $('stageBtn').hidden = mode === E.STAGES.length;
     $('stageBtn').textContent = t('win.stage');
     Kit.shareBar($('shareBar'), function () {
       var name = mode ? t('tab.stage', { n: mode }) : t('tab.daily') + ' ' + runKey.slice(1);
@@ -265,6 +282,10 @@
 
   /* ---------- 입력 ---------- */
   var drag = null, skipClick = false;
+  document.addEventListener('pointerdown', function (e) {
+    unlock();
+    if (e.target.closest && e.target.closest('button, .cell, #board [data-p]')) { ring(e.clientX, e.clientY); }
+  }, true);
   function cellUnder(x, y) {
     var el = document.elementFromPoint(x, y);
     if (el && el.closest && el.closest('#board')) {
@@ -316,11 +337,11 @@
     if (cat) { if (!won) { take(+cat.getAttribute('data-p')); } return; }
     if (el.classList.contains('cell')) { onCell(el, e.clientX, e.clientY); return; }
     if (!b) { return; }
-    if (b.classList.contains('pc')) { sel = +b.getAttribute('data-i'); renderTray(); sound(700, 950, 0.12); }
+    if (b.classList.contains('pc')) { sel = +b.getAttribute('data-i'); renderTray(); sound(700, 950, 0.12); buzz(8); }
     else if (b.id === 'dayBtn') { load(0); persist(); }
     else if (b.id === 'outBtn') { if (order.length) { take(order[order.length - 1]); } }
     else if (b.id === 'restartBtn') { placed = P.map(function () { return null; }); order = []; sel = null; flagged = -1; won = 0; started = 0; closeSheets(); save(); render(); }
-    else if (b.id === 'turnBtn') { if (sel !== null) { P[sel].shape = E.rot(P[sel].shape); save(); renderTray(); } }
+    else if (b.id === 'turnBtn') { if (sel !== null) { P[sel].shape = E.rot(P[sel].shape); save(); renderTray(); sound(1000, 700, 0.05); buzz(8); } }
     else if (b.id === 'hintBtn') { openHints(); }
     else if (b.id === 'softBtn') { smallHint(); }
     else if (b.id === 'bigBtn') { bigHint(); }
@@ -350,5 +371,5 @@
   var timer;
   window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(render, 100); });
   window.addEventListener('monomint:langchange', render);
-  load(typeof store.mode === 'number' && store.mode >= 0 && store.mode <= 6 ? store.mode : 0);
+  load(typeof store.mode === 'number' && store.mode >= 0 && store.mode <= E.STAGES.length ? store.mode : 0);
 }());

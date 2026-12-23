@@ -17,6 +17,16 @@ test('21: every stage box can be filled, pieces cover it exactly', () => {
   }
 });
 
+test('21: stages 7-10 stay solvable within the hint solver budget', () => {
+  assert.strictEqual(E.STAGES.length, 10);
+  for (const id of [7, 8, 9, 10]) {
+    for (let n = 0; n < 40; n++) {
+      const P = E.make(id, E.practice(id, n).seed);
+      assert.ok(E.solve(id, P, P.map(() => null)), `stage ${id} box ${n}`);
+    }
+  }
+});
+
 test('21: daily box is the same for the same date, 60 days solvable', () => {
   for (let i = 0; i < 60; i++) {
     const key = new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10);

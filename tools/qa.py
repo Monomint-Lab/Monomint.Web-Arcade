@@ -73,8 +73,8 @@ PAGES = (
     {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v1.4.1"},
     {"path": "apps/20-pushover/", "label": "/apps/20-pushover/", "pill": "v1.7.0"},
     {"path": "apps/20-pushover/guide.html", "label": "/apps/20-pushover/guide.html", "pill": "v1.7.0"},
-    {"path": "apps/21-cat-box/", "label": "/apps/21-cat-box/", "pill": "v1.0.0"},
-    {"path": "apps/21-cat-box/guide.html", "label": "/apps/21-cat-box/guide.html", "pill": "v1.0.0"},
+    {"path": "apps/21-cat-box/", "label": "/apps/21-cat-box/", "pill": "v1.1.0"},
+    {"path": "apps/21-cat-box/guide.html", "label": "/apps/21-cat-box/guide.html", "pill": "v1.1.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},

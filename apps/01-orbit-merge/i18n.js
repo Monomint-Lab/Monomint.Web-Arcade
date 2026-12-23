@@ -1,4 +1,4 @@
-/* MonoMint · NO.01 별수없다 (Starstuck) — KO/EN dictionary (v1.13.1)
+/* MonoMint · NO.01 별수없다 (Starstuck) — KO/EN dictionary (v1.13.2)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup
    and in game.js fallbacks, so a failed load shows the Korean page exactly as
    it was. Placeholders: {n} {score} {best} {target} {week} {streak}. */
@@ -45,7 +45,7 @@ window.MM_I18N = {
 
     'brand.no': 'NO.01 · 별수없다',
     'title.h1': '별수<span>없다</span>',
-    'tagline': '같은 숫자끼리 붙이면 펑, 더 커져요.<br>끌어서 고르고, 손을 떼면 떨어져요.',
+    'tagline': '같은 숫자끼리 붙이면 펑, 더 커져요.',
     'r1': '<b>끌어서</b> 칸을 고르고 <b>놓으면</b> 떨어져요',
     'r2': '같은 숫자가 맞닿으면 <b>한 단계</b> 커져요',
     'r3': '바닥이 <b>몇 번마다 한 줄</b>씩 올라와요',
@@ -218,7 +218,7 @@ window.MM_I18N = {
 
     'brand.no': 'NO.01 · STARSTUCK',
     'title.h1': 'STAR<span>STUCK</span>',
-    'tagline': 'Match two numbers and they pop into a bigger one.<br>Drag to aim, let go to drop.',
+    'tagline': 'Match two numbers and they pop into a bigger one.',
     'r1': '<b>Drag</b> to a column, <b>release</b> to drop',
     'r2': 'Matching numbers <b>merge</b> into the next one up',
     'r3': 'The floor <b>rises a row</b> every few drops',

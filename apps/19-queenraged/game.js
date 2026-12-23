@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.3.0
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.3.1
    로더·데일리 선택·칸 규칙·실수·힌트 단계기·결과·공유·adGate 연결 (1221-72 §1).
    튜토리얼·규칙 창·구역색·효과음은 ui.js, 규칙·힌트 계산은 engine.js, 판 그리기는 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 광고 버튼은 숨김)가 맡습니다. */
@@ -7,7 +7,7 @@
 
   var APP = '19-queenraged';
   var PACK_V = 'queens-pack-1.0.0';
-  var VER = '1.3.0';
+  var VER = '1.3.1';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
   var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI;
   var I18N = window.MonoMintI18n || null;
@@ -234,8 +234,10 @@
     S.level = 'daily'; route();
   }
 
+  /* 아직 한 판도 안 끝낸 사람. 첫 판을 끝낼 때까지 상태줄을 숨긴다(도중에 켜면 판이 밀려 다음 탭이 빗나간다) */
+  function firstRun() { return !store('best') && log.plays() === 0; }
   function setPlayVisible(on) {
-    $('stage').hidden = !on; $('tools').hidden = !on; $('statline').hidden = false;
+    $('stage').hidden = !on; $('tools').hidden = !on; $('statline').hidden = firstRun();
     $('hook').hidden = !on && $('result').hidden;
   }
 
@@ -262,7 +264,7 @@
 
   /* 첫 칸을 누르기 전 안내. 아직 한 판도 안 끝낸 사람에게는 자리가 정해진 칸을 짚어 준다 */
   function firstGuide() {
-    var one = !store('best') && log.plays() === 0 ? UI.singles(S.puzzle.regions) : [];
+    var one = firstRun() ? UI.singles(S.puzzle.regions) : [];
     one.forEach(function (p) { S.grid.cellEl(p[0], p[1]).classList.add('q-pulse'); });
     $('hintLine').textContent = t(one.length ? 'first.pulse' : 'first.tap');
   }
@@ -624,7 +626,7 @@
       $('statline').hidden = true;
       return;
     }
-    $('statline').hidden = false;
+    $('statline').hidden = firstRun();
     var params = new URLSearchParams(window.location.search);
     var pick = pickBoard(S.pack, S.now, params);
     /* v1.3.0 도전 링크(1223-4 규격): t는 친구가 푼 시간(초). 숫자가 아니면 무시하고, 다른 안내가 없을 때만 한 줄 띄운다 */

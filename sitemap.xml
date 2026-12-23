@@ -198,4 +198,16 @@
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://monomint-lab.github.io/Monomint.Web-Arcade/apps/21-cat-box/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://monomint-lab.github.io/Monomint.Web-Arcade/apps/21-cat-box/guide.html</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>

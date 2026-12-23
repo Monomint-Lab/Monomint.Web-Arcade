@@ -73,6 +73,8 @@ PAGES = (
     {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v1.3.3"},
     {"path": "apps/20-pushover/", "label": "/apps/20-pushover/", "pill": "v1.6.0"},
     {"path": "apps/20-pushover/guide.html", "label": "/apps/20-pushover/guide.html", "pill": "v1.6.0"},
+    {"path": "apps/21-cat-box/", "label": "/apps/21-cat-box/", "pill": "v1.0.0"},
+    {"path": "apps/21-cat-box/guide.html", "label": "/apps/21-cat-box/guide.html", "pill": "v1.0.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -106,6 +108,7 @@ EN_TARGETS = (
     ("apps/18-signal-auction/?lang=en", "#startBtn", "Start"),
     ("apps/19-queenraged/?lang=en", "#hintBtn", "Hint · free"),
     ("apps/20-pushover/?lang=en", "#waitBtn", "Wait"),
+    ("apps/21-cat-box/?lang=en", "#hintBtn", "Hint"),
 )
 
 # Moved apps (2026-12-11): 02 and 05 now live on Monomint.Services. The old

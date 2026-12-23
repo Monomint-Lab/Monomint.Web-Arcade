@@ -1337,8 +1337,8 @@
         if (S.lastMerge) { punch(Rules.impact('chain', chain), S.lastMerge.x, S.lastMerge.y); }
         if (chain >= 3 && S.lastMerge) {
           var step = Math.min(chain, 9);
-          addFloat(S.lastMerge.x, S.lastMerge.y - G.cell * 0.64, '\u00d7' + step + ' COMBO', '#9dfbe6', 14 + step * 1.4, true);
-          addRing(S.lastMerge.x, S.lastMerge.y, '#9dfbe6', G.cell * (2.0 + step * 0.12), 2.2);
+          addFloat(S.lastMerge.x, S.lastMerge.y - G.cell * 0.64, '\u00d7' + step + ' COMBO', '#ffe6a0', 14 + step * 1.4, true);
+          addRing(S.lastMerge.x, S.lastMerge.y, '#ffe6a0', G.cell * (2.0 + step * 0.12), 2.2);
           S.shake = Math.max(S.shake, 2 + step * 0.8);
         }
       }
@@ -1508,7 +1508,7 @@
     var ph = phaseOf(S.score);
     if (ph > S.phase) {
       S.phase = ph;
-      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.34, 'PHASE ' + (ph + 1), '#9dfbe6', 22, true);
+      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.34, 'PHASE ' + (ph + 1), '#ffe6a0', 22, true);
       S.flash = Math.max(S.flash, 0.3);
       if (window.Sfx) { Sfx.phase(); }
     }
@@ -1654,7 +1654,7 @@
       for (var c = 0; c < COLS; c++) {
         if (S.cols[c].length >= ROWS - 2) { clearTop(c, 3); }
       }
-      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.3, 'REVIVE', '#9dfbe6', 22, true);
+      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.3, 'REVIVE', '#ffe6a0', 22, true);
     } else if (kind === 'bomb') {
       S.boost.bomb = 0;
       var tc = tallestCol();
@@ -1669,7 +1669,7 @@
       var top = S.cols[sc][S.cols[sc].length - 1];
       S.current = top ? top.lvl : rollLevel();
       S.aim = sc;
-      addFloat(colX(sc), G.launchY - G.cell * 0.08, 'SWAP', '#9dfbe6', 16, true);
+      addFloat(colX(sc), G.launchY - G.cell * 0.08, 'SWAP', '#ffe6a0', 16, true);
       if (window.Sfx && Sfx.hold) { Sfx.hold(); }
     }
     settleAfterReward();
@@ -1733,7 +1733,7 @@
     S.holdLeft -= 1;
     S.holdLocked = true;
     AIM_FB.sig = '';
-    addFloat(colX(S.aim), G.launchY - G.cell * 0.08, 'HOLD', '#9dfbe6', 14, true);
+    addFloat(colX(S.aim), G.launchY - G.cell * 0.08, 'HOLD', '#ffe6a0', 14, true);
     vibrate(8);
     if (window.Sfx && Sfx.hold) { Sfx.hold(); }
     updateHud();
@@ -2023,10 +2023,10 @@
   function onDailyClear(justNewBest) {
     var cx = G.gx + G.gridW / 2;
     var cy = G.gy + G.gridH * (justNewBest ? 0.4 : 0.3);
-    addFloat(cx, cy, 'DAILY CLEAR!', '#38f2c7', 23, true);
-    addRing(cx, cy, '#38f2c7', G.cell * 2.1, 2.2);
-    burst(cx - G.cell * 0.85, cy + G.cell * 0.55, '#38f2c7', 12);
-    burst(cx + G.cell * 0.85, cy + G.cell * 0.55, '#9dfbe6', 12);
+    addFloat(cx, cy, 'DAILY CLEAR!', '#ffc93c', 23, true);
+    addRing(cx, cy, '#ffc93c', G.cell * 2.1, 2.2);
+    burst(cx - G.cell * 0.85, cy + G.cell * 0.55, '#ffc93c', 12);
+    burst(cx + G.cell * 0.85, cy + G.cell * 0.55, '#ffe6a0', 12);
     S.flash = Math.max(S.flash, 0.28);
     if (window.Sfx && Sfx.dailyClear) { Sfx.dailyClear(); }
   }
@@ -2210,7 +2210,7 @@
       bg.addColorStop(1, '#060809');
     } else {
       bg.addColorStop(0, '#0d1a18');
-      bg.addColorStop(0.55, '#080c0b');
+      bg.addColorStop(0.55, '#0c0a06');
       bg.addColorStop(1, '#060809');
     }
     ctx.fillStyle = bg;
@@ -2219,7 +2219,7 @@
     ctx.save();
     ctx.translate(G.w / 2, G.gy + G.gridH * 0.5);
     var spin = calmMode ? 0 : S.t / 24000;
-    var arcCol = S.feverActive ? '255,206,120' : '56,242,199';
+    var arcCol = S.feverActive ? '255,206,120' : '255,201,60';
     for (var k = 0; k < 3; k++) {
       var dir = (k % 2) ? -1 : 1;
       var r = G.cell * (2.3 + k * 1.7);
@@ -2617,7 +2617,7 @@
       }
     }
     rr(G.gx, G.gy, G.gridW, G.gridH, G.cell * 0.12);
-    ctx.strokeStyle = 'rgba(56,242,199,.16)';
+    ctx.strokeStyle = 'rgba(255,201,60,.16)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
   }
@@ -3749,8 +3749,11 @@
     if (S.run && S.run.bestChain >= 2) { bits.push(t('share.combo', { n: S.run.bestChain })); }
     if (S.run && S.run.bursts > 0) { bits.push(t('share.bursts', { n: S.run.bursts })); }
     if (bits.length) { lines.push(bits.join(' \u00b7 ')); }
-    lines.push(shareChallengeLine());
-    lines.push(t('share.week', { week: weekClears(dailyList()) }));
+    /* 1223-13 — the challenge and week lines only belong to a daily run */
+    if (S.dailyRun) {
+      lines.push(shareChallengeLine());
+      lines.push(t('share.week', { week: weekClears(dailyList()) }));
+    }
     /* v1.7.7 — the studio signature under the score card, so a shared result
        carries MonoMint anywhere it lands. Still no extra key, no server. */
     lines.push(t('share.sign'));
@@ -3793,23 +3796,23 @@
     var line = S.dailyRun ? shareChallengeLine() : bits.join(' \u00b7 ');
     var sub = S.dailyRun ? bits.join(' \u00b7 ') : '';
     var cores = '';
-    ['#38f2c7', '#6aa7e8', '#a98ae8', '#e8c46a', '#e86a6a'].forEach(function (c, i) {
+    ['#a6f7ff', '#6aa7e8', '#a98ae8', '#e8c46a', '#e86a6a'].forEach(function (c, i) {
       cores += '<circle cx="' + (452 + i * 26) + '" cy="52" r="' + (7 + i) + '" fill="' + c + '"/>';
     });
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 315" width="1200" height="630" role="img" aria-label="' +
       xml(t('share.head') + ' \u00b7 ' + head + ' \u00b7 ' + big) + '">' +
       '<style>text{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif}</style>' +
       '<rect width="600" height="315" rx="24" fill="#0b1220"/>' +
-      '<rect x="12" y="12" width="576" height="291" rx="16" fill="none" stroke="#38f2c7" stroke-opacity=".45" stroke-width="2"/>' +
+      '<rect x="12" y="12" width="576" height="291" rx="16" fill="none" stroke="#ffc93c" stroke-opacity=".45" stroke-width="2"/>' +
       cores +
-      '<text x="40" y="58" fill="#38f2c7" font-size="15" font-weight="700" letter-spacing="2">STARSTUCK</text>' +
-      '<text x="40" y="96" fill="#d9f5ec" font-size="20" font-weight="600">' + xml(head) + '</text>' +
+      '<text x="40" y="58" fill="#ffc93c" font-size="15" font-weight="700" letter-spacing="2">' + xml(t('share.head').toUpperCase()) + '</text>' +
+      '<text x="40" y="96" fill="#fbf0d0" font-size="20" font-weight="600">' + xml(head) + '</text>' +
       '<text x="40" y="162" fill="#ffffff" font-size="54" font-weight="800">' + xml(big) + '</text>' +
-      '<text x="40" y="200" fill="#38f2c7" font-size="22" font-weight="700">' + xml(best) + '</text>' +
-      (line ? '<text x="40" y="234" fill="#b7d9cf" font-size="16">' + xml(line) + '</text>' : '') +
-      (sub ? '<text x="40" y="258" fill="#b7d9cf" font-size="16">' + xml(sub) + '</text>' : '') +
-      '<text x="40" y="283" fill="#7fa89c" font-size="13" font-weight="700">MonoMint</text>' +
-      '<text x="560" y="283" fill="#7fa89c" font-size="13" text-anchor="end">' + xml(cardHost()) + '</text>' +
+      '<text x="40" y="200" fill="#ffc93c" font-size="22" font-weight="700">' + xml(best) + '</text>' +
+      (line ? '<text x="40" y="234" fill="#e0d2ac" font-size="16">' + xml(line) + '</text>' : '') +
+      (sub ? '<text x="40" y="258" fill="#e0d2ac" font-size="16">' + xml(sub) + '</text>' : '') +
+      '<text x="40" y="283" fill="#a8996f" font-size="13" font-weight="700">MonoMint</text>' +
+      '<text x="560" y="283" fill="#a8996f" font-size="13" text-anchor="end">' + xml(cardHost()) + '</text>' +
       '</svg>';
   }
   /* PNG via canvas where the browser has one; the SVG file otherwise */
@@ -3888,7 +3891,7 @@
   }
 
   function shareResult() {
-    track('share_result', { app_id: APP_ID, mode: trackMode() });
+    track('share_result', { app_id: APP_ID, mode: trackMode(), method: navigator.share ? 'share' : 'clipboard' });
     var text = sharePayload();
     if (navigator.share) {
       var data = { title: t('share.title', { score: fmt(S.score) }), text: text };

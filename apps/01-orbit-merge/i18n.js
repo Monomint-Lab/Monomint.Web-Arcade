@@ -1,4 +1,4 @@
-/* MonoMint · NO.01 별수없다 (Starstuck) — KO/EN dictionary (v1.13.3)
+/* MonoMint · NO.01 별수없다 (Starstuck) — KO/EN dictionary (v1.14.0)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup
    and in game.js fallbacks, so a failed load shows the Korean page exactly as
    it was. Placeholders: {n} {score} {best} {target} {week} {streak}. */
@@ -164,7 +164,7 @@ window.MM_I18N = {
 
     'share.head': '별수없다',
     'share.headDaily': '별수없다 · 일일 챌린지',
-    'share.dareDaily': '오늘 별 {score}점, 같은 챌린지에서 넘겨 보세요',
+    'share.dareDaily': '오늘 {score}점, 같은 챌린지에서 넘겨 보세요',
     'share.score': '{score}점',
     'share.combo': '최고 콤보 ×{n}',
     'share.bursts': '코어 폭발 {n}회',
@@ -338,7 +338,7 @@ window.MM_I18N = {
 
     'share.head': 'Starstuck',
     'share.headDaily': 'Starstuck · daily challenge',
-    'share.dareDaily': '{score} star points today. Beat it in the same challenge',
+    'share.dareDaily': '{score} points today. Beat it in the same challenge',
     'share.score': '{score} points',
     'share.combo': 'best combo ×{n}',
     'share.bursts': '{n} core bursts',

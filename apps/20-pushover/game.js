@@ -1,12 +1,19 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.5.1
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.6.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.5.1';
+  var APP = '20-pushover', VER = '1.6.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
+  /* 연습 2판(밀기): 눈치 없는 친구를 도도 철벽에 박는다. 데일리·기본 판 팩과 따로 */
+  var PUSH_LESSON = {
+    id: 'tut-push', size: 5, board: ['.....', '.....', '...X.', '.....', '.....'],
+    goal: 'clear', turns: 1, par: 1,
+    units: [{ id: 'a1', r: 2, c: 1 }, { id: 'f1', r: 2, c: 2, hp: 1, atk: { type: 'melee', dir: 'W' } }],
+    hintPath: [{ u: 'a1', a: 'push', t: 'f1', d: 'E' }]
+  };
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';
   var DAY_MS = 86400000, FREE_UNDO = 1, AD_UNDO = 2, STEP_MS = 220;
   var ARROW = { N: '↑', E: '→', S: '↓', W: '←' };
@@ -57,7 +64,7 @@
     pack: null, bases: null, puzzle: null, mode: null, grid: null, maxHp: {},
     st: null, saves: [], skill: null, pool: null,
     ally: null, target: null, act: null, busy: false, over: null, run: 0,
-    undos: 0, hints: 0, hurt: false, cause: '', tut: 0, tutTimer: 0, note: '',
+    undos: 0, hints: 0, hurt: false, cause: '', tut: 0, lesson: 0, note: '',
     elapsed: 0, since: 0, now: Date.now(), countdown: 0,
     pastDate: null, pastWon: null, baseIdx: null, loading: false
   };
@@ -116,6 +123,13 @@
 
   function cellAt(p) { return S.grid.cellEl(p[0], p[1]); }
 
+  /* 밀어서 철벽에 박았으면 그 방향, 아니면 '' */
+  function wallDir(st, act, m) {
+    if (!act || (act.a !== 'push' && act.a !== 'shove') || m.id !== act.t || !m.hurt) { return ''; }
+    var r = m.to[0] + DV[act.d][0], c = m.to[1] + DV[act.d][1];
+    return r >= 0 && c >= 0 && r < st.size && c < st.size && st.board[r].charAt(c) === 'X' ? act.d : '';
+  }
+
   function draw(st, opt) {
     opt = opt || {};
     var g = S.grid, before = {}, danger = {}, moves = opt.moves || [];
@@ -124,6 +138,7 @@
     });
     Array.prototype.forEach.call($('board').querySelectorAll('.po-l'), function (n) { n.remove(); });
     g.clearOverlay();
+    Array.prototype.forEach.call($('board').querySelectorAll('.po-clang'), function (n) { n.classList.remove('po-clang'); });
     if (!opt.keepHint) { g.clearFlags(); }
 
     /* 적이 다음에 칠 칸: 빗금 + 들어오는 쪽 화살표, 맞을 말에는 느낌표 */
@@ -170,8 +185,15 @@
         if (m.fell) { g.overlay([m.to], 'fall'); cellAt(m.to).appendChild(unitEl(S.st, m.id, 'is-ghost')); cellAt(m.to).appendChild(el('po-tag', t('tag.fall'))); }
         if (m.hurt) { cellAt(m.to).appendChild(el('po-tag' + (m.dead ? '' : ' po-tag--bump'), m.dead ? t('tag.out') : t('tag.bump'))); g.overlay([m.to], 'dash'); }
       } else {
+        var wd = wallDir(S.st, opt.act, m);
+        if (wd) {
+          var wall = cellAt([m.to[0] + DV[wd][0], m.to[1] + DV[wd][1]]);
+          wall.classList.add('po-clang');
+          wall.appendChild(el('po-huff', t('tag.huff')));
+          cellAt(m.to).appendChild(el('po-shards po-shards--' + wd, '<i></i><i></i><i></i><i></i><i></i>'));
+        }
         if (m.dead && !calm()) {
-          var gone = unitEl(S.st, m.id, 'is-gone');
+          var gone = unitEl(S.st, m.id, wd ? 'is-slam' : 'is-gone');
           gone.removeAttribute('data-id');
           cellAt(m.to).appendChild(gone);
         }
@@ -180,7 +202,7 @@
         else if (m.hurt && !m.dead) {
           cellAt(m.to).appendChild(el('po-tag po-tag--bump po-tag--pop', t('tag.bump')));
           var hit = cellAt(m.to).querySelector('.po-unit[data-id="' + m.id + '"]');
-          if (hit) { hit.classList.add('is-bump'); }
+          if (hit) { hit.classList.add(wd ? 'is-slammed' : 'is-bump'); }
         }
       }
     });
@@ -260,7 +282,10 @@
   function say(msg, on) { S.note = msg; $('sayLine').textContent = msg; $('sayLine').classList.toggle('on', !!on); }
   function left() { return S.st.turns - S.st.turn; }
   function goalText() { return t(S.st.mode === 'base' ? 'goal.base' : S.st.goal === 'clear' ? 'goal.clear' : 'goal.survive', { n: left() }); }
-  function tutText() { return S.tut ? t('tut.' + S.tut) : ''; }
+  function tutText() {
+    var step = S.tut === 2 ? 'ally' : S.tut === 4 ? 'go' : S.target ? 'act' : 'friend';
+    return t('tut.' + (S.lesson === 2 ? 'push.' : 'pull.') + step);
+  }
   /* 점선 미리보기를 말로도: 「적 1 당기기: 구덩이로 낙하. 확정할까요?」 */
   function confirmText(a) {
     var res;
@@ -302,6 +327,7 @@
     var list = [];
     if (S.ally && !S.busy && !S.over) {
       list = legal().filter(function (a) { return a.u === S.ally && (S.target ? a.t === S.target : a.t === S.ally); });
+      if (S.tut) { list = list.filter(function (a) { return a.a === S.puzzle.hintPath[0].a; }); }
     }
     var box = $('chips'), sig = JSON.stringify(list) + lang() + S.target;
     if (box.getAttribute('data-sig') !== sig) {
@@ -363,7 +389,6 @@
     if (S.act) { draw(E.apply(S.st, S.act), { preview: true, moves: E.changes(S.st, S.act) }); }
     else { draw(S.st, { keepHint: keepHint }); }
     renderStat(); renderActs(); renderTools();
-    $('board').classList.toggle('po-dim', S.tut === 1);
     $('board').classList.toggle('po-tut', !!S.tut);
     $('board').setAttribute('data-tut', S.tut || 0);
   }
@@ -385,7 +410,6 @@
   function onCell(r, c) {
     if (S.busy || S.over || !S.st) { return; }
     clockOn();
-    if (S.tut === 1) { tutNext(); }
     var id = E.unitAt(S.st, r, c);
     if (!id) {
       var had = S.ally;
@@ -430,11 +454,12 @@
     wait: [[330, 300, 0, 0.08, 'sine', 0.06]],
     hurt: [[150, 62, 0, 0.2, 'triangle', 0.2]],
     bump: [[180, 90, 0, 0.12, 'square', 0.08], [120, 70, 0.05, 0.12, 'triangle', 0.12]],
+    clang: [[140, 55, 0, 0.16, 'square', 0.14], [1250, 880, 0, 0.09, 'square', 0.05], [1870, 1500, 0.03, 0.14, 'triangle', 0.06]],
     splash: [[900, 300, 0, 0.18, 'sine', 0.08], [500, 180, 0.06, 0.22, 'sine', 0.06]],
     lose: [[330, 247, 0, 0.2, 'triangle', 0.1], [247, 165, 0.18, 0.3, 'triangle', 0.1]],
     win: [[523, 523, 0, 0.3, 'triangle', 0.1], [659, 659, 0.09, 0.3, 'triangle', 0.1], [784, 784, 0.18, 0.3, 'triangle', 0.1], [1047, 1047, 0.27, 0.36, 'triangle', 0.1]]
   };
-  var BUZZ = { push: 15, pull: 15, swap: 15, bump: 25, splash: 20, hurt: [20, 40, 20], lose: [20, 40, 20], win: 30 };
+  var BUZZ = { push: 15, pull: 15, swap: 15, bump: 25, clang: [45, 30, 20], splash: 20, hurt: [20, 40, 20], lose: [20, 40, 20], win: 30 };
   function play(kind) {
     if (BUZZ[kind] && navigator.vibrate) { try { navigator.vibrate(BUZZ[kind]); } catch (e) { /* 무시 */ } }
     if (!sndOn || !NOTES[kind]) { return; }
@@ -470,19 +495,21 @@
     play(act.a);
     clearPick();
     renderActs(); renderTools();
-    draw(mid, { moves: moves });
+    draw(mid, { moves: moves, act: act });
     /* v1.5.0 말이 도착할 때쯤 부딪힘 「쿵」·어장 「풍덩」 소리 */
-    var fx = moves.some(function (m) { return m.fell; }) ? 'splash' : moves.some(function (m) { return m.hurt && !m.dead; }) ? 'bump' : '';
+    var clang = moves.some(function (m) { return wallDir(from, act, m); });
+    var hold = clang ? 280 : 0;        /* 히트스톱: 부딪힌 그림이 보일 만큼 다음 진행을 늦춘다 */
+    var fx = clang ? 'clang' : moves.some(function (m) { return m.fell; }) ? 'splash' : moves.some(function (m) { return m.hurt && !m.dead; }) ? 'bump' : '';
     if (fx) { wait(180, function () { play(fx); }); }
     var stop = E.lost(mid) || (out.result === 'win' && E.cleared(mid));
     var fell = moves.some(function (m) { return m.fell && E.isAlly(m.id); });
     var foeHitsFoe = !stop && E.ids(mid, false).some(function (id) { var h = E.telegraph(mid, id).hit; return h && !E.isAlly(h); });
     if (!stop) {
-      wait(STEP_MS, function () {
+      wait(STEP_MS + hold, function () {
         $('board').classList.add('po-fire');
         wait(STEP_MS, function () { $('board').classList.remove('po-fire'); settle(); });
       });
-    } else { wait(STEP_MS, settle); }
+    } else { wait(STEP_MS + hold, settle); }
 
     function settle() {
       var hp = function (st) { return E.ids(st, true).reduce(function (n, id) { return n + st.units[id].hp; }, 0); };
@@ -578,6 +605,13 @@
       ($('loseUndo').hidden ? $('loseRestart') : $('loseUndo')).focus({ preventScroll: true });
       return;
     }
+    /* 연습 1(당기기)을 마치면 결과 화면 없이 바로 연습 2(밀기) */
+    if (S.tut && S.lesson === 1) {
+      say(t('tut.pull.done'), true);
+      wait(1100, function () { start(PUSH_LESSON, 'tutorial', true, true); });
+      return;
+    }
+    if (S.lesson === 2) { prog.wall = 1; }
     if (S.tut || S.mode === 'tutorial') { track('tutorial_end', { app: APP, app_id: APP, how: 'done' }); prog.tut = 1; saveProg(); S.tut = 0; }
     if (S.mode === 'daily') { log.finishDaily({ time: Math.round(S.elapsed / 1000), hints: S.hints }, S.now); S.won = { turns: S.st.turn, undos: S.undos, last: S.lastAct }; saveWon(); }
     /* 지난 판은 기록·연속에 넣지 않고 이번 결과만 들고 있는다 */
@@ -673,20 +707,13 @@
     }
   }
 
-  /* ---------- 온보딩 (p5-0001, 4단계) ---------- */
+  /* ---------- 온보딩 (연습 1: 당기기 2탭 → 연습 2: 밀기 4탭) ---------- */
 
-  function tutNext() {
-    window.clearTimeout(S.tutTimer);
-    if (S.tut !== 1) { return; }
-    S.tut = 2;
-    render(); defaultSay(); flagTut();
-  }
   function flagTut() {
     var a = S.st.units[S.puzzle.hintPath[0].u];
     if (a) { flagHint([[a.r, a.c]]); }
   }
   function skipTut() {
-    window.clearTimeout(S.tutTimer);
     track('tutorial_end', { app: APP, app_id: APP, how: 'skip' });
     prog.tut = 1; saveProg(); S.tut = 0;
     if (S.mode === 'tutorial') { route(); return; }
@@ -697,9 +724,9 @@
 
   function start(puzzle, mode, tut, quiet) {
     S.run += 1;
-    window.clearInterval(S.countdown); window.clearTimeout(S.tutTimer);
+    window.clearInterval(S.countdown);
     S.puzzle = puzzle; S.mode = mode; S.over = null; S.busy = false; S.saves = [];
-    S.undos = 0; S.hints = 0; S.hurt = false; S.elapsed = 0; S.since = 0; S.tut = tut ? 1 : 0;
+    S.undos = 0; S.hints = 0; S.hurt = false; S.elapsed = 0; S.since = 0; S.tut = tut ? 2 : 0; S.lesson = tut ? (puzzle === PUSH_LESSON ? 2 : 1) : 0;
     S.maxHp = {};
     puzzle.units.forEach(function (u) { S.maxHp[u.id] = u.hp || 1; });
     S.st = E.create(puzzle);
@@ -719,7 +746,11 @@
     if (!tut && !quiet && mode !== 'base' && S.st.goal === 'survive' && !prog.surv) {
       prog.surv = 1; saveProg(); say(t('tip.survive', { n: S.st.turns }), true);
     }
-    if (tut) { S.tutTimer = window.setTimeout(tutNext, 2000); }
+    if (S.lesson === 1) {
+      /* 당기기 2탭: 말과 친구를 미리 골라 두고 「당기기」→「고백!」만 누른다 */
+      var h = puzzle.hintPath[0];
+      S.ally = h.u; S.target = h.t; S.tut = 3; render(); defaultSay();
+    } else if (S.lesson === 2) { flagTut(); }
     if (!quiet) { track('game_start', { app: APP, mode: mode }); }
   }
 
@@ -768,7 +799,7 @@
     }
     var p = S.pack.byDate[today], first = !prog.tut && !log.plays();
     /* 처음 온 사람은 공유 주소로 와도 안내 판부터. 안내가 끝나면 같은 주소로 다시 골라 그 판이 열린다 */
-    if (first && !(p && p.id === TUTORIAL)) {
+    if (first) {
       start(S.pack.byId[TUTORIAL], 'tutorial', true);
       /* v1.5.0 도전 링크로 처음 온 사람도 안내 중에 친구 숫자를 본다 */
       if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today && !S.pack.byDate[d]) { banner(t('banner.pastTut')); }
@@ -802,7 +833,7 @@
       if (dare > 0) { banner(t('banner.dareDone', { n: dare, m: S.won.turns })); }
       return;
     }
-    start(p, 'daily', first);
+    start(p, 'daily');
     var si = log.streakInfo(S.now);
     if (si.state === 'restorable' && Gate.available(APP, 'streak_restore', 1)) {
       banner(t('banner.streak', { n: si.count }), t('ad.streak'), function () {

@@ -76,8 +76,10 @@ def ctx_for(browser, store):
     page.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: errs.append(str(e)))
     # the toss copy has no GA; block it here too so a capture never waits on the network
-    page.route("**/*", lambda route: route.abort() if "googletagmanager" in route.request.url
-               or "google-analytics" in route.request.url or "googlesyndication" in route.request.url else route.continue_())
+    # (answered with an empty 204, so the page logs no failed request)
+    page.route("**/*", lambda route: route.fulfill(status=204, body="") if any(
+        h in route.request.url for h in ("googletagmanager", "google-analytics", "googlesyndication", "doubleclick"))
+        else route.continue_())
     return ctx, page, errs
 
 

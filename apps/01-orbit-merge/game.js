@@ -3729,7 +3729,9 @@
 
   function sharePayload() {
     var lines = [];
-    lines.push((S.dailyRun ? t('share.headDaily') : t('share.head')) + ' \u2014 ' + t('share.score', { score: fmt(S.score) }));
+    /* 1223 — a daily run opens with the dare, which already carries the score */
+    if (S.dailyRun) { lines.push(t('share.dareDaily', { score: fmt(S.score) }), t('share.headDaily')); }
+    else { lines.push(t('share.head') + ' \u2014 ' + t('share.score', { score: fmt(S.score) })); }
     var bits = [];
     if (S.run && S.run.bestChain >= 2) { bits.push(t('share.combo', { n: S.run.bestChain })); }
     if (S.run && S.run.bursts > 0) { bits.push(t('share.bursts', { n: S.run.bursts })); }

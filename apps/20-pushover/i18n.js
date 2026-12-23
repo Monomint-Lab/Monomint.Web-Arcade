@@ -33,7 +33,7 @@ window.MM_I18N = {
     'result.title': '고백 성공! ♥', 'result.baseTitle': '버텼어요', 'result.tutorial': '잘했어요!', 'result.tutorialLine': '이제 오늘의 퍼즐을 풀어 봐요',
     'result.daily': '쓴 턴 {n}/{m} · 되돌리기 {u}', 'result.base': '버틴 턴 {n}/{m}', 'result.clean': '무피해 ✓', 'result.hurt': '맞은 적 있음',
     'result.time': '걸린 시간 {t}', 'result.next': '내일 새 퍼즐까지 {left}',
-    'share.app': '썸 밀당',
+    'share.app': '썸 밀당', 'share.dare': '같은 판 {n}턴에 끝냈어요, 더 적은 턴에 도전해 보세요',
     'say.cheer': '“당겨 줘서 고마워…♡”',
     'footer.guide': '가이드', 'footer.tut': '처음 안내 다시 보기', 'footer.note': '재미로 하는 퍼즐 게임이에요'
   },
@@ -69,7 +69,7 @@ window.MM_I18N = {
     'result.title': 'She said yes! ♥', 'result.baseTitle': 'You made it', 'result.tutorial': 'Well done!', 'result.tutorialLine': "Now try today's puzzle",
     'result.daily': 'Turns {n}/{m} · undos {u}', 'result.base': 'Turns {n}/{m}', 'result.clean': 'no damage ✓', 'result.hurt': 'took a hit',
     'result.time': 'Time {t}', 'result.next': 'New puzzle in {left}',
-    'share.app': 'Crush Pushover',
+    'share.app': 'Crush Pushover', 'share.dare': 'Same board, turns used: {n}. Try it in fewer',
     'say.cheer': '“Thanks for pulling me in… ♡”',
     'footer.guide': 'Guide', 'footer.tut': 'Show the first steps again', 'footer.note': 'A puzzle game just for fun'
   }

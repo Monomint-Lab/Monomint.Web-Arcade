@@ -1056,11 +1056,11 @@
 
     var streak = currentStreak();
     if (cleared) {
-      var st = loadJSON(KEY_STREAK) || { last: '', count: 0 };
-      if (st.last === run.date) { streak = Math.max(1, st.count || 0); }
-      else if (st.last === yesterdayKey()) { streak = (st.count || 0) + 1; }
-      else { streak = 1; }
-      saveJSON(KEY_STREAK, { last: run.date, count: streak });
+      /* 1223-33: the day before the run's own date, so a run that crosses
+         midnight keeps yesterday's streak going. */
+      var next = Rules.streakAfter(loadJSON(KEY_STREAK), run.date);
+      streak = next.count;
+      saveJSON(KEY_STREAK, next);
     }
 
     paintDailyResult();

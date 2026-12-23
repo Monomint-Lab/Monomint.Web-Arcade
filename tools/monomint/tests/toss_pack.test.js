@@ -40,10 +40,23 @@ test('01 zip: 광고·분석 태그와 사이트 복귀 링크가 없다', () =>
   }
 });
 
-test('19·20은 토스 목록에 없어서 거절 (종료 2)', () => {
-  const r = run(tool, '19', '--out-dir', tmp);
+test('토스 목록에 없는 게임은 거절 (종료 2)', () => {
+  const r = run(tool, '02', '--out-dir', tmp);
   assert.equal(r.status, 2);
   assert.match(r.stderr, /not in the Toss list/);
+});
+
+test('19·20 빌드: 종료 0, 루트 index.html, 광고·분석·허브 링크 없음', () => {
+  const r = run(tool, '19', '20', '--out-dir', tmp);
+  assert.equal(r.status, 0, r.stderr);
+  const bad = /googletagmanager|googlesyndication|google-adsense-account|gtag\s*\(|\.\.\/\.\.\/assets\/|\.\.\/\.\.\/(?:["'#?])/;
+  for (const zip of ['queenraged-toss.zip', 'pushover-toss.zip']) {
+    const files = unzip(path.join(tmp, zip));
+    assert.ok('index.html' in files, zip + ': index.html at root');
+    for (const [name, text] of Object.entries(files)) {
+      if (/\.(html|webmanifest)$/.test(name)) assert.doesNotMatch(text, bad, zip + ' ' + name);
+    }
+  }
 });
 
 test('--verify: 정상 zip은 0, 깨진 zip 경로는 2', () => {

@@ -1,0 +1,66 @@
+'use strict';
+/* 토스 zip 골격 검증 — node --test tools/monomint/tests/toss_pack.test.js
+   실제 빌드 결과(01)와, 일부러 망가뜨린 묶음을 검사기가 잡는지 본다. 묶기 검사는 itch_pack.py 그대로. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const root = path.join(__dirname, '../../..');
+const tool = path.join(root, 'tools/toss_pack.py');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mm-toss-'));
+test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+const run = (...args) => spawnSync('python3', args, { encoding: 'utf8' });
+const READ = 'import json,sys,zipfile\nz=zipfile.ZipFile(sys.argv[1])\n' +
+  'print(json.dumps({n:z.read(n).decode("utf-8","replace") for n in z.namelist()}))';
+function unzip(file) {
+  const r = spawnSync('python3', ['-c', READ, file], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout);
+}
+
+const out = path.join(tmp, 'orbit-merge-toss.zip');
+const built = run(tool, '01', '--out', out);
+
+test('01 빌드: 종료 0, zip 생성, 루트에 index.html', () => {
+  assert.equal(built.status, 0, built.stderr);
+  const files = unzip(out);
+  assert.ok('index.html' in files, 'index.html at zip root');
+  assert.ok('assets/brand.css' in files, 'shared asset copied');
+});
+
+test('01 zip: 광고·분석 태그와 사이트 복귀 링크가 없다', () => {
+  const files = unzip(out);
+  const bad = /googletagmanager|googlesyndication|google-adsense-account|gtag\s*\(|\.\.\/\.\.\/assets\//;
+  for (const [name, text] of Object.entries(files)) {
+    if (/\.(html|webmanifest)$/.test(name)) assert.doesNotMatch(text, bad, name);
+  }
+});
+
+test('19·20은 토스 목록에 없어서 거절 (종료 2)', () => {
+  const r = run(tool, '19', '--out-dir', tmp);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /not in the Toss list/);
+});
+
+test('--verify: 정상 zip은 0, 깨진 zip 경로는 2', () => {
+  assert.equal(run(tool, '--verify', out).status, 0);
+  const bogus = path.join(tmp, 'bogus.zip');
+  fs.writeFileSync(bogus, 'not a zip');
+  assert.equal(run(tool, '--verify', bogus).status, 2);
+});
+
+test('--verify: 광고 태그를 심은 zip은 1', () => {
+  const files = unzip(out);
+  const hacked = path.join(tmp, 'hacked.zip');
+  const py = 'import json,sys,zipfile\nd=json.load(sys.stdin)\n' +
+    'z=zipfile.ZipFile(sys.argv[1],"w")\n' +
+    'for n,t in d.items(): z.writestr(n,t)\n' +
+    'z.writestr("index.html", d["index.html"]+"<script>gtag(\'config\',\'G-X\')</script>")\nz.close()';
+  const w = spawnSync('python3', ['-c', py, hacked], { input: JSON.stringify(files), encoding: 'utf8' });
+  assert.equal(w.status, 0, w.stderr);
+  assert.equal(run(tool, '--verify', hacked).status, 1);
+});

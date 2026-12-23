@@ -61,11 +61,12 @@ button { font: inherit; }
 /* 판: 격자는 mm-grid.js, 칸 모양·말·철벽·어장·표시만 여기서 그린다 */
 #board.mmg { gap: 4px; padding: 5px; border: 0; border-radius: 20px; background: #fff; box-shadow: 0 6px 0 #f3b6ca; overflow: visible; }
 #board .mmg-cell { border: 0; border-radius: 12px; --mmg-bg: #ffe9f1; box-shadow: 0 3px 0 #f3c3d3; }
-#board .po-rock { --mmg-bg: #b9a6ad; box-shadow: 0 3px 0 #7d6a72; }
-#board .po-pit { --mmg-bg: #2f6c9e; box-shadow: inset 0 5px 7px #1d4a73; }
-#board .po-rock::before, #board .po-pit::before { content: attr(data-name); font-size: 13px; font-weight: 800; line-height: 1.1; text-align: center; color: #2c141f; }
-#board .po-pit::before { color: #fff; }
-#board .po-pit:has(.mmg-ov-arrow)::before { position: relative; z-index: 3; padding: 2px 3px; border-radius: 6px; background: #1d4a73; }
+/* v1.4.0 철벽: 같은 회분홍 벽돌 + 가운데 흰 방패, 이름표는 진한 알약 · 어장: 물결과 작은 물고기 */
+#board .po-rock { --mmg-bg: #c4b2b9; box-shadow: 0 3px 0 #7d6a72; background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M12 1.5l9 3.3v7.2c0 5.4-3.7 9-9 10.6C6.7 21 3 17.4 3 12V4.8z%27 fill=%27%23fff%27 stroke=%27%235a1836%27 stroke-width=%271.6%27/%3E%3Cpath d=%27M8 8l8 8M16 8l-8 8%27 stroke=%27%23c92a5c%27 stroke-width=%272.6%27 stroke-linecap=%27round%27/%3E%3C/svg%3E"), repeating-linear-gradient(0deg, transparent 0 11px, #b09ca4 11px 13px), linear-gradient(90deg, transparent 47%, #b09ca4 47% 53%, transparent 53%); background-repeat: no-repeat, repeat, repeat-x; background-size: 46% auto, 100% 100%, 100% 13px; background-position: 50% 30%, 0 0, 0 0; }
+#board .po-pit { --mmg-bg: #2f6c9e; box-shadow: inset 0 5px 7px #1d4a73; background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Cpath d=%27M8 22q6-6 12 0t12 0M10 29q5-4 10 0t10 0%27 fill=%27none%27 stroke=%27%239fd0ff%27 stroke-width=%272%27 stroke-linecap=%27round%27/%3E%3Cellipse cx=%2714%27 cy=%2712%27 rx=%274%27 ry=%272.4%27 fill=%27%23ff9ab8%27/%3E%3Cpath d=%27M10 12l-3-2.6v5.2z%27 fill=%27%23ff9ab8%27/%3E%3Ccircle cx=%2715.4%27 cy=%2711.4%27 r=%27.7%27 fill=%27%231d4a73%27/%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 86% auto; background-position: 50% 30%; }
+#board .po-rock::before, #board .po-pit::before { content: attr(data-name); position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); z-index: 2; padding: 2px 5px; border-radius: 6px; font-size: 12px; font-weight: 800; line-height: 1.1; white-space: nowrap; color: #fff; background: #5a1836; }
+#board .po-pit::before { background: #1d4a73; }
+#board .po-pit:has(.mmg-ov-arrow)::before { z-index: 3; }
 #board .mmg-ov-hatch { border-radius: 12px; background-image: repeating-linear-gradient(135deg, rgba(232, 74, 122, .42) 0 5px, transparent 5px 11px); }
 #board .mmg-ov-arrow { color: #8a1a3e !important; font-size: 17px; text-shadow: 0 0 3px #fff, 0 0 3px #fff; z-index: 4; }
 #board .po-pit .mmg-ov-arrow { color: #fff !important; text-shadow: 0 0 3px #12314d, 0 0 3px #12314d; }
@@ -96,6 +97,39 @@ button { font: inherit; }
 #board.po-dim .po-safe > * { opacity: .45; }
 #board.po-fire .mmg-ov-hatch { background-color: rgba(232, 74, 122, .7); }
 @keyframes po-gone { from { transform: none; opacity: 1; } to { transform: scale(.2); opacity: 0; } }
+/* v1.4.0 손맛: 막힌 공격 불꽃 · 잔상 · 부딪힘 · 풍덩 · 하트 · 첫 판 손가락 고리 */
+.po-block { width: 10px; z-index: 4; background: radial-gradient(circle, #fff 0 30%, rgba(255,255,255,.0) 70%); }
+.po-block::before, .po-block::after { content: ''; position: absolute; left: 50%; top: 50%; width: 3px; height: 12px; margin: -6px 0 0 -1.5px; border-radius: 2px; background: #fff; box-shadow: 0 0 3px #c92a5c; }
+.po-block::before { transform: rotate(35deg); } .po-block::after { transform: rotate(-35deg); }
+.po-block--N { top: -5px; left: 30%; right: 30%; width: auto; height: 10px; }
+.po-block--S { bottom: -5px; left: 30%; right: 30%; width: auto; height: 10px; }
+.po-block--E { right: -5px; top: 30%; bottom: 30%; }
+.po-block--W { left: -5px; top: 30%; bottom: 30%; }
+#board.po-fire .po-block { animation: po-spark .22s ease-out 2; }
+.po-trail { inset: 0; z-index: -1; display: flex; flex-direction: column; justify-content: center; gap: 5px; animation: po-fade .32s ease-out forwards; }
+.po-trail i { display: block; height: 4px; width: 60%; border-radius: 4px; background: #f3a9c0; }
+.po-trail--W { left: 70%; right: -30%; } .po-trail--E { left: -30%; right: 70%; }
+.po-trail--N, .po-trail--S { flex-direction: row; align-items: center; }
+.po-trail--N i, .po-trail--S i { height: 60%; width: 4px; }
+.po-trail--N { top: 70%; bottom: -30%; } .po-trail--S { top: -30%; bottom: 70%; }
+.po-unit.is-bump { animation: po-bump .32s ease-out; }
+.po-tag--bump { background: #c92a5c; }
+.po-tag--pop { animation: po-pop .9s ease-out forwards; }
+.po-splash { inset: 0; z-index: 5; }
+.po-splash i { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: #7cc0ff; animation: po-drop .45s ease-out forwards; }
+.po-splash i:nth-child(1) { --dx: -20px; --dy: -14px; } .po-splash i:nth-child(2) { --dx: 20px; --dy: -14px; } .po-splash i:nth-child(3) { --dx: 0; --dy: -24px; }
+.po-splash i:nth-child(4) { --dx: -24px; --dy: 6px; } .po-splash i:nth-child(5) { --dx: 24px; --dy: 6px; } .po-splash i:nth-child(6) { --dx: 0; --dy: 18px; }
+.po-hearts { left: 0; right: 0; top: -6px; z-index: 6; display: flex; justify-content: center; gap: 2px; font: 800 16px/1 system-ui, sans-serif; color: #e0396b; text-shadow: 0 0 3px #fff; }
+.po-hearts i { font-style: normal; animation: po-rise .9s ease-out forwards; }
+.po-hearts i:nth-child(2) { animation-delay: .12s; } .po-hearts i:nth-child(3) { animation-delay: .24s; }
+#board.po-tut .mmg-cell.mmg-hint, #board.po-tut[data-tut="3"] .po-can { outline: 3px solid #c92a5c; outline-offset: 1px; animation: po-ring 1.2s ease-in-out infinite; }
+@keyframes po-spark { from { opacity: 1; transform: scale(1); } 50% { opacity: .5; transform: scale(1.5); } to { opacity: 1; transform: scale(1); } }
+@keyframes po-fade { from { opacity: .9; } to { opacity: 0; } }
+@keyframes po-bump { 0% { transform: none; } 30% { transform: scale(1.1, .86); } 55% { transform: translateY(-4px) scale(.96, 1.06); } 100% { transform: none; } }
+@keyframes po-pop { 0% { opacity: 0; transform: translate(-50%, 4px) scale(.7); } 20% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); } 80% { opacity: 1; transform: translate(-50%, -8px); } 100% { opacity: 0; transform: translate(-50%, -12px); } }
+@keyframes po-drop { from { transform: none; opacity: 1; } to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+@keyframes po-rise { from { transform: none; opacity: 0; } 25% { opacity: 1; } to { transform: translateY(-22px); opacity: 0; } }
+@keyframes po-ring { 0%, 100% { outline-color: #c92a5c; } 50% { outline-color: #f3a9c0; } }
 
 /* 아래 엄지 영역: 행동 칩 + 확정(주 버튼 1개), 그 아래 도구 */
 .acts { display: flex; align-items: flex-start; gap: 8px; min-height: 52px; }

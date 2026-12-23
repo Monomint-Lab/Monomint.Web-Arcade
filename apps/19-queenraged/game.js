@@ -28,8 +28,18 @@
   function lang() { return I18N ? I18N.lang : 'ko'; }
   function $(id) { return document.getElementById(id); }
   function track(name, params) {
+    params = params || {};
+    if (params.app && !params.app_id) { params.app_id = params.app; }  /* 1222-45: 3종 같은 이름 app_id */
     try { if (typeof window.gtag === 'function') { window.gtag('event', name, params); } } catch (e) { /* 무시 */ }
-  }
+  }  /* 1222-45: 스크립트 오류 측정 — 앱 이름과 문구 앞 80자만(주소는 지움), 같은 오류는 한 번 */
+  var seenErr = {};
+  window.addEventListener('error', function (e) {
+    var m = String((e && e.message) || 'error').replace(/https?:\S+/g, '').slice(0, 80);
+    if (seenErr[m]) { return; }
+    seenErr[m] = 1;
+    track('app_error', { app_id: APP, message: m });
+  });
+
 
   var log = Kit.log(APP, { lowerIsBetter: true, tz: 'KST' });
 
@@ -665,7 +675,7 @@
     if (!S.pack) { S.loading = true; setPlayVisible(false); showBanner(t('banner.loading')); }
     loadPack().then(function (p) {
       S.loading = false;
-      if (p.error) { S.loadError = true; S.pack = null; } else { S.loadError = false; S.pack = p; }
+      if (p.error) { S.loadError = true; S.pack = null; track('load_error', { app_id: APP }); } else { S.loadError = false; S.pack = p; }
       route();
     });
   }

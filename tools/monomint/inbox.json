@@ -1532,11 +1532,12 @@
   {
     "id": "20261223-130034-149",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-23T13:00:34",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-23T13:01:21"
   }
 ]

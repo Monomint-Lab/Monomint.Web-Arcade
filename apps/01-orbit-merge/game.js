@@ -132,10 +132,20 @@
   var APP_ID = '01-orbit-merge';
 
   function track(name, params) {
+    params = params || {};
+    if (params.app && !params.app_id) { params.app_id = params.app; }  /* 1222-45: 3종 같은 이름 app_id */
     try {
       if (typeof window.gtag === 'function') { window.gtag('event', name, params); }
     } catch (_) {}
-  }
+  }  /* 1222-45: 스크립트 오류 측정 — 앱 이름과 문구 앞 80자만(주소는 지움), 같은 오류는 한 번 */
+  var seenErr = {};
+  window.addEventListener('error', function (e) {
+    var m = String((e && e.message) || 'error').replace(/https?:\S+/g, '').slice(0, 80);
+    if (seenErr[m]) { return; }
+    seenErr[m] = 1;
+    track('app_error', { app_id: APP_ID, message: m });
+  });
+
 
   /* The player's chosen run type, not the UI state (S.mode). */
   function trackMode() { return S.dailyRun ? 'daily' : 'normal'; }

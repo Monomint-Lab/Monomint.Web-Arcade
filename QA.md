@@ -96,11 +96,11 @@
 | 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` | `1.3.1` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
 | 16 앱·16 가이드 pill | `v1.2.0` | 16 앱 버전 |
 | 16 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `cards.js?v=` | `1.2.0` | 16 앱 버전(`cards.js`·`game.js`의 `VERSION`과 같게) |
-| 19 앱·19 가이드 pill | `v1.3.3` | 19 앱 버전 |
-| 19 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `ui.js?v=` | `1.3.3` | 19 앱 버전 |
+| 19 앱·19 가이드 pill | `v1.3.4` | 19 앱 버전 |
+| 19 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `ui.js?v=` | `1.3.4` | 19 앱 버전 |
 | 19 `engine.js?v=` · `assets/mm-grid.js?v=` | `1.0.0` | 이 파일들의 `VERSION`(1.2.0에서도 바뀌지 않음) |
-| 20 앱·20 가이드 pill | `v1.5.1` | 20 앱 버전 |
-| 20 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `engine.js?v=` · `chars.js?v=` | `1.5.1` | 20 앱 버전(`game.js`의 `VER`와 같게, `mm-grid.js?v=`는 19와 같은 값) |
+| 20 앱·20 가이드 pill | `v1.5.2` | 20 앱 버전 |
+| 20 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `engine.js?v=` · `chars.js?v=` | `1.5.2` | 20 앱 버전(`game.js`의 `VER`와 같게, `mm-grid.js?v=`는 19와 같은 값) |
 | 18 앱·18 가이드 pill | `v1.0.0` | 18 앱 버전 |
 | 18 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `engine.js?v=` | `1.0.0` | 18 앱 버전(`engine.js`의 `VERSION`과 같게) |
 

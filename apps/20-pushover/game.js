@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.5.1';
+  var APP = '20-pushover', VER = '1.5.2';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';
   var DAY_MS = 86400000, FREE_UNDO = 1, AD_UNDO = 2, STEP_MS = 220;
@@ -42,6 +42,8 @@
 
   function calm() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
 
+  var P = window.MMPortal || { onPortal: false, pageUrl: null, gameplayStart: function () {}, gameplayStop: function () {}, hideOffsite: function () {} };
+  P.hideOffsite();
   var log = Kit.log(APP, { lowerIsBetter: true, tz: 'KST' });
 
   /* 안내를 봤는지·기본 판 몇 번째인지. 기록 키와 따로 두고, 못 써도 화면은 계속 */
@@ -568,6 +570,7 @@
   function finish(result) {
     clockOff();
     S.over = result;
+    P.gameplayStop();
     play(result);
     render();
     track('game_over', { app: APP, mode: S.mode, result: result, undos: S.undos, hints: S.hints });
@@ -631,7 +634,7 @@
     var date = past ? S.pastDate : Kit.dayKeyKST(S.now), w = wonNow();
     var head = t('share.app') + ' · ' + (dated ? date : t('stat.base', { n: S.baseNo }));
     var streak = daily ? t('stat.streak', { n: log.streakInfo(S.now).count }) : '';
-    var url = BASE_URL + (dated ? '?d=' + date + '&t=' + w.turns : '?b=' + S.puzzle.id);
+    var url = P.onPortal ? (P.pageUrl || '') : BASE_URL + (dated ? '?d=' + date + '&t=' + w.turns : '?b=' + S.puzzle.id);
     var big = dated ? w.turns + '/' + S.puzzle.par : S.st.turn + '/' + S.st.turns;
     return {
       id: APP, app: t('share.app'), title: dated ? date : t('stat.base', { n: S.baseNo }),
@@ -639,7 +642,7 @@
       draw: function (canvas) { Chars.card(canvas, head, big, [statLine()].concat(streak ? [streak] : []), url); },
       lines: [statLine()].concat(streak ? [streak] : []),
       /* 도전 문장은 오늘·지난 판만. 기본 판(?b=) 공유에는 넣지 않는다 */
-      shareText: (dated ? t('share.dare', { n: w.turns }) + '\n' : '') + 'MonoMint ' + head + '\n' + statLine() + (streak ? ' · ' + streak : '') + '\n' + url, url: url
+      shareText: (dated ? t('share.dare', { n: w.turns }) + '\n' : '') + 'MonoMint ' + head + '\n' + statLine() + (streak ? ' · ' + streak : '') + (url ? '\n' + url : ''), url: url
     };
   }
 
@@ -713,6 +716,7 @@
     }
     clearPick();
     Gate.resetRound(APP);
+    P.gameplayStart();
     $('result').hidden = true; $('lose').hidden = true; $('play').hidden = false;
     buildGrid(); render(); defaultSay();
     /* v1.5.1 버티기 판을 처음 만나면 「모두 보내기」와 다르다는 걸 한 번만 */

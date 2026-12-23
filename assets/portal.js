@@ -5,6 +5,7 @@
    It tells a game which web-game portal it runs on. Four portals are known:
 
      itch          itch.io        (game frame on *.itch.zone / *.hwcdn.net)
+     poki          Poki           (window.PokiSDK when the portal adds it)
      crazygames    CrazyGames     (window.CrazyGames.SDK when the portal adds it)
      playgama      Playgama       (window.bridge, the Playgama Bridge)
      gamedistribution GameDistribution (window.gdsdk)
@@ -36,12 +37,13 @@
 })(typeof window !== 'undefined' ? window : this, function () {
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var ADS_ON = false;   // the slot stays closed until the owner decides
 
   var PORTALS = {
     itch: { name: 'itch.io', hosts: /(^|\.)(itch\.io|itch\.zone|hwcdn\.net)$/ },
     crazygames: { name: 'CrazyGames', hosts: /(^|\.)crazygames\.[a-z.]+$/ },
+    poki: { name: 'Poki', hosts: /(^|\.)poki(-gdn)?\.com$/ },
     playgama: { name: 'Playgama', hosts: /(^|\.)playgama\.[a-z.]+$/ },
     gamedistribution: { name: 'GameDistribution', hosts: /(^|\.)gamedistribution\.com$/ }
   };
@@ -61,6 +63,7 @@
     if (!g) return null;
     try {
       if (g.CrazyGames && g.CrazyGames.SDK) return 'crazygames';
+      if (g.PokiSDK) return 'poki';
       if (g.gdsdk && typeof g.gdsdk.showAd === 'function') return 'gamedistribution';
       if (g.bridge && g.bridge.advertisement) return 'playgama';
     } catch (e) { /* a cross-origin getter can throw; treat as absent */ }
@@ -129,6 +132,32 @@
     return { ready: ready, show: show };
   }
 
+  /* Portal lifecycle hooks. This file never loads an SDK: each call reaches
+     window.PokiSDK only when the page is on Poki and the SDK is already there,
+     and is a no-op everywhere else. */
+  function bridge(id, g) {
+    function call(name) {
+      try {
+        if (id === 'poki' && g && g.PokiSDK && typeof g.PokiSDK[name] === 'function') return g.PokiSDK[name]();
+      } catch (e) { /* a broken SDK must not stop the game */ }
+    }
+    return {
+      gameplayStart: function () { call('gameplayStart'); },
+      gameplayStop: function () { call('gameplayStop'); },
+      commercialBreak: function () {
+        return Promise.resolve(call('commercialBreak')).then(function () {}, function () {});
+      }
+    };
+  }
+
+  /* On a portal: no links out to the MonoMint hub or the other games. */
+  function hideOffsite(d) {
+    Array.prototype.forEach.call(d.querySelectorAll('[data-offsite]'), function (e) { e.hidden = true; });
+    Array.prototype.forEach.call(d.querySelectorAll('[data-mm-cross]'), function (e) { e.parentNode.removeChild(e); });
+    var brand = d.querySelector('.hud-brand');
+    if (brand) ['href', 'data-i18n-aria-label', 'aria-label'].forEach(function (a) { brand.removeAttribute(a); });
+  }
+
   function init(w) {
     var loc = w.location || {}, d = w.document || {}, param = null, anc = [];
     try { param = new URLSearchParams(loc.search || '').get('portal'); } catch (e) { param = null; }
@@ -138,8 +167,13 @@
     p.VERSION = VERSION;
     p.rewardedReady = r.ready;
     p.showRewarded = r.show;
+    var b = bridge(p.id, w);
+    p.gameplayStart = b.gameplayStart;
+    p.gameplayStop = b.gameplayStop;
+    p.commercialBreak = b.commercialBreak;
+    p.hideOffsite = function () { if (p.onPortal && w.document) hideOffsite(w.document); };
     return p;
   }
 
-  return { VERSION: VERSION, ADS_ON: ADS_ON, PORTALS: PORTALS, detect: detect, hostOf: hostOf, rewarded: rewarded, init: init };
+  return { VERSION: VERSION, ADS_ON: ADS_ON, PORTALS: PORTALS, detect: detect, hostOf: hostOf, rewarded: rewarded, bridge: bridge, init: init };
 });

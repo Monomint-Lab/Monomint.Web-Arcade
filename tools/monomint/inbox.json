@@ -1576,11 +1576,12 @@
   {
     "id": "20261223-170023-153",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-23T17:00:23",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-23T17:01:10"
   }
 ]

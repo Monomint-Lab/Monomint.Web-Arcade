@@ -1561,5 +1561,27 @@
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-23T15:00:54"
+  },
+  {
+    "id": "20261223-160010-152",
+    "cmd": "/sitecheck",
+    "status": "done",
+    "created_at": "2026-12-23T16:00:10",
+    "done_at": "2026-12-23T16:01:08",
+    "result": "점검 정상 · phone (2/40) · 링크·그림 10개 · 가이드 없음\nhttps://monomint-lab.github.io/phone/",
+    "by": "sitecheck",
+    "quiet": true,
+    "started_at": "2026-12-23T16:00:57"
+  },
+  {
+    "id": "20261223-170023-153",
+    "cmd": "/sitecheck",
+    "status": "done",
+    "created_at": "2026-12-23T17:00:23",
+    "done_at": "2026-12-23T17:01:19",
+    "result": "점검 정상 · blog (3/40) · 링크·그림 17개 · 가이드 없음\nhttps://monomint-lab.github.io/blog/",
+    "by": "sitecheck",
+    "quiet": true,
+    "started_at": "2026-12-23T17:01:10"
   }
 ]

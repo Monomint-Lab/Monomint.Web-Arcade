@@ -80,3 +80,31 @@ test('1223-33 사흘 연속 깨고 하루 쉬면 다시 1부터', () => {
   assert.deepStrictEqual(st, { last: '2027-01-01', count: 3 });
   assert.deepStrictEqual(R.streakAfter(st, '2027-01-03'), { last: '2027-01-03', count: 1 });
 });
+
+test('경계: 콤보 0은 0점, 5연쇄 FEVER가 배수 상한이다', () => {
+  assert.strictEqual(R.mergePoints(5, 0, false), 0);
+  assert.strictEqual(R.mergePoints(5, 5, true), 580);
+  assert.strictEqual(R.mergePoints(5, 6, true), 580);
+});
+
+test('경계: 동시 합체는 4개 이상도 TRIPLE, 반올림은 배수를 곱한 뒤 한다', () => {
+  assert.deepStrictEqual(R.multiPoints(1, 4, false), R.multiPoints(1, 3, false));
+  assert.deepStrictEqual(R.multiPoints(2, 2, false), { kind: 'double', pts: 23 });
+  assert.deepStrictEqual(R.multiPoints(2, 2, true), { kind: 'double', pts: 47 });
+});
+
+test('게임오버 직전 경계: 넘친 열도 2, 밀어올리기는 1회 남았을 때부터 매치포인트', () => {
+  assert.strictEqual(R.columnDanger(9, 8, 7), 2);
+  assert.strictEqual(R.columnDanger(0, 8, 7), 0);
+  assert.strictEqual(R.dangerStage(0, 1, 0), 2);
+  assert.strictEqual(R.dangerStage(0, 1, 2), 1);
+  assert.strictEqual(R.dangerStage(3, 0, 1), 1);
+});
+
+test('임팩트 경계값: 2연쇄부터, 5연쇄에서 멈추고 폭발이 가장 세다', () => {
+  assert.deepStrictEqual(R.impact('chain', 2), { stopMs: 40, shake: 6.2, stars: 10 });
+  assert.deepStrictEqual(R.impact('chain', 5), R.impact('chain', 99));
+  assert.deepStrictEqual(R.impact('multi', 2), { stopMs: 45, shake: 8, stars: 12 });
+  assert.deepStrictEqual(R.impact('multi', 3), { stopMs: 65, shake: 11, stars: 18 });
+  assert.deepStrictEqual(R.impact('burst'), { stopMs: 80, shake: 14, stars: 26 });
+});

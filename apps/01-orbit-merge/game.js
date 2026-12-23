@@ -2515,10 +2515,36 @@
   /* v1.13.0 — until the first drop of a run, one line says what to do. */
   function drawFirstHint() {
     if (S.mode !== 'playing' || S.drops || S.fall) { return; }
+    drawDropPulse();
     var fs = Math.max(13, Math.round(G.cell * 0.24));
     drawHintPill(t('canvas.firstDrop'), G.gy + G.gridH * 0.34, fs);
     /* v1.13.1 — a friend's score from a shared link sits one line below */
     if (BOOT_DARE) { drawHintPill(t('canvas.dare', { score: fmt(BOOT_DARE) }), G.gy + G.gridH * 0.34 + fs * 2.6, fs); }
+  }
+  /* v1.15.2 — a wordless "it falls from here to there": one faint ring slides
+     down the aimed lane and ripples where it lands. Still under 줄이기 모션. */
+  function drawDropPulse() {
+    var info = landingInfo(S.aim);
+    if (info.blocked) { return; }
+    var cx = colX(S.aim);
+    var endY = rowY(info.row);
+    var k = calm() ? 1 : (S.t % 1500) / 1500;
+    var fall = Math.min(k / 0.65, 1);
+    var ripple = calm() ? 0.3 : Math.max(0, (k - 0.65) / 0.35);
+    ctx.save();
+    ctx.lineWidth = 2;
+    if (fall < 1) {
+      ctx.strokeStyle = 'rgba(255,224,138,' + (0.55 * Math.sin(Math.PI * fall)).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(cx, G.launchY + (endY - G.launchY) * fall * fall, G.cell * 0.26, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = 'rgba(255,224,138,' + (0.6 * (1 - ripple)).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(cx, endY, G.cell * (0.26 + ripple * 0.22), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
   function drawHintPill(text, y, fs) {
     ctx.save();

@@ -29,11 +29,11 @@ window.MM_I18N = {
     'lose.hit': '들켰어요! 빗금 칸을 다시 봐요', 'lose.fall': '어장에 빠졌어요', 'lose.turns': '턴이 끝났어요. 훼방꾼 {n}명이 남았어요',
     'btn.undoFree': '한 수 되돌리기', 'btn.revive': '광고 보고 한 턴 전으로', 'btn.today': '오늘의 퍼즐로', 'btn.retry': '다시 불러오기', 'btn.base': '기본 판 하기', 'btn.nextBase': '다음 판',
     'ad.undoGive': '한 수 되돌리기', 'ad.rerollGive': '스킬 바꾸기', 'ad.streak': '광고 보고 연속 기록 이어 가기', 'ad.streakGive': '연속 기록 지키기',
-    'banner.load': '퍼즐을 불러오지 못했어요', 'banner.loading': '판을 준비하고 있어요', 'banner.pastOpen': '지난 퍼즐이에요. 연습으로 풀 수 있고 기록에는 남지 않아요', 'banner.lost': '공유받은 판을 찾지 못했어요', 'banner.lostToday': '공유받은 판을 찾지 못해서 오늘 퍼즐을 열었어요', 'banner.dare': '친구는 {n}턴에 풀었어요 · 더 적은 턴에 도전해 보세요', 'banner.past': '지난 퍼즐이에요. 오늘 퍼즐을 풀어 보세요', 'banner.out': '오늘은 새 퍼즐이 없어요. 기본 판을 할 수 있어요', 'banner.streak': '연속 {n}일 기록을 이어 갈 수 있어요',
+    'banner.load': '퍼즐을 불러오지 못했어요', 'banner.loading': '판을 준비하고 있어요', 'banner.pastOpen': '지난 퍼즐이에요. 연습으로 풀 수 있고 기록에는 남지 않아요', 'banner.lost': '공유받은 판을 찾지 못했어요', 'banner.lostToday': '공유받은 판을 찾지 못해서 오늘 퍼즐을 열었어요', 'banner.dare': '친구는 {n}턴에 풀었어요 · 같은 턴 안에 풀어 보세요', 'banner.past': '지난 퍼즐이에요. 오늘 퍼즐을 풀어 보세요', 'banner.out': '오늘은 새 퍼즐이 없어요. 기본 판을 할 수 있어요', 'banner.streak': '연속 {n}일 기록을 이어 갈 수 있어요',
     'result.title': '고백 성공! ♥', 'result.baseTitle': '버텼어요', 'result.tutorial': '잘했어요!', 'result.tutorialLine': '이제 오늘의 퍼즐을 풀어 봐요',
     'result.daily': '쓴 턴 {n}/{m} · 되돌리기 {u}', 'result.base': '버틴 턴 {n}/{m}', 'result.clean': '무피해 ✓', 'result.hurt': '맞은 적 있음',
     'result.time': '걸린 시간 {t}', 'result.next': '내일 새 퍼즐까지 {left}',
-    'share.app': '썸 밀당', 'share.dare': '같은 판 {n}턴에 끝냈어요, 더 적은 턴에 도전해 보세요',
+    'share.app': '썸 밀당', 'share.dare': '같은 판 {n}턴에 끝냈어요, 같은 턴 안에 풀어 보세요',
     'say.cheer': '“당겨 줘서 고마워…♡”',
     'footer.guide': '가이드', 'footer.tut': '처음 안내 다시 보기', 'footer.note': '재미로 하는 퍼즐 게임이에요'
   },
@@ -65,11 +65,11 @@ window.MM_I18N = {
     'lose.hit': 'Caught! Check the striped cells', 'lose.fall': 'Splash — into the fish pond', 'lose.turns': 'Out of turns. Meddlers left: {n}',
     'btn.undoFree': 'Undo one move', 'btn.revive': 'Watch an ad to go back one turn', 'btn.today': "Today's puzzle", 'btn.retry': 'Try again', 'btn.base': 'Play survival boards', 'btn.nextBase': 'Next board',
     'ad.undoGive': 'one undo', 'ad.rerollGive': 'a new skill', 'ad.streak': 'Watch an ad to keep your streak', 'ad.streakGive': 'your streak back',
-    'banner.load': "Couldn't load the puzzles", 'banner.loading': 'Getting the puzzle ready', 'banner.pastOpen': "This is a past puzzle. Play it for practice. It won't count toward your record", 'banner.lost': "Couldn't find the shared board", 'banner.lostToday': "Couldn't find the shared board, so today's puzzle is open", 'banner.dare': 'Your friend took {n} turns · Try it in fewer', 'banner.past': "This puzzle has ended. Try today's", 'banner.out': 'No new puzzle today. Survival boards are open', 'banner.streak': 'You can keep your {n}-day streak',
+    'banner.load': "Couldn't load the puzzles", 'banner.loading': 'Getting the puzzle ready', 'banner.pastOpen': "This is a past puzzle. Play it for practice. It won't count toward your record", 'banner.lost': "Couldn't find the shared board", 'banner.lostToday': "Couldn't find the shared board, so today's puzzle is open", 'banner.dare': 'Your friend took {n} turns · Can you solve it too?', 'banner.past': "This puzzle has ended. Try today's", 'banner.out': 'No new puzzle today. Survival boards are open', 'banner.streak': 'You can keep your {n}-day streak',
     'result.title': 'She said yes! ♥', 'result.baseTitle': 'You made it', 'result.tutorial': 'Well done!', 'result.tutorialLine': "Now try today's puzzle",
     'result.daily': 'Turns {n}/{m} · undos {u}', 'result.base': 'Turns {n}/{m}', 'result.clean': 'no damage ✓', 'result.hurt': 'took a hit',
     'result.time': 'Time {t}', 'result.next': 'New puzzle in {left}',
-    'share.app': 'Crush Pushover', 'share.dare': 'Same board, turns used: {n}. Try it in fewer',
+    'share.app': 'Crush Pushover', 'share.dare': 'Same board, turns used: {n}. Can you solve it too?',
     'say.cheer': '“Thanks for pulling me in… ♡”',
     'footer.guide': 'Guide', 'footer.tut': 'Show the first steps again', 'footer.note': 'A puzzle game just for fun'
   }

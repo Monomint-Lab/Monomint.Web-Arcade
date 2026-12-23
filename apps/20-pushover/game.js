@@ -819,7 +819,7 @@
       }
       S.pastDate = d; S.pastWon = null;
       start(S.pack.byDate[d], 'past');
-      banner(t('banner.pastOpen') + (dare ? ' · ' + t('banner.dare', { n: dare }) : ''), t('btn.today'), goToday);
+      banner(dare ? t('banner.pastDare', { n: dare }) : t('banner.pastOpen'), t('btn.today'), goToday);
       return;
     }
     if (bid) {

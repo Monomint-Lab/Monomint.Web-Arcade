@@ -528,11 +528,21 @@
   }
 
   /* ---------- input ---------- */
-  board.addEventListener('click', function (e) {
+  function boardTap(e) {
     var el = e.target;
     while (el && el !== board && !(el.getAttribute && el.getAttribute('data-i') !== null)) el = el.parentNode;
     if (!el || el === board) return;
     tap(parseInt(el.getAttribute('data-i'), 10));
+  }
+  /* answer on touch-down; 'click' is left for the keyboard (detail 0) */
+  var hasPointer = typeof window !== 'undefined' && typeof window.PointerEvent === 'function';
+  if (hasPointer) {
+    board.addEventListener('pointerdown', function (e) {
+      if (e.isPrimary !== false && !e.button) boardTap(e);
+    });
+  }
+  board.addEventListener('click', function (e) {
+    if (!hasPointer || !e.detail) boardTap(e);
   });
 
   startBtn.addEventListener('click', function () {

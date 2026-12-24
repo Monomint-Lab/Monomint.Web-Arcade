@@ -27,9 +27,9 @@ function run(cfg) {
   return b;
 }
 
-test('ch4: version 1.21.0 and chapter 4 runs 240-263 over stages 37-48', () => {
-  assert.strictEqual(E.VERSION, '1.21.0');
-  assert.strictEqual(U.VERSION, '1.21.0');
+test('ch4: chapter 4 runs 240-263 over stages 37-48', () => {
+  assert.ok(/^1\.(2[1-9]|[3-9]\d)\./.test(E.VERSION), 'version 1.21 or later');
+  assert.strictEqual(U.VERSION, E.VERSION);
   assert.deepStrictEqual(CHAPTERS[3], { n: 4, from: 240, to: 263, first: 37, last: 48 });
   assert.deepStrictEqual(CH4.map((st) => st.n), [37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48]);
   assert.ok(CH4.every((st) => st.lv >= 9 && st.lv <= 10), 'enemy Lv 9-10, at and above the end of chapter 3');

@@ -913,3 +913,17 @@ test('v1.12.0 battle prep: one screen with hero, skill and stratagem slots; tap 
   for (const s of stages.slice(0, 5)) assert.strictEqual(s.split(',').length, 6, 'enemy line-ups are six: ' + s);
   assert.ok(/for \(var sn = 1; sn <= STAGES\.length; sn\+\+\)/.test(G), 'stars of every stage are kept on load');
 });
+
+test('v1.12.1 battle weather and enemy chips: pressable, shown only while held, hidden on release', () => {
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
+  const last = C.slice(C.lastIndexOf('.wx-chip {'));
+  assert.ok(/pointer-events: auto/.test(last), 'the chips take a press (they were pointer-events: none)');
+  assert.ok(/min-height: 44px/.test(last), 'the press area is 44px tall');
+  assert.ok(G.includes("if (id === 'wxChip') n._hold = true") && G.includes('n._hold = true; })();'), 'weather and enemy chips are hold chips');
+  assert.ok(G.includes('if (el && el._hold)') && G.includes('tipShow(el); buzz(6);'), 'a press shows the bubble at once');
+  assert.ok(/addEventListener\('pointerup', function \(\) \{ if \(tipLetGo\(\)\) return;/.test(G), 'letting go hides it');
+  assert.ok(/addEventListener\('pointercancel', function \(\) \{ if \(tipLetGo\(\)\) return;/.test(G), 'a cancelled press hides it');
+  assert.ok(G.includes('el === tipFor || el._hold) return;'), 'hover alone does not open a hold chip');
+  assert.ok(!/\$\('(wx|foe)Chip'\)\.textContent =/.test(G), 'chip text goes through setChip');
+});

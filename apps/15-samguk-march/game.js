@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.12.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.12.1)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -1469,8 +1469,8 @@
     $('stageName').textContent = n + '. ' + t('stage.' + n);
     var bn = battle.sides[0].bonus;
     $('bonusLine').textContent = bonusText();
-    $('wxChip').textContent = chipText();
-    $('foeChip').textContent = foeText();
+    setChip('wxChip', chipText());
+    setChip('foeChip', foeText());
     if (battle.comboId) { spBanner = { text: t('comboOn', { name: t('combo.' + battle.comboId), desc: t('combo.' + battle.comboId + '.desc') }), until: 3, wx: true }; }
     buildDeploy();
     buildSpecial();
@@ -1672,7 +1672,7 @@
      Icon tiles and cards keep only a picture, a name and a price; what they do lives in one shared
      bubble. Mouse: rest on it. Keyboard: Tab to it. Touch: hold it about half a second (the tap that
      ends the hold does not count, so a long-press never buys or sends by mistake). */
-  var tipEl = null, tipFor = null, tipTimer = 0, tipPress = null, tipSkip = null, tipSkipAt = 0;
+  var tipEl = null, tipFor = null, tipTimer = 0, tipPress = null, tipSkip = null, tipSkipAt = 0, tipHeld = null;   // v1.12.1 tipHeld: a battle chip held down
   function tipOn(el, fn) { el._tip = fn; el.classList.add('has-tip'); return el; }
   function tipTarget(e) { var n = e.target; while (n && n !== document) { if (n._tip) return n; n = n.parentNode; } return null; }
   function tipShow(el) {
@@ -1737,12 +1737,22 @@
     lines.push({ t: t('tip.wxNote'), k: 'dim' });
     return { h: weatherIcon(weather.id) + ' ' + t('weather.' + weather.id), sub: t('tip.wxSub'), lines: lines };
   }
-  (function () { var n = $('foeChip'); n.tabIndex = 0; tipOn(n, foeTip); })();
+  (function () { var n = $('foeChip'); n.tabIndex = 0; tipOn(n, foeTip); n._hold = true; })();
   ['wxLine', 'fieldLine', 'wxChip'].forEach(function (id) {
     var n = $(id); if (!n) return;
     n.tabIndex = 0;
     tipOn(n, function () { return envTip(id === 'fieldLine' ? 'field' : id === 'wxChip' ? 'chip' : 'wx'); });
+    if (id === 'wxChip') n._hold = true;   // v1.12.1: in battle it shows only while held down
   });
+  /* v1.12.1: a battle chip's text sits in a span (the chip itself is the 44px hit box); a bubble held open redraws */
+  function setChip(id, text) {
+    var n = $(id); if (!n) return;
+    var s = n.firstChild && n.firstChild.nodeType === 1 ? n.firstChild : null;
+    if (!text) { n.textContent = ''; return; }
+    if (!s) { n.textContent = ''; s = document.createElement('span'); n.appendChild(s); }
+    s.textContent = text;
+    tipRefresh(n);
+  }
   function tipHide() {
     clearTimeout(tipTimer);
     if (tipEl) tipEl.hidden = true;
@@ -1754,14 +1764,14 @@
   document.addEventListener('pointerover', function (e) {
     if (e.pointerType !== 'mouse') return;
     var el = tipTarget(e);
-    if (!el || el === tipFor) return;
+    if (!el || el === tipFor || el._hold) return;
     clearTimeout(tipTimer);
     tipTimer = setTimeout(function () { tipShow(el); }, 160);
   });
   document.addEventListener('pointerout', function (e) {
     if (e.pointerType !== 'mouse') return;
     var el = tipTarget(e);
-    if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
+    if (!el || el._hold || (e.relatedTarget && el.contains(e.relatedTarget))) return;
     clearTimeout(tipTimer);
     if (tipFor === el) tipHide();
   });
@@ -1774,6 +1784,14 @@
   document.addEventListener('pointerdown', function (e) {
     var el = tipTarget(e);
     if (tipFor && tipFor !== el) tipHide();
+    if (el && el._hold) {   /* v1.12.1: held chip: show now (mouse, touch or pen), hide on release */
+      if (e.button > 0) return;
+      e.preventDefault(); clearTimeout(tipTimer);
+      tipHeld = el; el.classList.add('is-held');
+      try { el.setPointerCapture(e.pointerId); } catch (er) { /* fine */ }
+      tipShow(el); buzz(6);
+      return;
+    }
     if (e.pointerType === 'mouse' || !el) return;
     tipPress = { el: el, x: e.clientX, y: e.clientY };
     clearTimeout(tipTimer);
@@ -1785,8 +1803,17 @@
   document.addEventListener('pointermove', function (e) {
     if (tipPress && (Math.abs(e.clientX - tipPress.x) > 10 || Math.abs(e.clientY - tipPress.y) > 10)) { tipPress = null; clearTimeout(tipTimer); }
   }, true);
-  document.addEventListener('pointerup', function () { tipPress = null; if (tipSkip) tipSkipAt = Date.now(); else clearTimeout(tipTimer); }, true);
-  document.addEventListener('pointercancel', function () { tipPress = null; if (tipSkip) tipSkipAt = Date.now(); else clearTimeout(tipTimer); }, true);
+  function tipLetGo() {
+    if (!tipHeld) return false;
+    tipHeld.classList.remove('is-held');
+    if (tipFor === tipHeld) tipHide();
+    tipHeld = null;
+    return true;
+  }
+  document.addEventListener('pointerup', function () { if (tipLetGo()) return; tipPress = null; if (tipSkip) tipSkipAt = Date.now(); else clearTimeout(tipTimer); }, true);
+  document.addEventListener('pointercancel', function () { if (tipLetGo()) return; tipPress = null; if (tipSkip) tipSkipAt = Date.now(); else clearTimeout(tipTimer); }, true);
+  document.addEventListener('lostpointercapture', function () { tipLetGo(); }, true);
+  window.addEventListener('blur', function () { tipLetGo(); });
   document.addEventListener('click', function (e) {
     if (tipSkip && tipSkip.contains(e.target) && Date.now() - tipSkipAt < 700) { e.preventDefault(); e.stopPropagation(); }
     tipSkip = null;
@@ -2238,7 +2265,7 @@
       } else if (e.k === 'wx') {
         weather = { id: e.id, wind: e.side < 0 ? 0 : e.side };
         makeWeather();
-        $('wxChip').textContent = chipText();
+        setChip('wxChip', chipText());
         spBanner = { text: t('wxShift', { wx: wxName(e.id) }) + (e.combo ? ' · ' + t('combo.' + e.combo) : ''), until: battle.t + 2.4, wx: true };
         sfx('event');
         say(spBanner.text);
@@ -3689,8 +3716,8 @@
     else if (current === 'play' && battle) {
       $('stageName').textContent = stage.n + '. ' + t('stage.' + stage.n);
       $('bonusLine').textContent = bonusText();
-      $('wxChip').textContent = chipText();
-      $('foeChip').textContent = foeText();
+      setChip('wxChip', chipText());
+      setChip('foeChip', foeText());
       buildSpecial();
       buildSchemes();
       updateUi(true);
@@ -3700,7 +3727,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.12.0',
+    version: '1.12.1',
     state: function () {
       var b = battle;
       return {

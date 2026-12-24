@@ -11,7 +11,7 @@
   var SND = window.CardAudio || null;
   var I18N = window.MonoMintI18n || null;
   var KEY = 'monomint.cardalbum.v1';
-  var VERSION = '1.2.0';
+  var VERSION = '2.0.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -214,22 +214,54 @@
     po.className = 'pack-open' + (res.set === 2 ? ' is-sea' : '') + (kind === 'premium' ? ' is-premium' : ''); po.hidden = false;
     $('packTip').textContent = t('tapTear'); $('packTip').hidden = false;
     $('rays').classList.remove('is-on');
+    resetTearVisual();
     $('fan').innerHTML = '';
     $('packSum').textContent = '';
     ['flipAllBtn', 'packDoneBtn', 'packAgainBtn'].forEach(function (id) { $(id).hidden = true; });
     return true;
   }
+  var tearDrag = { active: false, startX: 0, progress: 0, lastCrinkle: 0, moved: false };
+  function resetTearVisual() {
+    tearDrag = { active: false, startX: 0, progress: 0, lastCrinkle: 0, moved: false };
+    var po = $('packOpen'), f = $('tearFill'), k = $('tearKnob');
+    if (po) { po.classList.remove('is-dragging'); po.style.setProperty('--px', '0deg'); po.style.setProperty('--py', '0deg'); }
+    if (f) f.style.width = '0%';
+    if (k) { k.style.left = ''; k.style.animation = ''; }
+  }
+  function setTearProgress(p) {
+    p = Math.max(0, Math.min(1, p));
+    tearDrag.progress = p;
+    var f = $('tearFill'), k = $('tearKnob');
+    if (f) f.style.width = Math.round(p * 100) + '%';
+    if (k) { k.style.animation = 'none'; k.style.left = Math.round(p * 100) + '%'; }
+    var now = Date.now();
+    if (SND && p > 0.08 && now - tearDrag.lastCrinkle > 65) {
+      tearDrag.lastCrinkle = now;
+      SND.crinkle(p);
+    }
+    if (p > 0.12 && !reduce) {
+      var po = $('packOpen'), r = po.getBoundingClientRect();
+      if (Math.random() < 0.45) {
+        burst(r.left + r.width * (0.1 + p * 0.8), r.top + r.height * 0.14, 1, ['#FFFDF0', '#FFE08A', '#9AD07F'], { star: true, dist: 38 });
+      }
+    }
+  }
   function tear() {
     if (!pack || pack.torn) return;
     pack.torn = true;
     var po = $('packOpen');
+    po.classList.remove('is-dragging');
+    var f = $('tearFill'), k = $('tearKnob');
+    if (f) f.style.width = '100%';
+    if (k) k.style.left = '100%';
     if (SND) SND.tear();
-    var wait = reduce ? 0 : 900;
+    var wait = reduce ? 0 : 480;
     if (!reduce) po.classList.add('is-shake');
     setTimeout(function () {
       po.classList.remove('is-shake'); po.classList.add('is-torn');
       $('rays').classList.add('is-on');
-      var c = centerOf(po); burst(c.x, c.y - 60, 18, ['#FFF6DC', '#9AD07F', '#FFE08A'], { star: true, dist: 140 });
+      var c = centerOf(po); burst(c.x, c.y - 68, 28, ['#FFF6DC', '#9AD07F', '#FFE08A', '#FFFFFF'], { star: true, dist: 165 });
+      flash('radial-gradient(circle at 50% 42%, rgba(255,248,210,.55), transparent 62%)');
       setTimeout(function () { po.classList.add('is-gone'); deal(); }, reduce ? 0 : 380);
     }, wait);
   }
@@ -240,14 +272,28 @@
     pack.cards.forEach(function (it, i) {
       var c = C.BY_ID[it.id], tier = C.R_INDEX[c.r];
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'slot';
+      b.type = 'button'; b.className = 'slot' + (tier >= 3 ? ' is-suspense' : '');
       b.setAttribute('aria-label', t('a11y.cardBack', { n: i + 1 }));
       b.innerHTML = '<div class="flip"><div class="face face--back"><div class="mc-back' + (tier >= 2 ? ' glow-' + c.r : '') + '"><i></i></div></div>' +
         '<div class="face face--front">' + cardHTML(it.id) + '</div></div>' +
         (it.isNew ? '<span class="is-new-badge">NEW</span>' : '<span class="dup-badge">' + t('dupBadge', { p: C.sellPrice(it.id) }) + '</span>');
       b.addEventListener('click', function () { flip(i); });
+      b.addEventListener('pointermove', function (ev) {
+        if (!b.classList.contains('is-flipped')) return;
+        var mc = b.querySelector('.mc');
+        if (!mc) return;
+        var r = mc.getBoundingClientRect();
+        var x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+        var y = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height));
+        mc.style.setProperty('--mx', Math.round(x * 100) + '%');
+        mc.style.setProperty('--my', Math.round(y * 100) + '%');
+      });
       fan.appendChild(b);
-      setTimeout(function () { b.classList.add('is-out'); b.style.transform = slotPos(i); }, reduce ? 0 : 90 * i + 30);
+      setTimeout(function () {
+        b.classList.add('is-out');
+        b.style.transform = slotPos(i);
+        if (SND && SND.deal) SND.deal(i);
+      }, reduce ? 0 : 95 * i + 30);
     });
     $('packSum').textContent = t('tapCards');
     $('flipAllBtn').hidden = false;
@@ -378,19 +424,40 @@
     renderWallets(); renderAlbum();
   }
 
-  /* ---------- detail ---------- */
-  var detailId = null, lastFocus = null;
+  /* ---------- detail (with real 3D front ↔ back flip!) ---------- */
+  var detailId = null, lastFocus = null, detailFlipped = false;
+  function updateTurnBtn() {
+    var tb = $('detailTurnBtn');
+    if (!tb) return;
+    tb.textContent = lang() === 'en'
+      ? (detailFlipped ? '↻ Show Front' : '↻ Show Back')
+      : (detailFlipped ? '↻ 앞면 보기' : '↻ 뒷면 보기');
+  }
   function openDetail(id) {
     var c = C.BY_ID[id];
     if (!c || !st.owned[id]) return;
-    detailId = id; lastFocus = document.activeElement;
+    detailId = id; lastFocus = document.activeElement; detailFlipped = false;
     if (!st.seen[id]) { st.seen[id] = 1; save(); }
-    $('detailCard').innerHTML = cardHTML(id);
-    var mc = $('detailCard').firstChild;
-    mc.querySelector('.mc-name').id = 'detailName';
+    $('detailCard').innerHTML =
+      '<div class="detail-flip is-anim" id="detailFlip">' +
+        '<div class="detail-face detail-face--front">' + cardHTML(id) + '</div>' +
+        '<div class="detail-face detail-face--back"><div class="mc-back' + (C.R_INDEX[c.r] >= 2 ? ' glow-' + c.r : '') + '"><i></i></div></div>' +
+      '</div>';
+    var nameEl = $('detailCard').querySelector('.mc-name');
+    if (nameEl) nameEl.id = 'detailName';
+    updateTurnBtn();
     renderDetail();
     $('detail').hidden = false;
     $('detailClose').focus();
+  }
+  function flipDetail() {
+    var df = $('detailFlip');
+    if (!df) return;
+    detailFlipped = !detailFlipped;
+    df.classList.add('is-anim');
+    df.style.setProperty('--flip', detailFlipped ? '180deg' : '0deg');
+    updateTurnBtn();
+    if (SND && SND.cardTurn) SND.cardTurn();
   }
   function renderDetail() {
     var k = st.owned[detailId] || 0, d = Math.max(0, k - 1), keep = !!C.BY_ID[detailId].keep;
@@ -400,7 +467,7 @@
     b.textContent = keep ? t('keepNoSell') : (d ? t('sellOne', { p: fmt(C.sellPrice(detailId)) }) : t('sellNo'));
   }
   function closeDetail() {
-    $('detail').hidden = true; detailId = null;
+    $('detail').hidden = true; detailId = null; detailFlipped = false;
     renderAlbum();
     if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {}
   }
@@ -426,23 +493,28 @@
     renderWallets(); renderDetail();
   }
   function holo(ev) {
-    var mc = $('detailCard').firstChild;
-    if (!mc) return;
-    var r = mc.getBoundingClientRect();
+    var df = $('detailFlip');
+    var mc = $('detailCard').querySelector('.mc');
+    if (!df || !mc) return;
+    var r = df.getBoundingClientRect();
     var x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
     var y = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height));
     mc.style.setProperty('--mx', Math.round(x * 100) + '%');
+    mc.style.setProperty('--my', Math.round(y * 100) + '%');
     if (!reduce) {
-      mc.style.setProperty('--ry', ((x - 0.5) * 16).toFixed(1) + 'deg');
-      mc.style.setProperty('--rx', ((0.5 - y) * 12).toFixed(1) + 'deg');
+      df.classList.remove('is-anim');
+      df.style.setProperty('--ry', ((x - 0.5) * 22).toFixed(1) + 'deg');
+      df.style.setProperty('--rx', ((0.5 - y) * 16).toFixed(1) + 'deg');
     }
     mc.classList.add('is-touch');
   }
   function holoEnd() {
-    var mc = $('detailCard').firstChild;
-    if (!mc) return;
+    var df = $('detailFlip');
+    var mc = $('detailCard').querySelector('.mc');
+    if (!df || !mc) return;
     mc.classList.remove('is-touch');
-    mc.style.setProperty('--ry', '0deg'); mc.style.setProperty('--rx', '0deg');
+    df.classList.add('is-anim');
+    df.style.setProperty('--ry', '0deg'); df.style.setProperty('--rx', '0deg');
   }
 
   /* ---------- mini game: 도토리 타이밍 ---------- */
@@ -552,7 +624,7 @@
     renderOdds(); renderWallets();
     if (screen === 'home') renderHome();
     if (screen === 'album') renderAlbum();
-    if (detailId) { var id = detailId; $('detailCard').innerHTML = cardHTML(id); renderDetail(); }
+    if (detailId) { var id = detailId; openDetail(id); }
     setMuteUi();
   }
 
@@ -563,6 +635,58 @@
     });
     $('premiumBtn').addEventListener('click', function () { if (SND) SND.unlock(); buy('premium'); });
     $('packHero').addEventListener('click', function () { if (st.coins >= C.PACK_PRICE) buy(); else startMini(); });
+    /* Interactive 3D tilt on the home hero pack */
+    $('packHero').addEventListener('pointermove', function (ev) {
+      if (reduce) return;
+      var r = this.getBoundingClientRect();
+      var x = (ev.clientX - r.left) / r.width - 0.5;
+      var y = (ev.clientY - r.top) / r.height - 0.5;
+      this.style.setProperty('--py', (x * 20).toFixed(1) + 'deg');
+      this.style.setProperty('--px', (-y * 14).toFixed(1) + 'deg');
+    });
+    $('packHero').addEventListener('pointerleave', function () {
+      this.style.setProperty('--py', '0deg');
+      this.style.setProperty('--px', '0deg');
+    });
+    /* Swipe-to-tear foil pack gesture (1-tap still works cleanly!) */
+    var po = $('packOpen');
+    po.addEventListener('pointerdown', function (ev) {
+      if (!pack || pack.torn) return;
+      if (SND) SND.unlock();
+      tearDrag.active = true; tearDrag.startX = ev.clientX; tearDrag.moved = false;
+      po.classList.add('is-dragging');
+      try { po.setPointerCapture(ev.pointerId); } catch (e) {}
+    });
+    po.addEventListener('pointermove', function (ev) {
+      if (!pack || pack.torn) return;
+      var r = po.getBoundingClientRect();
+      if (!tearDrag.active) {
+        if (!reduce) {
+          po.style.setProperty('--py', (((ev.clientX - r.left) / r.width - 0.5) * 18).toFixed(1) + 'deg');
+          po.style.setProperty('--px', ((0.5 - (ev.clientY - r.top) / r.height) * 12).toFixed(1) + 'deg');
+        }
+        return;
+      }
+      var dx = ev.clientX - tearDrag.startX;
+      if (Math.abs(dx) > 8) tearDrag.moved = true;
+      var p = dx / Math.max(100, r.width * 0.72);
+      setTearProgress(p);
+      if (p >= 0.62) { tearDrag.active = false; tear(); }
+    });
+    function endTearDrag() {
+      if (!tearDrag.active) return;
+      tearDrag.active = false;
+      po.classList.remove('is-dragging');
+      if (!pack || pack.torn) return;
+      if (tearDrag.progress >= 0.38) { tear(); }
+      else { resetTearVisual(); }
+    }
+    po.addEventListener('pointerup', endTearDrag);
+    po.addEventListener('pointercancel', endTearDrag);
+    po.addEventListener('click', function () {
+      if (!pack || pack.torn) return;
+      if (!tearDrag.moved) tear();
+    });
     $('albumBtn').addEventListener('click', function () { view = C.activeSet(st); show('album'); });
     function pickSet(n) {
       if (!C.unlocked(st, n)) return;
@@ -573,7 +697,6 @@
     $('tab2').addEventListener('click', function () { pickSet(2); });
     $('miniBtn').addEventListener('click', startMini);
     $('soundBtn').addEventListener('click', function () { muted = !muted; setMuteUi(); save(); });
-    $('packOpen').addEventListener('click', tear);
     $('flipAllBtn').addEventListener('click', flipAll);
     $('packDoneBtn').addEventListener('click', packDone);
     $('packAgainBtn').addEventListener('click', function () { buy(lastKind); });
@@ -596,6 +719,7 @@
       if (cell) openDetail(cell.getAttribute('data-id'));
     });
     $('detailClose').addEventListener('click', closeDetail);
+    $('detailTurnBtn').addEventListener('click', flipDetail);
     $('detail').addEventListener('click', function (e) { if (e.target === this) closeDetail(); });
     $('sellBtn').addEventListener('click', trySell);
     $('confirmYes').addEventListener('click', function () { $('confirmSheet').hidden = true; doSell(); $('sellBtn').focus(); });

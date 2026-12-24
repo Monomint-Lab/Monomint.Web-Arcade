@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.2.0">
+<link rel="stylesheet" href="style.css?v=2.0.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -136,6 +136,10 @@
     <div class="pack-stage" id="packStage">
       <div class="rays" id="rays" aria-hidden="true"></div>
       <button class="pack-open" id="packOpen" type="button" aria-label="팩 뜯기" data-i18n-aria-label="a11y.tear">
+        <span class="pack-tear-track" aria-hidden="true">
+          <i class="pack-tear-fill" id="tearFill"></i>
+          <i class="pack-tear-knob" id="tearKnob"></i>
+        </span>
         <svg class="pack-svg" viewBox="0 0 160 210" aria-hidden="true">
           <g class="pack-top"><path d="M14 14 h132 l-4 6 4 6 v4 H14 v-4 l4 -6 Z" fill="url(#pkFoil)"/></g>
           <path d="M14 30 H146 V190 l-4 6 4 6 H14 l4 -6 -4 -6 Z" fill="url(#pkFoil)"/>
@@ -221,10 +225,13 @@
 
   <div data-mm-cross data-mm-cross-watch="resultPanel" hidden></div>
 
-  <!-- 예상 이미지 4 · 카드 크게 보기: 가운데 큰 카드 · 홀로그램 · 보유 수량 · 중복 판매 -->
+  <!-- 예상 이미지 4 · 카드 크게 보기: 가운데 큰 카드 · 홀로그램 · 앞/뒷면 뒤집기 · 보유 수량 · 중복 판매 -->
   <div class="sheet" id="detail" hidden>
     <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="detailName">
       <div class="detail-card" id="detailCard"></div>
+      <div class="detail-actions-center">
+        <button class="detail-turn-btn" id="detailTurnBtn" type="button">↻ 뒷면 보기</button>
+      </div>
       <p class="detail-own" id="detailOwn"></p>
       <p class="detail-tip" data-i18n="holoTip">카드를 손가락으로 쓸어 보세요 · 빛이 따라 움직여요</p>
       <button class="btn-main" id="sellBtn" type="button">1장 팔기</button>
@@ -283,17 +290,17 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.2.0</span>
+      <span class="mm-pill">v2.0.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 결제 없음 · 앨범은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.2.0"></script>
+<script src="i18n.js?v=2.0.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="cards.js?v=1.2.0"></script>
-<script src="audio.js?v=1.2.0"></script>
-<script src="game.js?v=1.2.0"></script>
+<script src="cards.js?v=2.0.0"></script>
+<script src="audio.js?v=2.0.0"></script>
+<script src="game.js?v=2.0.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

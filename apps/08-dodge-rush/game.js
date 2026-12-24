@@ -132,6 +132,8 @@
   var feverBanner = document.getElementById('feverBanner');
   var feverBar = document.getElementById('feverBar');
   var touchRing = null;
+  var thumbPad = document.getElementById('thumbPad');
+  var rimTimer = 0;
 
   var S = {
     state: 'idle',        // idle | countdown | run | paused | over
@@ -293,6 +295,7 @@
      markup as two fixed lines at 33% and 66%. */
   function buildLanes() {
     board.style.setProperty('--lanes', String(S.lanes));
+    if (thumbPad) thumbPad.style.setProperty('--lanes', String(S.lanes));
     if (!laneHost) return;
     var old = laneHost.querySelectorAll('.lane-line');
     for (var i = 0; i < old.length; i++) {
@@ -319,7 +322,7 @@
       var ratio = (S.lane + 0.5) / prev;
       S.lane = Math.max(0, Math.min(S.lanes - 1, Math.floor(ratio * S.lanes)));
       playerEl.style.transform = 'translateX(' + (S.lane * 100) + '%)';
-      board.style.setProperty('--focus', String(S.lane));
+      setFocus(S.lane);
       buildLanes();
     }
     renderHud();
@@ -377,6 +380,31 @@
     flashEl.className = 'flash';
     void flashEl.offsetWidth;
     flashEl.className = 'flash flash--' + (kind || 'mint');
+  }
+
+  /* v1.4.0 — the lane highlight is mirrored on the thumb pad */
+  function setFocus(lane) {
+    board.style.setProperty('--focus', String(lane));
+    if (thumbPad) thumbPad.style.setProperty('--focus', String(lane));
+  }
+
+  /* v1.4.0 — a short edge glow on the board and the pad: coral all round for a
+     hit, gold on the side the barrier shaved past for a graze. */
+  function rim(kind) {
+    var els = [board, thumbPad];
+    for (var i = 0; i < els.length; i++) {
+      if (!els[i]) continue;
+      els[i].removeAttribute('data-rim');
+      void els[i].offsetWidth;
+      els[i].setAttribute('data-rim', kind);
+    }
+    clearTimeout(rimTimer);
+    rimTimer = setTimeout(clearRim, 380);
+  }
+
+  function clearRim() {
+    board.removeAttribute('data-rim');
+    if (thumbPad) thumbPad.removeAttribute('data-rim');
   }
 
   /* v1.3.0 — floating text inside the board ("GRAZE! +5", "FEVER!", "NEW BEST!"). */
@@ -599,6 +627,7 @@
     pop(shipX + dir * lw * 0.22, S.playerY - 28, t('pop.graze', { pts: pts }), 'gold', 0.72, 28);
     ring(gx, S.playerY, 'gold');
     goldSparks(gx, S.playerY, dir);
+    rim(dir < 0 ? 'graze-l' : 'graze-r');
 
     if (!on) {
       S.grazeChain += 1;
@@ -812,6 +841,7 @@
     if (Sfx) Sfx.block();
     buzz([18, 24]);
     shake();
+    rim('hit');
     renderHud();
   }
 
@@ -837,6 +867,7 @@
     buzz([30, 40, 80]);
     shake();
     flashBoard('danger');
+    rim('hit');
     if (!reduceMotion) frags(S.w / 2 - 12, S.playerY - 6, 16, 'coral');
     ring(S.w / 2, S.playerY, 'coral');
     threatLine.classList.remove('is-hot', 'is-danger');
@@ -995,7 +1026,8 @@
     S.rush = -1;
     if (trailLayer) trailLayer.innerHTML = '';
     if (threatLine) threatLine.classList.remove('is-hot', 'is-danger');
-    board.style.setProperty('--focus', '1');
+    setFocus(1);
+    clearRim();
     board.style.setProperty('--rush', '0');
     board.classList.remove('is-fast', 'is-stageup', 'is-shake');
     board.setAttribute('data-stage', '1');
@@ -1074,7 +1106,7 @@
     S.lane = next;
     S.lastMoveAt = S.elapsed;
     playerEl.style.transform = 'translateX(' + (next * 100) + '%)';
-    board.style.setProperty('--focus', String(next));
+    setFocus(next);
     tiltTo(dir * 14);
     if (Sfx) Sfx.whoosh();
   }
@@ -1124,7 +1156,10 @@
     if (touchRing) touchRing.hidden = true;
   }
 
-  board.addEventListener('pointerdown', function (e) {
+  /* v1.4.0 — the board and the thumb pad below it share these handlers; they
+     are the same width, so an x position means the same lane on both. The
+     touch ring is only drawn for presses on the board itself. */
+  function steerDown(e) {
     if (e.target && e.target.closest && e.target.closest('button, a')) return;
     if (S.state === 'over') {
       if (Date.now() - S.cardAt >= CARD_TAP_MS && !ovResult.classList.contains('hidden')) startRun();
@@ -1132,17 +1167,17 @@
     }
     if (S.state !== 'run') return;
     e.preventDefault();
-    boardPtr = { id: e.pointerId };
-    try { board.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
-    showTouch(e.clientX, e.clientY, true);
+    boardPtr = { id: e.pointerId, el: e.currentTarget };
+    try { boardPtr.el.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
+    if (boardPtr.el === board) showTouch(e.clientX, e.clientY, true);
     moveTo(laneAtX(e.clientX));
-  });
+  }
 
-  board.addEventListener('pointermove', function (e) {
+  function steerMove(e) {
     if (!boardPtr || e.pointerId !== boardPtr.id || S.state !== 'run') return;
-    showTouch(e.clientX, e.clientY, false);
+    if (boardPtr.el === board) showTouch(e.clientX, e.clientY, false);
     moveTo(laneAtDrag(e.clientX));
-  });
+  }
 
   function boardRelease(e) {
     if (!boardPtr) return;
@@ -1150,9 +1185,14 @@
     boardPtr = null;
     hideTouch();
   }
-  board.addEventListener('pointerup', boardRelease);
-  board.addEventListener('pointercancel', boardRelease);
-  board.addEventListener('lostpointercapture', boardRelease);
+  [board, thumbPad].forEach(function (el) {
+    if (!el) return;
+    el.addEventListener('pointerdown', steerDown);
+    el.addEventListener('pointermove', steerMove);
+    el.addEventListener('pointerup', boardRelease);
+    el.addEventListener('pointercancel', boardRelease);
+    el.addEventListener('lostpointercapture', boardRelease);
+  });
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
@@ -1341,7 +1381,7 @@
     laneHost.appendChild(touchRing);
   }
   layout();
-  board.style.setProperty('--focus', '1');
+  setFocus(1);
   board.style.setProperty('--rush', '0');
   threatLine.style.top = S.playerY + 'px';
   if (I18N) {

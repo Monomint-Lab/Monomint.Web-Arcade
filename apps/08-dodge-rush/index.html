@@ -59,7 +59,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.3.0">
+<link rel="stylesheet" href="style.css?v=1.4.0">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
@@ -80,7 +80,7 @@
     </a>
 
     <div class="hud-right">
-      <span class="mm-pill hud-pill">v1.3.0</span>
+      <span class="mm-pill hud-pill">v1.4.0</span>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
@@ -241,6 +241,12 @@
       <p class="sr-only" id="liveText" aria-live="polite"></p>
     </div>
 
+    <!-- v1.4.0: a wide thumb pad under the board — drag or tap here so the thumb never covers the game -->
+    <div class="thumb-pad" id="thumbPad" aria-hidden="true">
+      <span class="pad-focus"></span>
+      <span class="pad-hint" data-i18n="pad.hint">◀ 여기를 밀거나 탭 ▶</span>
+    </div>
+
     <div data-mm-cross data-mm-cross-watch="ovResult" hidden></div>
 
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
@@ -274,10 +280,10 @@
   </footer>
 
 </div>
-<script src="i18n.js?v=1.3.0"></script>
+<script src="i18n.js?v=1.4.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.3.0"></script>
-<script src="game.js?v=1.3.0"></script>
+<script src="audio.js?v=1.4.0"></script>
+<script src="game.js?v=1.4.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

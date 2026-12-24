@@ -78,8 +78,8 @@
 | 04 `style.css?v=` · `presets.js?v=` · `app.js?v=` (랜딩 3장 포함) | `1.5.3` | 04 앱 버전 |
 | 07 앱·07 가이드 pill | `v1.4.0` | 07 앱 버전 |
 | 07 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.4.0` | 07 앱 버전 |
-| 08 앱·08 가이드 pill | `v1.3.0` | 08 앱 버전 |
-| 08 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.3.0` | 08 앱 버전 |
+| 08 앱·08 가이드 pill | `v1.4.0` | 08 앱 버전 |
+| 08 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.4.0` | 08 앱 버전 |
 | 09 앱·09 가이드 pill | `v1.1.0` | 09 앱 버전 |
 | 09 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 09 앱 버전 |
 | 10 앱·10 가이드 pill | `v1.2.0` | 10 앱 버전 |

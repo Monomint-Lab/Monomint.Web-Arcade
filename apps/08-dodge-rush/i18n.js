@@ -1,4 +1,4 @@
-/* MonoMint · NO.08 닷지 러시 — KO/EN dictionary (v1.3.0)
+/* MonoMint · NO.08 닷지 러시 — KO/EN dictionary (v1.4.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -36,6 +36,7 @@ window.MM_I18N = {
     'ov.tipGraze': '스치면 GRAZE',
     'ov.tipFever': '8연속 FEVER',
     'ov.hint': '장벽을 피하고, 옆 차선을 스치면 그레이즈 보너스',
+    'pad.hint': '◀ 여기를 밀거나 탭 ▶',
 
     'hud.score': '점수',
     'hud.best': '최고',
@@ -121,6 +122,7 @@ window.MM_I18N = {
     'ov.tipGraze': 'Graze for bonus',
     'ov.tipFever': '8 grazes → FEVER',
     'ov.hint': 'Dodge the barriers; passing right beside one earns a graze bonus',
+    'pad.hint': '◀ Slide or tap here ▶',
 
     'hud.score': 'Score',
     'hud.best': 'Best',

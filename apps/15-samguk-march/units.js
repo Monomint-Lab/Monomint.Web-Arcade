@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Units: HD pixel art + numbers (v1.14.0)
+/* MonoMint · NO.15 삼국 대행진 — Units: HD pixel art + numbers (v1.15.0)
    v1.3.0 (작업 1218-29, 대표님 12-19 "돗트스탈버리고 아예 싹 새로"): every
    general is redrawn as HD pixel art on a 96×68 frame — a 2.5-head chibi
    with a dark coloured outline, three to four shades per material lit from
@@ -727,27 +727,164 @@
   },
   {
     id: 'spear', ko: '창병', en: 'Spearman', nation: 'any', tier: 'soldier', cls: 'inf',
-    hp: 160, atk: 18, range: 18, rate: 1, speed: 26, cost: 50, cd: 2,
+    hp: 145, atk: 17, range: 18, rate: 1, speed: 26, cost: 75, cd: 2,
     main: { t: 'melee' }, sub: null,
     tagKo: '싸고 빠른 앞줄', tagEn: 'Cheap front line',
     look: {hair: 'short', eyes: 'normal', hat: 'helm', helmM: 'iron', helmT: 'a', chest: 'A', plate: 'leather', sleeve: 'a', wpn: {t: 'polearm', kind: 'spear'}}
   },
   {
     id: 'archer', ko: '궁병', en: 'Archer', nation: 'any', tier: 'soldier', cls: 'bow',
-    hp: 90, atk: 16, range: 110, rate: 1.3, speed: 22, cost: 75, cd: 3,
+    hp: 90, atk: 16, range: 110, rate: 1.3, speed: 22, cost: 80, cd: 3,
     main: { t: 'ranged' }, sub: null,
     tagKo: '뒤에서 쏘는 화살', tagEn: 'Arrows from behind',
     look: {hair: 'short', eyes: 'normal', hat: 'hood', hoodM: 'A', chest: 'a', sleeve: 'A', quiver: true, wpn: {t: 'bow'}}
   },
   {
     id: 'cavalry', ko: '기병', en: 'Cavalry', nation: 'any', tier: 'soldier', cls: 'cav',
-    hp: 220, atk: 26, range: 20, rate: 1.1, speed: 44, cost: 120, cd: 5,
+    hp: 215, atk: 26, range: 20, rate: 1.1, speed: 44, cost: 120, cd: 5,
     main: { t: 'melee' }, sub: { t: 'kb', px: 8 },
     tagKo: '빠른 말 돌진', tagEn: 'Fast horse rush',
     look: {horse: '#8A5A34', mane: '#3A2416', hair: 'short', eyes: 'fierce', hat: 'helm', helmM: 'steel', helmT: 'a', crest: 'tassel', plumeM: 'A', chest: 'A', plate: 'steel', pauldron: 'steel', tasset: 'steel', sleeve: 'a', wpn: {t: 'polearm', kind: 'spear'}, tassel: 'A'}
+  },
+  {
+    id: 'swordsman', ko: '도부수', en: 'Sword & Shield', nation: 'any', tier: 'soldier', cls: 'inf',
+    hp: 220, atk: 22, range: 18, rate: 1, speed: 22, cost: 110, cd: 3,
+    main: { t: 'melee' }, sub: null,
+    tagKo: '칼과 방패로 버티기', tagEn: 'Sword and shield',
+    look: {hair: 'short', eyes: 'normal', hat: 'helm', helmM: 'iron', helmT: 'a', chest: 'A', plate: 'leather', sleeve: 'a', wpn: {t: 'saber'}}
+  },
+  {
+    id: 'pikeman', ko: '장창병', en: 'Pikeman', nation: 'any', tier: 'soldier', cls: 'inf',
+    hp: 170, atk: 20, range: 34, rate: 1.2, speed: 24, cost: 90, cd: 4,
+    main: { t: 'melee' }, sub: { t: 'kb', px: 6 },
+    tagKo: '긴 창으로 말 막기', tagEn: 'Long pike stops horses',
+    look: {hair: 'short', eyes: 'normal', hat: 'helm', helmM: 'iron', helmT: 'a', chest: 'A', plate: 'leather', sleeve: 'a', wpn: {t: 'polearm', kind: 'ji'}}
+  },
+  {
+    id: 'rattan', ko: '등갑병', en: 'Rattan Guard', nation: 'any', tier: 'soldier', cls: 'inf',
+    hp: 400, atk: 16, range: 18, rate: 1.2, speed: 16, cost: 130, cd: 6, fireWeak: 2,
+    main: { t: 'melee' }, sub: null,
+    tagKo: '단단한 등나무 갑옷 (불에 약함)', tagEn: 'Tough rattan armour (fire burns it)',
+    look: {hair: 'short', eyes: 'fierce', hat: 'band', chest: 'A', plate: 'leather', sleeve: 'a', wpn: {t: 'saber'}}
+  },
+  {
+    id: 'crossbow', ko: '노병', en: 'Crossbowman', nation: 'any', tier: 'soldier', cls: 'bow',
+    hp: 110, atk: 32, range: 125, rate: 2.2, speed: 20, cost: 110, cd: 4,
+    main: { t: 'ranged' }, sub: null,
+    tagKo: '느리지만 묵직한 쇠뇌', tagEn: 'Slow, heavy crossbow',
+    look: {hair: 'short', eyes: 'normal', hat: 'helm', helmM: 'iron', helmT: 'a', chest: 'a', sleeve: 'A', quiver: true, wpn: {t: 'bow'}}
+  },
+  {
+    id: 'repeater', ko: '연노병', en: 'Repeater', nation: 'any', tier: 'soldier', cls: 'bow',
+    hp: 100, atk: 8, range: 95, rate: 1.4, speed: 22, cost: 110, cd: 4,
+    main: { t: 'multi', n: 3 }, sub: null,
+    tagKo: '세 발씩 쏘는 연노', tagEn: 'Three bolts at a time',
+    look: {hair: 'short', eyes: 'normal', hat: 'band', chest: 'a', sleeve: 'A', quiver: true, wpn: {t: 'bow'}}
+  },
+  {
+    id: 'firearrow', ko: '화전병', en: 'Fire Archer', nation: 'any', tier: 'soldier', cls: 'bow',
+    hp: 95, atk: 14, range: 110, rate: 1.5, speed: 22, cost: 110, cd: 5,
+    main: { t: 'ranged' }, sub: { t: 'burn', dps: 6, s: 4 },
+    tagKo: '불화살', tagEn: 'Fire arrows',
+    look: {hair: 'short', eyes: 'fierce', hat: 'hood', hoodM: 'A', chest: 'a', sleeve: 'A', quiver: true, wpn: {t: 'bow'}}
+  },
+  {
+    id: 'lightcav', ko: '경기병', en: 'Light Horse', nation: 'any', tier: 'soldier', cls: 'cav',
+    hp: 150, atk: 18, range: 20, rate: 0.9, speed: 62, cost: 85, cd: 4,
+    main: { t: 'melee' }, sub: null,
+    tagKo: '가장 빠른 말', tagEn: 'The fastest horse',
+    look: {horse: '#B07A45', mane: '#3A2416', hair: 'short', eyes: 'normal', hat: 'band', chest: 'A', plate: 'leather', sleeve: 'a', wpn: {t: 'saber'}}
+  },
+  {
+    id: 'horsearcher', ko: '궁기병', en: 'Horse Archer', nation: 'any', tier: 'soldier', cls: 'cav',
+    hp: 180, atk: 18, range: 85, rate: 1.3, speed: 40, cost: 120, cd: 6,
+    main: { t: 'ranged' }, sub: null,
+    tagKo: '말 위에서 쏘기', tagEn: 'Shoots from the saddle',
+    look: {horse: '#6A4E3C', mane: '#2E2220', hair: 'short', eyes: 'normal', hat: 'hood', hoodM: 'A', chest: 'a', sleeve: 'A', quiver: true, wpn: {t: 'bow'}}
+  },
+  {
+    id: 'ironcav', ko: '철기병', en: 'Iron Cavalry', nation: 'any', tier: 'soldier', cls: 'cav',
+    hp: 420, atk: 30, range: 20, rate: 1.3, speed: 34, cost: 200, cd: 8,
+    main: { t: 'melee' }, sub: { t: 'stun', s: 0.5 },
+    tagKo: '쇠 갑옷 말 돌격', tagEn: 'Armoured horse charge',
+    look: {horse: '#45404A', mane: '#1E1A1C', hair: 'short', eyes: 'fierce', hat: 'helm', helmM: 'steel', helmT: 'a', crest: 'tassel', plumeM: 'A', chest: 'A', plate: 'steel', pauldron: 'steel', tasset: 'steel', sleeve: 'a', wpn: {t: 'polearm', kind: 'halberd'}, tassel: 'A'}
+  },
+  {
+    id: 'drummer', ko: '고수', en: 'Drummer', nation: 'any', tier: 'soldier', cls: 'strat',
+    hp: 150, atk: 8, range: 20, rate: 1.2, speed: 22, cost: 75, cd: 5,
+    main: { t: 'melee' }, sub: { t: 'buff', r: 60, atk: 0.15 },
+    tagKo: '북소리로 공격 올리기', tagEn: 'Drums raise attack',
+    look: {hair: 'short', eyes: 'normal', hat: 'band', chest: 'A', sleeve: 'a', wpn: {t: 'mace'}}
+  },
+  {
+    id: 'medic', ko: '의원', en: 'Medic', nation: 'any', tier: 'soldier', cls: 'strat',
+    hp: 130, atk: 8, range: 70, rate: 1.5, speed: 22, cost: 100, cd: 5,
+    main: { t: 'ranged' }, sub: { t: 'heal', r: 60, hp: 20, every: 3 },
+    tagKo: '다친 병사 치료', tagEn: 'Heals the wounded',
+    look: {hair: 'short', eyes: 'calm', hat: 'scholar', hatT: 'A', chest: 'A', robe: 'L', long: true, sleeve: 'white', wpn: {t: 'fan'}}
+  },
+  {
+    id: 'taoist', ko: '도사', en: 'Taoist', nation: 'any', tier: 'soldier', cls: 'strat',
+    hp: 140, atk: 12, range: 105, rate: 1.6, speed: 20, cost: 90, cd: 5,
+    main: { t: 'ranged' }, sub: { t: 'debuff', atk: 0.15, slow: 0.25, s: 3 },
+    tagKo: '부적으로 느리게', tagEn: 'Charms slow the foe',
+    look: {hair: 'long', eyes: 'calm', hat: 'pin', pinM: 'steel', chest: 'A', robe: 'L', long: true, sleeve: 'white', wpn: {t: 'fan'}}
+  },
+  {
+    id: 'fireman', ko: '화공병', en: 'Fire Crew', nation: 'any', tier: 'soldier', cls: 'strat',
+    hp: 145, atk: 16, range: 90, rate: 2, speed: 20, cost: 145, cd: 7,
+    main: { t: 'aoe', r: 30 }, sub: { t: 'burn', dps: 6, s: 3 },
+    tagKo: '기름 단지 화공', tagEn: 'Oil-pot fire attack',
+    look: {hair: 'short', eyes: 'fierce', hat: 'band', chest: 'a', sleeve: 'A', wpn: {t: 'mace'}}
+  },
+  {
+    id: 'shieldman', ko: '방패병', en: 'Shieldman', nation: 'any', tier: 'soldier', cls: 'guard',
+    hp: 285, atk: 10, range: 18, rate: 1.2, speed: 20, cost: 95, cd: 3,
+    main: { t: 'melee' }, sub: null,
+    tagKo: '싸게 버티는 방패', tagEn: 'Cheap shield wall',
+    look: {hair: 'short', eyes: 'normal', hat: 'helm', helmM: 'iron', helmT: 'a', chest: 'A', plate: 'leather', sleeve: 'a', wpn: {t: 'sword'}}
+  },
+  {
+    id: 'bigshield', ko: '대방패병', en: 'Tower Shield', nation: 'any', tier: 'soldier', cls: 'guard',
+    hp: 455, atk: 12, range: 18, rate: 1.4, speed: 16, cost: 130, cd: 6,
+    main: { t: 'melee' }, sub: { t: 'kb', px: 10 },
+    tagKo: '큰 방패로 밀어내기', tagEn: 'Pushes back with a big shield',
+    look: {hair: 'short', eyes: 'fierce', hat: 'helm', helmM: 'steel', helmT: 'a', chest: 'A', plate: 'steel', pauldron: 'steel', sleeve: 'a', wpn: {t: 'sword'}}
+  },
+  {
+    id: 'bodyguard', ko: '호위병', en: 'Bodyguard', nation: 'any', tier: 'soldier', cls: 'guard',
+    hp: 260, atk: 22, range: 20, rate: 1, speed: 24, cost: 140, cd: 5,
+    main: { t: 'melee' }, sub: { t: 'leech', pct: 0.35 },
+    tagKo: '베면서 버티기', tagEn: 'Heals by striking',
+    look: {hair: 'short', eyes: 'fierce', hat: 'helm', helmM: 'steel', helmT: 'a', crest: 'tassel', plumeM: 'A', chest: 'A', plate: 'steel', sleeve: 'a', wpn: {t: 'sword'}}
+  },
+  {
+    id: 'halberdier', ko: '함진병', en: 'Halberd Guard', nation: 'any', tier: 'soldier', cls: 'guard',
+    hp: 300, atk: 26, range: 26, rate: 1.4, speed: 22, cost: 160, cd: 7,
+    main: { t: 'melee' }, sub: { t: 'stun', s: 0.4 },
+    tagKo: '진을 깨는 극', tagEn: 'Ji that breaks a line',
+    look: {hair: 'short', eyes: 'fierce', hat: 'helm', helmM: 'steel', helmT: 'a', chest: 'A', plate: 'steel', pauldron: 'steel', tasset: 'steel', sleeve: 'a', wpn: {t: 'polearm', kind: 'ji'}}
   }
   ];
 
+  /* v1.15.0 병과 계통: five lines of four soldiers. The first of each line is the base; each next one is
+     trained with coins once the one before it is held at Lv LINE_NEED. Steps are side-grades, not
+     upgrades: each trades something (cost, speed, reach, hp) for its own job. */
+  var LINES = {
+    inf:   ['spear', 'swordsman', 'pikeman', 'rattan'],
+    bow:   ['archer', 'crossbow', 'repeater', 'firearrow'],
+    cav:   ['cavalry', 'lightcav', 'horsearcher', 'ironcav'],
+    strat: ['drummer', 'medic', 'taoist', 'fireman'],
+    guard: ['shieldman', 'bigshield', 'bodyguard', 'halberdier']
+  };
+  var LINE_IDS = ['inf', 'bow', 'cav', 'strat', 'guard'];
+  var TRAIN = [0, 300, 500, 800];        // coins for step 1..4 of a line (the inf/bow/cav bases come free)
+  var LINE_BASE_COST = 200;              // strategist and guard bases are trained too
+  var LINE_NEED = 3;                     // the step before must be at this level
+  function lineOf(id) {
+    for (var k in LINES) { var i = LINES[k].indexOf(id); if (i >= 0) return { line: k, step: i }; }
+    return null;
+  }
   var BY_ID = {};
   for (var i = 0; i < UNITS.length; i++) BY_ID[UNITS[i].id] = UNITS[i];
 
@@ -1368,10 +1505,11 @@
   }
 
   return {
-    VERSION: '1.14.0',
+    VERSION: '1.15.0',
     PALETTE: PALETTE, NATIONS: NATIONS, TIERS: TIERS, CLASSES: CLASSES, COUNTER: COUNTER,
     NATION_BONUS: NATION_BONUS, EFFECT: EFFECT, UNITS: UNITS, BY_ID: BY_ID,
     classMult: classMult, buildFrames: buildFrames, moves: moves, dps: dps,
-    FRAME_W: FW, FRAME_H: FH
+    FRAME_W: FW, FRAME_H: FH,
+    LINES: LINES, LINE_IDS: LINE_IDS, TRAIN: TRAIN, LINE_BASE_COST: LINE_BASE_COST, LINE_NEED: LINE_NEED, lineOf: lineOf
   };
 });

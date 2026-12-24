@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Styles (v1.14.0)
+/* MonoMint · NO.15 삼국 대행진 — Styles (v1.15.0)
    Built to the 390px mockup made before the build (start / battle / line-up):
    hanji paper page (#F3E6C8), ink text (#2B2118), cream cards, one red main
    button, and nation colours (Shu green, Wei blue, Wu red) on card borders.
@@ -1367,6 +1367,25 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   background: linear-gradient(#FFE08A, #F0B83A 60%, #D9961E); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -4px 0 rgba(122, 78, 0, .3), 0 3px 0 var(--ink); }
 .lv-box .lv-btn:not([disabled]):active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .4), inset 0 -2px 0 rgba(122, 78, 0, .3), 0 0 0 var(--ink); }
 .lv-box .lv-btn[disabled] { background: #EADBB8; border-color: var(--line); box-shadow: none; }
+/* v1.15.0 병과 계통: the four steps of a soldier's line under its card */
+.line-box { display: grid; gap: 6px; margin: 10px 0 0; padding: 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); }
+.line-h { font-size: 16px; font-weight: 900; }
+.line-row { display: grid; grid-template-columns: minmax(0, 1fr) 8px minmax(0, 1fr) 8px minmax(0, 1fr) 8px minmax(0, 1fr); align-items: stretch; gap: 2px; }
+.line-arrow { align-self: center; }
+/* on a 320px phone the four steps sit two by two so an English name never breaks inside a word */
+@media (max-width: 359px) {
+  .line-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .line-row .line-arrow { display: none; }
+}
+.line-step { position: relative; display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 76px; padding: 4px 2px; border: 2px dashed var(--line); border-radius: 10px; background: #F3E8CF; color: var(--sub); }
+.line-step canvas { width: 44px !important; height: auto !important; opacity: .5; filter: grayscale(.7); }
+.line-step.is-held { border-style: solid; border-color: #8A7458; background: #FFFBF0; color: var(--ink); }
+.line-step.is-held canvas { opacity: 1; filter: none; }
+.line-step.is-pick { border-color: var(--ink); box-shadow: 0 0 0 2px var(--gold); }
+.line-n { position: absolute; top: 2px; left: 4px; font-size: 12px; font-weight: 900; }
+.line-nm { max-width: 100%; font-size: 12px; font-weight: 900; line-height: 1.15; text-align: center; word-break: keep-all; overflow-wrap: break-word; }
+.line-arrow { display: block; width: 8px; height: 12px; background: var(--line); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.line-arrow.is-held { background: #8A7458; }
 .detail .d-act { min-height: 44px; font-size: 15px; background: #FFFBF0; }
 .detail .d-act.is-remove { border-style: dashed; color: var(--sub); }
 

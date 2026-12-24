@@ -1,11 +1,11 @@
-/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.14.0)
+/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.15.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows the Korean page. Unit names, nations, classes and moves
    live in units.js next to their pixel art (ko/en on each entry). */
 window.MM_I18N = {
   ko: {
     'doc.title': '삼국 대행진 · MonoMint',
-    'doc.description': '삼국 대행진 — 촉·위·오 장수 90명과 병사 3종을 최대 6명 출전시켜 세로 전장에서 적의 성을 무너뜨리는 도트 디펜스 게임. 군량을 모아 장수를 내보내고, 둔전으로 군량을 늘리고, 화포로 막으세요. 스테이지 5개 · 전장 5종 · 별 3개. 설치·회원가입 없음.',
+    'doc.description': '삼국 대행진 — 촉·위·오 장수 90명과 병사 20종 가운데 최대 6명 출전시켜 세로 전장에서 적의 성을 무너뜨리는 도트 디펜스 게임. 군량을 모아 장수를 내보내고, 둔전으로 군량을 늘리고, 화포로 막으세요. 스테이지 5개 · 전장 5종 · 별 3개. 설치·회원가입 없음.',
     'og.locale': 'ko_KR',
     'meta.inLanguage': 'ko',
     'meta.appleTitle': '삼국 대행진',
@@ -187,6 +187,7 @@ window.MM_I18N = {
     'lvBoost': '체력·공격 +{pct}%',
     'shardHave': '다음 레벨 조각 {s}/{n}',
     'shardFree': '조각 {s}개 · 이번 레벨은 엽전만 들어요',
+    'soldierLvFree': '병사는 조각 없이 엽전만으로 Lv 10까지 올라요',
     'role.inf': '앞줄에서 버티는 보병',
     'role.cav': '빠르게 파고드는 기병',
     'role.bow': '멀리서 쏘는 궁병',
@@ -199,6 +200,13 @@ window.MM_I18N = {
     'recruitNeed': '모집까지 조각 {have}/{need} · 장수 모집에서 얻어요',
     'recruit': '조각 {n}개로 모집',
     'recruited': '{name} 합류!',
+    'train': '훈련하기 · 엽전 {c}',
+    'trainHint': '엽전으로 훈련하면 이 병사가 합류해요',
+    'trainNeedPrev': '앞 단계 {name}부터 훈련해요',
+    'trainNeedLv': '앞 단계 {name} Lv {n}부터 열려요',
+    'trained': '{name} 훈련 완료!',
+    'lineTitle': '{cls} 계통',
+    'lineStepAria': '{n}단계 {name}',
     'reward': '엽전 +{n}',
     'rewardFirst': '엽전 +{n} (첫 승리 2배)',
     'dailyGot': '오늘 첫 승리 보너스 +{n}',
@@ -488,7 +496,7 @@ window.MM_I18N = {
   },
   en: {
     'doc.title': 'Three Kingdoms March · MonoMint',
-    'doc.description': 'Three Kingdoms March — put 90 heroes of Shu, Wei and Wu and 3 kinds of soldiers into a line-up of up to 6 and march down the field to break the enemy castle. Gather food, send units, grow your farm and fire the cannon. 5 stages on 5 battlefields, 3 stars each. No install, no sign-up.',
+    'doc.description': 'Three Kingdoms March — put 90 heroes of Shu, Wei and Wu and 20 kinds of soldiers into a line-up of up to 6 and march down the field to break the enemy castle. Gather food, send units, grow your farm and fire the cannon. 5 stages on 5 battlefields, 3 stars each. No install, no sign-up.',
     'og.locale': 'en_US',
     'meta.inLanguage': 'en',
     'meta.appleTitle': 'Three Kingdoms March',
@@ -670,6 +678,7 @@ window.MM_I18N = {
     'lvBoost': 'HP and attack +{pct}%',
     'shardHave': 'Shards for next level {s}/{n}',
     'shardFree': '{s} shards · this level costs coins only',
+    'soldierLvFree': 'Soldiers level up to Lv 10 with coins only, no shards',
     'role.inf': 'Holds the front line',
     'role.cav': 'Charges in fast',
     'role.bow': 'Shoots from afar',
@@ -682,6 +691,13 @@ window.MM_I18N = {
     'recruitNeed': 'Shards to recruit {have}/{need} · get them by recruiting',
     'recruit': 'Recruit for {n} shards',
     'recruited': '{name} joins you!',
+    'train': 'Train · {c} coins',
+    'trainHint': 'Train with coins and this soldier joins you',
+    'trainNeedPrev': 'Train {name} (the step before) first',
+    'trainNeedLv': 'Opens when {name} (the step before) reaches Lv {n}',
+    'trained': '{name} trained!',
+    'lineTitle': '{cls} line',
+    'lineStepAria': 'Step {n}, {name}',
     'reward': 'Coins +{n}',
     'rewardFirst': 'Coins +{n} (first win ×2)',
     'dailyGot': 'First win today bonus +{n}',

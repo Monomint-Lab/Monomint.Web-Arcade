@@ -3,6 +3,10 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## 22 도장 쾅! v2.0.1 (2026-12-24)
+
+- 서류의 직인이 날짜 끝자리를 가려 다른 날짜로 보이던 억울한 오답을 수정. 직인을 날짜 아래로 내리고 작게 찍음.
+
 ## 19 킹받는 퀸 v1.4.2 (2026-12-24)
 
 - 규칙 문구를 「체스 퀸 아님! 바로 옆 대각 1칸(주변 8칸)만 금지 · 2칸 이상 대각선은 OK」로 바꿈(영문: "Not chess! No touching (1-cell diagonal) — 2+ cells away is OK"). 상단 1줄 힌트·? 규칙 창·3컷 튜토리얼 2장·가이드에 같은 문구.

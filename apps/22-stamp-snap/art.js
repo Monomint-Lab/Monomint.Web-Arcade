@@ -86,8 +86,10 @@
   function seal(whole) {
     var red = '#c2241a', face = circle(0, 0, 17, 'none') + circle(0, 0, 11, 'none') + path('M0 -7l2 5h5l-4 3 2 6-5-4-5 4 2-6-4-3h5z', red, ' stroke="none"');
     var g = ' fill="none" stroke="' + red + '" stroke-width="3"';
-    if (whole) return '<g transform="translate(173 114)"' + g + '>' + face + '</g>';
-    return '<g transform="translate(173 114)"' + g + '>' +
+    /* DATE 숫자(아랫선 y=106)를 가리지 않게 그 아래에 작게 찍는다 */
+    var at = '<g transform="translate(176 123) scale(.72)"';
+    if (whole) return at + g + '>' + face + '</g>';
+    return at + g + '>' +
       '<g transform="translate(-6 -2) rotate(-16)"><path d="M0 -17A17 17 0 0 0 0 17L5 8-4 1 4-7z"/></g>' +
       '<g transform="translate(6 3) rotate(14)"><path d="M0 -17A17 17 0 0 1 0 17L5 8-4 1 4-7z"/></g></g>';
   }

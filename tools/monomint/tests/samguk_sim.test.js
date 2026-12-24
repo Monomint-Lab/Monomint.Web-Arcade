@@ -30,13 +30,22 @@ function run(cfg, dt) {
   return b;
 }
 
-test('roster: 5 legends, 19 heroes, 3 soldiers, every hero with a nation', () => {
+test('roster: v1.14.0 — 30 per nation (3 legends · 5 heroes · 6 rare · 16 common), 9 women, 3 soldiers', () => {
   const count = (t) => U.UNITS.filter((u) => u.tier === t).length;
-  assert.strictEqual(count('legend'), 5);
-  assert.strictEqual(count('hero'), 19);
+  assert.strictEqual(count('legend'), 9);
+  assert.strictEqual(count('hero'), 15);
+  assert.strictEqual(count('rare'), 18);
+  assert.strictEqual(count('common'), 48);
   assert.strictEqual(count('soldier'), 3);
   for (const u of HEROES) assert.ok(['shu', 'wei', 'wu'].includes(u.nation), u.id);
+  for (const n of ['shu', 'wei', 'wu']) {
+    const of = (t) => HEROES.filter((u) => u.nation === n && u.tier === t).length;
+    assert.deepStrictEqual([of('legend'), of('hero'), of('rare'), of('common')], [3, 5, 6, 16], n + ' grade pyramid');
+    assert.ok(HEROES.filter((u) => u.nation === n && u.female).length >= 2, n + ' has women heroes');
+  }
+  assert.strictEqual(HEROES.filter((u) => u.female).length, 9);
   assert.strictEqual(new Set(U.UNITS.map((u) => u.id)).size, U.UNITS.length);
+  for (const t of ['rare', 'common']) assert.ok(U.TIERS[t] && U.TIERS[t].ko && U.TIERS[t].en, t);
 });
 
 test('sprites: 96x68 HD frames, a look for each unit, outlined, cavalry on horses, each one different', () => {
@@ -76,7 +85,7 @@ test('nation colours: the same hero art takes its own nation colour', () => {
 });
 
 test('no unit in the same tier beats another on every stat', () => {
-  for (const tier of ['legend', 'hero', 'soldier']) {
+  for (const tier of ['legend', 'hero', 'rare', 'common', 'soldier']) {
     const list = U.UNITS.filter((u) => u.tier === tier);
     for (const a of list) {
       for (const b of list) {
@@ -122,31 +131,10 @@ test('same seed, same battle', () => {
   assert.deepStrictEqual([a.winner, a.t, a.sides[0].castle, a.sides[1].castle], [b.winner, b.t, b.sides[0].castle, b.sides[1].castle]);
 });
 
-test('balance: every hero and legend wins 38-62% in seeded mixed battles', () => {
-  const r = E.rng(77);
-  const ids = HEROES.map((u) => u.id);
-  const w = {}, g = {};
-  ids.forEach((h) => { w[h] = 0; g[h] = 0; });
-  const team = () => { const s = new Set(); while (s.size < 3) s.add(ids[Math.floor(r() * ids.length)]); return ['spear', 'archer', ...s]; };
-  for (let i = 0; i < 300; i++) {
-    const a = team(), b = team();
-    for (const swap of [0, 1]) {
-      const m = swap ? b : a, t = swap ? a : b;
-      const bt = run({ seed: 1000 + i * 2 + swap, mine: m, theirs: t });
-      for (const h of m.slice(2)) g[h]++;
-      for (const h of t.slice(2)) g[h]++;
-      for (const h of (bt.winner === 0 ? m : t).slice(2)) w[h]++;
-    }
-  }
-  for (const h of ids) {
-    const pct = (w[h] / g[h]) * 100;
-    assert.ok(pct >= 38 && pct <= 62, h + ' wins ' + pct.toFixed(1) + '% of ' + g[h]);
-  }
-});
-
+// v1.14.0: the mixed win-band test moved to samguk_balance.test.js
 test('tier is not everything: five legends lose to a cavalry and stun combo', () => {
-  const legends = HEROES.filter((u) => u.tier === 'legend').map((u) => u.id);
-  const combo = ['zhaoyun', 'ganning', 'zhangfei', 'lumeng', 'xiahouyuan'];
+  const legends = ['guanyu', 'zhugeliang', 'caocao', 'simayi', 'zhouyu'];   // v1.14.0: the first five legends (nine now, one line-up holds six)
+  const combo = ['taishici', 'lumeng', 'huangzhong', 'ganning', 'zhangfei'];   // v1.14.0: 조운 is a legend now; 감녕's cavalry with 장비·여몽·황충's stuns
   let wins = 0;
   const N = 100;
   for (let i = 0; i < N; i++) {
@@ -269,7 +257,7 @@ test('recruit: printed rates, a hero in every ten, no sure legend, a 영웅 이�
     n[p.tier]++;
     if (p.earned) earned++;
     assert.ok(U.BY_ID[p.id], p.id);
-    if (p.tier === 'common') assert.strictEqual(U.BY_ID[p.id].tier, 'soldier');
+    assert.strictEqual(U.BY_ID[p.id].tier, p.tier, 'v1.14.0: every grade pulls its own faces');
   }
   assert.strictEqual(E.PITY_LEGEND, undefined, 'no legend promised by count any more');
   assert.strictEqual(earned, Math.floor(N / E.TICKET_EVERY), 'one ticket every ' + E.TICKET_EVERY + ' pulls');
@@ -330,7 +318,10 @@ test('toon art: same version, a toon for every unit in every nation, three castl
 test('special: the first hero leads, the gauge fills in 55 s, fires once, and only when the page turns it on', () => {
   assert.strictEqual(E.leadOf(['spear', 'archer', 'zhaoyun', 'guanyu']), 'zhaoyun');
   assert.strictEqual(E.leadOf(['spear', 'archer', 'cavalry']), null);
-  for (const h of HEROES) assert.ok(E.SPECIALS[h.id] && E.WEATHER[E.SPECIALS[h.id].wx], h.id + ' has a special and a weather');
+  for (const h of HEROES) {
+    if (h.tier === 'common') { assert.ok(!E.SPECIALS[h.id], h.id + ' common heroes carry no special'); continue; }
+    assert.ok(E.SPECIALS[h.id] && E.WEATHER[E.SPECIALS[h.id].wx], h.id + ' has a special and a weather');
+  }
   const off = new E.Battle({ seed: 3, mine: ['guanyu', 'spear'], theirs: ['caocao', 'spear'] });
   off.sides[0].special = 1;
   assert.strictEqual(off.useSpecial(0), false, 'off unless cfg.specials');
@@ -390,51 +381,7 @@ test('counter: a class-advantage blow is marked for the big gold number', () => 
   assert.ok(counter > 0 && plain > 0, 'counter ' + counter + ' plain ' + plain);
 });
 
-test('balance with specials and weather shift: every hero 38-62%, stages clear, legends still lose to the combo', () => {
-  const r = E.rng(77);
-  const ids = HEROES.map((u) => u.id);
-  const w = {}, g = {};
-  ids.forEach((h) => { w[h] = 0; g[h] = 0; });
-  const team = () => { const s = new Set(); while (s.size < 3) s.add(ids[Math.floor(r() * ids.length)]); return ['spear', 'archer', ...s]; };
-  for (let i = 0; i < 300; i++) {
-    const a = team(), b = team();
-    for (const swap of [0, 1]) {
-      const m = swap ? b : a, t = swap ? a : b;
-      const bt = run(Object.assign({ seed: 1000 + i * 2 + swap, mine: m, theirs: t }, FUN));
-      for (const h of m.slice(2)) g[h]++;
-      for (const h of t.slice(2)) g[h]++;
-      for (const h of (bt.winner === 0 ? m : t).slice(2)) w[h]++;
-    }
-  }
-  for (const h of ids) {
-    const pct = (w[h] / g[h]) * 100;
-    assert.ok(pct >= 38 && pct <= 62, h + ' wins ' + pct.toFixed(1) + '% with specials');
-  }
-  const legends = HEROES.filter((u) => u.tier === 'legend').map((u) => u.id);
-  const combo = ['zhaoyun', 'ganning', 'zhangfei', 'lumeng', 'xiahouyuan'];
-  let lw = 0;
-  for (let i = 0; i < 100; i++) {
-    const swap = i % 2;
-    const bt = run(Object.assign({ seed: 500 + i, mine: swap ? combo : legends, theirs: swap ? legends : combo }, FUN));
-    if (bt.winner === (swap ? 1 : 0)) lw++;
-  }
-  assert.ok(lw < 40, 'legends won ' + lw + ' of 100 with specials');
-  const src = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
-  const STAGES = Function('"use strict"; return ' + src.match(/var STAGES = (\[[\s\S]*?\]);/)[1])();
-  const t5 = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer'];
-  for (const st of STAGES) {
-    let wins = 0;
-    for (let i = 0; i < 40; i++) {
-      const lv = st.lv > 1 ? 3 : 1, myLevels = {};
-      t5.forEach((id) => { myLevels[id] = lv; });
-      const bt = run(Object.assign({ seed: 9000 + st.n * 100 + i, mine: t5, theirs: st.theirs, enemyNation: st.nation,
-        enemyFoodMul: st.foodMul, enemyCastle: st.enemyCastle, enemyLevel: st.lv, myLevels: myLevels }, FUN));
-      if (bt.winner === 0) wins++;
-    }
-    assert.ok(wins >= 8, 'stage ' + st.n + ' won ' + wins + ' of 40 with specials');
-  }
-});
-
+// v1.14.0: the win-band test with specials (and legends vs the combo, stages) moved to samguk_balance.test.js
 // v1.5.0: battlefields and named weather-on-field mixes
 const T5 = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer'];
 const FOE = ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun'];
@@ -625,29 +572,7 @@ test('straw boats: an arrow lost in the fog feeds the side it missed', () => {
   assert.strictEqual(b.combo.food, 4);
 });
 
-test('fields keep every hero in a 35-65% band, with specials and weather on', () => {
-  const ids = HEROES.map((u) => u.id);
-  for (const f of E.FIELD_IDS) {
-    const r = E.rng(77), w = {}, g = {};
-    ids.forEach((h) => { w[h] = 0; g[h] = 0; });
-    const team = () => { const s = new Set(); while (s.size < 3) s.add(ids[Math.floor(r() * ids.length)]); return ['spear', 'archer', ...s]; };
-    for (let i = 0; i < 600; i++) {   // v1.12.0: 600 rounds; at 200 one hero could sit past 65% on noise alone (main did too at 600)
-      const a = team(), b = team();
-      for (const swap of [0, 1]) {
-        const m = swap ? b : a, t = swap ? a : b;
-        const bt = run(Object.assign({ seed: 1000 + i * 2 + swap, mine: m, theirs: t, field: f, weather: E.WEATHER_IDS[i % 5], windSide: i % 2, myStyle: 'balanced', enemyStyle: 'balanced' }, FUN));   // v1.12.0: a hero test, so both sides think alike
-        for (const h of m.slice(2)) g[h]++;
-        for (const h of t.slice(2)) g[h]++;
-        for (const h of (bt.winner === 0 ? m : t).slice(2)) w[h]++;
-      }
-    }
-    for (const h of ids) {
-      const pct = (w[h] / g[h]) * 100;
-      assert.ok(pct >= 35 && pct <= 65, f + ' ' + h + ' wins ' + pct.toFixed(1) + '%');
-    }
-  }
-});
-
+// v1.14.0: the per-field win-band test moved to samguk_fields.test.js
 test('stages on their fields: the default team clears all five with specials on', () => {
   const src = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
   const STAGES = Function('"use strict"; return ' + src.match(/var STAGES = (\[[\s\S]*?\]);/)[1])();

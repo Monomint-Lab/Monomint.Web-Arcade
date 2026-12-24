@@ -1,4 +1,4 @@
-/* 삼국 대행진 · 툰 클레이 화풍 (v1.13.0)
+/* 삼국 대행진 · 툰 클레이 화풍 (v1.14.0)
    설계서 v4의 화풍: 굵은 외곽선 + 셀 셰이딩 + 점토 질감. 그림 파일 없이 SVG 문자열로 그리고,
    브라우저가 한 번 이미지로 바꾼 뒤 game.js가 캔버스에 구워 씁니다.
    준비가 덜 된 동안에는 units.js의 픽셀 그림이 그대로 대신 나옵니다. */
@@ -135,6 +135,7 @@
     else if (e === 'angry') o += eyeB(46, 0, 1) + eyeB(74, 0, 1) + SP('M35 45 L56 53 L55 58 L36 51Z M85 45 L64 53 L65 58 L84 51Z', HAIR, 2);
     else if (e === 'phoenix') o += SP('M35 63 Q45 54 57 59 Q47 65 35 63Z M85 63 Q75 54 63 59 Q73 65 85 63Z', O, 1.5) + '<circle cx="49" cy="60" r="1.3" fill="#fff"/><circle cx="71" cy="60" r="1.3" fill="#fff"/>' + SP('M31 53 Q42 39 58 50 Q44 46 31 53Z M89 53 Q78 39 62 50 Q76 46 89 53Z', HAIR, 2.2);
     else if (e === 'sly') o += '<ellipse cx="46" cy="62" rx="6.8" ry="6.4" fill="#fff" stroke="' + O + '" stroke-width="3"/><ellipse cx="74" cy="62" rx="6.8" ry="6.4" fill="#fff" stroke="' + O + '" stroke-width="3"/><circle cx="49" cy="63.5" r="4" fill="#3A2A1E"/><circle cx="77" cy="63.5" r="4" fill="#3A2A1E"/>' + SP('M37 52 H56 V59 Q46 56 37 61Z M63 52 H83 V61 Q74 56 63 59Z', skin, 0) + KL('M37 61 Q46 55 56 59 M64 59 Q74 55 83 61', O, 3.6) + KL('M38 48 Q46 41 55 46 M66 51 L83 46', HAIR, 3.8);
+    else if (e === 'soft') o += eyeB(46) + eyeB(74) + KL('M38 56 L35 52 M41 54 L39 50 M82 56 L85 52 M79 54 L81 50', O, 2.4) + KL('M40 48 Q46 46 52 48 M68 48 Q74 46 80 48', HAIR, 2.4);   // v1.14.0 lashes, thin brows
     else if (e === 'calm') o += KL('M39 62 Q46 56 53 62 M67 62 Q74 56 81 62', O, 3.6) + KL('M37 50 Q46 46 54 49 M66 49 Q74 46 83 50', HAIR, 3);
     else if (e === 'dot') o += '<circle cx="46" cy="62" r="4.8" fill="' + O + '"/><circle cx="74" cy="62" r="4.8" fill="' + O + '"/><circle cx="44.6" cy="60.5" r="1.6" fill="#fff"/><circle cx="72.6" cy="60.5" r="1.6" fill="#fff"/>' + KL('M40 51 L52 50 M68 50 L80 51', HAIR, 4);
     else if (e === 'old') o += eyeB(46, 0, 1) + eyeB(74, 0, 1) + SP('M33 53 Q40 40 57 49 Q48 50 44 56 Q38 52 33 53Z M87 53 Q80 40 63 49 Q72 50 76 56 Q82 52 87 53Z', '#EDE8DE', 2.4) + KL('M48 34 Q60 30 72 34 M51 40 Q60 37 69 40', lt(skin, .72), 2.4);
@@ -189,6 +190,11 @@
       o += hairTop() + TB(60, 14, 11, HAIR, 4.5) + TL('M38 10 L82 17', 3, GOLD) + TP('M43 27 L43 8 L51 16 L60 1 L69 16 L77 8 L77 27Z', GOLD, 4, 3, 3) + TB(60, 19, 3.6, '#D23A2E', 2);
     } else if (h === 'bun') {
       o += hairTop() + TB(60, 9, 12, HAIR, 4.5) + SP('M60 20 L42 12 L44 30Z M60 20 L78 12 L76 30Z', '#D23A2E') + TB(60, 21, 4, '#D23A2E', 2.5) + TL('M70 26 Q84 44 80 62', 4, '#D23A2E') + TP('M25 54 Q32 28 60 32 Q46 40 40 54Z', HAIR, 3.5, 3, 3) + TL('M28 58 Q24 72 31 84', 5, HAIR);
+    } else if (h === 'fem' || h === 'fem2') {   // v1.14.0: women — hair pinned up (fem) or in two buns (fem2), hc is the hairpin or ribbon
+      o += hairTop();
+      if (h === 'fem') o += TB(60, 8, 13, HAIR, 4.5) + TL('M30 4 L92 18', 4, GOLD) + TB(92, 18, 5, c, 3) + TB(30, 4, 3, GOLD, 2);
+      else o += TB(34, 14, 10, HAIR, 4.5) + TB(86, 14, 10, HAIR, 4.5) + TL('M26 22 Q34 28 42 22', 5, c) + TL('M78 22 Q86 28 94 22', 5, c);
+      o += TP('M25 54 Q30 30 52 32 Q40 40 36 56Z', HAIR, 3.5, 3, 3) + TP('M95 54 Q90 30 68 32 Q80 40 84 56Z', HAIR, 3.5, 3, 3);
     } else if (h === 'bald') {
       o += '<circle cx="50" cy="30" r="1.6" fill="' + lt(d.skin, .6) + '"/><circle cx="62" cy="27" r="1.6" fill="' + lt(d.skin, .6) + '"/><circle cx="72" cy="31" r="1.6" fill="' + lt(d.skin, .6) + '"/>';
       o += TL('M23 44 Q60 30 97 44', 7, '#D23A2E') + TL('M96 44 Q108 54 106 70', 5, '#D23A2E') + TL('M96 44 Q112 44 116 58', 4, '#D23A2E');
@@ -201,6 +207,7 @@
       cape = gen ? d.cape : (lv >= 3 ? NAT[nat].a : 0), pd = gen ? (d.arm ? 'gold' : 0) : (lv >= 3 ? 'gold' : lv >= 2 ? 'steel' : 0), o = '';
     if (cape) o += TP('M40 88 Q20 120 13 147 Q60 157 107 147 Q100 120 80 88Z', cape) + KL('M18 140 Q60 150 102 140', lt(cape, .7), 3);
     if (d.hat === 'scarf') o += TP('M84 28 Q114 40 110 88 Q101 74 92 66 Q97 50 78 40Z', d.hc);
+    if (d.hat === 'fem' || d.hat === 'fem2') o += TP('M24 50 Q12 92 22 132 L44 124 Q34 90 40 52Z', HAIR, 4) + TP('M96 50 Q108 92 98 132 L76 124 Q86 90 80 52Z', HAIR, 4);   // v1.14.0 long hair behind
     if (d.hat === 'cap') o += TP('M42 30 Q22 52 27 96 L36 94 Q32 58 50 38Z', '#46557E', 4) + TP('M78 30 Q98 52 93 96 L84 94 Q88 58 70 38Z', '#46557E', 4);
     if (!riding) o += TC('rect', 'x="41" y="122" width="17" height="27" rx="7"', '#33261D', 4.5, 3, 3) + TC('rect', 'x="62" y="122" width="17" height="27" rx="7"', '#33261D', 4.5, 3, 3);
     o += TP(armored || riding ? 'M38 98 Q32 126 26 142 Q60 150 94 142 Q88 126 82 98Z' : 'M38 96 Q30 128 22 148 Q60 156 98 148 Q90 128 82 96Z', robe);
@@ -248,7 +255,7 @@
     return '<g transform="scale(.5)">' + o + '</g>';
   }
 
-  /* ---------- 장수 24명 · 고전 소설 속 특징(얼굴·수염·모자·무기)만 · 오리지널 그림 ---------- */
+  /* ---------- 장수 90명 (v1.14.0) · 고전 소설 속 특징(얼굴·수염·모자·무기)만 · 오리지널 그림 ---------- */
   var HEROES = {
     guanyu: { skin: '#D9573F', robe: '#3E9E5A', arm: '#2E7D4F', cape: '#24553A', hat: 'scarf', hc: '#3E9E5A', beard: 'long', bc: '#1E1712', wpn: 'guandao', eyeT: 'phoenix', mouth: 'none' },
     zhangfei: { skin: '#E2A877', robe: '#3A4A40', arm: '#2F363C', cape: '#7A2A22', hat: 'helm', hc: '#2B2B2B', rim: '#8A939B', plume: '#D23A2E', beard: 'wild', bc: '#1E1712', wpn: 'snake', eyeT: 'angry', mouth: 'shout' },
@@ -273,7 +280,74 @@
     weiyan: { skin: '#D99A6C', robe: '#2E7D4F', arm: '#3A4A40', cape: '#7A2A22', hat: 'helm', hc: '#3A4A40', rim: GOLD, plume: '#2B2B2B', beard: 'mous', bc: '#1E1712', wpn: 'dao', eyeT: 'angry', mouth: 'smirk' },
     xuhuang: { robe: '#26497F', arm: '#5A6A7E', cape: '#3F72C8', hat: 'helm', hc: '#5A6A7E', rim: '#C5CED6', plume: GOLD, beard: 'goatee', bc: '#1E1712', wpn: 'axe', eyeT: 'bright', mouth: 'none' },
     luxun: { robe: '#D2432F', trim: '#F4F1E8', hat: 'cap', hc: '#93281C', wpn: 'fan', eyeT: 'bright', mouth: 'smile' },
-    pangtong: { skin: '#D9A47A', robe: '#6B5A3A', trim: '#3E9E5A', hat: 'cap', hc: '#3A3020', beard: 'wild', bc: '#2A2018', wpn: 'fan', eyeT: 'dot', mouth: 'grin' }
+    pangtong: { skin: '#D9A47A', robe: '#6B5A3A', trim: '#3E9E5A', hat: 'cap', hc: '#3A3020', beard: 'wild', bc: '#2A2018', wpn: 'fan', eyeT: 'dot', mouth: 'grin' },
+    /* v1.14.0: 66 more — 나라마다 30명, 여성 장수 9명 (머리를 올리고 긴 옷) */
+    guanping: { robe: '#F4F1E8', skin: '#E8B184', wpn: 'ji', arm: '#8A6A4A', hat: 'helm', hc: '#B8C2CA', rim: '#C5CED6', crest: 1, eyeT: 'angry', mouth: 'none' },
+    jiangwei: { robe: '#3A3A3A', skin: '#E8B184', wpn: 'ji', arm: '#B8C2CA', cape: '#F4F1E8', hat: 'helm', hc: '#2B2B2B', rim: '#8A939B', beard: 'goatee', bc: '#1E1712', eyeT: 'dot', mouth: 'none', horse: '#EEEAE2', mane: '#BDB6A8' },
+    yanyan: { robe: '#3A3A3A', skin: '#C98A5E', wpn: 'bow', arm: '#5A6A7E', cape: '#24553A', hat: 'scarf', hc: '#2B2B2B', beard: 'goatee', bc: '#EDE8DE', eyeT: 'old', mouth: 'smirk' },
+    fazheng: { robe: '#2E7D4F', wpn: 'sword', hat: 'cap', hc: '#2E7D4F', trim: '#C9962E', eyeT: 'calm', mouth: 'none' },
+    huangyueying: { robe: '#F4F1E8', wpn: 'fan', hat: 'fem', hc: '#56B98A', eyeT: 'soft', mouth: 'smile', trim: '#3E9E5A' },
+    wangping: { robe: '#2E7D4F', wpn: 'club', arm: '#8A6A4A', cape: '#B8382A', hat: 'helm', hc: '#3E9E5A', rim: '#C5CED6', eyeT: 'angry', mouth: 'none' },
+    liyan: { robe: '#3E9E5A', skin: '#E8B184', wpn: 'dao', arm: '#2F363C', cape: '#B8382A', hat: 'helm', hc: '#3E9E5A', rim: '#E0A52C', crest: 1, beard: 'mous', bc: '#EDE8DE', eyeT: 'old', mouth: 'none' },
+    wuyi: { robe: '#F4F1E8', skin: '#C98A5E', wpn: 'sword', arm: '#2E7D4F', cape: '#F4F1E8', hat: 'helm', hc: '#2E7D4F', rim: '#8A939B', plume: '#FFFFFF', beard: 'mous', bc: '#EDE8DE', eyeT: 'old', mouth: 'none' },
+    guanyinping: { robe: '#3E9E5A', wpn: 'sword', hat: 'fem2', hc: '#E0A52C', eyeT: 'soft', mouth: 'smile', arm: '#2E7D4F', cape: '#24553A' },
+    zhangyi: { robe: '#3E9E5A', skin: '#E8B184', wpn: 'sword', arm: '#B8C2CA', cape: '#F4F1E8', hat: 'helm', hc: '#3E9E5A', rim: '#C5CED6', crest: 1, beard: 'mous', bc: '#EDE8DE', eyeT: 'old', mouth: 'none' },
+    liaohua: { robe: '#3E9E5A', wpn: 'whip', arm: '#B8C2CA', hat: 'helm', hc: '#6B4426', rim: '#E0A52C', beard: 'long', bc: '#1E1712', eyeT: 'dot', mouth: 'grin' },
+    fuqian: { robe: '#F4F1E8', skin: '#C98A5E', wpn: 'guandao', arm: '#B8C2CA', cape: '#24553A', hat: 'helm', hc: '#6B4426', rim: '#8A939B', crest: 1, beard: 'wild', bc: '#1E1712', eyeT: 'calm', mouth: 'smirk' },
+    madai: { robe: '#3E9E5A', skin: '#C98A5E', wpn: 'snake', arm: '#2F363C', hat: 'helm', hc: '#2E7D4F', rim: '#C5CED6', beard: 'goatee', bc: '#1E1712', eyeT: 'sly', mouth: 'none', horse: '#6A4E3C', mane: '#2E2220' },
+    guanxing: { robe: '#3E9E5A', wpn: 'snake', arm: '#2E7D4F', cape: '#B8382A', hat: 'scarf', hc: '#2B2B2B', eyeT: 'angry', mouth: 'none', horse: '#45404A', mane: '#1E1A1C' },
+    zhangbao: { robe: '#3E9E5A', skin: '#E8B184', wpn: 'ji', arm: '#2E7D4F', cape: '#24553A', hat: 'scarf', hc: '#B8C2CA', beard: 'wild', bc: '#1E1712', eyeT: 'calm', mouth: 'smirk', horse: '#A0582E', mane: '#4A2A18' },
+    huangquan: { robe: '#F4F1E8', skin: '#E8B184', wpn: 'bow', arm: '#8A6A4A', cape: '#F4F1E8', hat: 'scarf', hc: '#3E9E5A', beard: 'mous', bc: '#EDE8DE', eyeT: 'old', mouth: 'none' },
+    chendao: { robe: '#2E7D4F', wpn: 'bow', arm: '#8A6A4A', cape: '#F4F1E8', hat: 'bun', hc: '#2E7D4F', beard: 'mous', bc: '#1E1712', eyeT: 'bright', mouth: 'none' },
+    wuban: { robe: '#3E9E5A', wpn: 'bow', arm: '#2F363C', hat: 'helm', hc: '#6B4426', rim: '#8A939B', eyeT: 'dot', mouth: 'none' },
+    masu: { robe: '#3E9E5A', skin: '#C98A5E', wpn: 'sword', hat: 'cap', hc: '#2B2B33', trim: '#F4F1E8', beard: 'goatee', bc: '#1E1712', eyeT: 'calm', mouth: 'none' },
+    maliang: { robe: '#3E9E5A', wpn: 'fan', hat: 'bun', hc: '#2E7D4F', trim: '#C9962E', beard: 'long', bc: '#EDE8DE', eyeT: 'old', mouth: 'grin' },
+    jiangwan: { robe: '#3E9E5A', wpn: 'fan', hat: 'cap', hc: '#2E7D4F', trim: '#F4F1E8', eyeT: 'calm', mouth: 'none' },
+    guojia: { robe: '#26497F', skin: '#E8B184', wpn: 'fan', hat: 'cap', hc: '#2B2B33', trim: '#3F72C8', beard: 'mous', bc: '#1E1712', eyeT: 'calm', mouth: 'none' },
+    xunyu: { robe: '#26497F', wpn: 'fan', hat: 'cap', hc: '#2B2B33', trim: '#F4F1E8', eyeT: 'calm', mouth: 'none' },
+    caoren: { robe: '#3F72C8', skin: '#E8B184', wpn: 'dao', arm: '#5A6A7E', cape: '#F4F1E8', hat: 'scarf', hc: '#26497F', beard: 'mous', bc: '#1E1712', eyeT: 'dot', mouth: 'none' },
+    zhanghe: { robe: '#3A3A3A', wpn: 'spear', arm: '#B8C2CA', cape: '#B8382A', hat: 'scarf', hc: '#6B4426', eyeT: 'angry', mouth: 'none', horse: '#3A2C22', mane: '#1E1712' },
+    pangde: { robe: '#26497F', wpn: 'club', arm: '#8A6A4A', cape: '#B8382A', hat: 'helm', hc: '#26497F', rim: '#E0A52C', plume: '#D23A2E', beard: 'mous', bc: '#1E1712', eyeT: 'bright', mouth: 'none' },
+    wangyi: { robe: '#3F72C8', wpn: 'bow', hat: 'fem', hc: '#D23A2E', eyeT: 'soft', mouth: 'smile', arm: '#26497F' },
+    caohong: { robe: '#3F72C8', skin: '#E8B184', wpn: 'dao', arm: '#8A6A4A', cape: '#26497F', hat: 'scarf', hc: '#B8C2CA', beard: 'mous', bc: '#1E1712', eyeT: 'bright', mouth: 'grin' },
+    lidian: { robe: '#3A3A3A', skin: '#E8B184', wpn: 'club', arm: '#2F363C', cape: '#B8382A', hat: 'helm', hc: '#2B2B2B', rim: '#8A939B', beard: 'mous', bc: '#1E1712', eyeT: 'dot', mouth: 'none' },
+    manchong: { robe: '#26497F', skin: '#E8B184', wpn: 'club', arm: '#8A6A4A', cape: '#B8382A', hat: 'helm', hc: '#6B4426', rim: '#E0A52C', plume: '#D23A2E', beard: 'mous', bc: '#1E1712', eyeT: 'dot', mouth: 'none' },
+    yujin: { robe: '#3A3A3A', skin: '#E8B184', wpn: 'sword', arm: '#5A6A7E', cape: '#26497F', hat: 'helm', hc: '#B8C2CA', rim: '#E0A52C', beard: 'mous', bc: '#1E1712', eyeT: 'bright', mouth: 'grin' },
+    yuejin: { robe: '#3F72C8', skin: '#E8B184', wpn: 'dao', arm: '#5A6A7E', cape: '#F4F1E8', hat: 'helm', hc: '#3F72C8', rim: '#C5CED6', beard: 'goatee', bc: '#1E1712', eyeT: 'bright', mouth: 'none' },
+    caozhang: { robe: '#F4F1E8', wpn: 'whip', arm: '#2F363C', cape: '#26497F', hat: 'scarf', hc: '#3F72C8', beard: 'mous', bc: '#1E1712', eyeT: 'dot', mouth: 'grin' },
+    wenpin: { robe: '#3F72C8', wpn: 'club', arm: '#B8C2CA', hat: 'helm', hc: '#3F72C8', rim: '#C5CED6', beard: 'long', bc: '#1E1712', eyeT: 'dot', mouth: 'grin' },
+    caochun: { robe: '#3F72C8', wpn: 'ji', arm: '#5A6A7E', cape: '#B8382A', hat: 'helm', hc: '#2B2B2B', rim: '#E0A52C', plume: '#D23A2E', beard: 'mous', bc: '#1E1712', eyeT: 'bright', mouth: 'none', horse: '#45404A', mane: '#1E1A1C' },
+    xiahouba: { robe: '#3A3A3A', wpn: 'spear', arm: '#B8C2CA', cape: '#B8382A', hat: 'helm', hc: '#3F72C8', rim: '#E0A52C', beard: 'mous', bc: '#1E1712', eyeT: 'bright', mouth: 'none', horse: '#C9A27A', mane: '#6B4A2A' },
+    caoxiu: { robe: '#3A3A3A', skin: '#E8B184', wpn: 'dao', arm: '#5A6A7E', hat: 'scarf', hc: '#6B4426', beard: 'mous', bc: '#1E1712', eyeT: 'angry', mouth: 'grin', horse: '#6A4E3C', mane: '#2E2220' },
+    haozhao: { robe: '#26497F', skin: '#C98A5E', wpn: 'bow', arm: '#2F363C', hat: 'helm', hc: '#2B2B2B', rim: '#8A939B', beard: 'goatee', bc: '#1E1712', eyeT: 'calm', mouth: 'smirk' },
+    caopi: { robe: '#26497F', skin: '#C98A5E', wpn: 'bow', arm: '#B8C2CA', cape: '#1F3A66', hat: 'scarf', hc: '#6B4426', beard: 'wild', bc: '#1E1712', eyeT: 'calm', mouth: 'smirk' },
+    chentai: { robe: '#3F72C8', wpn: 'bow', arm: '#8A6A4A', cape: '#1F3A66', hat: 'helm', hc: '#6B4426', rim: '#E0A52C', beard: 'wild', bc: '#1E1712', eyeT: 'calm', mouth: 'smirk' },
+    zhenji: { robe: '#6B4A9A', wpn: 'fan', hat: 'fem', hc: '#6B4A9A', eyeT: 'soft', mouth: 'smile', trim: '#C9962E' },
+    caiwenji: { robe: '#E8DCC0', wpn: 'fan', hat: 'fem2', hc: '#E0A52C', eyeT: 'soft', mouth: 'smile', trim: '#C9962E' },
+    jiaxu: { robe: '#3F72C8', skin: '#E8B184', wpn: 'fan', hat: 'bun', hc: '#2B2B33', trim: '#F4F1E8', beard: 'mous', bc: '#1E1712', eyeT: 'sly', mouth: 'grin' },
+    sunce: { robe: '#D2432F', arm: '#E0A52C', cape: '#B8382A', hat: 'helm', hc: '#93281C', rim: '#E0A52C', plume: '#D23A2E', wpn: 'spear', eyeT: 'angry', mouth: 'grin', horse: '#A0582E', mane: '#4A2A18' },
+    lusu: { robe: '#93281C', wpn: 'sword', hat: 'cap', hc: '#2B2B33', trim: '#F4F1E8', eyeT: 'dot', mouth: 'none' },
+    sunjian: { robe: '#93281C', skin: '#E8B184', wpn: 'guandao', arm: '#8A6A4A', hat: 'helm', hc: '#B8C2CA', rim: '#E0A52C', plume: '#FFFFFF', beard: 'goatee', bc: '#1E1712', eyeT: 'sly', mouth: 'none' },
+    zhoutai: { robe: '#F4F1E8', skin: '#C98A5E', wpn: 'sword', arm: '#5A6A7E', cape: '#F4F1E8', hat: 'helm', hc: '#93281C', rim: '#C5CED6', beard: 'mous', bc: '#1E1712', eyeT: 'dot', mouth: 'none' },
+    chengpu: { robe: '#3A3A3A', skin: '#C98A5E', wpn: 'ji', arm: '#5A6A7E', hat: 'helm', hc: '#B8C2CA', rim: '#8A939B', plume: '#2B2B2B', beard: 'wild', bc: '#EDE8DE', eyeT: 'old', mouth: 'smirk', horse: '#C9A27A', mane: '#6B4A2A' },
+    sunshangxiang: { robe: '#D2432F', wpn: 'bow', hat: 'fem', hc: '#D23A2E', eyeT: 'soft', mouth: 'smile', arm: '#93281C', cape: '#6B2A1E' },
+    daqiao: { robe: '#F4F1E8', wpn: 'fan', hat: 'fem', hc: '#D23A2E', eyeT: 'soft', mouth: 'smile', trim: '#D2432F' },
+    handang: { robe: '#D2432F', wpn: 'dao', arm: '#93281C', cape: '#93281C', hat: 'helm', hc: '#D2432F', rim: '#E0A52C', crest: 1, beard: 'mous', bc: '#EDE8DE', eyeT: 'old', mouth: 'grin' },
+    xusheng: { robe: '#3A3A3A', wpn: 'ji', arm: '#8A6A4A', hat: 'scarf', hc: '#B8C2CA', beard: 'goatee', bc: '#1E1712', eyeT: 'bright', mouth: 'none' },
+    zhuran: { robe: '#D2432F', skin: '#E8B184', wpn: 'ji', arm: '#2F363C', cape: '#F4F1E8', hat: 'helm', hc: '#93281C', rim: '#C5CED6', plume: '#FFFFFF', beard: 'mous', bc: '#1E1712', eyeT: 'dot', mouth: 'none' },
+    lingtong: { robe: '#3A3A3A', skin: '#C98A5E', wpn: 'guandao', arm: '#B8C2CA', cape: '#F4F1E8', hat: 'helm', hc: '#6B4426', rim: '#E0A52C', crest: 1, beard: 'mous', bc: '#1E1712', eyeT: 'sly', mouth: 'none' },
+    dingfeng: { robe: '#D2432F', skin: '#E8B184', wpn: 'ji', arm: '#5A6A7E', cape: '#F4F1E8', hat: 'helm', hc: '#B8C2CA', rim: '#C5CED6', beard: 'mous', bc: '#1E1712', eyeT: 'bright', mouth: 'none' },
+    panzhang: { robe: '#D2432F', wpn: 'whip', arm: '#5A6A7E', cape: '#B8382A', hat: 'bun', hc: '#B8C2CA', eyeT: 'bright', mouth: 'none' },
+    sunhuan: { robe: '#F4F1E8', skin: '#C98A5E', wpn: 'club', arm: '#8A6A4A', cape: '#6B2A1E', hat: 'scarf', hc: '#6B4426', beard: 'wild', bc: '#1E1712', eyeT: 'calm', mouth: 'smirk' },
+    zhuhuan: { robe: '#F4F1E8', skin: '#E8B184', wpn: 'snake', arm: '#8A6A4A', cape: '#B8382A', hat: 'helm', hc: '#D2432F', rim: '#8A939B', crest: 1, beard: 'mous', bc: '#1E1712', eyeT: 'angry', mouth: 'none', horse: '#45404A', mane: '#1E1A1C' },
+    chenwu: { robe: '#93281C', skin: '#E8B184', wpn: 'spear', arm: '#B8C2CA', cape: '#6B2A1E', hat: 'helm', hc: '#6B4426', rim: '#E0A52C', beard: 'goatee', bc: '#1E1712', eyeT: 'calm', mouth: 'smirk', horse: '#45404A', mane: '#1E1A1C' },
+    sunshao: { robe: '#3A3A3A', wpn: 'spear', arm: '#B8C2CA', cape: '#B8382A', hat: 'scarf', hc: '#6B4426', eyeT: 'angry', mouth: 'none', horse: '#6A4E3C', mane: '#2E2220' },
+    jiangqin: { robe: '#D2432F', wpn: 'bow', arm: '#B8C2CA', cape: '#93281C', hat: 'helm', hc: '#D2432F', rim: '#8A939B', plume: '#E0A52C', beard: 'long', bc: '#1E1712', eyeT: 'angry', mouth: 'grin' },
+    zhuzhi: { robe: '#D2432F', skin: '#E8B184', wpn: 'bow', arm: '#5A6A7E', cape: '#F4F1E8', hat: 'scarf', hc: '#6B4426', beard: 'goatee', bc: '#EDE8DE', eyeT: 'old', mouth: 'none' },
+    dongxi: { robe: '#D2432F', wpn: 'bow', arm: '#8A6A4A', hat: 'helm', hc: '#2B2B2B', rim: '#8A939B', beard: 'mous', bc: '#1E1712', eyeT: 'angry', mouth: 'grin' },
+    xiaoqiao: { robe: '#D2432F', wpn: 'fan', hat: 'fem2', hc: '#E0A52C', eyeT: 'soft', mouth: 'smile', trim: '#F4F1E8' },
+    bulianshi: { robe: '#E8DCC0', wpn: 'fan', hat: 'fem', hc: '#56B98A', eyeT: 'soft', mouth: 'smile', trim: '#D2432F' },
+    zhangzhao: { robe: '#F4F1E8', wpn: 'sword', hat: 'cap', hc: '#2B2B33', trim: '#C9962E', beard: 'mous', bc: '#EDE8DE', eyeT: 'old', mouth: 'none' }
   };
   function soldier(id, nat) {
     var d = { robe: NAT[nat].A, hat: 'helm', hc: NAT[nat].a, wpn: id === 'archer' ? 'bow' : 'spear', eyeT: 'bright', mouth: 'smile', soldier: 1 };
@@ -586,7 +660,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.13.0',
+    VERSION: '1.14.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     unitSvg: unitSvg, castleSvg: castleSvg, groundSvg: groundSvg,

@@ -1697,10 +1697,10 @@
   {
     "id": "20261224-140020-164",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-24T14:00:20",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-24T14:01:15",
+    "result": "점검 정상 · 14-perfect-moment (14/42) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/14-perfect-moment/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-24T14:01:09"

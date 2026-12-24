@@ -1752,10 +1752,10 @@
   {
     "id": "20261224-190009-169",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-24T19:00:09",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-24T19:01:03",
+    "result": "점검 정상 · 20-pushover (19/42) · 링크·그림 8개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-24T19:00:56"

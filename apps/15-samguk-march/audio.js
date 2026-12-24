@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Audio engine (v1.5.0)
+/* MonoMint · NO.15 삼국 대행진 — Audio engine (v1.6.0)
    Web Audio API runtime synthesis only. No external WAV/MP3 files, 0 dependencies.
    The mute flag lives in the game's own record (monomint.samguk.v1); this
    module only follows whatever value game.js hands it. Battle sounds are
@@ -117,6 +117,7 @@
     },
     land: function () { if (limited('land', 0.1)) { tone(130, 0.08, 'triangle', 0.1, 60); noise(0.08, 0.08, 500); } },
     down: function () { if (limited('down', 0.15)) tone(300, 0.18, 'triangle', 0.08, 120); },
+    thunder: function () { if (limited('thunder', 0.5)) { noise(0.06, 0.3, 3000); noise(0.5, 0.22, 260); tone(55, 0.45, 'sawtooth', 0.08, 35, 0.04); } },   // v1.6.0 a crack, then the rumble
     castle: function () { if (limited('castle', 0.2)) { tone(110, 0.16, 'sawtooth', 0.07, 70); noise(0.14, 0.14, 600); } },
     cannon: function () { unlock(); tone(90, 0.5, 'sawtooth', 0.2, 40); tone(160, 0.3, 'square', 0.08, 60, 0.02); noise(0.5, 0.35, 500); },
     farm: function () { unlock(); tone(587.33, 0.1, 'sine', 0.14); tone(880, 0.16, 'sine', 0.12, null, 0.08); },
@@ -128,7 +129,15 @@
       tone(783.99, 0.14, 'triangle', 0.14, null, 0.26);
       tone(1046.5, 0.34, 'triangle', 0.14, null, 0.39);
     },
-    swing: function () { if (limited('swing', 0.12)) tone(520, 0.05, 'triangle', 0.04, 260); },
+    /* v1.6.0: heavy weapons whoosh lower and longer than swords and spears */
+    swing: function (kind) {
+      if (!limited('swing', 0.12)) return;
+      if (kind === 'mace' || kind === 'guandao' || kind === 'halberd') { noise(0.12, 0.08, 900); tone(180, 0.1, 'sawtooth', 0.05, 90); }
+      else if (kind === 'fan') tone(880, 0.08, 'sine', 0.04, 1320);
+      else { noise(0.06, 0.05, 2400); tone(520, 0.05, 'triangle', 0.04, 260); }
+    },
+    shoot: function (magic) { if (limited('shoot', 0.1)) { if (magic) tone(990, 0.12, 'sine', 0.04, 1480); else { tone(700, 0.04, 'triangle', 0.05, 320); noise(0.05, 0.04, 3000); } } },
+    block: function () { if (limited('block', 0.12)) { tone(1240, 0.06, 'square', 0.04, 900); noise(0.05, 0.06, 4000); } },
     castleBig: function () { if (limited('castleBig', 0.5)) { tone(70, 0.3, 'sawtooth', 0.12, 40); tone(140, 0.12, 'square', 0.06, 80, 0.03); noise(0.3, 0.3, 400); } },
     /* v1.4.0 lead special: a rising call, a bell on top when the weather doubles it */
     special: function (boost) {

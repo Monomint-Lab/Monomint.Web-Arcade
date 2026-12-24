@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.5.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.6.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -44,10 +44,11 @@
   var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* ---------- stages (plan: 1 Wei soldiers + Xu Chu, 2 Wu, 3 Wei main army;
-     v1.5.0: 4 the snow road at Hefei, 5 the fleet at Red Cliffs). field = the battlefield's effects (engine TERRAIN) */
+     v1.5.0: 4 the snow road at Hefei, 5 the fleet at Red Cliffs). field = the battlefield's effects (engine TERRAIN)
+     v1.6.0: stage 2 enemy food 0.95 → 0.85, since single file in the canyon slows a blade-heavy line-up */
   var STAGES = [
     { n: 1, field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun'], foodMul: 0.8, enemyCastle: 2400, lv: 1 },
-    { n: 2, field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu'], foodMul: 0.95, enemyCastle: 3000, lv: 1 },
+    { n: 2, field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu'], foodMul: 0.85, enemyCastle: 3000, lv: 1 },
     { n: 3, field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'zhangliao', 'caocao', 'simayi'], foodMul: 1.0, enemyCastle: 3000, lv: 2 },
     { n: 4, field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun'], foodMul: 1.0, enemyCastle: 3200, lv: 2 },
     { n: 5, field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'caocao', 'xuchu', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3000, lv: 3 }
@@ -81,7 +82,8 @@
       muted: !!r.muted, plays: +r.plays || 0, wins: +r.wins || 0,
       coins: r.coins == null ? START_COINS : Math.max(0, +r.coins || 0), owned: owned, lv: lv, shards: shards,
       pity: Math.max(0, +r.pity || 0), pulls: +r.pulls || 0, daily: typeof r.daily === 'string' ? r.daily : '',
-      coach: !!r.coach };   // v1.5.0: the first-battle guide was seen (same storage key, one more field)
+      coach: !!r.coach,   // v1.5.0: the first-battle guide was seen (same storage key, one more field)
+      keep: Math.max(1, Math.min(E.KEEP_MAX, +r.keep || 1)) };   // v1.6.0: my keep (성채) level
   }
   var rec = loadRec();
   function saveRec() {
@@ -96,13 +98,13 @@
   function dailyOpen() { return rec.daily !== dayKey(); }
 
   /* ---------- weather: rolled before a battle, shown on the start card ---------- */
-  var WX_ICON = { clear: '☀', rain: '☂', snow: '❄', wind: '≋', fog: '☁' };
+  var WX_ICON = { clear: '☀', rain: '☂', snow: '❄', wind: '≋', fog: '☁', lightning: '⚡' };
   function weatherIcon(id) { return WX_ICON[id] || ''; }
   var FIELD_ICON = { gate: '⛩', canyon: '⛰', night: '☾', snowfield: '❆', sea: '⚓' };
   var weather = { id: 'clear', wind: 0 };
   function rollWeather(r) {
     r = r || Math.random;
-    weather = { id: E.WEATHER_IDS[Math.floor(r() * E.WEATHER_IDS.length)], wind: r() < 0.5 ? 0 : 1 };
+    weather = { id: E.WEATHER_ALL[Math.floor(r() * E.WEATHER_ALL.length)], wind: r() < 0.5 ? 0 : 1 };   // v1.6.0: lightning too
   }
   rollWeather();
   function weatherDesc() {
@@ -260,6 +262,20 @@
     g.drawImage(sprite(id, nation, kind, flip, px), sx * px, win.y * px, win.w * px, win.h * px, 0, 0, win.w * px, win.h * px);
     return c;
   }
+  /* v1.6.0: a square picture of the whole figure, helmet to boots filling the height (gacha results) */
+  function bigCanvas(id, nation, css) {
+    var px = Math.max(1, Math.round(css * dpr()));
+    var c = document.createElement('canvas');
+    c.width = c.height = px;
+    c.style.width = c.style.height = css + 'px';
+    c.setAttribute('aria-hidden', 'true');
+    var im = toonImg(id, nation);
+    if (!im) return unitCanvas(id, nation, 'idle', false, css / 68 * 1.4);
+    var g = c.getContext('2d'), top = -16, bot = 64, k = px / (bot - top);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(im, px / 2 - TB.w * k / 2, (TB.y - top) * k, TB.w * k, TB.h * k);
+    return c;
+  }
   function natOf(id, team) {
     var d = U.BY_ID[id];
     return d.nation === 'any' ? E.soldierNation(team || rec.team, 'shu') : d.nation;
@@ -339,6 +355,7 @@
     $('fieldLine').textContent = FIELD_ICON[fld] + ' ' + t('fieldLine', { name: t('field.' + fld), desc: t('field.' + fld + '.desc') }) +
       (cmb ? ' · ' + t('comboLine', { name: t('combo.' + cmb.id), desc: t('combo.' + cmb.id + '.desc') }) : '');
     $('coinLine').textContent = t('coins', { n: rec.coins.toLocaleString() }) + (dailyOpen() ? ' · ' + t('dailyReady', { n: DAILY_BONUS }) : '');
+    renderKeep();
     renderSlots($('teamSlots'), rec.team, function () { openRoster(); });
   }
 
@@ -566,6 +583,23 @@
     saveRec(); sfx('levelUp'); rosterNote = t('leveled', { name: nm(U.BY_ID[id]), n: lv + 1 });
     renderRoster();
   }
+  /* v1.6.0 성채: Lv2 and Lv3 make the wall stronger and put archers on the keep */
+  var keepNote = '';
+  function renderKeep() {
+    var lv = rec.keep, k = E.KEEP[lv], c = E.keepCost(lv), b = $('keepBtn');
+    $('keepLine').textContent = t('keepLine', { n: lv, hp: Math.round(E.CASTLE_HP * k.hp).toLocaleString() }) + (k.every ? ' · ' + t('keepArch', { s: k.every }) : '');
+    if (lv >= E.KEEP_MAX) { b.textContent = t('keepMax'); b.disabled = true; }
+    else { b.textContent = t('keepUp', { n: c.toLocaleString() }); b.disabled = false; }
+    $('keepNote').textContent = keepNote;
+  }
+  function upgradeKeep() {
+    var lv = rec.keep, c = E.keepCost(lv);
+    if (lv >= E.KEEP_MAX) return;
+    if (rec.coins < c) { keepNote = t('noCoins'); sfx('no'); renderKeep(); return; }
+    rec.coins -= c; rec.keep = lv + 1; saveRec(); sfx('levelUp');
+    keepNote = t('keepDone', { n: lv + 1 });
+    renderStart();
+  }
   function recruit(id) {
     var need = E.RECRUIT[U.BY_ID[id].tier] || 0;
     if (rec.owned[id] || (rec.shards[id] || 0) < need) return;
@@ -586,6 +620,12 @@
     var rv = $('gReveal'), grid = $('gGrid');
     rv.textContent = ''; grid.textContent = '';
     $('gRecent').hidden = !gachaLast.length;
+    if (gachaBusy) {   /* v1.6.0: a face-down card shakes while the pull rolls */
+      rv.className = 'g-reveal is-rolling';
+      var back = document.createElement('div'); back.className = 'g-back'; back.setAttribute('aria-hidden', 'true');
+      rv.appendChild(back);
+      return;
+    }
     if (!gachaLast.length) { rv.className = 'g-reveal'; var e = document.createElement('p'); e.className = 'g-empty'; e.textContent = t('gachaEmpty'); rv.appendChild(e); return; }
     var order = { legend: 3, hero: 2, rare: 1, common: 0 }, best = gachaLast[0];
     gachaLast.forEach(function (r) { if (order[r.tier] > order[best.tier] || (order[r.tier] === order[best.tier] && r.isNew && !best.isNew)) best = r; });
@@ -593,14 +633,17 @@
     rv.className = 'g-reveal tier-' + best.tier + (REDUCED ? '' : ' is-anim');
     var tag = document.createElement('span'); tag.className = 'g-tier'; tag.textContent = t('tier.' + best.tier); rv.appendChild(tag);
     if (best.isNew) { var nw = document.createElement('span'); nw.className = 'g-new'; nw.textContent = 'NEW'; rv.appendChild(nw); }
-    rv.appendChild(unitCanvas(best.id, natOf(best.id), 'attack', false, 1.5, true));
+    /* v1.6.0: rays turning behind, sparkles, and the figure drawn big (head to boots fills the card) */
+    var rays = document.createElement('i'); rays.className = 'g-rays'; rays.setAttribute('aria-hidden', 'true'); rv.appendChild(rays);
+    for (var si = 0; si < 8; si++) { var sp = document.createElement('i'); sp.className = 'g-spark'; sp.style.setProperty('--a', (si * 45) + 'deg'); sp.style.animationDelay = (si * 70) + 'ms'; sp.setAttribute('aria-hidden', 'true'); rv.appendChild(sp); }
+    rv.appendChild(bigCanvas(best.id, natOf(best.id), 190));
     var n1 = document.createElement('b'); n1.textContent = nm(bd); rv.appendChild(n1);
     var n2 = document.createElement('span'); n2.className = 'g-sub'; n2.textContent = best.isNew ? (lang() === 'en' ? bd.tagEn : bd.tagKo) : t('shard', { n: best.shard }); rv.appendChild(n2);
     gachaLast.forEach(function (r, i) {
       var c = document.createElement('div');
       c.className = 'g-card tier-' + r.tier + (REDUCED ? '' : ' is-anim');
       c.style.animationDelay = (REDUCED ? 0 : i * 60) + 'ms';
-      c.appendChild(unitCanvas(r.id, natOf(r.id), 'idle', false));
+      c.appendChild(bigCanvas(r.id, natOf(r.id), 60));
       var l = document.createElement('span'); l.textContent = r.isNew ? 'NEW' : t('shard', { n: r.shard }); c.appendChild(l);
       c.setAttribute('aria-label', t('tier.' + r.tier) + ' ' + nm(U.BY_ID[r.id]) + ' ' + l.textContent);
       grid.appendChild(c);
@@ -629,6 +672,7 @@
     if (REDUCED) reveal(); else setTimeout(reveal, 600);
   }
   $('gachaBtn').addEventListener('click', openGacha);
+  $('keepBtn').addEventListener('click', upgradeKeep);
   $('gachaBack').addEventListener('click', function () { show('start'); });
   $('pull1').addEventListener('click', function () { doPull(1); });
   $('pull10').addEventListener('click', function () { doPull(10); });
@@ -669,7 +713,7 @@
     var seed = seedOverride || (Date.now() & 0x7fffffff);
     battle = new E.Battle({ seed: seed, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
-      myLevels: rec.lv, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, field: stage.field });
+      myLevels: rec.lv, myKeep: rec.keep, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};
     stopT = 0; stopAt = -1; streak = 0; streakT = -9; spBanner = null;
     makeWeather();
@@ -781,7 +825,7 @@
     if (!battle || battle.over || paused) return;
     var u = battle.deploy(0, i);
     if (u) { sfx('deploy', u.def.tier === 'legend'); buzz(8); say(t('a11y.sent', { name: nm(u.def) })); press(deployBtns[i] && deployBtns[i].el); }
-    else sfx('no');
+    else { sfx('no'); if (battle.onField(0) >= battle.fieldCap()) say(t('fieldFull', { max: battle.fieldCap() })); }
     updateUi(true);
   }
   function press(el) {   // a short squash so the tap is felt
@@ -849,7 +893,11 @@
     if (!battle || battle.over || paused) return;
     acc += dt;
     while (acc >= STEP && !battle.over) {
+      /* v1.6.0: remember where everyone stood, so the picture can slide between engine steps */
+      for (var pi = 0; pi < battle.units.length; pi++) { var pu = battle.units[pi]; pu.px = pu.x; pu.pw = pu.walkT; }
+      for (pi = 0; pi < battle.shots.length; pi++) battle.shots[pi].px = battle.shots[pi].x;
       battle.step(STEP);
+      for (pi = 0; pi < battle.units.length; pi++) { pu = battle.units[pi]; if (pu.pw != null && pu.walkT > pu.pw) pu.walkAt = battle.t; }
       acc -= STEP;
       eat(battle.events);
       battle.events.length = 0;
@@ -870,6 +918,26 @@
       var a = Math.random() * Math.PI * 2, v = (speed || 60) * (0.6 + Math.random() * 0.8);
       add({ k: 'spark', x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, col: col, life: 0.3 + Math.random() * 0.15 });
     }
+  }
+  /* v1.6.0: each weapon strikes in its own way. The look comes from the figure's own weapon (units.js look.wpn):
+     guandao = a wide green-gold crescent, snake spear = a writhing thrust, spear = a straight jab (three for the
+     spear cavalry heroes), halberd/ji = a crossed double arc, sword = two quick cuts, saber = one heavy cut,
+     mace = a ground-shaking slam. Legends strike in gold, heroes in white, soldiers smaller. */
+  function atkFx(e, ex, ey) {
+    var d = U.BY_ID[e.id] || {}, w = (d.look && d.look.wpn) || {};
+    var kind = w.t === 'polearm' ? (w.kind || 'spear') : (w.t || 'sword');
+    if (kind === 'ji') kind = 'halberd';
+    var up = e.side === 0, tx = e.tl != null ? xOf(e.tl) : ex;
+    var tier = d.tier || 'soldier', col = tier === 'legend' ? '#FFD24A' : tier === 'hero' ? '#FFFFFF' : '#E6ECF2';
+    var multi = kind === 'spear' && tier !== 'soldier' ? 3 : 1;
+    add({ k: 'atk', w: kind, x: ex, y: ey - 30, tx: tx, up: up, col: col, tier: tier, twin: !!w.twin, multi: multi,
+      life: kind === 'mace' ? 0.42 : kind === 'guandao' ? 0.34 : 0.28 });
+    var fy = ey - 30 + (up ? -26 : 26), fx2 = ex + (tx - ex) * 0.6;
+    if (kind === 'mace') { add({ k: 'dust', x: fx2, y: fy + 18, life: 0.4 }); kick(0.09); sparks(fx2, fy + 10, '#C9B8A0', 5, 70); }
+    else if (kind === 'guandao') sparks(fx2, fy, '#9AF0B0', 6, 100);
+    else if (tier !== 'soldier') sparks(fx2, fy, col, 3, 70);
+    if (d.cls === 'cav') add({ k: 'dust', x: ex, y: ey + 8, life: 0.35 });
+    sfx('swing', kind);
   }
   function kick(n) { if (!REDUCED) shake = Math.max(shake, n); }
   /* hit-stop: the field holds still for a moment on a heavy blow, so the blow is felt.
@@ -897,6 +965,12 @@
         add({ k: 'impact', x: ex + (Math.random() - 0.5) * 10, y: ey - 30 + (Math.random() - 0.5) * 10, big: big || !!e.counter, side: e.side, rot: Math.random(), life: big ? 0.32 : 0.24 });
         add({ k: 'star', x: ex + (Math.random() - 0.5) * 8, y: ey - 30 + (Math.random() - 0.5) * 8, big: big, life: big ? 0.2 : 0.15 });
         sparks(ex, ey - 30, big ? '#FFD24A' : '#FFF1C2', big ? 8 : 5, big ? 110 : 80);
+        /* v1.6.0: a shield-bearer (guard class) catches the blow on the shield: a blue clang in front of the body */
+        if (e.cls === 'guard' && !e.counter) {
+          add({ k: 'shield', x: ex, y: ey - 30 + (e.side === 0 ? -10 : 10), up: e.side === 0, life: 0.3 });
+          sparks(ex, ey - 30 + (e.side === 0 ? -14 : 14), '#BFE0FF', 4, 90);
+          sfx('block');
+        }
         if (big) { hold(0.035); kick(0.08); }
         sfx('hit', big);
       } else if (e.k === 'heal') {
@@ -906,8 +980,14 @@
         if (e.fire) sparks(195, ey - 10, '#FF8A2A', 6, 80);
         if (e.tier === 'legend') { kick(0.2); hold(0.05); }
       } else if (e.k === 'swing') {
-        add({ k: 'slash', x: ex, y: ey - 30, up: e.side === 0, life: 0.24 });
-        sfx('swing');
+        atkFx(e, ex, ey);
+      } else if (e.k === 'keep') {   // v1.6.0: an archer on the keep looses an arrow at the nearest foe
+        add({ k: 'karrow', x: 195, y: e.side === 0 ? Y_BOT + 10 : Y_TOP - 10, tx: ex, ty: ey - 30, life: 0.22 });
+        sfx('shoot', false);
+      } else if (e.k === 'shoot') {   // v1.6.0: the bow snaps or the fan glows, aimed at the target's column
+        var sd = U.BY_ID[e.id], strat = sd && sd.cls === 'strat';
+        add({ k: 'twang', x: ex, y: ey - 34, tx: e.tl != null ? xOf(e.tl) : ex, up: e.side === 0, strat: strat, fire: e.id === 'zhouyu' || e.id === 'zhugeliang', life: 0.22 });
+        sfx('shoot', strat);
       } else if (e.k === 'spawn') {
         add({ k: 'dust', x: ex, y: ey + 7, life: 0.4 });
         if (e.tier === 'legend') add({ k: 'pillar', x: ex, y: ey + 8, col: '255, 210, 74', life: 0.7 });
@@ -931,14 +1011,24 @@
         add({ k: 'miss', x: ex, y: ey - 48, life: 0.6 });
       } else if (e.k === 'ambush') {   // night: a unit's first blow lands as a surprise
         add({ k: 'amb', x: ex, y: ey - 66, life: 0.7 });
-      } else if (e.k === 'rock') {     // canyon: rocks roll down one lane
+      } else if (e.k === 'rock') {     // canyon: rocks crash onto one stretch of the one-file road (v1.6.0)
+        var ry = e.x != null ? ey : (Y_TOP + Y_BOT) / 2, rs = e.x != null ? 36 : (Y_BOT - Y_TOP);
         for (var rk = 0; rk < (REDUCED ? 3 : 9); rk++) {
-          add({ k: 'debris', x: ex + (Math.random() - 0.5) * 30, y: Y_TOP + Math.random() * (Y_BOT - Y_TOP), vx: (Math.random() - 0.5) * 60,
+          add({ k: 'debris', x: ex + (Math.random() - 0.5) * 40, y: ry + (Math.random() - 0.5) * rs - 20, vx: (Math.random() - 0.5) * 60,
             vy: 60 + Math.random() * 80, col: Math.random() < 0.5 ? '#A3683A' : '#6E3418', life: 0.7, sz: 4 + Math.floor(Math.random() * 3) });
         }
-        add({ k: 'miss', amb: 'rock', x: ex, y: (Y_TOP + Y_BOT) / 2, life: 0.9 });
+        add({ k: 'miss', amb: 'rock', x: ex, y: ry - 30, life: 0.9 });
         kick(0.18);
         sfx('castle');
+      } else if (e.k === 'bolt') {     // v1.6.0 lightning: a jagged bolt from the top of the field onto one unit
+        var bx = ex + (e.x != null ? 0 : (Math.random() - 0.5) * 120), by = e.x != null ? ey - 20 : (Y_TOP + Y_BOT) / 2;
+        var pts = [], segs = 7;
+        for (var bk = 0; bk <= segs; bk++) pts.push([bx + (bk === 0 || bk === segs ? 0 : (Math.random() - 0.5) * 34), by * bk / segs]);
+        add({ k: 'bolt', x: bx, y: by, pts: pts, life: 0.45 });
+        if (e.x != null) { add({ k: 'impact', x: bx, y: by, big: true, life: 0.4 }); add({ k: 'miss', amb: 'boltHit', x: bx, y: by - 40, life: 0.8 }); }
+        if (!REDUCED) flash = Math.max(flash, 0.22);
+        kick(0.22); hold(0.06);
+        sfx('thunder');
       } else if (e.k === 'chill') {    // snow road: the cold bites the soldiers
         add({ k: 'miss', amb: 'chill', x: 195, y: (Y_TOP + Y_BOT) / 2, life: 0.9 });
       } else if (e.k === 'castle') {
@@ -955,11 +1045,23 @@
         }
         if (heavy) { kick(0.18); hold(0.06); sfx('castleBig'); } else sfx('castle');
       } else if (e.k === 'cannon') {
+        /* v1.6.0: the muzzle flash at the castle, a shell arcing to every foe, then a fireball, smoke and a shake as each lands */
         flash = 0.3; kick(0.4); hold(0.1);
+        var cy0 = e.side === 0 ? Y_BOT + 26 : Y_TOP - 26;
         add({ k: 'wave', x: 195, y: e.side === 0 ? Y_BOT : Y_TOP, life: 0.6 });
+        add({ k: 'fireball', x: 195, y: cy0 - (e.side === 0 ? 6 : -6), r: 26, life: 0.35 });
+        add({ k: 'smoke', x: 195, y: cy0, r: 30, life: 0.9 });
+        var nShell = 0;
         for (var j = 0; j < battle.units.length; j++) {
           var u = battle.units[j];
-          if (u.side !== e.side) { add({ k: 'boom', x: xOf(u.lane), y: yOf(u.x) - 26, life: 0.5 }); add({ k: 'impact', x: xOf(u.lane), y: yOf(u.x) - 30, big: true, side: u.side, rot: Math.random(), life: 0.34 }); }
+          if (u.side === e.side) continue;
+          var tx3 = xOf(u.lane), ty3 = yOf(u.x) - 26, dl = REDUCED ? 0 : Math.min(0.3, nShell * 0.04), fly = REDUCED ? 0 : 0.28;
+          nShell++;
+          if (fly) add({ k: 'shell', x: 195, y: cy0, tx: tx3, ty: ty3, wait: dl, life: fly });
+          add({ k: 'fireball', x: tx3, y: ty3, r: 22, wait: dl + fly, life: 0.45 });
+          add({ k: 'smoke', x: tx3, y: ty3 + 4, r: 20, wait: dl + fly, life: 0.8 });
+          add({ k: 'boom', x: tx3, y: ty3, wait: dl + fly, life: 0.5 });
+          add({ k: 'impact', x: tx3, y: ty3 - 4, big: true, side: u.side, rot: Math.random(), wait: dl + fly, life: 0.34 });
         }
         if (e.side === 0) buzz(30);
         sfx('cannon');
@@ -971,7 +1073,13 @@
           : t('spTheirs', { name: nm(U.BY_ID[e.id]), sp: t('sp.' + e.id) });
         spBanner = { text: spT, until: battle.t + 2.4, mine: e.side === 0, boost: e.boost };
         add({ k: 'pillar', x: 195, y: e.side === 0 ? Y_BOT : Y_TOP, col: e.boost ? '255, 210, 74' : '181, 140, 255', life: 0.9 });
+        /* v1.6.0: rays of light burst from the castle and the leader's own colour washes over the field */
+        add({ k: 'rays', x: 195, y: e.side === 0 ? Y_BOT : Y_TOP, col: e.boost ? '255, 210, 74' : '181, 140, 255', life: 1.1 });
+        sparks(195, e.side === 0 ? Y_BOT - 20 : Y_TOP + 20, e.boost ? '#FFD24A' : '#D9C9F2', 12, 160);
         add({ k: 'cutin', id: e.id, side: e.side, boost: !!e.boost, life: 1.5 });
+        if (e.kind === 'guard') {   // v1.6.0: a guard special throws a shield dome over every unit on that side
+          for (var gi = 0; gi < battle.units.length; gi++) { var gu = battle.units[gi]; if (gu.side === e.side && !gu.dead) add({ k: 'dome', x: xOf(gu.lane), y: yOf(gu.x) - 22, life: 0.9 }); }
+        }
         add({ k: 'wave', x: 195, y: e.side === 0 ? Y_BOT : Y_TOP, life: 0.6 });
         flash = e.boost ? 0.25 : 0.15; kick(e.boost ? 0.3 : 0.2); hold(0.08);
         if (e.side === 0) buzz(e.boost ? 40 : 25);
@@ -993,6 +1101,7 @@
   function ageFx(dt) {
     for (var i = fx.length - 1; i >= 0; i--) {
       var f = fx[i];
+      if (f.wait > 0) { f.wait -= dt; continue; }   // v1.6.0: an effect that starts a moment later (cannon shells)
       f.t += dt;
       if (f.k === 'spark' || f.k === 'debris') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += (f.k === 'debris' ? 300 : 160) * dt; }
       if (f.t >= f.life) fx.splice(i, 1);
@@ -1005,43 +1114,99 @@
   /* weather particles: a fixed set that the clock moves, so nothing is created per frame */
   function makeWeather() {
     wxp = [];
-    var id = weather.id, n = id === 'rain' ? 60 : id === 'snow' ? 40 : id === 'wind' ? 14 : id === 'fog' ? 4 : 0;
+    var id = weather.id, n = id === 'rain' ? 70 : id === 'lightning' ? 50 : id === 'snow' ? 56 : id === 'wind' ? 18 : id === 'fog' ? 9 : 0;
     if (REDUCED) n = Math.ceil(n / 3);
     var r = E.rng(7);
-    for (var i = 0; i < n; i++) wxp.push({ x: r() * LW, y: r() * LH, v: 0.6 + r() * 0.6 });
+    for (var i = 0; i < n; i++) wxp.push({ x: r() * LW, y: r() * LH, v: 0.6 + r() * 0.6, z: r() });
   }
   function drawWeather(g, s, tm) {
     var id = weather.id;
     if (id === 'clear') return;
     var i, p, x, y;
-    if (id === 'rain') {
-      g.strokeStyle = 'rgba(70, 105, 160, .55)'; g.lineWidth = Math.max(1, s);
-      g.beginPath();
-      for (i = 0; i < wxp.length; i++) {
-        p = wxp[i]; y = (p.y + tm * 420 * p.v) % LH; x = (p.x - tm * 60 * p.v) % LW; if (x < 0) x += LW;
-        g.moveTo(x * s, y * s); g.lineTo((x - 4) * s, (y + 12) * s);
+    if (id === 'lightning') {   /* v1.6.0: a dark sky and slanting rain */
+      g.fillStyle = 'rgba(30, 30, 60, .16)'; g.fillRect(0, 0, LW * s, LH * s);
+    }
+    if (id === 'rain' || id === 'lightning') {
+      /* v1.6.0: near drops longer and brighter than far ones, and little splashes on the ground */
+      g.lineWidth = Math.max(1, s);
+      for (var lay = 0; lay < 2; lay++) {
+        g.strokeStyle = id === 'lightning' ? (lay ? 'rgba(220, 228, 255, .6)' : 'rgba(170, 180, 220, .35)') : (lay ? 'rgba(70, 105, 160, .6)' : 'rgba(90, 120, 170, .3)');
+        g.lineWidth = Math.max(1, (lay ? 1.4 : 1) * s);
+        g.beginPath();
+        for (i = 0; i < wxp.length; i++) {
+          p = wxp[i]; if ((p.z > 0.5 ? 1 : 0) !== lay) continue;
+          var ln = lay ? 16 : 9;
+          y = (p.y + tm * (lay ? 480 : 340) * p.v) % LH; x = (p.x - tm * 70 * p.v) % LW; if (x < 0) x += LW;
+          g.moveTo(x * s, y * s); g.lineTo((x - ln * 0.3) * s, (y + ln) * s);
+        }
+        g.stroke();
       }
-      g.stroke();
+      if (!REDUCED) {
+        g.strokeStyle = id === 'lightning' ? 'rgba(220, 228, 255, .55)' : 'rgba(80, 115, 170, .55)'; g.lineWidth = Math.max(1, s);
+        for (i = 0; i < wxp.length; i += 3) {
+          p = wxp[i]; var ph = (tm * 1.6 * p.v + p.z) % 1, sx = (p.x * 1.7) % LW, sy = Y_TOP + ((p.y * 2.3) % (Y_BOT - Y_TOP));
+          g.globalAlpha = 1 - ph;
+          g.beginPath(); g.ellipse(sx * s, sy * s, (2 + 7 * ph) * s, (1 + 2.5 * ph) * s, 0, 0, Math.PI * 2); g.stroke();
+        }
+        g.globalAlpha = 1;
+      }
     } else if (id === 'snow') {
-      g.fillStyle = 'rgba(255, 255, 255, .9)';
+      /* v1.6.0: round flakes in three sizes, the big near ones falling faster and swaying more */
       for (i = 0; i < wxp.length; i++) {
-        p = wxp[i]; y = (p.y + tm * 40 * p.v) % LH; x = (p.x + Math.sin(tm * 1.5 + i) * 8 + LW) % LW;
-        g.fillRect(Math.round(x * s), Math.round(y * s), Math.round(3 * s), Math.round(3 * s));
+        p = wxp[i]; var sz = 1.5 + p.z * 3.5;
+        y = (p.y + tm * (25 + 40 * p.z) * p.v) % LH; x = (p.x + Math.sin(tm * 1.3 + i) * (4 + 10 * p.z) + LW) % LW;
+        g.fillStyle = 'rgba(255, 255, 255, ' + (0.55 + 0.4 * p.z).toFixed(2) + ')';
+        g.beginPath(); g.arc(x * s, y * s, sz * s, 0, Math.PI * 2); g.fill();
       }
     } else if (id === 'wind') {
-      g.fillStyle = 'rgba(255, 255, 255, .55)';
-      var dirY = weather.wind === 0 ? -1 : 1;   // blowing from behind the favoured side
+      /* v1.6.0: curling wind lines and tumbling leaves, blowing from behind the favoured side */
+      var dirY = weather.wind === 0 ? -1 : 1;
+      g.lineCap = 'round';
       for (i = 0; i < wxp.length; i++) {
         p = wxp[i]; y = ((p.y + dirY * tm * 260 * p.v) % LH + LH) % LH;
-        g.fillRect(Math.round(p.x * s), Math.round(y * s), Math.max(1, Math.round(2 * s)), Math.round(22 * s));
+        if (i % 3 === 2) {   // a leaf
+          var la = tm * 6 * p.v + i, lx = p.x + Math.sin(tm * 2 + i) * 14;
+          g.save(); g.translate(lx * s, y * s); g.rotate(la);
+          g.fillStyle = i % 2 ? '#C98A12' : '#7FAE4A'; g.beginPath(); g.ellipse(0, 0, 5 * s, 2.4 * s, 0, 0, Math.PI * 2); g.fill();
+          g.restore();
+        } else {
+          g.strokeStyle = 'rgba(255, 255, 255, ' + (0.35 + 0.3 * p.z).toFixed(2) + ')'; g.lineWidth = Math.max(1, 2 * s);
+          g.beginPath(); g.moveTo(p.x * s, y * s);
+          g.quadraticCurveTo((p.x + 8) * s, (y - dirY * 14) * s, p.x * s, (y - dirY * 28) * s);
+          g.stroke();
+        }
       }
     } else if (id === 'fog') {
+      /* v1.6.0: a soft haze over the whole field and slow, round banks of mist drifting across it
+         (the old version drew hard grey boxes) */
+      var hz = g.createLinearGradient(0, 0, 0, LH * s);
+      hz.addColorStop(0, 'rgba(236, 232, 222, .32)'); hz.addColorStop(0.5, 'rgba(236, 232, 222, .14)'); hz.addColorStop(1, 'rgba(236, 232, 222, .32)');
+      g.fillStyle = hz; g.fillRect(0, 0, LW * s, LH * s);
       for (i = 0; i < wxp.length; i++) {
-        p = wxp[i]; x = ((p.x + tm * 10 * p.v) % (LW + 200)) - 100;
-        g.fillStyle = 'rgba(240, 236, 226, .38)';
-        g.fillRect(Math.round(x * s), Math.round((90 + i * 80) * s), Math.round(240 * s), Math.round(46 * s));
+        p = wxp[i];
+        var R = 70 + p.z * 70;
+        x = ((p.x + tm * (6 + 8 * p.v)) % (LW + R * 2)) - R;
+        y = 80 + (i / wxp.length) * (LH - 140) + Math.sin(tm * 0.4 + i) * 10;
+        var fg = g.createRadialGradient(x * s, y * s, 0, x * s, y * s, R * s);
+        fg.addColorStop(0, 'rgba(244, 240, 232, .42)'); fg.addColorStop(0.6, 'rgba(244, 240, 232, .2)'); fg.addColorStop(1, 'rgba(244, 240, 232, 0)');
+        g.fillStyle = fg;
+        g.save(); g.translate(x * s, y * s); g.scale(1.8, 0.55); g.translate(-x * s, -y * s);
+        g.beginPath(); g.arc(x * s, y * s, R * s, 0, Math.PI * 2); g.fill();
+        g.restore();
       }
     }
+  }
+
+  /* v1.6.0 night: shooters see less far, so the far ends of the field sink into the dark */
+  function drawSight(g, s) {
+    if (!battle || battle.field !== 'night') return;
+    var dark = battle.comboId === 'pitch' ? 0.62 : 0.45, band = LH * 0.3, gr;
+    gr = g.createLinearGradient(0, 0, 0, band * s);
+    gr.addColorStop(0, 'rgba(8, 10, 28, ' + dark + ')'); gr.addColorStop(1, 'rgba(8, 10, 28, 0)');
+    g.fillStyle = gr; g.fillRect(0, 0, LW * s, band * s);
+    gr = g.createLinearGradient(0, (LH - band) * s, 0, LH * s);
+    gr.addColorStop(0, 'rgba(8, 10, 28, 0)'); gr.addColorStop(1, 'rgba(8, 10, 28, ' + dark + ')');
+    g.fillStyle = gr; g.fillRect(0, (LH - band) * s, LW * s, band * s);
   }
 
   function sizeField() {
@@ -1081,6 +1246,7 @@
   };
   GROUND.wind = GROUND.clear;
   GROUND.fog = GROUND.clear;
+  GROUND.lightning = GROUND.rain;
 
   /* v1.3.0: the field is painted on a one-unit grid to match the HD sprites —
      soft light and dark patches, one-pixel grass blades, a dirt road with
@@ -1313,8 +1479,7 @@
      the enemy's with the stage */
   function castleLv(side) {
     if (side === 1) return stage ? Math.min(3, stage.n) : 1;
-    var f = battle ? battle.sides[0].farm : 1;
-    return f >= 5 ? 3 : f >= 3 ? 2 : 1;
+    return rec.keep;   // v1.6.0: my wall follows the keep level bought with coins (it used to follow the farm)
   }
   function toonCastle(w, nat, dmg, lv) {
     if (!TOON) return null;
@@ -1411,22 +1576,42 @@
       var u = units[i];
       if (u.bornAt == null) u.bornAt = battle.t;
       var kind = 'idle';
-      var moving = u.walkT !== u.drawW;
-      u.drawW = u.walkT;
+      /* v1.6.0: a unit counts as walking for a short while after its last step, so the walk frames no longer
+         flicker with the standing frame on screens that draw faster than the engine steps (the 'shaking') */
+      var moving = u.walkAt != null && battle.t - u.walkAt < 0.1;
       if (!u.dead) {
         if (u.atkAnim > 0) kind = 'attack';
         else if (moving && u.stun <= 0 && u.kb <= 0) kind = Math.floor(u.walkT * 6) % 2 ? 'walk' : 'walk2';
       }
       var flip = u.side === 1;
       var look = lookOf(u.lv || 1);
-      var img = u.hurt > 0 && !u.dead ? spriteFlash(u.def.id, u.nation, kind, flip, px, look) : sprite(u.def.id, u.nation, kind, flip, px, look);
+      /* v1.6.0: toon figures use one standing picture and get their motion from smooth curves below
+         (walk bob, wind-up and strike, flinch, falling over) instead of swapping a few fixed poses */
+      var smooth = !REDUCED && !!TOON;
+      var sk = smooth ? 'idle' : kind;
+      var img = u.hurt > 0 && !u.dead ? spriteFlash(u.def.id, u.nation, sk, flip, px, look) : sprite(u.def.id, u.nation, sk, flip, px, look);
+      if (!img.toon && sk !== kind) { smooth = false; img = u.hurt > 0 && !u.dead ? spriteFlash(u.def.id, u.nation, kind, flip, px, look) : sprite(u.def.id, u.nation, kind, flip, px, look); }
       var tall = img.toon ? 28 : 0;   // toon figures stand taller (v1.5.0 TK 0.78): lift the bars and tags with them
-      var ux = xOf(u.lane), uy = yOf(u.x);
+      var ux = xOf(u.lane), uy = yOf(lerpX(u));
       /* lunge toward the foe while striking, drop in on arrival */
       var age = battle.t - u.bornAt, lift = 0, lunge = 0;
       if (!REDUCED) {
         if (age < 0.22) { var q = 1 - age / 0.22; lift = Math.round(q * q * 18); }
-        if (u.atkAnim > 0 && !u.dead) lunge = Math.round(Math.sin(Math.max(0, Math.min(1, 1 - u.atkAnim / 0.22)) * Math.PI) * 7) * (u.side === 0 ? -1 : 1);
+        if (u.atkAnim > 0 && !u.dead) {
+          var aq = Math.max(0, Math.min(1, 1 - u.atkAnim / 0.22));
+          /* v1.6.0: pull back a little (wind-up), then drive forward and settle */
+          var lv0 = smooth ? (aq < 0.3 ? -3 * aq / 0.3 : aq < 0.6 ? -3 + 13 * (aq - 0.3) / 0.3 : 10 * (1 - (aq - 0.6) / 0.4)) : Math.sin(aq * Math.PI) * 7;
+          lunge = lv0 * (u.side === 0 ? -1 : 1);
+        }
+      }
+      /* lean (radians, + = into the foe), bounce and breathing for the smooth figures */
+      var rot = 0, bob = 0, sqY = 1;
+      if (smooth && !u.dead) {
+        if (u.atkAnim > 0) { var aq2 = 1 - u.atkAnim / 0.22; rot = aq2 < 0.3 ? -0.14 * aq2 / 0.3 : aq2 < 0.6 ? -0.14 + 0.42 * (aq2 - 0.3) / 0.3 : 0.28 * (1 - (aq2 - 0.6) / 0.4); }
+        else if (moving) { var ph = u.walkT * 10 + u.uid; bob = Math.abs(Math.sin(ph)) * 3.5; rot = Math.sin(ph) * 0.07; sqY = 1 - Math.abs(Math.cos(ph)) * 0.03; }
+        else sqY = 1 + 0.025 * Math.sin(battle.t * 3.2 + u.uid);
+        if (u.stun > 0) rot += Math.sin(battle.t * 14) * 0.05;
+        if (u.hurt > 0) { var hq = u.hurt / 0.12; rot -= 0.16 * hq; }
       }
       var feet = uy + 10 + lunge;   // the 96×68 frame keeps two rows under the boots
       /* ground mark: a coloured ring under each unit tells the sides apart at a glance */
@@ -1441,14 +1626,26 @@
       if (u.hurt > 0 && !u.dead && !REDUCED) { dw = Math.round(img.width * 1.1); dh = Math.round(img.height * 0.9); }
       var dx = Math.round(ux * s - dw / 2);
       var dy = Math.round((feet - lift) * s) - dh;
-      if (u.dead) {   // fall over and fade
+      if (smooth) {
+        /* drawn around the feet: tip forward or back, bounce, breathe; topple over when struck down */
+        var fd = flip ? -1 : 1, fall = 0, fa = 1;
+        if (u.dead) { var dk2 = Math.min(1, u.deadT / 0.7); fall = 1 - (1 - dk2) * (1 - dk2); fa = 1 - Math.max(0, (u.deadT - 0.35) / 0.45); if (fa <= 0) continue; }
+        g.save();
+        g.imageSmoothingEnabled = true;
+        g.globalAlpha = Math.max(0, Math.min(1, fa));
+        g.translate(ux * s, (feet - lift - bob + fall * 4) * s);
+        g.rotate((rot - fall * 1.45) * fd);
+        g.scale(1, sqY);
+        g.drawImage(img, -dw / 2, -dh, dw, dh);
+        g.restore();
+        if (u.dead) continue;
+      } else if (u.dead) {   // fall over and fade
         var dk = Math.min(1, u.deadT / 0.8);
         g.globalAlpha = 1 - dk;
         g.drawImage(img, dx, dy + Math.round(dh * 0.5 * dk), dw, Math.max(1, Math.round(dh * (1 - 0.5 * dk))));
         g.globalAlpha = 1;
         continue;
-      }
-      g.drawImage(img, dx, dy, dw, dh);
+      } else g.drawImage(img, dx, dy, dw, dh);
       /* HP bar only once hurt: green = yours, red = enemy */
       if (u.hp < u.maxHp) {
         var bw = 26, bx = ux - 13, bY = uy - 60 - tall + lunge - lift;
@@ -1462,41 +1659,74 @@
       }
       if (u.burnT > 0) rect(g, s, ux - 4, uy - 10 - (Math.floor(battle.t * 10) % 3) * 3, 3, 3, '#FF8A2A');
       /* v1.5.0: heroes wear a name tag in their side colour; soldiers a small pennant */
-      if (u.def.tier !== 'soldier') tags.push([nm(u.def), ux, uy - 52 - tall + lunge - lift, u.side]);
+      /* v1.6.0: the tag sits under the feet (below the team disc), so it never covers a face or the fight */
+      if (u.def.tier !== 'soldier') tags.push([nm(u.def), ux, uy + 23, u.side]);
       else rect(g, s, ux - 1, uy - 50 - tall + lunge - lift, 6, 4, u.side === 0 ? '#3FCB6A' : '#F0473A');
     }
     drawTags(g, s, tags);
 
     drawCastle(g, s, 0, me.castle / me.castleMax);
 
-    /* projectiles fly along the lane */
+    /* v1.6.0: projectiles fly in a straight line from the shooter to the target, across lanes,
+       turned to point the way they travel, with a fading trail behind */
     for (var j = 0; j < battle.shots.length; j++) {
       var p = battle.shots[j];
-      var qx = xOf(p.lane), qy = yOf(p.x) - 34;
-      var up = p.tx < p.x, tr = up ? 1 : -1;
+      var px0 = xOf(p.lane), py0 = yOf(p.x0 != null ? p.x0 : p.x) - 34;
+      var tlane = p.target && !p.target.dead ? p.target.lane : (p.tl != null ? p.tl : p.lane);
+      p.tl = tlane;
+      var px1 = xOf(tlane), py1 = yOf(p.tx) - 30;
+      var cx = lerpX(p), span = p.tx - (p.x0 != null ? p.x0 : p.x);
+      var fr = Math.abs(span) < 0.5 ? 1 : Math.max(0, Math.min(1, (cx - (p.x0 != null ? p.x0 : p.x)) / span));
+      var qx = px0 + (px1 - px0) * fr, qy = yOf(cx) - 34 + (py1 - (yOf(p.tx) - 34)) * fr;
+      var ang = Math.atan2(py1 - py0, px1 - px0);
+      if (!isFinite(ang) || (px1 === px0 && py1 === py0)) ang = p.tx < p.x ? -Math.PI / 2 : Math.PI / 2;
+      var ca = Math.cos(ang), sa2 = Math.sin(ang);
+      g.save();
+      g.translate(qx * s, qy * s);
+      g.rotate(ang);
+      g.lineCap = 'round';
       if (p.kind === 'arrow') {
-        /* v1.5.0: a 22-unit arrow with an ink edge, steel head, red fletching and a white streak behind */
-        var hy = up ? qy - 11 : qy + 11;   // the head end
-        g.globalAlpha = 0.5; rect(g, s, qx - 1, up ? qy + 11 : qy - 31, 3, 20, '#FFFFFF'); g.globalAlpha = 1;
-        rect(g, s, qx - 2, qy - 12, 5, 24, INK);
-        rect(g, s, qx - 1, qy - 11, 3, 22, '#8A5A32');
-        rect(g, s, qx - 3, up ? hy - 2 : hy - 4, 7, 6, INK);
-        rect(g, s, qx - 2, up ? hy - 1 : hy - 3, 5, 4, '#E6ECF2');
-        rect(g, s, qx - 3, up ? qy + 6 : qy - 10, 2, 5, '#E8402F');
-        rect(g, s, qx + 2, up ? qy + 6 : qy - 10, 2, 5, '#E8402F');
+        /* trail, shaft, steel head and red fletching, drawn pointing along +x */
+        var tg = g.createLinearGradient(-44 * s, 0, -8 * s, 0);
+        tg.addColorStop(0, 'rgba(255, 255, 255, 0)'); tg.addColorStop(1, 'rgba(255, 255, 255, .75)');
+        g.strokeStyle = tg; g.lineWidth = Math.max(1, 3 * s);
+        g.beginPath(); g.moveTo(-44 * s, 0); g.lineTo(-8 * s, 0); g.stroke();
+        g.strokeStyle = INK; g.lineWidth = Math.max(2, 4.5 * s);
+        g.beginPath(); g.moveTo(-12 * s, 0); g.lineTo(9 * s, 0); g.stroke();
+        g.strokeStyle = '#A06A3A'; g.lineWidth = Math.max(1, 2.4 * s);
+        g.beginPath(); g.moveTo(-11 * s, 0); g.lineTo(8 * s, 0); g.stroke();
+        g.fillStyle = INK;
+        g.beginPath(); g.moveTo(15 * s, 0); g.lineTo(6 * s, -4.5 * s); g.lineTo(6 * s, 4.5 * s); g.closePath(); g.fill();
+        g.fillStyle = '#E6ECF2';
+        g.beginPath(); g.moveTo(13 * s, 0); g.lineTo(7 * s, -2.8 * s); g.lineTo(7 * s, 2.8 * s); g.closePath(); g.fill();
+        g.fillStyle = '#E8402F';
+        g.beginPath(); g.moveTo(-12 * s, 0); g.lineTo(-17 * s, -5 * s); g.lineTo(-8 * s, 0); g.lineTo(-17 * s, 5 * s); g.closePath(); g.fill();
       } else {
         var c1 = p.fire ? '#FF8A2A' : '#8E6CC0', c2 = p.fire ? '#FFD24A' : '#D9C9F2';
+        var tg2 = g.createLinearGradient(-46 * s, 0, 0, 0);
+        tg2.addColorStop(0, p.fire ? 'rgba(255, 138, 42, 0)' : 'rgba(181, 140, 255, 0)');
+        tg2.addColorStop(1, p.fire ? 'rgba(255, 138, 42, .7)' : 'rgba(181, 140, 255, .7)');
+        g.strokeStyle = tg2; g.lineWidth = Math.max(2, 12 * s);
+        g.beginPath(); g.moveTo(-46 * s, 0); g.lineTo(0, 0); g.stroke();
         g.fillStyle = p.fire ? 'rgba(255, 138, 42, .3)' : 'rgba(181, 140, 255, .3)';
-        g.beginPath(); g.ellipse(qx * s, qy * s, 15 * s, 15 * s, 0, 0, Math.PI * 2); g.fill();
-        g.globalAlpha = 0.4; rect(g, s, qx - 4, qy - 4 + tr * 14, 8, 8, c1); g.globalAlpha = 0.65; rect(g, s, qx - 5, qy - 5 + tr * 8, 10, 10, c1); g.globalAlpha = 1;
-        rect(g, s, qx - 8, qy - 8, 16, 16, INK);
-        rect(g, s, qx - 7, qy - 7, 14, 14, c1);
-        rect(g, s, qx - 4, qy - 4, 8, 8, c2);
-        rect(g, s, qx - 2, qy - 2, 4, 4, '#FFFFFF');
+        g.beginPath(); g.arc(0, 0, 15 * s, 0, Math.PI * 2); g.fill();
+        g.fillStyle = INK; g.beginPath(); g.arc(0, 0, 8.5 * s, 0, Math.PI * 2); g.fill();
+        g.fillStyle = c1; g.beginPath(); g.arc(0, 0, 7 * s, 0, Math.PI * 2); g.fill();
+        g.fillStyle = c2; g.beginPath(); g.arc(0, 0, 4.2 * s, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(1.5 * s, -1.5 * s, 2 * s, 0, Math.PI * 2); g.fill();
+        if (!REDUCED) {   // two little motes circle the orb
+          var mo = battle.t * 14;
+          g.fillStyle = c2;
+          g.fillRect(Math.round((Math.cos(mo) * 11 - 1.5) * s), Math.round((Math.sin(mo) * 11 - 1.5) * s), Math.max(2, Math.round(3 * s)), Math.max(2, Math.round(3 * s)));
+          g.fillRect(Math.round((Math.cos(mo + Math.PI) * 11 - 1.5) * s), Math.round((Math.sin(mo + Math.PI) * 11 - 1.5) * s), Math.max(2, Math.round(3 * s)), Math.max(2, Math.round(3 * s)));
+        }
       }
+      g.restore();
+      void ca; void sa2;
     }
 
     drawWeather(g, s, battle.t);
+    drawSight(g, s);
     drawFx(g, s);
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (flash > 0) { g.fillStyle = 'rgba(255, 236, 170, ' + Math.min(0.6, flash * 1.8).toFixed(2) + ')'; g.fillRect(0, 0, w, h); }
@@ -1543,6 +1773,12 @@
     g.textAlign = 'center';
   }
   /* name pills over heroes, drawn after every unit so no body covers a name */
+  /* v1.6.0: the engine steps 30 times a second; draw between the last two steps */
+  function lerpX(o) {
+    if (o.px == null || stopT > 0) return o.x;
+    var al = Math.max(0, Math.min(1, acc / STEP));
+    return o.px + (o.x - o.px) * al;
+  }
   function drawTags(g, s, tags) {
     if (!tags.length) return;
     var fs = Math.max(9, Math.round(10 * s));
@@ -1570,11 +1806,147 @@
     g.fillText(txt, 0, 0);
     g.restore();
   }
+  /* v1.6.0: one weapon's strike. f.x,f.y = the striker's chest; it points at the target's column (f.tx) */
+  function drawAtk(g, s, f, p) {
+    var dy = f.up ? -1 : 1, vx = (f.tx - f.x) * 0.6, vy = 34 * dy, L = Math.sqrt(vx * vx + vy * vy) || 1;
+    var ux = vx / L, uy = vy / L, nx = -uy, ny = ux, ang = Math.atan2(uy, ux);
+    var big = f.tier === 'legend', grow = REDUCED ? 1 : Math.min(1, p * 2.4), fade = p > 0.55 ? Math.max(0, 1 - (p - 0.55) / 0.45) : 1;
+    var cx = f.x * s, cy = f.y * s, k = s * (big ? 1.25 : f.tier === 'hero' ? 1.08 : 0.85);
+    g.save();
+    g.globalAlpha = fade;
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    function arcStroke(r, a0, a1, w, col) { g.strokeStyle = col; g.lineWidth = Math.max(1, w * k); g.beginPath(); g.arc(cx + ux * 10 * k, cy + uy * 10 * k, r * k, a0, a1, a1 < a0); g.stroke(); }
+    function line(x0, y0, x1, y1, w, col) { g.strokeStyle = col; g.lineWidth = Math.max(1, w * k); g.beginPath(); g.moveTo(cx + x0 * k, cy + y0 * k); g.lineTo(cx + x1 * k, cy + y1 * k); g.stroke(); }
+    var w = f.w;
+    if (w === 'guandao') {   // a wide green-gold crescent with two afterimages
+      var sw = Math.PI * 1.2 * grow, a0 = ang - Math.PI * 0.6;
+      for (var i = 2; i >= 0; i--) {
+        g.globalAlpha = fade * (i ? 0.25 / i : 1);
+        var lag = i * 0.22;
+        arcStroke(36 + i * 3, a0 - lag, a0 + sw - lag, 13, INK);
+        arcStroke(36 + i * 3, a0 - lag, a0 + sw - lag, 9, i ? '#9AF0B0' : '#3FCB6A');
+        if (!i) arcStroke(36, a0 + 0.1, a0 + sw, 4, f.col);
+      }
+    } else if (w === 'snake') {   // a writhing thrust that ends in a forked head
+      var len = 58 * grow, steps = 14;
+      g.strokeStyle = INK; g.lineWidth = Math.max(2, 8 * k); g.beginPath();
+      for (var j = 0; j <= steps; j++) { var q = j / steps, wv = Math.sin(q * 9 - p * 18) * 6 * (1 - q * 0.6); var X = ux * len * q + nx * wv, Y = uy * len * q + ny * wv; if (j) g.lineTo(cx + X * k, cy + Y * k); else g.moveTo(cx + X * k, cy + Y * k); }
+      g.stroke();
+      g.strokeStyle = f.col; g.lineWidth = Math.max(1, 4 * k); g.stroke();
+      var hx = ux * len, hy = uy * len;
+      line(hx, hy, hx + ux * 10 + nx * 5, hy + uy * 10 + ny * 5, 4, '#E6ECF2');
+      line(hx, hy, hx + ux * 10 - nx * 5, hy + uy * 10 - ny * 5, 4, '#E6ECF2');
+    } else if (w === 'spear') {   // straight jabs; the spear heroes strike three times
+      for (var m = 0; m < f.multi; m++) {
+        var pm = Math.max(0, Math.min(1, (p - m * 0.18) * 3)); if (pm <= 0) continue;
+        var off = (m - (f.multi - 1) / 2) * 7, ln = 50 * Math.sin(pm * Math.PI);
+        var ox = nx * off, oy = ny * off;
+        line(ox, oy, ox + ux * ln, oy + uy * ln, 6, INK);
+        line(ox, oy, ox + ux * ln, oy + uy * ln, 3, f.col);
+        line(ox + ux * (ln - 2), oy + uy * (ln - 2), ox + ux * (ln + 9), oy + uy * (ln + 9), 5, '#E6ECF2');
+      }
+    } else if (w === 'halberd') {   // two crossed crescents
+      var sw2 = Math.PI * 0.8 * grow;
+      arcStroke(30, ang - 1.1, ang - 1.1 + sw2, 9, INK); arcStroke(30, ang - 1.1, ang - 1.1 + sw2, 5, f.col);
+      arcStroke(30, ang + 1.1, ang + 1.1 - sw2, 9, INK); arcStroke(30, ang + 1.1, ang + 1.1 - sw2, 5, '#FFB04A');
+    } else if (w === 'mace') {   // a ground slam: a ring, cracks and a shower of grit
+      var R = 10 + 30 * grow, gx = ux * 34, gy = uy * 34 + 14;
+      g.strokeStyle = INK; g.lineWidth = Math.max(2, 6 * k);
+      g.beginPath(); g.ellipse(cx + gx * k, cy + gy * k, R * k, R * 0.4 * k, 0, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = '#FFD24A'; g.lineWidth = Math.max(1, 3 * k); g.stroke();
+      for (var c = 0; c < 6; c++) { var ca = c / 6 * Math.PI * 2 + 0.3; line(gx, gy, gx + Math.cos(ca) * R * 0.9, gy + Math.sin(ca) * R * 0.36, 3, INK); }
+    } else if (w === 'saber') {   // one heavy cut with a hot orange edge
+      var e0 = -26, e1 = 26, sl = grow;
+      var ax = ux * 22 + nx * e0, ay = uy * 22 + ny * e0, bx = ux * 30 + nx * (e0 + (e1 - e0) * sl), by = uy * 30 + ny * (e0 + (e1 - e0) * sl);
+      line(ax, ay, bx, by, 14, INK); line(ax, ay, bx, by, 9, '#FF8A2A'); line(ax, ay, bx, by, 4, '#FFFFFF');
+    } else {   // sword: two quick crossing cuts (four for the twin swords)
+      var cuts = f.twin ? 4 : 2;
+      for (var n2 = 0; n2 < cuts; n2++) {
+        var pn = Math.max(0, Math.min(1, (p - n2 * 0.12) * 3.2)); if (pn <= 0) continue;
+        var sg = n2 % 2 ? 1 : -1, d0 = 20 + (n2 >> 1) * 8;
+        var sx0 = ux * d0 + nx * 18 * sg, sy0 = uy * d0 + ny * 18 * sg, sx1 = ux * (d0 + 18) - nx * 18 * sg, sy1 = uy * (d0 + 18) - ny * 18 * sg;
+        var mx = sx0 + (sx1 - sx0) * pn, my = sy0 + (sy1 - sy0) * pn;
+        line(sx0, sy0, mx, my, 6, INK); line(sx0, sy0, mx, my, 3, f.col);
+      }
+    }
+    g.restore();
+  }
+  /* v1.6.0: bow and fan flashes, shield blocks, cannon shells and fireballs, keep arrows, special light rays */
+  function drawFx2(g, s, f, p, a) {
+    g.save();
+    g.lineCap = 'round';
+    if (f.k === 'twang') {   // the string snaps toward the target, or the fan gives off a swirl
+      var dy = f.up ? -1 : 1, ang = Math.atan2(26 * dy, (f.tx - f.x) * 0.5);
+      g.translate(f.x * s, f.y * s); g.rotate(ang); g.globalAlpha = a;
+      if (f.strat) {
+        g.strokeStyle = f.fire ? '#FF8A2A' : '#B58CFF'; g.lineWidth = Math.max(2, 3 * s);
+        g.beginPath(); g.arc(8 * s, 0, (8 + 10 * p) * s, p * 6, p * 6 + Math.PI * 1.4); g.stroke();
+      } else {
+        g.strokeStyle = '#FFFFFF'; g.lineWidth = Math.max(1, 2 * s);
+        g.beginPath(); g.arc(-4 * s, 0, 12 * s, -1.1, 1.1); g.stroke();
+        g.strokeStyle = 'rgba(255, 255, 255, .7)';
+        g.beginPath(); g.moveTo(8 * s, 0); g.lineTo((8 + 16 * (1 - p)) * s, 0); g.stroke();
+      }
+    } else if (f.k === 'shield') {   // a blue shield pops up in front and rings
+      var sc = REDUCED ? 1 : p < 0.3 ? 0.6 + p / 0.3 * 0.5 : 1.1 - (p - 0.3) * 0.3;
+      g.globalAlpha = p > 0.6 ? Math.max(0, 1 - (p - 0.6) / 0.4) : 1;
+      g.translate(f.x * s, f.y * s); g.scale(sc * s, sc * s);
+      g.beginPath(); g.moveTo(-13, -11); g.lineTo(13, -11); g.lineTo(13, 2); g.quadraticCurveTo(13, 12, 0, 17); g.quadraticCurveTo(-13, 12, -13, 2); g.closePath();
+      g.fillStyle = '#5E9BE0'; g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke();
+      g.fillStyle = '#BFE0FF'; g.fillRect(-9, -8, 18, 4);
+      g.strokeStyle = 'rgba(255, 255, 255, ' + (0.9 * (1 - p)).toFixed(2) + ')'; g.lineWidth = 2;
+      g.beginPath(); g.arc(0, 2, 20 + 14 * p, 0, Math.PI * 2); g.stroke();
+    } else if (f.k === 'dome') {   // a guard special's shield over one unit
+      g.globalAlpha = Math.min(1, a * 1.4) * 0.9;
+      g.strokeStyle = '#8FC6FF'; g.lineWidth = Math.max(2, 3 * s);
+      g.fillStyle = 'rgba(120, 180, 255, ' + (0.22 * a).toFixed(2) + ')';
+      var rr = (18 + 6 * Math.min(1, p * 3)) * s;
+      g.beginPath(); g.ellipse(f.x * s, f.y * s, rr, rr * 1.15, 0, Math.PI, 0); g.lineTo(f.x * s + rr, (f.y + 22) * s); g.lineTo(f.x * s - rr, (f.y + 22) * s); g.closePath(); g.fill(); g.stroke();
+    } else if (f.k === 'karrow' || f.k === 'shell') {   // something flying from a castle to a target
+      var q = Math.min(1, p), x = f.x + (f.tx - f.x) * q, y = f.y + (f.ty - f.y) * q;
+      if (f.k === 'shell') {
+        y -= Math.sin(q * Math.PI) * 50;
+        g.fillStyle = 'rgba(255, 170, 60, .45)'; g.beginPath(); g.arc(x * s, y * s, 10 * s, 0, Math.PI * 2); g.fill();
+        g.fillStyle = INK; g.beginPath(); g.arc(x * s, y * s, 6 * s, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#4A4F57'; g.beginPath(); g.arc(x * s, y * s, 4.5 * s, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#FFD24A'; g.fillRect(Math.round((x - 1) * s), Math.round((y - 3) * s), Math.max(1, Math.round(2 * s)), Math.max(1, Math.round(2 * s)));
+      } else {
+        var an = Math.atan2(f.ty - f.y, f.tx - f.x);
+        g.translate(x * s, y * s); g.rotate(an);
+        g.strokeStyle = 'rgba(255, 255, 255, .7)'; g.lineWidth = Math.max(1, 2 * s); g.beginPath(); g.moveTo(-30 * s, 0); g.lineTo(-6 * s, 0); g.stroke();
+        g.strokeStyle = INK; g.lineWidth = Math.max(2, 4 * s); g.beginPath(); g.moveTo(-10 * s, 0); g.lineTo(8 * s, 0); g.stroke();
+        g.fillStyle = '#E6ECF2'; g.beginPath(); g.moveTo(13 * s, 0); g.lineTo(6 * s, -3.5 * s); g.lineTo(6 * s, 3.5 * s); g.closePath(); g.fill();
+      }
+    } else if (f.k === 'fireball') {   // white core, orange body, red rim; grows and fades
+      var R = f.r * (REDUCED ? 1 : 0.4 + 0.8 * Math.min(1, p * 2.2));
+      var gr = g.createRadialGradient(f.x * s, f.y * s, 0, f.x * s, f.y * s, R * s);
+      gr.addColorStop(0, 'rgba(255, 255, 235, ' + a.toFixed(2) + ')');
+      gr.addColorStop(0.35, 'rgba(255, 196, 70, ' + (0.95 * a).toFixed(2) + ')');
+      gr.addColorStop(0.75, 'rgba(240, 90, 30, ' + (0.8 * a).toFixed(2) + ')');
+      gr.addColorStop(1, 'rgba(180, 40, 20, 0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(f.x * s, f.y * s, R * s, 0, Math.PI * 2); g.fill();
+    } else if (f.k === 'smoke') {   // three soft grey puffs that rise and spread
+      for (var i = 0; i < 3; i++) {
+        var px = f.x + (i - 1) * f.r * 0.6, py = f.y - p * 20 - (i === 1 ? 6 : 0), pr = f.r * (0.5 + 0.7 * p);
+        var sg = g.createRadialGradient(px * s, py * s, 0, px * s, py * s, pr * s);
+        sg.addColorStop(0, 'rgba(90, 84, 78, ' + (0.45 * a).toFixed(2) + ')'); sg.addColorStop(1, 'rgba(90, 84, 78, 0)');
+        g.fillStyle = sg; g.beginPath(); g.arc(px * s, py * s, pr * s, 0, Math.PI * 2); g.fill();
+      }
+    } else if (f.k === 'rays') {   // a fan of light rays turning slowly behind the castle
+      g.translate(f.x * s, f.y * s); g.rotate(p * 0.6);
+      g.globalAlpha = (p < 0.15 ? p / 0.15 : 1) * a * 0.55;
+      g.fillStyle = 'rgba(' + f.col + ', 1)';
+      var len = (140 + 160 * p) * s;
+      for (var r = 0; r < 12; r++) { var aa = r / 12 * Math.PI * 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(aa - 0.09) * len, Math.sin(aa - 0.09) * len); g.lineTo(Math.cos(aa + 0.09) * len, Math.sin(aa + 0.09) * len); g.closePath(); g.fill(); }
+    }
+    g.restore();
+  }
   function drawFx(g, s) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     for (var k = 0; k < fx.length; k++) {
       var f = fx[k], p = f.t / f.life, a = 1 - p;
+      if (f.wait > 0) continue;
       g.globalAlpha = Math.max(0, a);
       if (f.k === 'num' || f.k === 'heal' || f.k === 'cnum' || f.k === 'miss' || f.k === 'amb') {
         /* pop big, settle, rise, then fade */
@@ -1584,9 +1956,21 @@
         var txt = f.k === 'amb' ? t('ambush') : f.k === 'miss' ? t(f.amb || 'miss') : (f.k === 'heal' ? '+' : '-') + f.n;
         var size = f.k === 'cnum' ? (f.big ? 26 : 20) : f.big ? 24 : f.ctr ? 21 : 18;
         /* a class-advantage blow (spear > horse > bow > spear) shows big and gold, or hot red on yours */
-        var col = f.k === 'heal' ? '#9AF0B0' : f.k === 'amb' || f.amb === 'rock' ? '#FFB13A' : f.k === 'miss' ? '#D9E2EA' : f.k === 'cnum' ? '#FFD24A'
+        var col = f.k === 'heal' ? '#9AF0B0' : f.k === 'amb' || f.amb === 'rock' ? '#FFB13A' : f.amb === 'boltHit' ? '#FFE27A' : f.k === 'miss' ? '#D9E2EA' : f.k === 'cnum' ? '#FFD24A'
           : f.side === 0 ? (f.ctr ? '#FF5A3A' : '#FF9E8E') : f.big || f.ctr ? '#FFD24A' : '#FFFFFF';
         popText(g, s, txt, f.x, f.y - rise, size, col, sc);
+      } else if (f.k === 'bolt') {
+        /* a two-tone zigzag: a wide pale glow, then the white-hot core, flickering out */
+        g.globalAlpha = REDUCED ? (p < 0.6 ? 1 : 0) : (p < 0.15 || (p > 0.3 && p < 0.45) ? 1 : Math.max(0, 0.8 - p));
+        g.lineJoin = 'round'; g.lineCap = 'round';
+        for (var bw = 0; bw < 2; bw++) {
+          g.beginPath();
+          for (var bq = 0; bq < f.pts.length; bq++) { var pp = f.pts[bq]; if (bq) g.lineTo(pp[0] * s, pp[1] * s); else g.moveTo(pp[0] * s, pp[1] * s); }
+          g.strokeStyle = bw ? '#FFFFFF' : 'rgba(255, 230, 120, .75)';
+          g.lineWidth = Math.max(1, (bw ? 3 : 9) * s);
+          g.stroke();
+        }
+        g.globalAlpha = 1;
       } else if (f.k === 'streak') {
         g.globalAlpha = p > 0.7 ? Math.max(0, 1 - (p - 0.7) / 0.3) : 1;
         var sc2 = REDUCED ? 1 : 1 + 0.8 * (1 - Math.min(1, f.t / 0.15));
@@ -1639,6 +2023,10 @@
         g.fillRect(Math.round((f.x - pw / 2) * s), Math.round((f.y - 90) * s), Math.round(pw * s), Math.round(90 * s));
         g.fillStyle = 'rgba(255, 255, 255, ' + (0.7 * a).toFixed(2) + ')';
         g.fillRect(Math.round((f.x - pw / 6) * s), Math.round((f.y - 90) * s), Math.max(1, Math.round(pw / 3 * s)), Math.round(90 * s));
+      } else if (f.k === 'atk') {
+        drawAtk(g, s, f, p);
+      } else if (f.k === 'twang' || f.k === 'shield' || f.k === 'dome' || f.k === 'karrow' || f.k === 'shell' || f.k === 'fireball' || f.k === 'rays' || f.k === 'smoke') {
+        drawFx2(g, s, f, p, a);
       } else if (f.k === 'slash') {
         var sa = f.up ? Math.PI * 1.05 : Math.PI * 0.05, sweep = Math.PI * 0.9 * Math.min(1, p * 1.8);
         g.lineCap = 'round';
@@ -1692,7 +2080,8 @@
     var ep = Math.ceil(foe.castle / foe.castleMax * 100), mp = Math.ceil(me.castle / me.castleMax * 100);
     var clock = fmtClock(battle.roundS - battle.t);
     var food = Math.floor(me.food);
-    var key = [ep, mp, clock, food, me.farm, Math.floor(me.cannon * 50)].join('|');
+    var onF = battle.onField(0), capF = battle.fieldCap(), full = onF >= capF;
+    var key = [ep, mp, clock, food, me.farm, Math.floor(me.cannon * 50), onF].join('|');
     if (!force && key === lastUi.top) { /* buttons below still need their cooldown bars */ }
     else {
       lastUi.top = key;
@@ -1703,11 +2092,16 @@
       $('foodFill').style.width = Math.round(me.food / E.foodCap(me.farm) * 100) + '%';
       $('clock').textContent = clock;
       $('foodLine').textContent = t('food', { n: food, max: E.foodCap(me.farm) });
+      /* v1.6.0: how many of mine are out against the cap of 10 */
+      var fc = $('outLine'); fc.textContent = t('fieldN', { n: onF, max: capF }); fc.classList.toggle('is-full', full);
       var fb = $('farmBtn');
       if (me.farm >= E.FARM_MAX) { $('farmLabel').textContent = t('farmMax', { a: me.farm }); $('farmCost').textContent = '—'; fb.classList.add('is-off'); }
       else {
         $('farmLabel').textContent = t('farm', { a: me.farm, b: me.farm + 1 });
         $('farmCost').textContent = t('farmCost', { n: E.farmCost(me.farm) });
+        /* v1.6.0: say both gains: food comes faster and the store holds more */
+        var fdTxt = t('farmDesc2', { a: E.foodCap(me.farm), b: E.foodCap(me.farm + 1) });
+        if ($('farmDescTxt').textContent !== fdTxt) $('farmDescTxt').textContent = fdTxt;
         fb.classList.toggle('is-off', me.food < E.farmCost(me.farm));
       }
       $('cannonFill').style.width = Math.round(me.cannon * 100) + '%';
@@ -1747,14 +2141,14 @@
       var sl = me.slots[i], b = deployBtns[i];
       var waitS = Math.ceil(sl.ready);
       var poor = me.food < sl.def.cost;
-      var k2 = waitS + '|' + poor + '|' + Math.round(sl.ready / sl.cd * 40);
+      var k2 = waitS + '|' + poor + '|' + full + '|' + Math.round(sl.ready / sl.cd * 40);
       if (!force && k2 === b.key) continue;
       b.key = k2;
       b.wait.hidden = sl.ready <= 0;
       b.wait.textContent = t('sec', { n: waitS });
       b.bar.style.width = sl.ready > 0 ? Math.round((1 - sl.ready / sl.cd) * 100) + '%' : '0';
-      b.el.classList.toggle('is-poor', poor && sl.ready <= 0);
-      b.el.setAttribute('aria-label', sl.ready > 0 ? t('a11y.wait', { name: nm(sl.def), s: waitS }) : t('a11y.deploy', { name: nm(sl.def), cost: sl.def.cost }));
+      b.el.classList.toggle('is-poor', (poor || full) && sl.ready <= 0);
+      b.el.setAttribute('aria-label', sl.ready > 0 ? t('a11y.wait', { name: nm(sl.def), s: waitS }) : full ? t('a11y.full', { name: nm(sl.def), max: capF }) : t('a11y.deploy', { name: nm(sl.def), cost: sl.def.cost }));
     }
   }
 
@@ -1828,7 +2222,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.5.0',
+    version: '1.6.0',
     state: function () {
       var b = battle;
       return {

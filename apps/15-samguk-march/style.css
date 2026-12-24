@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Styles (v1.5.0)
+/* MonoMint · NO.15 삼국 대행진 — Styles (v1.6.0)
    Built to the 390px mockup made before the build (start / battle / line-up):
    hanji paper page (#F3E6C8), ink text (#2B2118), cream cards, one red main
    button, and nation colours (Shu green, Wei blue, Wu red) on card borders.
@@ -617,6 +617,10 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .tool-btn--sp.is-ready .t-now { background: #5B36B8; }
 .tool-btn.is-ready .t-now { background: #C2560C; }
 .food-line { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; }
+.field-n { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--sub); }
+.field-n.is-full { color: var(--red); }
+.keep-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.keep-line { font-size: 16px; font-weight: 800; color: var(--sub); }
 .food { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .food-bar { flex: 1; display: block; height: 10px; border-radius: 5px; background: #E3D3B0; overflow: hidden; }
 .food-bar i { display: block; height: 100%; width: 0; background: var(--gold); }
@@ -659,7 +663,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 250px;
+  min-height: 300px;
   margin: 14px 0 0;
   padding: 18px 12px;
   border-radius: 16px;
@@ -667,8 +671,23 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   color: #FFF8E6;
   text-align: center;
 }
-.g-reveal canvas { width: 144px; height: 102px; image-rendering: pixelated; }
-.g-reveal b { margin-top: 8px; font-size: 22px; }
+.g-reveal { overflow: hidden; }
+.g-reveal canvas { position: relative; width: 190px; height: 190px; }
+/* v1.6.0 gacha: a face-down card shakes, then rays turn and sparkles fly behind the big figure */
+.g-back { width: 120px; height: 160px; border: 3px solid #C98A12; border-radius: 12px; background: repeating-linear-gradient(45deg, #5A2A1E 0 10px, #6E3624 10px 20px); box-shadow: inset 0 0 0 6px #2B2118; animation: g-shake .5s ease-in-out infinite; }
+.g-rays { position: absolute; left: 50%; top: 46%; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 255, 255, .13) 0 9deg, transparent 9deg 24deg); animation: g-spin 9s linear infinite; pointer-events: none; }
+.g-reveal.tier-hero .g-rays { background: repeating-conic-gradient(rgba(181, 140, 255, .3) 0 9deg, transparent 9deg 24deg); }
+.g-reveal.tier-legend .g-rays { background: repeating-conic-gradient(rgba(255, 210, 74, .42) 0 9deg, transparent 9deg 24deg); animation-duration: 5s; }
+.g-spark { position: absolute; left: 50%; top: 46%; width: 8px; height: 8px; margin: -4px; background: #FFF1C2; transform: rotate(var(--a)) translateY(0) scale(.3); opacity: 0; pointer-events: none; }
+.g-reveal.is-anim .g-spark { animation: g-burst .9s ease-out both; }
+.g-reveal.tier-legend .g-spark { background: #FFD24A; }
+.g-reveal.is-anim canvas { animation: g-flip .55s cubic-bezier(.2, 1.4, .4, 1) both; }
+.g-reveal b, .g-reveal .g-sub, .g-tier, .g-new { position: relative; z-index: 1; }
+@keyframes g-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg) scale(1.03); } 75% { transform: rotate(4deg) scale(1.03); } }
+@keyframes g-spin { to { transform: rotate(360deg); } }
+@keyframes g-burst { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(.4); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-130px) scale(1); } }
+@keyframes g-flip { 0% { transform: perspective(600px) rotateY(90deg) scale(.7); } 60% { transform: perspective(600px) rotateY(-12deg) scale(1.08); } 100% { transform: none; } }
+.g-reveal b { margin-top: -18px; font-size: 24px; padding: 2px 14px; border-radius: 10px; background: rgba(43, 33, 24, .82); }
 .g-reveal .g-sub { margin-top: 4px; color: #D9C9A8; font-size: 15px; }
 .g-empty { margin: 0; color: #D9C9A8; font-size: 16px; line-height: 1.5; }
 .g-tier { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 2px 14px; border-radius: 12px; background: #8C7A5E; color: #FFF8E6; font-size: 14px; font-weight: 900; }
@@ -677,10 +696,9 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .g-reveal.tier-legend .g-tier { background: var(--gold); color: var(--ink); }
 .g-reveal.tier-hero { box-shadow: 0 0 0 3px #8E6CC0, 0 0 24px rgba(142, 108, 192, .6); }
 .g-reveal.tier-legend { box-shadow: 0 0 0 3px var(--gold), 0 0 32px rgba(201, 138, 18, .8); }
-.g-reveal.is-anim canvas { animation: g-pop .5s cubic-bezier(.2, 1.6, .4, 1); }
 .g-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 8px 0 0; }
 .g-card { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 0 4px; border: 2px solid var(--line); border-radius: 8px; background: var(--card); font-size: 12px; font-weight: 800; color: var(--sub); }
-.g-card canvas { width: 68px; height: 56px; max-width: 100%; }
+.g-card canvas { width: 60px; height: 60px; max-width: 100%; }
 .g-card.tier-hero { border-color: #8E6CC0; }
 .g-card.tier-legend { border-color: var(--gold); background: #FFF1D2; }
 .g-card.is-anim { animation: g-pop .35s ease-out both; }
@@ -819,6 +837,15 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   .btn-main, .btn-ghost, .d-btn, .chip-btn { transition: none; }
   .btn-main:active { transform: none; }
   .event-banner, .is-press, .g-reveal.is-anim canvas, .g-card.is-anim, .g-flash.is-on, .tool-btn.is-ready,
-  .result-stars, .result-title { animation: none; }
+  .result-stars, .result-title, .g-rays, .g-back, .g-reveal.is-anim .g-spark { animation: none; }
   .hp-bar i { transition: none; }
 }
+
+/* v1.6.0: the shared "another game" links under the result, in this game's parchment colours
+   (the shared dark card left dark ink on a dark card) */
+/* the shared script adds its own <style> after this file, so these rules use a doubled class to win */
+.mm-cross.mm-cross { max-width: 360px; }
+.mm-cross.mm-cross .mm-cross-k { color: var(--ink); font-size: 16px; font-weight: 900; letter-spacing: 0; }
+.mm-cross.mm-cross a { border: 2px solid var(--ink); background: var(--card); color: var(--ink); font-size: 16px; font-weight: 800; }
+.mm-cross.mm-cross a:hover, .mm-cross.mm-cross a:focus-visible { border-color: var(--red); }
+.mm-cross.mm-cross .mm-cross-f { padding: 4px 10px; border-radius: 999px; background: var(--shu); color: #fff; font-size: 14px; font-weight: 900; }

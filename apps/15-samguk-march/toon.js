@@ -1,4 +1,4 @@
-/* 삼국 대행진 · 툰 클레이 화풍 (v1.5.0)
+/* 삼국 대행진 · 툰 클레이 화풍 (v1.6.0)
    설계서 v4의 화풍: 굵은 외곽선 + 셀 셰이딩 + 점토 질감. 그림 파일 없이 SVG 문자열로 그리고,
    브라우저가 한 번 이미지로 바꾼 뒤 game.js가 캔버스에 구워 씁니다.
    준비가 덜 된 동안에는 units.js의 픽셀 그림이 그대로 대신 나옵니다. */
@@ -315,13 +315,29 @@
       }
       o += line('M0 30 H390', 3, '#D9B27A') + line('M0 44 H390', 3, '#D9B27A');
       o += '<g transform="translate(0 -2)">' + flag(118, nat, true) + flag(262, nat, true) + '</g>';
+      /* v1.6.0 성채 Lv1: a wooden watchtower over the gate in the middle of the palisade */
+      o += shp('M168 56 V-6 H222 V56Z', '#9A6A3A', 3) + '<path d="M168 20 L222 -4 M222 20 L168 -4 M168 44 L222 22 M222 44 L168 22" stroke="#6E4524" stroke-width="2.4"/>';
+      o += shp('M180 56 V34 Q195 24 210 34 V56Z', '#4A2E1A', 2.6);
+      o += shp('M160 -6 H230 V-16 H160Z', '#B07A45', 2.6);
+      for (i = 0; i < 5; i++) o += '<rect x="' + (162 + i * 14) + '" y="-24" width="8" height="9" fill="#B07A45" stroke="' + O + '" stroke-width="2"/>';
+      o += shp('M156 -24 L195 -44 L234 -24Z', A, 2.6);
     } else {
       if (lv === 3) o += '<ellipse cx="195" cy="-10" rx="190" ry="70" fill="url(#aura)"/>';
       o += '<rect x="-4" y="18" width="398" height="40" fill="#BDB6A8" stroke="' + O + '" stroke-width="3"/>';
       for (r = 0; r < 3; r++) for (c = -1; c < 14; c++) o += '<rect x="' + (c * 30 + (r % 2) * 15 + 2) + '" y="' + (21 + r * 12) + '" width="26" height="10" rx="4" fill="' + ((r + c) % 3 ? '#C9C2B4' : '#ADA697') + '" stroke="' + O + '" stroke-width="1.8"/>';
       for (j = 0; j < 13; j++) o += '<rect x="' + (j * 30 + 4) + '" y="5" width="20" height="15" rx="4" fill="#C9C2B4" stroke="' + O + '" stroke-width="2.6"/><rect x="' + (j * 30 + 16) + '" y="7" width="6" height="11" rx="2" fill="#000" opacity=".14"/>';
       o += shp('M171 58 V38 Q195 22 219 38 V58Z', '#5A3A22', 3) + '<path d="M183 58 V32 M195 58 V28 M207 58 V32" stroke="' + O + '" stroke-width="1.6"/>';
-      if (lv === 2) o += flag(118, nat, true) + flag(262, nat, true);
+      if (lv === 2) {
+        o += flag(118, nat, true) + flag(262, nat, true);
+        /* v1.6.0 성채 Lv2: a stone gatehouse with a small red pavilion on top */
+        o += shp('M150 58 V-8 H240 V58Z', '#ABA396', 3);
+        for (r = 0; r < 4; r++) o += '<path d="M150 ' + (6 + r * 13) + ' H240" stroke="#8E877B" stroke-width="2"/>';
+        o += line('M162 58 V24 Q195 -2 228 24 V58', 5, GOLD) + shp('M168 58 V25 Q195 4 222 25 V58Z', '#8E2A1E', 3) + '<path d="M195 12 V58" stroke="' + O + '" stroke-width="2.2"/>';
+        for (j = 0; j < 4; j++) o += '<rect x="' + (152 + j * 23) + '" y="-18" width="17" height="11" rx="3" fill="#C9C2B4" stroke="' + O + '" stroke-width="2.4"/>';
+        o += '<rect x="166" y="-32" width="58" height="16" fill="#4A1A14" stroke="' + O + '" stroke-width="2.6"/>';
+        for (j = 0; j < 4; j++) o += '<rect x="' + (169 + j * 14) + '" y="-30" width="7" height="13" rx="2" fill="#C8382A" stroke="' + O + '" stroke-width="1.8"/>';
+        o += roofT(195, -32, 88, 13);
+      }
       else {
         o += '<rect x="-4" y="14" width="398" height="7" fill="' + GOLD + '" stroke="' + O + '" stroke-width="2.4"/>';
         [64, 118, 272, 326].forEach(function (bx) { o += shp('M' + (bx - 8) + ' 22 H' + (bx + 8) + ' V50 L' + bx + ' 44 L' + (bx - 8) + ' 50Z', A, 2.4) + '<rect x="' + (bx - 8) + '" y="22" width="16" height="4" fill="' + GOLD + '"/>'; });
@@ -491,7 +507,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.5.0',
+    VERSION: '1.6.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     unitSvg: unitSvg, castleSvg: castleSvg, groundSvg: groundSvg,

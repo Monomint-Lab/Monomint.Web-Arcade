@@ -149,7 +149,7 @@ test('stages: the default team clears chapter 1 (Lv1 stages at Lv1, Lv2-3 stages
   const src = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
   const m = src.match(/var STAGES = (\[[\s\S]*?\]);/);
   assert.ok(m, 'STAGES not found');
-  const STAGES = Function('"use strict"; return ' + m[1])();
+  const STAGES = Function('"use strict"; return ' + m[1])().filter((st) => st.ch === 1);   // v1.19.0: chapter 2 is in samguk_ch2
   const team = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer'];
   assert.strictEqual(STAGES.length, 12, 'v1.16.0: chapter 1 of the history map has 12 places');
   for (const f of E.FIELD_IDS) assert.ok(STAGES.some((st) => st.field === f), 'every battlefield is used: ' + f);
@@ -578,7 +578,7 @@ test('straw boats: an arrow lost in the fog feeds the side it missed', () => {
 // v1.14.0: the per-field win-band test moved to samguk_fields.test.js
 test('stages on their fields: the default team clears all twelve with specials on', () => {
   const src = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
-  const STAGES = Function('"use strict"; return ' + src.match(/var STAGES = (\[[\s\S]*?\]);/)[1])();
+  const STAGES = Function('"use strict"; return ' + src.match(/var STAGES = (\[[\s\S]*?\]);/)[1])().filter((st) => st.ch === 1);   // v1.19.0: chapter 2 is in samguk_ch2
   for (const st of STAGES) {
     let wins = 0;
     for (let i = 0; i < 40; i++) {

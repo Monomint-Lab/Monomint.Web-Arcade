@@ -166,6 +166,16 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .ev-tab span { color: var(--sub); font-size: 13px; font-weight: 700; line-height: 1.2; }
 .ev-tab.is-on { background: #FFF8E6; box-shadow: inset 0 -4px 0 var(--red); }
 .ev-tab.is-locked { border-style: dashed; border-color: #8A7A5E; color: #6B5D45; }
+/* v1.19.0 장 고르기 */
+.ch-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 8px; }
+.ch-nav[hidden] { display: none; }
+.ch-btn {
+  min-height: 44px; padding: 4px 8px; border: 2px solid var(--ink); border-radius: 8px; background: #EADBB8; color: var(--ink);
+  font: inherit; font-size: 16px; font-weight: 800; line-height: 1.25; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.ch-btn--next { text-align: right; }
+.ch-btn.is-off { visibility: hidden; }
+.ch-btn:disabled { border-style: dashed; border-color: #8A7A5E; color: #6B5D45; cursor: default; }
 .fac-pick { display: grid; gap: 8px; }
 .fac-q { margin: 0 2px 2px; font-size: 16px; line-height: 1.45; }
 .fac-card {

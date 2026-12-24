@@ -73,7 +73,7 @@ test('balance with specials and weather shift: every hero 38-62%, stages clear, 
   }
   assert.ok(lw < 40, 'legends won ' + lw + ' of 100 with specials');
   const src = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
-  const STAGES = Function('"use strict"; return ' + src.match(/var STAGES = (\[[\s\S]*?\]);/)[1])();
+  const STAGES = Function('"use strict"; return ' + src.match(/var STAGES = (\[[\s\S]*?\]);/)[1])().filter((st) => st.ch === 1);   // v1.19.0: chapter 2 is in samguk_ch2
   const t5 = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer'];
   for (const st of STAGES) {
     let wins = 0;

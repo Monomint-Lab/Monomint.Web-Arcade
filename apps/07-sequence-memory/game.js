@@ -327,6 +327,14 @@
     el.classList.toggle('is-lit', !!on);
   }
 
+  /* Restart the press bounce, so the same tile twice in a row bounces twice. */
+  function bounce(i) {
+    var el = tiles[i];
+    el.classList.remove('is-tap');
+    void el.offsetWidth;
+    el.classList.add('is-tap');
+  }
+
   function setWrong(i, on) {
     var el = tiles[i];
     if (!el) return;
@@ -344,6 +352,7 @@
       tiles[i].classList.remove('is-lit');
       tiles[i].classList.remove('is-wrong');
       tiles[i].classList.remove('is-answer');
+      tiles[i].classList.remove('is-tap');
     }
   }
 
@@ -678,6 +687,7 @@
     if (S.phase === 'show') { hintBoard(); return; }
     if (S.phase !== 'input') return;
 
+    bounce(i);
     var expected = S.sequence[S.inputIndex];
     if (i === expected) {
       var fever = isFever();

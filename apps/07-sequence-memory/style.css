@@ -56,8 +56,8 @@ body.is-fever .grid-badge { color: var(--gold); border-color: rgba(255, 215, 106
 body.is-fever .phase.is-turn { color: var(--gold); }
 body.is-fever .tile.is-lit {
   background: var(--gold);
-  border-color: var(--gold);
-  box-shadow: 0 0 30px -2px rgba(255, 215, 106, .95);
+  border-color: #fff;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .85), 0 0 34px 0 rgba(255, 215, 106, .95);
 }
 body.is-fever .tile.is-lit .dot { background: var(--gold-ink); }
 body.is-fever .tile.is-lit .num { color: rgba(42, 28, 2, .68); }
@@ -430,12 +430,15 @@ body.is-fever .tile.is-lit .num { color: rgba(42, 28, 2, .68); }
   transition: background-color .09s, box-shadow .09s;
 }
 
+/* v1.5.0: a tile snaps on (no fade-in), rimmed in white, while the rest step back. */
 .tile.is-lit {
   background: var(--mint);
-  border-color: var(--mint);
-  box-shadow: 0 0 28px -2px rgba(56, 242, 199, .9);
+  border-color: #fff;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .85), 0 0 34px 0 rgba(56, 242, 199, .95);
   transform: scale(1.04);
+  transition-duration: 0s;
 }
+.board:has(.tile.is-lit) .tile:not(.is-lit):not(.is-wrong):not(.is-answer) { opacity: .55; }
 .tile.is-lit .dot { background: var(--mint-ink); box-shadow: none; }
 .tile.is-lit .num { color: rgba(4, 18, 14, .62); }
 
@@ -491,6 +494,13 @@ body.is-fever .tile.is-lit .num { color: rgba(42, 28, 2, .68); }
 
 /* Tap press feedback (touch + mouse). */
 .tile:active { transform: scale(.965); }
+/* v1.5.0: every accepted tap bounces once, even after the finger has lifted. */
+.tile.is-tap { animation: tapBounce .2s ease-out; }
+@keyframes tapBounce {
+  0% { transform: scale(.9); }
+  60% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
 
 /* ---------- Phase line ---------- */
 .phase {
@@ -880,6 +890,7 @@ body.is-fever .tile.is-lit .num { color: rgba(42, 28, 2, .68); }
   .board.is-grow { animation: none; }
   .board.is-clear .tile { animation: none; }
   .tile.is-lit { transform: none; }
+  .tile.is-tap { animation: none; }
   .tile.is-lit .dot { animation: none; }
   .tile.is-answer { animation: none; }
   .fx-ring, .fx-spark { animation: none; display: none; }

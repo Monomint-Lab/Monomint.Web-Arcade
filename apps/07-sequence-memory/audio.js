@@ -1,4 +1,4 @@
-/* MonoMint · NO.07 순서 기억 — Audio engine (v1.4.0)
+/* MonoMint · NO.07 순서 기억 — Audio engine (v1.5.0)
    Web Audio API runtime synthesis only. No external WAV/MP3 files, 0 dependencies.
    The mute flag lives in the game's own record object (monomint.seqmem.v1);
    this module only follows whatever value game.js hands it. */
@@ -57,7 +57,9 @@
     osc.type = type || 'sine';
     osc.frequency.setValueAtTime(freq, at);
     if (rampTo) osc.frequency.exponentialRampToValueAtTime(rampTo, at + duration);
-    g.gain.setValueAtTime(gain === undefined ? 0.4 : gain, at);
+    /* 8ms attack: a tone that starts at full volume clicks. */
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(gain === undefined ? 0.4 : gain, at + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, at + duration);
     osc.connect(g);
     g.connect(master);
@@ -83,9 +85,11 @@
       if (muted) return;
       var i = Math.max(0, Math.min(NOTES.length - 1, index | 0));
       var f = NOTES[i];
-      tone(f, 0.28, 'sine', 0.34);
-      tone(f * 2, 0.14, 'triangle', fever ? 0.1 : 0.04, null, 0.01);
-      if (fever) tone(f * 1.5, 0.16, 'triangle', 0.06, null, 0.03);
+      /* The high tiles of 4×4 / 5×5 are turned down so they do not pierce. */
+      var soft = f > 880 ? Math.sqrt(880 / f) : 1;
+      tone(f, 0.28, 'sine', 0.34 * soft);
+      tone(f * 2, 0.14, 'triangle', (fever ? 0.1 : 0.04) * soft, null, 0.01);
+      if (fever) tone(f * 1.5, 0.16, 'triangle', 0.06 * soft, null, 0.03);
     },
 
     /* A level cleared: a bright rising major chord. */

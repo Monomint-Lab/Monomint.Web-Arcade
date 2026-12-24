@@ -18,7 +18,7 @@ test('21: every stage box can be filled, pieces cover it exactly', () => {
 });
 
 test('21: stages 7-10 stay solvable within the hint solver budget', () => {
-  assert.strictEqual(E.STAGES.length, 10);
+  assert.strictEqual(E.STAGES.length, 20);
   for (const id of [7, 8, 9, 10]) {
     for (let n = 0; n < 40; n++) {
       const P = E.make(id, E.practice(id, n).seed);

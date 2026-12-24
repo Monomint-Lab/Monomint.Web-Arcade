@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.18.0)
+/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.19.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows the Korean page. Unit names, nations, classes and moves
    live in units.js next to their pixel art (ko/en on each entry). */
@@ -47,7 +47,11 @@ window.MM_I18N = {
     'locked': '잠김',
     'next': '다음: 스테이지 {n} · {name}',
     'river.he': '황하', 'river.huai': '회수', 'river.han': '한수', 'river.jiang': '장강',
-    'allClear': '1장 12곳을 모두 깼어요. 별 3개에 도전해 보세요. 2장은 곧 열려요.',
+    'allClear': '{n}장 12곳을 모두 깼어요. 별 3개에 도전해 보세요. {m}장은 곧 열려요.',
+    'allClearNext': '{n}장 12곳을 모두 깼어요. 별 3개에 도전하거나 {m}장으로 넘어가 보세요.',
+    'chPrev': '‹ {n}장', 'chNext': '{n}장 ›', 'chLock': '{n}장 · {name} 깨면',
+    'a11y.chNav': '장 고르기', 'a11y.chGo': '{n}장 「{name}」 열기', 'a11y.chLock': '{name} 깨면 {n}장이 열려요',
+    'river.jialing': '가릉강', 'mount.qinling': '진령',
     'chapter': '제{n}장 · {name} ({from}~{to}년)',
     'chapter.1': '중원에서 장강으로',
     'mapYear': '{y}년',
@@ -89,6 +93,20 @@ window.MM_I18N = {
     'stage.12': '합비 눈길',
     'stage.12.foe': '장료의 위나라 기병',
     'stage.12.note': '장료가 800 기병으로 손권의 10만을 막은 싸움',
+    /* v1.19.0 2장 · 한중에서 이릉으로 */
+    'chapter.2': '한중에서 이릉으로',
+    'stage.13': '와구관', 'stage.13.foe': '장합의 위나라 군', 'stage.13.note': '장비가 와구관에서 장합을 깨고 한중으로 가는 길을 연 싸움',
+    'stage.14': '양평관', 'stage.14.foe': '하후연·장합의 관문', 'stage.14.note': '유비가 한중으로 들어가는 관문을 두드린 곳',
+    'stage.15': '하변', 'stage.15.foe': '조홍·조휴의 위나라 군', 'stage.15.note': '장비와 마초가 하변으로 나갔다가 조홍에게 밀린 싸움',
+    'stage.16': '천탕산', 'stage.16.foe': '위나라 군량 산채', 'stage.16.note': '황충과 엄안이 위나라 군량을 쌓아 둔 산채를 빼앗은 곳',
+    'stage.17': '정군산', 'stage.17.foe': '하후연의 위나라 군', 'stage.17.note': '황충이 하후연을 베고 한중의 승부를 가른 산',
+    'stage.18': '한수의 밤', 'stage.18.foe': '조조의 본대', 'stage.18.note': '조운이 진영 문을 열어 두고 조조의 대군을 물린 밤',
+    'stage.19': '야곡 계륵', 'stage.19.foe': '조조의 친위대', 'stage.19.note': '조조가 한중을 계륵이라 부르며 물러난 골짜기',
+    'stage.20': '상용', 'stage.20.foe': '상용을 지키는 위나라 군', 'stage.20.note': '유봉과 맹달이 한수를 따라 내려가 상용을 손에 넣은 곳',
+    'stage.21': '번성 물길', 'stage.21.foe': '조인·우금·방덕의 위나라 군', 'stage.21.note': '관우가 불어난 한수로 우금의 칠군을 물에 잠기게 한 성',
+    'stage.22': '맥성', 'stage.22.foe': '여몽의 오나라 군', 'stage.22.note': '형주를 잃은 관우가 마지막으로 머문 작은 성',
+    'stage.23': '효정', 'stage.23.foe': '손환·한당·주태의 오나라 군', 'stage.23.note': '유비가 장강을 따라 내려가며 오나라 진채를 밀어낸 길',
+    'stage.24': '이릉 화공', 'stage.24.foe': '육손의 오나라 군', 'stage.24.note': '육손이 촉의 긴 진채에 불을 질러 유비의 동정을 끝낸 싸움',
 
     'rosterTitle': '장수 도감',
     'rosterHint': '카드를 눌러 살펴보고, 조각과 엽전으로 레벨을 올려요.',
@@ -127,7 +145,7 @@ window.MM_I18N = {
     'castle.ruxu': '유수오',
 
     /* v1.18.0 세력 사건 */
-    'ev.tabMain': '본편', 'ev.tabMainSub': '촉 · 1장',
+    'ev.tabMain': '본편', 'ev.tabMainSub': '촉 · {n}장',
     'ev.tabEv': '세력 사건', 'ev.lockShort': '합비를 깨면 열림', 'ev.pickShort': '위 · 오 고르기',
     'ev.locked': '세력 사건은 1장 마지막 합비를 깨면 열려요.',
     'ev.pickQ': '어느 쪽 이야기를 따라갈까요? 언제든 바꿀 수 있고, 깬 곳은 그대로 남아요.',
@@ -158,6 +176,8 @@ window.MM_I18N = {
     'stage.607': '석정', 'stage.607.foe': '조휴의 위나라 군', 'stage.607.note': '주방의 거짓 항복에 조휴가 걸려든 싸움',
     'castle.chibi': '적벽 수채', 'castle.xiaoyao': '소요진', 'castle.dingjun': '정군산 진채', 'castle.fancheng': '번성',
     'castle.jieting': '가정 진채', 'castle.caoying': '조조의 대채', 'castle.gongan': '공안성', 'castle.yiling': '이릉 진채', 'castle.shiting': '석정 진채',
+    'castle.wakou': '와구관', 'castle.yangping': '양평관', 'castle.xiabian': '하변 진채', 'castle.tiandang': '천탕산 산채', 'castle.hanshui': '한수 진채',
+    'castle.xiegu': '야곡 관문', 'castle.shangyong': '상용성', 'castle.maicheng': '맥성', 'castle.xiaoting': '효정 진채',
     'miss': '빗나감',
     'streak': '{n}연속 처치!',
     'lv': 'Lv{n}',
@@ -649,7 +669,11 @@ window.MM_I18N = {
     'locked': 'Locked',
     'next': 'Next: stage {n} · {name}',
     'river.he': 'Yellow R.', 'river.huai': 'Huai R.', 'river.han': 'Han R.', 'river.jiang': 'Yangtze',
-    'allClear': 'All 12 places of chapter 1 cleared. Try for 3 stars. Chapter 2 opens soon.',
+    'allClear': 'All 12 places of chapter {n} cleared. Try for 3 stars. Chapter {m} opens soon.',
+    'allClearNext': 'All 12 places of chapter {n} cleared. Try for 3 stars, or go on to chapter {m}.',
+    'chPrev': '‹ Ch. {n}', 'chNext': 'Ch. {n} ›', 'chLock': 'Ch. {n} · clear {name}',
+    'a11y.chNav': 'Pick a chapter', 'a11y.chGo': 'Go to chapter {n}, {name}', 'a11y.chLock': 'Chapter {n} opens when you clear {name}',
+    'river.jialing': 'Jialing R.', 'mount.qinling': 'Qinling',
     'chapter': 'Chapter {n} · {name} ({from}-{to})',
     'chapter.1': 'From the Central Plain to the Yangtze',
     'mapYear': '{y}',
@@ -691,6 +715,20 @@ window.MM_I18N = {
     'stage.12': 'Hefei snow road',
     'stage.12.foe': 'Zhang Liao\'s Wei riders',
     'stage.12.note': 'Zhang Liao holds off Sun Quan with 800 riders',
+    /* v1.19.0 chapter 2 */
+    'chapter.2': 'From Hanzhong to Yiling',
+    'stage.13': 'Wakou Pass', 'stage.13.foe': 'Zhang He\'s Wei army', 'stage.13.note': 'Zhang Fei beats Zhang He at Wakou and opens the road to Hanzhong',
+    'stage.14': 'Yangping Pass', 'stage.14.foe': 'Xiahou Yuan and Zhang He\'s gate', 'stage.14.note': 'Liu Bei knocks on the gate into Hanzhong',
+    'stage.15': 'Xiabian', 'stage.15.foe': 'Cao Hong and Cao Xiu\'s Wei army', 'stage.15.note': 'Zhang Fei and Ma Chao push to Xiabian and are driven back by Cao Hong',
+    'stage.16': 'Mount Tiandang', 'stage.16.foe': 'Wei\'s grain fort', 'stage.16.note': 'Huang Zhong and Yan Yan take the hill where Wei kept its grain',
+    'stage.17': 'Mount Dingjun', 'stage.17.foe': 'Xiahou Yuan\'s Wei army', 'stage.17.note': 'Huang Zhong cuts down Xiahou Yuan and decides the fight for Hanzhong',
+    'stage.18': 'Han River night', 'stage.18.foe': 'Cao Cao\'s main army', 'stage.18.note': 'Zhao Yun leaves his camp gate open and turns back Cao Cao\'s host',
+    'stage.19': 'Xiegu, chicken rib', 'stage.19.foe': 'Cao Cao\'s guard', 'stage.19.note': 'Cao Cao calls Hanzhong a chicken rib and pulls back down the valley',
+    'stage.20': 'Shangyong', 'stage.20.foe': 'Wei\'s Shangyong garrison', 'stage.20.note': 'Liu Feng and Meng Da sail down the Han and take Shangyong',
+    'stage.21': 'Fancheng flood', 'stage.21.foe': 'Cao Ren, Yu Jin and Pang De\'s Wei army', 'stage.21.note': 'Guan Yu floods the Han and drowns Yu Jin\'s seven armies',
+    'stage.22': 'Maicheng', 'stage.22.foe': 'Lu Meng\'s Wu army', 'stage.22.note': 'Guan Yu makes his last stand in a small fort after losing Jing',
+    'stage.23': 'Xiaoting', 'stage.23.foe': 'Sun Huan, Han Dang and Zhou Tai\'s Wu army', 'stage.23.note': 'Liu Bei sails down the Yangtze and drives back the Wu camps',
+    'stage.24': 'Yiling fire', 'stage.24.foe': 'Lu Xun\'s Wu army', 'stage.24.note': 'Lu Xun sets fire to Shu\'s long line of camps and ends Liu Bei\'s march',
 
     'rosterTitle': 'Hero codex',
     'rosterHint': 'Tap a card to look, and level up with shards and coins.',
@@ -729,7 +767,7 @@ window.MM_I18N = {
     'castle.ruxu': 'Ruxu Fort',
 
     /* v1.18.0 faction events */
-    'ev.tabMain': 'Story', 'ev.tabMainSub': 'Shu · Ch. 1',
+    'ev.tabMain': 'Story', 'ev.tabMainSub': 'Shu · Ch. {n}',
     'ev.tabEv': 'Faction events', 'ev.lockShort': 'Opens after Hefei', 'ev.pickShort': 'Pick Wei or Wu',
     'ev.locked': 'Faction events open once you win Hefei, the last place of chapter 1.',
     'ev.pickQ': 'Whose story do you want to follow? You can switch any time, and cleared places stay cleared.',
@@ -760,6 +798,8 @@ window.MM_I18N = {
     'stage.607': 'Shiting', 'stage.607.foe': 'Cao Xiu\'s Wei army', 'stage.607.note': 'Cao Xiu falls for Zhou Fang\'s false surrender',
     'castle.chibi': 'Red Cliffs Moorings', 'castle.xiaoyao': 'Xiaoyao Ford', 'castle.dingjun': 'Dingjun Camp', 'castle.fancheng': 'Fancheng',
     'castle.jieting': 'Jieting Camp', 'castle.caoying': 'Cao Cao\'s Camp', 'castle.gongan': 'Gong\'an', 'castle.yiling': 'Yiling Camp', 'castle.shiting': 'Shiting Camp',
+    'castle.wakou': 'Wakou Pass', 'castle.yangping': 'Yangping Pass', 'castle.xiabian': 'Xiabian Camp', 'castle.tiandang': 'Tiandang Fort', 'castle.hanshui': 'Han River Camp',
+    'castle.xiegu': 'Xiegu Gate', 'castle.shangyong': 'Shangyong', 'castle.maicheng': 'Maicheng', 'castle.xiaoting': 'Xiaoting Camp',
     'miss': 'Miss',
     'streak': '{n} in a row!',
     'lv': 'Lv{n}',

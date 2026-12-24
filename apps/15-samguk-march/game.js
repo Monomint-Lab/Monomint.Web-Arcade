@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.18.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.19.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -62,11 +62,26 @@
     { n: 9, ch: 1, year: 208, at: [150, 346], castle: 'huarong', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'archer', 'cavalry', 'caocao', 'xuchu', 'zhangliao'], foodMul: 0.9, enemyCastle: 2800, lv: 3, schemes: ['feint'] },
     { n: 10, ch: 1, year: 209, at: [96, 304], castle: 'jiangling', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'caoren', 'caohong', 'manchong'], foodMul: 0.9, enemyCastle: 3000, lv: 3, schemes: ['supply'] },
     { n: 11, ch: 1, year: 213, at: [316, 262], castle: 'ruxu', field: 'sea', nation: 'wu', theirs: ['rattan', 'crossbow', 'horsearcher', 'sunquan', 'lumeng', 'ganning'], foodMul: 0.9, enemyCastle: 3200, lv: 3, schemes: ['discord'] },
-    { n: 12, ch: 1, year: 215, at: [286, 196], castle: 'hefei', field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun', 'xuhuang'], foodMul: 1.15, enemyCastle: 4000, lv: 3, schemes: ['feint'] }
+    { n: 12, ch: 1, year: 215, at: [286, 196], castle: 'hefei', field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun', 'xuhuang'], foodMul: 1.15, enemyCastle: 4000, lv: 3, schemes: ['feint'] },
+    /* v1.19.0 Chapter 2, 한중에서 이릉으로 (215-222): Liu Bei takes Hanzhong from Cao Cao, Guan Yu goes north to Fancheng
+       and falls at Maicheng, and Liu Bei's march on Wu ends in the fire at Yiling. Its own map (MAP2) of the Han and the
+       upper Yangtze. Enemy Lv 4 to 6, one step every four places; look = the foe keep's shape, picked for the place (passes get a gatehouse, Fancheng its moat, Yiling the great wall) */
+    { n: 13, ch: 2, year: 215, at: [150, 230], castle: 'wakou', field: 'canyon', nation: 'wei', theirs: ['spear', 'archer', 'lightcav', 'caohong', 'xuhuang', 'zhanghe'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['feint'], look: 2 },
+    { n: 14, ch: 2, year: 217, at: [40, 150], castle: 'yangping', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'xiahouba', 'zhanghe', 'xiahouyuan'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['supply'], look: 5 },
+    { n: 15, ch: 2, year: 218, at: [40, 50], castle: 'xiabian', field: 'snowfield', nation: 'wei', theirs: ['pikeman', 'horsearcher', 'ironcav', 'caoxiu', 'xuhuang', 'caohong'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['discord'], look: 1 },
+    { n: 16, ch: 2, year: 218, at: [104, 92], castle: 'tiandang', field: 'canyon', nation: 'wei', theirs: ['spear', 'firearrow', 'lightcav', 'xiahouba', 'xuhuang', 'zhanghe'], foodMul: 0.95, enemyCastle: 3600, lv: 4, schemes: ['supply'], look: 2 },
+    { n: 17, ch: 2, year: 219, at: [64, 210], castle: 'dingjun', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'crossbow', 'cavalry', 'zhanghe', 'xuhuang', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3800, lv: 5, schemes: ['feint'], look: 4 },
+    { n: 18, ch: 2, year: 219, at: [166, 150], castle: 'hanshui', field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'zhanghe', 'caocao'], foodMul: 1.0, enemyCastle: 3800, lv: 5, schemes: ['morale'], look: 6 },
+    { n: 19, ch: 2, year: 219, at: [176, 56], castle: 'xiegu', field: 'gate', nation: 'wei', theirs: ['halberdier', 'crossbow', 'ironcav', 'caozhang', 'xuchu', 'caocao'], foodMul: 0.95, enemyCastle: 4000, lv: 5, schemes: ['discord'], look: 5 },
+    { n: 20, ch: 2, year: 219, at: [246, 120], castle: 'shangyong', field: 'gate', nation: 'wei', theirs: ['swordsman', 'crossbow', 'lightcav', 'wenpin', 'manchong', 'caoxiu'], foodMul: 0.9, enemyCastle: 3800, lv: 5, schemes: ['supply'], look: 3 },
+    { n: 21, ch: 2, year: 219, at: [314, 176], castle: 'fancheng', field: 'sea', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'pangde', 'yujin', 'caoren'], foodMul: 0.95, enemyCastle: 4200, lv: 6, schemes: ['morale'], look: 7 },
+    { n: 22, ch: 2, year: 219, at: [276, 262], castle: 'maicheng', field: 'snowfield', nation: 'wu', theirs: ['rattan', 'archer', 'lightcav', 'panzhang', 'zhuran', 'lumeng'], foodMul: 0.95, enemyCastle: 4200, lv: 6, schemes: ['discord'], look: 3 },
+    { n: 23, ch: 2, year: 222, at: [110, 296], castle: 'xiaoting', field: 'canyon', nation: 'wu', theirs: ['shieldman', 'crossbow', 'horsearcher', 'sunhuan', 'handang', 'zhoutai'], foodMul: 0.9, enemyCastle: 4000, lv: 6, schemes: ['feint'], look: 4 },
+    { n: 24, ch: 2, year: 222, at: [200, 318], castle: 'yiling', field: 'night', nation: 'wu', theirs: ['rattan', 'firearrow', 'fireman', 'xusheng', 'zhuran', 'luxun'], foodMul: 1.1, enemyCastle: 4800, lv: 6, schemes: ['supply'], look: 9 }
   ];
   /* v1.16.0: where the stars of the five older stages went (old number -> new number); a record with mapV 1 is already moved */
   var STAR_MOVE = { 1: 1, 2: 7, 3: 2, 4: 12, 5: 8 };
-  var CHAPTERS = [{ n: 1, from: 200, to: 215 }];
+  var CHAPTERS = [{ n: 1, from: 200, to: 215, first: 1, last: 12 }, { n: 2, from: 215, to: 222, first: 13, last: 24 }];
   /* v1.18.0 세력 사건: after chapter 1 (합비, stage 12) is won, the 세력 사건 tab opens with two routes of seven
      battles each, told from Wei's or Wu's side (설계서 §9). They sit on the same chapter-1 map, are not counted in the
      100-stage campaign, and keep their stars under 501-507 (Wei) and 601-607 (Wu) so the campaign can grow to 100
@@ -619,14 +634,32 @@
     lakes: [[122, 372, 40, 13], [322, 372, 30, 11], [304, 226, 16, 8]],                                        // 동정호 · 파양호 · 소호
     hills: [[20, 64], [44, 56], [30, 90], [150, 228], [172, 240], [236, 262], [252, 250], [268, 270], [18, 344], [44, 356], [340, 330]]
   };
+  MAP1.fields = [[60, 60, 120, 70], [250, 110, 140, 90], [170, 260, 160, 70]];
+  MAP1.names = [['river.he', 74, 44], ['river.huai', 196, 200], ['river.han', 124, 250], ['river.jiang', 304, 308]];
+  /* v1.19.0 chapter 2: the west — the Hanzhong basin under the Qinling ridge, the Han flowing east past Shangyong to
+     Fancheng and south to the Yangtze, and the Yangtze leaving the Three Gorges at Xiaoting and Yiling */
+  var MAP2 = {
+    rivers: [
+      { w: 5, pts: [[0, 124], [50, 118], [100, 128], [150, 126], [204, 140], [250, 158], [292, 186], [318, 222], [326, 262], [340, 300], [360, 322]] },  // 한수
+      { w: 3, pts: [[96, 0], [92, 40], [70, 80], [60, 116]] },                                                                                      // 포수(야곡 골짜기)
+      { w: 4, pts: [[0, 196], [20, 236], [26, 280], [12, 330], [0, 360]] },                                                                         // 가릉강
+      { w: 9, pts: [[0, 344], [50, 334], [90, 344], [140, 340], [180, 326], [226, 334], [270, 350], [316, 352], [360, 340]] }                        // 장강
+    ],
+    lakes: [[330, 378, 34, 10]],                                                                                                                    // 동정호 끝자락
+    hills: [[136, 24], [152, 16], [212, 30], [228, 20], [276, 54], [294, 44], [326, 70], [16, 98], [132, 182], [200, 206], [218, 220], [236, 200],
+      [24, 272], [70, 268], [90, 252], [236, 276], [300, 120]],
+    fields: [[100, 132, 110, 26], [290, 226, 70, 60], [160, 322, 120, 30]],
+    names: [['river.han', 206, 182], ['river.jialing', 40, 300], ['river.jiang', 252, 372], ['mount.qinling', 236, 92]]
+  };
+  var MAPS = { 1: MAP1, 2: MAP2 };
   function drawHistMap(ch, list, color) {
     var svg = $('mapSvg');
     if (mapDrawn !== ch + lang()) {
       mapDrawn = ch + lang();
       svg.textContent = '';
-      var m = MAP1;
+      var m = MAPS[ch] || MAP1;   // a 세력 사건 route is drawn on the chapter-1 map
       svg.appendChild(sv('rect', { x: 0, y: 0, width: 360, height: 380, fill: '#F3E3BE' }));
-      [[60, 60, 120, 70], [250, 110, 140, 90], [170, 260, 160, 70]].forEach(function (b) {   // soft patches of farmland
+      m.fields.forEach(function (b) {   // soft patches of farmland
         svg.appendChild(sv('ellipse', { cx: b[0], cy: b[1], rx: b[2], ry: b[3], fill: '#EBD8AC', opacity: '.7' }));
       });
       m.hills.forEach(function (h) {
@@ -642,8 +675,9 @@
         svg.appendChild(sv('path', { d: smooth(r.pts), fill: 'none', stroke: '#9CCBE0', 'stroke-width': r.w, 'stroke-linecap': 'round' }));
       });
       /* river names along the water, so it reads as a map */
-      [['river.he', 74, 44], ['river.huai', 196, 200], ['river.han', 124, 250], ['river.jiang', 304, 308]].forEach(function (r) {
-        var tx = sv('text', { x: r[1], y: r[2], fill: '#2F5F78', 'font-size': 13, 'font-weight': 800, 'paint-order': 'stroke', stroke: '#F3E3BE', 'stroke-width': 3 });
+      m.names.forEach(function (r) {
+        var hill = r[0].indexOf('mount.') === 0;
+        var tx = sv('text', { x: r[1], y: r[2], fill: hill ? '#6B5232' : '#2F5F78', 'font-size': 13, 'font-weight': 800, 'paint-order': 'stroke', stroke: '#F3E3BE', 'stroke-width': 3 });
         tx.textContent = t(r[0]); svg.appendChild(tx);
       });
       svg.appendChild(sv('g', { id: 'mapRoute' }));
@@ -677,6 +711,8 @@
     if (f) { var on = document.querySelector('#stageList .is-on'); if (on) on.focus(); }
   }
   $('tabMain').addEventListener('click', function () { setTab('main'); });
+  $('chPrev').addEventListener('click', function () { goChapter(-1); });   // v1.19.0
+  $('chNext').addEventListener('click', function () { goChapter(1); });
   $('tabEv').addEventListener('click', function () { setTab('ev'); });
   $('facSwap').addEventListener('click', function () { setFac(''); });
   ['wei', 'wu'].forEach(function (f) { $('fac-' + f).addEventListener('click', function () { setFac(f); }); });
@@ -688,6 +724,7 @@
     var te = $('tabEv');
     te.setAttribute('aria-disabled', open ? 'false' : 'true');
     te.classList.toggle('is-locked', !open);
+    $('tabMainSub').textContent = t('ev.tabMainSub', { n: stg(mainSel).ch });   // v1.19.0: the chapter you are on
     $('tabEvSub').textContent = open ? (rec.fac ? lbl(U.NATIONS[rec.fac]) : t('ev.pickShort')) : t('ev.lockShort');
     $('facPick').hidden = !picking;
     $('facSwap').hidden = !(ev && rec.fac);
@@ -700,6 +737,31 @@
       var face = $('fac-' + f + '-f');
       face.textContent = ''; face.appendChild(faceCanvas(r.lead, f, 52));
     });
+  }
+  /* v1.19.0: the chapter buttons under the map title. The next chapter opens once the last place of this one is
+     cleared (the same rule as every stage: the one before it has a star) */
+  function renderChNav(chap) {
+    $('chNav').hidden = !chap;
+    if (!chap) return;
+    var prev = CHAPTERS[chap.n - 2], next = CHAPTERS[chap.n];
+    var bp = $('chPrev'), bn = $('chNext');
+    bp.classList.toggle('is-off', !prev);
+    bp.disabled = !prev;
+    bp.textContent = prev ? t('chPrev', { n: prev.n }) : '';
+    bp.setAttribute('aria-label', prev ? t('a11y.chGo', { n: prev.n, name: t('chapter.' + prev.n) }) : '');
+    bn.classList.toggle('is-off', !next);
+    var open = !!next && unlocked(next.first);
+    bn.disabled = !open;
+    bn.textContent = !next ? '' : open ? t('chNext', { n: next.n }) : t('chLock', { n: next.n, name: t('stage.' + (next.first - 1)) });
+    bn.setAttribute('aria-label', !next ? '' : open ? t('a11y.chGo', { n: next.n, name: t('chapter.' + next.n) })
+      : t('a11y.chLock', { n: next.n, name: t('stage.' + (next.first - 1)) }));
+  }
+  function goChapter(d) {
+    var cur = CHAPTERS[stg(mainSel).ch - 1], to = CHAPTERS[cur.n - 1 + d];
+    if (!to || !unlocked(to.first)) return;
+    pickSel(firstOpen(to.first, to.last));
+    sfx('tap');
+    renderStart();
   }
   function renderStart() {
     renderAdmin();
@@ -735,8 +797,10 @@
     var mn = $('mapNote'); mn.textContent = '';
     mn.appendChild(el('b', '', stNo(sel.n) + '. ' + t('stage.' + sel.n)));
     mn.appendChild(document.createTextNode(' · ' + t('mapNote', { y: sel.year, note: t('stage.' + sel.n + '.note') })));
+    renderChNav(ev || picking ? null : chap);
     var allClear = shown.every(function (st) { return rec.stars[st.n]; }), lastN = shown[shown.length - 1].n;
-    $('mapNext').textContent = (allClear && stageSel === lastN && rec.stars[lastN] === 3 ? t(ev ? 'evAllClear' : 'allClear')
+    var doneTxt = ev ? t('evAllClear') : t(CHAPTERS[chap.n] ? 'allClearNext' : 'allClear', { n: chap.n, m: chap.n + 1 });
+    $('mapNext').textContent = (allClear && stageSel === lastN && rec.stars[lastN] === 3 ? doneTxt
       : t(ev ? 'ev.next' : 'next', { n: stNo(stageSel), name: t('stage.' + stageSel + '.foe') })) + ' · ' + t('enemyLv', { n: sel.lv });
     ['histMap', 'mapNote', 'mapScene', 'mapNext', 'wxLine', 'fieldLine'].forEach(function (id) { $(id).hidden = picking; });
     if (picking) $('mapCh').textContent = t('ev.tabEv');
@@ -4129,7 +4193,7 @@
     return t(r.won ? 'share.win' : 'share.lose', { n: stNo(r.stage), name: t('stage.' + r.stage), y: st.year, stars: starText(r.stars), t: fmtClock(r.t) });
   }
   function drawShareCard() {
-    var r = lastResult, st = STAGES[r.stage - 1], W = 720, c = document.createElement('canvas');
+    var r = lastResult, st = stg(r.stage), W = 720, c = document.createElement('canvas');
     c.width = W; c.height = W;
     var g = c.getContext('2d'), F = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
     /* text shrinks to fit maxW (long place names, English, the site address) instead of running off the card */

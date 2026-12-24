@@ -19,7 +19,7 @@ require(path.join(APP, 'i18n.js'));
 const D = global.window.MM_I18N;
 
 test('events: two roads of seven, numbered 501-507 and 601-607, years in order, no two on one spot', () => {
-  assert.strictEqual(E.VERSION, '1.18.0');
+  assert.ok(/^1\.(1[89]|[2-9]\d)\./.test(E.VERSION), 'v1.18.0 or later');
   assert.strictEqual(EV.length, 14);
   for (const [fac, base] of [['wei', 500], ['wu', 600]]) {
     const road = EV.filter((st) => st.ev === fac);

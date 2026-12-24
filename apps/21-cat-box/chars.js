@@ -42,6 +42,6 @@ function draw1(cells,S,fur,k,awake){const K=window.CatBox.kind(cells);const has=
   wavy:[-1,1].map(i=>[0,1,2].map(j=>`<circle cx="${cx+i*(20+j*5)*u}" cy="${cy+(7+(j%2)*5)*u}" r="${1.8*u}" fill="${ink}"/>`).join('')).join('')+P_(`M${at(-2,-22)}q${-10*u} ${-6*u} ${0} ${-10*u}q${10*u} ${-2*u} ${6*u} ${6*u}`,2.5)}[K];
  const paws=md==='love'?[-1,1].map(i=>`<ellipse class="knead k${i>0?2:1}" cx="${cx+i*17*u}" cy="${cy+36*u}" rx="${10*u}" ry="${7*u}" fill="${F}" stroke="${D}" stroke-width="${3*u}"/>`).join(''):'';
  s+=`<g class="head">${ear(-1)}${ear(1)}<ellipse cx="${cx}" cy="${cy+4*u}" rx="${37*u}" ry="${31*u}" fill="${F}"/>${e}<path d="M${at(-4,11)}h${8*u}l${-4*u} ${5*u}z" fill="#e8607a"/>${mo}${whisk}${T}</g>${paws}${ex_}`;
- return `<g class="cat ${md}" style="pointer-events:none">${s}</g>`}
+ return `<g class="cat ${md}">${s}</g>`}
 window.CatChars = { draw: draw1, FUR: FUR };
 }());

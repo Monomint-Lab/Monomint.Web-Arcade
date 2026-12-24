@@ -3,6 +3,10 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## 21 고양이 상자 v1.0.1 (2026-12-24)
+
+- 상자에 앉은 고양이를 탭해 꺼낼 수 있도록 고양이 그림의 `pointer-events:none` 제거(탭이 칸으로 새어 꺼내기가 안 되던 문제). 버전 pill·`?v=` 1.0.1.
+
 ## 19 킹받는 퀸 v1.4.2 (2026-12-24)
 
 - 규칙 문구를 「체스 퀸 아님! 바로 옆 대각 1칸(주변 8칸)만 금지 · 2칸 이상 대각선은 OK」로 바꿈(영문: "Not chess! No touching (1-cell diagonal) — 2+ cells away is OK"). 상단 1줄 힌트·? 규칙 창·3컷 튜토리얼 2장·가이드에 같은 문구.

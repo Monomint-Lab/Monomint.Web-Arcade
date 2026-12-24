@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.4.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.5.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -43,12 +43,16 @@
   var app = $('app');
   var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  /* ---------- stages (plan: 1 Wei soldiers + Xu Chu, 2 Wu, 3 Wei main army) ---------- */
+  /* ---------- stages (plan: 1 Wei soldiers + Xu Chu, 2 Wu, 3 Wei main army;
+     v1.5.0: 4 the snow road at Hefei, 5 the fleet at Red Cliffs). field = the battlefield's effects (engine TERRAIN) */
   var STAGES = [
-    { n: 1, nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun'], foodMul: 0.8, enemyCastle: 2400, lv: 1 },
-    { n: 2, nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu'], foodMul: 0.95, enemyCastle: 3000, lv: 1 },
-    { n: 3, nation: 'wei', theirs: ['spear', 'archer', 'zhangliao', 'caocao', 'simayi'], foodMul: 1.0, enemyCastle: 3000, lv: 2 }
+    { n: 1, field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun'], foodMul: 0.8, enemyCastle: 2400, lv: 1 },
+    { n: 2, field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu'], foodMul: 0.95, enemyCastle: 3000, lv: 1 },
+    { n: 3, field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'zhangliao', 'caocao', 'simayi'], foodMul: 1.0, enemyCastle: 3000, lv: 2 },
+    { n: 4, field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun'], foodMul: 1.0, enemyCastle: 3200, lv: 2 },
+    { n: 5, field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'caocao', 'xuchu', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3000, lv: 3 }
   ];
+  var LAST = STAGES.length;
   var DEFAULT_TEAM = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer'];
   var STARTERS = DEFAULT_TEAM.concat(['cavalry']);   // the rest open one by one through 장수 모집
   var START_COINS = 1000;                             // one ten-pull to begin with
@@ -76,7 +80,8 @@
     return { team: team, stars: { 1: +stars[1] || 0, 2: +stars[2] || 0, 3: +stars[3] || 0 },
       muted: !!r.muted, plays: +r.plays || 0, wins: +r.wins || 0,
       coins: r.coins == null ? START_COINS : Math.max(0, +r.coins || 0), owned: owned, lv: lv, shards: shards,
-      pity: Math.max(0, +r.pity || 0), pulls: +r.pulls || 0, daily: typeof r.daily === 'string' ? r.daily : '' };
+      pity: Math.max(0, +r.pity || 0), pulls: +r.pulls || 0, daily: typeof r.daily === 'string' ? r.daily : '',
+      coach: !!r.coach };   // v1.5.0: the first-battle guide was seen (same storage key, one more field)
   }
   var rec = loadRec();
   function saveRec() {
@@ -93,6 +98,7 @@
   /* ---------- weather: rolled before a battle, shown on the start card ---------- */
   var WX_ICON = { clear: '☀', rain: '☂', snow: '❄', wind: '≋', fog: '☁' };
   function weatherIcon(id) { return WX_ICON[id] || ''; }
+  var FIELD_ICON = { gate: '⛩', canyon: '⛰', night: '☾', snowfield: '❆', sea: '⚓' };
   var weather = { id: 'clear', wind: 0 };
   function rollWeather(r) {
     r = r || Math.random;
@@ -111,7 +117,7 @@
   function unlocked(n) { return n === 1 || rec.stars[n - 1] > 0; }
 
   var stageSel = 1;
-  for (var si = 3; si >= 1; si--) if (unlocked(si) && !rec.stars[si]) { stageSel = si; break; }
+  for (var si = LAST; si >= 1; si--) if (unlocked(si) && !rec.stars[si]) { stageSel = si; break; }
 
   /* ---------- pixel sprites ---------- */
   var FW = U.FRAME_W, FH = U.FRAME_H;   // 96 × 68 (v1.3.0 HD pixel art, 1 art pixel = 1 CSS pixel)
@@ -167,7 +173,7 @@
      sprites above stay on screen, so the game never waits for the art. */
   var TOON = window.SamgukToon || null;
   var TB = TOON ? TOON.UNIT_BOX : null;
-  var TK = 0.6, TH = 78, TFEET = 84;   // art scale, frame height, feet line in toon units
+  var TK = 0.78, TH = 100, TFEET = 84;  // art scale, frame height, feet line in toon units (v1.5.0: 0.6 → 0.78, bigger on the field)
   /* the art arrives a moment after the page: swap it in wherever pixel art stands in for it */
   function toonArrived() {
     spriteCache = {}; castleC = {}; groundKey = '';
@@ -239,12 +245,14 @@
     if (im) {
       /* the toon figure from the helmet plume to the base, fitted to the window and stood on its bottom */
       g.imageSmoothingEnabled = true;
-      var top = TB.y, bot = whole ? 88 : 64, k2 = Math.min(win.w * px / TB.w, win.h * px / (bot - top));
+      /* v1.5.0: crop to the figure (helmet to belt on cards, plume to base when whole) so it fills the
+         window; a long weapon may run off the side, the face and armour are what tell heroes apart */
+      var top = whole ? -24 : -12, bot = whole ? 88 : 62, k2 = Math.min(win.w * px / (whole ? TB.w : 60), win.h * px / (bot - top));
       var dw2 = TB.w * k2, dh2 = TB.h * k2;
       g.translate(win.w * px / 2, 0);
       if (flip) g.scale(-1, 1);
       if (kind === 'attack') { g.translate(0, win.h * px); g.rotate(0.12); g.translate(0, -win.h * px); }
-      g.drawImage(im, -dw2 / 2, win.h * px - (bot - top) * k2, dw2, dh2);
+      g.drawImage(im, -dw2 / 2, win.h * px - (bot - TB.y) * k2, dw2, dh2);
       return c;
     }
     g.imageSmoothingEnabled = false;
@@ -323,10 +331,13 @@
       b.addEventListener('click', function () { if (!open) return; stageSel = st.n; renderStart(); });
       list.appendChild(b);
     });
-    var allClear = rec.stars[1] && rec.stars[2] && rec.stars[3];
-    $('mapNext').textContent = (allClear && stageSel === 3 && rec.stars[3] === 3 ? t('allClear')
+    var allClear = STAGES.every(function (st) { return rec.stars[st.n]; });
+    $('mapNext').textContent = (allClear && stageSel === LAST && rec.stars[LAST] === 3 ? t('allClear')
       : t('next', { n: stageSel, name: t('stage.' + stageSel + '.foe') })) + ' · ' + t('enemyLv', { n: STAGES[stageSel - 1].lv });
     $('wxLine').textContent = weatherIcon(weather.id) + ' ' + t('weatherLine', { name: t('weather.' + weather.id), desc: weatherDesc() });
+    var fld = STAGES[stageSel - 1].field, cmb = E.COMBOS[weather.id + '|' + fld];
+    $('fieldLine').textContent = FIELD_ICON[fld] + ' ' + t('fieldLine', { name: t('field.' + fld), desc: t('field.' + fld + '.desc') }) +
+      (cmb ? ' · ' + t('comboLine', { name: t('combo.' + cmb.id), desc: t('combo.' + cmb.id + '.desc') }) : '');
     $('coinLine').textContent = t('coins', { n: rec.coins.toLocaleString() }) + (dailyOpen() ? ' · ' + t('dailyReady', { n: DAILY_BONUS }) : '');
     renderSlots($('teamSlots'), rec.team, function () { openRoster(); });
   }
@@ -658,22 +669,40 @@
     var seed = seedOverride || (Date.now() & 0x7fffffff);
     battle = new E.Battle({ seed: seed, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
-      myLevels: rec.lv, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true });
+      myLevels: rec.lv, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, field: stage.field });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};
     stopT = 0; stopAt = -1; streak = 0; streakT = -9; spBanner = null;
     makeWeather();
     $('pauseOv').hidden = true;
+    $('coachOv').hidden = true;
     $('stageName').textContent = n + '. ' + t('stage.' + n);
     var bn = battle.sides[0].bonus;
     $('bonusLine').textContent = bn ? lbl(U.NATION_BONUS[bn]) : '';
-    $('wxChip').textContent = weatherIcon(weather.id) + ' ' + t('weather.' + weather.id);
+    $('wxChip').textContent = chipText();
+    if (battle.comboId) { spBanner = { text: t('comboOn', { name: t('combo.' + battle.comboId), desc: t('combo.' + battle.comboId + '.desc') }), until: 3, wx: true }; }
     buildDeploy();
     buildSpecial();
     show('play');
     sizeField();
     sfx('march');
     loopStart();
+    if (!rec.coach) openCoach();
   }
+  /* v1.5.0 first-battle guide: the battle waits behind it until it is closed, once per player */
+  function openCoach() {
+    paused = true;
+    loopStop();
+    updateUi(true);
+    draw();
+    $('coachOv').hidden = false;
+    $('coachBtn').focus();
+  }
+  $('coachBtn').addEventListener('click', function () {
+    rec.coach = true;
+    saveRec();
+    $('coachOv').hidden = true;
+    if (battle && !battle.over) { paused = false; loopStart(); }
+  });
 
   function buildDeploy() {
     var row = $('deployRow');
@@ -683,13 +712,16 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'd-btn nat-' + sl.def.nation;
+      /* v1.5.0: the name stays on the card in every state (waiting, too poor), so a crowded line-up still reads */
+      var name = document.createElement('span'); name.className = 'd-name'; name.textContent = nm(sl.def); b.appendChild(name);
       b.appendChild(unitCanvas(sl.id, sl.nation, 'idle', false));
-      var cost = document.createElement('b'); cost.textContent = String(sl.def.cost); b.appendChild(cost);
+      var cost = document.createElement('b'); cost.className = 'd-cost'; cost.textContent = String(sl.def.cost); b.appendChild(cost);
       var lvl = document.createElement('span'); lvl.className = 'lv'; lvl.textContent = t('lv', { n: lvOf(sl.id) }); b.appendChild(lvl);
       var wait = document.createElement('span'); wait.className = 'wait'; wait.hidden = true; b.appendChild(wait);
       var bar = document.createElement('i'); bar.className = 'cdbar'; b.appendChild(bar);
       b.addEventListener('click', function () { tryDeploy(i); });
       row.appendChild(b);
+      if (name.scrollWidth > name.clientWidth + 1) name.classList.add('is-long');   // a long English name steps down a size
       deployBtns.push({ el: b, wait: wait, bar: bar, key: '' });
     });
   }
@@ -700,11 +732,43 @@
     return id ? t('sp.' + id) : '';
   }
   function wxName(id) { return weatherIcon(id) + ' ' + t('weather.' + id); }
+  /* the play chip: weather, and the named mix when the weather meets this field */
+  function chipText() {
+    var c = battle && battle.comboId;
+    return weatherIcon(weather.id) + ' ' + t('weather.' + weather.id) + (c ? ' · ' + t('combo.' + c) : '');
+  }
+  /* v1.5.0: what the special does, in one short line with its hero's name */
+  function spDesc(id) {
+    var sp = E.SPECIALS[id];
+    if (!sp) return '';
+    var d = t('spk.' + sp.kind, { n: sp.n || 0, s: sp.stun || sp.s || 0, p: Math.round((sp.atk || 0) * 100) });
+    return d;
+  }
+  /* a round face for the special button: the helmet-to-chin square of the toon */
+  function faceCanvas(id, nation, css) {
+    var px = Math.max(1, Math.round(css * dpr()));
+    var c = document.createElement('canvas');
+    c.width = c.height = px;
+    c.style.width = c.style.height = css + 'px';
+    var im = toonImg(id, nation);
+    if (im) {
+      var g = c.getContext('2d'), k = c.width / 50;   // toon units -14..36 across
+      g.imageSmoothingEnabled = true;
+      g.drawImage(im, (TB.x - 7) * k, (TB.y + 14) * k, TB.w * k, TB.h * k);
+    }
+    return c;
+  }
   function buildSpecial() {
     var me = battle.sides[0], btn = $('spBtn'), on = !!me.lead;
     btn.hidden = !on;
     $('toolsRow').classList.toggle('has-sp', on);
-    if (on) $('spLabel').textContent = spName(0);
+    if (on) {
+      $('spLabel').textContent = spName(0);
+      $('spDesc').textContent = spDesc(me.lead);
+      $('spWho').textContent = nm(U.BY_ID[me.lead]);
+      var face = $('spFace'); face.textContent = '';
+      face.appendChild(faceCanvas(me.lead, U.BY_ID[me.lead].nation, 26));
+    }
   }
   function trySpecial() {
     if (!battle || battle.over || paused) return;
@@ -744,7 +808,7 @@
   }
 
   function setPaused(p) {
-    if (!battle || battle.over) return;
+    if (!battle || battle.over || !$('coachOv').hidden) return;
     paused = p;
     $('pauseOv').hidden = !p;
     if (p) loopStop(); else loopStart();
@@ -828,9 +892,11 @@
       var e = evs[i], ey = e.x != null ? yOf(e.x) : 0, ex = e.lane != null ? xOf(e.lane) : 195;
       if (e.k === 'hit') {
         var big = e.n >= BIG_HIT;
-        add({ k: 'num', x: ex + (Math.random() - 0.5) * 18, y: ey - 46, n: e.n, life: big ? 0.85 : 0.7, side: e.side, big: big, ctr: !!e.counter });
-        add({ k: 'star', x: ex + (Math.random() - 0.5) * 8, y: ey - 20 + (Math.random() - 0.5) * 8, big: big, life: big ? 0.16 : 0.11 });
-        sparks(ex, ey - 22, big ? '#FFD24A' : '#FFF1C2', big ? 6 : 3, big ? 90 : 60);
+        add({ k: 'num', x: ex + (Math.random() - 0.5) * 18, y: ey - 52, n: e.n, life: big ? 0.9 : 0.75, side: e.side, big: big, ctr: !!e.counter });
+        /* v1.5.0: a burst you can actually see — an ink-edged starburst on the body, then the old flash */
+        add({ k: 'impact', x: ex + (Math.random() - 0.5) * 10, y: ey - 30 + (Math.random() - 0.5) * 10, big: big || !!e.counter, side: e.side, rot: Math.random(), life: big ? 0.32 : 0.24 });
+        add({ k: 'star', x: ex + (Math.random() - 0.5) * 8, y: ey - 30 + (Math.random() - 0.5) * 8, big: big, life: big ? 0.2 : 0.15 });
+        sparks(ex, ey - 30, big ? '#FFD24A' : '#FFF1C2', big ? 8 : 5, big ? 110 : 80);
         if (big) { hold(0.035); kick(0.08); }
         sfx('hit', big);
       } else if (e.k === 'heal') {
@@ -840,7 +906,7 @@
         if (e.fire) sparks(195, ey - 10, '#FF8A2A', 6, 80);
         if (e.tier === 'legend') { kick(0.2); hold(0.05); }
       } else if (e.k === 'swing') {
-        add({ k: 'slash', x: ex, y: ey - 22, up: e.side === 0, life: 0.16 });
+        add({ k: 'slash', x: ex, y: ey - 30, up: e.side === 0, life: 0.24 });
         sfx('swing');
       } else if (e.k === 'spawn') {
         add({ k: 'dust', x: ex, y: ey + 7, life: 0.4 });
@@ -857,12 +923,24 @@
           hold(0.05);
           sfx('kill');
           if (streak >= 2) {
-            add({ k: 'streak', x: Math.max(120, Math.min(270, ex)), y: ey - 76, n: streak, life: 1.1 });
+            add({ k: 'streak', x: Math.max(120, Math.min(270, ex)), y: ey - 92, n: streak, life: 1.1 });
             sfx('streak', streak);
           }
         } else sfx('down');
       } else if (e.k === 'miss') {
-        add({ k: 'miss', x: ex, y: ey - 40, life: 0.6 });
+        add({ k: 'miss', x: ex, y: ey - 48, life: 0.6 });
+      } else if (e.k === 'ambush') {   // night: a unit's first blow lands as a surprise
+        add({ k: 'amb', x: ex, y: ey - 66, life: 0.7 });
+      } else if (e.k === 'rock') {     // canyon: rocks roll down one lane
+        for (var rk = 0; rk < (REDUCED ? 3 : 9); rk++) {
+          add({ k: 'debris', x: ex + (Math.random() - 0.5) * 30, y: Y_TOP + Math.random() * (Y_BOT - Y_TOP), vx: (Math.random() - 0.5) * 60,
+            vy: 60 + Math.random() * 80, col: Math.random() < 0.5 ? '#A3683A' : '#6E3418', life: 0.7, sz: 4 + Math.floor(Math.random() * 3) });
+        }
+        add({ k: 'miss', amb: 'rock', x: ex, y: (Y_TOP + Y_BOT) / 2, life: 0.9 });
+        kick(0.18);
+        sfx('castle');
+      } else if (e.k === 'chill') {    // snow road: the cold bites the soldiers
+        add({ k: 'miss', amb: 'chill', x: 195, y: (Y_TOP + Y_BOT) / 2, life: 0.9 });
       } else if (e.k === 'castle') {
         var top = e.side === 1, cy = top ? 92 : 384, heavy = e.n >= 150;
         add({ k: 'cnum', x: ex + (Math.random() - 0.5) * 30, y: top ? cy + 4 : cy - 12, n: e.n, life: 0.8, big: heavy });
@@ -881,7 +959,7 @@
         add({ k: 'wave', x: 195, y: e.side === 0 ? Y_BOT : Y_TOP, life: 0.6 });
         for (var j = 0; j < battle.units.length; j++) {
           var u = battle.units[j];
-          if (u.side !== e.side) add({ k: 'boom', x: xOf(u.lane), y: yOf(u.x) - 16, life: 0.5 });
+          if (u.side !== e.side) { add({ k: 'boom', x: xOf(u.lane), y: yOf(u.x) - 26, life: 0.5 }); add({ k: 'impact', x: xOf(u.lane), y: yOf(u.x) - 30, big: true, side: u.side, rot: Math.random(), life: 0.34 }); }
         }
         if (e.side === 0) buzz(30);
         sfx('cannon');
@@ -893,6 +971,7 @@
           : t('spTheirs', { name: nm(U.BY_ID[e.id]), sp: t('sp.' + e.id) });
         spBanner = { text: spT, until: battle.t + 2.4, mine: e.side === 0, boost: e.boost };
         add({ k: 'pillar', x: 195, y: e.side === 0 ? Y_BOT : Y_TOP, col: e.boost ? '255, 210, 74' : '181, 140, 255', life: 0.9 });
+        add({ k: 'cutin', id: e.id, side: e.side, boost: !!e.boost, life: 1.5 });
         add({ k: 'wave', x: 195, y: e.side === 0 ? Y_BOT : Y_TOP, life: 0.6 });
         flash = e.boost ? 0.25 : 0.15; kick(e.boost ? 0.3 : 0.2); hold(0.08);
         if (e.side === 0) buzz(e.boost ? 40 : 25);
@@ -903,8 +982,8 @@
       } else if (e.k === 'wx') {
         weather = { id: e.id, wind: e.side < 0 ? 0 : e.side };
         makeWeather();
-        $('wxChip').textContent = weatherIcon(weather.id) + ' ' + t('weather.' + weather.id);
-        spBanner = { text: t('wxShift', { wx: wxName(e.id) }), until: battle.t + 2.4, wx: true };
+        $('wxChip').textContent = chipText();
+        spBanner = { text: t('wxShift', { wx: wxName(e.id) }) + (e.combo ? ' · ' + t('combo.' + e.combo) : ''), until: battle.t + 2.4, wx: true };
         sfx('event');
         say(spBanner.text);
         if (battle.sides[0].lead) buildSpecial();
@@ -1101,7 +1180,11 @@
 
   var groundC = null, groundKey = '';
   /* toon battlefields: 1 the gate road, 2 the yellow canyon, 3 a torch-lit night; snow days turn any road white */
-  function fieldOf() { return weather.id === 'snow' ? 'snow' : (stage && ['gate', 'canyon', 'night'][stage.n - 1]) || 'gate'; }
+  function fieldOf() {
+    var f = (stage && stage.field) || 'gate';
+    if (f === 'sea') return 'sea';                  // the sea stays the sea, snow or not
+    return f === 'snowfield' || weather.id === 'snow' ? 'snow' : f;
+  }
   function ground(w, h, s) {
     var tim = TOON ? TOON.ground(fieldOf(), LW, LH) : null;
     if (tim && TOON.ready(tim)) {
@@ -1323,6 +1406,7 @@
 
     var px = Math.max(1, Math.round(s));
     var units = battle.units.slice().sort(function (a, b) { return a.x - b.x || a.lane - b.lane || a.uid - b.uid; });
+    var tags = [];
     for (var i = 0; i < units.length; i++) {
       var u = units[i];
       if (u.bornAt == null) u.bornAt = battle.t;
@@ -1336,7 +1420,7 @@
       var flip = u.side === 1;
       var look = lookOf(u.lv || 1);
       var img = u.hurt > 0 && !u.dead ? spriteFlash(u.def.id, u.nation, kind, flip, px, look) : sprite(u.def.id, u.nation, kind, flip, px, look);
-      var tall = img.toon ? 12 : 0;   // toon figures stand a little taller: lift the bars with them
+      var tall = img.toon ? 28 : 0;   // toon figures stand taller (v1.5.0 TK 0.78): lift the bars and tags with them
       var ux = xOf(u.lane), uy = yOf(u.x);
       /* lunge toward the foe while striking, drop in on arrival */
       var age = battle.t - u.bornAt, lift = 0, lunge = 0;
@@ -1346,9 +1430,13 @@
       }
       var feet = uy + 10 + lunge;   // the 96×68 frame keeps two rows under the boots
       /* ground mark: a coloured ring under each unit tells the sides apart at a glance */
-      if (u.def.tier === 'legend' && !u.dead) blob(g, s, ux, uy + 8, 20, 6, 'rgba(255, 210, 74, ' + (0.35 + 0.2 * Math.sin(battle.t * 6 + u.uid)).toFixed(2) + ')');
-      if (!u.dead) blob(g, s, ux, uy + 8, 15, 5, u.side === 0 ? 'rgba(110, 230, 150, .6)' : 'rgba(255, 110, 90, .6)');
-      blob(g, s, ux, uy + 8, 12, 4, 'rgba(30, 24, 18, .32)');
+      /* v1.5.0: an ink-edged team disc (green = yours, red = theirs) that still reads when units crowd */
+      if (u.def.tier === 'legend' && !u.dead) blob(g, s, ux, uy + 8, 24, 8, 'rgba(255, 210, 74, ' + (0.35 + 0.2 * Math.sin(battle.t * 6 + u.uid)).toFixed(2) + ')');
+      if (!u.dead) {
+        blob(g, s, ux, uy + 8, 20, 7, 'rgba(43, 33, 24, .85)');
+        blob(g, s, ux, uy + 8, 18, 6, u.side === 0 ? '#3FCB6A' : '#F0473A');
+      }
+      blob(g, s, ux, uy + 8, 12, 4, 'rgba(30, 24, 18, .35)');
       var dw = img.width, dh = img.height;
       if (u.hurt > 0 && !u.dead && !REDUCED) { dw = Math.round(img.width * 1.1); dh = Math.round(img.height * 0.9); }
       var dx = Math.round(ux * s - dw / 2);
@@ -1373,25 +1461,38 @@
         rect(g, s, ux + 5 - tw * 4, uy - 68 - tall, 4, 4, '#FFD24A');
       }
       if (u.burnT > 0) rect(g, s, ux - 4, uy - 10 - (Math.floor(battle.t * 10) % 3) * 3, 3, 3, '#FF8A2A');
+      /* v1.5.0: heroes wear a name tag in their side colour; soldiers a small pennant */
+      if (u.def.tier !== 'soldier') tags.push([nm(u.def), ux, uy - 52 - tall + lunge - lift, u.side]);
+      else rect(g, s, ux - 1, uy - 50 - tall + lunge - lift, 6, 4, u.side === 0 ? '#3FCB6A' : '#F0473A');
     }
+    drawTags(g, s, tags);
 
     drawCastle(g, s, 0, me.castle / me.castleMax);
 
     /* projectiles fly along the lane */
     for (var j = 0; j < battle.shots.length; j++) {
       var p = battle.shots[j];
-      var qx = xOf(p.lane), qy = yOf(p.x) - 24;
-      var up = p.tx < p.x;
+      var qx = xOf(p.lane), qy = yOf(p.x) - 34;
+      var up = p.tx < p.x, tr = up ? 1 : -1;
       if (p.kind === 'arrow') {
-        rect(g, s, qx, qy - (up ? 0 : 12), 2, 12, '#4E3A28');
-        rect(g, s, qx - 1, qy + (up ? -3 : 0), 4, 3, '#D5DCE3');
-        g.globalAlpha = 0.45; rect(g, s, qx, qy + (up ? 12 : -20), 2, 8, '#FFFFFF'); g.globalAlpha = 1;
+        /* v1.5.0: a 22-unit arrow with an ink edge, steel head, red fletching and a white streak behind */
+        var hy = up ? qy - 11 : qy + 11;   // the head end
+        g.globalAlpha = 0.5; rect(g, s, qx - 1, up ? qy + 11 : qy - 31, 3, 20, '#FFFFFF'); g.globalAlpha = 1;
+        rect(g, s, qx - 2, qy - 12, 5, 24, INK);
+        rect(g, s, qx - 1, qy - 11, 3, 22, '#8A5A32');
+        rect(g, s, qx - 3, up ? hy - 2 : hy - 4, 7, 6, INK);
+        rect(g, s, qx - 2, up ? hy - 1 : hy - 3, 5, 4, '#E6ECF2');
+        rect(g, s, qx - 3, up ? qy + 6 : qy - 10, 2, 5, '#E8402F');
+        rect(g, s, qx + 2, up ? qy + 6 : qy - 10, 2, 5, '#E8402F');
       } else {
-        var c1 = p.fire ? '#FF8A2A' : '#8E6CC0', c2 = p.fire ? '#FFD24A' : '#D9C9F2', tr = up ? 1 : -1;
-        g.globalAlpha = 0.35; rect(g, s, qx - 3, qy - 3 + tr * 10, 6, 6, c1); g.globalAlpha = 0.6; rect(g, s, qx - 3, qy - 3 + tr * 5, 6, 6, c1); g.globalAlpha = 1;
-        rect(g, s, qx - 5, qy - 5, 10, 10, INK);
-        rect(g, s, qx - 4, qy - 4, 8, 8, c1);
-        rect(g, s, qx - 2, qy - 2, 4, 4, c2);
+        var c1 = p.fire ? '#FF8A2A' : '#8E6CC0', c2 = p.fire ? '#FFD24A' : '#D9C9F2';
+        g.fillStyle = p.fire ? 'rgba(255, 138, 42, .3)' : 'rgba(181, 140, 255, .3)';
+        g.beginPath(); g.ellipse(qx * s, qy * s, 15 * s, 15 * s, 0, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = 0.4; rect(g, s, qx - 4, qy - 4 + tr * 14, 8, 8, c1); g.globalAlpha = 0.65; rect(g, s, qx - 5, qy - 5 + tr * 8, 10, 10, c1); g.globalAlpha = 1;
+        rect(g, s, qx - 8, qy - 8, 16, 16, INK);
+        rect(g, s, qx - 7, qy - 7, 14, 14, c1);
+        rect(g, s, qx - 4, qy - 4, 8, 8, c2);
+        rect(g, s, qx - 2, qy - 2, 4, 4, '#FFFFFF');
       }
     }
 
@@ -1401,6 +1502,61 @@
     if (flash > 0) { g.fillStyle = 'rgba(255, 236, 170, ' + Math.min(0.6, flash * 1.8).toFixed(2) + ')'; g.fillRect(0, 0, w, h); }
   }
 
+  /* v1.5.0 special cut-in: a slanted band across the middle of the field with the hero's face and the move's name */
+  function drawCutin(g, s, f, p) {
+    var d = U.BY_ID[f.id];
+    if (!d) return;
+    var inT = REDUCED ? 1 : Math.min(1, f.t / 0.18), outA = p > 0.75 ? Math.max(0, 1 - (p - 0.75) / 0.25) : 1;
+    var mine = f.side === 0, cy = mine ? 300 : 170, bh = 74, off = (1 - inT) * (mine ? -LW : LW);
+    g.save();
+    g.globalAlpha = outA;
+    g.translate(off * s, 0);
+    g.beginPath();
+    g.moveTo(-10 * s, (cy - bh / 2 + 10) * s); g.lineTo((LW + 10) * s, (cy - bh / 2 - 10) * s);
+    g.lineTo((LW + 10) * s, (cy + bh / 2 - 10) * s); g.lineTo(-10 * s, (cy + bh / 2 + 10) * s); g.closePath();
+    g.fillStyle = f.boost ? 'rgba(217, 164, 0, .92)' : mine ? 'rgba(84, 52, 160, .9)' : 'rgba(150, 30, 26, .9)';
+    g.fill();
+    g.lineWidth = Math.max(2, Math.round(3 * s)); g.strokeStyle = INK; g.stroke();
+    var im = toonImg(f.id, d.nation === 'any' ? 'shu' : d.nation);
+    var fx0 = mine ? 70 : LW - 70;
+    if (im) {
+      g.save();
+      g.beginPath(); g.rect((fx0 - 52) * s, (cy - bh / 2 - 16) * s, 104 * s, (bh + 26) * s); g.clip();
+      var kk = 1.05, iw = TB.w * kk, ih = TB.h * kk;
+      g.translate(fx0 * s, 0);
+      if (!mine) g.scale(-1, 1);
+      g.drawImage(im, -iw / 2 * s, (cy - bh / 2 - 6 - (-12 - TB.y) * kk) * s, iw * s, ih * s);
+      g.restore();
+    }
+    g.textAlign = mine ? 'left' : 'right';
+    g.textBaseline = 'middle';
+    var tx = mine ? 132 : LW - 132;
+    g.font = '800 ' + Math.round(13 * s) + 'px system-ui, sans-serif';
+    g.fillStyle = '#FFF1C2';
+    g.fillText(nm(d), tx * s, (cy - 16) * s);
+    g.font = '900 ' + Math.round(24 * s) + 'px system-ui, sans-serif';
+    g.lineJoin = 'round'; g.lineWidth = Math.max(2, Math.round(5 * s)); g.strokeStyle = INK;
+    g.strokeText(t('sp.' + f.id), tx * s, (cy + 10) * s);
+    g.fillStyle = '#FFFFFF';
+    g.fillText(t('sp.' + f.id), tx * s, (cy + 10) * s);
+    g.restore();
+    g.textAlign = 'center';
+  }
+  /* name pills over heroes, drawn after every unit so no body covers a name */
+  function drawTags(g, s, tags) {
+    if (!tags.length) return;
+    var fs = Math.max(9, Math.round(10 * s));
+    g.font = '800 ' + fs + 'px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (var i = 0; i < tags.length; i++) {
+      var tg = tags[i], tw = Math.ceil(g.measureText(tg[0]).width) + Math.round(8 * s), th = Math.round(14 * s);
+      var x0 = Math.round(tg[1] * s - tw / 2), y0 = Math.round(tg[2] * s - th / 2);
+      g.fillStyle = INK; g.fillRect(x0 - 1, y0 - 1, tw + 2, th + 2);
+      g.fillStyle = tg[3] === 0 ? '#17793A' : '#C8322A'; g.fillRect(x0, y0, tw, th);
+      g.fillStyle = '#FFFFFF'; g.fillText(tg[0], Math.round(tg[1] * s), Math.round(tg[2] * s) + 1);
+    }
+  }
   function popText(g, s, txt, x, y, size, fill, sc) {
     g.save();
     g.translate(x * s, y * s);
@@ -1420,21 +1576,43 @@
     for (var k = 0; k < fx.length; k++) {
       var f = fx[k], p = f.t / f.life, a = 1 - p;
       g.globalAlpha = Math.max(0, a);
-      if (f.k === 'num' || f.k === 'heal' || f.k === 'cnum' || f.k === 'miss') {
+      if (f.k === 'num' || f.k === 'heal' || f.k === 'cnum' || f.k === 'miss' || f.k === 'amb') {
         /* pop big, settle, rise, then fade */
         g.globalAlpha = p > 0.65 ? Math.max(0, 1 - (p - 0.65) / 0.35) : 1;
         var popT = Math.min(1, f.t / 0.12), sc = REDUCED ? 1 : 1 + (f.big ? 0.9 : 0.55) * (1 - popT);
         var rise = (1 - (1 - p) * (1 - p)) * (f.k === 'cnum' ? 22 : 30);
-        var txt = f.k === 'miss' ? t('miss') : (f.k === 'heal' ? '+' : '-') + f.n;
-        var size = f.k === 'cnum' ? (f.big ? 22 : 17) : f.big ? 19 : f.ctr ? 17 : 14;
+        var txt = f.k === 'amb' ? t('ambush') : f.k === 'miss' ? t(f.amb || 'miss') : (f.k === 'heal' ? '+' : '-') + f.n;
+        var size = f.k === 'cnum' ? (f.big ? 26 : 20) : f.big ? 24 : f.ctr ? 21 : 18;
         /* a class-advantage blow (spear > horse > bow > spear) shows big and gold, or hot red on yours */
-        var col = f.k === 'heal' ? '#9AF0B0' : f.k === 'miss' ? '#D9E2EA' : f.k === 'cnum' ? '#FFD24A'
+        var col = f.k === 'heal' ? '#9AF0B0' : f.k === 'amb' || f.amb === 'rock' ? '#FFB13A' : f.k === 'miss' ? '#D9E2EA' : f.k === 'cnum' ? '#FFD24A'
           : f.side === 0 ? (f.ctr ? '#FF5A3A' : '#FF9E8E') : f.big || f.ctr ? '#FFD24A' : '#FFFFFF';
         popText(g, s, txt, f.x, f.y - rise, size, col, sc);
       } else if (f.k === 'streak') {
         g.globalAlpha = p > 0.7 ? Math.max(0, 1 - (p - 0.7) / 0.3) : 1;
         var sc2 = REDUCED ? 1 : 1 + 0.8 * (1 - Math.min(1, f.t / 0.15));
         popText(g, s, t('streak', { n: f.n }), f.x, f.y - p * 14, f.n >= 4 ? 22 : 19, f.n >= 4 ? '#FF8A3A' : '#FFD24A', sc2);
+      } else if (f.k === 'impact') {
+        /* a comic 'pow': eight spikes, ink outline, white-hot middle; it pops out then shrinks away */
+        var grow = REDUCED ? 1 : p < 0.3 ? 0.6 + p / 0.3 * 0.5 : 1.1 - (p - 0.3) * 0.5;
+        var R = (f.big ? 24 : 16) * grow, rI = R * 0.48, sp2 = 8;
+        g.globalAlpha = p > 0.6 ? Math.max(0, 1 - (p - 0.6) / 0.4) : 1;
+        g.beginPath();
+        for (var q2 = 0; q2 < sp2 * 2; q2++) {
+          var ang = (q2 / (sp2 * 2) + f.rot / sp2) * Math.PI * 2, rr = q2 % 2 ? rI : R * (q2 % 4 ? 0.82 : 1);
+          var px2 = (f.x + Math.cos(ang) * rr) * s, py2 = (f.y + Math.sin(ang) * rr * 0.85) * s;
+          if (q2) g.lineTo(px2, py2); else g.moveTo(px2, py2);
+        }
+        g.closePath();
+        g.fillStyle = f.side === 0 ? '#FF7A5A' : '#FFD24A';
+        g.fill();
+        g.lineJoin = 'round';
+        g.lineWidth = Math.max(2, Math.round(2.5 * s));
+        g.strokeStyle = INK;
+        g.stroke();
+        g.fillStyle = '#FFFFFF';
+        g.beginPath(); g.ellipse(f.x * s, f.y * s, rI * 0.8 * s, rI * 0.7 * s, 0, 0, Math.PI * 2); g.fill();
+      } else if (f.k === 'cutin') {
+        drawCutin(g, s, f, p);
       } else if (f.k === 'star') {
         var L = (f.big ? 16 : 10) * (1 - p * 0.4), th = f.big ? 4 : 2;
         rect(g, s, f.x - L, f.y - th / 2, L * 2, th, '#FFFFFF');
@@ -1465,18 +1643,24 @@
         var sa = f.up ? Math.PI * 1.05 : Math.PI * 0.05, sweep = Math.PI * 0.9 * Math.min(1, p * 1.8);
         g.lineCap = 'round';
         g.strokeStyle = '#FFFFFF';
-        g.lineWidth = Math.max(3, Math.round(5 * s * (1 - p * 0.5)));
-        g.beginPath(); g.arc(f.x * s, f.y * s, 22 * s, sa, sa + sweep); g.stroke();
+        /* v1.5.0: a wide ink-edged crescent instead of a thin line */
+        g.strokeStyle = INK;
+        g.lineWidth = Math.max(5, Math.round(10 * s * (1 - p * 0.5)));
+        g.beginPath(); g.arc(f.x * s, f.y * s, 30 * s, sa, sa + sweep); g.stroke();
+        g.strokeStyle = '#FFFFFF';
+        g.lineWidth = Math.max(3, Math.round(7 * s * (1 - p * 0.5)));
+        g.beginPath(); g.arc(f.x * s, f.y * s, 30 * s, sa, sa + sweep); g.stroke();
         g.strokeStyle = '#FFD24A';
-        g.lineWidth = Math.max(1, Math.round(2 * s));
-        g.beginPath(); g.arc(f.x * s, f.y * s, 17 * s, sa + 0.15, sa + sweep); g.stroke();
-        g.strokeStyle = 'rgba(255, 255, 255, .55)';
-        g.lineWidth = Math.max(1, Math.round(s));
-        g.beginPath(); g.arc(f.x * s, f.y * s, 26 * s, sa + 0.3, sa + sweep * 0.9); g.stroke();
+        g.lineWidth = Math.max(2, Math.round(3 * s));
+        g.beginPath(); g.arc(f.x * s, f.y * s, 23 * s, sa + 0.15, sa + sweep); g.stroke();
+        g.strokeStyle = 'rgba(255, 255, 255, .6)';
+        g.lineWidth = Math.max(1, Math.round(1.5 * s));
+        g.beginPath(); g.arc(f.x * s, f.y * s, 36 * s, sa + 0.3, sa + sweep * 0.9); g.stroke();
         g.lineCap = 'butt';
       } else if (f.k === 'spark') {
-        rect(g, s, f.x, f.y, 3, 3, f.col);
-        rect(g, s, f.x + 1, f.y + 1, 1, 1, '#FFFFFF');   // v1.3.0: one-unit hot core
+        rect(g, s, f.x - 1, f.y - 1, 6, 6, INK);
+        rect(g, s, f.x, f.y, 4, 4, f.col);
+        rect(g, s, f.x + 1, f.y + 1, 2, 2, '#FFFFFF');   // v1.5.0: bigger, ink-edged
       } else if (f.k === 'debris') {
         rect(g, s, f.x - 1, f.y - 1, f.sz + 2, f.sz + 2, INK);
         rect(g, s, f.x, f.y, f.sz, f.sz, f.col);
@@ -1529,7 +1713,7 @@
       $('cannonFill').style.width = Math.round(me.cannon * 100) + '%';
       $('cannonBtn').classList.toggle('is-ready', me.cannon >= 1);
       $('cannonBtn').classList.toggle('is-off', me.cannon < 1);
-      $('cannonBtn').setAttribute('aria-label', t('cannon') + (me.cannon >= 1 ? ' ' + t('cannonReady') : ' ' + Math.round(me.cannon * 100) + '%'));
+      $('cannonBtn').setAttribute('aria-label', t('cannon') + ', ' + t('cannonDesc') + (me.cannon >= 1 ? ', ' + t('tapNow') : ' ' + Math.round(me.cannon * 100) + '%'));
     }
     if (me.lead) {
       var sp = E.SPECIALS[me.lead], boost = sp.wx === battle.weather, pct = Math.round(me.special * 100);
@@ -1542,7 +1726,7 @@
         sb.classList.toggle('is-off', pct < 100);
         sb.classList.toggle('is-boost', boost);
         $('spLabel').textContent = pct >= 100 && boost ? t('sp.' + me.lead) + ' ×2' : spName(0);
-        sb.setAttribute('aria-label', t('a11y.sp', { sp: spName(0), n: pct }) + (boost ? ' · ' + t('spBoost', { wx: t('weather.' + sp.wx) }) : ''));
+        sb.setAttribute('aria-label', t('a11y.sp', { sp: spName(0), n: pct }) + ', ' + t('spDesc', { name: nm(U.BY_ID[me.lead]), desc: spDesc(me.lead) }) + (boost ? ' · ' + t('spBoost', { wx: t('weather.' + sp.wx) }) : '') + (pct >= 100 ? ', ' + t('tapNow') : ''));
       }
     }
     var ev = battle.event, bn = $('eventBanner');
@@ -1613,7 +1797,7 @@
     rb.textContent = t('recruitGo', { n: rec.coins.toLocaleString() });
     $('resultTip').textContent = won ? (stars < 3 ? t('tipWin') : t('tipStars', { n: rec.stars[stage.n] })) : t('tipLose');
     var next = $('nextBtn');
-    var hasNext = won && stage.n < 3;
+    var hasNext = won && stage.n < LAST;
     next.textContent = t(hasNext ? 'nextStage' : 'again');
     nextStageN = hasNext ? stage.n + 1 : stage.n;
     if (hasNext) stageSel = stage.n + 1;
@@ -1635,7 +1819,7 @@
       $('stageName').textContent = stage.n + '. ' + t('stage.' + stage.n);
       var bn = battle.sides[0].bonus;
       $('bonusLine').textContent = bn ? lbl(U.NATION_BONUS[bn]) : '';
-      $('wxChip').textContent = weatherIcon(weather.id) + ' ' + t('weather.' + weather.id);
+      $('wxChip').textContent = chipText();
       buildSpecial();
       updateUi(true);
     }
@@ -1644,11 +1828,11 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.4.0',
+    version: '1.5.0',
     state: function () {
       var b = battle;
       return {
-        screen: current, team: rec.team.slice(), stars: { 1: rec.stars[1], 2: rec.stars[2], 3: rec.stars[3] },
+        screen: current, team: rec.team.slice(), stars: { 1: rec.stars[1], 2: rec.stars[2], 3: rec.stars[3], 4: rec.stars[4], 5: rec.stars[5] },
         stage: stage ? stage.n : stageSel, units: U.UNITS.length,
         battle: b ? { t: +b.t.toFixed(2), over: b.over, winner: b.winner, food: Math.floor(b.sides[0].food),
           mine: b.sides[0].castle, theirs: b.sides[1].castle, onField: b.units.length, deployed: b.sides[0].deployed } : null,
@@ -1656,7 +1840,8 @@
         owned: Object.keys(rec.owned).filter(function (id) { return rec.owned[id]; }).length,
         event: b && b.event ? { type: b.event.type, side: b.event.side } : null,
         special: b ? { lead: b.sides[0].lead, gauge: +b.sides[0].special.toFixed(2), used: b.sides[0].specials, theirs: b.sides[1].specials } : null,
-        wxShifted: b ? b.wxShifted : false
+        wxShifted: b ? b.wxShifted : false, field: stage ? stage.field : null, combo: b ? b.comboId : '',
+        coach: !$('coachOv').hidden
       };
     },
     setSeed: function (n) { seedOverride = n | 0; },

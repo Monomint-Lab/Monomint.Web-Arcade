@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Units: HD pixel art + numbers (v1.4.0)
+/* MonoMint · NO.15 삼국 대행진 — Units: HD pixel art + numbers (v1.5.0)
    v1.3.0 (작업 1218-29, 대표님 12-19 "돗트스탈버리고 아예 싹 새로"): every
    general is redrawn as HD pixel art on a 96×68 frame — a 2.5-head chibi
    with a dark coloured outline, three to four shades per material lit from
@@ -851,7 +851,7 @@
   }
 
   return {
-    VERSION: '1.4.0',
+    VERSION: '1.5.0',
     PALETTE: PALETTE, NATIONS: NATIONS, TIERS: TIERS, CLASSES: CLASSES, COUNTER: COUNTER,
     NATION_BONUS: NATION_BONUS, EFFECT: EFFECT, UNITS: UNITS, BY_ID: BY_ID,
     classMult: classMult, buildFrames: buildFrames, moves: moves, dps: dps,

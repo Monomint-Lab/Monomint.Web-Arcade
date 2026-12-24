@@ -1,4 +1,4 @@
-/* 삼국 대행진 · 툰 클레이 화풍 (v1.4.0)
+/* 삼국 대행진 · 툰 클레이 화풍 (v1.5.0)
    설계서 v4의 화풍: 굵은 외곽선 + 셀 셰이딩 + 점토 질감. 그림 파일 없이 SVG 문자열로 그리고,
    브라우저가 한 번 이미지로 바꾼 뒤 game.js가 캔버스에 구워 씁니다.
    준비가 덜 된 동안에는 units.js의 픽셀 그림이 그대로 대신 나옵니다. */
@@ -358,7 +358,7 @@
     return o;
   }
 
-  /* ---------- 전장: 1 성문 앞 · 2 황토 협곡 · 3 횃불 야간전 · 눈 오는 날은 눈길 ---------- */
+  /* ---------- 전장: 1 성문 앞 · 2 황토 협곡 · 3 횃불 야간전 · 4 눈길(눈 오는 날도) · 5 해상전 ---------- */
   function toonTree(x, y) {
     return '<rect x="' + (x - 3) + '" y="' + (y + 6) + '" width="7" height="16" rx="3" fill="#8A5A2B" stroke="' + O + '" stroke-width="2.4"/>' + ball(x - 7, y + 2, 9, '#4F9A3A', 2.6) + ball(x + 7, y + 2, 9, '#4F9A3A', 2.6) + ball(x, y - 6, 11, '#5DAE44', 2.6);
   }
@@ -379,11 +379,38 @@
   function edgeL(y) { return 52 + 12 * Math.sin(y / 53) + 7 * Math.sin(y / 23); }
   function edgeR(y) { return 338 + 11 * Math.sin(y / 47 + 1) + 7 * Math.sin(y / 29); }
   function band(f, off, H) { var a = [], b = [], y; for (y = -10; y <= H + 10; y += 10) a.push(((f(y) + off[0])).toFixed(1) + ' ' + y); for (y = H + 10; y >= -10; y -= 10) b.push(((f(y) + off[1])).toFixed(1) + ' ' + y); return 'M' + a.join(' L') + ' L' + b.join(' L') + 'Z'; }
+  /* 해상전: 사슬로 묶은 배(연환선) 갑판이 길이 되고, 양옆은 물결과 전함 */
+  function warship(x, y, flip) {
+    var d = flip ? -1 : 1, o = '';
+    o += shp('M' + x + ' ' + (y - 40) + ' Q' + (x + 16 * d) + ' ' + (y - 30) + ' ' + (x + 16 * d) + ' ' + y + ' Q' + (x + 16 * d) + ' ' + (y + 30) + ' ' + x + ' ' + (y + 40) + ' Q' + (x - 16 * d) + ' ' + (y + 30) + ' ' + (x - 16 * d) + ' ' + y + ' Q' + (x - 16 * d) + ' ' + (y - 30) + ' ' + x + ' ' + (y - 40) + 'Z', '#8A5A2B', 2.6);
+    o += '<path d="M' + x + ' ' + (y - 30) + ' V' + (y + 30) + '" stroke="#6B421E" stroke-width="2"/>';
+    o += shp('M' + (x - 13) + ' ' + (y - 10) + ' L' + (x + 13) + ' ' + (y - 10) + ' L' + (x + 11) + ' ' + (y + 10) + ' L' + (x - 11) + ' ' + (y + 10) + 'Z', '#F1E2BE', 2.2);
+    o += '<path d="M' + (x - 12) + ' ' + (y - 3) + ' H' + (x + 12) + ' M' + (x - 11) + ' ' + (y + 4) + ' H' + (x + 11) + '" stroke="#C9B07E" stroke-width="1.6"/>';
+    return o;
+  }
+  function seaGround(W, H) {
+    var o = '<rect width="' + W + '" height="' + H + '" fill="#3C86B8"/>', k, y;
+    for (k = 0; k < H; k += 28) {
+      var wx = (k * 37) % 50;
+      o += '<path d="M' + (4 + wx) + ' ' + (k + 10) + ' q6 -5 12 0 q6 -5 12 0" fill="none" stroke="#7FC0E6" stroke-width="2.4" stroke-linecap="round"/>';
+      o += '<path d="M' + (W - 46 - wx) + ' ' + (k + 22) + ' q6 -5 12 0 q6 -5 12 0" fill="none" stroke="#7FC0E6" stroke-width="2.4" stroke-linecap="round"/>';
+    }
+    for (k = 0; k < 4; k++) o += warship(30, 120 + k * 96, false) + warship(360, 168 + k * 96, true);
+    /* the chained decks: one board road, a gap and a chain every 64 */
+    for (y = -8; y < H + 8; y += 64) {
+      o += shp('M' + (ROAD_L + 4) + ' ' + (y + 4) + ' H' + (ROAD_R - 4) + ' Q' + (ROAD_R + 6) + ' ' + (y + 30) + ' ' + (ROAD_R - 4) + ' ' + (y + 56) + ' H' + (ROAD_L + 4) + ' Q' + (ROAD_L - 6) + ' ' + (y + 30) + ' ' + (ROAD_L + 4) + ' ' + (y + 4) + 'Z', '#C9955A', 3);
+      for (k = 12; k < 56; k += 11) o += '<path d="M' + (ROAD_L + 6) + ' ' + (y + k) + ' H' + (ROAD_R - 6) + '" stroke="#A8743E" stroke-width="1.8"/>';
+      o += '<path d="M150 ' + (y + 56) + ' v10 M240 ' + (y + 56) + ' v10" stroke="#4A4A52" stroke-width="4" stroke-dasharray="3 2"/>';
+    }
+    return o;
+  }
   function ground(field, W, H) {
     var o = '', k, y, pl;
     var P = { gate: ['#8CCB5E', '#E3C48A'], canyon: ['#B97A43', '#C98B52'], night: ['#2A3558', '#3E4A70'], snow: ['#E8F1F7', '#CBDCE8'] }[field] || ['#8CCB5E', '#E3C48A'];
     o += '<rect width="' + W + '" height="' + H + '" fill="' + P[0] + '"/>';
-    if (field === 'canyon') {
+    if (field === 'sea') {
+      o += seaGround(W, H);
+    } else if (field === 'canyon') {
       o += '<path d="' + band(edgeL, [26, 50], H) + '" fill="#000" opacity=".16"/>';
       for (k = 0; k < H; k += 38) o += '<path d="M' + (120 + (k * 29) % 150) + ' ' + (k + 12) + ' q8 -3 16 0" fill="none" stroke="#A3683A" stroke-width="2.4" stroke-linecap="round"/>';
       o += shp(band(edgeL, [0, 22], H), '#8E4A22', 3);
@@ -464,7 +491,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.4.0',
+    VERSION: '1.5.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     unitSvg: unitSvg, castleSvg: castleSvg, groundSvg: groundSvg,

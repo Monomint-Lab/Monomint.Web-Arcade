@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.12.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.12.1)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -205,10 +205,11 @@
     spriteCache[key] = c;
     return c;
   }
-  /* the same frame in solid white: one blink when a unit is hit */
-  function spriteFlash(id, nation, kind, flip, px, look) {
+  /* the same frame in solid white: one blink when a unit is hit.
+     v1.12.1: tone 'r' is the same frame tinted warm red, kept half see-through so the figure still reads */
+  function spriteFlash(id, nation, kind, flip, px, look, tone) {
     var base = sprite(id, nation, kind, flip, px, look);
-    var key = (base.toon ? 't|' : '') + id + '|' + nation + '|' + kind + '|' + (flip ? 1 : 0) + '|' + px + '|' + (look || 0) + '|w';
+    var key = (base.toon ? 't|' : '') + id + '|' + nation + '|' + kind + '|' + (flip ? 1 : 0) + '|' + px + '|' + (look || 0) + '|' + (tone === 'r' ? 'r' : 'w');
     var c = spriteCache[key];
     if (c) return c;
     c = document.createElement('canvas');
@@ -216,10 +217,26 @@
     var g = c.getContext('2d');
     g.drawImage(base, 0, 0);
     g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = '#FFFFFF';
+    g.fillStyle = tone === 'r' ? 'rgba(255, 92, 60, .42)' : '#FFFFFF';
     g.fillRect(0, 0, c.width, c.height);
     spriteCache[key] = c;
     return c;
+  }
+  /* v1.12.1: blows that land again and again (황개's whip, a burn ticking, several foes on one) used to keep the
+     target solid white the whole time. Now a unit blinks white at most once every HIT_GAP seconds, for HIT_WHITE
+     seconds; a blow in between gives a short, light red tint, so the figure stays readable under a flurry. */
+  var HIT_WHITE = 0.08, HIT_GAP = 0.45, HIT_RED = 0.07;
+  function hitTone(u) {
+    if (u.dead) return null;
+    var t = battle ? battle.t : 0, h = u.hurt || 0;
+    if (h > (u._hz || 0) + 1e-6) {   // a new blow (hurt jumps back up to full)
+      if (t >= (u._hwNext || 0)) { u._hwEnd = t + HIT_WHITE; u._hwNext = t + HIT_GAP; }
+      else u._hrEnd = t + HIT_RED;
+    }
+    u._hz = h;
+    if (t < (u._hwEnd || 0)) return 'w';
+    if (t < (u._hrEnd || 0)) return 'r';
+    return null;
   }
   function dpr() { return Math.max(1, Math.min(3, window.devicePixelRatio || 1)); }
 
@@ -1469,8 +1486,8 @@
     $('stageName').textContent = n + '. ' + t('stage.' + n);
     var bn = battle.sides[0].bonus;
     $('bonusLine').textContent = bonusText();
-    $('wxChip').textContent = chipText();
-    $('foeChip').textContent = foeText();
+    setChip('wxChip', chipText());
+    setChip('foeChip', foeText());
     if (battle.comboId) { spBanner = { text: t('comboOn', { name: t('combo.' + battle.comboId), desc: t('combo.' + battle.comboId + '.desc') }), until: 3, wx: true }; }
     buildDeploy();
     buildSpecial();
@@ -1672,7 +1689,7 @@
      Icon tiles and cards keep only a picture, a name and a price; what they do lives in one shared
      bubble. Mouse: rest on it. Keyboard: Tab to it. Touch: hold it about half a second (the tap that
      ends the hold does not count, so a long-press never buys or sends by mistake). */
-  var tipEl = null, tipFor = null, tipTimer = 0, tipPress = null, tipSkip = null, tipSkipAt = 0;
+  var tipEl = null, tipFor = null, tipTimer = 0, tipPress = null, tipSkip = null, tipSkipAt = 0, tipHeld = null;   // v1.12.1 tipHeld: a battle chip held down
   function tipOn(el, fn) { el._tip = fn; el.classList.add('has-tip'); return el; }
   function tipTarget(e) { var n = e.target; while (n && n !== document) { if (n._tip) return n; n = n.parentNode; } return null; }
   function tipShow(el) {
@@ -1737,12 +1754,22 @@
     lines.push({ t: t('tip.wxNote'), k: 'dim' });
     return { h: weatherIcon(weather.id) + ' ' + t('weather.' + weather.id), sub: t('tip.wxSub'), lines: lines };
   }
-  (function () { var n = $('foeChip'); n.tabIndex = 0; tipOn(n, foeTip); })();
+  (function () { var n = $('foeChip'); n.tabIndex = 0; tipOn(n, foeTip); n._hold = true; })();
   ['wxLine', 'fieldLine', 'wxChip'].forEach(function (id) {
     var n = $(id); if (!n) return;
     n.tabIndex = 0;
     tipOn(n, function () { return envTip(id === 'fieldLine' ? 'field' : id === 'wxChip' ? 'chip' : 'wx'); });
+    if (id === 'wxChip') n._hold = true;   // v1.12.1: in battle it shows only while held down
   });
+  /* v1.12.1: a battle chip's text sits in a span (the chip itself is the 44px hit box); a bubble held open redraws */
+  function setChip(id, text) {
+    var n = $(id); if (!n) return;
+    var s = n.firstChild && n.firstChild.nodeType === 1 ? n.firstChild : null;
+    if (!text) { n.textContent = ''; return; }
+    if (!s) { n.textContent = ''; s = document.createElement('span'); n.appendChild(s); }
+    s.textContent = text;
+    tipRefresh(n);
+  }
   function tipHide() {
     clearTimeout(tipTimer);
     if (tipEl) tipEl.hidden = true;
@@ -1754,14 +1781,14 @@
   document.addEventListener('pointerover', function (e) {
     if (e.pointerType !== 'mouse') return;
     var el = tipTarget(e);
-    if (!el || el === tipFor) return;
+    if (!el || el === tipFor || el._hold) return;
     clearTimeout(tipTimer);
     tipTimer = setTimeout(function () { tipShow(el); }, 160);
   });
   document.addEventListener('pointerout', function (e) {
     if (e.pointerType !== 'mouse') return;
     var el = tipTarget(e);
-    if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
+    if (!el || el._hold || (e.relatedTarget && el.contains(e.relatedTarget))) return;
     clearTimeout(tipTimer);
     if (tipFor === el) tipHide();
   });
@@ -1774,6 +1801,14 @@
   document.addEventListener('pointerdown', function (e) {
     var el = tipTarget(e);
     if (tipFor && tipFor !== el) tipHide();
+    if (el && el._hold) {   /* v1.12.1: held chip: show now (mouse, touch or pen), hide on release */
+      if (e.button > 0) return;
+      e.preventDefault(); clearTimeout(tipTimer);
+      tipHeld = el; el.classList.add('is-held');
+      try { el.setPointerCapture(e.pointerId); } catch (er) { /* fine */ }
+      tipShow(el); buzz(6);
+      return;
+    }
     if (e.pointerType === 'mouse' || !el) return;
     tipPress = { el: el, x: e.clientX, y: e.clientY };
     clearTimeout(tipTimer);
@@ -1785,8 +1820,17 @@
   document.addEventListener('pointermove', function (e) {
     if (tipPress && (Math.abs(e.clientX - tipPress.x) > 10 || Math.abs(e.clientY - tipPress.y) > 10)) { tipPress = null; clearTimeout(tipTimer); }
   }, true);
-  document.addEventListener('pointerup', function () { tipPress = null; if (tipSkip) tipSkipAt = Date.now(); else clearTimeout(tipTimer); }, true);
-  document.addEventListener('pointercancel', function () { tipPress = null; if (tipSkip) tipSkipAt = Date.now(); else clearTimeout(tipTimer); }, true);
+  function tipLetGo() {
+    if (!tipHeld) return false;
+    tipHeld.classList.remove('is-held');
+    if (tipFor === tipHeld) tipHide();
+    tipHeld = null;
+    return true;
+  }
+  document.addEventListener('pointerup', function () { if (tipLetGo()) return; tipPress = null; if (tipSkip) tipSkipAt = Date.now(); else clearTimeout(tipTimer); }, true);
+  document.addEventListener('pointercancel', function () { if (tipLetGo()) return; tipPress = null; if (tipSkip) tipSkipAt = Date.now(); else clearTimeout(tipTimer); }, true);
+  document.addEventListener('lostpointercapture', function () { tipLetGo(); }, true);
+  window.addEventListener('blur', function () { tipLetGo(); });
   document.addEventListener('click', function (e) {
     if (tipSkip && tipSkip.contains(e.target) && Date.now() - tipSkipAt < 700) { e.preventDefault(); e.stopPropagation(); }
     tipSkip = null;
@@ -2238,7 +2282,7 @@
       } else if (e.k === 'wx') {
         weather = { id: e.id, wind: e.side < 0 ? 0 : e.side };
         makeWeather();
-        $('wxChip').textContent = chipText();
+        setChip('wxChip', chipText());
         spBanner = { text: t('wxShift', { wx: wxName(e.id) }) + (e.combo ? ' · ' + t('combo.' + e.combo) : ''), until: battle.t + 2.4, wx: true };
         sfx('event');
         say(spBanner.text);
@@ -2933,8 +2977,9 @@
          (walk bob, wind-up and strike, flinch, falling over) instead of swapping a few fixed poses */
       var smooth = !REDUCED && !!TOON;
       var sk = smooth ? 'idle' : kind;
-      var img = u.hurt > 0 && !u.dead ? spriteFlash(u.def.id, u.nation, sk, flip, px, look) : sprite(u.def.id, u.nation, sk, flip, px, look);
-      if (!img.toon && sk !== kind) { smooth = false; img = u.hurt > 0 && !u.dead ? spriteFlash(u.def.id, u.nation, kind, flip, px, look) : sprite(u.def.id, u.nation, kind, flip, px, look); }
+      var fk = hitTone(u);
+      var img = fk ? spriteFlash(u.def.id, u.nation, sk, flip, px, look, fk) : sprite(u.def.id, u.nation, sk, flip, px, look);
+      if (!img.toon && sk !== kind) { smooth = false; img = fk ? spriteFlash(u.def.id, u.nation, kind, flip, px, look, fk) : sprite(u.def.id, u.nation, kind, flip, px, look); }
       var tall = img.toon ? 28 : 0;   // toon figures stand taller (v1.5.0 TK 0.78): lift the bars and tags with them
       var ux = uxOf(u), uy = yOf(lerpX(u)) + yJit(u.uid);
       /* lunge toward the foe while striking, drop in on arrival */
@@ -3689,8 +3734,8 @@
     else if (current === 'play' && battle) {
       $('stageName').textContent = stage.n + '. ' + t('stage.' + stage.n);
       $('bonusLine').textContent = bonusText();
-      $('wxChip').textContent = chipText();
-      $('foeChip').textContent = foeText();
+      setChip('wxChip', chipText());
+      setChip('foeChip', foeText());
       buildSpecial();
       buildSchemes();
       updateUi(true);
@@ -3700,7 +3745,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.12.0',
+    version: '1.12.1',
     state: function () {
       var b = battle;
       return {
@@ -3733,6 +3778,8 @@
       updateUi(true); draw();
       if (battle.over) endBattle();
     },
+    /* v1.12.1: which units are blinking white or red right now (for the flurry check) */
+    hits: function () { return battle ? battle.units.filter(function (u) { return !u.dead; }).map(function (u) { var t = battle.t; return { uid: u.uid, id: u.def.id, w: t < (u._hwEnd || 0), r: t < (u._hrEnd || 0), hurt: (u.hurt || 0) > 0 }; }) : []; },
     special: function (k) { trySpecial(k || 0); return battle ? battle.sides[0].specials : 0; },
     schemes: function () { openSchemes(); },
     scheme: function (i) { tryScheme(i || 0); return battle ? battle.sides[0].schemesUsed : 0; },

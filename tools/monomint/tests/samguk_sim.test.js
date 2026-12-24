@@ -913,3 +913,42 @@ test('v1.12.0 battle prep: one screen with hero, skill and stratagem slots; tap 
   for (const s of stages.slice(0, 5)) assert.strictEqual(s.split(',').length, 6, 'enemy line-ups are six: ' + s);
   assert.ok(/for \(var sn = 1; sn <= STAGES\.length; sn\+\+\)/.test(G), 'stars of every stage are kept on load');
 });
+
+test('v1.12.1 battle weather and enemy chips: pressable, shown only while held, hidden on release', () => {
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
+  const last = C.slice(C.lastIndexOf('.wx-chip {'));
+  assert.ok(/pointer-events: auto/.test(last), 'the chips take a press (they were pointer-events: none)');
+  assert.ok(/min-height: 44px/.test(last), 'the press area is 44px tall');
+  assert.ok(G.includes("if (id === 'wxChip') n._hold = true") && G.includes('n._hold = true; })();'), 'weather and enemy chips are hold chips');
+  assert.ok(G.includes('if (el && el._hold)') && G.includes('tipShow(el); buzz(6);'), 'a press shows the bubble at once');
+  assert.ok(/addEventListener\('pointerup', function \(\) \{ if \(tipLetGo\(\)\) return;/.test(G), 'letting go hides it');
+  assert.ok(/addEventListener\('pointercancel', function \(\) \{ if \(tipLetGo\(\)\) return;/.test(G), 'a cancelled press hides it');
+  assert.ok(G.includes('el === tipFor || el._hold) return;'), 'hover alone does not open a hold chip');
+  assert.ok(!/\$\('(wx|foe)Chip'\)\.textContent =/.test(G), 'chip text goes through setChip');
+});
+
+test('v1.12.1 a flurry of blows no longer keeps the target solid white', () => {
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  const src = G.slice(G.indexOf('  var HIT_WHITE'), G.indexOf('  function dpr()'));
+  const make = new Function('battle', src + '; return hitTone;');
+  const battle = { t: 0 };
+  const hitTone = make(battle);
+  const run = (every) => {
+    const u = { hurt: 0 }; let w = 0, r = 0, old = 0, n = 0, next = 0;
+    for (battle.t = 0; battle.t < 3; battle.t += 1 / 60) {
+      if (battle.t >= next) { u.hurt = 0.12; next += every; }   // a blow (the engine sets hurt to 0.12)
+      if (u.hurt > 0) old++;
+      const k = hitTone(u); if (k === 'w') w++; if (k === 'r') r++; n++;
+      u.hurt = Math.max(0, u.hurt - 1 / 60);
+    }
+    return { old: old / n, white: w / n, red: r / n };
+  };
+  const flurry = run(0.1);   // 황개's whip + a burn ticking: a blow every 0.1 s
+  assert.ok(flurry.old > 0.95, 'the old blink stayed white nearly all the time');
+  assert.ok(flurry.white < 0.25, 'now white at most about a fifth of the time: ' + flurry.white.toFixed(2));
+  assert.ok(flurry.red > 0.2, 'the blows in between show a light red tint');
+  const single = run(2);     // one slow blow now and then still gets its white blink
+  assert.ok(single.white > 0.02 && single.red === 0, 'a lone blow still blinks white');
+  assert.ok(G.includes("var fk = hitTone(u);") && G.includes("'rgba(255, 92, 60, .42)'"), 'drawing uses the throttled tone');
+});

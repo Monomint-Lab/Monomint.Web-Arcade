@@ -1571,8 +1571,24 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .g-machine.is-rolling .gm-skip { position: absolute; left: 0; right: 0; bottom: 0; }
 
 /* ---------- v1.12.0 출전 준비 · six slots · two skill tiles · one stratagem tile · enemy temperament ---------- */
-.wx-chip--foe { left: auto; right: 10px; max-width: 46%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wx-chip--foe { left: auto; right: 10px; max-width: 46%; }
 .wx-chip--foe:empty { display: none; }
+/* v1.12.1: the weather (⚡ lightning too) and enemy chips in battle show what they do only while held down; let go and it hides.
+   The chip is a 44px-tall see-through hit box, and the pill you see is the span inside it */
+.wx-chip {
+  pointer-events: auto; cursor: help; touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  top: 104px; min-height: 44px; padding: 0; display: flex; align-items: center;
+  background: none; border: 0; border-radius: 0;
+}
+.wx-chip > span {
+  display: block; max-width: 100%; padding: 4px 10px; border-radius: 14px;
+  background: rgba(255, 248, 230, .92); border: 1px solid var(--line);
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.wx-chip.is-held > span { background: #fff; border-color: var(--ink); }
+.wx-chip:focus-visible { outline: none; }
+.wx-chip:focus-visible > span { outline: 3px solid var(--gold); outline-offset: 2px; }
 .skill-line { margin: 8px 0 0; color: var(--sub); font-size: 15px; font-weight: 700; line-height: 1.4; }
 .skill-line:empty { display: none; }
 .slot--empty { gap: 2px; }

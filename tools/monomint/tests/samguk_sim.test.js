@@ -181,7 +181,7 @@ test('versions agree: units, engine, page pill and ?v=', () => {
   const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
   assert.strictEqual(U.VERSION, E.VERSION);
   assert.ok(html.includes('v' + U.VERSION + '<'), 'pill');
-  assert.ok(html.includes('units.js?v=' + U.VERSION) && html.includes('engine.js?v=' + U.VERSION), '?v=');
+  assert.ok(html.includes('units.js?v=' + U.VERSION) && html.includes('engine.js?v=' + U.VERSION) && html.includes('toon.js?v=' + U.VERSION), '?v=');
 });
 
 test('weather: every nation stays in a 35-65% band in every weather', () => {
@@ -285,4 +285,135 @@ test('recruit: printed rates, a hero in every ten, a legend within fifty', () =>
   assert.ok(first.isNew && own.owned[first.id] && first.tier === 'legend');
   const again = E.pull(() => 0.005, own);
   if (again.id === first.id) { assert.strictEqual(again.shard, E.SHARDS.legend); assert.strictEqual(own.shards[first.id], E.SHARDS.legend); }
+});
+
+// ---------- v1.4.0: toon clay art, lead hero special, weather affinity, weather shift ----------
+const T = require(path.join(APP, 'toon.js'));
+const FUN = { specials: true, wxShift: true };
+
+test('toon art: same version, a toon for every unit in every nation, three castle levels, four grounds', () => {
+  const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+  assert.strictEqual(T.VERSION, U.VERSION);
+  assert.ok(html.includes('toon.js?v=' + U.VERSION), 'toon.js ?v=');
+  for (const u of U.UNITS) {
+    for (const nat of ['shu', 'wei', 'wu']) {
+      const svg = T.unitSvg(u.id, nat, 3);
+      assert.ok(/^<svg[\s\S]*<\/svg>$/.test(svg), u.id + ' ' + nat);
+      assert.ok(!/<image|href=/.test(svg), u.id + ' uses no image files');
+    }
+  }
+  for (const h of HEROES) assert.ok(T.HEROES[h.id], h.id + ' has its own toon');
+  const castles = [1, 2, 3].map((lv) => T.castleSvg(lv, 'wei', 0));
+  assert.strictEqual(new Set(castles).size, 3, 'Lv1, Lv2 and Lv3 castles differ');
+  assert.notStrictEqual(T.castleSvg(2, 'wei', 0), T.castleSvg(2, 'wei', 2), 'damage shows on the castle');
+  const grounds = ['gate', 'canyon', 'night', 'snow'].map((f) => T.groundSvg(f, 390, 470));
+  assert.strictEqual(new Set(grounds).size, 4);
+});
+
+test('special: the first hero leads, the gauge fills in 55 s, fires once, and only when the page turns it on', () => {
+  assert.strictEqual(E.leadOf(['spear', 'archer', 'zhaoyun', 'guanyu']), 'zhaoyun');
+  assert.strictEqual(E.leadOf(['spear', 'archer', 'cavalry']), null);
+  for (const h of HEROES) assert.ok(E.SPECIALS[h.id] && E.WEATHER[E.SPECIALS[h.id].wx], h.id + ' has a special and a weather');
+  const off = new E.Battle({ seed: 3, mine: ['guanyu', 'spear'], theirs: ['caocao', 'spear'] });
+  off.sides[0].special = 1;
+  assert.strictEqual(off.useSpecial(0), false, 'off unless cfg.specials');
+  const b = new E.Battle(Object.assign({ seed: 3, mine: ['guanyu', 'spear'], theirs: ['caocao', 'spear'] }, { specials: true }));
+  for (let i = 0; i < 22 * 20; i++) b.step(1 / 20);   // no units of ours on the field, so no kills
+  assert.strictEqual(b.sides[0].kills, 0);
+  assert.ok(Math.abs(b.sides[0].special - 22 / 55) < 0.01, 'gauge ' + b.sides[0].special);
+  b.sides[0].special = 1;
+  assert.ok(b.useSpecial(0));
+  assert.strictEqual(b.sides[0].special, 0);
+  assert.strictEqual(b.useSpecial(0), false, 'needs a full gauge again');
+  assert.ok(b.events.some((e) => e.k === 'special' && e.side === 0 && e.id === 'guanyu'));
+});
+
+test('special: the right weather doubles it', () => {
+  const hit = (weather) => {
+    const b = new E.Battle({ seed: 5, mine: ['guanyu', 'spear'], theirs: ['xuchu', 'spear'], specials: true, weather: weather });
+    b.sides[1].food = 9999;
+    const foe = b.deploy(1, 1);
+    foe.hp = foe.maxHp = 100000;
+    b.sides[0].special = 1;
+    b.useSpecial(0);
+    return 100000 - foe.hp;
+  };
+  const dry = hit('clear'), wet = hit('rain');   // 관우 청룡참 loves the rain
+  assert.ok(dry > 0, 'the special hits');
+  assert.strictEqual(wet, dry * 2, 'rain ' + wet + ' vs clear ' + dry);
+});
+
+test('weather shift: once, between 80 and 100 s, to another weather, the same for the same seed', () => {
+  const cfg = { seed: 21, mine: ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer'], theirs: ['caocao', 'xuchu', 'dianwei', 'spear', 'archer'], weather: 'clear' };
+  const seen = [];
+  for (const c of [Object.assign({}, cfg, FUN), Object.assign({}, cfg, FUN)]) {
+    const b = new E.Battle(Object.assign({ aiMine: true }, c));
+    let shiftAt = null, shifts = 0;
+    while (!b.over && b.t < 120) {
+      b.step(1 / 20);
+      for (const e of b.events) if (e.k === 'wx') { shifts++; shiftAt = b.t; assert.notStrictEqual(e.id, 'clear'); }
+      b.events.length = 0;
+    }
+    if (b.t >= 100) { assert.strictEqual(shifts, 1); assert.ok(shiftAt >= 80 && shiftAt <= 100.1, 'at ' + shiftAt); }
+    seen.push([b.weather, shiftAt]);
+  }
+  assert.deepStrictEqual(seen[0], seen[1]);
+  const plain = new E.Battle(cfg);
+  assert.strictEqual(plain.wxShiftAt, Infinity, 'off unless cfg.wxShift');
+});
+
+test('counter: a class-advantage blow is marked for the big gold number', () => {
+  const b = new E.Battle({ seed: 8, mine: ['spear', 'archer'], theirs: ['cavalry', 'archer'], aiMine: true });
+  let counter = 0, plain = 0;
+  for (let i = 0; i < 60 * 20 && !b.over; i++) {
+    b.step(1 / 20);
+    for (const e of b.events) if (e.k === 'hit') { if (e.counter) counter++; else plain++; }
+    b.events.length = 0;
+  }
+  assert.ok(counter > 0 && plain > 0, 'counter ' + counter + ' plain ' + plain);
+});
+
+test('balance with specials and weather shift: every hero 38-62%, stages clear, legends still lose to the combo', () => {
+  const r = E.rng(77);
+  const ids = HEROES.map((u) => u.id);
+  const w = {}, g = {};
+  ids.forEach((h) => { w[h] = 0; g[h] = 0; });
+  const team = () => { const s = new Set(); while (s.size < 3) s.add(ids[Math.floor(r() * ids.length)]); return ['spear', 'archer', ...s]; };
+  for (let i = 0; i < 300; i++) {
+    const a = team(), b = team();
+    for (const swap of [0, 1]) {
+      const m = swap ? b : a, t = swap ? a : b;
+      const bt = run(Object.assign({ seed: 1000 + i * 2 + swap, mine: m, theirs: t }, FUN));
+      for (const h of m.slice(2)) g[h]++;
+      for (const h of t.slice(2)) g[h]++;
+      for (const h of (bt.winner === 0 ? m : t).slice(2)) w[h]++;
+    }
+  }
+  for (const h of ids) {
+    const pct = (w[h] / g[h]) * 100;
+    assert.ok(pct >= 38 && pct <= 62, h + ' wins ' + pct.toFixed(1) + '% with specials');
+  }
+  const legends = HEROES.filter((u) => u.tier === 'legend').map((u) => u.id);
+  const combo = ['zhaoyun', 'ganning', 'zhangfei', 'lumeng', 'xiahouyuan'];
+  let lw = 0;
+  for (let i = 0; i < 100; i++) {
+    const swap = i % 2;
+    const bt = run(Object.assign({ seed: 500 + i, mine: swap ? combo : legends, theirs: swap ? legends : combo }, FUN));
+    if (bt.winner === (swap ? 1 : 0)) lw++;
+  }
+  assert.ok(lw < 40, 'legends won ' + lw + ' of 100 with specials');
+  const src = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  const STAGES = Function('"use strict"; return ' + src.match(/var STAGES = (\[[\s\S]*?\]);/)[1])();
+  const t5 = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer'];
+  for (const st of STAGES) {
+    let wins = 0;
+    for (let i = 0; i < 40; i++) {
+      const lv = st.lv > 1 ? 3 : 1, myLevels = {};
+      t5.forEach((id) => { myLevels[id] = lv; });
+      const bt = run(Object.assign({ seed: 9000 + st.n * 100 + i, mine: t5, theirs: st.theirs, enemyNation: st.nation,
+        enemyFoodMul: st.foodMul, enemyCastle: st.enemyCastle, enemyLevel: st.lv, myLevels: myLevels }, FUN));
+      if (bt.winner === 0) wins++;
+    }
+    assert.ok(wins >= 8, 'stage ' + st.n + ' won ' + wins + ' of 40 with specials');
+  }
 });

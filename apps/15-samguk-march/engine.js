@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.3.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.4.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -44,6 +44,44 @@
   var CASTLE_HP = 3000;
   var LV_STEP = 0.08;                     // +8% hp and atk per level
   var EVENT_FIRST = 25, EVENT_EVERY = 30, EVENT_S = 12;
+  /* v1.4.0 fun loop (both off unless the page asks, so older seeds replay the same):
+     cfg.specials — the first hero of a line-up is its lead; a gauge fills with time and
+     kills, and when full the lead's special can be fired once per fill. Each special
+     has a weather it loves: under that sky it works twice as hard.
+     cfg.wxShift — one seeded change of weather somewhere between 80 and 100 s. */
+  var SPECIAL_FILL = 1 / 55;              // gauge per second (full in 55 s without kills)
+  var SPECIAL_KILL = 0.06;                // extra gauge for each kill
+  var SPECIAL_WX_MUL = 2;
+  var WX_SHIFT_FROM = 80, WX_SHIFT_SPAN = 20;
+  /* kind: strike (n nearest foes), roar (stun n nearest), charge (all foes pushed back),
+     fire (burn every foe), volley (every foe), rally (your side hits harder for s),
+     guard (heal your units, mend your castle; rally heals a little too), slow (every foe slower and weaker for s) */
+  var SPECIALS = {
+    guanyu: { kind: 'strike', n: 3, dmg: 150, wx: 'rain' },
+    zhangfei: { kind: 'roar', n: 5, stun: 3, dmg: 45, wx: 'snow' },
+    zhaoyun: { kind: 'charge', kb: 45, dmg: 70, wx: 'fog' },
+    zhugeliang: { kind: 'fire', dps: 14, s: 6, dmg: 40, wx: 'wind' },
+    liubei: { kind: 'guard', hp: 120, castle: 150, wx: 'clear' },
+    machao: { kind: 'charge', kb: 40, dmg: 80, wx: 'wind' },
+    huangzhong: { kind: 'strike', n: 2, dmg: 220, wx: 'clear' },
+    caocao: { kind: 'rally', atk: 0.4, s: 14, hp: 60, wx: 'clear' },
+    simayi: { kind: 'slow', slow: 0.5, weak: 0.35, s: 10, dmg: 40, wx: 'fog' },
+    xiahoudun: { kind: 'guard', hp: 160, castle: 60, wx: 'snow' },
+    zhangliao: { kind: 'strike', n: 4, dmg: 100, wx: 'snow' },
+    xuchu: { kind: 'guard', hp: 90, castle: 200, wx: 'rain' },
+    dianwei: { kind: 'strike', n: 3, dmg: 115, wx: 'rain' },
+    xiahouyuan: { kind: 'volley', dmg: 60, wx: 'wind' },
+    sunquan: { kind: 'rally', atk: 0.35, s: 15, hp: 80, wx: 'rain' },
+    zhouyu: { kind: 'fire', dps: 16, s: 6, dmg: 30, wx: 'wind' },
+    ganning: { kind: 'strike', n: 4, dmg: 80, wx: 'fog' },
+    taishici: { kind: 'volley', dmg: 70, wx: 'wind' },
+    lumeng: { kind: 'slow', slow: 0.45, weak: 0.4, s: 10, dmg: 40, wx: 'fog' },
+    huanggai: { kind: 'fire', dps: 18, s: 5, dmg: 35, wx: 'wind' }
+  };
+  function leadOf(ids) {
+    for (var i = 0; i < ids.length; i++) if (SPECIALS[ids[i]]) return ids[i];
+    return null;
+  }
 
   /* weather: what it does, in numbers the page also shows */
   var WEATHER = {
@@ -119,7 +157,8 @@
       idx: idx, slots: slots, bonus: bn,
       food: FOOD_START, farm: 1, foodMul: opts.foodMul || 1,
       castle: opts.castleHp || CASTLE_HP, castleMax: opts.castleHp || CASTLE_HP,
-      cannon: 0, deployed: 0, kills: 0
+      cannon: 0, deployed: 0, kills: 0,
+      lead: leadOf(ids), special: 0, specials: 0, rallyT: 0, rallyAtk: 0
     };
   }
 
@@ -147,7 +186,95 @@
     this.event = null;                 // { type, side, until }
     this.nextEvent = cfg.events === false ? Infinity : EVENT_FIRST;
     this.eventCount = 0;
+    this.specialsOn = !!cfg.specials;
+    this.wxShiftAt = Infinity;
+    this.wxShifted = false;
+    if (cfg.wxShift) {   /* its own dice, so the main dice (lanes, events) stay as they were */
+      var wr = rng(((cfg.seed || 1) * 7 + 3) >>> 0);
+      this.wxShiftAt = WX_SHIFT_FROM + wr() * WX_SHIFT_SPAN;
+      this.wxNext = WEATHER_IDS.filter(function (id) { return id !== this.weather; }, this)[Math.floor(wr() * (WEATHER_IDS.length - 1))];
+      this.wxNextSide = wr() < 0.5 ? 0 : 1;
+    }
   }
+
+  Battle.prototype.shiftWeather = function () {
+    this.wxShifted = true;
+    this.wxShiftAt = Infinity;
+    var from = this.weather;
+    this.weather = this.wxNext;
+    this.wx = WEATHER[this.weather];
+    this.windSide = this.weather === 'wind' ? this.wxNextSide : -1;
+    this.emit({ k: 'wx', from: from, id: this.weather, side: this.windSide });
+  };
+
+  /* ---------- lead hero special ---------- */
+  Battle.prototype.specialOf = function (side) {
+    var id = this.sides[side].lead;
+    return id ? SPECIALS[id] : null;
+  };
+  Battle.prototype.canSpecial = function (side) {
+    var s = this.sides[side];
+    return this.specialsOn && !this.over && !!s.lead && s.special >= 1;
+  };
+  /* foes, nearest to this side's castle first */
+  Battle.prototype.foesByThreat = function (side) {
+    var out = [];
+    for (var i = 0; i < this.units.length; i++) { var u = this.units[i]; if (!u.dead && u.side !== side) out.push(u); }
+    out.sort(function (a, b) { return side === 0 ? b.x - a.x : a.x - b.x; });
+    return out;
+  };
+  Battle.prototype.useSpecial = function (side) {
+    if (!this.canSpecial(side)) return false;
+    var s = this.sides[side], sp = SPECIALS[s.lead], boost = sp.wx === this.weather;
+    var m = boost ? SPECIAL_WX_MUL : 1, foes = this.foesByThreat(side), i, u, own = [];
+    s.special = 0;
+    s.specials++;
+    for (i = 0; i < this.units.length; i++) if (!this.units[i].dead && this.units[i].side === side) own.push(this.units[i]);
+    this.emit({ k: 'special', side: side, id: s.lead, kind: sp.kind, boost: boost });
+    switch (sp.kind) {
+      case 'strike':
+        for (i = 0; i < Math.min(sp.n, foes.length); i++) this.damage(null, foes[i], sp.dmg * m, side, true);
+        break;
+      case 'roar':
+        for (i = 0; i < Math.min(sp.n, foes.length); i++) {
+          u = foes[i]; this.damage(null, u, sp.dmg * m, side, true);
+          if (!u.dead) { u.stun = Math.max(u.stun, sp.stun * m); this.emit({ k: 'stun', x: u.x, lane: u.lane }); }
+        }
+        break;
+      case 'charge':
+        for (i = 0; i < foes.length; i++) { this.damage(null, foes[i], sp.dmg * m, side, true); this.knock(foes[i], sp.kb * m); }
+        break;
+      case 'fire':
+        for (i = 0; i < foes.length; i++) {
+          u = foes[i]; this.damage(null, u, sp.dmg * m, side, true);
+          if (!u.dead) { u.burn = Math.max(u.burn, sp.dps * m); u.burnT = Math.max(u.burnT, sp.s); }
+        }
+        break;
+      case 'volley':
+        for (i = 0; i < foes.length; i++) this.damage(null, foes[i], sp.dmg * m, side, true);
+        break;
+      case 'rally':
+        s.rallyT = sp.s * m; s.rallyAtk = sp.atk;
+        /* falls through: a rallying cry also patches your units up */
+      case 'guard':
+        for (i = 0; i < own.length; i++) {
+          u = own[i]; var hp = Math.min(u.maxHp - u.hp, Math.round(sp.hp * m));
+          if (hp > 0) { u.hp += hp; this.emit({ k: 'heal', x: u.x, lane: u.lane, n: hp, side: side }); }
+        }
+        var mend = Math.min(s.castleMax - s.castle, Math.round((sp.castle || 0) * m));
+        if (mend > 0) { s.castle += mend; this.emit({ k: 'mend', side: side, n: mend }); }
+        break;
+      case 'slow':
+        for (i = 0; i < foes.length; i++) {
+          u = foes[i]; if (sp.dmg) this.damage(null, u, sp.dmg * m, side, true);
+          if (u.dead) continue;
+          u.slow = Math.max(u.slow, sp.slow); u.weak = Math.max(u.weak, sp.weak); u.debT = Math.max(u.debT, sp.s * m);
+        }
+        break;
+      default: break;
+    }
+    return true;
+  };
 
   /* weather and the current event, folded into one number per unit */
   Battle.prototype.speedMul = function (u) {
@@ -164,6 +291,8 @@
     if (this.weather === 'fog' && u.nation === w.nation) m *= w.atk;
     var e = this.event;
     if (e && e.side === u.side && EVENTS[e.type].atk) m *= 1 + EVENTS[e.type].atk;
+    var sd = this.sides[u.side];
+    if (sd.rallyT > 0) m *= 1 + sd.rallyAtk;
     return m;
   };
   Battle.prototype.rangeOf = function (u) {
@@ -268,12 +397,16 @@
     u.kb = Math.max(u.kb, px);
   };
 
-  Battle.prototype.damage = function (from, to, amount, bySide) {
+  /* counter: the blow had the class advantage (the page draws it big and gold); sp: from a special */
+  Battle.prototype.damage = function (from, to, amount, bySide, sp, counter) {
     if (to.dead) return 0;
     var dmg = Math.max(1, Math.round(amount));
     to.hp -= dmg;
     to.hurt = 0.12;
-    this.emit({ k: 'hit', side: to.side, x: to.x, lane: to.lane, n: dmg, uid: to.uid });
+    var ev = { k: 'hit', side: to.side, x: to.x, lane: to.lane, n: dmg, uid: to.uid };
+    if (counter) ev.counter = true;
+    if (sp) ev.sp = true;
+    this.emit(ev);
     if (dmg >= to.maxHp * 0.15) this.knock(to, 6);   // the plan's small knockback when hit hard
     if (to.hp <= 0) {
       to.dead = true;
@@ -327,7 +460,8 @@
     for (var v = 0; v < victims.length; v++) {
       var t = victims[v];
       var dealt = 0;
-      for (var h = 0; h < hits; h++) dealt += this.damage(u, t, d.atk * mul * U.classMult(d.cls, t.def.cls), u.side);
+      var cm = U.classMult(d.cls, t.def.cls);
+      for (var h = 0; h < hits; h++) dealt += this.damage(u, t, d.atk * mul * cm, u.side, false, cm > 1);
       if (t.dead && v > 0) continue;
       this.applyMove(u, d.main, t, dealt);
       this.applyMove(u, d.sub, t, dealt);
@@ -436,8 +570,15 @@
     this.t += dt;
     if (this.event && this.t >= this.event.until) this.event = null;
     if (this.t >= this.nextEvent) this.rollEvent();
+    if (this.t >= this.wxShiftAt) this.shiftWeather();
     for (var k = 0; k < 2; k++) {
       var s = this.sides[k];
+      if (this.specialsOn && s.lead) {
+        var kd = s.kills - (s.killsSeen || 0);
+        s.killsSeen = s.kills;
+        s.special = Math.min(1, s.special + dt * SPECIAL_FILL + kd * SPECIAL_KILL);
+      }
+      if (s.rallyT > 0) s.rallyT = Math.max(0, s.rallyT - dt);
       s.food = Math.min(foodCap(s.farm), s.food + farmRate(s.farm) * this.foodMulNow(k) * dt);
       s.cannon = Math.min(1, s.cannon + dt / CANNON_S);
       for (var i = 0; i < s.slots.length; i++) if (s.slots[i].ready > 0) s.slots[i].ready = Math.max(0, s.slots[i].ready - dt);
@@ -476,6 +617,18 @@
         if (wait > 0) return;
         wait = 0.5;
         var s = battle.sides[side], r = battle.rand;
+        /* the lead's special when it would do something worth it */
+        if (battle.canSpecial(side)) {
+          var sp = SPECIALS[s.lead], foesN = 0, ownN = 0, hurt = 0;
+          for (var q = 0; q < battle.units.length; q++) {
+            var uq = battle.units[q];
+            if (uq.dead) continue;
+            if (uq.side === side) { ownN++; if (uq.hp < uq.maxHp * 0.6) hurt++; } else foesN++;
+          }
+          var go = sp.kind === 'guard' ? (hurt >= 2 || s.castle < s.castleMax * 0.6)
+            : sp.kind === 'rally' ? ownN >= 3 : foesN >= 3;
+          if (go) battle.useSpecial(side);
+        }
         /* cannon when the other side crowds our gate */
         if (s.cannon >= 1) {
           var near = 0;
@@ -551,11 +704,13 @@
   }
 
   return {
-    VERSION: '1.3.1',
+    VERSION: '1.4.0',
     pull: pull, pullMany: pullMany, levelCost: levelCost, coinsFor: coinsFor,
     RATES: RATES, PITY_LEGEND: PITY_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
     Battle: Battle,
+    SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
+    WX_SHIFT_FROM: WX_SHIFT_FROM, WX_SHIFT_SPAN: WX_SHIFT_SPAN,
     WEATHER: WEATHER, WEATHER_IDS: WEATHER_IDS, EVENTS: EVENTS, EVENT_IDS: EVENT_IDS,
     EVENT_S: EVENT_S, EVENT_EVERY: EVENT_EVERY, LV_STEP: LV_STEP, FIRE: FIRE,
     rng: rng,

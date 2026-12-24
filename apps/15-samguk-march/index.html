@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.3.1">
+<link rel="stylesheet" href="style.css?v=1.4.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -178,9 +178,10 @@
     <p class="c-bonus" id="bonusLine"></p>
     <div class="food-line"><span class="food" id="foodLine">군량 50 / 450</span><i class="food-bar"><i id="foodFill"></i></i></div>
     <div class="deploy" id="deployRow"></div>
-    <div class="tools">
+    <div class="tools" id="toolsRow">
       <button class="tool-btn" id="farmBtn" type="button"><b id="farmLabel">둔전 Lv1→2</b><span id="farmCost">군량 40</span></button>
       <button class="tool-btn" id="cannonBtn" type="button"><b data-i18n="cannon">화포</b><i class="charge"><i id="cannonFill"></i></i></button>
+      <button class="tool-btn tool-btn--sp" id="spBtn" type="button" hidden><b id="spLabel">필살기</b><i class="charge"><i id="spFill"></i></i></button>
     </div>
 
     <div class="pause-ov" id="pauseOv" hidden>
@@ -231,18 +232,19 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.3.1</span>
+      <span class="mm-pill">v1.4.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.3.1"></script>
+<script src="i18n.js?v=1.4.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="units.js?v=1.3.1"></script>
-<script src="engine.js?v=1.3.1"></script>
-<script src="audio.js?v=1.3.1"></script>
-<script src="game.js?v=1.3.1"></script>
+<script src="units.js?v=1.4.0"></script>
+<script src="engine.js?v=1.4.0"></script>
+<script src="audio.js?v=1.4.0"></script>
+<script src="toon.js?v=1.4.0"></script>
+<script src="game.js?v=1.4.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

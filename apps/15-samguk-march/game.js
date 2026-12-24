@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.9.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.10.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -47,11 +47,11 @@
      v1.5.0: 4 the snow road at Hefei, 5 the fleet at Red Cliffs). field = the battlefield's effects (engine TERRAIN)
      v1.6.0: stage 2 enemy food 0.95 → 0.85, since single file in the canyon slows a blade-heavy line-up */
   var STAGES = [
-    { n: 1, field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun'], foodMul: 0.8, enemyCastle: 2400, lv: 1, schemes: [] },
-    { n: 2, field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu'], foodMul: 0.85, enemyCastle: 3000, lv: 1, schemes: ['supply'] },
-    { n: 3, field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'zhangliao', 'caocao', 'simayi'], foodMul: 1.0, enemyCastle: 3000, lv: 2, schemes: ['supply', 'discord'] },
-    { n: 4, field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun'], foodMul: 1.0, enemyCastle: 3200, lv: 2, schemes: ['morale', 'feint'] },
-    { n: 5, field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'caocao', 'xuchu', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3000, lv: 3, schemes: ['morale', 'discord'] }
+    { n: 1, castle: 'xuchang', field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun'], foodMul: 0.8, enemyCastle: 2400, lv: 1, schemes: [] },
+    { n: 2, castle: 'chaisang', field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu'], foodMul: 0.85, enemyCastle: 3000, lv: 1, schemes: ['supply'] },
+    { n: 3, castle: 'guandu', field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'zhangliao', 'caocao', 'simayi'], foodMul: 1.0, enemyCastle: 3000, lv: 2, schemes: ['supply', 'discord'] },
+    { n: 4, castle: 'hefei', field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun'], foodMul: 1.0, enemyCastle: 3200, lv: 2, schemes: ['morale', 'feint'] },
+    { n: 5, castle: 'wulin', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'caocao', 'xuchu', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3000, lv: 3, schemes: ['morale', 'discord'] }
   ];
   /* v1.7.0: the enemy's stratagems above, one rule each in engine thinkScheme (no dice) */
   var LAST = STAGES.length;
@@ -82,7 +82,11 @@
     return { team: team, stars: { 1: +stars[1] || 0, 2: +stars[2] || 0, 3: +stars[3] || 0 },
       muted: !!r.muted, plays: +r.plays || 0, wins: +r.wins || 0,
       coins: r.coins == null ? START_COINS : Math.max(0, +r.coins || 0), owned: owned, lv: lv, shards: shards,
-      pity: Math.max(0, +r.pity || 0), pulls: +r.pulls || 0, daily: typeof r.daily === 'string' ? r.daily : '',
+      /* v1.10.0: pity counts pulls toward the next 영웅 이상 뽑기권 (every E.TICKET_EVERY pulls); an old
+         count past that turns into a ticket, so nobody loses the pulls they made toward the old sure legend */
+      pity: Math.max(0, +r.pity || 0) % E.TICKET_EVERY,
+      tickets: Math.max(0, +r.tickets || 0) + Math.floor(Math.max(0, +r.pity || 0) / E.TICKET_EVERY),
+      pulls: +r.pulls || 0, daily: typeof r.daily === 'string' ? r.daily : '',
       coach: !!r.coach,   // v1.5.0: the first-battle guide was seen (same storage key, one more field)
       keep: Math.max(1, Math.min(E.KEEP_MAX, +r.keep || 1)),   // v1.6.0: my keep (성채) level
       /* v1.7.0 계략: owned stratagems and the (up to) two carried into battle. 군량보급 comes free. */
@@ -99,7 +103,30 @@
     return list.filter(function (id, i, a) { return own[id] && a.indexOf(id) === i; }).slice(0, E.SCHEME_SLOTS);
   }
   var rec = loadRec();
+  /* ---------- v1.10.0 관리자 모드 (admin mode, to try any stage, hero, stratagem, weather and field) ----------
+     Hidden door: open the page with ?admin=mintgm, or tap the title emblem 7 times quickly.
+     Everything is unlocked and coins and food run free, and NOTHING is written back: saveRec stops,
+     so the real record (and any best stars) stays as it was. Leaving reloads the page from the real record. */
+  var ADMIN = null;
+  function enterAdmin() {
+    if (ADMIN) return;
+    ADMIN = { field: '', food: true };
+    var r = JSON.parse(JSON.stringify(rec));
+    U.UNITS.forEach(function (d) { r.owned[d.id] = true; });
+    r.coins = 999999;
+    E.SCHEME_IDS.forEach(function (id) { r.schemes[id] = true; });
+    STAGES.forEach(function (st) { r.stars[st.n] = Math.max(1, r.stars[st.n] || 0); });
+    r.coach = true;
+    rec = r;
+  }
+  function leaveAdmin() {
+    var q = location.search.replace(/[?&]admin=[^&]*/g, '').replace(/^&/, '?');
+    location.replace(location.pathname + q + location.hash);
+  }
+  function fieldPick(n) { return (ADMIN && ADMIN.field) || STAGES[n - 1].field; }
+  if (/[?&]admin=mintgm(?:&|$)/.test(location.search)) enterAdmin();
   function saveRec() {
+    if (ADMIN) return;   // admin mode never writes the record
     var out = {}; for (var k in rec) out[k] = rec[k];
     out.owned = Object.keys(rec.owned).filter(function (id) { return rec.owned[id]; });
     out.schemes = Object.keys(rec.schemes).filter(function (id) { return rec.schemes[id]; });
@@ -344,7 +371,56 @@
     }
   }
 
+  /* v1.10.0: the codex line is a progress bar (how many of the cast you hold) with a count per tier */
+  function renderCodex() {
+    var by = { legend: [0, 0], hero: [0, 0], soldier: [0, 0] }, got = 0;
+    U.UNITS.forEach(function (d) {
+      var have = d.tier === 'soldier' || !!rec.owned[d.id];
+      if (by[d.tier]) { by[d.tier][1]++; if (have) by[d.tier][0]++; }
+      if (have) got++;
+    });
+    $('codexCount').textContent = got + ' / ' + U.UNITS.length;
+    $('codexFill').style.width = Math.round(got / U.UNITS.length * 100) + '%';
+    var tw = $('codexTiers'); tw.textContent = '';
+    ['legend', 'hero', 'soldier'].forEach(function (k) {
+      var c = el('span', 'cx-t cx-t--' + k);
+      c.appendChild(el('i', '', ''));
+      c.appendChild(document.createTextNode(lbl(U.TIERS[k]) + ' ' + by[k][0] + '/' + by[k][1]));
+      tw.appendChild(c);
+    });
+    $('codexBtn').setAttribute('aria-label', t('codexAria', { a: got, b: U.UNITS.length }));
+  }
+  function renderAdmin() {
+    var bar = $('adminBar');
+    bar.hidden = !ADMIN;
+    if (!ADMIN) return;
+    if (!bar.firstChild) {
+      var badge = el('span', 'adm-badge', t('admin.badge')); bar.appendChild(badge);
+      bar.appendChild(el('p', 'adm-note', t('admin.note')));
+      var row = el('div', 'adm-row');
+      var mk = function (id, label, opts, cur, on) {
+        var lab = el('label', 'adm-f'); lab.appendChild(el('span', '', label));
+        var sel = el('select'); sel.id = id;
+        opts.forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; sel.appendChild(op); });
+        sel.value = cur; sel.addEventListener('change', function () { on(sel.value); renderStart(); });
+        lab.appendChild(sel); row.appendChild(lab);
+      };
+      mk('admWx', t('admin.wx'), E.WEATHER_ALL.map(function (w) { return [w, weatherIcon(w) + ' ' + t('weather.' + w)]; }), weather.id,
+        function (v) { weather = { id: v, wind: 0 }; });
+      mk('admField', t('admin.field'), [['', t('admin.stageField')]].concat(E.FIELD_IDS.map(function (f) { return [f, FIELD_ICON[f] + ' ' + t('field.' + f)]; })), ADMIN.field,
+        function (v) { ADMIN.field = v; });
+      var fl = el('label', 'adm-chk'); var cb = el('input'); cb.type = 'checkbox'; cb.checked = ADMIN.food;
+      cb.addEventListener('change', function () { ADMIN.food = cb.checked; });
+      fl.appendChild(cb); fl.appendChild(el('span', '', t('admin.food'))); row.appendChild(fl);
+      bar.appendChild(row);
+      var out = el('button', 'adm-out', t('admin.leave')); out.type = 'button'; out.addEventListener('click', leaveAdmin);
+      bar.appendChild(out);
+    }
+    $('admWx').value = weather.id;
+  }
   function renderStart() {
+    renderAdmin();
+    renderCodex();
     var list = $('stageList');
     list.textContent = '';
     STAGES.forEach(function (st) {
@@ -366,7 +442,7 @@
     $('mapNext').textContent = (allClear && stageSel === LAST && rec.stars[LAST] === 3 ? t('allClear')
       : t('next', { n: stageSel, name: t('stage.' + stageSel + '.foe') })) + ' · ' + t('enemyLv', { n: STAGES[stageSel - 1].lv });
     $('wxLine').textContent = weatherIcon(weather.id) + ' ' + t('weatherLine', { name: t('weather.' + weather.id), desc: weatherDesc() });
-    var fld = STAGES[stageSel - 1].field, cmb = E.COMBOS[weather.id + '|' + fld];
+    var fld = fieldPick(stageSel), cmb = E.COMBOS[weather.id + '|' + fld];
     $('fieldLine').textContent = FIELD_ICON[fld] + ' ' + t('fieldLine', { name: t('field.' + fld), desc: t('field.' + fld + '.desc') }) +
       (cmb ? ' · ' + t('comboLine', { name: t('combo.' + cmb.id), desc: t('combo.' + cmb.id + '.desc') }) : '');
     $('coinLine').textContent = t('coins', { n: rec.coins.toLocaleString() }) + (dailyOpen() ? ' · ' + t('dailyReady', { n: DAILY_BONUS }) : '');
@@ -459,6 +535,15 @@
   function stopMap() { if (mapRaf) cancelAnimationFrame(mapRaf); mapRaf = 0; }
 
   $('editBtn').addEventListener('click', function () { openRoster(); });
+  $('codexBtn').addEventListener('click', function () { openRoster(); });
+  /* the hidden door: seven quick taps on the title emblem */
+  (function () {
+    var taps = [];
+    document.querySelector('.title-wrap').addEventListener('click', function () {
+      var now = Date.now(); taps = taps.filter(function (x) { return now - x < 4000; }); taps.push(now);
+      if (taps.length >= 7 && !ADMIN) { taps = []; enterAdmin(); renderStart(); sfx('reveal', 'legend'); }
+    });
+  })();
   $('startBtn').addEventListener('click', function () { startBattle(stageSel); });
 
   /* ---------- roster / codex ---------- */
@@ -513,74 +598,61 @@
   /* bar lengths: against the strongest unit in that stat */
   var MAXS = { hp: 0, atk: 0, range: 0, speed: 0 };
   U.UNITS.forEach(function (d) { MAXS.hp = Math.max(MAXS.hp, d.hp); MAXS.atk = Math.max(MAXS.atk, U.dps(d)); MAXS.range = Math.max(MAXS.range, d.range); MAXS.speed = Math.max(MAXS.speed, d.speed); });
+  /* v1.10.0: every stat bar uses one yardstick — where the unit stands among all units (0..1),
+     shown as a grade S·A·B·C·D — so a 1300 HP bar and a 46 attack bar mean the same thing */
+  var STAT_OF = { hp: function (d) { return d.hp; }, atk: function (d) { return U.dps(d); }, range: function (d) { return d.range; }, speed: function (d) { return d.speed; } };
+  function statRank(k, d) {
+    var v = STAT_OF[k](d), below = 0, same = 0;
+    U.UNITS.forEach(function (o) { var w = STAT_OF[k](o); if (w < v) below++; else if (w === v) same++; });
+    var pct = (below + same / 2) / U.UNITS.length;
+    return { pct: pct, g: pct >= 0.9 ? 'S' : pct >= 0.7 ? 'A' : pct >= 0.45 ? 'B' : pct >= 0.2 ? 'C' : 'D' };
+  }
 
   function renderDetail() {
     var box = $('detail');
     box.textContent = '';
     var d = U.BY_ID[pick];
     if (!d) return;
-    var top = document.createElement('div'); top.className = 'd-top';
-    top.appendChild(unitCanvas(d.id, d.nation === 'any' ? natOf(d.id, draft) : d.nation, 'attack', true, 1, true));
-    var info = document.createElement('div');
-    var h = document.createElement('p'); h.className = 'd-name'; h.textContent = nm(d); info.appendChild(h);
-    var meta = document.createElement('p'); meta.className = 'd-meta';
-    meta.textContent = [lbl(U.TIERS[d.tier]), d.nation === 'any' ? '' : lbl(U.NATIONS[d.nation]), lbl(U.CLASSES[d.cls])].filter(Boolean).join(' · ');
-    info.appendChild(meta);
-    var tag = document.createElement('p'); tag.className = 'd-tag'; tag.textContent = lang() === 'en' ? d.tagEn : d.tagKo; info.appendChild(tag);
-    top.appendChild(info);
-    box.appendChild(top);
+    /* v1.10.0: the same trading card as the bubble, bigger; then a level track and two buttons */
+    var card = unitTip(d.id, d.nation === 'any' ? natOf(d.id, draft) : d.nation).node;
+    card.classList.add('hc--detail');
+    box.appendChild(card);
 
-    var mv = U.moves(d);
-    var moves = document.createElement('p'); moves.className = 'd-moves';
-    moves.textContent = t('moves', { main: lbl(U.EFFECT[mv[0]]), sub: mv[1] ? lbl(U.EFFECT[mv[1]]) : '—' });
-    box.appendChild(moves);
-
-    var grid = document.createElement('div'); grid.className = 'd-stats';
-    function row(label, frac, val) {
-      var a = document.createElement('span'); a.textContent = label;
-      var bar = document.createElement('i'); var fill = document.createElement('i');
-      fill.style.width = Math.max(4, Math.min(100, Math.round(frac * 100))) + '%';
-      bar.appendChild(fill);
-      var v = document.createElement('b'); v.textContent = val;
-      grid.appendChild(a); grid.appendChild(bar); grid.appendChild(v);
-    }
-    row(t('st.hp'), d.hp / MAXS.hp, String(d.hp));
-    row(t('st.atk'), U.dps(d) / MAXS.atk, String(d.atk));
-    row(t('st.range'), d.range / MAXS.range, String(d.range));
-    row(t('st.speed'), d.speed / MAXS.speed, String(d.speed));
-    box.appendChild(grid);
-
-    var line = document.createElement('p'); line.className = 'd-moves';
-    line.textContent = t('st.rate') + ' ' + t('sec', { n: d.rate }) + ' · ' + t('st.cost') + ' ' + d.cost + ' · ' + t('st.cd') + ' ' + t('sec', { n: d.cd });
-    box.appendChild(line);
-
-    var strong = Object.keys(U.COUNTER[d.cls] || {}).map(function (c) { return lbl(U.CLASSES[c]); });
-    var cl = document.createElement('p'); cl.className = 'd-moves';
-    cl.textContent = strong.length ? t('counterLine', { cls: lbl(U.CLASSES[d.cls]), strong: strong.join(', ') }) : t('counterNone', { cls: lbl(U.CLASSES[d.cls]) });
-    box.appendChild(cl);
-
-    /* level and shards */
     var have = !!rec.owned[d.id];
-    var lvRow = document.createElement('div'); lvRow.className = 'lv-row';
-    var lvTxt = document.createElement('p'); lvTxt.className = 'd-moves';
-    var up = document.createElement('button'); up.type = 'button'; up.className = 'lv-btn';
+    var lvBox = el('div', 'lv-box');
+    var up = el('button', 'lv-btn'); up.type = 'button';
     if (have) {
-      var lv = lvOf(d.id), c = E.levelCost(lv);
-      lvTxt.textContent = t('lvLine', { n: lv, pct: Math.round(E.LV_STEP * (lv - 1) * 100), s: rec.shards[d.id] || 0 });
+      var lv = lvOf(d.id), c = E.levelCost(lv), sh = rec.shards[d.id] || 0;
+      var head = el('div', 'lv-head');
+      head.appendChild(el('b', 'lv-big', t('lv', { n: lv })));
+      head.appendChild(el('span', 'lv-pct', t('lvBoost', { pct: Math.round(E.LV_STEP * (lv - 1) * 100) })));
+      lvBox.appendChild(head);
+      var pips = el('div', 'lv-pips'); pips.setAttribute('aria-hidden', 'true');
+      for (var i = 1; i <= E.LV_MAX; i++) pips.appendChild(el('i', i <= lv ? 'is-on' : ''));
+      lvBox.appendChild(pips);
       if (lv >= E.LV_MAX) { up.textContent = t('levelMax', { n: lv }); up.disabled = true; }
       else {
+        if (c.shards) {
+          var sr = el('div', 'lv-shard');
+          sr.appendChild(el('span', '', t('shardHave', { s: sh, n: c.shards })));
+          var tr = el('i', 'lv-tr'), f = el('i'); f.style.width = Math.min(100, Math.round(sh / c.shards * 100)) + '%'; tr.appendChild(f); sr.appendChild(tr);
+          lvBox.appendChild(sr);
+        } else lvBox.appendChild(el('span', 'lv-shard lv-shard--free', t('shardFree', { s: sh })));
         up.textContent = c.shards ? t('levelUpShard', { a: lv, b: lv + 1, c: c.coins, s: c.shards }) : t('levelUp', { a: lv, b: lv + 1, c: c.coins });
         up.addEventListener('click', function () { levelUp(d.id); });
       }
     } else {
       var need = E.RECRUIT[d.tier] || 0, hv = rec.shards[d.id] || 0;
-      lvTxt.textContent = t('recruitNeed', { have: hv, need: need });
+      var sr2 = el('div', 'lv-shard');
+      sr2.appendChild(el('span', '', t('recruitNeed', { have: hv, need: need })));
+      var tr2 = el('i', 'lv-tr'), f2 = el('i'); f2.style.width = (need ? Math.min(100, Math.round(hv / need * 100)) : 0) + '%'; tr2.appendChild(f2); sr2.appendChild(tr2);
+      lvBox.appendChild(sr2);
       up.textContent = t('recruit', { n: need });
       up.disabled = hv < need;
       up.addEventListener('click', function () { recruit(d.id); });
     }
-    lvRow.appendChild(lvTxt); lvRow.appendChild(up);
-    box.appendChild(lvRow);
+    lvBox.appendChild(up);
+    box.appendChild(lvBox);
 
     var inTeam = draft.indexOf(d.id) >= 0;
     var act = document.createElement('button');
@@ -632,15 +704,39 @@
   }
 
   /* ---------- v1.7.0 계략 상점 · 인연: coins from battles only, no money, no ads ---------- */
+  /* v1.10.0: the stratagem icons redrawn on a 48 grid with a toon outline: each one a small scene */
   var SCHEME_ICON = {
-    supply: '<path d="M7 9c0-3 2-5 5-5s5 2 5 5l2 10H5z" fill="#E8C27A" stroke="#2B2118" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 7h6M9 13h6" stroke="#6B4A1E" stroke-width="1.6" stroke-linecap="round"/>',
-    morale: '<path d="M5 8v8c0 1.7 3.1 3 7 3s7-1.3 7-3V8" fill="#C0392B" stroke="#2B2118" stroke-width="1.4"/><ellipse cx="12" cy="8" rx="7" ry="3" fill="#F2D9A8" stroke="#2B2118" stroke-width="1.4"/><path d="M16 2l3 4M8 2 5 6" stroke="#6B4A1E" stroke-width="1.8" stroke-linecap="round"/>',
-    feint: '<path d="M18 20v-9a5 5 0 0 0-10 0v3" fill="none" stroke="#2E7D4F" stroke-width="2.6" stroke-linecap="round"/><path d="M4 11l4 4 4-4" fill="none" stroke="#2E7D4F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
-    chain: '<rect x="2.5" y="8.5" width="11" height="7" rx="3.5" fill="none" stroke="#4A5260" stroke-width="2.4"/><rect x="10.5" y="8.5" width="11" height="7" rx="3.5" fill="none" stroke="#8A93A3" stroke-width="2.4"/><path d="M19 4l2-2M21 7h2" stroke="#E06A12" stroke-width="1.8" stroke-linecap="round"/>',
-    discord: '<path d="M11 3a9 9 0 0 0 0 18z" fill="#B58CFF" stroke="#2B2118" stroke-width="1.4" stroke-linejoin="round"/><path d="M13 3a9 9 0 0 1 0 18l2-3-2-3 2-3-2-3 2-3z" fill="#7A5AC8" stroke="#2B2118" stroke-width="1.4" stroke-linejoin="round"/>',
-    empty: '<path d="M3 20V9l9-5 9 5v11z" fill="#D8C9A8" stroke="#2B2118" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 20v-6a3 3 0 0 1 6 0v6" fill="#FFF6E0" stroke="#2B2118" stroke-width="1.4"/><path d="M12 6v2" stroke="#2B2118" stroke-width="1.4"/>'
+    supply: '<path d="M8 40c0-12 4-24 12-27h8c8 3 12 15 12 27z" fill="#E8C27A" stroke="#2B2118" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M18 13l2-5h8l2 5" fill="#C99A4A" stroke="#2B2118" stroke-width="2.4" stroke-linejoin="round"/><path d="M17 13h14" stroke="#6B4A1E" stroke-width="3" stroke-linecap="round"/>' +
+      '<rect x="15" y="22" width="18" height="14" rx="3" fill="#FFF8E6" stroke="#2B2118" stroke-width="1.8"/><text x="24" y="33" text-anchor="middle" font-size="11" font-weight="900" fill="#B3261E">米</text>' +
+      '<path d="M26 34c0-1 1-2 2-2h14c1 0 2 1 2 2 0 6-4 10-9 10s-9-4-9-10z" fill="#FFFFFF" stroke="#2B2118" stroke-width="2.2"/><path d="M28 33c3-3 11-3 14 0" fill="#F6F0E0" stroke="#C9B27C" stroke-width="1.4"/>' +
+      '<path d="M38 18l6 14M42 17l4 15" stroke="#6B4A1E" stroke-width="2.2" stroke-linecap="round"/><path d="M31 29c-1-3 2-4 1-7M36 28c-1-3 2-4 1-7" fill="none" stroke="#9FB8C8" stroke-width="1.8" stroke-linecap="round"/>',
+    morale: '<path d="M11 18v16c0 3 6 6 13 6s13-3 13-6V18" fill="#C0392B" stroke="#2B2118" stroke-width="2.4"/>' +
+      '<path d="M11 24c0 3 6 6 13 6s13-3 13-6" fill="none" stroke="#8E2A1F" stroke-width="2"/><g fill="#F0C040" stroke="#2B2118" stroke-width="1.2"><circle cx="14" cy="31" r="1.8"/><circle cx="20" cy="34" r="1.8"/><circle cx="28" cy="34" r="1.8"/><circle cx="34" cy="31" r="1.8"/></g>' +
+      '<ellipse cx="24" cy="18" rx="13" ry="6" fill="#F2D9A8" stroke="#2B2118" stroke-width="2.4"/><ellipse cx="24" cy="18" rx="6" ry="2.6" fill="#E3C58A"/>' +
+      '<path d="M33 4l-6 13M15 4l6 13" stroke="#6B4A1E" stroke-width="3" stroke-linecap="round"/><circle cx="33.5" cy="4" r="3" fill="#E24A3B" stroke="#2B2118" stroke-width="1.6"/><circle cx="14.5" cy="4" r="3" fill="#E24A3B" stroke="#2B2118" stroke-width="1.6"/>' +
+      '<path d="M4 14l3 2M44 14l-3 2M3 22h4M45 22h-4" stroke="#E06A12" stroke-width="2.4" stroke-linecap="round"/>',
+    feint: '<path d="M10 44V6" stroke="#5B3A22" stroke-width="3" stroke-linecap="round"/><path d="M11 7c6-3 10 3 17 0v14c-7 3-11-3-17 0z" fill="#FFFFFF" stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M15 12c3-1 5 1 9 0" stroke="#C9B27C" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M40 44V31a9 9 0 0 0-18 0v3" fill="none" stroke="#2B2118" stroke-width="7.5" stroke-linecap="round"/><path d="M40 44V31a9 9 0 0 0-18 0v3" fill="none" stroke="#3EAE5C" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M15 31l7 8 7-8z" fill="#3EAE5C" stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round"/>',
+    chain: '<path d="M3 30h18l-3 7H7z" fill="#A3683A" stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round"/><path d="M27 30h18l-3 7H31z" fill="#A3683A" stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M12 30V16M36 30V16" stroke="#5B3A22" stroke-width="2.4"/><path d="M13 17h6l-6 10zM37 17h6l-6 10z" fill="#F2E6CC" stroke="#2B2118" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<g fill="none" stroke="#4A5260" stroke-width="2.6"><ellipse cx="22" cy="33" rx="3" ry="2"/><ellipse cx="26" cy="33" rx="3" ry="2"/></g>' +
+      '<path d="M24 20c-4-4 0-9 2-13 1 4 6 6 4 12-1 3-4 4-6 1z" fill="#F2A33A" stroke="#2B2118" stroke-width="2" stroke-linejoin="round"/><path d="M25 18c-1-2 0-4 1-6 1 2 3 3 2 5z" fill="#FFE08A"/>' +
+      '<path d="M2 42c4-2 6 2 10 0s6 2 10 0 6 2 10 0 6 2 10 0 4 2 4 2" fill="none" stroke="#4A8FC8" stroke-width="2.4" stroke-linecap="round"/>',
+    discord: '<path d="M6 10h18l-3 5 4 4-3 5 3 4-3 5 3 5H6z" fill="#FFF8E6" stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M42 10H28l3 5-4 4 3 5-3 4 3 5-3 5h15z" fill="#F3E6C8" stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M10 17h8M10 22h7M10 27h8M33 17h6M34 22h5" stroke="#8C7A5E" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<circle cx="36" cy="32" r="6" fill="#7A5AC8" stroke="#2B2118" stroke-width="2"/><path d="M33.5 32h5M36 29.5v5" stroke="#E6DAFF" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<path d="M27 2l-4 8h4l-3 7 8-10h-4l3-5z" fill="#FFD24A" stroke="#2B2118" stroke-width="1.8" stroke-linejoin="round"/>',
+    empty: '<path d="M3 44V20l7-4h28l7 4v24z" fill="#D8C9A8" stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M6 16l18-11 18 11" fill="#B3261E" stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round"/><path d="M3 20h42" stroke="#2B2118" stroke-width="2"/>' +
+      '<path d="M15 44V32a9 9 0 0 1 18 0v12" fill="#3A2C1E" stroke="#2B2118" stroke-width="2.2"/><path d="M15 44V33l-5 3v8zM33 44V33l5 3v8z" fill="#A3683A" stroke="#2B2118" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<rect x="17" y="38" width="14" height="4" rx="1.5" fill="#C98A12" stroke="#2B2118" stroke-width="1.4"/><path d="M19 39.5h10" stroke="#FFF1C2" stroke-width=".9"/>' +
+      '<path d="M38 2v10a3 3 0 1 1-2-2.8V5l6-2v8a3 3 0 1 1-2-2.8V4z" fill="#5B36B8" stroke="#2B2118" stroke-width="1.2"/>'
   };
-  function schemeSvg(id, cls) { return '<svg class="' + (cls || 't-ico') + '" viewBox="0 0 24 24" aria-hidden="true">' + SCHEME_ICON[id] + '</svg>'; }
+  function schemeSvg(id, cls) { return '<svg class="' + (cls || 't-ico') + '" viewBox="0 0 48 48" aria-hidden="true">' + SCHEME_ICON[id] + '</svg>'; }
   function schemeName(id) { return t('scheme.' + id); }
   function schemeDesc(id) { return t('scheme.' + id + '.desc'); }
   function schemeLineText() {
@@ -648,11 +744,27 @@
     for (var i = 0; i < E.SCHEME_SLOTS; i++) names.push(rec.slots[i] ? schemeName(rec.slots[i]) : t('schemeEmpty'));
     return t('schemeLine', { list: names.join(' · ') });
   }
-  /* a bond's effect in words, built from the engine's own numbers */
-  function bondFx(bd) {
+  /* a bond's effect in words, built from the engine's own numbers (fx = one reached step) */
+  function bondFx(fx) {
     var out = [];
-    ['hp', 'atk', 'food', 'fire', 'sp'].forEach(function (k) { if (bd[k]) out.push(t('bfx.' + k, { p: Math.round(bd[k] * 100) })); });
+    ['hp', 'atk', 'food', 'fire', 'sp'].forEach(function (k) { if (fx[k]) out.push(t('bfx.' + k, { p: Math.round(fx[k] * 100) })); });
     return out.join(' · ');
+  }
+  /* v1.10.0: every step of a bond, smallest first: [{n, fx}] */
+  function bondSteps(bd) {
+    if (!bd.steps) return [{ n: bd.ids.length, fx: E.bondAt(bd, bd.ids.length) }];
+    return bd.steps.map(function (st) { return { n: st.n, fx: E.bondAt(bd, st.n) }; });
+  }
+  /* the full bond's effect, short: "5명 공격 +30% · 체력 +15%" */
+  function bondShort(bd) {
+    var st = bondSteps(bd), top = st[st.length - 1];
+    return t('bondStep', { n: top.n, fx: bondFx(top.fx) });
+  }
+  /* which step (its member count) n members reach */
+  function bondStepOf(bd, n) {
+    var st = bondSteps(bd), r = 0;
+    for (var i = 0; i < st.length; i++) if (n >= st[i].n) r = st[i].n;
+    return r;
   }
   function bondLineText(team, hint) {
     var bs = E.bondsOf(team);
@@ -690,23 +802,34 @@
     renderSchemeDetail();
     var bl = $('bondList');
     bl.textContent = '';
-    var active = E.bondsOf(rec.team).map(function (x) { return x.id; });
+    var reach = {};
+    E.bondsOf(rec.team).forEach(function (x) { reach[x.id] = x; });
     E.BONDS.forEach(function (bd, bi) {
       var row = document.createElement('button');
       row.type = 'button';
-      var on = active.indexOf(bd.id) >= 0;
+      var got = reach[bd.id], on = !!got;
       row.className = 'b-card' + (on ? ' is-on' : '');
+      var head = document.createElement('span'); head.className = 'b-head';
+      var h = document.createElement('b'); h.className = 'b-name'; h.textContent = t('bond.' + bd.id); head.appendChild(h);
+      var men = document.createElement('span'); men.className = 'b-men'; men.textContent = t('bondMen', { n: bd.ids.length }); head.appendChild(men);
+      row.appendChild(head);
       var faces = document.createElement('span'); faces.className = 'b-faces';
       bd.ids.forEach(function (id) {
-        var f = document.createElement('span');
-        f.className = 'b-face nat-' + U.BY_ID[id].nation + (rec.owned[id] ? '' : ' is-locked');
-        f.appendChild(faceCanvas(id, U.BY_ID[id].nation, 26));
+        var f = document.createElement('span'), inTeam = rec.team.indexOf(id) >= 0;
+        f.className = 'b-face nat-' + U.BY_ID[id].nation + (rec.owned[id] ? '' : ' is-locked') + (inTeam ? ' is-in' : '');
+        f.appendChild(faceCanvas(id, U.BY_ID[id].nation, 34));
         faces.appendChild(f);
       });
       row.appendChild(faces);
-      var h = document.createElement('b'); h.textContent = t('bond.' + bd.id); row.appendChild(h);
-      var fx = document.createElement('span'); fx.className = 'b-fx'; fx.textContent = on ? t('bondOnShort') : bondFx(bd); row.appendChild(fx);
-      row.setAttribute('aria-label', t('bond.' + bd.id) + (on ? ', ' + t('bondOnTag') : '') + ', ' + bd.ids.map(function (id) { return nm(U.BY_ID[id]); }).join(', ') + ', ' + bondFx(bd));
+      var steps = document.createElement('span'); steps.className = 'b-steps';
+      bondSteps(bd).forEach(function (st) {
+        var li = document.createElement('span');
+        li.className = 'b-step' + (got && bondStepOf(bd, got.bond.n) === st.n ? ' is-on' : '');
+        li.textContent = t('bondStep', { n: st.n, fx: bondFx(st.fx) });
+        steps.appendChild(li);
+      });
+      row.appendChild(steps);
+      row.setAttribute('aria-label', t('bond.' + bd.id) + (on ? ', ' + t('bondOnTag') : '') + ', ' + bd.ids.map(function (id) { return nm(U.BY_ID[id]); }).join(', ') + ', ' + bondSteps(bd).map(function (st) { return t('bondStep', { n: st.n, fx: bondFx(st.fx) }); }).join(', '));
       tipOn(row, function () { return bondTip(bd); });
       row.addEventListener('click', function () { tipShow(row); });
       stagger(row, E.SCHEME_IDS.length + bi);
@@ -764,26 +887,64 @@
   $('schemeBack').addEventListener('click', function () { show('start'); });
 
   /* ---------- recruit (장수 모집): coins from battles only, no money, no ads ---------- */
-  var gachaLast = [], gachaBusy = false;
+  /* v1.10.0: a gacha machine (뽑기 기계). The lever drops a capsule in the colour of the best tier,
+     the capsule pops and the hero comes out. A tap skips straight to the result. Every
+     E.TICKET_EVERY pulls give a 영웅 이상 뽑기권 (ticket): a hero for sure, a legend now and then. */
+  var gachaLast = [], gachaBusy = false, gachaSkip = null, gachaTicket = false;
   function openGacha() { gachaLast = []; show('gacha'); renderGacha(); }
+  var CAP = { common: ['#B8A88C', '#E9DDC4'], rare: ['#3E8E5A', '#9FD8A9'], hero: ['#7A55A8', '#C9B0F0'], legend: ['#C98A12', '#FFE08A'] };
+  function machineSvg(tier) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var caps = [['legend', 60, 52], ['hero', 86, 46], ['rare', 72, 74], ['common', 98, 70], ['hero', 50, 78], ['rare', 108, 52], ['common', 82, 96], ['legend', 62, 100], ['common', 104, 94]];
+    var g = '<svg class="gm-svg" viewBox="0 0 160 200" aria-hidden="true">' +
+      '<ellipse cx="80" cy="192" rx="62" ry="6" fill="rgba(43,33,24,.22)"/>' +
+      '<path d="M34 112h92l8 72H26z" fill="#B8322A"/><path d="M34 112h92l2 14H32z" fill="#D9473B"/>' +
+      '<path d="M26 184h108v6H26z" fill="#7A1F19"/>' +
+      '<rect x="58" y="140" width="44" height="34" rx="6" fill="#2B2118"/><rect x="62" y="144" width="36" height="26" rx="4" fill="#4A3826"/>' +
+      '<path d="M62 160h36v10H62z" fill="#1E1710"/>' +
+      '<circle cx="80" cy="74" r="50" fill="#E8F4F7" stroke="#2B2118" stroke-width="3"/>';
+    caps.forEach(function (c) {
+      var col = CAP[c[0]];
+      g += '<g transform="translate(' + c[1] + ' ' + c[2] + ')"><circle r="11" fill="' + col[1] + '"/><path d="M-11 0a11 11 0 0 1 22 0z" fill="' + col[0] + '"/><circle r="11" fill="none" stroke="#2B2118" stroke-width="1.6"/></g>';
+    });
+    g += '<path d="M48 40a40 40 0 0 1 26-14" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity=".8"/>' +
+      '<path d="M30 70a50 50 0 0 1 100 0" fill="none" stroke="#2B2118" stroke-width="3"/>' +
+      '<rect x="24" y="104" width="112" height="12" rx="4" fill="#C98A12" stroke="#2B2118" stroke-width="2.4"/>' +
+      '<text x="80" y="134" text-anchor="middle" font-size="11" font-weight="900" fill="#FFE08A">募 兵</text>' +
+      '<g class="gm-lever"><rect x="126" y="140" width="10" height="26" rx="3" fill="#6E4A2A" stroke="#2B2118" stroke-width="2"/><circle cx="131" cy="138" r="9" fill="#E24A3B" stroke="#2B2118" stroke-width="2.4"/><circle cx="128" cy="135" r="3" fill="#FFB2A6"/></g>';
+    if (tier) {
+      var col = CAP[tier];
+      g += '<g class="gm-cap"><g class="gm-cap-top"><path d="M68 166a12 12 0 0 1 24 0z" fill="' + col[0] + '" stroke="#2B2118" stroke-width="1.8"/></g>' +
+        '<g class="gm-cap-bot"><path d="M68 166a12 12 0 0 0 24 0z" fill="' + col[1] + '" stroke="#2B2118" stroke-width="1.8"/></g></g>';
+    }
+    return g + '</svg>';
+  }
+  function gachaMachine(rv, tier, rolling) {
+    var m = document.createElement('div');
+    m.className = 'g-machine' + (rolling ? ' is-rolling tier-' + tier : '');
+    m.innerHTML = machineSvg(rolling ? tier : '');
+    if (rolling) {
+      var glow = document.createElement('i'); glow.className = 'gm-glow'; glow.setAttribute('aria-hidden', 'true'); m.appendChild(glow);
+      var sk = document.createElement('span'); sk.className = 'gm-skip'; sk.textContent = t('gachaSkip'); m.appendChild(sk);
+    }
+    rv.appendChild(m);
+  }
   function renderGacha() {
     $('gCoins').textContent = t('coins', { n: rec.coins.toLocaleString() });
-    $('gPity').textContent = t('pity', { n: E.PITY_LEGEND - rec.pity });
-    $('pull1').textContent = t('pull1', { n: E.PULL_COST });
-    $('pull10').textContent = t('pull10', { n: E.PULL10_COST });
-    $('pull1').disabled = gachaBusy; $('pull10').disabled = gachaBusy;
+    $('gPity').textContent = t('ticketIn', { n: E.TICKET_EVERY - rec.pity });
+    $('gTicketBar').style.width = Math.round(rec.pity / E.TICKET_EVERY * 100) + '%';
+    $('pull1Cost').textContent = E.PULL_COST; $('pull10Cost').textContent = E.PULL10_COST;
+    var tb = $('pullTicket');
+    tb.hidden = !(rec.tickets > 0);
+    $('ticketN').textContent = t('ticketBtn', { n: rec.tickets });
+    $('pull1').disabled = gachaBusy; $('pull10').disabled = gachaBusy; tb.disabled = gachaBusy;
     var rv = $('gReveal'), grid = $('gGrid');
     rv.textContent = ''; grid.textContent = '';
-    $('gRecent').hidden = !gachaLast.length;
-    if (gachaBusy) {   /* v1.6.0: a face-down card shakes while the pull rolls */
-      rv.className = 'g-reveal is-rolling';
-      var back = document.createElement('div'); back.className = 'g-back'; back.setAttribute('aria-hidden', 'true');
-      rv.appendChild(back);
-      return;
-    }
-    if (!gachaLast.length) {   /* v1.7.0: a resting face-down card and one next step, not an empty black box */
+    $('gRecent').hidden = !gachaLast.length || gachaLast.length < 2;
+    if (gachaBusy) { rv.className = 'g-reveal is-rolling'; gachaMachine(rv, gachaBusy, true); return; }
+    if (!gachaLast.length) {   /* the machine at rest and one next step */
       rv.className = 'g-reveal is-empty';
-      var still = document.createElement('div'); still.className = 'g-back is-still'; still.setAttribute('aria-hidden', 'true'); rv.appendChild(still);
+      gachaMachine(rv, '', false);
       var e = document.createElement('p'); e.className = 'g-empty'; e.textContent = t('gachaEmpty'); rv.appendChild(e);
       return;
     }
@@ -791,23 +952,50 @@
     gachaLast.forEach(function (r) { if (order[r.tier] > order[best.tier] || (order[r.tier] === order[best.tier] && r.isNew && !best.isNew)) best = r; });
     var bd = U.BY_ID[best.id];
     rv.className = 'g-reveal tier-' + best.tier + (REDUCED ? '' : ' is-anim');
-    var tag = document.createElement('span'); tag.className = 'g-tier'; tag.textContent = t('tier.' + best.tier); rv.appendChild(tag);
-    if (best.isNew) { var nw = document.createElement('span'); nw.className = 'g-new'; nw.textContent = 'NEW'; rv.appendChild(nw); }
-    /* v1.6.0: rays turning behind, sparkles, and the figure drawn big (head to boots fills the card) */
     var rays = document.createElement('i'); rays.className = 'g-rays'; rays.setAttribute('aria-hidden', 'true'); rv.appendChild(rays);
     for (var si = 0; si < 8; si++) { var sp = document.createElement('i'); sp.className = 'g-spark'; sp.style.setProperty('--a', (si * 45) + 'deg'); sp.style.animationDelay = (si * 70) + 'ms'; sp.setAttribute('aria-hidden', 'true'); rv.appendChild(sp); }
-    rv.appendChild(bigCanvas(best.id, natOf(best.id), 190));
-    var n1 = document.createElement('b'); n1.textContent = nm(bd); rv.appendChild(n1);
-    var n2 = document.createElement('span'); n2.className = 'g-sub'; n2.textContent = best.isNew ? (lang() === 'en' ? bd.tagEn : bd.tagKo) : t('shard', { n: best.shard }); rv.appendChild(n2);
+    /* the badges sit in a row above the figure, the name plate under it: nothing lies on the face */
+    var head = document.createElement('div'); head.className = 'g-head';
+    var tag = document.createElement('span'); tag.className = 'g-tier'; tag.textContent = t('tier.' + best.tier); head.appendChild(tag);
+    if (best.ticket) { var tk = document.createElement('span'); tk.className = 'g-tk'; tk.textContent = t('ticketTag'); head.appendChild(tk); }
+    if (best.isNew) { var nw = document.createElement('span'); nw.className = 'g-new'; nw.textContent = 'NEW'; head.appendChild(nw); }
+    rv.appendChild(head);
+    var art = document.createElement('div'); art.className = 'g-art';
+    art.appendChild(bigCanvas(best.id, natOf(best.id), 176)); rv.appendChild(art);
+    var plate = document.createElement('div'); plate.className = 'g-plate';
+    var n1 = document.createElement('b'); n1.textContent = nm(bd); plate.appendChild(n1);
+    var n2 = document.createElement('span'); n2.className = 'g-sub' + (best.isNew ? '' : ' is-shard');
+    n2.textContent = best.isNew ? (lang() === 'en' ? bd.tagEn : bd.tagKo) : t('shard', { n: best.shard });
+    plate.appendChild(n2); rv.appendChild(plate);
+    if (gachaLast.length < 2) return;
     gachaLast.forEach(function (r, i) {
       var c = document.createElement('div');
       c.className = 'g-card tier-' + r.tier + (REDUCED ? '' : ' is-anim');
       c.style.animationDelay = (REDUCED ? 0 : i * 60) + 'ms';
-      c.appendChild(bigCanvas(r.id, natOf(r.id), 60));
-      var l = document.createElement('span'); l.textContent = r.isNew ? 'NEW' : t('shard', { n: r.shard }); c.appendChild(l);
+      c.appendChild(bigCanvas(r.id, natOf(r.id), 56));
+      var l = document.createElement('span'); l.textContent = r.isNew ? 'NEW' : t('shard', { n: r.shard });
+      if (r.isNew) l.className = 'is-new';
+      c.appendChild(l);
       c.setAttribute('aria-label', t('tier.' + r.tier) + ' ' + nm(U.BY_ID[r.id]) + ' ' + l.textContent);
       grid.appendChild(c);
     });
+  }
+  function runGacha(res) {
+    gachaBusy = res.some(function (r) { return r.tier === 'legend'; }) ? 'legend' : res.some(function (r) { return r.tier === 'hero'; }) ? 'hero' : res.some(function (r) { return r.tier === 'rare'; }) ? 'rare' : 'common';
+    var top = gachaBusy;
+    sfx('roll');
+    var done = false, reveal = function () {
+      if (done) return; done = true; gachaSkip = null;
+      gachaBusy = false; gachaLast = res; renderGacha(); sfx('reveal', top);
+      if (top === 'legend' && !REDUCED) { var ov = $('gFlash'); ov.hidden = false; ov.classList.remove('is-on'); void ov.offsetWidth; ov.classList.add('is-on'); setTimeout(function () { ov.hidden = true; }, 900); }
+      var earned = res.some(function (r) { return r.earned; });
+      $('gNote').textContent = earned ? t('ticketEarned') : '';
+      say(res.filter(function (r) { return r.isNew; }).map(function (r) { return nm(U.BY_ID[r.id]); }).join(', '));
+    };
+    if (REDUCED) { reveal(); return; }
+    renderGacha();
+    gachaSkip = reveal;
+    setTimeout(reveal, 1500);
   }
   function doPull(n) {
     if (gachaBusy) return;
@@ -816,21 +1004,23 @@
     $('gNote').textContent = '';
     rec.coins -= cost;
     rec.pulls += n;
-    var st = { pity: rec.pity, owned: rec.owned, shards: rec.shards };
+    var st = { pity: rec.pity, tickets: rec.tickets, owned: rec.owned, shards: rec.shards };
     var res = E.pullMany(Math.random, st, n);
-    rec.pity = st.pity;
+    rec.pity = st.pity; rec.tickets = st.tickets;
     saveRec();
-    gachaBusy = true;
-    sfx('roll');
-    var top = res.some(function (r) { return r.tier === 'legend'; }) ? 'legend' : res.some(function (r) { return r.tier === 'hero'; }) ? 'hero' : 'rare';
-    var reveal = function () {
-      gachaBusy = false; gachaLast = res; renderGacha(); sfx('reveal', top);
-      if (top === 'legend' && !REDUCED) { var ov = $('gFlash'); ov.hidden = false; ov.classList.remove('is-on'); void ov.offsetWidth; ov.classList.add('is-on'); setTimeout(function () { ov.hidden = true; }, 900); }
-      say(res.filter(function (r) { return r.isNew; }).map(function (r) { return nm(U.BY_ID[r.id]); }).join(', '));
-    };
-    renderGacha();
-    if (REDUCED) reveal(); else setTimeout(reveal, 600);
+    runGacha(res);
   }
+  function doTicket() {
+    if (gachaBusy || !(rec.tickets > 0)) return;
+    $('gNote').textContent = '';
+    var st = { pity: rec.pity, tickets: rec.tickets, owned: rec.owned, shards: rec.shards };
+    var r = E.pullTicket(Math.random, st);
+    rec.tickets = st.tickets;
+    saveRec();
+    runGacha([r]);
+  }
+  $('gReveal').addEventListener('click', function () { if (gachaSkip) gachaSkip(); });
+  $('pullTicket').addEventListener('click', doTicket);
   $('gachaBtn').addEventListener('click', openGacha);
   $('keepBtn').addEventListener('click', upgradeKeep);
   $('gachaBack').addEventListener('click', function () { show('start'); });
@@ -888,6 +1078,7 @@
 
   function startBattle(n) {
     stage = STAGES[n - 1];
+    if (ADMIN && ADMIN.field) { var cp = {}; for (var sk in stage) cp[sk] = stage[sk]; cp.field = ADMIN.field; stage = cp; }
     stageSel = n;
     var seed = seedOverride || (Date.now() & 0x7fffffff);
     battle = new E.Battle({ seed: seed, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
@@ -970,20 +1161,30 @@
     var d = t('spk.' + sp.kind, { n: sp.n || 0, s: sp.stun || sp.s || 0, p: Math.round((sp.atk || 0) * 100) });
     return d;
   }
-  /* a round face for the special button: the helmet-to-chin square of the toon */
-  function faceCanvas(id, nation, css) {
-    var px = Math.max(1, Math.round(css * dpr()));
+  /* v1.10.0: portrait windows in toon units, so no face loses its chin or helmet any more.
+     face = a square around the head for round medallions; bust = plume to shoulders for cards.
+     Riders sit lower and smaller on their horse, so they get their own windows. */
+  var PWIN = {
+    face: { x: 5, y: -8, w: 54, h: 54 }, faceCav: { x: 4, y: -4, w: 48, h: 48 },
+    bust: { x: -4, y: -32, w: 72, h: 90 }, bustCav: { x: -6, y: -16, w: 76, h: 95 }
+  };
+  function portrait(id, nation, cssW, kind) {
+    var d = U.BY_ID[id], cav = d && d.cls === 'cav';
+    var w = PWIN[kind + (cav ? 'Cav' : '')] || PWIN.face;
+    var cssH = Math.round(cssW * w.h / w.w);
     var c = document.createElement('canvas');
-    c.width = c.height = px;
-    c.style.width = c.style.height = css + 'px';
+    c.width = Math.max(1, Math.round(cssW * dpr())); c.height = Math.max(1, Math.round(cssH * dpr()));
+    c.style.width = cssW + 'px'; c.style.height = cssH + 'px';
+    c.setAttribute('aria-hidden', 'true');
     var im = toonImg(id, nation);
     if (im) {
-      var g = c.getContext('2d'), k = c.width / 50;   // toon units -14..36 across
+      var g = c.getContext('2d'), k = c.width / w.w;
       g.imageSmoothingEnabled = true;
-      g.drawImage(im, (TB.x - 7) * k, (TB.y + 14) * k, TB.w * k, TB.h * k);
+      g.drawImage(im, (TB.x - w.x) * k, (TB.y - w.y) * k, TB.w * k, TB.h * k);
     }
     return c;
   }
+  function faceCanvas(id, nation, css) { return portrait(id, nation, css, 'face'); }
   function buildSpecial() {
     var me = battle.sides[0], btn = $('spBtn'), on = !!me.lead;
     btn.hidden = !on;
@@ -1070,14 +1271,16 @@
       document.body.appendChild(tipEl);
     }
     tipEl.textContent = '';
-    tipEl.className = 'tip' + (c.tone ? ' tip--' + c.tone : '');
+    tipEl.className = 'tip' + (c.tone ? ' tip--' + c.tone : '') + (c.node ? ' tip--card' : '');
+    if (c.node) tipEl.appendChild(c.node);
     var top = document.createElement('div'); top.className = 'tip-top';
+    if (c.node) top.hidden = true;
     if (c.ico) { var ic = document.createElement('span'); ic.className = 'tip-ico'; if (typeof c.ico === 'string') ic.innerHTML = c.ico; else ic.appendChild(c.ico); top.appendChild(ic); }
     var hd = document.createElement('div');
     var h = document.createElement('b'); h.className = 'tip-h'; h.textContent = c.h; hd.appendChild(h);
     if (c.sub) { var s = document.createElement('span'); s.className = 'tip-sub'; s.textContent = c.sub; hd.appendChild(s); }
     top.appendChild(hd);
-    tipEl.appendChild(top);
+    if (!c.node) tipEl.appendChild(top);
     (c.lines || []).forEach(function (L) {
       if (!L) return;
       var p = document.createElement('p');
@@ -1086,12 +1289,18 @@
       tipEl.appendChild(p);
     });
     tipEl.hidden = false;
-    tipEl.classList.remove('is-below');
+    tipEl.classList.remove('is-below'); tipEl.classList.remove('is-over');
     var r = el.getBoundingClientRect(), w = tipEl.offsetWidth, hh = tipEl.offsetHeight;
     var vw = document.documentElement.clientWidth || window.innerWidth;
     var x = Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2));
+    var vh = window.innerHeight || document.documentElement.clientHeight;
     var y = r.top - hh - 12;
-    if (y < 8) { y = r.bottom + 12; tipEl.classList.add('is-below'); }
+    if (y < 8) {
+      // not enough room above: go below if it fits, else to whichever side has more room, kept on screen
+      if (r.bottom + 12 + hh <= vh - 8 || vh - r.bottom > r.top) { y = r.bottom + 12; tipEl.classList.add('is-below'); }
+      y = Math.max(8, Math.min(vh - hh - 8, y));
+      if (y < r.bottom && y + hh > r.top) tipEl.classList.add('is-over');   // it has to cover its target: drop the arrow
+    }
     tipEl.style.left = Math.round(x) + 'px';
     tipEl.style.top = Math.round(y) + 'px';
     tipEl.style.setProperty('--ax', Math.round(Math.max(14, Math.min(w - 14, r.left + r.width / 2 - x))) + 'px');
@@ -1099,6 +1308,27 @@
     tipFor = el;
     el.setAttribute('aria-describedby', 'tip');
   }
+  /* v1.10.0: weather, battlefield and their combination each get a bubble too (hover, focus or long press) */
+  function envTip(kind, fld) {
+    fld = fld || (stage ? stage.field : fieldPick(stageSel));
+    var cmb = E.COMBOS[weather.id + '|' + fld], lines = [];
+    if (kind === 'field') {
+      lines.push(t('field.' + fld + '.desc'));
+      if (cmb) lines.push({ t: t('combo.' + cmb.id) + ': ' + t('combo.' + cmb.id + '.desc'), k: 'sp' });
+      lines.push({ t: t('tip.fieldNote'), k: 'dim' });
+      return { h: FIELD_ICON[fld] + ' ' + t('field.' + fld), sub: t('tip.fieldSub'), lines: lines };
+    }
+    lines.push(weatherDesc());
+    if (kind === 'chip') lines.push({ t: FIELD_ICON[fld] + ' ' + t('field.' + fld) + ': ' + t('field.' + fld + '.desc'), k: 'dim' });
+    if (cmb) lines.push({ t: t('combo.' + cmb.id) + ': ' + t('combo.' + cmb.id + '.desc'), k: 'sp' });
+    lines.push({ t: t('tip.wxNote'), k: 'dim' });
+    return { h: weatherIcon(weather.id) + ' ' + t('weather.' + weather.id), sub: t('tip.wxSub'), lines: lines };
+  }
+  ['wxLine', 'fieldLine', 'wxChip'].forEach(function (id) {
+    var n = $(id); if (!n) return;
+    n.tabIndex = 0;
+    tipOn(n, function () { return envTip(id === 'fieldLine' ? 'field' : id === 'wxChip' ? 'chip' : 'wx'); });
+  });
   function tipHide() {
     clearTimeout(tipTimer);
     if (tipEl) tipEl.hidden = true;
@@ -1156,27 +1386,89 @@
     var strong = Object.keys(U.COUNTER[d.cls] || {}).map(function (c) { return lbl(U.CLASSES[c]); });
     return strong.length ? t('counterLine', { cls: lbl(U.CLASSES[d.cls]), strong: strong.join(', ') }) : t('counterNone', { cls: lbl(U.CLASSES[d.cls]) });
   }
+  /* v1.10.0: the class edge as chips: ▲ beats, ▼ beaten by, and one line on the class's job */
+  function counterRow(d) {
+    var w = el('div', 'hc-ctr');
+    w.appendChild(el('span', 'hc-role', t('role.' + d.cls)));
+    var up = Object.keys(U.COUNTER[d.cls] || {}), down = Object.keys(U.COUNTER).filter(function (c) { return U.COUNTER[c][d.cls]; });
+    up.forEach(function (c) { w.appendChild(el('span', 'hc-vs hc-vs--up', '▲ ' + lbl(U.CLASSES[c]))); });
+    down.forEach(function (c) { w.appendChild(el('span', 'hc-vs hc-vs--down', '▼ ' + lbl(U.CLASSES[c]))); });
+    w.setAttribute('aria-label', counterText(d));
+    return w;
+  }
+  /* v1.10.0: a hero's bubble is a trading card: tier ribbon, a bust that keeps the whole helmet and chin,
+     nation and class chips, four stat bars, the cost row, the special in its own box and the bonds as chips */
+  var STAT_ICO = {
+    hp: '<path d="M12 20s-7-4.4-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4C19 15.6 12 20 12 20z" fill="#E0483A" stroke="#2B2118" stroke-width="1.6" stroke-linejoin="round"/>',
+    atk: '<path d="M5 19 16 8l1-4 3-1-1 3-4 1L4 18z" fill="#DCE3EA" stroke="#2B2118" stroke-width="1.5" stroke-linejoin="round"/><path d="M7 14l3 3" stroke="#B5852B" stroke-width="2.4" stroke-linecap="round"/>',
+    range: '<circle cx="12" cy="12" r="8" fill="#FFF1D2" stroke="#2B2118" stroke-width="1.6"/><circle cx="12" cy="12" r="4.4" fill="#E0483A" stroke="#2B2118" stroke-width="1.4"/><circle cx="12" cy="12" r="1.4" fill="#FFF1D2"/>',
+    speed: '<path d="M6 5h5l1 9h6a2 2 0 0 1 2 2v2H5z" fill="#B5852B" stroke="#2B2118" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 9h3M1 13h4" stroke="#6B5640" stroke-width="1.6" stroke-linecap="round"/>',
+    food: '<path d="M7 9c0-3 2-5 5-5s5 2 5 5l2 10H5z" fill="#E8C27A" stroke="#2B2118" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 13h6" stroke="#6B4A1E" stroke-width="1.6" stroke-linecap="round"/>',
+    cd: '<circle cx="12" cy="13" r="7.5" fill="#FFFFFF" stroke="#2B2118" stroke-width="1.6"/><path d="M12 9v4l3 2M10 3h4" stroke="#2B2118" stroke-width="1.7" stroke-linecap="round"/>',
+    rate: '<path d="M13 2 5 14h6l-1 8 8-12h-6z" fill="#FFD24A" stroke="#2B2118" stroke-width="1.5" stroke-linejoin="round"/>'
+  };
+  function ico(k, cls) { return '<svg class="' + (cls || 'st-ico') + '" viewBox="0 0 24 24" aria-hidden="true">' + STAT_ICO[k] + '</svg>'; }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function unitTip(id, nation) {
     var d = U.BY_ID[id];
     if (!d) return null;
     var have = !!rec.owned[id], lv = lvOf(id), mul = 1 + E.LV_STEP * (lv - 1);
-    var nat = nation || d.nation;
-    var lines = [];
-    lines.push({ t: lang() === 'en' ? d.tagEn : d.tagKo, k: 'em' });
-    lines.push(t('tip.stats', { hp: Math.round(d.hp * mul).toLocaleString(), atk: Math.round(d.atk * mul), r: d.range, s: d.speed }));
-    lines.push(t('tip.cost', { n: d.cost, cd: d.cd, rate: d.rate }));
-    lines.push(counterText(d));
-    if (E.SPECIALS[id]) lines.push({ t: t('tip.sp', { sp: t('sp.' + id), desc: spDesc(id) }), k: 'sp' });
+    var nat = nation || d.nation, artNat = nat === 'any' ? 'shu' : nat;
+    var card = el('div', 'hc hc--' + d.tier + ' nat-' + artNat);
+    var top = el('div', 'hc-top');
+    var art = el('div', 'hc-art');
+    art.appendChild(portrait(id, artNat, 78, 'bust'));
+    art.appendChild(el('span', 'hc-rib tier--' + d.tier, lbl(U.TIERS[d.tier])));
+    if (!have) art.appendChild(el('span', 'hc-lock', t('notOwned')));
+    top.appendChild(art);
+    var body = el('div', 'hc-body');
+    var name = el('b', 'hc-name', nm(d));
+    if (have) name.appendChild(el('em', 'hc-lv', t('lv', { n: lv })));
+    body.appendChild(name);
+    var chips = el('div', 'hc-chips');
+    if (nat !== 'any') chips.appendChild(el('span', 'hc-chip hc-chip--nat', lbl(U.NATIONS[nat] || {})));
+    chips.appendChild(el('span', 'hc-chip', lbl(U.CLASSES[d.cls])));
+    body.appendChild(chips);
+    body.appendChild(el('p', 'hc-tag', lang() === 'en' ? d.tagEn : d.tagKo));
+    var bars = el('div', 'hc-bars');
+    [['hp', Math.round(d.hp * mul).toLocaleString()], ['atk', String(Math.round(d.atk * mul))],
+      ['range', String(d.range)], ['speed', String(d.speed)]].forEach(function (r) {
+      var rk = statRank(r[0], d);
+      var row = el('div', 'hc-bar hc-bar--' + r[0]);
+      row.innerHTML = ico(r[0]);
+      row.appendChild(el('span', 'hc-k', t(r[0] === 'speed' ? 'st.speedS' : 'st.' + r[0])));
+      var tr = el('i', 'hc-tr'), fill = el('i');
+      fill.style.width = Math.max(8, Math.round(rk.pct * 100)) + '%';
+      tr.appendChild(fill); row.appendChild(tr);
+      row.appendChild(el('b', 'hc-v', r[1]));
+      row.appendChild(el('em', 'hc-g hc-g--' + rk.g, rk.g));
+      bars.appendChild(row);
+    });
+    body.appendChild(bars);
+    top.appendChild(body);
+    card.appendChild(top);
+    var cost = el('div', 'hc-cost');
+    [['food', d.cost], ['cd', t('sec', { n: d.cd })], ['rate', t('sec', { n: d.rate })]].forEach(function (c, i) {
+      var p = el('span', 'hc-pill');
+      p.innerHTML = ico(c[0]);
+      p.appendChild(el('span', '', t(['st.cost', 'st.cd', 'st.rate'][i]) + ' ' + c[1]));
+      cost.appendChild(p);
+    });
+    card.appendChild(cost);
+    card.appendChild(counterRow(d));
+    if (E.SPECIALS[id]) {
+      var sp = el('div', 'hc-sp');
+      sp.appendChild(el('b', '', t('sp.' + id)));
+      sp.appendChild(el('span', '', spDesc(id)));
+      card.appendChild(sp);
+    }
     var bs = E.BONDS.filter(function (bd) { return bd.ids.indexOf(id) >= 0; });
-    if (bs.length) lines.push({ t: t('tip.bonds', { list: bs.map(function (bd) { return t('bond.' + bd.id) + ' (' + bondFx(bd) + ')'; }).join(', ') }), k: 'bond' });
-    if (!have) lines.push({ t: t('notOwned'), k: 'dim' });
-    return {
-      h: nm(d) + (have ? ' · ' + t('lv', { n: lv }) : ''),
-      sub: [lbl(U.TIERS[d.tier]), nat === 'any' ? '' : lbl(U.NATIONS[nat] || {}), lbl(U.CLASSES[d.cls])].filter(Boolean).join(' · '),
-      ico: faceCanvas(id, nat === 'any' ? 'shu' : nat, 40),
-      lines: lines,
-      tone: d.tier
-    };
+    if (bs.length) {
+      var bw = el('div', 'hc-bonds');
+      bs.forEach(function (bd) { bw.appendChild(el('span', 'hc-bond', t('bond.' + bd.id) + ' · ' + bondShort(bd))); });
+      card.appendChild(bw);
+    }
+    return { node: card, tone: d.tier, h: nm(d) };
   }
   function schemeTip(id) {
     var def = E.SCHEMES[id], own = !!rec.schemes[id], on = rec.slots.indexOf(id) >= 0;
@@ -1189,14 +1481,11 @@
   }
   function bondTip(bd) {
     var need = bd.need && bd.need < bd.ids.length ? t('bondNeed', { n: bd.need }) : t('bondAll');
-    return {
-      h: t('bond.' + bd.id),
-      sub: need,
-      lines: [
-        bd.ids.map(function (id) { return nm(U.BY_ID[id]) + (rec.owned[id] ? '' : ' (' + t('notOwned') + ')'); }).join(' · '),
-        { t: bondFx(bd), k: 'sp' }
-      ]
-    };
+    var got = E.bondsOf(rec.team).filter(function (x) { return x.id === bd.id; })[0], cur = got ? bondStepOf(bd, got.bond.n) : 0;
+    var lines = [bd.ids.map(function (id) { return nm(U.BY_ID[id]) + (rec.owned[id] ? '' : ' (' + t('notOwned') + ')'); }).join(' · ')];
+    bondSteps(bd).forEach(function (st) { lines.push({ t: t('bondStep', { n: st.n, fx: bondFx(st.fx) }) + (cur === st.n ? ' ✓' : ''), k: cur === st.n ? 'sp' : 'dim' }); });
+    if (bd.steps) lines.push({ t: t('bondMore'), k: 'dim' });
+    return { h: t('bond.' + bd.id), sub: need, lines: lines };
   }
   $('farmBtn').addEventListener('click', function () {
     if (!battle || paused) return;
@@ -1296,6 +1585,7 @@
       for (var pi = 0; pi < battle.units.length; pi++) { var pu = battle.units[pi]; pu.px = pu.x; pu.pw = pu.walkT; }
       for (pi = 0; pi < battle.shots.length; pi++) battle.shots[pi].px = battle.shots[pi].x;
       battle.step(STEP);
+      if (ADMIN && ADMIN.food) battle.sides[0].food = E.foodCap(battle.sides[0].farm);
       for (pi = 0; pi < battle.units.length; pi++) { pu = battle.units[pi]; if (pu.pw != null && pu.walkT > pu.pw) pu.walkAt = battle.t; }
       acc -= STEP;
       eat(battle.events);
@@ -1498,6 +1788,7 @@
         var scT = mine ? t('schemeUse', { name: schemeName(e.id), desc: schemeDesc(e.id) }) : t('schemeTheirs', { name: schemeName(e.id), desc: schemeDesc(e.id) });
         spBanner = { text: scT, until: battle.t + 2.6, mine: mine };
         add({ k: 'flag', x: 195, y: cy4, id: e.id, side: e.side, life: 1.4 });
+        add({ k: 'quip', x: 195, y: mine ? Y_BOT - 96 : Y_TOP + 96, text: t('quip.s.' + e.id), side: e.side, life: 1.9 });   // v1.10.0
         add({ k: 'wave', x: 195, y: cy4, life: 0.6 });
         for (var sj = 0; sj < battle.units.length; sj++) {
           var su = battle.units[sj];
@@ -2112,6 +2403,7 @@
       rect(g, s, bx + 4, py + 2, 6, 2, fl);
       if (wave) rect(g, s, bx + 16, py + 4, 4, 4, fc); else rect(g, s, bx + 16, py + 2, 4, 4, fc);
     });
+    if (side === 1) drawPlaque(g, s, nat, ox, oy);
     if (dmg >= 1) {
       for (var i = 0; i < 4; i++) {
         var sy = oy + 50 - ((tm * 16 + i * 10) % 40);
@@ -2126,6 +2418,30 @@
         rect(g, s, p[0] + 2 + ox / s, oy + p[1] + 2, 4, 4, '#FFD24A');
       });
     }
+  }
+
+  /* v1.10.0: the enemy castle's name board (현판) — the nation's mark and the castle the story is fought at */
+  var NAT_MARK = { wei: '魏', shu: '蜀', wu: '吳' };
+  function castleName(st) { return t('castle.' + (st.castle || st.n)); }   // stage data names its castle; the 100-stage campaign adds one per stage
+  function drawPlaque(g, s, nat, ox, oy) {
+    var name = castleName(stage), n = U.NATIONS[nat] || U.NATIONS.wei;
+    var fs = Math.max(10, Math.round(11 * s));
+    g.save();
+    g.font = '900 ' + fs + 'px system-ui, sans-serif';
+    var tw = Math.ceil(g.measureText(name).width), bh = Math.round(18 * s), bw = tw + bh + Math.round(14 * s);
+    var cx = Math.round(LW / 2 * s + ox), y0 = Math.round((oy + CASTLE_H - 30) * s), x0 = cx - Math.round(bw / 2);
+    g.fillStyle = INK; g.fillRect(x0 - 2, y0 - 2, bw + 4, bh + 4);
+    g.fillStyle = '#5A3A1C'; g.fillRect(x0, y0, bw, bh);
+    g.fillStyle = n.A; g.fillRect(x0 + 2, y0 + 2, bh - 4, bh - 4);
+    g.fillStyle = '#E9B949'; g.fillRect(x0 + bh, y0 + 2, 1, bh - 4);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#FFF3D2';
+    g.font = '900 ' + Math.round(bh * 0.62) + 'px serif';
+    g.fillText(NAT_MARK[nat] || '', x0 + bh / 2, y0 + bh / 2 + 1);
+    g.font = '900 ' + fs + 'px system-ui, sans-serif';
+    g.fillStyle = '#FFE08A';
+    g.fillText(name, x0 + bh + (bw - bh) / 2, y0 + bh / 2 + 1);
+    g.restore();
   }
 
   function draw() {
@@ -2344,14 +2660,55 @@
     var tx = mine ? 132 : LW - 132;
     g.font = '800 ' + Math.round(13 * s) + 'px system-ui, sans-serif';
     g.fillStyle = '#FFF1C2';
-    g.fillText(nm(d), tx * s, (cy - 16) * s);
+    g.fillText(nm(d), tx * s, (cy - 22) * s);
     g.font = '900 ' + Math.round(24 * s) + 'px system-ui, sans-serif';
     g.lineJoin = 'round'; g.lineWidth = Math.max(2, Math.round(5 * s)); g.strokeStyle = INK;
-    g.strokeText(t('sp.' + f.id), tx * s, (cy + 10) * s);
+    g.strokeText(t('sp.' + f.id), tx * s, (cy + 2) * s);
     g.fillStyle = '#FFFFFF';
-    g.fillText(t('sp.' + f.id), tx * s, (cy + 10) * s);
+    g.fillText(t('sp.' + f.id), tx * s, (cy + 2) * s);
+    /* v1.10.0: the hero's one-liner, a little joke under the special's name */
+    var qp = t('quip.' + f.id);
+    if (qp && qp !== 'quip.' + f.id) {
+      g.font = '900 ' + Math.round(14 * s) + 'px system-ui, sans-serif';
+      g.lineWidth = Math.max(2, Math.round(4 * s));
+      g.strokeText('“' + qp + '”', tx * s, (cy + 25) * s);
+      g.fillStyle = '#FFE08A';
+      g.fillText('“' + qp + '”', tx * s, (cy + 25) * s);
+    }
     g.restore();
     g.textAlign = 'center';
+  }
+  /* v1.10.0: a stratagem's pun pops up in a speech bubble over its side of the field */
+  function drawQuip(g, s, f, p) {
+    if (!f.text) return;
+    var pop = REDUCED ? 1 : p < 0.12 ? 0.5 + p / 0.12 * 0.62 : p < 0.2 ? 1.12 - (p - 0.12) / 0.08 * 0.12 : 1;
+    var a = p > 0.8 ? Math.max(0, 1 - (p - 0.8) / 0.2) : 1, fs = 19;
+    g.save();
+    g.globalAlpha = a;
+    g.translate(f.x * s, (f.y - (REDUCED ? 0 : p * 10)) * s);
+    g.scale(pop, pop);
+    g.rotate(f.side === 0 ? -0.04 : 0.04);
+    g.font = '900 ' + Math.round(fs * s) + 'px system-ui, sans-serif';
+    var w = g.measureText(f.text).width / s + 28, h = fs + 18;
+    w = Math.min(w, LW - 16);
+    var x0 = -w / 2, y0 = -h / 2, r = 14;
+    g.beginPath();
+    g.moveTo((x0 + r) * s, y0 * s); g.lineTo((x0 + w - r) * s, y0 * s); g.quadraticCurveTo((x0 + w) * s, y0 * s, (x0 + w) * s, (y0 + r) * s);
+    g.lineTo((x0 + w) * s, (y0 + h - r) * s); g.quadraticCurveTo((x0 + w) * s, (y0 + h) * s, (x0 + w - r) * s, (y0 + h) * s);
+    var tip = f.side === 0 ? 1 : -1;
+    if (tip > 0) { g.lineTo(14 * s, (y0 + h) * s); g.lineTo(0, (y0 + h + 12) * s); g.lineTo(-6 * s, (y0 + h) * s); }
+    g.lineTo((x0 + r) * s, (y0 + h) * s); g.quadraticCurveTo(x0 * s, (y0 + h) * s, x0 * s, (y0 + h - r) * s);
+    g.lineTo(x0 * s, (y0 + r) * s); g.quadraticCurveTo(x0 * s, y0 * s, (x0 + r) * s, y0 * s);
+    if (tip < 0) { /* the tail points up toward the enemy castle */ }
+    g.closePath();
+    g.fillStyle = f.side === 0 ? '#FFFBEA' : '#FFE3DC';
+    g.fill();
+    g.lineJoin = 'round'; g.lineWidth = Math.max(2, Math.round(3 * s)); g.strokeStyle = INK; g.stroke();
+    if (tip < 0) { g.beginPath(); g.moveTo(-6 * s, y0 * s); g.lineTo(0, (y0 - 12) * s); g.lineTo(14 * s, y0 * s); g.fill(); g.stroke(); g.fillRect(-4 * s, y0 * s, 16 * s, 3 * s); }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = f.side === 0 ? '#B3261E' : '#2D4A7A';
+    g.fillText(f.text, 0, 1 * s, (w - 16) * s);
+    g.restore();
   }
   /* name pills over heroes, drawn after every unit so no body covers a name */
   /* v1.6.0: the engine steps 30 times a second; draw between the last two steps */
@@ -2586,6 +2943,8 @@
         g.beginPath(); g.ellipse(f.x * s, f.y * s, rI * 0.8 * s, rI * 0.7 * s, 0, 0, Math.PI * 2); g.fill();
       } else if (f.k === 'cutin') {
         drawCutin(g, s, f, p);
+      } else if (f.k === 'quip') {
+        drawQuip(g, s, f, p);
       } else if (f.k === 'flag') {
         /* v1.7.0 계략 깃발: a war banner rises from the castle and flaps, the stratagem's first letter on it */
         var up = f.side === 0 ? -1 : 1, rise = REDUCED ? 1 : Math.min(1, p / 0.25);
@@ -2706,8 +3065,8 @@
     if (!force && key === lastUi.top) { /* buttons below still need their cooldown bars */ }
     else {
       lastUi.top = key;
-      $('enemyHp').textContent = t('enemyHp', { nation: lbl(U.NATIONS[stage.nation]), n: Math.ceil(foe.castle).toLocaleString() });
-      $('myHp').textContent = t('myHp', { n: Math.ceil(me.castle).toLocaleString() });
+      $('enemyHp').textContent = t('enemyHp', { nation: lbl(U.NATIONS[stage.nation]), name: castleName(stage), n: Math.ceil(foe.castle).toLocaleString() });
+      $('myHp').textContent = t('myHp', { lv: rec.keep, n: Math.ceil(me.castle).toLocaleString() });
       $('enemyFill').style.width = ep + '%';
       $('myFill').style.width = mp + '%';
       $('foodFill').style.width = Math.round(me.food / E.foodCap(me.farm) * 100) + '%';
@@ -2882,7 +3241,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.9.0',
+    version: '1.10.0',
     state: function () {
       var b = battle;
       return {
@@ -2922,7 +3281,7 @@
     winNow: function () { if (battle && !battle.over) { battle.sides[1].castle = 0; this.tick(50); } },
     pause: function (p) { setPaused(p !== false); },
     roster: function () { openRoster(); },
-    reset: function () { try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ } rec = loadRec(); stageSel = 1; seedOverride = 0; battle = null; loopStop(); show('start'); reflectSound(); }
+    reset: function () { if (!ADMIN) try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ } rec = loadRec(); stageSel = 1; seedOverride = 0; battle = null; loopStop(); show('start'); reflectSound(); }
   };
 
   reflectSound();

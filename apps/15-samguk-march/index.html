@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.9.0">
+<link rel="stylesheet" href="style.css?v=1.10.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -84,18 +84,24 @@
       </button>
     </div>
 
-    <!-- our own crest (v1.3.0): three banners in the Shu, Wei and Wu colours on gold-tipped poles -->
-    <svg class="crest" viewBox="0 0 66 22" aria-hidden="true" shape-rendering="crispEdges">
-      <rect x="2" y="17" width="62" height="3" fill="#2B2118"/><rect x="3" y="18" width="60" height="1" fill="#C98A12"/>
-      <g fill="#2B2118"><rect x="9" y="2" width="2" height="16"/><rect x="32" y="1" width="2" height="17"/><rect x="55" y="2" width="2" height="16"/></g>
-      <g fill="#F0C040"><rect x="9" y="1" width="2" height="1"/><rect x="32" y="0" width="2" height="1"/><rect x="55" y="1" width="2" height="1"/></g>
-      <path d="M11 3h11v2h2v4h-2v2H11z" fill="#2B2118"/><path d="M11 4h10v2h2v2h-2v2H11z" fill="#3E9E5A"/><rect x="11" y="4" width="10" height="1" fill="#9ADBA8"/>
-      <path d="M34 1h8v2h2v5h-2v2H34z" fill="#2B2118"/><path d="M34 2h7v2h2v3h-2v2H34z" fill="#D2432F"/><rect x="34" y="2" width="7" height="1" fill="#F4A595"/>
-      <path d="M47 3h8v8H47v-2h-2V5h2z" fill="#2B2118"/><path d="M48 4h7v6H48V8h-2V6h2z" fill="#3F72C8"/><rect x="48" y="4" width="7" height="1" fill="#A6C3F2"/>
-      <g fill="#FFF8E6"><rect x="15" y="6" width="2" height="2"/><rect x="37" y="4" width="2" height="2"/><rect x="50" y="6" width="2" height="2"/></g>
+    <!-- v1.10.0 title emblem (our own drawing): a sun over three hills, and three banners 魏·蜀·吳 on gold-tipped poles -->
+    <div class="title-wrap">
+    <svg class="emblem" viewBox="0 0 240 104" aria-hidden="true">
+      <defs>
+        <radialGradient id="emSun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFE7A0"/><stop offset=".7" stop-color="#F6B84A"/><stop offset="1" stop-color="#F6B84A" stop-opacity="0"/></radialGradient>
+        <linearGradient id="emHill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FBF7A"/><stop offset="1" stop-color="#5E8F4E"/></linearGradient>
+      </defs>
+      <circle class="em-sun" cx="120" cy="62" r="46" fill="url(#emSun)"/>
+      <path d="M8 100c26-30 46-30 70-12 20-26 44-34 62-18 18-22 46-24 92 30z" fill="url(#emHill)" stroke="#2B2118" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M34 100c14-12 28-14 44-6M140 80c14-6 30-2 44 12" fill="none" stroke="#C9E4B4" stroke-width="3" stroke-linecap="round"/>
+      <g class="em-flag em-flag--wei"><rect x="44" y="18" width="5" height="82" rx="2" fill="#5B3A22" stroke="#2B2118" stroke-width="2"/><circle cx="46.5" cy="16" r="5" fill="#F0C040" stroke="#2B2118" stroke-width="2"/><path d="M49 24h34l-6 13 6 13H49z" fill="#3F72C8" stroke="#2B2118" stroke-width="2.6" stroke-linejoin="round"/><path d="M51 27h27" stroke="#A6C3F2" stroke-width="2.4" stroke-linecap="round"/><text x="64" y="44" text-anchor="middle" font-size="15" font-weight="900" fill="#FFF8E6">魏</text></g>
+      <g class="em-flag em-flag--shu"><rect x="117" y="4" width="6" height="92" rx="2" fill="#5B3A22" stroke="#2B2118" stroke-width="2"/><circle cx="120" cy="3" r="6" fill="#F0C040" stroke="#2B2118" stroke-width="2"/><path d="M123 12h40l-7 15 7 15h-40z" fill="#3E9E5A" stroke="#2B2118" stroke-width="2.6" stroke-linejoin="round"/><path d="M125 15h32" stroke="#9ADBA8" stroke-width="2.4" stroke-linecap="round"/><text x="141" y="34" text-anchor="middle" font-size="17" font-weight="900" fill="#FFF8E6">蜀</text></g>
+      <g class="em-flag em-flag--wu"><rect x="191" y="18" width="5" height="82" rx="2" fill="#5B3A22" stroke="#2B2118" stroke-width="2"/><circle cx="193.5" cy="16" r="5" fill="#F0C040" stroke="#2B2118" stroke-width="2"/><path d="M191 24h-34l6 13-6 13h34z" fill="#D2432F" stroke="#2B2118" stroke-width="2.6" stroke-linejoin="round"/><path d="M189 27h-27" stroke="#F4A595" stroke-width="2.4" stroke-linecap="round"/><text x="176" y="44" text-anchor="middle" font-size="15" font-weight="900" fill="#FFF8E6">吳</text></g>
     </svg>
     <h1 class="title" data-i18n="h1">삼국 대행진</h1>
-    <p class="sub" data-i18n="sub">장수를 편성해 적의 성을 무너뜨려라</p>
+    <p class="sub"><span data-i18n="sub">장수를 편성해 적의 성을 무너뜨려라</span></p>
+    </div>
+    <div class="admin-bar" id="adminBar" hidden></div>
 
     <div class="map-card">
       <canvas class="map-scene" id="mapScene" width="358" height="150" aria-hidden="true"></canvas>
@@ -127,13 +133,22 @@
 
     <div class="row-head">
       <h2 class="row-title" data-i18n="myTeam">내 편성 (5칸)</h2>
-      <button class="link-btn" id="editBtn" type="button" data-i18n="editTeam">편성 바꾸기 ›</button>
+      <button class="edit-btn" id="editBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11M4 12h8M4 17h6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M17 11l3 3-6 6h-3v-3z" fill="#FFE08A" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span data-i18n="editTeam">편성 바꾸기</span></button>
     </div>
     <div class="slots" id="teamSlots"></div>
     <p class="bond-line" id="bondLine" aria-live="polite"></p>
 
     <button class="btn-main" id="startBtn" type="button" data-i18n="start">출진!</button>
-    <p class="foot-note" id="codexNote" data-i18n="codexNote">도감 · 장수 24명 + 병사 3 · 장수 모집으로 하나씩 열려요</p>
+    <!-- v1.10.0 도감 진행: how many of the cast you hold, as a bar; a tap opens the roster -->
+    <button class="codex-bar" id="codexBtn" type="button">
+      <svg class="cx-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 6c5-2 9-2 12 1 3-3 7-3 12-1v20c-5-2-9-2-12 1-3-3-7-3-12-1z" fill="#C98A12" stroke="#2B2118" stroke-width="2" stroke-linejoin="round"/><path d="M6 8c4-1 7-1 9 1v15c-2-2-5-2-9-1zM26 8c-4-1-7-1-9 1v15c2-2 5-2 9-1z" fill="#FFF8E6"/><path d="M16 7v20" stroke="#2B2118" stroke-width="2"/><path d="M8 12h5M8 15h5M19 12h5M19 15h5" stroke="#C9B27C" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span class="cx-body">
+        <span class="cx-head"><b data-i18n="codexHead">장수 도감</b><em id="codexCount">0 / 27</em></span>
+        <i class="cx-track" aria-hidden="true"><i id="codexFill"></i></i>
+        <span class="cx-tiers" id="codexTiers"></span>
+      </span>
+      <span class="cx-go" aria-hidden="true">›</span>
+    </button>
   </section>
 
   <!-- roster: 편성 5칸 / 도감 카드 27장 / 아래 상세 -->
@@ -160,18 +175,22 @@
       </button>
       <h2 class="bar-title" data-i18n="gachaTitle">장수 모집</h2>
     </div>
-    <div class="g-top"><b id="gCoins">엽전 1,000</b><span id="gPity"></span></div>
+    <div class="g-top"><b id="gCoins">엽전 1,000</b><span class="g-tbar"><span id="gPity"></span><i class="g-ttrack" aria-hidden="true"><i id="gTicketBar"></i></i></span></div>
     <div class="g-reveal" id="gReveal" aria-live="polite"></div>
     <p class="row-title" id="gRecent" data-i18n="gachaRecent" hidden>이번 결과</p>
     <div class="g-grid" id="gGrid"></div>
-    <p class="g-rates" data-i18n="rates">일반 60% · 희귀 30% · 영웅 9% · 전설 1%</p>
-    <p class="g-rates" data-i18n="ratesNote">10회 안에 영웅 이상 1명 · 50회 안에 전설 1명</p>
-    <p class="g-rates" data-i18n="gachaNow">아직 일반·희귀 등급 장수가 없어서, 일반은 병사 조각 1개, 희귀는 장수 조각 2개로 나와요.</p>
     <p class="d-note" id="gNote" aria-live="polite"></p>
+    <button class="g-ticket" id="pullTicket" type="button" hidden>
+      <svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 4h26v5a3 3 0 0 0 0 6v5H3v-5a3 3 0 0 0 0-6z" fill="#FFE08A" stroke="#2B2118" stroke-width="1.8"/><path d="M11 4v16" stroke="#C98A12" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M20 7.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#C98A12"/></svg>
+      <span id="ticketN">영웅 이상 뽑기권 쓰기 · 1장</span>
+    </button>
     <div class="g-btns">
-      <button class="btn-ghost" id="pull1" type="button">1회 · 100</button>
-      <button class="btn-main" id="pull10" type="button">10회 · 900</button>
+      <button class="btn-ghost g-pull" id="pull1" type="button"><span class="g-pn" data-i18n="pull1n">1회 모집</span><span class="g-pc"><i class="g-coin" aria-hidden="true"></i><b id="pull1Cost">100</b></span></button>
+      <button class="btn-main g-pull" id="pull10" type="button"><span class="g-pn" data-i18n="pull10n">10회 모집</span><span class="g-pc"><i class="g-coin" aria-hidden="true"></i><b id="pull10Cost">900</b></span><em class="g-bonus" data-i18n="pull10b">영웅 1명 약속</em></button>
     </div>
+    <p class="g-rates" data-i18n="rates">일반 60% · 희귀 30% · 영웅 9.4% · 전설 0.6%</p>
+    <p class="g-rates" data-i18n="ratesNote">10회 모집에는 영웅 이상 1명 · 30회마다 영웅 이상 뽑기권 1장(전설 5%)</p>
+    <p class="g-rates" data-i18n="gachaNow">아직 일반·희귀 등급 장수가 없어서, 일반은 병사 조각 1개, 희귀는 장수 조각 2개로 나와요.</p>
     <p class="fine" data-i18n="gachaFine">돈을 내는 뽑기와 광고는 없어요 · 엽전은 전투로만 모아요</p>
     <div class="g-flash" id="gFlash" hidden aria-hidden="true"></div>
   </section>
@@ -216,8 +235,8 @@
     <div class="deploy" id="deployRow"></div>
     <!-- v1.9.0: 그림 타일 한 줄(둔전·화포·필살기·계략 2). 이름과 값만 보이고, 설명은 마우스를 올리거나 길게 누르면 나와요 -->
     <div class="tools" id="toolsRow">
-      <button class="tool-btn tool-btn--farm" id="farmBtn" type="button"><span class="t-ring" id="farmRing"><svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V8" stroke="#6B4A1E" stroke-width="2" stroke-linecap="round"/><ellipse cx="12" cy="5.5" rx="2.2" ry="3.2" fill="#E8B83A" stroke="#2B2118" stroke-width="1.2"/><ellipse cx="8" cy="10.5" rx="2" ry="3" transform="rotate(-35 8 10.5)" fill="#E8B83A" stroke="#2B2118" stroke-width="1.2"/><ellipse cx="16" cy="10.5" rx="2" ry="3" transform="rotate(35 16 10.5)" fill="#E8B83A" stroke="#2B2118" stroke-width="1.2"/><ellipse cx="8.5" cy="15.5" rx="1.9" ry="2.8" transform="rotate(-35 8.5 15.5)" fill="#E8B83A" stroke="#2B2118" stroke-width="1.2"/><ellipse cx="15.5" cy="15.5" rx="1.9" ry="2.8" transform="rotate(35 15.5 15.5)" fill="#E8B83A" stroke="#2B2118" stroke-width="1.2"/></svg></span><b class="t-name" id="farmLabel">둔전 Lv1</b><span class="t-cost" id="farmCost">40</span></button>
-      <button class="tool-btn tool-btn--cannon" id="cannonBtn" type="button"><span class="t-ring" id="cannonRing"><svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14l13-6 3 5-13 5z" fill="#4A4F57" stroke="#2B2118" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="18" r="3.4" fill="#A3683A" stroke="#2B2118" stroke-width="1.4"/><path d="M19 7l2-2M20 10h2M18 5V3" stroke="#E06A12" stroke-width="1.8" stroke-linecap="round"/></svg></span><b class="t-name" data-i18n="cannon">화포</b><em class="t-now" data-i18n="tapNowShort">지금!</em></button>
+      <button class="tool-btn tool-btn--farm" id="farmBtn" type="button"><span class="t-ring" id="farmRing"><svg class="t-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 40l19-6 19 6-19 6z" fill="#8FBF5A" stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 40l12-4M36 40l-12-4M24 34v12" stroke="#5E8F3E" stroke-width="1.6"/><path d="M24 38V12" stroke="#6B4A1E" stroke-width="3" stroke-linecap="round"/><path d="M24 30c-5-2-10-8-11-14 6 1 10 6 11 14zM24 30c5-2 10-8 11-14-6 1-10 6-11 14z" fill="#6FBF4A" stroke="#2B2118" stroke-width="1.8" stroke-linejoin="round"/><g fill="#F2C23A" stroke="#2B2118" stroke-width="1.8"><ellipse cx="24" cy="9" rx="4" ry="6"/><ellipse cx="17" cy="16" rx="3.4" ry="5.2" transform="rotate(-35 17 16)"/><ellipse cx="31" cy="16" rx="3.4" ry="5.2" transform="rotate(35 31 16)"/><ellipse cx="18.5" cy="24" rx="3" ry="4.6" transform="rotate(-35 18.5 24)"/><ellipse cx="29.5" cy="24" rx="3" ry="4.6" transform="rotate(35 29.5 24)"/></g><path d="M22.5 6.5l1 4M15.6 13.8l2 3M30.4 13.8l-2 3" stroke="#FFF1A8" stroke-width="1.4" stroke-linecap="round"/></svg></span><b class="t-name" id="farmLabel">둔전 Lv1</b><span class="t-cost" id="farmCost">40</span></button>
+      <button class="tool-btn tool-btn--cannon" id="cannonBtn" type="button"><span class="t-ring" id="cannonRing"><svg class="t-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 30l27-14 6 10-27 13z" fill="#4A4F57" stroke="#2B2118" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 29l25-13" stroke="#8A93A3" stroke-width="2.2" stroke-linecap="round"/><path d="M17 25l4 8M27 20l4 8" stroke="#C98A12" stroke-width="3.2"/><path d="M33 16l6 10 3-1-6-11z" fill="#2B2118"/><circle cx="16" cy="36" r="7.5" fill="#A3683A" stroke="#2B2118" stroke-width="2.4"/><circle cx="16" cy="36" r="2.4" fill="#C98A12" stroke="#2B2118" stroke-width="1.4"/><path d="M16 29v14M9 36h14M11 31l10 10M21 31L11 41" stroke="#6B4A1E" stroke-width="1.4"/><circle cx="16" cy="36" r="2.4" fill="#C98A12" stroke="#2B2118" stroke-width="1.4"/><path d="M41 12c2-3 5-3 5-6M43 18h4M37 9l1-5" stroke="#E06A12" stroke-width="2.6" stroke-linecap="round"/><circle cx="44" cy="10" r="2.4" fill="#FFD24A"/></svg></span><b class="t-name" data-i18n="cannon">화포</b><em class="t-now" data-i18n="tapNowShort">지금!</em></button>
       <button class="tool-btn tool-btn--sp" id="spBtn" type="button" hidden><span class="t-ring" id="spRing"><span class="t-face" id="spFace" aria-hidden="true"></span></span><b class="t-name" id="spLabel">필살기</b><em class="t-now" data-i18n="tapNowShort">지금!</em></button>
     </div>
 
@@ -285,19 +304,19 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.9.0</span>
+      <span class="mm-pill">v1.10.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.9.0"></script>
+<script src="i18n.js?v=1.10.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="units.js?v=1.9.0"></script>
-<script src="engine.js?v=1.9.0"></script>
-<script src="audio.js?v=1.9.0"></script>
-<script src="toon.js?v=1.9.0"></script>
-<script src="game.js?v=1.9.0"></script>
+<script src="units.js?v=1.10.0"></script>
+<script src="engine.js?v=1.10.0"></script>
+<script src="audio.js?v=1.10.0"></script>
+<script src="toon.js?v=1.10.0"></script>
+<script src="game.js?v=1.10.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

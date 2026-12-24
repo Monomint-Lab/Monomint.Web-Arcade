@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.9.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.10.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -169,24 +169,39 @@
 
   /* v1.7.0 인연 (bonds): heroes with a story together. When every name (or `need` of them) is in
      the line-up, those heroes get the bonus; food/fire/sp bonuses are for the whole side. */
+  /* v1.10.0: the more heroes a bond needs, the bigger it gets. Two-hero bonds stay small and narrow;
+     the big ones grow by `steps` (3 → 4 → 5 members), so 오호대장 with all five tops every pair. */
   var BONDS = [
     { id: 'oath',    ids: ['liubei', 'guanyu', 'zhangfei'], hp: 0.15, atk: 0.15 },          // 도원결의
-    { id: 'tigers',  ids: ['guanyu', 'zhangfei', 'zhaoyun', 'machao', 'huangzhong'], need: 3, atk: 0.12 }, // 오호대장
+    { id: 'tigers',  ids: ['guanyu', 'zhangfei', 'zhaoyun', 'machao', 'huangzhong'], need: 3,   // 오호대장
+      steps: [{ n: 3, atk: 0.15 }, { n: 4, atk: 0.22, hp: 0.08 }, { n: 5, atk: 0.3, hp: 0.15 }] },
     { id: 'fishwater', ids: ['liubei', 'zhugeliang'], food: 0.12 },                        // 수어지교
-    { id: 'clan',    ids: ['caocao', 'xiahoudun', 'xiahouyuan'], need: 2, hp: 0.1, atk: 0.1 }, // 조씨·하후씨 일가
-    { id: 'guards',  ids: ['xuchu', 'dianwei'], hp: 0.2 },                                // 호위 쌍벽
-    { id: 'ruse',    ids: ['zhouyu', 'huanggai'], fire: 0.3 },                             // 고육지계
-    { id: 'jiangdong', ids: ['sunquan', 'ganning', 'taishici', 'lumeng', 'luxun'], need: 3, atk: 0.1 }, // 강동의 호걸
-    { id: 'rivals',  ids: ['zhugeliang', 'simayi'], sp: 0.3 },                             // 필생의 맞수
-    { id: 'phoenix', ids: ['zhugeliang', 'pangtong'], atk: 0.12, sp: 0.15 }                // 와룡봉추
+    { id: 'clan',    ids: ['caocao', 'xiahoudun', 'xiahouyuan'], need: 2,                  // 조씨·하후씨 일가
+      steps: [{ n: 2, hp: 0.08, atk: 0.08 }, { n: 3, hp: 0.16, atk: 0.16 }] },
+    { id: 'guards',  ids: ['xuchu', 'dianwei'], hp: 0.15 },                               // 호위 쌍벽
+    { id: 'ruse',    ids: ['zhouyu', 'huanggai'], fire: 0.2 },                             // 고육지계
+    { id: 'jiangdong', ids: ['sunquan', 'ganning', 'taishici', 'lumeng', 'luxun'], need: 3,  // 강동의 호걸
+      steps: [{ n: 3, atk: 0.12, food: 0.06 }, { n: 4, atk: 0.2, food: 0.1 }, { n: 5, atk: 0.28, hp: 0.12, food: 0.12 }] },
+    { id: 'rivals',  ids: ['zhugeliang', 'simayi'], sp: 0.2 },                             // 필생의 맞수
+    { id: 'phoenix', ids: ['zhugeliang', 'pangtong'], atk: 0.08, sp: 0.1 }                 // 와룡봉추
   ];
-  /* the bonds a line-up makes, each with the members it counts */
+  var BOND_FX = ['hp', 'atk', 'food', 'fire', 'sp'];
+  /* the effect a bond gives with n members (the last step it reaches) */
+  function bondAt(bd, n) {
+    var fx = { id: bd.id, ids: bd.ids, need: bd.need, n: n }, src = bd, i;
+    if (bd.steps) { src = null; for (i = 0; i < bd.steps.length; i++) if (n >= bd.steps[i].n) src = bd.steps[i]; if (!src) return null; }
+    else if (n < (bd.need || bd.ids.length)) return null;
+    for (i = 0; i < BOND_FX.length; i++) if (src[BOND_FX[i]]) fx[BOND_FX[i]] = src[BOND_FX[i]];
+    return fx;
+  }
+  /* the bonds a line-up makes, each with the members it counts and the step it reached */
   function bondsOf(ids) {
     var out = [];
     for (var b = 0; b < BONDS.length; b++) {
       var bd = BONDS[b], have = [];
       for (var i = 0; i < bd.ids.length; i++) if (ids.indexOf(bd.ids[i]) >= 0) have.push(bd.ids[i]);
-      if (have.length >= (bd.need || bd.ids.length)) out.push({ id: bd.id, bond: bd, members: have });
+      var fx = bondAt(bd, have.length);
+      if (fx) out.push({ id: bd.id, bond: fx, def: bd, members: have });
     }
     return out;
   }
@@ -1037,8 +1052,10 @@
   }
 
   /* ---------- recruiting (장수 모집) and levels: rules only, the page keeps the record ---------- */
-  var RATES = { legend: 0.01, hero: 0.09, rare: 0.30 };   // the rest (60%) is common
-  var PITY_LEGEND = 50, PULL_COST = 100, PULL10_COST = 900;
+  /* v1.10.0: legends are rarer (1% → 0.6%) and there is no sure legend after 50 pulls any more.
+     Instead every 30 pulls earn a 영웅 이상 뽑기권 (ticket): a hero for sure, a legend at 5%. */
+  var RATES = { legend: 0.006, hero: 0.094, rare: 0.30 };   // the rest (60%) is common
+  var TICKET_EVERY = 30, TICKET_LEGEND = 0.05, PULL_COST = 100, PULL10_COST = 900;
   var SHARDS = { common: 1, rare: 2, hero: 5, legend: 10 };  // what a pull gives when it is not a new face
   var RECRUIT = { hero: 10, legend: 20 };                    // shards that recruit someone you do not have yet
   var LV_MAX = 10;
@@ -1046,40 +1063,53 @@
   function coinsFor(won, stars, first) { return won ? (80 + 30 * stars) * (first ? 2 : 1) : 30; }
   function ofTier(tier) { return U.UNITS.filter(function (d) { return d.tier === tier; }).map(function (d) { return d.id; }); }
 
-  /* one pull. st = { pity, owned: {id: true}, shards: {id: n} } and is updated.
-     There are no common / rare characters yet (batches 2-3), so a common pull
-     is a soldier shard and a rare pull is a hero shard — the page says so. */
-  function pull(rand, st, forceHero) {
-    st.pity = (st.pity || 0) + 1;
+  /* one pull. st = { pity, tickets, owned: {id: true}, shards: {id: n} } and is updated.
+     pity now counts the pulls toward the next ticket (the field kept its old name in the save).
+     There are no common / rare characters yet, so a common pull is a soldier shard and a rare pull
+     is a hero shard — the page says so. mode: 'hero' = at least a hero (the 10-pull promise),
+     'ticket' = a ticket pull (hero for sure, legend at TICKET_LEGEND, does not count toward the next ticket). */
+  function pull(rand, st, mode) {
     var r = rand(), tier;
-    if (st.pity >= PITY_LEGEND || r < RATES.legend) tier = 'legend';
-    else if (forceHero || r < RATES.legend + RATES.hero) tier = 'hero';
-    else if (r < RATES.legend + RATES.hero + RATES.rare) tier = 'rare';
-    else tier = 'common';
-    if (tier === 'legend') st.pity = 0;
+    if (mode === 'ticket') tier = r < TICKET_LEGEND ? 'legend' : 'hero';
+    else {
+      st.pity = (st.pity || 0) + 1;
+      if (r < RATES.legend) tier = 'legend';
+      else if (mode === 'hero' || r < RATES.legend + RATES.hero) tier = 'hero';
+      else if (r < RATES.legend + RATES.hero + RATES.rare) tier = 'rare';
+      else tier = 'common';
+    }
     var pool = tier === 'common' ? ofTier('soldier') : ofTier(tier === 'rare' ? 'hero' : tier);
     var id = pool[Math.floor(rand() * pool.length)];
     var isNew = (tier === 'hero' || tier === 'legend') && !st.owned[id];
     if (isNew) st.owned[id] = true;
     var shard = isNew ? 0 : SHARDS[tier];
     if (shard) st.shards[id] = (st.shards[id] || 0) + shard;
-    return { tier: tier, id: id, isNew: isNew, shard: shard };
+    var out = { tier: tier, id: id, isNew: isNew, shard: shard };
+    if (mode === 'ticket') out.ticket = true;
+    else if (st.pity >= TICKET_EVERY) { st.pity -= TICKET_EVERY; st.tickets = (st.tickets || 0) + 1; out.earned = true; }
+    return out;
   }
   /* n pulls; ten at once always hold at least one hero or legend */
   function pullMany(rand, st, n) {
     var out = [], good = false;
     for (var i = 0; i < n; i++) {
-      var res = pull(rand, st, n >= 10 && i === n - 1 && !good);
+      var res = pull(rand, st, n >= 10 && i === n - 1 && !good ? 'hero' : '');
       if (res.tier === 'hero' || res.tier === 'legend') good = true;
       out.push(res);
     }
     return out;
   }
+  /* spend one ticket */
+  function pullTicket(rand, st) {
+    if (!(st.tickets > 0)) return null;
+    st.tickets -= 1;
+    return pull(rand, st, 'ticket');
+  }
 
   return {
-    VERSION: '1.9.0',
-    pull: pull, pullMany: pullMany, levelCost: levelCost, coinsFor: coinsFor,
-    RATES: RATES, PITY_LEGEND: PITY_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
+    VERSION: '1.10.0',
+    pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor,
+    RATES: RATES, TICKET_EVERY: TICKET_EVERY, TICKET_LEGEND: TICKET_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
     Battle: Battle,
     SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
@@ -1095,6 +1125,6 @@
     ROUND_S: ROUND_S, CANNON_S: CANNON_S, FARM_MAX: FARM_MAX, CASTLE_HP: CASTLE_HP,
     KEEP: KEEP, KEEP_MAX: KEEP_MAX, keepCost: keepCost, FIELD_CAP: FIELD_CAP,
     SCHEMES: SCHEMES, SCHEME_IDS: SCHEME_IDS, SCHEME_SLOTS: SCHEME_SLOTS, SCHEME_READY: SCHEME_READY,
-    BONDS: BONDS, bondsOf: bondsOf
+    BONDS: BONDS, bondsOf: bondsOf, bondAt: bondAt
   };
 });

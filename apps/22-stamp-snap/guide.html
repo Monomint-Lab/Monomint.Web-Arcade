@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도장 쾅! 가이드 | MonoMint</title>
+<meta name="description" content="도장 쾅! 규칙: 기준 카드와 티켓을 비교해 O 또는 X 도장을 찍는 30초 눈썰미 게임.">
+<link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/22-stamp-snap/guide.html">
+<meta name="theme-color" content="#060809">
+<meta property="og:type" content="article">
+<meta property="og:title" content="도장 쾅! 가이드 · MonoMint">
+<meta property="og:description" content="도장 쾅! (STAMP SNAP) 규칙과 점수, 조작법.">
+<meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/22-stamp-snap/guide.html">
+<meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
+<style>
+body{margin:0;background:#060809;color:#f0f4f2;font-family:system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;font-size:16px;line-height:1.7}
+.mm-top{display:flex;align-items:center;gap:8px;padding:8px 16px}
+main{max-width:640px;margin:0 auto;padding:0 16px 40px}
+h1{font-size:24px}h2{font-size:19px;margin-top:28px}
+a{color:#38f2c7}
+.mm-top a,.go a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+</style>
+<link rel="stylesheet" href="../../assets/brand.css?v=1.9.0">
+<!-- Google Analytics 4 (G-SLP33NQ8TS) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-SLP33NQ8TS"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-SLP33NQ8TS');
+</script>
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
+<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
+<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
+</head>
+<body>
+<header class="mm-top"><a href="../../">← MonoMint</a><span class="mm-pill">v1.0.0</span></header>
+<main>
+  <section id="ko">
+    <h1>도장 쾅! 가이드</h1>
+    <p>위의 기준 카드와 아래 티켓이 <b>완전히 같으면 ◯(초록 승인)</b>, 하나라도 다르면 <b>✕(빨강 반려)</b> 도장을 찍으세요.</p>
+    <h2>가짜 티켓은 딱 한 곳이 달라요</h2>
+    <ul><li>색</li><li>귀 모양</li><li>모자</li><li>수염 개수</li><li>이마 마크</li><li>동물(코와 입)</li></ul>
+    <h2>점수</h2>
+    <ul><li>제한 시간 30초, 정답 1점</li><li>5번 연속부터 피버: 정답 2점</li><li>틀리면 연속 기록이 끊기고 2초가 줄어요</li><li>최고 기록은 이 브라우저에만 저장돼요</li></ul>
+    <h2>조작</h2>
+    <p>아래 버튼 두 개를 누르거나, 키보드 ← / X (반려), → / O (승인).</p>
+    <p class="go"><a href="./">게임 하러 가기 →</a></p>
+  </section>
+  <section id="en" lang="en" hidden>
+    <h1>STAMP SNAP guide</h1>
+    <p>If the ticket below is <b>exactly the same</b> as the card above, stamp <b>◯ (green, approve)</b>. If anything differs, stamp <b>✕ (red, reject)</b>.</p>
+    <h2>A fake ticket differs in exactly one thing</h2>
+    <ul><li>Color</li><li>Ear shape</li><li>Hat</li><li>Number of whiskers</li><li>Forehead mark</li><li>Animal (nose and mouth)</li></ul>
+    <h2>Scoring</h2>
+    <ul><li>30 seconds, 1 point per correct stamp</li><li>Fever from 5 in a row: 2 points each</li><li>A mistake breaks the streak and costs 2 seconds</li><li>Your best score stays in this browser only</li></ul>
+    <h2>Controls</h2>
+    <p>Tap the two buttons, or press ← / X (reject) and → / O (approve).</p>
+    <p class="go"><a href="./?lang=en">Play the game →</a></p>
+  </section>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search).get('lang');
+  if (q ? q === 'en' : !/^ko/i.test(navigator.language || 'ko')) {
+    document.documentElement.lang = 'en';
+    document.title = 'STAMP SNAP guide | MonoMint';
+    document.getElementById('ko').hidden = true;
+    document.getElementById('en').hidden = false;
+  }
+})();
+</script>
+</body>
+</html>

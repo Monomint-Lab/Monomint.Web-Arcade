@@ -1,0 +1,45 @@
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;background:var(--mm-bg);color:var(--mm-ink);font-family:system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
+.mm-top{display:flex;align-items:center;gap:8px;padding:6px 12px;min-height:56px;flex:none}
+.mm-top h1{font-size:18px;white-space:nowrap}
+.st-back,.st-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border:1px solid var(--mm-line-2);border-radius:12px;background:none;color:var(--mm-ink);font-size:18px;text-decoration:none;cursor:pointer}
+#muteBtn{margin-left:auto}
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;width:100%;max-width:440px;margin:0 auto;padding:0 16px calc(12px + env(safe-area-inset-bottom))}
+.st-hud{display:flex;justify-content:space-between;font-size:18px;font-variant-numeric:tabular-nums}
+.st-bar{height:6px;border-radius:3px;background:var(--mm-line);flex:none;overflow:hidden}
+.st-bar i{display:block;height:100%;background:var(--mm-mint);transform-origin:left}
+.st-play{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.st-ref,.st-ticket{position:relative;display:flex;align-items:center;justify-content:center;border-radius:18px;background:#fff8ea;padding:6px;min-height:0;aspect-ratio:1}
+.st-ref{flex:2 1 0;max-width:52%;border:3px solid var(--mm-mint)}
+.st-ticket{flex:3 1 0;max-width:76%;border:3px dashed #8a7a66}
+.st-eq{color:var(--mm-dim);font-size:18px;line-height:1;flex:none}
+.st-ref svg,#face,#face svg{width:100%;height:100%}
+#ink{position:absolute;right:2%;bottom:2%;width:46%;aspect-ratio:1;display:none;align-items:center;justify-content:center;border-radius:50%;border:6px double currentColor;font-size:clamp(34px,12vw,56px);font-weight:900;pointer-events:none}
+#ink.hit{display:flex;animation:stamp .22s cubic-bezier(.3,1.8,.5,1) both}
+#ink.ok{color:#0c8a4d;background:rgba(20,170,95,.2)}
+#ink.no{color:#c62828;background:rgba(220,50,50,.2)}
+#ink.hit::after{content:"";position:absolute;inset:-14%;border-radius:50%;z-index:-1;background:radial-gradient(circle at 8% 40%,currentColor 0 5%,transparent 6%),radial-gradient(circle at 88% 20%,currentColor 0 4%,transparent 5%),radial-gradient(circle at 70% 94%,currentColor 0 6%,transparent 7%),radial-gradient(circle at 22% 88%,currentColor 0 3%,transparent 4%);opacity:.7}
+.st-btns{display:flex;gap:16px;flex:none}
+.st-btn{flex:1;height:clamp(76px,13dvh,112px);border:0;border-radius:24px;color:#fff;font-size:46px;font-weight:900;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.st-btn.ok{background:#0c8a4d;box-shadow:0 6px 0 #075a32}
+.st-btn.no{background:#c62828;box-shadow:0 6px 0 #831919}
+.st-btn:active{transform:translateY(5px);box-shadow:none}
+.st-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;border-radius:18px;background:rgba(6,8,9,.9)}
+.st-demo{display:flex;gap:24px;font-size:26px;font-weight:800}
+.st-demo .ok{color:#4fe39a}
+.st-demo .no{color:var(--mm-coral-ink)}
+#result{font-size:26px;font-weight:800;min-height:34px}
+.st-start{min-width:180px;min-height:56px;padding:0 28px;border:0;border-radius:999px;background:var(--mm-mint);color:var(--mm-mint-ink);font-size:20px;font-weight:800;cursor:pointer}
+.st-start:disabled{opacity:.5}
+.st-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body.fever .st-bar i{background:#ffd84a}
+body.fever .st-ticket{border-color:#ffd84a;box-shadow:0 0 0 4px rgba(255,216,74,.45)}
+body.fever #combo{color:#ffd84a}
+#stage.shake{animation:shake .22s}
+.st-ticket.miss{border-color:#c62828}
+@media (max-width:360px){header.mm-top{gap:4px;padding-left:8px;padding-right:8px}header.mm-top h1{font-size:15px;letter-spacing:0}header.mm-top .mm-pill{display:none}}
+@keyframes stamp{0%{transform:scale(2.2) rotate(-24deg);opacity:0}100%{transform:scale(1) rotate(-12deg);opacity:1}}
+@keyframes shake{25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-3px,1px)}}
+@media (prefers-reduced-motion:reduce){#ink.hit{animation:none;transform:rotate(-12deg)}#stage.shake{animation:none}}

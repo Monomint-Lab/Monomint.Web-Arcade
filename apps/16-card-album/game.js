@@ -11,7 +11,7 @@
   var SND = window.CardAudio || null;
   var I18N = window.MonoMintI18n || null;
   var KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.0.0';
+  var VERSION = '2.1.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -281,12 +281,21 @@
       b.addEventListener('pointermove', function (ev) {
         if (!b.classList.contains('is-flipped')) return;
         var mc = b.querySelector('.mc');
-        if (!mc) return;
+        var fl = b.querySelector('.flip');
+        if (!mc || !fl) return;
         var r = mc.getBoundingClientRect();
         var x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
         var y = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height));
         mc.style.setProperty('--mx', Math.round(x * 100) + '%');
         mc.style.setProperty('--my', Math.round(y * 100) + '%');
+        if (!reduce) {
+          fl.style.setProperty('--ry', ((x - 0.5) * 18).toFixed(1) + 'deg');
+          fl.style.setProperty('--rx', ((0.5 - y) * 14).toFixed(1) + 'deg');
+        }
+      });
+      b.addEventListener('pointerleave', function () {
+        var fl = b.querySelector('.flip');
+        if (fl) { fl.style.setProperty('--ry', '0deg'); fl.style.setProperty('--rx', '0deg'); }
       });
       fan.appendChild(b);
       setTimeout(function () {
@@ -313,9 +322,23 @@
       if (fx.flash) flash(fx.flash);
       if (fx.shake) shake($('packScreen'));
       burst(p.x, p.y, fx.n, fx.c, { star: fx.star, dist: 90 + tier * 30 });
+      if (tier >= 4 && !reduce) showCutin(c.id, tier);
     }, reduce ? 0 : 260);
     $('liveText').textContent = nameOf(c) + ' · ' + rarOf(c.r) + (it.isNew ? ' · NEW' : '');
     if (pack.flipped === pack.cards.length) packFinished();
+  }
+  function showCutin(id, tier) {
+    var cu = $('cutin');
+    if (!cu) return;
+    cu.className = 'cutin' + (tier >= 5 ? ' is-rainbow' : '');
+    $('cutinBadge').textContent = tier >= 5 ? '✦ RAINBOW ✦' : '★ LEGEND ★';
+    $('cutinCard').innerHTML = cardHTML(id);
+    $('cutinTip').textContent = lang() === 'en' ? 'Tap anywhere to continue' : '탭해서 계속하기';
+    cu.hidden = false;
+  }
+  function closeCutin() {
+    var cu = $('cutin');
+    if (cu) cu.hidden = true;
   }
   function flipAll() {
     if (!pack) return;
@@ -725,6 +748,7 @@
     $('confirmYes').addEventListener('click', function () { $('confirmSheet').hidden = true; doSell(); $('sellBtn').focus(); });
     $('confirmNo').addEventListener('click', function () { $('confirmSheet').hidden = true; $('sellBtn').focus(); });
     $('doneOk').addEventListener('click', function () { $('doneSheet').hidden = true; view = doneSet; if (screen === 'pack') packDone(); else show('album'); });
+    $('cutin').addEventListener('click', closeCutin);
     var dc = $('detailCard');
     dc.addEventListener('pointermove', holo);
     dc.addEventListener('pointerdown', holo);

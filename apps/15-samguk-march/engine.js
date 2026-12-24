@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.16.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.17.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -343,7 +343,7 @@
       food: FOOD_START, farm: 1, foodMul: opts.foodMul || 1,
       castle: Math.round((opts.castleHp || CASTLE_HP) * KEEP[opts.keep].hp), castleMax: Math.round((opts.castleHp || CASTLE_HP) * KEEP[opts.keep].hp),
       keep: opts.keep, keepT: KEEP[opts.keep].every,
-      cannon: 0, deployed: 0, kills: 0,
+      cannon: 0, deployed: 0, kills: 0, cannons: 0,   // v1.17.0: cannons fired, for the daily missions
       leads: leads, gauges: leads.map(function () { return 0; }), fillMul: leads.length > 1 ? SKILL2_FILL : 1,
       specials: 0, rallyT: 0, rallyAtk: 0
     };
@@ -755,10 +755,21 @@
     return true;
   };
 
+  /* v1.17.0 자동: the same bot that plays the enemy plays my side until it is turned off again. The player's own
+     taps still work while it runs; the bot only acts on its half-second thinks. */
+  Battle.prototype.setAuto = function (side, on) {
+    if (this.over) return false;
+    if (!on) { this.ai[side] = null; return true; }
+    if (!this.ai[side]) this.ai[side] = newAi(this, side, 'balanced', (this.t * 1000 | 0) + 1);
+    return true;
+  };
+  Battle.prototype.isAuto = function (side) { return !!this.ai[side]; };
+
   Battle.prototype.fireCannon = function (side) {
     var s = this.sides[side];
     if (this.over || s.cannon < 1) return false;
     s.cannon = 0;
+    s.cannons++;
     /* v1.11.0: the shells are in the air for CANNON_FLY seconds; foes on the field when they land take the blast */
     var aims = [];
     for (var i = 0; i < this.units.length; i++) if (!this.units[i].dead && this.units[i].side !== side) aims.push(this.units[i].uid);
@@ -1270,8 +1281,51 @@
     return pull(rand, st, 'ticket');
   }
 
+  /* ---------- v1.17.0 일일 임무 (daily missions) ----------
+     Three a day, the same three for everyone on that date. Each pays MISSION_COIN once; all three pay MISSION_ALL more.
+     what: the battle number each counts (read from the result of one battle), or 'recruit' for a pull. */
+  var MISSIONS = [
+    { id: 'win', n: 2, what: 'win' },
+    { id: 'star3', n: 1, what: 'star3' },
+    { id: 'deploy', n: 30, what: 'deployed' },
+    { id: 'kill', n: 40, what: 'kills' },
+    { id: 'cannon', n: 3, what: 'cannons' },
+    { id: 'special', n: 3, what: 'specials' },
+    { id: 'scheme', n: 2, what: 'schemes' },
+    { id: 'farm', n: 1, what: 'farmMax' },
+    { id: 'recruit', n: 1, what: 'recruit' }
+  ];
+  var MISSION_BY = {}; MISSIONS.forEach(function (m) { MISSION_BY[m.id] = m; });
+  var MISSION_COIN = 40, MISSION_ALL = 80, MISSION_N = 3;
+  function dayHash(day) {
+    var h = 2166136261;
+    for (var i = 0; i < day.length; i++) { h ^= day.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  /* the day's three: always one that asks for wins (win or star3), then two others, never the same twice */
+  function missionsFor(day) {
+    var r = rng(dayHash(String(day)) || 1), first = r() < 0.6 ? 'win' : 'star3', out = [first];
+    var rest = MISSIONS.filter(function (m) { return m.id !== 'win' && m.id !== 'star3'; }).map(function (m) { return m.id; });
+    while (out.length < MISSION_N) out.push(rest.splice(Math.floor(r() * rest.length), 1)[0]);
+    return out;
+  }
+  /* how far one battle moves each mission: res = { won, stars, quit, deployed, kills, cannons, specials, schemes, farm } */
+  function missionStep(id, res) {
+    var m = MISSION_BY[id];
+    if (!m || res.quit) return 0;
+    switch (m.what) {
+      case 'win': return res.won ? 1 : 0;
+      case 'star3': return res.won && res.stars >= 3 ? 1 : 0;
+      case 'farmMax': return res.farm >= FARM_MAX ? 1 : 0;
+      case 'recruit': return res.recruit || 0;
+      default: return Math.max(0, res[m.what] || 0);
+    }
+  }
+
   return {
-    VERSION: '1.16.0',
+    VERSION: '1.17.0',
+    MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
+    missionsFor: missionsFor, missionStep: missionStep,
     pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor, trainCost: trainCost, trainCheck: trainCheck,
     RATES: RATES, TICKET_EVERY: TICKET_EVERY, TICKET_LEGEND: TICKET_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,

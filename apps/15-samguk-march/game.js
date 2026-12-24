@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.11.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.11.1)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -405,7 +405,10 @@
     var bar = $('adminBar');
     bar.hidden = !ADMIN;
     if (!ADMIN) return;
+    /* v1.11.1: the bar is built in the current language, so rebuild it when KO/EN changes */
+    if (bar.firstChild && bar.getAttribute('data-lang') !== lang()) { while (bar.firstChild) bar.removeChild(bar.firstChild); }
     if (!bar.firstChild) {
+      bar.setAttribute('data-lang', lang());
       var badge = el('span', 'adm-badge', t('admin.badge')); bar.appendChild(badge);
       bar.appendChild(el('p', 'adm-note', t('admin.note')));
       var row = el('div', 'adm-row');
@@ -428,6 +431,7 @@
       bar.appendChild(out);
     }
     $('admWx').value = weather.id;
+    $('admField').value = ADMIN.field;
   }
   function renderStart() {
     renderAdmin();
@@ -3364,7 +3368,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.11.0',
+    version: '1.11.1',
     state: function () {
       var b = battle;
       return {

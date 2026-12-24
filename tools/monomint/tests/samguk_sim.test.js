@@ -847,3 +847,14 @@ test('v1.11.0 gacha film: lever, roll, grade steps, pop, entrance; capsule sound
   assert.ok(tail.includes('.gm-roll') && tail.includes('.gc-cap'), 'reduced motion stops the film');
   for (const u of U.UNITS.filter((x) => x.tier === 'legend')) assert.ok(u.lineKo && u.lineEn, u.id + ' has a line in both languages');
 });
+
+// ---------- v1.11.1: the admin bar follows the KO/EN switch ----------
+test('v1.11.1 admin bar is rebuilt in the new language when KO/EN changes', () => {
+  const g = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  const fn = g.slice(g.indexOf('function renderAdmin'), g.indexOf('function renderStart'));
+  assert.match(fn, /data-lang/, 'remembers the language it was built in');
+  assert.match(fn, /getAttribute\('data-lang'\) !== lang\(\)/, 'rebuilds when the language differs');
+  assert.match(fn, /\$\('admField'\)\.value = ADMIN\.field/, 'keeps the picked field after a rebuild');
+  const r = g.slice(g.indexOf('function relabel'), g.indexOf('function relabel') + 400);
+  assert.match(r, /renderStart\(\)/, 'relabel redraws the start screen, which redraws the admin bar');
+});

@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F4EFE3">
-<meta name="description" content="숲속 카드 앨범 — 미니게임으로 코인을 모으고 카드팩을 뜯어 귀여운 숲속 친구 카드 36장을 앨범에 모으는 수집 게임. 다 모으면 2단계 바다 친구들 36장이 열려요. 등급 6단계와 홀로그램 카드, 중복 카드 판매, 확률 공개. 설치·회원가입·결제 없음.">
+<meta name="theme-color" content="#08090a">
+<meta name="description" content="세계 신화 카드 — 한국·일본·중국·그리스·북유럽 등 10개 지역의 신화와 설화 속 존재 400장을 카드팩으로 모으는 수집 게임. 실물 카드처럼 등급 6단계와 홀로그램, 카드마다 짧은 이야기와 기술, 나라별 모음집과 완성 보상, 확률 공개. 설치·회원가입·결제 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="숲속 카드 앨범 · MonoMint">
-<meta property="og:description" content="카드팩을 뜯는 순간, 반짝! 귀여운 숲속 친구 카드 36장을 모아 앨범을 완성해 보세요.">
+<meta property="og:title" content="세계 신화 카드 · MonoMint">
+<meta property="og:description" content="팩을 뜯는 순간, 구미호가 빛난다. 10개 지역 신화·설화 카드 400장을 모아 나라별 모음집을 완성해 보세요.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/16-card-album/">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="숲속 카드 앨범 · MonoMint">
-<meta name="twitter:description" content="미니게임으로 코인을 모아 카드팩을 뜯고, 숲속 친구 카드 36장을 모으는 수집 게임.">
+<meta name="twitter:title" content="세계 신화 카드 · MonoMint">
+<meta name="twitter:description" content="10개 지역 신화·설화 속 존재 400장을 카드팩으로 모으는 수집 게임.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
-<title>숲속 카드 앨범 · MonoMint</title>
+<title>세계 신화 카드 · MonoMint</title>
 <link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/16-card-album/">
 <script type="application/ld+json">
 {
@@ -25,9 +25,9 @@
   {
    "@type": "VideoGame",
    "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/16-card-album/#game",
-   "name": "숲속 카드 앨범",
+   "name": "세계 신화 카드",
    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/16-card-album/",
-   "description": "미니게임으로 코인을 모으고 카드팩을 뜯어 숲속 친구 카드 36장을 앨범에 모으는 수집 게임. 등급 6단계, 홀로그램 카드, 중복 판매, 확률 공개.",
+   "description": "10개 지역 신화와 설화 속 존재 400장을 카드팩으로 모으는 수집 게임. 등급 6단계, 홀로그램 카드, 카드마다 이야기와 기술, 나라별 모음집, 확률 공개.",
    "applicationCategory": "GameApplication",
    "genre": "Collectible card",
    "gamePlatform": "Web browser",
@@ -54,31 +54,21 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="숲속 카드 앨범" data-i18n-content="meta.appleTitle">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="세계 신화 카드" data-i18n-content="meta.appleTitle">
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.2.0">
+<link rel="stylesheet" href="style.css?v=2.0.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
 </head>
 <body>
 <div class="app" id="app">
-<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
-  <defs>
-          <linearGradient id="pkFoil" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#7fae7a"/><stop offset=".5" stop-color="#4f7d55"/><stop offset="1" stop-color="#3a6243"/>
-          </linearGradient>
-          <linearGradient id="pkShine" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
-          </linearGradient>
-        </defs>
-</svg>
 
-  <!-- 예상 이미지 1 · 홈: 지갑·진행률 / 큰 카드팩 / 팩 열기 / 앨범·미니게임 -->
+  <!-- 홈: 지역 고르기 · 그 지역 팩 · 팩 열기(주 버튼 하나) · 앨범·미니게임 -->
   <section class="screen screen--home" id="startScreen">
     <div class="bar">
       <span data-lang-slot="bar"></span>
@@ -95,85 +85,69 @@
       </button>
     </div>
 
-    <h1 class="title" data-i18n="h1">숲속 카드 앨범</h1>
-    <div class="progress" id="homeProgress">
-      <p class="progress-head"><span id="homeCol">1단계 · 숲속 친구들</span> <b id="homeCount">0/36</b></p>
-      <div class="progress-bar" aria-hidden="true"><i id="homeBar"></i></div>
-    </div>
+    <p class="eyebrow" data-i18n="eyebrow">MonoMint · Mythic Cards</p>
+    <h1 class="title" data-i18n="h1">세계 신화 카드</h1>
+    <p class="lead" data-i18n="lead">10개 지역 400장 · 나라별 모음집을 채워요</p>
 
-    <button class="pack-hero" id="packHero" type="button" aria-label="카드팩 열기" data-i18n-aria-label="a11y.openPack">
-      <svg class="pack-svg" viewBox="0 0 160 210" aria-hidden="true">
-        <path d="M14 14 h132 l-4 6 4 6 v164 l-4 6 4 6 H14 l4 -6 -4 -6 V26 l4 -6 Z" fill="url(#pkFoil)"/>
-        <path d="M14 30 H146" stroke="#e8d9a8" stroke-width="2" stroke-dasharray="4 4" opacity=".7"/>
-        <rect x="30" y="52" width="100" height="100" rx="50" fill="#f4efe3" opacity=".95"/>
-        <path d="M80 70 C62 84 62 118 80 134 C98 118 98 84 80 70 Z" fill="#9ad07f"/>
-        <path d="M80 76 V130 M80 96 L70 88 M80 108 L90 100 M80 118 L71 112" stroke="#4f7d55" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-        <text x="80" y="176" text-anchor="middle" fill="#fff8e6" font-size="15" font-weight="800" id="packWord">FOREST</text>
-        <text x="80" y="44" text-anchor="middle" fill="#fff8e6" font-size="11" font-weight="700" opacity=".9">MONOMINT · 5 CARDS</text>
-        <rect class="pack-shine" x="-60" y="14" width="60" height="188" fill="url(#pkShine)" transform="skewX(-14)"/>
-      </svg>
-    </button>
+    <div class="regions" id="regionList" role="group" aria-label="모음집 고르기" data-i18n-aria-label="a11y.regions"></div>
+
+    <button class="pack-hero" id="packHero" type="button" aria-label="한국 카드팩 열기"></button>
+
+    <p class="home-line"><span id="homeName">한국 모음집</span> <b id="homeCount">0/40</b></p>
+    <div class="meter" aria-hidden="true"><i id="homeBar"></i></div>
 
     <button class="btn-main has-price" id="startBtn" type="button" data-price="100"><span data-i18n="openPack">카드팩 열기</span></button>
     <p class="hint" id="packHint">새 카드 보장까지 10팩</p>
-    <button class="btn-ghost btn-premium has-price" id="premiumBtn" type="button" data-price="300" aria-label="고급 팩 열기 · 300코인" disabled><span data-i18n="openPremium">고급 팩 · 희귀 이상 잘 나와요</span></button>
+    <button class="btn-ghost btn-ghost--gold has-price" id="premiumBtn" type="button" data-price="300" aria-label="황금 팩 열기 · 300코인" disabled><span data-i18n="openPremium">황금 팩</span></button>
 
     <div class="home-row">
-      <button class="btn-ghost btn-tile" id="albumBtn" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="4" width="7" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="15" width="16" height="5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
-        <b data-i18n="album">앨범</b><span id="albumSub">0/36</span>
+      <button class="tile" id="albumBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="7.5" height="10" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="4" width="7.5" height="10" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 18h16M4 21h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <b data-i18n="album">앨범</b><span id="albumSub">0/400</span>
       </button>
-      <button class="btn-ghost btn-tile" id="miniBtn" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 13 L16 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M9 3h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <button class="tile" id="miniBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 15.3A7 7 0 0 1 15.5 3.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
         <b data-i18n="mini">미니게임</b><span data-i18n="miniSub">코인 5~25</span>
       </button>
     </div>
     <p class="foot-note" data-i18n="adNote">출시 때는 광고 1번을 보고 미니게임에 들어가요 · 지금은 광고 없이 무료</p>
   </section>
 
-  <!-- 예상 이미지 2 · 팩 개봉: 어두운 숲 · 빛나는 팩 → 카드 5장 부채꼴 -->
+  <!-- 팩 개봉: 어두운 무대 · 윗부분을 밀어 뜯기 → 카드 더미 → 한 장씩 넘기기(가장 귀한 카드가 마지막) → 모아 보기 -->
   <section class="screen screen--pack" id="packScreen" hidden>
+    <div class="pack-veil" aria-hidden="true"></div>
     <div class="pack-stage" id="packStage">
       <div class="rays" id="rays" aria-hidden="true"></div>
-      <button class="pack-open" id="packOpen" type="button" aria-label="팩 뜯기" data-i18n-aria-label="a11y.tear">
-        <svg class="pack-svg" viewBox="0 0 160 210" aria-hidden="true">
-          <g class="pack-top"><path d="M14 14 h132 l-4 6 4 6 v4 H14 v-4 l4 -6 Z" fill="url(#pkFoil)"/></g>
-          <path d="M14 30 H146 V190 l-4 6 4 6 H14 l4 -6 -4 -6 Z" fill="url(#pkFoil)"/>
-          <path d="M14 30 H146" stroke="#e8d9a8" stroke-width="2" stroke-dasharray="4 4" opacity=".7"/>
-          <rect x="30" y="52" width="100" height="100" rx="50" fill="#f4efe3" opacity=".95"/>
-          <path d="M80 70 C62 84 62 118 80 134 C98 118 98 84 80 70 Z" fill="#9ad07f"/>
-          <path d="M80 76 V130 M80 96 L70 88 M80 108 L90 100 M80 118 L71 112" stroke="#4f7d55" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-          <text x="80" y="176" text-anchor="middle" fill="#fff8e6" font-size="15" font-weight="800" id="packWord2">FOREST</text>
-        </svg>
+      <p class="reveal-tag" id="revealTag" aria-live="polite"></p>
+      <button class="pack-wrap" id="packOpen" type="button" aria-label="팩 뜯기" data-i18n-aria-label="a11y.tear">
+        <span class="tear-guide" aria-hidden="true"><i id="tearLine"></i></span>
       </button>
-      <p class="pack-tip" id="packTip" data-i18n="tapTear">팩을 탭해서 뜯기</p>
+      <p class="pack-tip" id="packTip"><span data-i18n="packTip">팩 윗부분을 옆으로 밀어서 뜯어요</span><small data-i18n="packTipSub">눌러도 뜯어져요</small></p>
       <div class="fan" id="fan"></div>
+      <div class="count-dots" id="countDots" aria-hidden="true"></div>
     </div>
     <p class="pack-sum" id="packSum" aria-live="polite"></p>
     <div class="pack-actions">
-      <button class="btn-main" id="flipAllBtn" type="button" data-i18n="flipAll" hidden>모두 뒤집기</button>
+      <button class="btn-ghost" id="flipAllBtn" type="button" data-i18n="flipAll" hidden>모두 넘기기</button>
       <button class="btn-main" id="packDoneBtn" type="button" data-i18n="toAlbum" hidden>앨범에 넣기</button>
-      <button class="btn-ghost btn-ghost--dark has-price" id="packAgainBtn" type="button" data-price="100" hidden><span data-i18n="again">한 팩 더</span></button>
+      <button class="btn-ghost has-price" id="packAgainBtn" type="button" data-price="100" hidden><span data-i18n="again">한 팩 더</span></button>
     </div>
   </section>
 
-  <!-- 예상 이미지 3 · 앨범: 단계 탭 · 진행률 · 카드 격자(모은 카드 컬러, 못 모은 카드 실루엣) -->
+  <!-- 앨범: 지역 고르기 · 등급별 진행 · 9칸 바인더 페이지(모은 카드 / 빈 슬리브) -->
   <section class="screen screen--album" id="albumScreen" hidden>
     <div class="bar">
       <button class="chip-btn" id="albumBack" type="button" aria-label="홈으로" data-i18n-aria-label="a11y.back">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <h2 class="bar-title" data-i18n="album">앨범</h2>
-      <span class="wallet"><i class="coin" aria-hidden="true"></i><b id="coinAlbum">200</b></span>
+      <span class="wallet" id="walletAlbum" aria-label="코인 200개"><i class="coin" aria-hidden="true"></i><b id="coinAlbum">200</b></span>
     </div>
-    <div class="tabs" role="tablist">
-      <button class="tab is-on" type="button" role="tab" aria-selected="true" id="tab1" data-i18n="col1Short">1 숲속 친구들</button>
-      <button class="tab tab--lock" type="button" role="tab" aria-selected="false" aria-disabled="true" id="tab2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2" fill="currentColor"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>2단계는 1단계를 다 모으면 열려요</span></button>
-    </div>
-    <div class="progress">
-      <p class="progress-head"><span id="albumLeft">완성까지 36장</span> <b id="albumCount">0/36</b></p>
-      <div class="progress-bar" aria-hidden="true"><i id="albumBar"></i></div>
-    </div>
+    <div class="regions" id="albumRegions" role="group" aria-label="모음집 고르기" data-i18n-aria-label="a11y.regions"></div>
+    <div class="album-head"><h3 id="albumName">한국 모음집</h3><span id="albumCount">0/40</span></div>
+    <div class="meter" aria-hidden="true"><i id="albumBar"></i></div>
+    <p class="hint" id="albumLeft">완성까지 40장</p>
+    <div class="rar-row" id="rarRow"></div>
     <p class="stamp" id="doneStamp" hidden></p>
     <div class="keep-slot" id="keepSlot"></div>
     <div class="filters">
@@ -182,23 +156,22 @@
         <button class="seg-btn" type="button" data-filter="dup" data-i18n="fDup">중복</button>
         <button class="seg-btn" type="button" data-filter="miss" data-i18n="fMiss">못 모음</button>
       </div>
-      <button class="seg-btn seg-btn--sort" type="button" id="sortBtn" data-i18n="sortNo">번호순</button>
     </div>
-    <button class="btn-ghost btn-sellall" id="sellAllBtn" type="button" disabled>중복 전부 팔기</button>
-    <div class="grid" id="grid"></div>
-    <p class="foot-note" data-i18n="sellNote">전설·무지개는 실수로 팔지 않게 한 장씩, 확인 뒤에만 팔아요</p>
+    <button class="btn-ghost btn-sellall" id="sellAllBtn" type="button" disabled>팔 중복 카드가 없어요</button>
+    <div class="binder" id="grid"></div>
+    <p class="foot-note" data-i18n="sellNote">전설·신화는 실수로 팔지 않게 카드를 열어 한 장씩, 확인 뒤에만 팔아요</p>
   </section>
 
-  <!-- 미니게임: 도토리 타이밍 (5번 중 몇 번 초록 칸에 멈추나) -->
+  <!-- 미니게임: 달빛 타이밍 (5번 중 몇 번 금빛 칸에 멈추나) -->
   <section class="screen screen--mini" id="playScreen" hidden>
     <div class="bar">
       <button class="chip-btn" id="miniBack" type="button" aria-label="홈으로" data-i18n-aria-label="a11y.back">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <h2 class="bar-title" data-i18n="miniTitle">도토리 타이밍</h2>
-      <span class="wallet"><i class="coin" aria-hidden="true"></i><b id="coinMini">200</b></span>
+      <h2 class="bar-title" data-i18n="miniTitle">달빛 타이밍</h2>
+      <span class="wallet" id="walletMini" aria-label="코인 200개"><i class="coin" aria-hidden="true"></i><b id="coinMini">200</b></span>
     </div>
-    <p class="mini-how" data-i18n="miniHow">움직이는 도토리가 초록 칸에 들어오면 탭! 5번 중 몇 번 맞힐까요?</p>
+    <p class="mini-how" data-i18n="miniHow">달빛 구슬이 금빛 칸에 들어오면 탭! 5번 중 몇 번 맞힐까요?</p>
     <div class="mini-dots" id="miniDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="track" id="track" aria-hidden="true">
       <i class="zone" id="zone"></i>
@@ -209,7 +182,6 @@
     <p class="foot-note" data-i18n="miniTable">0~1번 5 · 2번 10 · 3번 15 · 4번 20 · 5번 25코인</p>
   </section>
 
-  <!-- 미니게임 결과 -->
   <section class="screen screen--result" id="resultPanel" hidden>
     <p class="result-grade" id="resultGrade">잘했어요</p>
     <p class="result-hits" id="resultHits">5번 중 3번</p>
@@ -221,14 +193,19 @@
 
   <div data-mm-cross data-mm-cross-watch="resultPanel" hidden></div>
 
-  <!-- 예상 이미지 4 · 카드 크게 보기: 가운데 큰 카드 · 홀로그램 · 보유 수량 · 중복 판매 -->
+  <!-- 카드 크게 보기: 기울이면 홀로·반사광 · 누르면 뒷면 · 이야기 · 기술 · 수치 -->
   <div class="sheet" id="detail" hidden>
     <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="detailName">
-      <div class="detail-card" id="detailCard"></div>
+      <div class="detail-card" id="detailCard" role="button" tabindex="0" aria-label="카드 앞뒤 뒤집기" data-i18n-aria-label="a11y.flip"></div>
+      <p class="detail-tip" data-i18n="holoTip">카드를 기울이면 빛이 따라 움직여요 · 누르면 뒷면</p>
+      <h3 class="detail-name" id="detailName"></h3>
+      <p class="detail-en" id="detailEn"></p>
+      <div class="detail-meta" id="detailMeta"></div>
+      <p class="detail-story" id="detailStory"></p>
+      <div class="detail-skill" id="detailSkill"></div>
       <p class="detail-own" id="detailOwn"></p>
-      <p class="detail-tip" data-i18n="holoTip">카드를 손가락으로 쓸어 보세요 · 빛이 따라 움직여요</p>
-      <button class="btn-main" id="sellBtn" type="button">1장 팔기</button>
-      <button class="btn-ghost" id="detailClose" type="button" data-i18n="close">닫기</button>
+      <button class="btn-ghost" id="sellBtn" type="button">1장 팔기</button>
+      <button class="btn-main" id="detailClose" type="button" data-i18n="close">닫기</button>
     </div>
   </div>
 
@@ -242,11 +219,19 @@
 
   <div class="sheet sheet--done" id="doneSheet" hidden>
     <div class="sheet-in sheet-in--small" role="dialog" aria-modal="true" aria-labelledby="doneTitle">
-      <p class="done-title" id="doneTitle">숲속 친구들 완성!</p>
+      <p class="done-title" id="doneTitle">한국 모음집 완성!</p>
       <p class="done-body" id="doneBody">보상 500코인을 받았어요</p>
       <div class="done-card" id="doneCard"></div>
       <p class="done-keep" id="doneKeep"></p>
       <button class="btn-main" id="doneOk" type="button" data-i18n="doneOk">앨범 보기</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="migSheet" hidden>
+    <div class="sheet-in sheet-in--small" role="dialog" aria-modal="true" aria-labelledby="migTitle">
+      <p class="done-title" id="migTitle" data-i18n="migTitle">카드가 새로 바뀌었어요</p>
+      <p class="done-body" id="migBody"></p>
+      <button class="btn-main" id="migOk" type="button" data-i18n="migOk">확인</button>
     </div>
   </div>
 
@@ -256,7 +241,7 @@
   <section class="odds" aria-labelledby="oddsTitle">
     <h2 class="odds-title" id="oddsTitle" data-i18n="oddsTitle">카드 한 장 확률 · 중복 판매 값</h2>
     <table class="odds-table" id="oddsTable"></table>
-    <p class="odds-note" data-i18n="oddsNote">기본 팩 100코인 · 고급 팩 300코인, 둘 다 카드 5장. 새 카드가 안 나온 팩이 9개 이어지면 10번째 팩에서 못 모은 카드 1장이 꼭 나와요. 단계를 다 모으면 500코인과 그 단계 완성 기념 카드 1장(팩에는 안 나오고 팔 수 없음). 진짜 돈 결제는 없어요.</p>
+    <p class="odds-note" data-i18n="oddsNote">기본 팩 100코인 · 황금 팩 300코인, 둘 다 고른 지역 카드 5장이에요. 새 카드가 안 나온 팩이 9번 이어지면 10번째 팩에서 못 모은 카드 1장이 꼭 나와요(지역마다 따로 셈). 한 지역 40장을 다 모으면 500코인과 그 지역 완성 기념 카드 1장(팩에 안 나오고 팔 수 없음). 진짜 돈 결제는 없어요.</p>
   </section>
 
   <section class="more" aria-labelledby="moreTitle">
@@ -272,7 +257,7 @@
       </a>
       <a class="more-card more-card--wide" href="guide.html">
         <b data-i18n="guide">가이드</b>
-        <span data-i18n="more.guideSub">규칙 · 확률 · 판매 값 · FAQ</span>
+        <span data-i18n="more.guideSub">규칙 · 확률 · 속성 · 카드 목록</span>
       </a>
     </div>
   </section>
@@ -283,17 +268,19 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.2.0</span>
+      <span class="mm-pill">v2.0.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 결제 없음 · 앨범은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.2.0"></script>
+<script src="i18n.js?v=2.0.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="cards.js?v=1.2.0"></script>
-<script src="audio.js?v=1.2.0"></script>
-<script src="game.js?v=1.2.0"></script>
+<script src="art.js?v=2.0.0"></script>
+<script src="cards-data.js?v=2.0.0"></script>
+<script src="cards.js?v=2.0.0"></script>
+<script src="audio.js?v=2.0.0"></script>
+<script src="game.js?v=2.0.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

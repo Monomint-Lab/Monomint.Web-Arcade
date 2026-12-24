@@ -71,7 +71,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="assets/portal.css?v=1.9.20">
+<link rel="stylesheet" href="assets/portal.css?v=1.9.21">
 <link rel="stylesheet" href="assets/brand.css?v=1.9.2">
 <style>
   /* 검은망고 제휴 배지 — 푸터 문구·링크 아래 한 줄. 페이지 CSS에만 두어(portal.css·
@@ -109,7 +109,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.9.20</span>
+      <span class="mm-pill">v1.9.21</span>
       <a class="mm-navlink" href="https://monomint-lab.github.io/Monomint.Services/">도구함</a>
     </div>
   </div>
@@ -532,13 +532,13 @@
         </div>
         <div class="card-body">
           <p class="kicker"><span class="dot"></span>NO.16 · PLAYABLE</p>
-          <h2>숲속 카드 앨범</h2>
-          <p class="desc">미니게임으로 코인을 모아 카드팩을 뜯고, 귀여운 숲속 친구 카드 36장을 앨범에 모으는 수집 게임. 다 모으면 2단계 바다 친구들 36장이 열려요. 확률은 모두 공개.</p>
+          <h2>세계 신화 카드</h2>
+          <p class="desc">한국·일본·그리스·북유럽 등 10개 지역 신화와 설화 속 존재 400장을 실물 같은 카드팩으로 뜯어 모으는 수집 게임. 카드마다 이야기와 기술, 나라별 모음집, 확률은 모두 공개.</p>
           <div class="tags">
-            <span>카드 72장</span><span>등급 6</span><span>홀로그램</span>
+            <span>카드 400장</span><span>10개 지역</span><span>홀로그램</span>
           </div>
           <p class="card-meta" aria-live="polite">
-            <span><i>모은 카드</i> <b id="caOwned">0</b><b class="u">/72</b></span>
+            <span><i>모은 카드</i> <b id="caOwned">0</b><b class="u">/400</b></span>
             <span><i>연 팩</i> <b id="caPacks">0</b><b class="u">개</b></span>
             <span><i>미니게임</i> <b id="caPlays">0</b><b class="u">판</b></span>
           </p>
@@ -923,10 +923,11 @@
 
   /* NO.16 — 모은 카드 · 연 팩 · 미니게임 판 수 */
   function renderAlbum() {
-    var raw = read('monomint.cardalbum.v1');
+    /* v2 (세계 신화 카드, apps/16 v2.0.0): ids are region + 2 digits (kr01 … ame40) */
+    var raw = read('monomint.cardalbum.v2');
     var owned = 0;
-    if (raw && raw.owned) { for (var k in raw.owned) { if (/^[fo]\d\d$/.test(k) && num(raw.owned[k]) > 0) owned++; } }
-    set('caOwned', fmt(Math.min(72, owned)));
+    if (raw && raw.owned) { for (var k in raw.owned) { if (/^(kr|jp|cn|sea|gr|nor|bri|sla|mid|ame)\d\d$/.test(k) && num(raw.owned[k]) > 0) owned++; } }
+    set('caOwned', fmt(Math.min(400, owned)));
     set('caPacks', fmt(raw ? num(raw.packs) : 0));
     set('caPlays', fmt(raw ? num(raw.plays) : 0));
   }

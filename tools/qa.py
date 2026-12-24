@@ -63,8 +63,8 @@ PAGES = (
     {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.2.0"},
     {"path": "apps/14-perfect-moment/", "label": "/apps/14-perfect-moment/", "pill": "v1.1.0"},
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
-    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.13.0"},
-    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.13.0"},
+    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.14.0"},
+    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.14.0"},
     {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v1.2.0"},
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v1.2.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
@@ -2523,7 +2523,7 @@ def run(live=False):
 
             detail["moment"] = {"ok": mo_ok, **mo, "errors": [short_err(e) for e in mo_errs]}
 
-            # --- 4o. NO.15 삼국 대행진: the start screen shows the 27-unit
+            # --- 4o. NO.15 삼국 대행진: the start screen shows the 93-unit
             #     roster and a 5-slot team; 출진! opens a battle with five
             #     deploy buttons; a real click on a deploy button spends food
             #     and puts a unit on the field; pause stops the clock; a won
@@ -2597,8 +2597,8 @@ def run(live=False):
 
             idle = sg.get("idle") or {}
             if sg and not (idle.get("screen") == "start" and idle.get("start") and not idle.get("play")
-                           and idle.get("units") == 27 and len(idle.get("team") or []) == 6):
-                sg_fail("page did not start on the start screen with 27 units and a 6-slot team (%s)" % idle); sg_ok = False
+                           and idle.get("units") == 93 and len(idle.get("team") or []) == 6):
+                sg_fail("page did not start on the start screen with 93 units and a 6-slot team (%s)" % idle); sg_ok = False
             if sg.get("startText") is not None and sg.get("startText") != "출진!":
                 sg_fail("start button reads %r, expected '출진!'" % sg.get("startText")); sg_ok = False
             if "coach" in sg and sg.get("coach") is not True:
@@ -2636,8 +2636,8 @@ def run(live=False):
                 if not (int((rec.get("stars") or {}).get("1", 0)) >= 1 and int(rec.get("wins", 0)) == 1):
                     sg_fail("monomint.samguk.v1 did not keep stage stars and wins (%s)" % sg["store"]); sg_ok = False
             ro = sg.get("roster")
-            if ro is not None and not (ro.get("roster") and ro.get("codexCards") == 27):
-                sg_fail("the roster did not list all 27 units (%s)" % ro); sg_ok = False
+            if ro is not None and not (ro.get("roster") and ro.get("codexCards") == 93):
+                sg_fail("the roster did not list all 93 units (%s)" % ro); sg_ok = False
             ga = sg.get("gacha")
             if ga is not None and not (ga.get("gacha") and ga.get("gachaCards") == 10 and ga.get("coins") == 100
                                        and (ga.get("owned") or 0) >= 6):

@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Styles (v1.10.0)
+/* MonoMint · NO.15 삼국 대행진 — Styles (v1.14.0)
    Built to the 390px mockup made before the build (start / battle / line-up):
    hanji paper page (#F3E6C8), ink text (#2B2118), cream cards, one red main
    button, and nation colours (Shu green, Wei blue, Wu red) on card borders.
@@ -335,6 +335,17 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .tier--legend { background: var(--gold); color: var(--ink); }
 .tier--hero { background: #7A55A8; }
 .tier--soldier { background: #6B5B4B; }
+.tier--rare { background: #2F6FB0; }
+.tier--common { background: #5E6B78; }
+/* v1.14.0 nation filter over the codex and the bench */
+.nat-filter { display: flex; gap: 6px; margin: 10px 0 0; }
+.nf-chip { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 6px; border: 2px solid var(--ink); border-radius: 12px; background: #FFF6E2; color: var(--ink); font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; }
+.nf-chip.is-on { background: var(--ink); color: #FFF6E2; }
+.nf-chip--shu.is-on { background: #276B3D; border-color: #276B3D; }
+.nf-chip--wei.is-on { background: #26497F; border-color: #26497F; }
+.nf-chip--wu.is-on { background: #93281C; border-color: #93281C; }
+.nf-chip:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.nf-none { grid-column: 1 / -1; margin: 8px 0; color: var(--sub); font-size: 15px; text-align: center; }
 .in-mark {
   position: absolute;
   top: 4px;
@@ -971,9 +982,10 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .u-card.is-locked canvas { filter: brightness(0); opacity: .42; background: none; }
 .u-card.is-locked b { color: var(--sub); }
 .u-card .lock-mark {
-  top: auto;
+  /* v1.14.0: pinned under the portrait (not the card bottom) so a two-line name never slides under it */
+  top: 44px;
   right: auto;
-  bottom: 26px;
+  bottom: auto;
   left: 50%;
   display: flex;
   align-items: center;
@@ -1306,7 +1318,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .hc-bar--atk .hc-tr > i { background: linear-gradient(#FF9A7E, #D2432F); }
 .hc-bar--range .hc-tr > i { background: linear-gradient(#9CC6F2, #3F72C8); }
 .hc-bar--speed .hc-tr > i { background: linear-gradient(#FFD98A, #C98A12); }
-.hc-v { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+.hc-v { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hc-g { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: #8C7A5E; color: #FFFFFF; font-size: 11px; font-style: normal; font-weight: 900; }
 .hc-g--S { background: linear-gradient(#FFD24A, #C98A12); color: var(--ink); }
 .hc-g--A { background: #7A55A8; }
@@ -1334,6 +1346,13 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .hc--detail .hc-name { font-size: 22px; }
 .hc--detail .hc-bar { grid-template-columns: 16px 52px minmax(0, 1fr) auto 20px; font-size: 13px; }
 .hc--detail .hc-tr { height: 10px; }
+/* v1.14.0: legends now reach 4-digit HP, so on a 320px phone the detail art shrinks and the stat row stays on one line */
+@media (max-width: 359px) {
+  .hc--detail .hc-top { grid-template-columns: 82px minmax(0, 1fr); }
+  .hc--detail .hc-art { width: 82px; height: 102px; }
+  .hc--detail .hc-art canvas { width: 78px !important; }
+  .hc--detail .hc-bar { grid-template-columns: 16px 44px minmax(0, 1fr) auto 18px; font-size: 12px; }
+}
 .lv-box { display: grid; gap: 6px; margin: 10px 0 0; padding: 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); }
 .lv-head { display: flex; align-items: baseline; gap: 8px; }
 .lv-big { font-size: 20px; font-weight: 900; }
@@ -1380,6 +1399,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .cx-t { display: inline-flex; align-items: center; gap: 4px; }
 .cx-t i { width: 9px; height: 9px; border-radius: 50%; background: #6B5B4B; }
 .cx-t--legend i { background: #C98A12; } .cx-t--hero i { background: #7A55A8; }
+.cx-t--rare i { background: #2F6FB0; } .cx-t--common i { background: #5E6B78; }
 .cx-go { flex: none; font-size: 26px; font-weight: 900; color: var(--red); }
 .codex-bar:active { transform: translateY(2px); box-shadow: inset 0 2px 0 #FFFFFF, 0 1px 0 rgba(43, 33, 24, .25); }
 
@@ -1523,12 +1543,12 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .g-machine.is-open .cap-top { transform: translate(-12px, -16px) rotate(-38deg); opacity: 0; }
 .g-machine.is-open .cap-bot { transform: translate(12px, 10px) rotate(26deg); opacity: 0; }
 .gm-ring { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border: 3px solid #FFFFFF; border-radius: 50%; opacity: 0; pointer-events: none; }
-.gm-ring.ring-rare { border-color: #9FD8A9; }
+.gm-ring.ring-rare { border-color: #9EC3EC; }
 .gm-ring.ring-hero { border-color: #C9B0F0; }
 .gm-ring.ring-legend { border-color: #FFE08A; border-width: 4px; }
 .gm-ring.is-on { animation: gm-ring .45s ease-out both; }
 .gm-glow { position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle, #FFFFFF, rgba(255, 255, 255, 0) 70%); opacity: 0; pointer-events: none; }
-.g-machine.tier-rare .gm-glow { background: radial-gradient(circle, #DDF5E1, rgba(159, 216, 169, 0) 70%); }
+.g-machine.tier-rare .gm-glow { background: radial-gradient(circle, #DCEAF8, rgba(158, 195, 236, 0) 70%); }
 .g-machine.tier-hero .gm-glow { background: radial-gradient(circle, #E6DAFF, rgba(181, 140, 255, 0) 70%); }
 .g-machine.tier-legend .gm-glow { background: radial-gradient(circle, #FFF1A8, rgba(255, 210, 74, 0) 70%); }
 .g-machine.is-open .gm-glow { animation: gm-glow .4s ease-out both; }
@@ -1549,7 +1569,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 @keyframes gm-ring { 0% { opacity: 1; transform: scale(.6); } 100% { opacity: 0; transform: scale(2.8); } }
 @keyframes gm-glow { 50% { opacity: 1; transform: scale(5); } to { opacity: 0; transform: scale(8); } }
 /* the entrance: a pillar of light, the hero rises big, the name plate and (legend) a line follow */
-.g-reveal.tier-rare .g-rays { background: repeating-conic-gradient(rgba(159, 216, 169, .26) 0 9deg, transparent 9deg 24deg); }
+.g-reveal.tier-rare .g-rays { background: repeating-conic-gradient(rgba(158, 195, 236, .26) 0 9deg, transparent 9deg 24deg); }
 .g-pillar { position: absolute; left: 50%; top: -10%; width: 130px; height: 120%; margin-left: -65px; background: linear-gradient(90deg, rgba(201, 176, 240, 0), rgba(201, 176, 240, .55) 50%, rgba(201, 176, 240, 0)); opacity: 0; animation: g-pillar 1s ease-out both; pointer-events: none; }
 .g-reveal.tier-legend .g-pillar { background: linear-gradient(90deg, rgba(255, 224, 138, 0), rgba(255, 241, 194, .85) 50%, rgba(255, 224, 138, 0)); }
 .g-reveal.is-entrance canvas { animation: g-enter .8s cubic-bezier(.2, 1.3, .4, 1) both; }

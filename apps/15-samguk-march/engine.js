@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.13.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.14.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -109,7 +109,26 @@
     weiyan: { kind: 'strike', n: 3, dmg: 120, wx: 'fog' },
     xuhuang: { kind: 'strike', n: 2, dmg: 170, wx: 'rain' },
     luxun: { kind: 'fire', dps: 15, s: 6, dmg: 30, wx: 'wind' },
-    pangtong: { kind: 'slow', slow: 0.45, weak: 0.3, s: 10, dmg: 40, wx: 'fog' }
+    pangtong: { kind: 'slow', slow: 0.45, weak: 0.3, s: 10, dmg: 40, wx: 'fog' },
+    /* v1.14.0: the new legend and every 희귀 (rare) carry a special too; 일반 (common) heroes do not */
+    sunce: { kind: 'charge', kb: 50, dmg: 90, wx: 'clear' },
+    guanping: { kind: 'guard', hp: 100, castle: 120, wx: 'rain' },
+    jiangwei: { kind: 'strike', n: 3, dmg: 110, wx: 'snow' },
+    yanyan: { kind: 'volley', dmg: 55, wx: 'clear' },
+    fazheng: { kind: 'slow', slow: 0.4, weak: 0.3, s: 9, dmg: 35, wx: 'fog' },
+    huangyueying: { kind: 'volley', dmg: 60, wx: 'wind' },
+    guojia: { kind: 'rally', atk: 0.3, s: 12, hp: 40, wx: 'clear' },
+    xunyu: { kind: 'guard', hp: 110, castle: 160, wx: 'clear' },
+    caoren: { kind: 'guard', hp: 140, castle: 120, wx: 'snow' },
+    zhanghe: { kind: 'strike', n: 4, dmg: 85, wx: 'snow' },
+    pangde: { kind: 'strike', n: 2, dmg: 180, wx: 'rain' },
+    wangyi: { kind: 'volley', dmg: 55, wx: 'fog' },
+    lusu: { kind: 'rally', atk: 0.3, s: 12, hp: 50, wx: 'rain' },
+    sunjian: { kind: 'roar', n: 4, stun: 2.5, dmg: 50, wx: 'rain' },
+    zhoutai: { kind: 'guard', hp: 150, castle: 80, wx: 'rain' },
+    chengpu: { kind: 'charge', kb: 35, dmg: 70, wx: 'snow' },
+    sunshangxiang: { kind: 'volley', dmg: 65, wx: 'wind' },
+    daqiao: { kind: 'guard', hp: 130, castle: 80, wx: 'clear' }
   };
   function leadOf(ids) {
     for (var i = 0; i < ids.length; i++) if (SPECIALS[ids[i]]) return ids[i];
@@ -196,19 +215,38 @@
      the line-up, those heroes get the bonus; food/fire/sp bonuses are for the whole side. */
   /* v1.10.0: the more heroes a bond needs, the bigger it gets. Two-hero bonds stay small and narrow;
      the big ones grow by `steps` (3 → 4 → 5 members), so 오호대장 with all five tops every pair. */
+  /* v1.14.0: every nation has its own bonds (Shu 5, Wei 5, Wu 5) and two cross the lines. */
   var BONDS = [
+    /* 촉 */
     { id: 'oath',    ids: ['liubei', 'guanyu', 'zhangfei'], hp: 0.15, atk: 0.15 },          // 도원결의
     { id: 'tigers',  ids: ['guanyu', 'zhangfei', 'zhaoyun', 'machao', 'huangzhong'], need: 3,   // 오호대장
       steps: [{ n: 3, atk: 0.15 }, { n: 4, atk: 0.22, hp: 0.08 }, { n: 5, atk: 0.3, hp: 0.15 }] },
     { id: 'fishwater', ids: ['liubei', 'zhugeliang'], food: 0.12 },                        // 수어지교
-    { id: 'clan',    ids: ['caocao', 'xiahoudun', 'xiahouyuan'], need: 2,                  // 조씨·하후씨 일가
-      steps: [{ n: 2, hp: 0.08, atk: 0.08 }, { n: 3, hp: 0.16, atk: 0.16 }] },
+    { id: 'phoenix', ids: ['zhugeliang', 'pangtong'], atk: 0.08, sp: 0.1 },                // 와룡봉추
+    { id: 'guanclan', ids: ['guanyu', 'guanping', 'guanxing', 'guanyinping'], need: 2,      // 관씨 일가
+      steps: [{ n: 2, hp: 0.08 }, { n: 3, hp: 0.12, atk: 0.08 }, { n: 4, hp: 0.16, atk: 0.14 }] },
+    /* 위 */
+    { id: 'clan',    ids: ['caocao', 'xiahoudun', 'xiahouyuan', 'caoren', 'caohong', 'caochun', 'caoxiu', 'caozhang'], need: 2,  // 조씨·하후씨 일가
+      steps: [{ n: 2, hp: 0.08, atk: 0.08 }, { n: 3, hp: 0.16, atk: 0.16 }, { n: 4, hp: 0.2, atk: 0.2 }] },
     { id: 'guards',  ids: ['xuchu', 'dianwei'], hp: 0.15 },                               // 호위 쌍벽
+    { id: 'fivegen', ids: ['zhangliao', 'yujin', 'yuejin', 'zhanghe', 'xuhuang'], need: 3,  // 오자양장
+      steps: [{ n: 3, atk: 0.12, hp: 0.05 }, { n: 4, atk: 0.2, hp: 0.08 }, { n: 5, atk: 0.28, hp: 0.12 }] },
+    { id: 'advisors', ids: ['guojia', 'xunyu', 'jiaxu'], need: 2,                          // 위의 모사
+      steps: [{ n: 2, sp: 0.12 }, { n: 3, sp: 0.2, food: 0.06 }] },
+    { id: 'jianan',  ids: ['caopi', 'caiwenji', 'zhenji'], need: 2, food: 0.1 },           // 건안 문인
+    /* 오 */
     { id: 'ruse',    ids: ['zhouyu', 'huanggai'], fire: 0.2 },                             // 고육지계
     { id: 'jiangdong', ids: ['sunquan', 'ganning', 'taishici', 'lumeng', 'luxun'], need: 3,  // 강동의 호걸
       steps: [{ n: 3, atk: 0.12, food: 0.06 }, { n: 4, atk: 0.2, food: 0.1 }, { n: 5, atk: 0.28, hp: 0.12, food: 0.12 }] },
+    { id: 'sunclan', ids: ['sunjian', 'sunce', 'sunquan', 'sunshangxiang', 'sunhuan', 'sunshao'], need: 2,  // 손씨 일가
+      steps: [{ n: 2, hp: 0.06, atk: 0.06 }, { n: 3, hp: 0.12, atk: 0.12 }, { n: 4, hp: 0.16, atk: 0.18 }] },
+    { id: 'qiao',    ids: ['sunce', 'daqiao', 'zhouyu', 'xiaoqiao'], need: 2,               // 강동이교
+      steps: [{ n: 2, atk: 0.06, sp: 0.06 }, { n: 4, atk: 0.12, sp: 0.15 }] },
+    { id: 'oldguard', ids: ['sunjian', 'chengpu', 'huanggai', 'handang'], need: 3,         // 손견의 숙장
+      steps: [{ n: 3, hp: 0.12 }, { n: 4, hp: 0.18, atk: 0.08 }] },
+    /* 나라를 넘어 */
     { id: 'rivals',  ids: ['zhugeliang', 'simayi'], sp: 0.2 },                             // 필생의 맞수
-    { id: 'phoenix', ids: ['zhugeliang', 'pangtong'], atk: 0.08, sp: 0.1 }                 // 와룡봉추
+    { id: 'redcliff', ids: ['zhugeliang', 'zhouyu', 'lusu'], need: 2, fire: 0.15 }         // 적벽 연합
   ];
   var BOND_FX = ['hp', 'atk', 'food', 'fire', 'sp'];
   /* the effect a bond gives with n members (the last step it reaches) */
@@ -1159,7 +1197,7 @@
   var RATES = { legend: 0.006, hero: 0.094, rare: 0.30 };   // the rest (60%) is common
   var TICKET_EVERY = 30, TICKET_LEGEND = 0.05, PULL_COST = 100, PULL10_COST = 900;
   var SHARDS = { common: 1, rare: 2, hero: 5, legend: 10 };  // what a pull gives when it is not a new face
-  var RECRUIT = { hero: 10, legend: 20 };                    // shards that recruit someone you do not have yet
+  var RECRUIT = { common: 3, rare: 6, hero: 10, legend: 20 }; // shards that recruit someone you do not have yet
   var LV_MAX = 10;
   function levelCost(lv) { return { coins: 40 * lv, shards: lv >= 5 ? lv - 3 : 0 }; }
   function coinsFor(won, stars, first) { return won ? (80 + 30 * stars) * (first ? 2 : 1) : 30; }
@@ -1167,8 +1205,7 @@
 
   /* one pull. st = { pity, tickets, owned: {id: true}, shards: {id: n} } and is updated.
      pity now counts the pulls toward the next ticket (the field kept its old name in the save).
-     There are no common / rare characters yet, so a common pull is a soldier shard and a rare pull
-     is a hero shard — the page says so. mode: 'hero' = at least a hero (the 10-pull promise),
+     v1.14.0: common and rare pulls bring their own heroes (a face you do not have joins you). mode: 'hero' = at least a hero (the 10-pull promise),
      'ticket' = a ticket pull (hero for sure, legend at TICKET_LEGEND, does not count toward the next ticket). */
   function pull(rand, st, mode) {
     var r = rand(), tier;
@@ -1180,9 +1217,9 @@
       else if (r < RATES.legend + RATES.hero + RATES.rare) tier = 'rare';
       else tier = 'common';
     }
-    var pool = tier === 'common' ? ofTier('soldier') : ofTier(tier === 'rare' ? 'hero' : tier);
+    var pool = ofTier(tier);   // v1.14.0: every grade now has its own faces (rare 18 · common 48)
     var id = pool[Math.floor(rand() * pool.length)];
-    var isNew = (tier === 'hero' || tier === 'legend') && !st.owned[id];
+    var isNew = !st.owned[id];
     if (isNew) st.owned[id] = true;
     var shard = isNew ? 0 : SHARDS[tier];
     if (shard) st.shards[id] = (st.shards[id] || 0) + shard;
@@ -1209,7 +1246,7 @@
   }
 
   return {
-    VERSION: '1.13.0',
+    VERSION: '1.14.0',
     pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor,
     RATES: RATES, TICKET_EVERY: TICKET_EVERY, TICKET_LEGEND: TICKET_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,

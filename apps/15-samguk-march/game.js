@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.13.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.14.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -417,7 +417,7 @@
 
   /* v1.10.0: the codex line is a progress bar (how many of the cast you hold) with a count per tier */
   function renderCodex() {
-    var by = { legend: [0, 0], hero: [0, 0], soldier: [0, 0] }, got = 0;
+    var by = { legend: [0, 0], hero: [0, 0], rare: [0, 0], common: [0, 0], soldier: [0, 0] }, got = 0;
     U.UNITS.forEach(function (d) {
       var have = d.tier === 'soldier' || !!rec.owned[d.id];
       if (by[d.tier]) { by[d.tier][1]++; if (have) by[d.tier][0]++; }
@@ -426,7 +426,7 @@
     $('codexCount').textContent = got + ' / ' + U.UNITS.length;
     $('codexFill').style.width = Math.round(got / U.UNITS.length * 100) + '%';
     var tw = $('codexTiers'); tw.textContent = '';
-    ['legend', 'hero', 'soldier'].forEach(function (k) {
+    ['legend', 'hero', 'rare', 'common', 'soldier'].forEach(function (k) {
       var c = el('span', 'cx-t cx-t--' + k);
       c.appendChild(el('i', '', ''));
       c.appendChild(document.createTextNode(lbl(U.TIERS[k]) + ' ' + by[k][0] + '/' + by[k][1]));
@@ -613,13 +613,37 @@
     cardsIn = false;
   }
   var cardsIn = false;
+  /* v1.14.0: 90 heroes — the codex and the bench sort by grade and filter by nation (전체 · 촉 · 위 · 오) */
+  var TIER_RANK = { legend: 0, hero: 1, rare: 2, common: 3, soldier: 4 };
+  var natPick = { codex: 'all', prepBench: 'all' };
+  function cast(where) {
+    var f = natPick[where] || 'all';
+    return U.UNITS.map(function (d, i) { return { d: d, i: i }; })
+      .filter(function (x) { return f === 'all' || x.d.nation === f || x.d.nation === 'any'; })
+      .sort(function (a, b) { return (TIER_RANK[a.d.tier] - TIER_RANK[b.d.tier]) || (a.i - b.i); })
+      .map(function (x) { return x.d; });
+  }
+  function natFilter(where, redraw) {
+    var box = $(where), bar = box.previousElementSibling;
+    if (!bar || !bar.classList.contains('nat-filter')) { bar = el('div', 'nat-filter'); bar.setAttribute('role', 'group'); box.parentNode.insertBefore(bar, box); }
+    bar.textContent = '';
+    bar.setAttribute('aria-label', t('natFilter'));
+    ['all', 'shu', 'wei', 'wu'].forEach(function (n) {
+      var b = el('button', 'nf-chip' + (n === 'all' ? '' : ' nf-chip--' + n) + (natPick[where] === n ? ' is-on' : ''), n === 'all' ? t('natAll') : lbl(U.NATIONS[n]));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', natPick[where] === n ? 'true' : 'false');
+      b.addEventListener('click', function () { natPick[where] = n; redraw(); });
+      bar.appendChild(b);
+    });
+  }
   function stagger(el, i) { if (cardsIn && !REDUCED) { el.classList.add('is-in-anim'); el.style.animationDelay = Math.min(i, 24) * 30 + 'ms'; } }
   function renderRoster() {
     var got = U.UNITS.filter(function (d) { return rec.owned[d.id]; }).length;
     $('slotCount').textContent = got + '/' + U.UNITS.length;
     var box = $('codex');
     box.textContent = '';
-    U.UNITS.forEach(function (d, di) {
+    natFilter('codex', renderRoster);
+    cast('codex').forEach(function (d, di) {
       var b = document.createElement('button');
       b.type = 'button';
       var inTeam = draft.indexOf(d.id) >= 0;
@@ -958,7 +982,7 @@
      영웅 이상 뽑기권 (ticket): a hero for sure, a legend now and then. */
   var gachaLast = [], gachaBusy = false, gachaSkip = null, gachaTicket = false, gachaFresh = false, gachaTimers = [];
   function openGacha() { gachaLast = []; show('gacha'); renderGacha(); }
-  var CAP = { common: ['#B8A88C', '#E9DDC4'], rare: ['#3E8E5A', '#9FD8A9'], hero: ['#7A55A8', '#C9B0F0'], legend: ['#C98A12', '#FFE08A'] };
+  var CAP = { common: ['#B8A88C', '#E9DDC4'], rare: ['#2F6FB0', '#9EC3EC'], hero: ['#7A55A8', '#C9B0F0'], legend: ['#C98A12', '#FFE08A'] };
   var TIERS = ['common', 'rare', 'hero', 'legend'];
   /* when each grade step lands and when the capsule opens, in ms from the lever pull */
   var G_LAND = 1250, G_STEP = 300;
@@ -1232,7 +1256,9 @@
     bench.textContent = '';
     bench.setAttribute('data-drop', 'bench');
     var k = 0;
-    U.UNITS.forEach(function (d) { if (rec.owned[d.id]) bench.appendChild(benchCard(d.id, k++)); });
+    natFilter('prepBench', renderPrep);
+    cast('prepBench').forEach(function (d) { if (rec.owned[d.id]) bench.appendChild(benchCard(d.id, k++)); });
+    if (!k) bench.appendChild(el('p', 'nf-none', t('natNone')));
     /* hero skills: two slots; the choices are the specials of the heroes in the line-up */
     var sk = $('prepSkills');
     sk.textContent = '';
@@ -3764,7 +3790,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.13.0',
+    version: '1.14.0',
     state: function () {
       var b = battle;
       return {

@@ -2995,6 +2995,30 @@
     ctx.stroke();
   }
 
+  /* v1.16.1 — round five-point star outline. Each corner is a quadratic curve
+     through edge midpoints, so the tips and valleys are soft. `r` is kept as
+     the old body radius (scaled to the star tip), so layout and hit sizes do
+     not change; rules.js and the physics are untouched. */
+  function starPath(cx, cy, r) {
+    var tip = r * 1.18;
+    var pts = [];
+    var k, rad, a;
+    for (k = 0; k < 10; k++) {
+      rad = k % 2 === 0 ? tip : tip * 0.55;
+      a = -Math.PI / 2 + (k * Math.PI) / 5;
+      pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]);
+    }
+    var last = pts[9];
+    ctx.beginPath();
+    ctx.moveTo((last[0] + pts[0][0]) / 2, (last[1] + pts[0][1]) / 2);
+    for (k = 0; k < 10; k++) {
+      var p = pts[k];
+      var q = pts[(k + 1) % 10];
+      ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+    }
+    ctx.closePath();
+  }
+
   function drawCore(cx, cy, r, level, alpha, boost) {
     var L = LEVELS[level] || LEVELS[1];
     ctx.save();
@@ -3003,16 +3027,7 @@
     ctx.shadowColor = L.g;
     ctx.shadowBlur = (9 + level * 2.2) * (1 + (boost || 0));
 
-    var sides = 3 + level;
-    var rot = -Math.PI / 2 + level * 0.2;
-    ctx.beginPath();
-    for (var k = 0; k < sides; k++) {
-      var a = rot + (k * Math.PI * 2) / sides;
-      var px = cx + Math.cos(a) * r;
-      var py = cy + Math.sin(a) * r;
-      if (k === 0) { ctx.moveTo(px, py); } else { ctx.lineTo(px, py); }
-    }
-    ctx.closePath();
+    starPath(cx, cy, r);
 
     var grd = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
     grd.addColorStop(0, L.a);
@@ -3020,10 +3035,25 @@
     ctx.fillStyle = grd;
     ctx.fill();
 
-    /* Colour-blind contrast: thicker white outline, white-outlined number and
-       a row of dots repeating the level so hue is never the only cue. */
+    /* v1.16.1 — 3D read: a soft top-left shine and a darker lower rim, both
+       clipped to the star so the level colour stays the base. */
     var hi = A11Y.contrast;
     ctx.shadowBlur = 0;
+    ctx.save();
+    starPath(cx, cy, r);
+    ctx.clip();
+    var shine = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.05, cx, cy, r * 1.3);
+    shine.addColorStop(0, 'rgba(255,255,255,' + (hi ? 0.6 : 0.42) + ')');
+    shine.addColorStop(0.5, 'rgba(255,255,255,0)');
+    shine.addColorStop(1, 'rgba(0,0,0,0.26)');
+    ctx.fillStyle = shine;
+    ctx.fillRect(cx - r * 1.6, cy - r * 1.6, r * 3.2, r * 3.2);
+    ctx.restore();
+
+    /* Colour-blind contrast: thicker white outline, white-outlined number and
+       a row of dots repeating the level so hue is never the only cue. */
+    starPath(cx, cy, r);
+    ctx.lineJoin = 'round';
     ctx.lineWidth = Math.max(1, r * (hi ? 0.12 : 0.07));
     ctx.strokeStyle = hi ? 'rgba(255,255,255,.94)' : 'rgba(255,255,255,.6)';
     ctx.stroke();

@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=2.0.0">
+<link rel="stylesheet" href="style.css?v=2.1.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -87,7 +87,7 @@
 
     <p class="eyebrow" data-i18n="eyebrow">MonoMint · Mythic Cards</p>
     <h1 class="title" data-i18n="h1">세계 신화 카드</h1>
-    <p class="lead" data-i18n="lead">10개 지역 400장 · 나라별 모음집을 채워요</p>
+    <p class="lead" data-i18n="lead">10개 지역 400장 · 모음집을 채우고 카드로 대결해요</p>
 
     <div class="regions" id="regionList" role="group" aria-label="모음집 고르기" data-i18n-aria-label="a11y.regions"></div>
 
@@ -101,6 +101,10 @@
     <button class="btn-ghost btn-ghost--gold has-price" id="premiumBtn" type="button" data-price="300" aria-label="황금 팩 열기 · 300코인" disabled><span data-i18n="openPremium">황금 팩</span></button>
 
     <div class="home-row">
+      <button class="tile tile--wide" id="battleBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l9-9M14 4l6 0 0 6-9 9-6-6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 20l3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <b data-i18n="battle">카드 대결</b><span id="battleSub">모은 카드 5장으로 스테이지 30개</span>
+      </button>
       <button class="tile" id="albumBtn" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="7.5" height="10" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="4" width="7.5" height="10" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 18h16M4 21h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
         <b data-i18n="album">앨범</b><span id="albumSub">0/400</span>
@@ -160,6 +164,50 @@
     <button class="btn-ghost btn-sellall" id="sellAllBtn" type="button" disabled>팔 중복 카드가 없어요</button>
     <div class="binder" id="grid"></div>
     <p class="foot-note" data-i18n="sellNote">전설·신화는 실수로 팔지 않게 카드를 열어 한 장씩, 확인 뒤에만 팔아요</p>
+  </section>
+
+  <!-- 카드 대결 편성: 스테이지 고르기 · 내 덱 5칸 · 가진 카드에서 고르기 · 대결 시작(주 버튼 하나) -->
+  <section class="screen screen--deck" id="deckScreen" hidden>
+    <div class="bar">
+      <button class="chip-btn" id="deckBack" type="button" aria-label="홈으로" data-i18n-aria-label="a11y.back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 class="bar-title" data-i18n="battle">카드 대결</h2>
+      <span class="wallet" id="walletDeck" aria-label="코인 200개"><i class="coin" aria-hidden="true"></i><b id="coinDeck">200</b></span>
+    </div>
+    <div class="stage-pick">
+      <button class="chip-btn" id="stagePrev" type="button" aria-label="이전 스테이지" data-i18n-aria-label="a11y.stagePrev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="stage-info" id="stageInfo" aria-live="polite"></div>
+      <button class="chip-btn" id="stageNext" type="button" aria-label="다음 스테이지" data-i18n-aria-label="a11y.stageNext"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="foes" id="foeRow" aria-hidden="true"></div>
+    <div class="deck-head"><h3 data-i18n="myDeck">내 덱</h3><span id="deckCount">0/5</span></div>
+    <div class="deck-slots" id="deckSlots"></div>
+    <p class="hint" id="deckHint">카드를 눌러 덱에 넣고 빼요 · 앞 카드부터 싸워요</p>
+    <button class="btn-main" id="fightBtn" type="button" data-i18n="fight" disabled>대결 시작</button>
+    <button class="btn-ghost" id="autoDeckBtn" type="button" data-i18n="autoDeck">자동 편성</button>
+    <div class="pick-grid" id="pickGrid"></div>
+    <button class="btn-ghost" id="pickMore" type="button" data-i18n="showMore" hidden>더 보기</button>
+  </section>
+
+  <!-- 카드 대결: 위는 상대, 아래는 나 · 공격(주 버튼) / 기술 -->
+  <section class="screen screen--battle" id="battleScreen" hidden>
+    <div class="bar">
+      <button class="chip-btn" id="battleBack" type="button" aria-label="대결 그만두기" data-i18n-aria-label="a11y.quit">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <h2 class="bar-title" id="battleTitle">스테이지 1</h2>
+      <span class="turn" id="turnText">1턴</span>
+    </div>
+    <div class="arena" id="arena">
+      <div class="side side--e" id="sideE"></div>
+      <p class="clash" id="clashText" aria-live="polite"></p>
+      <div class="side side--p" id="sideP"></div>
+    </div>
+    <div class="moves">
+      <button class="btn-main" id="atkBtn" type="button" data-i18n="attack">공격</button>
+      <button class="btn-ghost btn-ghost--gold" id="skillBtn" type="button">기술</button>
+    </div>
   </section>
 
   <!-- 미니게임: 달빛 타이밍 (5번 중 몇 번 금빛 칸에 멈추나) -->
@@ -227,6 +275,16 @@
     </div>
   </div>
 
+  <div class="sheet" id="battleSheet" hidden>
+    <div class="sheet-in sheet-in--small" role="dialog" aria-modal="true" aria-labelledby="bResTitle">
+      <p class="done-title" id="bResTitle">이겼어요!</p>
+      <p class="done-body" id="bResBody"></p>
+      <button class="btn-main" id="bResNext" type="button" data-i18n="nextStage">다음 스테이지</button>
+      <button class="btn-ghost" id="bResAgain" type="button" data-i18n="retry">다시 하기</button>
+      <button class="btn-ghost" id="bResDeck" type="button" data-i18n="toDeck">편성으로</button>
+    </div>
+  </div>
+
   <div class="sheet" id="migSheet" hidden>
     <div class="sheet-in sheet-in--small" role="dialog" aria-modal="true" aria-labelledby="migTitle">
       <p class="done-title" id="migTitle" data-i18n="migTitle">카드가 새로 바뀌었어요</p>
@@ -257,7 +315,7 @@
       </a>
       <a class="more-card more-card--wide" href="guide.html">
         <b data-i18n="guide">가이드</b>
-        <span data-i18n="more.guideSub">규칙 · 확률 · 속성 · 카드 목록</span>
+        <span data-i18n="more.guideSub">규칙 · 확률 · 속성 · 대결 · 카드 목록</span>
       </a>
     </div>
   </section>
@@ -268,19 +326,20 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v2.0.0</span>
+      <span class="mm-pill">v2.1.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 결제 없음 · 앨범은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=2.0.0"></script>
+<script src="i18n.js?v=2.1.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="art.js?v=2.0.0"></script>
-<script src="cards-data.js?v=2.0.0"></script>
-<script src="cards.js?v=2.0.0"></script>
-<script src="audio.js?v=2.0.0"></script>
-<script src="game.js?v=2.0.0"></script>
+<script src="art.js?v=2.1.0"></script>
+<script src="cards-data.js?v=2.1.0"></script>
+<script src="cards.js?v=2.1.0"></script>
+<script src="battle.js?v=2.1.0"></script>
+<script src="audio.js?v=2.1.0"></script>
+<script src="game.js?v=2.1.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

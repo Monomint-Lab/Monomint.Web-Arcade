@@ -192,7 +192,7 @@ test('versions agree: cards.js, page pill and ?v= queries', () => {
   const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
   const pill = html.match(/class="mm-pill">v([0-9.]+)</)[1];
   assert.strictEqual(pill, C.VERSION);
-  ['style.css', 'art.js', 'cards-data.js', 'cards.js', 'game.js', 'audio.js', 'i18n.js'].forEach((f) => {
+  ['style.css', 'art.js', 'cards-data.js', 'cards.js', 'battle.js', 'game.js', 'audio.js', 'i18n.js'].forEach((f) => {
     assert.strictEqual(html.match(new RegExp(f.replace(/[.-]/g, '\\$&') + '\\?v=([0-9.]+)'))[1], pill, f);
   });
   assert.match(fs.readFileSync(path.join(APP, 'game.js'), 'utf8'), new RegExp("VERSION = '" + pill + "'"));

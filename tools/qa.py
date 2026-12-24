@@ -37,7 +37,7 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.21"},
+    {"path": "", "label": "/", "pill": "v1.9.22"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.16.1"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.16.1"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.3.0"},
@@ -65,8 +65,8 @@ PAGES = (
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
     {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.17.0"},
     {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.17.0"},
-    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.0.0"},
-    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.0.0"},
+    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.1.0"},
+    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.1.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
     {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.0"},
     {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.4.2"},
@@ -2728,6 +2728,27 @@ def run(live=False):
                 page.wait_for_timeout(300)
                 al["migrated"] = page.evaluate(JS_ALBUM)
                 page.evaluate("() => { localStorage.removeItem('monomint.cardalbum.v1'); window.__cards.reset(); }")
+                # v2.1.0 카드 대결: no cards → no duel; after packs, 자동 편성 + a real
+                # click on 대결 시작 opens stage 1; 공격 plays a round; a win pays 60
+                page.locator("#battleBtn").click()
+                page.wait_for_timeout(200)
+                al["deck0"] = page.evaluate(JS_ALBUM)
+                page.evaluate("() => { const g = window.__cards; g.setSeed(16); g.grant(500); for (let i = 0; i < 6; i++) { g.home(); g.buy('basic'); g.flipAll(); } g.home(); }")
+                page.locator("#battleBtn").click()
+                page.wait_for_timeout(200)
+                page.locator("#autoDeckBtn").click()
+                page.wait_for_timeout(200)
+                al["deck"] = page.evaluate(JS_ALBUM)
+                page.locator("#fightBtn").click()
+                page.wait_for_timeout(300)
+                al["fight"] = page.evaluate(JS_ALBUM)
+                page.locator("#atkBtn").click()
+                page.wait_for_timeout(1800)
+                al["round"] = page.evaluate(JS_ALBUM)
+                page.evaluate("() => window.__cards.resolve('skill')")
+                page.wait_for_timeout(300)
+                al["fought"] = page.evaluate(JS_ALBUM)
+                page.evaluate("() => window.__cards.reset()")
             except Exception as e:
                 failures.append("ALBUM: could not observe (%s)" % short_err(str(e)))
                 al_ok = False
@@ -2796,6 +2817,26 @@ def run(live=False):
             mg = al.get("migrated")
             if mg is not None and not (mg.get("migOpen") and mg.get("coins") == 50 + 30 + 2000 + 500 and mg.get("owned") == 0):
                 al_fail("an old v1 album was not turned into coins with a notice (%s)" % mg); al_ok = False
+            d0 = al.get("deck0")
+            if d0 is not None and not (d0.get("screen") == "deck" and d0.get("fightOff") and d0.get("deck") == []):
+                al_fail("카드 대결 with no cards did not open the deck screen with 대결 시작 off (%s)" % d0); al_ok = False
+            dk = al.get("deck")
+            if dk is not None and not (len(dk.get("deck") or []) == 5 and not dk.get("fightOff") and dk.get("deckStage") == 1 and dk.get("picks", 0) >= 5):
+                al_fail("자동 편성 did not fill a deck of five and turn 대결 시작 on (%s)" % dk); al_ok = False
+            fg = al.get("fight")
+            if fg is not None and not (fg.get("screen") == "battle" and (fg.get("battle") or {}).get("stage") == 1
+                                       and (fg.get("battle") or {}).get("pAlive") == 5 and (fg.get("battle") or {}).get("eAlive") == 5):
+                al_fail("대결 시작 did not open stage 1 with five cards a side (%s)" % fg); al_ok = False
+            rd = al.get("round")
+            if rd is not None and not ((rd.get("battle") or {}).get("turn", 0) >= 2):
+                al_fail("공격 did not play a round (%s)" % rd); al_ok = False
+            fo = al.get("fought")
+            if fo is not None and fg is not None:
+                won = (fo.get("battle") or {}).get("over") == "win"
+                if not (fo.get("battleSheet") and (fo.get("battle") or {}).get("over") in ("win", "lose")):
+                    al_fail("the duel did not end with a result sheet (%s)" % fo); al_ok = False
+                elif won and not (fo.get("stage") == 1 and fo.get("wins") == 1 and fo.get("coins") == fg.get("coins", 0) + 60):
+                    al_fail("winning stage 1 did not pay 60 coins and mark it cleared (%s)" % fo); al_ok = False
             for k in ("idle", "album1", "reload"):
                 w = (al.get(k) or {}).get("wallet")
                 if w is not None and ("{" in w or not any(ch.isdigit() for ch in w)):

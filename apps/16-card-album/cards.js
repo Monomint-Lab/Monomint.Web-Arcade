@@ -1,4 +1,4 @@
-/* MonoMint · NO.16 세계 신화 카드 — cards, odds and pack rules (v2.0.0)
+/* MonoMint · NO.16 세계 신화 카드 — cards, odds and pack rules (v2.1.0)
    Pure data + pure functions: the page (game.js) and the node test
    (tools/monomint/tests/cards_sim.test.js) load this same file.
 
@@ -17,7 +17,7 @@
   var DATA = NODE ? require('./cards-data.js') : root.MM_CARD_DATA;
   var ART = NODE ? require('./art.js') : root.MMArt;
 
-  var VERSION = '2.0.0';
+  var VERSION = '2.1.0';
 
   /* ---------- rarity ---------- */
   /* rate: 기본 팩 (100) · prem: 황금 팩 (300). Both add up to 100%. Selling a
@@ -175,7 +175,8 @@
 
   /* ---------- state ---------- */
   function newState() {
-    var s = { v: 2, coins: START_COINS, owned: {}, seen: {}, packs: 0, plays: 0, sold: 0, region: 'kr', sinceNew: {}, done: {}, refund: 0 };
+    var s = { v: 2, coins: START_COINS, owned: {}, seen: {}, packs: 0, plays: 0, sold: 0, region: 'kr', sinceNew: {}, done: {}, refund: 0,
+      stage: 0, wins: 0, battles: 0, deck: [] };
     REGIONS.forEach(function (r) { s.sinceNew[r.id] = 0; });
     return s;
   }
@@ -186,6 +187,8 @@
     s.coins = raw.coins === undefined ? START_COINS : num(raw.coins);
     s.packs = num(raw.packs); s.plays = num(raw.plays); s.sold = num(raw.sold); s.refund = num(raw.refund);
     s.region = REG[raw.region] ? raw.region : 'kr';
+    s.stage = Math.min(30, num(raw.stage)); s.wins = num(raw.wins); s.battles = num(raw.battles);
+    if (Array.isArray(raw.deck)) raw.deck.slice(0, 5).forEach(function (id) { if (BY_ID[id] && !BY_ID[id].keep && s.deck.indexOf(id) < 0) s.deck.push(id); });
     if (raw.owned && typeof raw.owned === 'object') for (var k in raw.owned) if (BY_ID[k] && !BY_ID[k].keep && num(raw.owned[k]) > 0) s.owned[k] = Math.min(999, num(raw.owned[k]));
     if (raw.seen && typeof raw.seen === 'object') for (var j in raw.seen) if (BY_ID[j] && raw.seen[j]) s.seen[j] = 1;
     REGIONS.forEach(function (r) {
@@ -195,6 +198,7 @@
     });
     // keepsakes follow the done list: nobody keeps one for an unfinished album
     REGIONS.forEach(function (r) { if (s.done[r.id]) s.owned['k' + r.id] = 1; });
+    s.deck = s.deck.filter(function (id) { return s.owned[id] > 0; });
     return s;
   }
   /* an album saved by v1.x (monomint.cardalbum.v1) → a fresh v2 state with

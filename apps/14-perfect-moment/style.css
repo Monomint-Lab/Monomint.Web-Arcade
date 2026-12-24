@@ -612,10 +612,9 @@ body[data-mood="4"] #bgWash { background-color: rgba(36, 168, 168, .16); }
   .demo { margin-top: 12px; }
   .card { padding: 12px 12px; font-size: 14px; }
   .card-v { font-size: 15px; }
-  .btn-main { height: 56px; margin-top: 16px; font-size: 20px; }
+  .btn-main { height: 68px; margin-top: 16px; font-size: 22px; }
   .combo { margin-top: 14px; }
   .ring { margin-top: 10px; }
-  .tapzone { height: 120px; margin-top: 20px; font-size: 17px; }
   .result-score { font-size: 46px; }
 }
 @media (max-height: 700px) {
@@ -624,6 +623,10 @@ body[data-mood="4"] #bgWash { background-color: rgba(36, 168, 168, .16); }
   .tapzone { height: 120px; margin-top: 16px; }
   .title { margin-top: 18px; }
   .demo { width: 180px; }
+}
+/* one-hand thumb area on narrow phones */
+@media (max-width: 360px) {
+  .tapzone { height: clamp(136px, 25vh, 184px); margin-top: 16px; font-size: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -126,6 +126,7 @@
   var zoneGlow = $('zoneGlow');
   var zoneGood = $('zoneGood');
   var zonePerfect = $('zonePerfect');
+  var zoneEdge = $('zoneEdge');
   var dotTrail = $('dotTrail');
   var dot = $('dot');
   var fxGroup = $('fxGroup');
@@ -854,6 +855,7 @@
     var good = goodFor(S.hits);
     zoneGood.setAttribute('d', arc(S.zone, good));
     zonePerfect.setAttribute('d', arc(S.zone, perfectFor(good)));
+    if (zoneEdge) zoneEdge.setAttribute('d', arc(S.zone, perfectFor(good) + 1.4));
     if (zoneGlow) zoneGlow.setAttribute('d', arc(S.zone, good + 1.5));
   }
   var lastSec = -1;

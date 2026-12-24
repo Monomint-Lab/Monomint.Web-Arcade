@@ -1,4 +1,4 @@
-/* MonoMint · NO.14 딱 맞는 순간 — Audio engine (v1.1.0)
+/* MonoMint · NO.14 딱 맞는 순간 — Audio engine (v1.2.0)
    Web Audio API runtime synthesis only. No external WAV/MP3 files, 0 dependencies.
    The mute flag lives in the game's own record object (monomint.moment.v1);
    this module only follows whatever value game.js hands it.
@@ -27,7 +27,16 @@
       ctx = new AudioCtx();
       master = ctx.createGain();
       master.gain.setValueAtTime(muted ? 0 : 0.3, ctx.currentTime);
-      master.connect(ctx.destination);
+      /* round off the bright edges */
+      var soft = ctx.createBiquadFilter ? ctx.createBiquadFilter() : null;
+      if (soft) {
+        soft.type = 'lowpass';
+        soft.frequency.setValueAtTime(7000, ctx.currentTime);
+        master.connect(soft);
+        soft.connect(ctx.destination);
+      } else {
+        master.connect(ctx.destination);
+      }
     }
     return ctx;
   }
@@ -47,7 +56,9 @@
     osc.type = type || 'sine';
     osc.frequency.setValueAtTime(freq, at);
     if (rampTo) osc.frequency.exponentialRampToValueAtTime(rampTo, at + duration);
-    g.gain.setValueAtTime(gain === undefined ? 0.4 : gain, at);
+    /* short fade-in so a note never starts with a click */
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(gain === undefined ? 0.4 : gain, at + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, at + duration);
     osc.connect(g);
     g.connect(master);
@@ -141,7 +152,7 @@
 
     miss: function () {
       unlock();
-      tone(220, 0.24, 'sawtooth', 0.085, 110);
+      tone(220, 0.24, 'triangle', 0.14, 110);
       noise(0.12, 0.05, 0, 0);
     },
 

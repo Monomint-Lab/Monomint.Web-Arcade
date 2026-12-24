@@ -928,6 +928,12 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .p-ico svg { width: 26px; height: 26px; }
 .prep .coin-line, .prep .keep-line { flex: 1 1 120px; min-width: 0; color: var(--ink); font-size: 16px; font-weight: 900; line-height: 1.3; }
 .prep .keep-line { color: var(--ink); }
+/* v1.13.0 성채 10단계: the castle as it stands now; a new level grows into its new shape */
+.keep-pic { display: block; width: 100%; max-width: 360px; height: auto; aspect-ratio: 390 / 106; margin: 2px auto 4px; border-radius: 10px; background: #CFE3B4; box-shadow: inset 0 0 0 2px rgba(43, 33, 24, .14); }
+.keep-pic:not([src]) { visibility: hidden; }
+.keep-pic.is-grow { animation: keepGrow .7s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes keepGrow { 0% { transform: scale(.82); filter: brightness(1.7); opacity: .3; } 60% { transform: scale(1.04); filter: brightness(1.15); opacity: 1; } 100% { transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .keep-pic.is-grow { animation: none; } }
 .p-btn {
   flex: none;
   margin-left: auto;

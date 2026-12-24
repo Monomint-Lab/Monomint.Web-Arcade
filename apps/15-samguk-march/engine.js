@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.12.1)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.13.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -53,15 +53,24 @@
   var RANGED = 60;                        // range at or above this shoots a projectile
   var CASTLE_HP = 3000;
   /* v1.6.0 keep (성채) in the middle of each castle, raised with coins between battles.
-     Lv1 is the old castle. Lv2 and Lv3 add strength to the walls and archers on the keep who
-     shoot the nearest foe in front of the gate. No dice: the old seeds play exactly as before. */
+     v1.13.0: ten levels, each with its own castle shape: 목책 → 토성 → 돌성 → 망루 → 성문 → 이중 성벽 → 해자 → 누각 → 대성 → 황성.
+     Archers stand on the keep from Lv4 망루. The old Lv2 is now Lv4 and the old Lv3 is Lv7 with the same numbers and the
+     same coins spent to reach them (300 and 900), so an old record keeps its strength (keepFromOld). No dice. */
   var KEEP = {
-    1: { hp: 1, every: 0, dmg: 0, range: 0 },
-    2: { hp: 1.2, every: 3, dmg: 30, range: 110 },
-    3: { hp: 1.4, every: 2, dmg: 40, range: 130 }
+    1:  { id: 'palisade', hp: 1,    every: 0,   dmg: 0,  range: 0,   cost: 100 },
+    2:  { id: 'earth',    hp: 1.07, every: 0,   dmg: 0,  range: 0,   cost: 100 },
+    3:  { id: 'stone',    hp: 1.13, every: 0,   dmg: 0,  range: 0,   cost: 100 },
+    4:  { id: 'tower',    hp: 1.2,  every: 3,   dmg: 30, range: 110, cost: 200 },
+    5:  { id: 'gate',     hp: 1.27, every: 2.7, dmg: 32, range: 115, cost: 200 },
+    6:  { id: 'double',   hp: 1.33, every: 2.4, dmg: 35, range: 120, cost: 200 },
+    7:  { id: 'moat',     hp: 1.4,  every: 2,   dmg: 40, range: 130, cost: 400 },
+    8:  { id: 'pavilion', hp: 1.45, every: 2,   dmg: 42, range: 132, cost: 500 },
+    9:  { id: 'grand',    hp: 1.5,  every: 1.9, dmg: 43, range: 136, cost: 600 },
+    10: { id: 'imperial', hp: 1.55, every: 1.8, dmg: 44, range: 140, cost: 0 }
   };
-  var KEEP_MAX = 3;
-  function keepCost(lv) { return lv >= KEEP_MAX ? 0 : lv === 1 ? 300 : 600; }
+  var KEEP_MAX = 10;
+  function keepCost(lv) { return lv >= KEEP_MAX || !KEEP[lv] ? 0 : KEEP[lv].cost; }
+  function keepFromOld(lv) { lv = +lv || 1; return lv >= 3 ? 7 : lv === 2 ? 4 : 1; }
   var LV_STEP = 0.08;                     // +8% hp and atk per level
   var EVENT_FIRST = 25, EVENT_EVERY = 30, EVENT_S = 12;
   /* v1.4.0 fun loop (both off unless the page asks, so older seeds replay the same):
@@ -1200,7 +1209,7 @@
   }
 
   return {
-    VERSION: '1.12.1',
+    VERSION: '1.13.0',
     pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor,
     RATES: RATES, TICKET_EVERY: TICKET_EVERY, TICKET_LEGEND: TICKET_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
@@ -1217,7 +1226,7 @@
     farmRate: farmRate, farmCost: farmCost, foodCap: foodCap, starsFor: starsFor,
     FIELD_W: FIELD_W, LEFT_FRONT: LEFT_FRONT, RIGHT_FRONT: RIGHT_FRONT, CASTLE_W: CASTLE_W,
     ROUND_S: ROUND_S, CANNON_S: CANNON_S, CANNON_FLY: CANNON_FLY, FARM_MAX: FARM_MAX, CASTLE_HP: CASTLE_HP,
-    KEEP: KEEP, KEEP_MAX: KEEP_MAX, keepCost: keepCost, FIELD_CAP: FIELD_CAP,
+    KEEP: KEEP, KEEP_MAX: KEEP_MAX, keepCost: keepCost, keepFromOld: keepFromOld, FIELD_CAP: FIELD_CAP,
     SCHEMES: SCHEMES, SCHEME_IDS: SCHEME_IDS, SCHEME_SLOTS: SCHEME_SLOTS, SCHEME_READY: SCHEME_READY,
     BONDS: BONDS, bondsOf: bondsOf, bondAt: bondAt
   };

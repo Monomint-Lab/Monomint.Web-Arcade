@@ -37,7 +37,7 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.20"},
+    {"path": "", "label": "/", "pill": "v1.9.21"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.16.1"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.16.1"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.3.0"},
@@ -65,8 +65,8 @@ PAGES = (
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
     {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.18.0"},
     {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.18.0"},
-    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v1.2.0"},
-    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v1.2.0"},
+    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.0.0"},
+    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.0.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
     {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.0"},
     {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.4.2"},
@@ -2649,12 +2649,15 @@ def run(live=False):
 
             detail["samguk"] = {"ok": sg_ok, **sg, "errors": [short_err(e) for e in sg_errs]}
 
-            # --- 4p. NO.16 숲속 카드 앨범: a fresh album starts on the home
-            #     screen with 200 coins; a real click on 카드팩 열기 spends 100
-            #     and opens the pack screen; tearing deals five cards; 모두
-            #     뒤집기 flips them and puts them in the album; the album grid
-            #     shows collected cards and silhouettes for the rest (36 in
-            #     all); a card opens big; the mini game pays 25 coins for 5/5.
+            # --- 4p. NO.16 세계 신화 카드 (v2.0.0): a fresh album starts on the
+            #     home screen with 200 coins and 10 region chips; a real click
+            #     on 카드팩 열기 spends 100 and opens a pack of the chosen
+            #     region; tearing deals a stack of five; 모두 넘기기 reveals all
+            #     five into the album; the album shows 40 slots per region
+            #     (cards + empty sleeves) on 9-pocket pages; a card opens big;
+            #     the mini game pays 25 coins for 5/5; completing a region
+            #     pays 500 and gives its keepsake; another region's chip opens
+            #     its own album and packs; the gold pack costs 300.
             al = {}
             al_errs = []
             al_ok = True
@@ -2671,16 +2674,16 @@ def run(live=False):
                 page.wait_for_timeout(200)
                 al["bought"] = page.evaluate(JS_ALBUM)
                 page.locator("#packOpen").click()
-                page.wait_for_timeout(1800)
+                page.wait_for_timeout(1500)
                 al["dealt"] = page.evaluate(JS_ALBUM)
                 page.locator("#flipAllBtn").click()
-                page.wait_for_timeout(1500)
+                page.wait_for_timeout(800)
                 al["flipped"] = page.evaluate(JS_ALBUM)
                 page.locator("#packDoneBtn").click()
                 page.wait_for_timeout(300)
                 al["album"] = page.evaluate(JS_ALBUM)
                 page.locator("#grid button.cell").first.click()
-                page.wait_for_timeout(200)
+                page.wait_for_timeout(300)
                 al["detail"] = page.evaluate(JS_ALBUM)
                 page.locator("#detailClose").click()
                 page.evaluate("() => window.__cards.home()")
@@ -2692,34 +2695,39 @@ def run(live=False):
                     page.wait_for_timeout(750)
                 page.wait_for_timeout(200)
                 al["result"] = page.evaluate(JS_ALBUM)
-                al["store"] = page.evaluate("() => localStorage.getItem('monomint.cardalbum.v1')")
-                # v1.1.0: finishing 1단계 opens 2단계 바다 친구들 (tab + sea packs)
-                page.evaluate("() => { const g = window.__cards; g.reset(); g.setSeed(16); g.fillSet(1, 1); g.guaranteeNext(); g.grant(100); }")
+                al["store"] = page.evaluate("() => localStorage.getItem('monomint.cardalbum.v2')")
+                # completing a region: all of 한국 but one, the guarantee due, 100 coins more
+                page.evaluate("() => { const g = window.__cards; g.reset(); g.setSeed(16); g.fillRegion('kr', 1); g.guaranteeNext(); g.grant(100); }")
                 page.locator("#startBtn").click()
                 page.wait_for_timeout(200)
                 page.locator("#packOpen").click()
-                page.wait_for_timeout(1800)
+                page.wait_for_timeout(1500)
                 page.locator("#flipAllBtn").click()
-                page.wait_for_timeout(2600)
+                page.wait_for_timeout(1800)
                 al["done1"] = page.evaluate(JS_ALBUM)
                 page.locator("#doneOk").click()
                 page.wait_for_timeout(300)
                 al["album1"] = page.evaluate(JS_ALBUM)
-                page.locator("#tab2").click()
-                page.wait_for_timeout(200)
+                page.locator("#albumRegions [data-region=jp]").click()
+                page.wait_for_timeout(300)
                 al["album2"] = page.evaluate(JS_ALBUM)
                 page.evaluate("() => window.__cards.home()")
                 page.locator("#startBtn").click()
                 page.wait_for_timeout(200)
-                al["sea"] = page.evaluate(JS_ALBUM)
+                al["jp"] = page.evaluate(JS_ALBUM)
                 page.reload(wait_until="load")
                 page.wait_for_timeout(300)
                 al["reload"] = page.evaluate(JS_ALBUM)
-                # v1.2.0: 고급 팩 (300 coins) from the home button
+                page.evaluate("() => { window.__cards.grant(300); window.__cards.home(); }")
                 page.locator("#premiumBtn").click()
                 page.wait_for_timeout(200)
                 al["premium"] = page.evaluate(JS_ALBUM)
-                page.evaluate("() => window.__cards.reset()")
+                # an old v1 album is turned into coins once, with a notice
+                page.evaluate("() => { localStorage.removeItem('monomint.cardalbum.v2'); localStorage.setItem('monomint.cardalbum.v1', JSON.stringify({coins: 50, owned: {f01: 3, f36: 1, k1: 1}, packs: 9, plays: 4})); }")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(300)
+                al["migrated"] = page.evaluate(JS_ALBUM)
+                page.evaluate("() => { localStorage.removeItem('monomint.cardalbum.v1'); window.__cards.reset(); }")
             except Exception as e:
                 failures.append("ALBUM: could not observe (%s)" % short_err(str(e)))
                 al_ok = False
@@ -2728,25 +2736,27 @@ def run(live=False):
                 failures.append("ALBUM: " + msg)
 
             ai = al.get("idle") or {}
-            if al and not (ai.get("screen") == "home" and ai.get("home") and ai.get("coins") == 200 and ai.get("owned") == 0):
-                al_fail("page did not start on the home screen with 200 coins and an empty album (%s)" % ai); al_ok = False
+            if al and not (ai.get("screen") == "home" and ai.get("home") and ai.get("coins") == 200 and ai.get("owned") == 0
+                           and ai.get("regions") == 10 and ai.get("region") == "kr"):
+                al_fail("page did not start on the home screen with 200 coins, an empty album and 10 regions (%s)" % ai); al_ok = False
             if al and not ai.get("premiumOff"):
-                al_fail("고급 팩 button is not disabled at 200 coins (%s)" % ai); al_ok = False
+                al_fail("황금 팩 button is not disabled at 200 coins (%s)" % ai); al_ok = False
             if ai.get("start") is not None and ai.get("start") != "카드팩 열기":
                 al_fail("start button reads %r, expected '카드팩 열기'" % ai.get("start")); al_ok = False
             ab = al.get("bought")
-            if ab is not None and not (ab.get("screen") == "pack" and ab.get("packScr") and ab.get("coins") == 100 and ab.get("packs") == 1):
-                al_fail("카드팩 열기 did not spend 100 coins and open the pack screen (%s)" % ab); al_ok = False
+            if ab is not None and not (ab.get("screen") == "pack" and ab.get("packScr") and ab.get("coins") == 100 and ab.get("packs") == 1
+                                       and all(str(i).startswith("kr") for i in (ab.get("pack") or ["x"]))):
+                al_fail("카드팩 열기 did not spend 100 coins and open a 한국 pack (%s)" % ab); al_ok = False
             ad = al.get("dealt")
             if ad is not None and not (ad.get("fan") == 5 and ad.get("flipBtn") and not ad.get("doneBtn")):
-                al_fail("tearing the pack did not deal five face-down cards (%s)" % ad); al_ok = False
+                al_fail("tearing the pack did not deal a stack of five face-down cards (%s)" % ad); al_ok = False
             af = al.get("flipped")
             if af is not None and not (af.get("flipped") == 5 and af.get("doneBtn") and af.get("owned", 0) >= 1):
-                al_fail("모두 뒤집기 did not flip all five cards into the album (%s)" % af); al_ok = False
+                al_fail("모두 넘기기 did not reveal all five cards into the album (%s)" % af); al_ok = False
             aa = al.get("album")
-            if aa is not None and not (aa.get("screen") == "album" and aa.get("albumScr") and aa.get("cells") == aa.get("owned")
-                                       and aa.get("cells", 0) + aa.get("missing", 0) == 36):
-                al_fail("the album did not show collected cards plus silhouettes for 36 slots (%s)" % aa); al_ok = False
+            if aa is not None and not (aa.get("screen") == "album" and aa.get("albumScr") and aa.get("cells") == aa.get("ownedRegion")
+                                       and aa.get("cells", 0) + aa.get("missing", 0) == 40 and aa.get("pages") == 5):
+                al_fail("the album did not show collected cards plus empty sleeves for 40 slots on 5 pages (%s)" % aa); al_ok = False
             dt = al.get("detail")
             if dt is not None and not (dt.get("detailOpen") and dt.get("detail")):
                 al_fail("tapping a collected card did not open it big (%s)" % dt); al_ok = False
@@ -2762,29 +2772,30 @@ def run(live=False):
                 except ValueError:
                     rec = {}
                 if not (int(rec.get("coins", -1)) == 125 and int(rec.get("packs", 0)) == 1 and len(rec.get("owned") or {}) >= 1):
-                    al_fail("monomint.cardalbum.v1 did not keep coins, packs and cards (%s)" % al["store"]); al_ok = False
+                    al_fail("monomint.cardalbum.v2 did not keep coins, packs and cards (%s)" % al["store"]); al_ok = False
             d1 = al.get("done1")
-            if d1 is not None and not (d1.get("doneSheet") and d1.get("done") and d1.get("set") == 2 and d1.get("coins") == 700):
-                al_fail("completing 1단계 did not show the done sheet, pay 500 (200+100-100+500=700) and open 2단계 (%s)" % d1); al_ok = False
-            if d1 is not None and not (d1.get("keep1") and d1.get("doneCard")):
-                al_fail("completing 1단계 did not give and show the keepsake card k1 (%s)" % d1); al_ok = False
+            if d1 is not None and not (d1.get("doneSheet") and d1.get("done") and d1.get("coins") == 700 and d1.get("keep") and d1.get("doneCard")):
+                al_fail("completing 한국 did not show the done sheet, pay 500 (200+100-100+500=700) and give the keepsake (%s)" % d1); al_ok = False
             a1 = al.get("album1")
-            if a1 is not None and not (a1.get("view") == 1 and a1.get("keepCell") and a1.get("cells", 0) + a1.get("missing", 0) == 36):
-                al_fail("the 1단계 album did not show the keepsake card beside its 36 slots (%s)" % a1); al_ok = False
+            if a1 is not None and not (a1.get("view") == "kr" and a1.get("keepCell") and a1.get("cells", 0) + a1.get("missing", 0) == 40):
+                al_fail("the 한국 album did not show the keepsake card beside its 40 slots (%s)" % a1); al_ok = False
             a2 = al.get("album2")
-            if a2 is not None and not (a2.get("view") == 2 and a2.get("tab2Open") and a2.get("cells", 0) + a2.get("missing", 0) == 36):
-                al_fail("the 2단계 tab did not open a 36-slot sea album (%s)" % a2); al_ok = False
-            sp = al.get("sea")
-            if sp is not None and not (sp.get("screen") == "pack" and sp.get("pack") and all(str(i).startswith("o") for i in sp["pack"])):
-                al_fail("after 1단계 the next pack was not a 바다 친구들 pack (%s)" % sp); al_ok = False
+            if a2 is not None and not (a2.get("view") == "jp" and a2.get("region") == "jp" and a2.get("cells") == 0 and a2.get("missing") == 40):
+                al_fail("the 일본 chip did not open an empty 40-slot album (%s)" % a2); al_ok = False
+            jp = al.get("jp")
+            if jp is not None and not (jp.get("screen") == "pack" and jp.get("pack") and all(str(i).startswith("jp") for i in jp["pack"])):
+                al_fail("after choosing 일본 the next pack was not a 일본 pack (%s)" % jp); al_ok = False
             rl = al.get("reload")
-            if rl is not None and not (rl.get("set") == 2 and rl.get("done") and rl.get("owned2", 0) >= 1 and rl.get("owned") == rl.get("owned2")):
-                al_fail("reloading did not continue on 2단계 with its cards (%s)" % rl); al_ok = False
+            if rl is not None and not (rl.get("region") == "jp" and (rl.get("doneMap") or {}).get("kr") and rl.get("ownedRegion", 0) >= 1):
+                al_fail("reloading did not keep the chosen region, its cards and the 한국 stamp (%s)" % rl); al_ok = False
             pr = al.get("premium")
             if pr is not None and rl is not None and not (pr.get("screen") == "pack" and pr.get("kind") == "premium"
-                                                       and pr.get("coins") == rl.get("coins", 0) - 300 and pr.get("keep1")
-                                                       and all(str(i).startswith("o") for i in (pr.get("pack") or ["x"]))):
-                al_fail("고급 팩 did not spend 300 coins and open a premium pack of the active set (%s)" % pr); al_ok = False
+                                                       and pr.get("coins") == rl.get("coins", 0) + 300 - 300
+                                                       and all(str(i).startswith("jp") for i in (pr.get("pack") or ["x"]))):
+                al_fail("황금 팩 did not spend 300 coins and open a gold pack of the chosen region (%s)" % pr); al_ok = False
+            mg = al.get("migrated")
+            if mg is not None and not (mg.get("migOpen") and mg.get("coins") == 50 + 30 + 2000 + 500 and mg.get("owned") == 0):
+                al_fail("an old v1 album was not turned into coins with a notice (%s)" % mg); al_ok = False
             for k in ("idle", "album1", "reload"):
                 w = (al.get(k) or {}).get("wallet")
                 if w is not None and ("{" in w or not any(ch.isdigit() for ch in w)):

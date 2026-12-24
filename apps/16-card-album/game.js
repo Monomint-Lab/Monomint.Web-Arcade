@@ -1,8 +1,12 @@
-/* MonoMint · NO.16 숲속 카드 앨범 — Game (v1.2.0)
-   Home → (mini game → coins) → card pack → flip 5 cards → album.
+/* MonoMint · NO.16 세계 신화 카드 — Game (v2.0.0)
+   Home (pick a region) → pack → tear along the top → a stack of five,
+   revealed one at a time with the rarest last → summary → album.
+   Reveal choreography follows N3TWORK's "Choreographed Emotion": a beat of
+   anticipation, a rarity "tell" on the card back before the flip (longer and
+   brighter for rarer cards), the reveal, a moment to savour, and a skip.
    Rules and numbers live in cards.js (MMCards); this file is screens,
-   effects and the save. Everything stays in this browser (localStorage
-   'monomint.cardalbum.v1'); no server, no payment, no ad network.
+   effects and the save (localStorage 'monomint.cardalbum.v2'; a v1 album is
+   turned into coins once, see C.migrate). No server, payment or ad network.
    window.__cards is the QA hook used by tools/qa.py. */
 (function () {
   'use strict';
@@ -10,11 +14,13 @@
   var C = window.MMCards;
   var SND = window.CardAudio || null;
   var I18N = window.MonoMintI18n || null;
-  var KEY = 'monomint.cardalbum.v1';
-  var VERSION = '1.2.0';
+  var KEY = 'monomint.cardalbum.v2';
+  var OLD_KEY = 'monomint.cardalbum.v1';
+  var VERSION = '2.0.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var rnd = Math.random;
 
   /* ---------- i18n ---------- */
   function lang() { return I18N && I18N.lang === 'en' ? 'en' : 'ko'; }
@@ -24,428 +30,513 @@
     if (vars) for (var k in vars) v = v.split('{' + k + '}').join(vars[k]);
     return v;
   }
-  function nameOf(c) { return lang() === 'en' ? c.en : c.ko; }
-  function lineOf(c) { return lang() === 'en' ? c.den : c.dko; }
-  function rarOf(id) { var r = C.RARITIES[C.R_INDEX[id]]; return lang() === 'en' ? r.en : r.ko; }
-  /* rarity label of a card: 완성 기념 카드 say 기념 / Keepsake instead */
-  function rarCard(c) { return c.keep ? t('keepRar') : rarOf(c.r); }
-  function fmt(n) { return Number(n).toLocaleString(lang() === 'en' ? 'en-US' : 'ko-KR'); }
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-  /* which collection the album shows (the home screen always shows the active one) */
-  var view = 1;
+  function en() { return lang() === 'en'; }
+  function nameOf(c) { return en() ? c.en : c.ko; }
+  function lineOf(c) { return en() ? c.den : c.dko; }
+  function regName(id) { var r = C.REG[id]; return en() ? r.en : r.ko; }
+  function elName(id) { var e = C.ELEMENTS[id]; return en() ? e.en : e.ko; }
+  function rar(c) { var r = C.RARITIES[c.tier]; return c.keep ? t('keepRar') : (en() ? r.en : r.ko); }
+  function skillName(c) { return en() ? c.sen : c.sko; }
+  function skillDesc(c) { var s = C.SKILLS[c.skill]; return en() ? s.en : s.ko; }
+  function fmt(n) { return Number(n).toLocaleString(en() ? 'en-US' : 'ko-KR'); }
+  function pad3(n) { return ('00' + n).slice(-3); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
+  var RC = { common: '#b8b2a4', shiny: '#c9d6e3', rare: '#e2c27a', hero: '#f0a35e', legend: '#ffd98a', rainbow: '#c7b2ff' };
 
   /* ---------- save ---------- */
   var st = C.newState(), muted = false;
   function load() {
-    try {
-      var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
-      st = C.sanitize(raw);
-      muted = !!(raw && raw.muted);
-    } catch (e) { st = C.newState(); }
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { raw = null; }
+    if (raw) { st = C.sanitize(raw); muted = !!raw.muted; return; }
+    var old = null;
+    try { old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); } catch (e) { old = null; }
+    if (old) { st = C.migrate(old); muted = !!old.muted; save(); }   // v1 stays as it was
   }
   function save() {
-    try {
-      var o = JSON.parse(JSON.stringify(st));
-      o.muted = muted;
-      localStorage.setItem(KEY, JSON.stringify(o));
-    } catch (e) { /* private mode: the game still plays, it just won't remember */ }
+    var o = {};
+    for (var k in st) o[k] = st[k];
+    o.muted = muted;
+    try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
   }
 
-  var rnd = Math.random;
-
-  /* ---------- ad slot (design only) ----------
-     At launch (앱인토스) the mini game is entered after one rewarded ad.
-     Which ad network and whether to run ads is the owner's decision, so for
-     now this only calls straight through — no ad request is ever made. */
+  /* Ads: the launch build shows one ad before the mini game. Not wired yet. */
   var AdGate = { enter: function (go) { go(); } };
 
   /* ---------- screens ---------- */
   var SCREENS = { home: 'startScreen', pack: 'packScreen', album: 'albumScreen', mini: 'playScreen', result: 'resultPanel' };
   var screen = 'home';
+  var view = 'kr';           // region the album shows
   function show(name) {
     screen = name;
     for (var k in SCREENS) $(SCREENS[k]).hidden = (k !== name);
-    var app = $('app');
-    app.classList.toggle('is-pack', name === 'pack');
+    $('app').classList.toggle('is-pack', name === 'pack');
     try { window.scrollTo(0, 0); } catch (e) {}
     if (name === 'home') renderHome();
     if (name === 'album') renderAlbum();
     renderWallets();
   }
 
-  /* ---------- card markup ---------- */
-  function cardHTML(id) {
-    var c = C.BY_ID[id];
-    return '<div class="mc r-' + c.r + (c.keep ? ' is-keep' : '') + '">' +
-      '<div class="mc-in"><p class="mc-top"><span class="mc-rar">' + rarCard(c) + '</span><span>' + (c.keep ? '★' : pad(c.n)) + '</span></p>' +
-      '<div class="mc-art">' + C.art(id) + '</div>' +
-      '<p class="mc-name">' + nameOf(c) + '</p><p class="mc-desc">' + lineOf(c) + '</p></div>' +
-      '<i class="mc-holo"></i><i class="mc-spark" style="left:16%;top:22%"></i><i class="mc-spark" style="left:76%;top:12%"></i><i class="mc-spark" style="left:64%;top:60%"></i>' +
-      '</div>';
+  /* ---------- card markup (printed trading card) ---------- */
+  function cardHTML(id, o) {
+    o = o || {};
+    var c = C.BY_ID[id], R = C.RARITIES[c.tier], rg = C.REG[c.reg];
+    var foot = c.keep ? rg.code + ' · KEEPSAKE' : rg.code + ' ' + pad3(c.n) + '/' + pad3(C.REGION_SIZE);
+    return '<div class="mc r-' + c.r + (c.keep ? ' is-keep' : '') + (o.sm ? ' mc--sm' : '') + '" style="--el:' + C.ELEMENTS[c.el].color + '">' +
+      '<div class="mc-face"><div class="mc-in">' +
+        '<p class="mc-top"><span class="mc-name">' + esc(nameOf(c)) + '</span><span class="mc-hp num">' + t('hp') + ' <em>' + c.hp + '</em></span></p>' +
+        '<div class="mc-art">' + C.art(id) + '<i class="mc-foil"></i></div>' +
+        '<p class="mc-type"><i class="pip"></i>' + elName(c.el) + '<span class="reg">' + esc(regName(c.reg)) + '</span></p>' +
+        '<p class="mc-skill"><b>' + esc(skillName(c)) + '</b><span>' + esc(skillDesc(c)) + '</span></p>' +
+        '<p class="mc-stats"><span>' + t('atk') + '<b>' + c.atk + '</b></span><span>' + t('hp') + '<b>' + c.hp + '</b></span></p>' +
+        '<p class="mc-foot"><span>' + foot + '</span><span class="mc-rar">' + R.code + ' ' + R.mark + '</span></p>' +
+      '</div><i class="mc-foil"></i><i class="mc-glitter"></i></div>' +
+      '<i class="mc-glare"></i>' + (o.isNew ? '<b class="mc-new">' + t('newBadge') + '</b>' : '') + '</div>';
+  }
+  function backHTML() { return '<div class="pc-back"><div class="mc-back">' + C.back() + '</div></div>'; }
+  var PACK_COL = {
+    kr: ['#2c6e5e', '#0a1f1a'], jp: ['#3b418e', '#0c0e26'], cn: ['#a02c26', '#280806'], sea: ['#2f7c4c', '#0a2013'], gr: ['#2f60b0', '#09152e'],
+    nor: ['#4c6c8e', '#0d151f'], bri: ['#3a6e40', '#0b1a0d'], sla: ['#6c3c8e', '#190b23'], mid: ['#ad7e2c', '#291b05'], ame: ['#2a7c7c', '#071d1d']
+  };
+  function packHTML(reg, kind) {
+    var col = PACK_COL[reg] || PACK_COL.kr, sec = C.BY_REGION[reg][C.REGION_SIZE - 1];
+    return '<div class="pack' + (kind === 'premium' ? ' is-gold' : '') + '" style="--pk:' + col[0] + ';--pk2:' + col[1] + '">' +
+      '<div class="pack-top"></div><div class="pack-body">' +
+      '<span class="pack-brand">MONOMINT · MYTHIC</span>' +
+      '<div class="pack-art">' + C.art(sec.id, true) + '</div>' +
+      '<div class="pack-band"><span>' + esc(regName(reg)) + '</span></div>' +
+      '<div class="pack-meta"><span>' + C.REG[reg].code + '</span><span>' + (kind === 'premium' ? 'GOLD · ' : '') + '5 CARDS</span></div>' +
+      '</div></div>';
   }
 
   /* ---------- wallet ---------- */
   function renderWallets() {
     ['coinHome', 'coinAlbum', 'coinMini'].forEach(function (id) { var e = $(id); if (e) e.textContent = fmt(st.coins); });
-    var w = $('walletHome');
-    if (w) w.setAttribute('aria-label', t('a11y.wallet', { n: fmt(st.coins) }));
+    ['walletHome', 'walletAlbum', 'walletMini'].forEach(function (id) { var e = $(id); if (e) e.setAttribute('aria-label', t('a11y.wallet', { n: fmt(st.coins) })); });
   }
   function walletEl() {
-    var ids = { home: 'coinHome', album: 'coinAlbum', mini: 'coinMini', result: 'coinMini', pack: 'coinHome' };
+    var ids = { home: 'coinHome', album: 'coinAlbum', mini: 'coinMini', result: 'coinMini' };
     var e = $(ids[screen] || 'coinHome');
     return e && e.offsetParent ? e : null;
   }
-  function bumpWallet() {
-    var e = walletEl();
-    if (!e) return;
-    var p = e.parentNode;
-    p.classList.remove('is-bump'); void p.offsetWidth; p.classList.add('is-bump');
+
+  /* ---------- region chips ---------- */
+  function regionChips(box, current) {
+    box.innerHTML = C.REGIONS.map(function (r) {
+      var have = C.ownedCount(st, r.id);
+      return '<button class="rg' + (st.done[r.id] ? ' is-done' : '') + '" type="button" data-region="' + r.id + '" aria-pressed="' + (r.id === current) + '" aria-label="' +
+        esc(t('a11y.region', { name: regName(r.id), have: have, all: C.REGION_SIZE })) + '"><i>' + r.code + '</i><b>' + esc(regName(r.id)) + '</b><span>' + have + '/' + C.REGION_SIZE + '</span></button>';
+    }).join('');
+    var on = box.querySelector('[aria-pressed="true"]');
+    if (on && box.scrollTo) { var x = on.offsetLeft - 16; box.scrollLeft = Math.max(0, x - (box.clientWidth - on.offsetWidth) / 2); }
   }
 
   /* ---------- home ---------- */
   function renderHome() {
-    var set = C.activeSet(st), n = C.ownedCount(st, set), total = C.cardsOf(set).length;
-    $('homeCol').textContent = t(set === 2 ? 'col2' : 'col1');
-    $('packWord').textContent = set === 2 ? 'SEA' : 'FOREST';
-    $('packHero').classList.toggle('is-sea', set === 2);
-    $('homeCount').textContent = n + '/' + total;
-    $('albumSub').textContent = n + '/' + total;
-    $('homeBar').style.width = (n / total * 100) + '%';
-    var can = st.coins >= C.PACK_PRICE;
-    var btn = $('startBtn');
-    btn.textContent = can ? t('openPack') : t('earnCoins');
+    var reg = st.region, n = C.ownedCount(st, reg);
+    regionChips($('regionList'), reg);
+    $('packHero').innerHTML = packHTML(reg, 'basic');
+    $('packHero').setAttribute('aria-label', t('a11y.openPack', { name: regName(reg) }));
+    $('homeName').textContent = t('albumLine', { name: regName(reg) });
+    $('homeCount').textContent = n + '/' + C.REGION_SIZE;
+    $('homeBar').style.width = (n / C.REGION_SIZE * 100) + '%';
+    $('albumSub').textContent = C.ownedCount(st) + '/' + C.ALL.length;
+    var can = st.coins >= C.PACK_PRICE, btn = $('startBtn');
+    btn.innerHTML = '<span>' + (can ? t('openPack') : t('earnCoins')) + '</span>';
     btn.classList.toggle('has-price', can);
     btn.setAttribute('data-mode', can ? 'pack' : 'mini');
-    $('packHero').classList.toggle('is-off', !can);
     $('packHint').textContent = !can ? t('needCoins', { n: fmt(C.PACK_PRICE - st.coins) })
-      : (n === total ? t('guaranteeDone') : t('guarantee', { n: C.packsToGuarantee(st) }));
+      : (n === C.REGION_SIZE ? t('guaranteeDone') : t('guarantee', { n: C.packsToGuarantee(st, reg) }));
     var pb = $('premiumBtn');
     pb.disabled = st.coins < C.PREMIUM_PRICE;
     pb.setAttribute('aria-label', t('a11y.premium', { p: fmt(C.PREMIUM_PRICE) }));
   }
 
-  /* ---------- effects (≤ 60 particles live) ---------- */
+  /* ---------- effects (≤ 60 particles live, transform/opacity only) ---------- */
   var FX_MAX = 60;
   function centerOf(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
-  function burst(x, y, n, colors, opt) {
-    opt = opt || {};
+  function kill(el, ms) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, ms); }
+  function burst(x, y, n, colors, dist) {
     var fx = $('fx');
-    if (reduce) n = Math.min(n, 8);
+    if (reduce) n = Math.min(n, 6);
     n = Math.min(n, FX_MAX - fx.childElementCount);
     for (var i = 0; i < n; i++) {
-      var p = document.createElement('i');
-      p.className = 'fx-p' + (opt.star && i % 2 ? ' is-star' : '');
-      var a = Math.random() * Math.PI * 2, d = (opt.dist || 120) * (0.45 + Math.random() * 0.7);
-      p.style.left = x + 'px'; p.style.top = y + 'px';
-      p.style.background = colors[i % colors.length];
-      p.style.setProperty('--dx', Math.round(Math.cos(a) * d) + 'px');
-      p.style.setProperty('--dy', Math.round(Math.sin(a) * d - (opt.up || 0)) + 'px');
-      p.style.setProperty('--rot', Math.round(Math.random() * 540 - 270) + 'deg');
-      p.style.setProperty('--t', (0.7 + Math.random() * 0.5).toFixed(2) + 's');
+      var p = document.createElement('i'), a = Math.random() * Math.PI * 2, d = (dist || 140) * (0.4 + Math.random() * 0.75);
+      var s = 0.5 + Math.random() * 1.1, col = colors[i % colors.length];
+      p.className = 'spark';
+      p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.background = col; p.style.color = col;
       fx.appendChild(p);
-      kill(p, 1300);
+      var dur = 700 + Math.random() * 600;
+      if (p.animate) p.animate([
+        { transform: 'translate(-50%,-50%) scale(' + s + ')', opacity: 1 },
+        { transform: 'translate(calc(-50% + ' + Math.round(Math.cos(a) * d) + 'px), calc(-50% + ' + Math.round(Math.sin(a) * d + 40) + 'px)) scale(.2)', opacity: 0 }
+      ], { duration: dur, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+      kill(p, dur + 60);
     }
   }
-  function flash(bg) {
+  function flash() {
     if (reduce) return;
-    var f = document.createElement('i');
-    f.className = 'fx-flash'; f.style.background = bg;
-    $('fx').appendChild(f); kill(f, 800);
-  }
-  function pop(x, y, text) {
-    var e = document.createElement('b');
-    e.className = 'fx-pop'; e.textContent = text;
-    e.style.left = (x - 30) + 'px'; e.style.top = (y - 20) + 'px';
-    $('fx').appendChild(e); kill(e, 1100);
+    var f = document.createElement('i'); f.className = 'flash';
+    $('fx').appendChild(f); kill(f, 600);
   }
   function coinsFly(from, n) {
     var to = walletEl();
-    if (!to) { bumpWallet(); return; }
-    var a = centerOf(from), b = centerOf(to), fx = $('fx');
-    n = Math.min(reduce ? 3 : n, FX_MAX - fx.childElementCount);
+    if (!to || !from) return;
+    var a = centerOf(from), b = centerOf(to);
+    n = reduce ? 2 : Math.min(n, FX_MAX - $('fx').childElementCount);
     for (var i = 0; i < n; i++) {
-      var p = document.createElement('i');
-      p.className = 'fx-p is-coin';
-      p.style.left = (a.x - 9) + 'px'; p.style.top = (a.y - 9) + 'px';
-      p.style.setProperty('--sx', Math.round(Math.random() * 80 - 40) + 'px');
-      p.style.setProperty('--sy', Math.round(-30 - Math.random() * 40) + 'px');
-      p.style.setProperty('--dx', Math.round(b.x - a.x) + 'px');
-      p.style.setProperty('--dy', Math.round(b.y - a.y) + 'px');
-      p.style.setProperty('--t', (0.75 + i * 0.06).toFixed(2) + 's');
-      fx.appendChild(p); kill(p, 1400);
+      var p = document.createElement('i'); p.className = 'coin-fly';
+      p.style.left = (a.x - 8) + 'px'; p.style.top = (a.y - 8) + 'px';
+      document.body.appendChild(p);
+      var mx = Math.random() * 80 - 40, d = 650 + i * 60;
+      if (p.animate) p.animate([
+        { transform: 'translate(0,0)', opacity: 1 },
+        { transform: 'translate(' + mx + 'px,' + (-50 - Math.random() * 30) + 'px)', opacity: 1, offset: .35 },
+        { transform: 'translate(' + (b.x - a.x) + 'px,' + (b.y - a.y) + 'px) scale(.6)', opacity: .2 }
+      ], { duration: d, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+      kill(p, d + 40);
     }
-    setTimeout(bumpWallet, reduce ? 0 : 750);
   }
-  function kill(el, ms) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, ms); }
-  function shake(el) {
-    if (reduce) return;
-    el.classList.remove('is-shake'); void el.offsetWidth; el.classList.add('is-shake');
-  }
-
+  /* one bright centre per reveal; at most one flash (≤ 3 flashes a second) */
   var TIER_FX = [
-    { n: 6, c: ['#DCE4CB', '#B9C7A5', '#FFFAF0'] },
-    { n: 14, c: ['#FFFFFF', '#8FD3F0', '#D6F0FA'], star: true },
-    { n: 24, c: ['#4F86E8', '#9CC0F5', '#FFFFFF'], star: true, flash: 'radial-gradient(circle at 50% 45%, rgba(156,192,245,.55), transparent 60%)' },
-    { n: 36, c: ['#9B6CE0', '#D5BDF5', '#FFFFFF'], star: true, flash: 'radial-gradient(circle at 50% 45%, rgba(213,189,245,.7), transparent 65%)', shake: true },
-    { n: 50, c: ['#FFE08A', '#E2B34A', '#FFF6DC', '#FFFFFF'], star: true, flash: 'radial-gradient(circle at 50% 45%, rgba(255,224,138,.9), transparent 70%)', shake: true },
-    { n: 60, c: ['#FF8FA3', '#FFD27A', '#9BE3A8', '#8FC8FF', '#C3A3FF'], star: true, flash: 'conic-gradient(from 0deg at 50% 45%, rgba(255,143,163,.55), rgba(255,210,122,.55), rgba(155,227,168,.55), rgba(143,200,255,.55), rgba(195,163,255,.55), rgba(255,143,163,.55))', shake: true }
+    { n: 0 }, { n: 8, c: ['#eef3f8', '#c9d6e3'] }, { n: 22, c: ['#fff1c0', '#e2c27a', '#ffffff'] },
+    { n: 34, c: ['#ffd2a8', '#f0a35e', '#fff1c0'], flash: true }, { n: 50, c: ['#fff4c8', '#ffd98a', '#e2c27a', '#ffffff'], flash: true, rays: true },
+    { n: 60, c: ['#ff9ab4', '#ffd27a', '#9be3a8', '#8fc8ff', '#c7b2ff', '#ffffff'], flash: true, rays: true }
   ];
 
   /* ---------- pack ---------- */
-  var pack = null;          // { kind, cards, guaranteed, completed, flipped, torn }
-  var lastKind = 'basic';   // 한 팩 더 buys the same kind of pack again
-  function slotPos(i) {
-    var w = $('packStage').clientWidth || 390;
-    var k = Math.min(1, (w - 12) / 372);
-    var P = [[-118, -110, -12], [0, -130, 0], [118, -110, 12], [-62, 96, -6], [62, 96, 6]];
-    return 'translate(' + Math.round(P[i][0] * k) + 'px,' + Math.round(P[i][1] * k) + 'px) rotate(' + P[i][2] + 'deg)';
-  }
+  var pack = null;          // { res, kind, top, flipped, torn, busy }
+  var lastKind = 'basic';
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function buy(kind) {
     kind = kind === 'premium' ? 'premium' : 'basic';
-    if (st.coins < C.priceOf(kind)) return false;
-    var res = C.openPack(st, rnd, null, kind);
-    if (!res) return false;
+    if (st.coins < C.priceOf(kind)) { if (kind === 'basic') startMini(); return null; }
+    var res = C.openPack(st, rnd, st.region, kind, today());
+    if (!res) return null;
+    lastKind = kind;
     save();
-    view = res.set; lastKind = kind;
-    $('packWord2').textContent = (kind === 'premium' ? 'PREMIUM ' : '') + (res.set === 2 ? 'SEA' : 'FOREST');
-    pack = { set: res.set, kind: kind, cards: res.cards, guaranteed: res.guaranteed, completed: res.completed, bonus: res.bonus, keepsake: res.keepsake, flipped: 0, torn: false };
-    show('pack');
-    var po = $('packOpen');
-    po.className = 'pack-open' + (res.set === 2 ? ' is-sea' : '') + (kind === 'premium' ? ' is-premium' : ''); po.hidden = false;
-    $('packTip').textContent = t('tapTear'); $('packTip').hidden = false;
-    $('rays').classList.remove('is-on');
-    $('fan').innerHTML = '';
+    pack = { res: res, kind: kind, top: 0, flipped: 0, torn: false, busy: false };
+    var wrap = $('packOpen');
+    wrap.innerHTML = '<span class="tear-guide" aria-hidden="true"><i id="tearLine"></i></span>' + packHTML(res.reg, kind);
+    wrap.hidden = false; wrap.disabled = false;
+    $('fan').innerHTML = ''; $('fan').className = 'fan';
+    $('countDots').innerHTML = '';
+    $('packTip').hidden = false;
+    $('revealTag').textContent = ''; $('revealTag').className = 'reveal-tag';
+    $('rays').className = 'rays';
     $('packSum').textContent = '';
     ['flipAllBtn', 'packDoneBtn', 'packAgainBtn'].forEach(function (id) { $(id).hidden = true; });
-    return true;
+    show('pack');
+    if (SND) SND.crinkle();
+    setTimeout(function () { try { wrap.focus({ preventScroll: true }); } catch (e) {} }, 50);
+    return res;
+  }
+  /* drag along the top strip to tear; a tap tears too */
+  var drag = null;
+  function tearDown(e) {
+    if (!pack || pack.torn) return;
+    var r = $('packOpen').getBoundingClientRect();
+    drag = { x: e.clientX, w: r.width, moved: 0 };
+    if (SND) SND.crinkle();
+  }
+  function tearMove(e) {
+    var pk = $('packOpen').querySelector('.pack');
+    if (pk && !reduce) {
+      var r = $('packOpen').getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+      pk.style.setProperty('--mx', Math.round(px * 100) + '%');
+      pk.style.setProperty('--ry', ((px - 0.5) * 14).toFixed(1) + 'deg');
+      pk.style.setProperty('--rx', ((0.5 - py) * 10).toFixed(1) + 'deg');
+    }
+    if (!drag || !pack || pack.torn) return;
+    var p = Math.max(0, Math.min(1, Math.abs(e.clientX - drag.x) / (drag.w * 0.7)));
+    drag.moved = Math.max(drag.moved, Math.abs(e.clientX - drag.x));
+    var line = $('tearLine'); if (line) line.style.setProperty('--tear', Math.round(p * 100) + '%');
+    if (p >= 1) { drag = null; tear(); }
+  }
+  function tearUp() {
+    if (!drag) return;
+    var line = $('tearLine'); if (line && pack && !pack.torn) line.style.setProperty('--tear', '0%');
+    drag = null;
   }
   function tear() {
-    if (!pack || pack.torn) return;
+    if (!pack || pack.torn) return false;
     pack.torn = true;
-    var po = $('packOpen');
+    var pk = $('packOpen').querySelector('.pack');
+    $('packTip').hidden = true;
     if (SND) SND.tear();
-    var wait = reduce ? 0 : 900;
-    if (!reduce) po.classList.add('is-shake');
-    setTimeout(function () {
-      po.classList.remove('is-shake'); po.classList.add('is-torn');
-      $('rays').classList.add('is-on');
-      var c = centerOf(po); burst(c.x, c.y - 60, 18, ['#FFF6DC', '#9AD07F', '#FFE08A'], { star: true, dist: 140 });
-      setTimeout(function () { po.classList.add('is-gone'); deal(); }, reduce ? 0 : 380);
-    }, wait);
+    if (pk) { pk.classList.add('is-shake'); pk.classList.add('is-torn'); }
+    setTimeout(deal, reduce ? 60 : 520);
+    return true;
+  }
+  function stackPos(pc, p) {
+    pc.style.setProperty('--x', '0px');
+    pc.style.setProperty('--y', (p * 5) + 'px');
+    pc.style.setProperty('--rot', (p === 0 ? 0 : (p % 2 ? -1.4 : 1.2) * p) + 'deg');
+    pc.style.setProperty('--s', '1');
+    pc.style.zIndex = String(20 - p);
   }
   function deal() {
-    var fan = $('fan');
-    fan.innerHTML = '';
-    $('packTip').hidden = true;
-    pack.cards.forEach(function (it, i) {
-      var c = C.BY_ID[it.id], tier = C.R_INDEX[c.r];
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'slot';
-      b.setAttribute('aria-label', t('a11y.cardBack', { n: i + 1 }));
-      b.innerHTML = '<div class="flip"><div class="face face--back"><div class="mc-back' + (tier >= 2 ? ' glow-' + c.r : '') + '"><i></i></div></div>' +
-        '<div class="face face--front">' + cardHTML(it.id) + '</div></div>' +
-        (it.isNew ? '<span class="is-new-badge">NEW</span>' : '<span class="dup-badge">' + t('dupBadge', { p: C.sellPrice(it.id) }) + '</span>');
-      b.addEventListener('click', function () { flip(i); });
-      fan.appendChild(b);
-      setTimeout(function () { b.classList.add('is-out'); b.style.transform = slotPos(i); }, reduce ? 0 : 90 * i + 30);
-    });
-    $('packSum').textContent = t('tapCards');
-    $('flipAllBtn').hidden = false;
-  }
-  function flip(i) {
     if (!pack) return;
-    var slot = $('fan').children[i];
-    if (!slot || slot.classList.contains('is-flipped')) return;
-    var it = pack.cards[i], c = C.BY_ID[it.id], tier = C.R_INDEX[c.r];
-    slot.classList.add('is-flipped');
-    slot.setAttribute('aria-label', t('a11y.card', { name: nameOf(c), rar: rarCard(c) }) + (it.isNew ? ' · NEW' : ''));
-    pack.flipped += 1;
-    if (SND) SND.flip(tier);
-    var fx = TIER_FX[tier];
-    setTimeout(function () {
-      var p = centerOf(slot);
-      if (fx.flash) flash(fx.flash);
-      if (fx.shake) shake($('packScreen'));
-      burst(p.x, p.y, fx.n, fx.c, { star: fx.star, dist: 90 + tier * 30 });
-    }, reduce ? 0 : 260);
-    $('liveText').textContent = nameOf(c) + ' · ' + rarOf(c.r) + (it.isNew ? ' · NEW' : '');
-    if (pack.flipped === pack.cards.length) packFinished();
+    var wrap = $('packOpen'), pk = wrap.querySelector('.pack');
+    if (pk) pk.classList.add('is-gone');
+    var fan = $('fan'), dots = $('countDots'), html = '', dh = '';
+    pack.res.cards.forEach(function (x, i) {
+      html += '<button class="pc" type="button" data-i="' + i + '" aria-label="' + esc(t('a11y.cardBack', { i: i + 1 })) + '"><span class="pc-in">' + backHTML() + cardHTML(x.id, { isNew: x.isNew }) + '</span></button>';
+      dh += '<i></i>';
+    });
+    fan.innerHTML = html; dots.innerHTML = dh;
+    var pcs = fan.children;
+    for (var i = 0; i < pcs.length; i++) {
+      stackPos(pcs[i], i);
+      if (!reduce && pcs[i].animate) pcs[i].animate([{ opacity: 0, translate: '0 60px' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: i * 50, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+    }
+    fan.classList.add('is-on');
+    if (SND) SND.slide();
+    setTimeout(function () { wrap.hidden = true; }, reduce ? 0 : 560);
+    $('flipAllBtn').hidden = false;
+    $('packSum').textContent = t('tapReveal');
+    setTimeout(function () { if (pcs[0]) try { pcs[0].focus({ preventScroll: true }); } catch (e) {} }, 80);
+  }
+  function setTag(c) {
+    var R = C.RARITIES[c.tier], tag = $('revealTag');
+    tag.className = 'reveal-tag t-' + c.r;
+    tag.innerHTML = esc(rar(c)) + ' · ' + R.code + ' ' + R.mark + '<b>' + esc(nameOf(c)) + '</b>';
+  }
+  function reveal(i, quick) {
+    var pc = $('fan').children[i];
+    if (!pc || pc.classList.contains('is-flip')) return;
+    var x = pack.res.cards[i], c = C.BY_ID[x.id], fx = TIER_FX[c.tier];
+    function doFlip() {
+      pc.classList.remove('is-tell');
+      pc.classList.add('is-flip');
+      pc.setAttribute('aria-label', t('a11y.card', { name: nameOf(c), rar: rar(c) }));
+      pack.flipped += 1;
+      var dot = $('countDots').children[i]; if (dot) dot.className = 'on';
+      if (quick) return;
+      if (SND) SND.flip(c.tier);
+      setTag(c);
+      $('rays').className = 'rays' + (fx.rays ? ' on t-' + c.r : '');
+      if (fx.n) { var p = centerOf(pc); burst(p.x, p.y, fx.n, fx.c, 120 + c.tier * 30); }
+      if (fx.flash) flash();
+      $('liveText').textContent = nameOf(c) + ' · ' + rar(c);
+    }
+    if (quick || reduce || c.tier < 2) { doFlip(); return; }
+    pack.busy = true;
+    pc.style.setProperty('--tc', RC[c.r]);
+    pc.classList.add('is-tell');
+    if (c.tier >= 4) $('rays').className = 'rays on t-' + c.r;
+    if (SND) SND.tell(c.tier);
+    setTimeout(function () { doFlip(); setTimeout(function () { if (pack) pack.busy = false; }, 260); }, c.tier >= 4 ? 950 : c.tier >= 3 ? 700 : 440);
+  }
+  function next() {
+    var fan = $('fan'), pcs = fan.children, cur = pcs[pack.top];
+    if (!cur) return;
+    var w = $('packStage').clientWidth || 390;
+    cur.style.setProperty('--x', (-w * 0.9) + 'px');
+    cur.style.setProperty('--rot', '-14deg');
+    cur.classList.add('is-out');
+    if (SND) SND.slide();
+    pack.top += 1;
+    for (var i = pack.top; i < pcs.length; i++) stackPos(pcs[i], i - pack.top);
+    if (pack.top >= pcs.length) summary();
+    else try { pcs[pack.top].focus({ preventScroll: true }); } catch (e) {}
+  }
+  function tapCard(i) {
+    if (!pack || pack.busy) return;
+    if ($('fan').classList.contains('is-summary')) { openDetail(pack.res.cards[i].id); return; }
+    if (i !== pack.top) return;
+    var pc = $('fan').children[i];
+    if (!pc.classList.contains('is-flip')) reveal(i);
+    else next();
   }
   function flipAll() {
     if (!pack) return;
-    if (!pack.torn) { tear(); return; }
-    for (var i = 0; i < pack.cards.length; i++) (function (k) { setTimeout(function () { flip(k); }, reduce ? 0 : k * 160); })(i);
+    if (!pack.torn) { pack.torn = true; $('packTip').hidden = true; deal(); }
+    var pcs = $('fan').children;
+    for (var i = 0; i < pcs.length; i++) reveal(i, true);
+    pack.busy = false;
+    summary();
   }
-  function packFinished() {
-    var nNew = pack.cards.filter(function (x) { return x.isNew; }).length;
-    var nDup = pack.cards.length - nNew;
-    var parts = [];
-    if (nNew) parts.push(t('sumNew', { n: nNew }));
-    if (nDup) parts.push(t('sumDup', { n: nDup }));
-    $('packSum').textContent = (pack.guaranteed ? t('sumGuarantee') + ' ' : '') + parts.join(' · ');
+  function layoutSummary() {
+    var pcs = $('fan').children, stage = $('packStage');
+    var W = stage.clientWidth || 390, H = stage.clientHeight || 600;
+    var base = pcs[0] ? pcs[0].offsetWidth || 240 : 240;
+    var w = Math.min(124, (W - 28) / 3), s = w / base, h = w * 88 / 63, gap = 10;
+    var top = -H * 0.47 + H * 0.12 + h / 2;
+    for (var i = 0; i < pcs.length; i++) {
+      var row = i < 3 ? 0 : 1, inRow = row ? 2 : 3, col = row ? i - 3 : i;
+      var x = (col - (inRow - 1) / 2) * (w + gap), y = top + row * (h + gap + 4);
+      pcs[i].classList.remove('is-out');
+      pcs[i].style.setProperty('--x', Math.round(x) + 'px');
+      pcs[i].style.setProperty('--y', Math.round(y) + 'px');
+      pcs[i].style.setProperty('--rot', '0deg');
+      pcs[i].style.setProperty('--s', s.toFixed(3));
+      pcs[i].style.zIndex = String(10 + i);
+    }
+  }
+  function summary() {
+    var fan = $('fan');
+    fan.classList.add('is-summary');
+    layoutSummary();
+    $('rays').className = 'rays';
+    var best = pack.res.cards[pack.res.cards.length - 1];
+    setTag(C.BY_ID[best.id]);
+    var nNew = pack.res.cards.filter(function (x) { return x.isNew; }).length;
+    var txt = t('sumNew', { n: nNew }) + ' · ' + t('sumDup', { n: pack.res.cards.length - nNew });
+    if (pack.res.guaranteed) txt += ' · ' + t('sumGuarantee');
+    $('packSum').textContent = txt;
     $('flipAllBtn').hidden = true;
     $('packDoneBtn').hidden = false;
-    var again = $('packAgainBtn');
-    again.hidden = false;
-    again.setAttribute('data-price', C.priceOf(pack.kind));
-    again.querySelector('span').textContent = t(pack.kind === 'premium' ? 'againPremium' : 'again');
-    again.disabled = st.coins < C.priceOf(pack.kind);
-    if (pack.completed) { var ds = pack.set, db = pack.bonus; setTimeout(function () { showDone(ds, db); }, reduce ? 0 : 900); }
+    var ag = $('packAgainBtn'), price = C.priceOf(lastKind);
+    ag.hidden = st.coins < price;
+    ag.setAttribute('data-price', fmt(price));
+    ag.innerHTML = '<span>' + t(lastKind === 'premium' ? 'againPremium' : 'again') + '</span>';
+    if (pack.res.completed) setTimeout(function () { showDone(pack ? pack.res.reg : st.region); }, reduce ? 0 : 900);
   }
   function packDone() {
+    if (!pack) { show('album'); return; }
+    view = pack.res.reg;
     pack = null;
-    $('rays').classList.remove('is-on');
     show('album');
   }
 
-  var doneSet = 1;
-  function showDone(set, bonus) {
-    doneSet = set || 1;
-    $('doneTitle').textContent = t(doneSet === 2 ? 'doneTitle2' : 'doneTitle');
-    var kc = C.keepsakeOf(doneSet);
-    $('doneBody').textContent = t(doneSet === 2 ? 'doneBody2' : 'doneBody', { n: fmt(bonus || C.SETS[doneSet - 1].bonus) });
-    $('doneKeep').textContent = t('doneKeep', { name: nameOf(kc) });
-    $('doneCard').innerHTML = cardHTML(kc.id);
+  /* ---------- completion ---------- */
+  function showDone(reg) {
+    var k = C.keepsakeOf(reg);
+    $('doneTitle').textContent = t('doneTitle', { name: regName(reg) });
+    $('doneBody').textContent = t('doneBody', { n: fmt(C.COMPLETE_BONUS) });
+    $('doneCard').innerHTML = cardHTML(k.id, { sm: true });
+    $('doneKeep').textContent = t('doneKeep', { name: nameOf(k) });
     $('doneSheet').hidden = false;
+    $('doneSheet').setAttribute('data-region', reg);
     if (SND) SND.fanfare();
-    var w = window.innerWidth || 390;
-    burst(w / 2, 220, 60, TIER_FX[5].c, { star: true, dist: 200 });
-    var dk = doneSet === 2 ? 'doneAt2' : 'doneAt';
-    if (!st[dk]) { st[dk] = new Date().toISOString().slice(0, 10); save(); }
+    var p = centerOf($('doneCard')); burst(p.x, p.y, 40, TIER_FX[5].c, 180);
     $('doneOk').focus();
   }
 
   /* ---------- album ---------- */
-  var filter = 'all', sortBy = 'no';
+  var filter = 'all';
   function renderAlbum() {
-    if (!C.unlocked(st, view)) view = 1;
-    var n = C.ownedCount(st, view), total = C.cardsOf(view).length, done = C.isDone(st, view);
-    $('albumCount').textContent = n + '/' + total;
-    $('albumBar').style.width = (n / total * 100) + '%';
-    $('albumLeft').textContent = n === total ? t('leftDone') : t('left', { n: total - n });
+    var reg = view, list = C.cardsOf(reg), n = C.ownedCount(st, reg);
+    regionChips($('albumRegions'), reg);
+    $('albumName').textContent = t('albumLine', { name: regName(reg) });
+    $('albumCount').textContent = n + '/' + C.REGION_SIZE;
+    $('albumBar').style.width = (n / C.REGION_SIZE * 100) + '%';
+    $('albumLeft').textContent = n === C.REGION_SIZE ? t('leftDone') : t('left', { n: C.REGION_SIZE - n });
+    $('rarRow').innerHTML = C.RARITIES.map(function (r) {
+      var k = C.rarityCount(st, reg, r.id);
+      return '<span class="rar-chip" style="--rc:' + RC[r.id] + '"><b>' + r.code + ' ' + r.mark + '</b>' + k.have + '/' + k.all + '</span>';
+    }).join('');
     var stamp = $('doneStamp');
-    stamp.hidden = !done;
-    if (done) stamp.textContent = t('stamp', { date: C.doneAt(st, view) || '' });
-    var kc = C.keepsakeOf(view), ks = $('keepSlot');
-    ks.innerHTML = st.owned[kc.id]
-      ? '<button class="cell keep-cell" type="button" data-id="' + kc.id + '" aria-label="' + t('a11y.card', { name: nameOf(kc), rar: rarCard(kc) }) + '">' + cardHTML(kc.id) +
-        (!st.seen[kc.id] ? '<span class="new-dot">NEW</span>' : '') + '</button><p class="keep-txt">' + t('keepOwned') + '</p>'
-      : '<div class="keep-cell keep-cell--lock" role="img" aria-label="' + t('keepLocked') + '"><div class="miss">' + C.art(kc.id, true) + '<b>★</b></div></div><p class="keep-txt">' + t('keepLocked') + '</p>';
-    var t1 = $('tab1'), t2 = $('tab2'), open2 = C.unlocked(st, 2);
-    t1.classList.toggle('is-on', view === 1); t1.setAttribute('aria-selected', view === 1 ? 'true' : 'false');
-    t2.classList.toggle('tab--lock', !open2);
-    t2.classList.toggle('is-on', view === 2); t2.setAttribute('aria-selected', view === 2 ? 'true' : 'false');
-    t2.setAttribute('aria-disabled', open2 ? 'false' : 'true');
-    t2.querySelector('svg').style.display = open2 ? 'none' : '';
-    t2.querySelector('span').textContent = open2 ? t('col2Short') : t('col2Lock');
-
-    var prev = C.bulkPreview(st, view), sa = $('sellAllBtn');
-    sa.disabled = prev.cards === 0;
-    sa.textContent = prev.cards ? t('sellAll', { n: prev.cards, c: fmt(prev.coins) }) : t('sellAllNone');
-
-    var list = C.cardsOf(view).slice();
-    if (sortBy === 'rar') list.sort(function (a, b) { return C.R_INDEX[b.r] - C.R_INDEX[a.r] || a.no - b.no; });
-    list = list.filter(function (c) {
-      var k = st.owned[c.id] || 0;
-      return filter === 'all' || (filter === 'dup' && k > 1) || (filter === 'miss' && k === 0);
+    stamp.hidden = !st.done[reg];
+    if (st.done[reg]) stamp.textContent = t('stamp', { date: st.done[reg] });
+    var k = C.keepsakeOf(reg);
+    $('keepSlot').innerHTML = '<div class="keep-wrap">' + (st.owned[k.id]
+      ? '<button class="cell" type="button" data-id="' + k.id + '" aria-label="' + esc(t('a11y.card', { name: nameOf(k), rar: rar(k) })) + '">' + cardHTML(k.id, { sm: true }) + '</button><p>' + t('keepOwned') + '</p>'
+      : '<div class="pocket">' + C.art(k.id, true) + '<span class="no">★</span></div><p>' + t('keepLocked') + '</p>') + '</div>';
+    var bp = C.bulkPreview(st, reg), sb = $('sellAllBtn');
+    sb.disabled = bp.cards < 1;
+    sb.textContent = bp.cards < 1 ? t('sellAllNone') : t('sellAll', { p: fmt(bp.coins) });
+    var shown = list.filter(function (c) {
+      var have = st.owned[c.id] || 0;
+      return filter === 'dup' ? have > 1 : filter === 'miss' ? have < 1 : true;
     });
     var html = '';
-    list.forEach(function (c) {
-      var k = st.owned[c.id] || 0;
-      if (k) {
-        html += '<button class="cell" type="button" data-id="' + c.id + '" aria-label="' + t('a11y.card', { name: nameOf(c), rar: rarOf(c.r) }) + '">' + cardHTML(c.id) +
-          (k > 1 ? '<span class="cnt">×' + k + '</span>' : '') + (!st.seen[c.id] ? '<span class="new-dot">NEW</span>' : '') + '</button>';
-      } else {
-        html += '<div class="cell" role="img" aria-label="' + t('a11y.missing', { no: pad(c.n) }) + '"><div class="miss">' + C.art(c.id, true) +
-          '<b>' + pad(c.n) + '</b><span class="miss-r">' + rarOf(c.r) + '</span></div></div>';
-      }
-    });
-    if (!list.length) html = '<p class="grid-empty">' + (filter === 'dup' ? t('emptyDup') : t('emptyMiss')) + '</p>';
+    for (var p = 0; p < shown.length; p += 9) {
+      html += '<div class="binder-page" data-page="' + esc(t('page', { n: p / 9 + 1 })) + '">';
+      shown.slice(p, p + 9).forEach(function (c) {
+        var have = st.owned[c.id] || 0;
+        if (have > 0) html += '<button class="cell" type="button" data-id="' + c.id + '" aria-label="' + esc(t('a11y.card', { name: nameOf(c), rar: rar(c) })) + '">' + cardHTML(c.id, { sm: true }) + (have > 1 ? '<span class="qty num">×' + have + '</span>' : '') + '</button>';
+        else html += '<div class="pocket miss" role="img" aria-label="' + esc(t('a11y.missing', { no: pad3(c.n) })) + '">' + C.art(c.id, true) + '<span class="no">No.' + pad3(c.n) + '</span></div>';
+      });
+      html += '</div>';
+    }
     $('grid').innerHTML = html;
     var segs = document.querySelectorAll('.seg-btn[data-filter]');
     for (var i = 0; i < segs.length; i++) segs[i].classList.toggle('is-on', segs[i].getAttribute('data-filter') === filter);
-    $('sortBtn').textContent = sortBy === 'no' ? t('sortNo') : t('sortRar');
   }
-
   function sellAll() {
-    var prev = C.bulkPreview(st, view);
-    if (!prev.cards) return;
-    var from = $('sellAllBtn');
-    C.sellAllDupes(st, view); save();
-    if (SND) SND.coin();
-    var p = centerOf(from); pop(p.x, p.y, '+' + fmt(prev.coins));
-    coinsFly(from, Math.min(12, 4 + prev.cards));
-    renderWallets(); renderAlbum();
+    var bp = C.bulkPreview(st, view);
+    if (bp.cards < 1) return;
+    confirmAsk(t('sellAllConfirm', { n: bp.cards, p: fmt(bp.coins) }), function () {
+      var got = C.sellAllDupes(st, view);
+      save(); renderAlbum(); renderWallets();
+      if (SND) SND.coin();
+      coinsFly($('sellAllBtn'), 8);
+      $('liveText').textContent = t('sold', { p: fmt(got.coins) });
+    });
+  }
+  var confirmGo = null;
+  function confirmAsk(text, go) {
+    confirmGo = go;
+    $('confirmText').textContent = text;
+    $('confirmSheet').hidden = false;
+    $('confirmNo').focus();
   }
 
-  /* ---------- detail ---------- */
-  var detailId = null, lastFocus = null;
+  /* ---------- big card ---------- */
+  var detailId = null, back = false, press = null;
   function openDetail(id) {
-    var c = C.BY_ID[id];
-    if (!c || !st.owned[id]) return;
-    detailId = id; lastFocus = document.activeElement;
-    if (!st.seen[id]) { st.seen[id] = 1; save(); }
-    $('detailCard').innerHTML = cardHTML(id);
-    var mc = $('detailCard').firstChild;
-    mc.querySelector('.mc-name').id = 'detailName';
+    detailId = id; back = false;
     renderDetail();
     $('detail').hidden = false;
     $('detailClose').focus();
   }
   function renderDetail() {
-    var k = st.owned[detailId] || 0, d = Math.max(0, k - 1), keep = !!C.BY_ID[detailId].keep;
-    $('detailOwn').textContent = keep ? t('keepOwned') : (d ? t('ownDup', { n: k, d: d }) : t('own', { n: k }));
-    var b = $('sellBtn');
-    b.disabled = keep || d === 0;
-    b.textContent = keep ? t('keepNoSell') : (d ? t('sellOne', { p: fmt(C.sellPrice(detailId)) }) : t('sellNo'));
-  }
-  function closeDetail() {
-    $('detail').hidden = true; detailId = null;
-    renderAlbum();
-    if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {}
-  }
-  function trySell() {
-    if (!detailId || C.BY_ID[detailId].keep || C.dupes(st, detailId) < 1) return;
     var c = C.BY_ID[detailId];
-    if (C.R_INDEX[c.r] >= C.R_INDEX.legend) {
-      $('confirmText').textContent = t('confirm', { rar: rarOf(c.r), name: nameOf(c), p: fmt(C.sellPrice(detailId)) });
-      $('confirmSheet').hidden = false;
-      $('confirmNo').focus();
-      return;
-    }
-    doSell();
+    if (!c) return;
+    var dc = $('detailCard');
+    dc.className = 'detail-card' + (back ? ' is-back' : '');
+    dc.innerHTML = '<div class="flipper">' + cardHTML(c.id) + backHTML() + '</div>';
+    $('detailName').textContent = nameOf(c);
+    $('detailEn').textContent = en() ? c.ko : c.en;
+    var R = C.RARITIES[c.tier];
+    $('detailMeta').innerHTML = '<span class="tag tag--rar" style="--rc:' + RC[c.r] + '">' + esc(rar(c)) + ' · ' + R.code + ' ' + R.mark + '</span>' +
+      '<span class="tag">' + elName(c.el) + '</span><span class="tag">' + esc(regName(c.reg)) + (c.keep ? '' : ' · No.' + pad3(c.n)) + '</span>';
+    $('detailStory').textContent = lineOf(c);
+    $('detailSkill').innerHTML = '<b>' + t('skill') + ' · ' + esc(skillName(c)) + '</b>' + esc(skillDesc(c)) + ' · ' + t('atk') + ' ' + c.atk + ' · ' + t('hp') + ' ' + c.hp;
+    var have = st.owned[c.id] || 0;
+    $('detailOwn').textContent = t('own', { n: have });
+    var sb = $('sellBtn');
+    if (c.keep) { sb.disabled = true; sb.textContent = t('keepNoSell'); }
+    else if (have < 2) { sb.disabled = true; sb.textContent = t('sellNo'); }
+    else { sb.disabled = false; sb.textContent = t('sellOne', { p: fmt(C.sellPrice(c.id)) }); }
+  }
+  function closeDetail() { $('detail').hidden = true; detailId = null; if (screen === 'album') renderAlbum(); }
+  function trySell() {
+    var c = C.BY_ID[detailId];
+    if (!c || c.keep || C.dupes(st, c.id) < 1) return;
+    if (c.tier >= C.R_INDEX.legend) confirmAsk(t('confirm', { rar: rar(c), name: nameOf(c), p: fmt(C.sellPrice(c.id)) }), doSell);
+    else doSell();
   }
   function doSell() {
     var got = C.sellOne(st, detailId);
     if (!got) return;
-    save();
+    save(); renderDetail(); renderWallets();
     if (SND) SND.coin();
-    var from = $('sellBtn'), p = centerOf(from);
-    pop(p.x, p.y, t('sold', { p: fmt(got) }));
-    coinsFly(from, 6);
-    renderWallets(); renderDetail();
+    $('liveText').textContent = t('sold', { p: fmt(got) });
   }
-  function holo(ev) {
-    var mc = $('detailCard').firstChild;
+  function tilt(el, ev) {
+    var mc = el.querySelector('.mc');
     if (!mc) return;
-    var r = mc.getBoundingClientRect();
-    var x = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
-    var y = Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height));
-    mc.style.setProperty('--mx', Math.round(x * 100) + '%');
+    var r = el.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height;
+    px = Math.max(0, Math.min(1, px)); py = Math.max(0, Math.min(1, py));
+    mc.style.setProperty('--mx', Math.round(px * 100) + '%');
+    mc.style.setProperty('--my', Math.round(py * 100) + '%');
+    mc.style.setProperty('--fx', Math.round(30 + px * 40) + '%');
+    mc.style.setProperty('--fy', Math.round(30 + py * 40) + '%');
     if (!reduce) {
-      mc.style.setProperty('--ry', ((x - 0.5) * 16).toFixed(1) + 'deg');
-      mc.style.setProperty('--rx', ((0.5 - y) * 12).toFixed(1) + 'deg');
+      mc.style.setProperty('--ry', ((px - 0.5) * 24).toFixed(1) + 'deg');
+      mc.style.setProperty('--rx', ((0.5 - py) * 20).toFixed(1) + 'deg');
     }
-    mc.classList.add('is-touch');
   }
-  function holoEnd() {
-    var mc = $('detailCard').firstChild;
+  function untilt(el) {
+    var mc = el.querySelector('.mc');
     if (!mc) return;
-    mc.classList.remove('is-touch');
-    mc.style.setProperty('--ry', '0deg'); mc.style.setProperty('--rx', '0deg');
+    ['--rx', '--ry'].forEach(function (k) { mc.style.setProperty(k, '0deg'); });
   }
 
-  /* ---------- mini game: 도토리 타이밍 ---------- */
+  /* ---------- mini game: 달빛 타이밍 ---------- */
   var mini = null, raf = 0;
   var ZONES = [0.2, 0.18, 0.16, 0.14, 0.13];
   function startMini() {
@@ -454,7 +545,7 @@
       newRound();
       var dots = $('miniDots').children;
       for (var i = 0; i < dots.length; i++) dots[i].className = '';
-      $('miniJudge').textContent = '\u00a0'; $('miniJudge').className = 'mini-judge';
+      $('miniJudge').textContent = '\u00a0';
       show('mini');
       $('tapBtn').disabled = false;
       $('tapBtn').focus();
@@ -467,7 +558,6 @@
     mini.zone = 0.12 + rnd() * (0.76 - mini.w);
     var z = $('zone');
     z.style.left = (mini.zone * 100) + '%'; z.style.width = (mini.w * 100) + '%';
-    z.className = 'zone';
   }
   function placeNut() { $('nut').style.transform = 'translateX(' + Math.round(mini.x * $('track').clientWidth) + 'px)'; }
   function loop(ts) {
@@ -491,12 +581,11 @@
     mini.wait = true;
     var dot = $('miniDots').children[mini.round], j = $('miniJudge');
     if (inZone) {
-      mini.hits += 1; dot.className = 'is-hit'; j.textContent = t('hit'); j.className = 'mini-judge is-hit';
-      $('zone').className = 'zone is-hit';
+      mini.hits += 1; dot.className = 'hit'; j.textContent = t('hit');
       if (SND) SND.hit();
-      var p = centerOf($('nut')); burst(p.x, p.y, 10, ['#9AD07F', '#FFE08A', '#FFFFFF'], { star: true, dist: 70 });
+      var p = centerOf($('nut')); burst(p.x, p.y, 10, ['#fff4c8', '#e2c27a'], 70);
     } else {
-      dot.className = 'is-miss'; j.textContent = t('miss'); j.className = 'mini-judge is-miss';
+      dot.className = 'miss'; j.textContent = t('miss');
       if (SND) SND.miss();
     }
     mini.round += 1;
@@ -504,11 +593,11 @@
       if (!mini) return;
       if (mini.round >= 5) { finishMini(mini.hits); return; }
       newRound(); mini.wait = false;
-      j.textContent = '\u00a0'; j.className = 'mini-judge';
+      j.textContent = '\u00a0';
     }, reduce ? 150 : 650);
   }
   function finishMini(hits) {
-    if (mini) { mini.done = true; }
+    if (mini) mini.done = true;
     cancelAnimationFrame(raf);
     var r = C.miniReward(hits);
     st.coins += r.coins; st.plays += 1; save();
@@ -520,60 +609,88 @@
     show('result');
     if (SND) SND.coin();
     var p = centerOf($('resultCoins'));
-    burst(p.x, p.y, 16, ['#F2C14E', '#FFF3BF', '#C48A1C'], { dist: 110 });
+    burst(p.x, p.y, 16, ['#ffe9a8', '#e2c27a', '#b8913f'], 110);
     $('againBtn').focus();
   }
   function collect() {
-    var from = $('resultCoins');
+    var from = $('resultCoins'), a = from ? centerOf(from) : null;
     show('home');
-    coinsFly(from, 8);
+    if (a) { var ghost = document.createElement('i'); ghost.style.cssText = 'position:fixed;left:' + a.x + 'px;top:' + a.y + 'px;width:1px;height:1px'; document.body.appendChild(ghost); coinsFly(ghost, 8); kill(ghost, 100); }
   }
 
   /* ---------- odds table ---------- */
   function renderOdds() {
-    var sw = { common: '#B9C7A5', shiny: '#8FD3F0', rare: '#4F86E8', hero: '#9B6CE0', legend: '#E2B34A', rainbow: 'linear-gradient(90deg,#FF8FA3,#FFD27A,#9BE3A8,#8FC8FF,#C3A3FF)' };
     var rows = '<thead><tr><th>' + t('oddsRar') + '</th><th>' + t('oddsRate') + '</th><th>' + t('oddsPrem') + '</th><th>' + t('oddsSell') + '</th></tr></thead><tbody>';
     C.RARITIES.forEach(function (r) {
-      var n = C.cardsOf(C.activeSet(st)).filter(function (c) { return c.r === r.id; }).length;
-      rows += '<tr><td><i class="sw" style="background:' + sw[r.id] + '"></i>' + (lang() === 'en' ? r.en : r.ko) + ' · ' + t('oddsCards', { n: n }) + '</td><td>' + r.rate + '%</td><td>' + r.prem + '%</td><td>' + fmt(r.sell) + '</td></tr>';
+      rows += '<tr style="--rc:' + RC[r.id] + '"><td><b>' + r.code + ' ' + r.mark + '</b> ' + (en() ? r.en : r.ko) + '</td><td>' + r.rate + '%</td><td>' + r.prem + '%</td><td>' + fmt(r.sell) + '</td></tr>';
     });
     $('oddsTable').innerHTML = rows + '</tbody>';
   }
-
-  /* ---------- wire ---------- */
   function setMuteUi() {
-    var b = $('soundBtn');
-    b.classList.toggle('is-muted', muted);
-    b.setAttribute('aria-pressed', muted ? 'false' : 'true');
-    b.setAttribute('aria-label', muted ? t('a11y.soundOn') : t('a11y.soundOff'));
     if (SND) SND.setMuted(muted);
+    var b = $('soundBtn');
+    b.setAttribute('aria-pressed', String(!muted));
+    b.setAttribute('aria-label', t(muted ? 'a11y.soundOn' : 'a11y.soundOff'));
+  }
+  function showMigration() {
+    if (!(st.refund > 0)) return;
+    $('migBody').textContent = t('migBody', { n: fmt(st.refund) });
+    $('migSheet').hidden = false;
+    $('migOk').focus();
   }
   function refreshTexts() {
-    renderOdds(); renderWallets();
+    renderOdds(); setMuteUi();
     if (screen === 'home') renderHome();
     if (screen === 'album') renderAlbum();
-    if (detailId) { var id = detailId; $('detailCard').innerHTML = cardHTML(id); renderDetail(); }
-    setMuteUi();
+    if (detailId) renderDetail();
+    renderWallets();
   }
 
+  /* ---------- wiring ---------- */
   function wire() {
     $('startBtn').addEventListener('click', function () {
       if (SND) SND.unlock();
-      if (this.getAttribute('data-mode') === 'mini') startMini(); else buy();
+      if ($('startBtn').getAttribute('data-mode') === 'mini') startMini(); else buy('basic');
     });
     $('premiumBtn').addEventListener('click', function () { if (SND) SND.unlock(); buy('premium'); });
-    $('packHero').addEventListener('click', function () { if (st.coins >= C.PACK_PRICE) buy(); else startMini(); });
-    $('albumBtn').addEventListener('click', function () { view = C.activeSet(st); show('album'); });
-    function pickSet(n) {
-      if (!C.unlocked(st, n)) return;
-      view = n; C.setActive(st, n); save();
-      filter = 'all'; renderAlbum();
+    $('packHero').addEventListener('click', function () { if (SND) SND.unlock(); if (st.coins >= C.PACK_PRICE) buy('basic'); else startMini(); });
+    $('packHero').addEventListener('pointermove', function (e) {
+      var pk = this.querySelector('.pack');
+      if (!pk || reduce) return;
+      var r = this.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+      pk.style.setProperty('--mx', Math.round(px * 100) + '%');
+      pk.style.setProperty('--ry', ((px - 0.5) * 16).toFixed(1) + 'deg');
+      pk.style.setProperty('--rx', ((0.5 - py) * 12).toFixed(1) + 'deg');
+    });
+    $('packHero').addEventListener('pointerleave', function () { var pk = this.querySelector('.pack'); if (pk) { pk.style.setProperty('--rx', '0deg'); pk.style.setProperty('--ry', '0deg'); } });
+    function pickRegion(e) {
+      var b = e.target.closest('[data-region]');
+      if (!b) return;
+      var id = b.getAttribute('data-region');
+      if (this.id === 'regionList') { C.setRegion(st, id); save(); renderHome(); if (SND) SND.crinkle(); }
+      else { view = id; C.setRegion(st, id); save(); renderAlbum(); }
     }
-    $('tab1').addEventListener('click', function () { pickSet(1); });
-    $('tab2').addEventListener('click', function () { pickSet(2); });
-    $('miniBtn').addEventListener('click', startMini);
+    $('regionList').addEventListener('click', pickRegion);
+    $('albumRegions').addEventListener('click', pickRegion);
+    $('albumBtn').addEventListener('click', function () { view = st.region; show('album'); });
+    $('miniBtn').addEventListener('click', function () { startMini(); });
     $('soundBtn').addEventListener('click', function () { muted = !muted; setMuteUi(); save(); });
-    $('packOpen').addEventListener('click', tear);
+
+    var po = $('packOpen');
+    po.addEventListener('pointerdown', tearDown);
+    po.addEventListener('pointermove', tearMove);
+    po.addEventListener('pointerup', tearUp);
+    po.addEventListener('pointercancel', tearUp);
+    po.addEventListener('click', function () { if (pack && !pack.torn) tear(); });
+    $('fan').addEventListener('click', function (e) {
+      var b = e.target.closest('.pc');
+      if (b) tapCard(+b.getAttribute('data-i'));
+    });
+    $('fan').addEventListener('pointermove', function (e) {
+      if (!pack || $('fan').classList.contains('is-summary')) return;
+      var b = $('fan').children[pack.top];
+      if (b && b.classList.contains('is-flip')) tilt(b, e);
+    });
     $('flipAllBtn').addEventListener('click', flipAll);
     $('packDoneBtn').addEventListener('click', packDone);
     $('packAgainBtn').addEventListener('click', function () { buy(lastKind); });
@@ -583,29 +700,32 @@
     $('track').addEventListener('pointerdown', function () { miniTap(); });
     $('againBtn').addEventListener('click', collect);
     $('miniAgainBtn').addEventListener('click', startMini);
-    $('sortBtn').addEventListener('click', function () { sortBy = sortBy === 'no' ? 'rar' : 'no'; renderAlbum(); });
     var segs = document.querySelectorAll('.seg-btn[data-filter]');
     for (var i = 0; i < segs.length; i++) segs[i].addEventListener('click', function () { filter = this.getAttribute('data-filter'); renderAlbum(); });
     $('sellAllBtn').addEventListener('click', sellAll);
-    $('grid').addEventListener('click', function (e) {
-      var cell = e.target.closest ? e.target.closest('button.cell') : null;
-      if (cell) openDetail(cell.getAttribute('data-id'));
-    });
-    $('keepSlot').addEventListener('click', function (e) {
-      var cell = e.target.closest ? e.target.closest('button.cell') : null;
-      if (cell) openDetail(cell.getAttribute('data-id'));
-    });
+    function cellClick(e) { var b = e.target.closest('button.cell'); if (b) openDetail(b.getAttribute('data-id')); }
+    $('grid').addEventListener('click', cellClick);
+    $('keepSlot').addEventListener('click', cellClick);
     $('detailClose').addEventListener('click', closeDetail);
     $('detail').addEventListener('click', function (e) { if (e.target === this) closeDetail(); });
     $('sellBtn').addEventListener('click', trySell);
-    $('confirmYes').addEventListener('click', function () { $('confirmSheet').hidden = true; doSell(); $('sellBtn').focus(); });
-    $('confirmNo').addEventListener('click', function () { $('confirmSheet').hidden = true; $('sellBtn').focus(); });
-    $('doneOk').addEventListener('click', function () { $('doneSheet').hidden = true; view = doneSet; if (screen === 'pack') packDone(); else show('album'); });
+    $('confirmYes').addEventListener('click', function () { $('confirmSheet').hidden = true; var go = confirmGo; confirmGo = null; if (go) go(); });
+    $('confirmNo').addEventListener('click', function () { $('confirmSheet').hidden = true; confirmGo = null; });
+    $('doneOk').addEventListener('click', function () {
+      $('doneSheet').hidden = true;
+      view = $('doneSheet').getAttribute('data-region') || st.region;
+      if (screen === 'pack') packDone(); else show('album');
+    });
+    $('migOk').addEventListener('click', function () { $('migSheet').hidden = true; st.refund = 0; save(); });
     var dc = $('detailCard');
-    dc.addEventListener('pointermove', holo);
-    dc.addEventListener('pointerdown', holo);
-    dc.addEventListener('pointerleave', holoEnd);
-    dc.addEventListener('pointerup', holoEnd);
+    dc.addEventListener('pointerdown', function (e) { press = { x: e.clientX, y: e.clientY }; tilt(dc, e); });
+    dc.addEventListener('pointermove', function (e) { tilt(dc, e); });
+    dc.addEventListener('pointerleave', function () { untilt(dc); });
+    dc.addEventListener('click', function (e) {
+      if (press && Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) > 10) { press = null; return; }
+      press = null; back = !back; dc.classList.toggle('is-back', back); if (SND) SND.flip(0);
+    });
+    dc.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); back = !back; dc.classList.toggle('is-back', back); } });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         if (!$('confirmSheet').hidden) { $('confirmSheet').hidden = true; return; }
@@ -616,51 +736,49 @@
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && mini && screen === 'mini') { mini.last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }
     });
-    window.addEventListener('resize', function () {
-      if (screen === 'pack' && pack) {
-        var s = $('fan').children;
-        for (var i = 0; i < s.length; i++) if (s[i].classList.contains('is-out')) s[i].style.transform = slotPos(i);
-      }
-    });
+    window.addEventListener('resize', function () { if (screen === 'pack' && pack && $('fan').classList.contains('is-summary')) layoutSummary(); });
     if (I18N && I18N.onChange) I18N.onChange(refreshTexts);
   }
 
   load();
+  view = st.region;
   wire();
   setMuteUi();
   renderOdds();
   show('home');
+  showMigration();
 
   /* QA hook (tools/qa.py) — drives the same functions the buttons call. */
   window.__cards = {
     version: VERSION,
     setSeed: function (n) { rnd = C.mulberry32(n >>> 0); },
-    reset: function () { st = C.newState(); save(); pack = null; mini = null; show('home'); },
+    reset: function () { st = C.newState(); muted = false; save(); pack = null; mini = null; view = st.region; $('migSheet').hidden = true; show('home'); },
     grant: function (n) { st.coins += n; save(); renderWallets(); if (screen === 'home') renderHome(); },
-    buy: buy, buyPremium: function () { return buy('premium'); }, tear: tear, flip: flip, flipAll: flipAll, done: packDone,
-    home: function () { show('home'); }, album: function (n) { if (n && C.unlocked(st, n)) view = n; show('album'); },
-    pickSet: function (n) { $(n === 2 ? 'tab2' : 'tab1').click(); },
-    /* own every card of a set but one (QA: reach the completion flow quickly) */
-    fillSet: function (n, leave) {
-      C.cardsOf(n).forEach(function (c, i) { if (i !== leave) st.owned[c.id] = Math.max(1, st.owned[c.id] || 0); });
+    buy: buy, buyPremium: function () { return buy('premium'); }, tear: tear, reveal: function () { tapCard(pack ? pack.top : 0); }, flipAll: flipAll, done: packDone,
+    home: function () { show('home'); }, album: function (reg) { if (reg && C.REG[reg]) view = reg; show('album'); },
+    region: function (reg) { C.setRegion(st, reg); view = st.region; save(); if (screen === 'home') renderHome(); if (screen === 'album') renderAlbum(); },
+    /* own every card of a region but one (QA: reach the completion flow quickly) */
+    fillRegion: function (reg, leave) {
+      C.cardsOf(reg).forEach(function (c, i) { if (i !== leave) st.owned[c.id] = Math.max(1, st.owned[c.id] || 0); });
       save(); if (screen === 'home') renderHome();
     },
-    /* next pack of the active set gets the 10th-pack guarantee */
-    guaranteeNext: function () { st[C.activeSet(st) === 2 ? 'sinceNew2' : 'sinceNew'] = C.GUARANTEE_EVERY - 1; save(); },
+    guaranteeNext: function () { st.sinceNew[st.region] = C.GUARANTEE_EVERY - 1; save(); },
     filter: function (f) { filter = f; renderAlbum(); },
     detail: openDetail, close: closeDetail, sell: trySell, confirm: function () { $('confirmYes').click(); },
     sellAll: sellAll, mini: startMini, tap: miniTap, finishMini: finishMini,
     state: function () {
+      var reg = st.region;
       return {
-        screen: screen, coins: st.coins, owned: C.ownedCount(st), packs: st.packs, sinceNew: st.sinceNew, plays: st.plays,
-        done: st.done, set: C.activeSet(st), view: view, done2: st.done2, owned2: C.ownedCount(st, 2),
-        wallet: $('walletHome').getAttribute('aria-label'), tab2Open: C.unlocked(st, 2), fan: $('fan').children.length, flipped: pack ? pack.flipped : null,
-        pack: pack ? pack.cards.map(function (x) { return x.id; }) : null, kind: pack ? pack.kind : null,
-        keep1: !!st.owned.k1, keep2: !!st.owned.k2, keepCell: !!$('keepSlot').querySelector('button.cell'),
+        screen: screen, coins: st.coins, owned: C.ownedCount(st), packs: st.packs, plays: st.plays, region: reg, view: view,
+        ownedRegion: C.ownedCount(st, reg), done: !!st.done[reg], doneView: !!st.done[view], doneMap: st.done, sinceNew: st.sinceNew[reg],
+        wallet: $('walletHome').getAttribute('aria-label'), fan: $('fan').children.length, flipped: pack ? pack.flipped : null,
+        pack: pack ? pack.res.cards.map(function (x) { return x.id; }) : null, kind: pack ? pack.kind : null,
+        keep: !!st.owned['k' + reg], keepCell: !!$('keepSlot').querySelector('button.cell'),
         premiumOff: $('premiumBtn').disabled, doneCard: !!$('doneCard').querySelector('.mc.is-keep'),
         cells: $('grid').querySelectorAll('button.cell').length, missing: $('grid').querySelectorAll('.miss').length,
-        detail: detailId, confirm: !$('confirmSheet').hidden, doneSheet: !$('doneSheet').hidden,
-        round: mini ? mini.round : null, fx: $('fx').childElementCount
+        pages: $('grid').querySelectorAll('.binder-page').length, regions: $('regionList').children.length,
+        detail: detailId, detailOpen: !$('detail').hidden, confirm: !$('confirmSheet').hidden, doneSheet: !$('doneSheet').hidden,
+        migOpen: !$('migSheet').hidden, refund: st.refund, round: mini ? mini.round : null, fx: $('fx').childElementCount
       };
     }
   };

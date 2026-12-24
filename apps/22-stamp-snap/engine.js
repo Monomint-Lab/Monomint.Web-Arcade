@@ -1,80 +1,104 @@
-/* 도장 쾅! — 카드 규칙 (화면 없음, node로도 검사 가능) */
+/* 도장 쾅! — 규칙: 서류 뽑기·점수·콤보·피버·황금 티켓·시간 (화면 없음, node로도 검사 가능) */
 (function (root) {
   'use strict';
-  var COLORS = ['#f4a64c', '#8fb6ff', '#f58fb4', '#9be08a'];
-  var TRAITS = {
-    animal: ['cat', 'dog', 'rabbit', 'bear'],
+  var LIMIT = 30000, PENALTY = 2000, FEVER = 5, TUTORIAL = 5, MIXED = 10, GOLD_EVERY = 10, GOLD_WAVE = 3;
+  var TYPES = ['passport', 'cat', 'parcel']; /* 황금 티켓(gold)은 보너스 때만 나온다 */
+  var VALUES = {
+    pic: [0, 1, 2, 3],
     color: [0, 1, 2, 3],
-    ears: ['up', 'fold', 'round'],
-    hat: ['none', 'cap', 'crown', 'ribbon'],
-    whisker: [1, 2, 3],
-    mark: ['none', 'star', 'heart', 'dot']
+    date: ['12.03', '12.11', '12.24', '12.27', '01.05', '08.19'],
+    seal: ['ok', 'broken'],
+    mark: ['up', 'flip'],
+    water: [true, false]
   };
-  var KEYS = Object.keys(TRAITS);
+  var KEYS = ['pic', 'color', 'date', 'code', 'seal', 'mark', 'water'];
+  var BADGES = [5, 10, 15, 20, 30]; /* 최고 연속 도장 수 */
 
   function pick(list, rnd) { return list[Math.floor(rnd() * list.length)]; }
+  function other(list, not, rnd) { return pick(list.filter(function (v) { return v !== not; }), rnd); }
 
-  function card(rnd) {
-    var c = {};
-    KEYS.forEach(function (k) { c[k] = pick(TRAITS[k], rnd); });
-    return c;
+  function makeCode(rnd) {
+    var d = function () { return Math.floor(rnd() * 10); };
+    return pick(['A', 'K', 'M', 'R'], rnd) + d() + '-' + d() + d();
+  }
+  /* 숫자 하나만, 한눈에 모양이 다른 숫자로 바꾼다 */
+  var SWAP = ['7', '4', '7', '1', '1', '4', '1', '0', '1', '4'];
+  function forgeCode(code, rnd) {
+    var at = pick([1, 3, 4], rnd);
+    return code.slice(0, at) + SWAP[+code.charAt(at)] + code.slice(at + 1);
   }
 
-  /* 위조는 항상 정확히 한 가지만 다르다. */
-  function round(rnd) {
+  /* n번째(0부터) 서류에 나올 수 있는 종류와 함정 */
+  function stage(n) {
+    if (n < TUTORIAL) return { types: ['cat'], traps: ['pic', 'color'] };
+    if (n < MIXED) return { types: TYPES, traps: ['pic', 'color', 'mark', 'seal'] };
+    return { types: TYPES, traps: KEYS };
+  }
+
+  /* 위조는 항상 정확히 한 가지만 다르다. 첫 장은 진짜, 둘째 장은 가짜로 두 답을 먼저 보여 준다. */
+  function round(rnd, n, gold) {
     rnd = rnd || Math.random;
-    var ref = card(rnd), ticket = {}, diff = null;
-    KEYS.forEach(function (k) { ticket[k] = ref[k]; });
-    if (rnd() < 0.5) {
-      diff = pick(KEYS, rnd);
-      ticket[diff] = pick(TRAITS[diff].filter(function (v) { return v !== ref[diff]; }), rnd);
+    n = n || 0;
+    var s = stage(n), type = gold ? 'gold' : pick(s.types, rnd);
+    var ref = {
+      type: type, pic: pick(VALUES.pic, rnd), color: pick(VALUES.color, rnd),
+      date: pick(VALUES.date, rnd), code: makeCode(rnd), seal: 'ok', mark: 'up', water: true
+    };
+    var ticket = {}, diff = null, fake = rnd() < 0.5;
+    Object.keys(ref).forEach(function (k) { ticket[k] = ref[k]; });
+    if (n === 0) fake = false;
+    if (n === 1) fake = true;
+    if (fake) {
+      diff = n === 1 ? 'pic' : pick(s.traps, rnd);
+      ticket[diff] = diff === 'code' ? forgeCode(ref.code, rnd) : other(VALUES[diff], ref[diff], rnd);
     }
-    return { ref: ref, ticket: ticket, diff: diff };
+    return { type: type, ref: ref, ticket: ticket, diff: diff, gold: !!gold, n: n };
   }
 
-  function svg(c) {
-    var fill = COLORS[c.color], line = '#241a14';
-    var ears;
-    /* 귀 모양(ears)은 동물과 별개의 속성이라 어느 동물이든 셋 중 하나를 단다. */
-    if (c.ears === 'up') ears = '<path d="M22 52L20 14l28 20zM98 52l2-38-28 20z"/>';
-    else if (c.ears === 'fold') ears = '<path d="M34 34Q6 30 10 72q14 2 22-18zM86 34q28-4 24 38-14 2-22-18z"/>';
-    else ears = '<circle cx="28" cy="34" r="16"/><circle cx="92" cy="34" r="16"/>';
+  function start(now) {
+    return { score: 0, combo: 0, maxCombo: 0, tries: 0, hits: 0, dealt: 0, gold: 0, goldHits: 0, endAt: now + LIMIT };
+  }
+  function deal(s, rnd) {
+    var gold = s.gold > 0;
+    if (gold) s.gold -= 1;
+    var r = round(rnd, s.dealt, gold);
+    s.dealt += 1;
+    return r;
+  }
+  function left(s, now) { return Math.max(0, s.endAt - now); }
 
-    var nose = {
-      cat: '<path d="M55 76h10l-5 6z" fill="#c4405f"/><path d="M50 88q5 5 10-2 5 7 10 2" fill="none"/>',
-      dog: '<ellipse cx="60" cy="86" rx="18" ry="14" fill="#fff6e8"/><ellipse cx="60" cy="79" rx="8" ry="6" fill="' + line + '"/><path d="M55 91q5 4 10 0" fill="none"/>',
-      rabbit: '<path d="M56 77h8l-4 5z" fill="#c4405f"/><path d="M54 85h12v12H54zM60 85v12" fill="#fff"/>',
-      bear: '<circle cx="60" cy="84" r="17" fill="#fff6e8"/><circle cx="60" cy="78" r="6" fill="' + line + '"/><path d="M60 84v7" fill="none"/>'
-    }[c.animal];
-
-    var whisk = '', i, y;
-    for (i = 0; i < c.whisker; i++) {
-      y = c.whisker === 1 ? 82 : 72 + i * (20 / (c.whisker - 1));
-      whisk += '<path d="M34 ' + y + 'L6 ' + (y - 4) + 'M86 ' + y + 'l28-4" fill="none"/>';
+  /* 도장 한 번. 시간이 다 됐으면 아무것도 바꾸지 않는다. */
+  function judge(s, ok, r, now) {
+    var res = { right: false, over: false, points: 0, feverStart: false, goldStart: false };
+    if (!left(s, now)) { res.over = true; return res; }
+    s.tries += 1;
+    res.right = ok === (r.diff === null);
+    if (res.right) {
+      s.hits += 1;
+      s.combo += 1;
+      s.maxCombo = Math.max(s.maxCombo, s.combo);
+      res.points = (s.combo >= FEVER ? 2 : 1) * (r.gold ? 2 : 1);
+      s.score += res.points;
+      if (r.gold) s.goldHits += 1;
+      res.feverStart = s.combo === FEVER;
+      if (s.combo % GOLD_EVERY === 0) { s.gold = GOLD_WAVE; res.goldStart = true; }
+    } else {
+      s.combo = 0;
+      s.gold = 0;
+      s.endAt -= PENALTY;
+      res.over = !left(s, now);
     }
-
-    var hat = {
-      none: '',
-      cap: '<path d="M38 34q2-24 22-24t22 24z" fill="#e5484d"/><path d="M78 34h22" stroke-width="6"/>',
-      crown: '<path d="M38 34V10l12 12 10-16 10 16 12-12v24z" fill="#ffd84a"/>',
-      ribbon: '<path d="M60 26L34 12v28zM60 26l26-14v28z" fill="#b25cff"/><circle cx="60" cy="26" r="7" fill="#b25cff"/>'
-    }[c.hat];
-
-    var mark = {
-      none: '',
-      star: '<path d="M60 41l3.500 7 8 1-6 5.500 1.500 8-7-4-7 4 1.500-8-6-5.500 8-1z" fill="#fff"/>',
-      heart: '<path d="M60 60c-16-10-10-22 0-13 10-9 16 3 0 13z" fill="#fff"/>',
-      dot: '<circle cx="60" cy="50" r="7" fill="#fff"/>'
-    }[c.mark];
-
-    return '<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">' +
-      '<g stroke="' + line + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">' +
-      '<g fill="' + fill + '">' + ears + '<ellipse cx="60" cy="70" rx="42" ry="40"/></g>' +
-      '<circle cx="43" cy="66" r="5" fill="' + line + '"/><circle cx="77" cy="66" r="5" fill="' + line + '"/>' +
-      nose + whisk + mark + hat + '</g></svg>';
+    return res;
   }
 
-  var api = { KEYS: KEYS, TRAITS: TRAITS, round: round, svg: svg };
+  function rate(s) { return s.tries ? Math.round(s.hits / s.tries * 100) : 0; }
+  function badges(bestCombo) { return BADGES.map(function (n) { return { at: n, on: bestCombo >= n }; }); }
+
+  var api = {
+    LIMIT: LIMIT, PENALTY: PENALTY, FEVER: FEVER, TUTORIAL: TUTORIAL, MIXED: MIXED,
+    GOLD_EVERY: GOLD_EVERY, GOLD_WAVE: GOLD_WAVE, TYPES: TYPES, KEYS: KEYS, VALUES: VALUES, BADGES: BADGES,
+    stage: stage, round: round, start: start, deal: deal, left: left, judge: judge, rate: rate, badges: badges
+  };
   if (typeof module !== 'undefined') module.exports = api;
   root.Stamp = api;
 })(this);

@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.11.1)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.12.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -106,6 +106,20 @@
     for (var i = 0; i < ids.length; i++) if (SPECIALS[ids[i]]) return ids[i];
     return null;
   }
+  /* v1.12.0 장수 스킬: a side carries up to SKILL_SLOTS specials, picked from its own line-up's heroes.
+     want = the player's pick (heroes not in the line-up or without a special are dropped);
+     with no pick, only the first hero with a special goes, as before.
+     Two specials share the work: each gauge fills at SKILL2_FILL of the speed of a lone one. */
+  var SKILL_SLOTS = 2, SKILL2_FILL = 0.75, TEAM_MAX = 6;
+  function leadsOf(ids, want) {
+    if (!Array.isArray(want)) { var one = leadOf(ids); return one ? [one] : []; }
+    var out = [];
+    for (var i = 0; i < want.length && out.length < SKILL_SLOTS; i++) {
+      var id = want[i];
+      if (SPECIALS[id] && ids.indexOf(id) >= 0 && out.indexOf(id) < 0) out.push(id);
+    }
+    return out;
+  }
 
   /* weather: what it does, in numbers the page also shows */
   var WEATHER = {
@@ -153,20 +167,21 @@
   };
   var EVENT_IDS = ['morale', 'supply', 'plague', 'feint'];
 
-  /* v1.7.0 계략 (stratagems): bought once in the shop with coins, two carried into a battle, each
-     used once per battle after the first SCHEME_READY seconds. With cfg.schemes on, the old random
+  /* v1.7.0 계략 (stratagems): bought once in the shop with coins and kept. v1.12.0: one 대표 계략 is
+     carried into a battle and can be used again and again: first after SCHEME_READY seconds, then each
+     time its own cooldown (cd, seconds) runs out. The cooldowns were set with the bot battles in the test. With cfg.schemes on, the old random
      events stop: what used to happen by luck (supply, morale) is now the player's own call.
      cost: coins in the shop · s: how long it lasts */
   var SCHEMES = {
-    supply:  { cost: 0,   food: 120, rate: 0.3, s: 10 },     // 군량보급: +120 food now, food +30% for 10 s
-    morale:  { cost: 200, atk: 0.25, s: 10 },                // 사기진작: own attack +25% for 10 s
-    feint:   { cost: 300, back: 40, amb: 0.35, s: 8 },       // 거짓퇴각: own units step back, foes take +35% for 8 s
-    chain:   { cost: 400, slow: 0.4, fire: 0.6, s: 8 },      // 연환계: foes chained (slow 40%), fire on them +60%
-    discord: { cost: 500, stun: 5, weak: 0.3, s: 10 },       // 이간계: the strongest foe stops 5 s, then hits 30% softer
-    empty:   { cost: 600, stun: 3 }                          // 공성계: every foe on the field stops 3 s
+    supply:  { cost: 0,   cd: 60, food: 35, rate: 0.2, s: 10 },   // 군량보급: +35 food now, food +20% for 10 s
+    morale:  { cost: 200, cd: 30, atk: 0.3, s: 12 },               // 사기진작: own attack +30% for 12 s
+    feint:   { cost: 300, cd: 30, back: 40, amb: 0.35, s: 8 },     // 거짓퇴각: own units step back, foes take +35% for 8 s
+    chain:   { cost: 400, cd: 30, slow: 0.45, weak: 0.25, fire: 0.6, s: 10 }, // 연환계: foes chained (slow 45%, hit 25% softer), fire on them +60%
+    discord: { cost: 500, cd: 55, stun: 4, weak: 0.3, s: 10 },     // 이간계: the strongest foe stops 4 s, then hits 30% softer
+    empty:   { cost: 600, cd: 35, stun: 3.5 }                      // 공성계: every foe on the field stops 3.5 s
   };
   var SCHEME_IDS = ['supply', 'morale', 'feint', 'chain', 'discord', 'empty'];
-  var SCHEME_SLOTS = 2, SCHEME_READY = 8;
+  var SCHEME_SLOTS = 1, SCHEME_READY = 8;
 
   /* v1.7.0 인연 (bonds): heroes with a story together. When every name (or `need` of them) is in
      the line-up, those heroes get the bonus; food/fire/sp bonuses are for the whole side. */
@@ -271,9 +286,10 @@
     var schemes = [];
     var want = opts.schemes || [];
     for (var q = 0; q < want.length && schemes.length < SCHEME_SLOTS; q++) {
-      if (SCHEMES[want[q]] && !schemes.some(function (x) { return x.id === want[q]; })) schemes.push({ id: want[q], used: false });
+      if (SCHEMES[want[q]] && !schemes.some(function (x) { return x.id === want[q]; })) schemes.push({ id: want[q], cdT: 0, uses: 0 });
     }
-    return {
+    var leads = leadsOf(ids, opts.leads);
+    var side = {
       bonds: bonds, bondHp: bHp, bondAtk: bAtk, bondFood: food, bondFire: fire, bondSp: spB,
       schemes: schemes, supT: 0, morT: 0, schemesUsed: 0,
       idx: idx, slots: slots, bonus: bn,
@@ -281,8 +297,15 @@
       castle: Math.round((opts.castleHp || CASTLE_HP) * KEEP[opts.keep].hp), castleMax: Math.round((opts.castleHp || CASTLE_HP) * KEEP[opts.keep].hp),
       keep: opts.keep, keepT: KEEP[opts.keep].every,
       cannon: 0, deployed: 0, kills: 0,
-      lead: leadOf(ids), special: 0, specials: 0, rallyT: 0, rallyAtk: 0
+      leads: leads, gauges: leads.map(function () { return 0; }), fillMul: leads.length > 1 ? SKILL2_FILL : 1,
+      specials: 0, rallyT: 0, rallyAtk: 0
     };
+    /* the first carried special keeps its old names (lead, special), so older code and tests read the same */
+    Object.defineProperty(side, 'lead', { enumerable: true, get: function () { return this.leads[0] || null; } });
+    Object.defineProperty(side, 'special', { enumerable: true,
+      get: function () { return this.gauges.length ? this.gauges[0] : 0; },
+      set: function (v) { if (this.gauges.length) this.gauges[0] = v; } });
+    return side;
   }
 
   /* ---------- battle ---------- */
@@ -293,15 +316,17 @@
     this.winner = -1;
     this.endCause = '';
     this.rand = rng(cfg.seed || 1);
+    this.enemyStyle = STYLES[cfg.enemyStyle] ? cfg.enemyStyle : pickStyle(cfg.seed);
     this.sides = [
-      makeSide(0, cfg.mine || [], { nation: 'shu', castleHp: cfg.myCastle, keep: cfg.myKeep, schemes: cfg.schemes }),
-      makeSide(1, cfg.theirs || [], { nation: cfg.enemyNation || 'wei', foodMul: cfg.enemyFoodMul, castleHp: cfg.enemyCastle, keep: cfg.enemyKeep, schemes: cfg.enemySchemes })
+      makeSide(0, cfg.mine || [], { nation: 'shu', castleHp: cfg.myCastle, keep: cfg.myKeep, schemes: cfg.schemes, leads: cfg.leads }),
+      makeSide(1, cfg.theirs || [], { nation: cfg.enemyNation || 'wei', foodMul: cfg.enemyFoodMul, castleHp: cfg.enemyCastle, keep: cfg.enemyKeep, schemes: cfg.enemySchemes, leads: cfg.enemyLeads })
     ];
+    this.sides[1].foodMul *= STYLES[this.enemyStyle].eco;   /* each temperament's food is set so they all win about as often */
     this.units = [];
     this.shots = [];
     this.events = [];   // what the page draws: hits, numbers, cannon, deaths
     this.nextId = 1;
-    this.ai = [cfg.aiMine ? newAi(this, 0) : null, newAi(this, 1)];
+    this.ai = [cfg.aiMine ? newAi(this, 0, cfg.myStyle, cfg.seed) : null, newAi(this, 1, this.enemyStyle, cfg.seed)];
     this.roundS = cfg.roundS || ROUND_S;
     this.weather = WEATHER[cfg.weather] ? cfg.weather : 'clear';
     this.wx = WEATHER[this.weather];
@@ -419,13 +444,14 @@
   };
 
   /* ---------- lead hero special ---------- */
-  Battle.prototype.specialOf = function (side) {
-    var id = this.sides[side].lead;
+  /* k: which carried special (0 or 1), 0 when left out */
+  Battle.prototype.specialOf = function (side, k) {
+    var id = this.sides[side].leads[k || 0];
     return id ? SPECIALS[id] : null;
   };
-  Battle.prototype.canSpecial = function (side) {
-    var s = this.sides[side];
-    return this.specialsOn && !this.over && !!s.lead && s.special >= 1;
+  Battle.prototype.canSpecial = function (side, k) {
+    var s = this.sides[side]; k = k || 0;
+    return this.specialsOn && !this.over && !!s.leads[k] && s.gauges[k] >= 1;
   };
   /* foes, nearest to this side's castle first */
   Battle.prototype.foesByThreat = function (side) {
@@ -434,14 +460,15 @@
     out.sort(function (a, b) { return side === 0 ? b.x - a.x : a.x - b.x; });
     return out;
   };
-  Battle.prototype.useSpecial = function (side) {
-    if (!this.canSpecial(side)) return false;
-    var s = this.sides[side], sp = SPECIALS[s.lead], boost = sp.wx === this.weather;
+  Battle.prototype.useSpecial = function (side, k) {
+    k = k || 0;
+    if (!this.canSpecial(side, k)) return false;
+    var s = this.sides[side], sid = s.leads[k], sp = SPECIALS[sid], boost = sp.wx === this.weather;
     var m = boost ? SPECIAL_WX_MUL : 1, foes = this.foesByThreat(side), i, u, own = [];
-    s.special = 0;
+    s.gauges[k] = 0;
     s.specials++;
     for (i = 0; i < this.units.length; i++) if (!this.units[i].dead && this.units[i].side === side) own.push(this.units[i]);
-    this.emit({ k: 'special', side: side, id: s.lead, kind: sp.kind, boost: boost });
+    this.emit({ k: 'special', side: side, id: sid, slot: k, kind: sp.kind, boost: boost });
     switch (sp.kind) {
       case 'strike':
         for (i = 0; i < Math.min(sp.n, foes.length); i++) this.damage(null, foes[i], sp.dmg * m, side, true);
@@ -533,12 +560,13 @@
   /* ---------- v1.7.0 계략 ---------- */
   Battle.prototype.canScheme = function (side, i) {
     var sc = this.sides[side].schemes[i];
-    return this.schemesOn && !this.over && !!sc && !sc.used && this.t >= SCHEME_READY;
+    return this.schemesOn && !this.over && !!sc && sc.cdT <= 0 && this.t >= SCHEME_READY;
   };
   Battle.prototype.useScheme = function (side, i) {
     if (!this.canScheme(side, i)) return false;
     var s = this.sides[side], sc = s.schemes[i], def = SCHEMES[sc.id], foes = this.foesByThreat(side), k, u;
-    sc.used = true;
+    sc.cdT = def.cd;
+    sc.uses++;
     s.schemesUsed++;
     var ev = { k: 'scheme', side: side, id: sc.id, n: 0 };
     switch (sc.id) {
@@ -560,7 +588,7 @@
       case 'chain':
         for (k = 0; k < foes.length; k++) {
           u = foes[k];
-          u.slow = Math.max(u.slow, def.slow); u.debT = Math.max(u.debT, def.s); u.chainT = def.s; ev.n++;
+          u.slow = Math.max(u.slow, def.slow); u.weak = Math.max(u.weak, def.weak || 0); u.debT = Math.max(u.debT, def.s); u.chainT = def.s; ev.n++;
         }
         break;
       case 'discord':
@@ -603,11 +631,11 @@
     }
     for (var i = 0; i < s.schemes.length; i++) {
       var sc = s.schemes[i];
-      if (sc.used) continue;
+      if (sc.cdT > 0) continue;
       var go = sc.id === 'supply' ? s.food < 40 && this.t > 20
-        : sc.id === 'morale' ? own >= 4
-        : sc.id === 'feint' || sc.id === 'empty' ? near >= 3
-        : sc.id === 'chain' ? foes >= 4
+        : sc.id === 'morale' ? own >= 3
+        : sc.id === 'feint' || sc.id === 'empty' ? near >= 2
+        : sc.id === 'chain' ? foes >= 3
         : sc.id === 'discord' ? foes >= 2 : false;
       if (go) { this.useScheme(side, i); return; }
     }
@@ -959,15 +987,16 @@
     if (this.t >= this.wxShiftAt) this.shiftWeather();
     for (var k = 0; k < 2; k++) {
       var s = this.sides[k];
-      if (this.specialsOn && s.lead) {
-        var kd = s.kills - (s.killsSeen || 0);
+      if (this.specialsOn && s.leads.length) {
+        var kd = s.kills - (s.killsSeen || 0), gain = (dt * SPECIAL_FILL + kd * SPECIAL_KILL) * (1 + s.bondSp) * s.fillMul;
         s.killsSeen = s.kills;
-        s.special = Math.min(1, s.special + (dt * SPECIAL_FILL + kd * SPECIAL_KILL) * (1 + s.bondSp));
+        for (var gk = 0; gk < s.gauges.length; gk++) s.gauges[gk] = Math.min(1, s.gauges[gk] + gain);
       }
+      for (var sk = 0; sk < s.schemes.length; sk++) if (s.schemes[sk].cdT > 0) s.schemes[sk].cdT = Math.max(0, s.schemes[sk].cdT - dt);
       if (s.rallyT > 0) s.rallyT = Math.max(0, s.rallyT - dt);
       if (s.supT > 0) s.supT = Math.max(0, s.supT - dt);
       if (s.morT > 0) s.morT = Math.max(0, s.morT - dt);
-      if (this.schemesOn && k === 1 && this.ai[1]) this.thinkScheme(1);
+      if (this.schemesOn && this.ai[k]) this.thinkScheme(k);   /* v1.12.0: a bot playing my side uses my stratagem too */
       s.food = Math.min(foodCap(s.farm), s.food + farmRate(s.farm) * this.foodMulNow(k) * dt);
       s.cannon = Math.min(1, s.cannon + dt / CANNON_S);
       for (var i = 0; i < s.slots.length; i++) if (s.slots[i].ready > 0) s.slots[i].ready = Math.max(0, s.slots[i].ready - dt);
@@ -1002,17 +1031,61 @@
   };
 
   /* ---------- the other side's commander (also used for both sides in tests) ---------- */
-  function newAi(battle, side) {
-    var wait = 0, goal = -1, goalUntil = 0;
+  /* v1.12.0 적 성향: the enemy's line-up stays the same (the same strength budget), but each battle it
+     plays one of these, picked by the battle's seed, so who comes out first, how fast and how often
+     changes from one battle to the next. The numbers were set with the bot battles in the test so every
+     temperament wins about as often as the others.
+       farm/farmT  farm up to this level before this second      soldier  chance a spare soldier goes out
+       keep        how much of the saved-for hero's cost it keeps  w        goal weight by kind (soldier, ranged, hero)
+       open        seconds of calm at the start                    guard    soldiers only when the gate is pressed
+       eco         its food speed, the one number tuned so every temperament wins about as often */
+  var STYLES = {
+    balanced: { eco: 1.01, farm: 3, farmT: 70, soldier: 0.25, keep: 1,   w: {},                                   open: 0 },
+    rush:     { eco: 1.27, farm: 2, farmT: 40, soldier: 0.5,  keep: 0.5, w: { foot: 2, cav: 2 },                  open: 0 },
+    hold:     { eco: 1.08, farm: 4, farmT: 90, soldier: 0.15, keep: 1,   w: { ranged: 1.5, hero: 1.5 },           open: 6, guard: true },
+    archer:   { eco: 1.00, farm: 3, farmT: 70, soldier: 0.3,  keep: 1,   w: { ranged: 4 },                        open: 0 },
+    hero:     { eco: 1.02, farm: 3, farmT: 60, soldier: 0.15, keep: 1.2, w: { foot: 0.4, cav: 0.4, hero: 3 },     open: 0 },
+    swarm:    { eco: 1.10, farm: 4, farmT: 80, soldier: 0.6,  keep: 0.4, w: { foot: 3, cav: 1.5, hero: 0.6 },     open: 0 },
+    cavalry:  { eco: 1.08, farm: 2, farmT: 60, soldier: 0.35, keep: 0.8, w: { cav: 4 },                           open: 0 },
+    wave:     { eco: 1.03, farm: 3, farmT: 70, soldier: 0.1,  keep: 1,   w: {},                                   open: 4, wave: 0.85 },
+    late:     { eco: 1.10, farm: 4, farmT: 95, soldier: 0.2, keep: 1,   w: { hero: 2 },                          open: 8, guard: true }
+  };
+  var STYLE_IDS = ['balanced', 'rush', 'hold', 'archer', 'hero', 'swarm', 'cavalry', 'wave', 'late'];
+  function pickStyle(seed) { return STYLE_IDS[Math.floor(rng((seed || 1) ^ 0x51a7)() * STYLE_IDS.length)]; }
+  /* what a slot is to a temperament: foot soldier, horse, ranged (bows, strategists who shoot far) or hero */
+  function kindOf(def) {
+    if (def.main.t === 'ranged' || def.range >= 100) return 'ranged';
+    if (def.tier === 'soldier') return def.cls === 'cav' ? 'cav' : 'foot';
+    return def.cls === 'cav' ? 'cav' : 'hero';
+  }
+  /* inside one temperament each battle still plays a little differently: its numbers are nudged by up to
+     about a sixth, from the battle's seed, so two battles against the same temperament do not repeat */
+  function styleFor(id, seed) {
+    var base = STYLES[id] || STYLES.balanced, r = rng(((seed || 1) ^ 0x2b3c) >>> 0), j = function (v, k) { return v * (1 + (r() * 2 - 1) * k); };
+    var w = { foot: 1, cav: 1, ranged: 1, hero: 1 };
+    for (var key in base.w) w[key] = base.w[key];
+    for (key in w) w[key] = j(w[key], 0.25);
+    return { id: id, farm: base.farm, farmT: j(base.farmT, 0.15), soldier: j(base.soldier, 0.2), keep: j(base.keep, 0.15),
+      w: w, open: base.open ? j(base.open, 0.4) : r() * 2, guard: !!base.guard, wave: base.wave || 0 };
+  }
+
+  function newAi(battle, side, styleId, seed) {
+    var st = styleFor(styleId, (seed || 1) + side * 7919);
+    var wait = st.open, goal = -1, goalUntil = 0, burstT = 0;
     return {
       think: function (dt) {
         wait -= dt;
         if (wait > 0) return;
         wait = 0.5;
         var s = battle.sides[side], r = battle.rand;
+        /* 몰아치기 (wave): it holds back until the granary is nearly full, then sends what it can for a few seconds */
+        if (st.wave) {
+          if (burstT > 0) burstT -= 0.5;
+          else if (s.food >= foodCap(s.farm) * st.wave) burstT = 6;
+        }
         /* the lead's special when it would do something worth it */
-        if (battle.canSpecial(side)) {
-          var sp = SPECIALS[s.lead], foesN = 0, ownN = 0, hurt = 0;
+        for (var sk = 0; sk < s.leads.length; sk++) if (battle.canSpecial(side, sk)) {
+          var sp = SPECIALS[s.leads[sk]], foesN = 0, ownN = 0, hurt = 0;
           for (var q = 0; q < battle.units.length; q++) {
             var uq = battle.units[q];
             if (uq.dead) continue;
@@ -1020,7 +1093,7 @@
           }
           var go = sp.kind === 'guard' ? (hurt >= 2 || s.castle < s.castleMax * 0.6)
             : sp.kind === 'rally' ? ownN >= 3 : foesN >= 3;
-          if (go) battle.useSpecial(side);
+          if (go) { battle.useSpecial(side, sk); break; }
         }
         /* cannon when the other side crowds our gate */
         if (s.cannon >= 1) {
@@ -1034,14 +1107,18 @@
           if (near >= 3) battle.fireCannon(side);
         }
         /* a little farming early, like a careful player */
-        if (s.farm < 3 && battle.t < 70 && s.food >= farmCost(s.farm) + 20) { battle.upgradeFarm(side); return; }
+        if (s.farm < st.farm && battle.t < st.farmT && s.food >= farmCost(s.farm) + 20) { battle.upgradeFarm(side); return; }
         if (s.farm < FARM_MAX && s.food >= foodCap(s.farm) * 0.9) { battle.upgradeFarm(side); return; }
         /* pick a goal among ready slots, then save for it */
         if (goal < 0 || battle.t > goalUntil || s.slots[goal].ready > 0) {
           var ready = [];
           for (var j = 0; j < s.slots.length; j++) if (s.slots[j].ready <= 0) ready.push(j);
           if (!ready.length) { goal = -1; return; }
-          goal = ready[Math.floor(r() * ready.length)];
+          var tw = 0, wts = [];
+          for (var jw = 0; jw < ready.length; jw++) { var ww = st.w[kindOf(s.slots[ready[jw]].def)]; wts.push(ww); tw += ww; }
+          var pick = r() * tw;
+          goal = ready[ready.length - 1];
+          for (jw = 0; jw < ready.length; jw++) { pick -= wts[jw]; if (pick < 0) { goal = ready[jw]; break; } }
           var need = Math.max(0, s.slots[goal].def.cost - s.food) / (farmRate(s.farm) * battle.foodMulNow(side));
           goalUntil = battle.t + need + 6;
         }
@@ -1049,7 +1126,7 @@
         /* while saving, a soldier goes out only with truly spare food (v1.8.0: before, a soldier
            went out every second or so and a hero or legend was never reached), or when foes press
            the gate and few of ours stand there */
-        var keep = goal >= 0 && s.slots[goal].def.tier !== 'soldier' ? s.slots[goal].def.cost : 0;
+        var keep = burstT > 0 ? 0 : goal >= 0 && s.slots[goal].def.tier !== 'soldier' ? s.slots[goal].def.cost * st.keep : 0;
         var press = 0, guard = 0;
         for (var g = 0; g < battle.units.length; g++) {
           var ug = battle.units[g];
@@ -1061,7 +1138,7 @@
         for (var k = 0; k < s.slots.length; k++) {
           var sl = s.slots[k];
           if (k !== goal && sl.def.tier === 'soldier' && battle.canDeploy(side, k) &&
-              (danger || s.food - sl.def.cost >= keep) && r() < 0.25) { battle.deploy(side, k); return; }
+              (danger || burstT > 0 || (!st.guard && !st.wave && s.food - sl.def.cost >= keep)) && r() < (burstT > 0 ? 1 : st.soldier)) { battle.deploy(side, k); return; }
         }
       }
     };
@@ -1123,12 +1200,13 @@
   }
 
   return {
-    VERSION: '1.11.1',
+    VERSION: '1.12.0',
     pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor,
     RATES: RATES, TICKET_EVERY: TICKET_EVERY, TICKET_LEGEND: TICKET_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
     Battle: Battle,
     SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
+    leadsOf: leadsOf, STYLES: STYLES, STYLE_IDS: STYLE_IDS, pickStyle: pickStyle, SKILL_SLOTS: SKILL_SLOTS, SKILL2_FILL: SKILL2_FILL, TEAM_MAX: TEAM_MAX,
     WX_SHIFT_FROM: WX_SHIFT_FROM, WX_SHIFT_SPAN: WX_SHIFT_SPAN,
     TERRAIN: TERRAIN, FIELD_IDS: FIELD_IDS, COMBOS: COMBOS, COMBO_IDS: COMBO_IDS, NAVAL: NAVAL,
     WEATHER: WEATHER, WEATHER_IDS: WEATHER_IDS, WEATHER_ALL: WEATHER_ALL, THUNDER: THUNDER, EVENTS: EVENTS, EVENT_IDS: EVENT_IDS,

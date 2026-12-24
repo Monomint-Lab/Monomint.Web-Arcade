@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.11.1)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.12.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -47,16 +47,17 @@
      v1.5.0: 4 the snow road at Hefei, 5 the fleet at Red Cliffs). field = the battlefield's effects (engine TERRAIN)
      v1.6.0: stage 2 enemy food 0.95 → 0.85, since single file in the canyon slows a blade-heavy line-up */
   var STAGES = [
-    { n: 1, castle: 'xuchang', field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun'], foodMul: 0.8, enemyCastle: 2400, lv: 1, schemes: [] },
-    { n: 2, castle: 'chaisang', field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu'], foodMul: 0.85, enemyCastle: 3000, lv: 1, schemes: ['supply'] },
-    { n: 3, castle: 'guandu', field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'zhangliao', 'caocao', 'simayi'], foodMul: 1.0, enemyCastle: 3000, lv: 2, schemes: ['supply', 'discord'] },
-    { n: 4, castle: 'hefei', field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun'], foodMul: 1.0, enemyCastle: 3200, lv: 2, schemes: ['morale', 'feint'] },
-    { n: 5, castle: 'wulin', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'caocao', 'xuchu', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3000, lv: 3, schemes: ['morale', 'discord'] }
+    { n: 1, castle: 'xuchang', field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun', 'dianwei'], foodMul: 0.8, enemyCastle: 2400, lv: 1, schemes: [] },
+    { n: 2, castle: 'chaisang', field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu', 'huanggai'], foodMul: 0.85, enemyCastle: 3000, lv: 1, schemes: ['supply'] },
+    { n: 3, castle: 'guandu', field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'caocao', 'simayi'], foodMul: 1.0, enemyCastle: 3000, lv: 2, schemes: ['discord'] },
+    { n: 4, castle: 'hefei', field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun', 'xuhuang'], foodMul: 1.0, enemyCastle: 3200, lv: 2, schemes: ['feint'] },
+    { n: 5, castle: 'wulin', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'caocao', 'xuchu', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3000, lv: 3, schemes: ['morale'] }
   ];
-  /* v1.7.0: the enemy's stratagems above, one rule each in engine thinkScheme (no dice) */
+  /* v1.7.0: the enemy's stratagems above, one rule each in engine thinkScheme (no dice).
+     v1.12.0: six on each side, and the enemy carries one 대표 계략 it uses again after each cooldown, like mine */
   var LAST = STAGES.length;
-  var DEFAULT_TEAM = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer'];
-  var STARTERS = DEFAULT_TEAM.concat(['cavalry']);   // the rest open one by one through 장수 모집
+  var DEFAULT_TEAM = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer', 'cavalry'];   // v1.12.0: six go out
+  var STARTERS = DEFAULT_TEAM.slice();   // the rest open one by one through 장수 모집
   var START_COINS = 1000;                             // one ten-pull to begin with
 
   /* ---------- record ---------- */
@@ -66,20 +67,24 @@
     try { r = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { r = null; }
     if (!r || typeof r !== 'object') r = {};
     var team = Array.isArray(r.team) ? r.team.filter(function (id, i, a) { return U.BY_ID[id] && a.indexOf(id) === i; }) : [];
-    if (team.length !== 5) team = DEFAULT_TEAM.slice();
+    /* v1.12.0: a line-up is 1 to E.TEAM_MAX heroes (an old five stays as it was) */
+    team = team.slice(0, E.TEAM_MAX);
+    if (!team.length) team = DEFAULT_TEAM.slice();
     var stars = r.stars && typeof r.stars === 'object' ? r.stars : {};
     /* v1.0.0 had no recruiting: keep everyone who was in that line-up */
     var owned = {};
     (Array.isArray(r.owned) ? r.owned : STARTERS.concat(team)).forEach(function (id) { if (U.BY_ID[id]) owned[id] = true; });
     STARTERS.forEach(function (id) { if (U.BY_ID[id] && !Array.isArray(r.owned)) owned[id] = true; });
     team = team.filter(function (id) { return owned[id]; });
-    if (team.length !== 5) team = DEFAULT_TEAM.filter(function (id) { return owned[id]; });
+    if (!team.length) team = DEFAULT_TEAM.filter(function (id) { return owned[id]; });
     var lv = {}, shards = {};
     for (var id in U.BY_ID) {
       lv[id] = Math.max(1, Math.min(E.LV_MAX, (r.lv && +r.lv[id]) || 1));
       shards[id] = Math.max(0, (r.shards && +r.shards[id]) || 0);
     }
-    return { team: team, stars: { 1: +stars[1] || 0, 2: +stars[2] || 0, 3: +stars[3] || 0 },
+    /* v1.12.0 fix: stars for every stage are read back (it kept only 1-3, so stage 5 locked again after a reload) */
+    var st = {}; for (var sn = 1; sn <= STAGES.length; sn++) st[sn] = Math.max(0, Math.min(3, +stars[sn] || 0));
+    return { team: team, stars: st, leads: leadPicks(r.leads, team),
       muted: !!r.muted, buzzOff: !!r.buzzOff, plays: +r.plays || 0, wins: +r.wins || 0,
       coins: r.coins == null ? START_COINS : Math.max(0, +r.coins || 0), owned: owned, lv: lv, shards: shards,
       /* v1.10.0: pity counts pulls toward the next 영웅 이상 뽑기권 (every E.TICKET_EVERY pulls); an old
@@ -91,6 +96,13 @@
       keep: Math.max(1, Math.min(E.KEEP_MAX, +r.keep || 1)),   // v1.6.0: my keep (성채) level
       /* v1.7.0 계략: owned stratagems and the (up to) two carried into battle. 군량보급 comes free. */
       schemes: schemesOwned(r.schemes), slots: schemeSlots(r.slots, r.schemes) };
+  }
+  /* v1.12.0 장수 스킬: up to E.SKILL_SLOTS heroes whose special goes into battle; they must be in the line-up.
+     An old record has none: the line-up's first heroes with a special fill the slots. */
+  function leadPicks(list, team) {
+    var out = Array.isArray(list) ? E.leadsOf(team, list) : [];
+    if (!Array.isArray(list)) team.forEach(function (id) { if (out.length < E.SKILL_SLOTS && E.SPECIALS[id]) out.push(id); });
+    return out;
   }
   function schemesOwned(list) {
     var o = { supply: true };
@@ -323,13 +335,14 @@
   }
 
   /* ---------- screens ---------- */
-  var screens = { start: $('startScreen'), roster: $('rosterScreen'), gacha: $('gachaScreen'), scheme: $('schemeScreen'), play: $('playScreen'), result: $('resultPanel') };
+  var screens = { start: $('startScreen'), roster: $('rosterScreen'), prep: $('prepScreen'), gacha: $('gachaScreen'), scheme: $('schemeScreen'), play: $('playScreen'), result: $('resultPanel') };
   var current = 'start';
   function show(name) {
     var prev = current;
     current = name;
     for (var k in screens) screens[k].hidden = k !== name;
     app.classList.toggle('is-play', name === 'play');
+    if (name !== 'prep') popClose();
     if (name === 'start') { renderStart(); startMap(); } else stopMap();
     if (name !== 'play' && name !== 'result' && name !== prev) sfx('tap');
     window.scrollTo(0, 0);
@@ -360,7 +373,7 @@
 
   function renderSlots(box, team, onTap) {
     box.textContent = '';
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < E.TEAM_MAX; i++) {
       var id = team[i];
       var b = document.createElement('button');
       b.type = 'button';
@@ -374,7 +387,8 @@
         (function (uid, tm) { tipOn(b, function () { return unitTip(uid, natOf(uid, tm)); }); })(id, team);
       } else {
         b.className = 'slot slot--empty';
-        b.textContent = '+';
+        b.appendChild(el('span', 'slot-plus', '+'));
+        b.appendChild(el('b', '', t('slotEmpty')));
         b.setAttribute('aria-label', t('a11y.slotEmpty', { n: i + 1 }));
       }
       (function (idx) { b.addEventListener('click', function () { onTap(idx); }); })(i);
@@ -463,7 +477,8 @@
     $('coinLine').textContent = t('coins', { n: rec.coins.toLocaleString() }) + (dailyOpen() ? ' · ' + t('dailyReady', { n: DAILY_BONUS }) : '');
     renderKeep();
     $('schemeLine').textContent = schemeLineText();
-    renderSlots($('teamSlots'), rec.team, function () { openRoster(); });
+    renderSlots($('teamSlots'), rec.team, function () { openPrep(); });
+    $('skillLine').textContent = skillLineText();
     $('bondLine').textContent = bondLineText(rec.team, true);
   }
 
@@ -549,7 +564,7 @@
   function startMap() { stopMap(); mapLast = 0; mapRaf = requestAnimationFrame(mapLoop); }
   function stopMap() { if (mapRaf) cancelAnimationFrame(mapRaf); mapRaf = 0; }
 
-  $('editBtn').addEventListener('click', function () { openRoster(); });
+  $('editBtn').addEventListener('click', function () { openPrep(); });
   $('codexBtn').addEventListener('click', function () { openRoster(); });
   /* the hidden door: seven quick taps on the title emblem */
   (function () {
@@ -562,10 +577,12 @@
   $('startBtn').addEventListener('click', function () { startBattle(stageSel); });
 
   /* ---------- roster / codex ---------- */
-  var draft = [], pick = null, rosterNote = '';
-  function openRoster() {
+  /* v1.12.0: 장수 도감 is its own screen (look, level up, recruit); the line-up is made on 출전 준비 */
+  var draft = [], pick = null, rosterNote = '', rosterFrom = 'start';
+  function openRoster(id, from) {
     draft = rec.team.slice();
-    pick = draft[0] || 'guanyu';
+    pick = (id && U.BY_ID[id]) ? id : draft[0] || 'guanyu';
+    rosterFrom = from || 'start';
     rosterNote = '';
     show('roster');
     cardsIn = true;   /* v1.7.0: cards come in one after another, only when the screen opens */
@@ -575,10 +592,8 @@
   var cardsIn = false;
   function stagger(el, i) { if (cardsIn && !REDUCED) { el.classList.add('is-in-anim'); el.style.animationDelay = Math.min(i, 24) * 30 + 'ms'; } }
   function renderRoster() {
-    $('slotCount').textContent = draft.length + '/5';
-    var bn = E.bonusNation(draft);
-    $('rosterHint').textContent = bn ? lbl(U.NATION_BONUS[bn]) : t('rosterHint');
-    renderSlots($('rosterSlots'), draft, function (i) { if (draft[i]) { pick = draft[i]; rosterNote = ''; renderRoster(); } });
+    var got = U.UNITS.filter(function (d) { return rec.owned[d.id]; }).length;
+    $('slotCount').textContent = got + '/' + U.UNITS.length;
     var box = $('codex');
     box.textContent = '';
     U.UNITS.forEach(function (d, di) {
@@ -669,20 +684,11 @@
     lvBox.appendChild(up);
     box.appendChild(lvBox);
 
-    var inTeam = draft.indexOf(d.id) >= 0;
-    var act = document.createElement('button');
-    act.type = 'button';
-    act.className = 'd-act' + (inTeam ? ' is-remove' : '');
-    act.textContent = t(inTeam ? 'remove' : 'add');
-    act.addEventListener('click', function () {
-      var i = draft.indexOf(d.id);
-      if (i >= 0) { draft.splice(i, 1); rosterNote = ''; }
-      else if (!rec.owned[d.id]) { rosterNote = t('lockedAdd'); }
-      else if (draft.length >= 5) { rosterNote = t('full'); }
-      else { draft.push(d.id); rosterNote = ''; }
-      renderRoster();
-    });
-    box.appendChild(act);
+    /* v1.12.0: no 넣기·빼기 here any more; one link takes this hero to 출전 준비 */
+    var go = el('button', 'link-btn d-go', t(draft.indexOf(d.id) >= 0 ? 'inTeamGo' : 'toPrep'));
+    go.type = 'button';
+    go.addEventListener('click', function () { openPrep(); });
+    box.appendChild(go);
     if (rosterNote) { var n = document.createElement('p'); n.className = 'd-note'; n.textContent = rosterNote; box.appendChild(n); }
   }
   function levelUp(id) {
@@ -758,6 +764,11 @@
     var names = [];
     for (var i = 0; i < E.SCHEME_SLOTS; i++) names.push(rec.slots[i] ? schemeName(rec.slots[i]) : t('schemeEmpty'));
     return t('schemeLine', { list: names.join(' · ') });
+  }
+  /* v1.12.0: the two hero skills going out, in one line on the start screen */
+  function skillLineText() {
+    if (!rec.leads.length) return t('skillLine', { list: t('schemeEmpty') });
+    return t('skillLine', { list: rec.leads.map(function (id) { return nm(U.BY_ID[id]) + ' ' + spShort(id); }).join(' · ') });
   }
   /* a bond's effect in words, built from the engine's own numbers (fx = one reached step) */
   function bondFx(fx) {
@@ -898,8 +909,9 @@
     saveRec();
     renderSchemes();
   }
-  $('schemeBtn').addEventListener('click', openSchemes);
-  $('schemeBack').addEventListener('click', function () { show('start'); });
+  var schemeFrom = 'start';
+  $('schemeBtn').addEventListener('click', function () { schemeFrom = 'start'; openSchemes(); });
+  $('schemeBack').addEventListener('click', function () { if (schemeFrom === 'prep') openPrep(); else show('start'); });
 
   /* ---------- recruit (장수 모집): coins from battles only, no money, no ads ---------- */
   /* v1.10.0: a gacha machine (뽑기 기계). v1.11.0 stages it like a short film, in five steps:
@@ -1102,15 +1114,304 @@
   $('pull1').addEventListener('click', function () { doPull(1); });
   $('pull10').addEventListener('click', function () { doPull(10); });
 
-  function closeRoster(save) {
-    if (save) {
-      if (draft.length !== 5) { rosterNote = t('needFive'); renderDetail(); return; }
-      rec.team = draft.slice(); saveRec();
-    }
-    show('start');
+  /* v1.12.0: the codex only looks, levels up and recruits; the line-up is made on 출전 준비 */
+  function closeRoster() { if (rosterFrom === 'prep') openPrep(); else show('start'); }
+  $('rosterDone').addEventListener('click', closeRoster);
+  $('rosterBack').addEventListener('click', closeRoster);
+
+  /* ---------- v1.12.0 출전 준비 (one screen: heroes · hero skills · stratagem) ----------
+     Tap a hero or a slot: a small popup right there says 넣기 or 빼기.
+     Drag (mouse, or hold then drag on a phone): onto a slot puts in or swaps, off the slots takes out.
+     Everything is saved as it changes; the line-up can go out with 1 to E.TEAM_MAX heroes. */
+  var prepNote = '', prepPop = null, prepSel = null;
+  function syncLeads(fill) {
+    rec.leads = E.leadsOf(rec.team, rec.leads);
+    if (fill) rec.team.forEach(function (id) { if (rec.leads.length < E.SKILL_SLOTS && E.SPECIALS[id] && rec.leads.indexOf(id) < 0) rec.leads.push(id); });
   }
-  $('rosterDone').addEventListener('click', function () { closeRoster(true); });
-  $('rosterBack').addEventListener('click', function () { if (draft.length === 5) { rec.team = draft.slice(); saveRec(); } show('start'); });
+  function openPrep() { prepNote = ''; prepSel = null; popClose(); show('prep'); cardsIn = true; renderPrep(); cardsIn = false; }
+  function teamPut(id, at) {   // put a hero at slot `at` (or the first free one); a hero already there swaps
+    if (!rec.owned[id]) { prepNote = t('lockedAdd'); sfx('no'); return false; }
+    var from = rec.team.indexOf(id), n = rec.team.length;
+    if (at == null || at >= n) {
+      if (from >= 0) { rec.team.splice(from, 1); rec.team.push(id); }
+      else if (n >= E.TEAM_MAX) { prepNote = t('full'); sfx('no'); return false; }
+      else rec.team.push(id);
+    } else if (from >= 0) { var o = rec.team[at]; rec.team[at] = id; rec.team[from] = o; }
+    else { rec.team[at] = id; }
+    prepNote = ''; syncLeads(true); saveRec(); sfx('deploy'); return true;
+  }
+  function teamTake(id) {
+    var i = rec.team.indexOf(id);
+    if (i < 0) return false;
+    if (rec.team.length <= 1) { prepNote = t('needOne'); sfx('no'); return false; }
+    rec.team.splice(i, 1); prepNote = ''; syncLeads(true); saveRec(); sfx('tap'); return true;
+  }
+  function benchCard(id, i) {
+    var d = U.BY_ID[id], at = rec.team.indexOf(id);
+    var b = el('button', 'u-card u-card--bench nat-' + d.nation + (at >= 0 ? ' is-in' : '') + (prepSel === 'h:' + id ? ' is-pick' : ''));
+    b.type = 'button';
+    b.appendChild(unitCanvas(id, natOf(id, rec.team), 'idle', true));
+    b.appendChild(el('b', '', nm(d)));
+    b.appendChild(el('span', 'tier tier--' + d.tier, lbl(U.TIERS[d.tier]) + ' · ' + t('lv', { n: lvOf(id) })));
+    if (at >= 0) b.appendChild(el('span', 'in-mark', String(at + 1)));
+    b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + ', ' + t('lv', { n: lvOf(id) }) + (at >= 0 ? ', ' + t('a11y.inSlot', { n: at + 1 }) : ''));
+    b.setAttribute('data-hero', id);
+    dragOn(b, { hero: id });
+    b.addEventListener('click', function () { if (dragJust()) return; popHero(id, b); });
+    stagger(b, i);
+    return b;
+  }
+  function renderPrep() {
+    $('prepCount').textContent = rec.team.length + '/' + E.TEAM_MAX;
+    var bn = E.bonusNation(rec.team);
+    $('prepHint').textContent = t('prepHint');   // the how-to stays; the nation bonus goes with the bonds
+    /* heroes: six slots, 3 × 2 */
+    var box = $('prepSlots');
+    box.textContent = '';
+    for (var i = 0; i < E.TEAM_MAX; i++) {
+      var id = rec.team[i], b = el('button');
+      b.type = 'button';
+      b.setAttribute('data-drop', 'slot:' + i);
+      if (id) {
+        var d = U.BY_ID[id];
+        b.className = 'slot nat-' + d.nation + (prepSel === 'h:' + id ? ' is-pick' : '');
+        b.appendChild(unitCanvas(id, natOf(id, rec.team), 'idle', true));
+        b.appendChild(el('b', '', nm(d)));
+        b.appendChild(el('i', 'slot-lv', t('lv', { n: lvOf(id) })));
+        if (rec.leads.indexOf(id) >= 0) b.appendChild(el('span', 'slot-sp', t('slotSp')));
+        b.setAttribute('aria-label', t('a11y.slot', { n: i + 1, name: nm(d) }));
+        dragOn(b, { hero: id, from: i });
+        (function (uid, node) { b.addEventListener('click', function () { if (dragJust()) return; popHero(uid, node); }); })(id, b);
+      } else {
+        b.className = 'slot slot--empty';
+        b.appendChild(el('span', 'slot-plus', '+'));
+        b.appendChild(el('b', '', t('slotEmpty')));
+        b.setAttribute('aria-label', t('a11y.slotEmpty', { n: i + 1 }));
+        b.addEventListener('click', function () { popClose(); prepNote = t('pickBench'); renderPrepNote(); $('prepBench').scrollIntoView({ block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' }); });
+      }
+      box.appendChild(b);
+    }
+    $('prepBond').textContent = (bn ? lbl(U.NATION_BONUS[bn]) + ' · ' : '') + bondLineText(rec.team, true);
+    /* the bench: every hero I hold */
+    var bench = $('prepBench');
+    bench.textContent = '';
+    bench.setAttribute('data-drop', 'bench');
+    var k = 0;
+    U.UNITS.forEach(function (d) { if (rec.owned[d.id]) bench.appendChild(benchCard(d.id, k++)); });
+    /* hero skills: two slots; the choices are the specials of the heroes in the line-up */
+    var sk = $('prepSkills');
+    sk.textContent = '';
+    for (var si = 0; si < E.SKILL_SLOTS; si++) {
+      var lid = rec.leads[si], sb = el('button', 'pk-slot pk-slot--sp' + (lid ? '' : ' is-empty'));
+      sb.type = 'button';
+      if (lid) {
+        sb.appendChild(faceCanvas(lid, U.BY_ID[lid].nation, 36));
+        var tx = el('span', 'pk-tx'); tx.appendChild(el('b', '', spShort(lid))); tx.appendChild(el('small', '', nm(U.BY_ID[lid]))); sb.appendChild(tx);
+        sb.appendChild(el('span', 'pk-x', t('remove')));
+        sb.setAttribute('aria-label', t('a11y.skillSlot', { n: si + 1, name: t('sp.' + lid) + ', ' + nm(U.BY_ID[lid]) }) + ', ' + t('remove'));
+        (function (x) { sb.addEventListener('click', function () { rec.leads.splice(rec.leads.indexOf(x), 1); saveRec(); sfx('tap'); prepNote = ''; renderPrep(); }); })(lid);
+      } else {
+        sb.appendChild(el('span', 'pk-tx', t('slotEmpty')));
+        sb.setAttribute('aria-label', t('a11y.skillEmpty', { n: si + 1 }));
+        sb.addEventListener('click', function () { prepNote = t('pickSkill'); renderPrepNote(); });
+      }
+      sk.appendChild(sb);
+    }
+    var sl = $('prepSkillList');
+    sl.textContent = '';
+    var any = false;
+    rec.team.forEach(function (id) {
+      if (!E.SPECIALS[id]) return;
+      any = true;
+      var on = rec.leads.indexOf(id) >= 0, c = el('button', 'pk-card pk-card--sp' + (on ? ' is-on' : ''));
+      c.type = 'button';
+      c.appendChild(faceCanvas(id, U.BY_ID[id].nation, 32));
+      var tx = el('span', 'pk-tx'); tx.appendChild(el('b', '', spShort(id))); tx.appendChild(el('small', '', nm(U.BY_ID[id]))); c.appendChild(tx);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+      c.setAttribute('aria-label', t('sp.' + id) + ', ' + nm(U.BY_ID[id]) + ', ' + spDesc(id));
+      tipOn(c, function () { return { h: t('sp.' + id), sub: nm(U.BY_ID[id]), ico: faceCanvas(id, U.BY_ID[id].nation, 40), tone: U.BY_ID[id].tier, lines: [spDesc(id)] }; });
+      c.addEventListener('click', function () {
+        var at = rec.leads.indexOf(id);
+        if (at >= 0) { rec.leads.splice(at, 1); prepNote = ''; sfx('tap'); }
+        else if (rec.leads.length >= E.SKILL_SLOTS) { prepNote = t('skillFull'); sfx('no'); }
+        else { rec.leads.push(id); prepNote = ''; sfx('deploy'); }
+        saveRec(); renderPrep();
+      });
+      sl.appendChild(c);
+    });
+    if (!any) sl.appendChild(el('p', 'pk-none', t('skillNone')));
+    /* stratagem: one slot; the choices are the ones I own (the shop sells the rest) */
+    var sc = $('prepScheme');
+    sc.textContent = '';
+    var sid = rec.slots[0], sbx = el('button', 'pk-slot pk-slot--scheme' + (sid ? '' : ' is-empty'));
+    sbx.type = 'button';
+    if (sid) {
+      var ic = el('span', 's-ico'); ic.innerHTML = schemeSvg(sid, 's-svg'); sbx.appendChild(ic);
+      var tx2 = el('span', 'pk-tx'); tx2.appendChild(el('b', '', schemeName(sid))); tx2.appendChild(el('small', '', t('schemeCdShort', { s: E.SCHEMES[sid].cd }))); sbx.appendChild(tx2);
+      sbx.appendChild(el('span', 'pk-x', t('remove')));
+      sbx.setAttribute('aria-label', t('a11y.schemeSlot', { name: schemeName(sid) }) + ', ' + t('remove'));
+      sbx.addEventListener('click', function () { rec.slots = []; saveRec(); sfx('tap'); prepNote = ''; renderPrep(); });
+    } else {
+      sbx.appendChild(el('span', 'pk-tx', t('slotEmpty')));
+      sbx.setAttribute('aria-label', t('a11y.schemeEmpty'));
+      sbx.addEventListener('click', function () { prepNote = t('pickScheme'); renderPrepNote(); });
+    }
+    sc.appendChild(sbx);
+    var sll = $('prepSchemeList');
+    sll.textContent = '';
+    E.SCHEME_IDS.forEach(function (id) {
+      if (!rec.schemes[id]) return;
+      var on = rec.slots[0] === id, c = el('button', 'pk-card pk-card--scheme' + (on ? ' is-on' : ''));
+      c.type = 'button';
+      var ic2 = el('span', 's-ico'); ic2.innerHTML = schemeSvg(id, 's-svg'); c.appendChild(ic2);
+      var tx3 = el('span', 'pk-tx'); tx3.appendChild(el('b', '', schemeName(id))); tx3.appendChild(el('small', '', t('schemeCdShort', { s: E.SCHEMES[id].cd }))); c.appendChild(tx3);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+      c.setAttribute('aria-label', schemeName(id) + ', ' + schemeDesc(id) + ', ' + t('schemeCdShort', { s: E.SCHEMES[id].cd }));
+      tipOn(c, function () { return schemeTip(id); });
+      c.addEventListener('click', function () {
+        if (on) { rec.slots = []; sfx('tap'); } else { rec.slots = [id]; sfx('deploy'); }
+        prepNote = ''; saveRec(); renderPrep();
+      });
+      sll.appendChild(c);
+    });
+    var shop = el('button', 'link-btn pk-shop', t('schemeBtn'));
+    shop.type = 'button';
+    shop.addEventListener('click', function () { schemeFrom = 'prep'; openSchemes(); });
+    sll.appendChild(shop);
+    renderPrepNote();
+  }
+  function renderPrepNote() { $('prepNote').textContent = prepNote; }
+  /* the small popup beside a tapped hero: 넣기 or 빼기, and 자세히 (the codex card) */
+  function popClose() { if (prepPop && prepPop.parentNode) prepPop.parentNode.removeChild(prepPop); prepPop = null; if (prepSel) { prepSel = null; var o = document.querySelectorAll('#prepScreen .is-pick'); for (var i = 0; i < o.length; i++) o[i].classList.remove('is-pick'); } }
+  function popHero(id, node) {
+    var was = prepSel === 'h:' + id;
+    popClose();
+    if (was) return;
+    prepSel = 'h:' + id;
+    node.classList.add('is-pick');
+    var d = U.BY_ID[id], inTeam = rec.team.indexOf(id) >= 0;
+    var pop = el('div', 'pp');
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', nm(d));
+    var hd = el('div', 'pp-h');
+    hd.appendChild(el('b', '', nm(d)));
+    hd.appendChild(el('span', 'tier tier--' + d.tier, lbl(U.TIERS[d.tier]) + ' · ' + t('lv', { n: lvOf(id) })));
+    pop.appendChild(hd);
+    if (E.SPECIALS[id]) pop.appendChild(el('p', 'pp-sp', t('sp.' + id) + ' · ' + spDesc(id)));
+    var row = el('div', 'pp-row');
+    var act = el('button', 'pp-btn' + (inTeam ? ' is-remove' : ''), t(inTeam ? 'remove' : 'add'));
+    act.type = 'button';
+    act.id = 'ppAct';
+    act.addEventListener('click', function () {
+      if (inTeam) teamTake(id); else teamPut(id);
+      popClose(); renderPrep();
+    });
+    row.appendChild(act);
+    var more = el('button', 'pp-btn pp-btn--ghost', t('ppMore'));
+    more.type = 'button';
+    more.addEventListener('click', function () { popClose(); openRoster(id, 'prep'); });
+    row.appendChild(more);
+    pop.appendChild(row);
+    document.body.appendChild(pop);
+    prepPop = pop;
+    var r = node.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, vw = document.documentElement.clientWidth;
+    var x = Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2));
+    var y = r.bottom + 6;
+    if (y + h > window.innerHeight - 8) { y = r.top - h - 6; pop.classList.add('is-above'); }
+    pop.style.left = Math.round(x + window.scrollX) + 'px';
+    pop.style.top = Math.round(Math.max(8, y) + window.scrollY) + 'px';
+    pop.style.setProperty('--ax', Math.round(r.left + r.width / 2 - x) + 'px');
+    act.focus({ preventScroll: true });
+  }
+  document.addEventListener('click', function (e) {
+    if (!prepPop) return;
+    var n = e.target;
+    while (n && n !== document) { if (n === prepPop || n.hasAttribute && n.hasAttribute('data-hero') || (n.getAttribute && /^slot:/.test(n.getAttribute('data-drop') || ''))) return; n = n.parentNode; }
+    popClose();
+  }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && prepPop) { popClose(); } });
+  window.addEventListener('resize', function () { if (prepPop) popClose(); });
+
+  /* drag and drop: a mouse drags at once; a finger first holds still for a moment, so the page can still scroll */
+  var drag = null, dragEndAt = 0;
+  function dragJust() { return Date.now() - dragEndAt < 350; }
+  function dragOn(node, data) {
+    node.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      var touch = e.pointerType !== 'mouse';
+      var d = { node: node, data: data, x0: e.clientX, y0: e.clientY, id: e.pointerId, on: false, touch: touch, ghost: null, over: null };
+      if (touch) d.hold = setTimeout(function () { if (drag === d) dragStart(d, d.x0, d.y0); }, 260);
+      drag = d;
+    });
+  }
+  function dragStart(d, x, y) {
+    d.on = true;
+    popClose();
+    var r = d.node.getBoundingClientRect();
+    var g = d.node.cloneNode(true);
+    g.className += ' drag-ghost';
+    g.removeAttribute('id');
+    var cs = d.node.querySelectorAll('canvas'), cg = g.querySelectorAll('canvas');
+    for (var i = 0; i < cs.length && i < cg.length; i++) cg[i].getContext('2d').drawImage(cs[i], 0, 0);
+    g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+    d.dx = x - r.left; d.dy = y - r.top;
+    document.body.appendChild(g);
+    d.ghost = g;
+    d.node.classList.add('is-dragging');
+    $('prepScreen').classList.add('is-drag');
+    buzz(10);
+    dragMove(d, x, y);
+  }
+  function dropAt(x, y) {
+    var n = document.elementFromPoint(x, y);
+    while (n && n !== document) { if (n.getAttribute && n.getAttribute('data-drop')) return n; n = n.parentNode; }
+    return null;
+  }
+  function dragMove(d, x, y) {
+    d.ghost.style.transform = 'translate(' + Math.round(x - d.dx) + 'px,' + Math.round(y - d.dy) + 'px) rotate(-3deg) scale(1.06)';
+    var t2 = dropAt(x, y);
+    if (t2 !== d.over) {
+      if (d.over) d.over.classList.remove('is-over');
+      d.over = t2;
+      if (t2) t2.classList.add('is-over');
+    }
+  }
+  function dragEnd(d, cancel) {
+    clearTimeout(d.hold);
+    drag = null;
+    if (!d.on) return;
+    dragEndAt = Date.now();
+    if (d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
+    d.node.classList.remove('is-dragging');
+    $('prepScreen').classList.remove('is-drag');
+    var tg = d.over;
+    if (tg) tg.classList.remove('is-over');
+    if (cancel || !tg) { renderPrep(); return; }
+    var spot = tg.getAttribute('data-drop');
+    if (spot === 'bench') { if (d.data.from != null) teamTake(d.data.hero); }
+    else {
+      var at = +spot.split(':')[1];
+      if (d.data.from != null && at >= rec.team.length) at = rec.team.length - 1;   // to an empty slot: it goes last
+      if (!(d.data.from === at)) teamPut(d.data.hero, at);
+    }
+    renderPrep();
+  }
+  document.addEventListener('pointermove', function (e) {
+    var d = drag;
+    if (!d || e.pointerId !== d.id) return;
+    var far = Math.abs(e.clientX - d.x0) + Math.abs(e.clientY - d.y0) > 8;
+    if (!d.on) {
+      if (d.touch) { if (far) { clearTimeout(d.hold); drag = null; } return; }   // a finger that moves first is scrolling
+      if (far) dragStart(d, e.clientX, e.clientY); else return;
+    }
+    dragMove(d, e.clientX, e.clientY);
+  });
+  document.addEventListener('pointerup', function (e) { if (drag && e.pointerId === drag.id) dragEnd(drag, false); });
+  document.addEventListener('pointercancel', function (e) { if (drag && e.pointerId === drag.id) dragEnd(drag, !drag.on); });
+  document.addEventListener('touchmove', function (e) { if (drag && drag.on) e.preventDefault(); }, { passive: false });
+  document.addEventListener('contextmenu', function (e) { if (drag) e.preventDefault(); });
+  $('prepBack').addEventListener('click', function () { popClose(); show('start'); });
+  $('prepDone').addEventListener('click', function () { popClose(); show('start'); });
 
   /* ---------- battle ---------- */
   var field = $('field');
@@ -1159,7 +1460,7 @@
     battle = new E.Battle({ seed: seed, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
       myLevels: rec.lv, myKeep: rec.keep, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
-      schemes: rec.slots.slice(), enemySchemes: stage.schemes, bonds: true });
+      schemes: rec.slots.slice(), enemySchemes: stage.schemes, bonds: true, leads: rec.leads.slice() });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};
     stopT = 0; stopAt = -1; streak = 0; streakT = -9; spBanner = null;
     makeWeather();
@@ -1169,6 +1470,7 @@
     var bn = battle.sides[0].bonus;
     $('bonusLine').textContent = bonusText();
     $('wxChip').textContent = chipText();
+    $('foeChip').textContent = foeText();
     if (battle.comboId) { spBanner = { text: t('comboOn', { name: t('combo.' + battle.comboId), desc: t('combo.' + battle.comboId + '.desc') }), until: 3, wx: true }; }
     buildDeploy();
     buildSpecial();
@@ -1199,6 +1501,7 @@
     var row = $('deployRow');
     row.textContent = '';
     deployBtns = [];
+    row.style.setProperty('--n', Math.max(5, battle.sides[0].slots.length));   // v1.12.0: up to six, never wider than five-across
     battle.sides[0].slots.forEach(function (sl, i) {
       var b = document.createElement('button');
       b.type = 'button';
@@ -1220,11 +1523,18 @@
 
   /* the lead hero's special (v1.4.0): the first hero in the line-up */
   function spName(side) {
-    var id = battle && battle.sides[side].lead;
+    var id = battle && battle.sides[side].lead;   // the first carried special
     return id ? t('sp.' + id) : '';
   }
   function wxName(id) { return weatherIcon(id) + ' ' + t('weather.' + id); }
   /* the play chip: weather, and the named mix when the weather meets this field */
+  /* v1.12.0: the enemy's temperament for this sortie (it changes each time; all are tuned alike) */
+  function foeText() { var st = battle && battle.enemyStyle; return st ? '⚑ ' + t('foeStyle', { name: t('style.' + st) }) : ''; }
+  function foeTip() {
+    var st = battle && battle.enemyStyle;
+    if (!st) return null;
+    return { h: t('style.' + st), sub: t('foeStyleSub'), lines: [t('style.' + st + '.desc'), { t: t('foeStyleNote'), k: 'dim' }] };
+  }
   function chipText() {
     var c = battle && battle.comboId;
     return weatherIcon(weather.id) + ' ' + t('weather.' + weather.id) + (c ? ' · ' + t('combo.' + c) : '');
@@ -1260,24 +1570,48 @@
     return c;
   }
   function faceCanvas(id, nation, css) { return portrait(id, nation, css, 'face'); }
+  /* v1.12.0 장수 스킬: up to two tiles in their own zone, one per carried hero; the first keeps id spBtn */
+  var spBtns = [];
   function buildSpecial() {
-    var me = battle.sides[0], btn = $('spBtn'), on = !!me.lead;
-    btn.hidden = !on;
-    if (on) {
-      $('spLabel').textContent = spShort(me.lead);
-      var face = $('spFace'); face.textContent = '';
-      face.appendChild(faceCanvas(me.lead, U.BY_ID[me.lead].nation, 34));
-    }
+    var me = battle.sides[0], zone = $('spZone');
+    zone.textContent = '';
+    spBtns = [];
+    me.leads.forEach(function (id, k) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tool-btn tool-btn--sp';
+      if (k === 0) b.id = 'spBtn';
+      b.innerHTML = '<span class="t-ring"><span class="t-face" aria-hidden="true"></span></span><b class="t-name"></b><em class="t-now"></em>';
+      b.querySelector('.t-face').appendChild(faceCanvas(id, U.BY_ID[id].nation, 34));
+      b.querySelector('.t-name').textContent = spShort(id);
+      b.querySelector('.t-now').textContent = t('tapNowShort');
+      b.addEventListener('click', function () { trySpecial(k); });
+      tipOn(b, function () { return spTip(k); });
+      zone.appendChild(b);
+      spBtns.push(b);
+    });
+    zone.hidden = !spBtns.length;
     toolCols();
   }
   /* v1.9.0: the tile says the special in one word (호통, 화공 …); its full name and effect are in the bubble */
   function spShort(id) { var sp = E.SPECIALS[id]; return sp ? t('spShort.' + sp.kind) : ''; }
-  function trySpecial() {
+  function trySpecial(k) {
     if (!battle || battle.over || paused) return;
-    if (battle.useSpecial(0)) press($('spBtn')); else sfx('no');
+    k = k || 0;
+    if (battle.useSpecial(0, k)) press(spBtns[k]); else sfx('no');
     updateUi(true);
   }
-  $('spBtn').addEventListener('click', trySpecial);
+  function spTip(k) {
+    var me = battle && battle.sides[0], id = me && me.leads[k];
+    if (!id) return null;
+    var sp = E.SPECIALS[id], d = U.BY_ID[id], g = me.gauges[k];
+    return {
+      h: t('sp.' + id), sub: nm(d) + ' · ' + (g >= 1 ? t('tapNow') : t('tip.charge', { n: Math.round(g * 100) })),
+      ico: faceCanvas(id, d.nation, 40), tone: d.tier,
+      lines: [spDesc(id), { t: t('tip.spWx', { wx: weatherIcon(sp.wx) + ' ' + t('weather.' + sp.wx) }), k: sp.wx === battle.weather ? 'sp' : 'dim' },
+        { t: t('tip.spLead') + ' · ' + t('tip.key', { k: k ? 'D' : 'S' }), k: 'dim' }]
+    };
+  }
 
   /* v1.7.0: the nation bonus and the bonds of this line-up, on one line under my castle */
   function bonusText() {
@@ -1287,12 +1621,15 @@
     if (bl) parts.push(bl);
     return parts.join(' · ');
   }
-  /* v1.7.0 계략 buttons: one per carried stratagem, each used once */
+  /* seconds until a carried stratagem can go again: the opening wait, then its cooldown */
+  function schemeWaitOf(sc) { return Math.max(0, Math.ceil(Math.max(sc.cdT || 0, E.SCHEME_READY - battle.t))); }
+  /* v1.7.0 계략 buttons (v1.12.0: one, used again and again after its cooldown) */
   var schemeBtns = [];
   function buildSchemes() {
     /* v1.9.0: the carried stratagems are tiles in the same row as farm, cannon and the special */
-    var row = $('toolsRow'), list = battle.sides[0].schemes;
-    schemeBtns.forEach(function (b) { if (b.parentNode) b.parentNode.removeChild(b); });
+    /* v1.12.0: one 대표 계략 in its own zone; it comes back after its cooldown */
+    var row = $('schemeZone'), list = battle.sides[0].schemes;
+    row.textContent = '';
     schemeBtns = [];
     list.forEach(function (sc, i) {
       var b = document.createElement('button');
@@ -1304,12 +1641,13 @@
       b.addEventListener('click', function () { tryScheme(i); });
       tipOn(b, function () {
         var c = schemeTip(sc.id), sc2 = battle && battle.sides[0].schemes[i];
-        if (sc2) c.sub = sc2.used ? t('schemeUsed') : battle.t < E.SCHEME_READY ? t('schemeWait', { s: Math.ceil(E.SCHEME_READY - battle.t) }) : t('schemeReady');
+        if (sc2) { var w = schemeWaitOf(sc2); c.sub = w > 0 ? t(sc2.cdT > 0 ? 'schemeCool' : 'schemeWait', { s: w }) : t('schemeReady'); }
         return c;
       });
       row.appendChild(b);
       schemeBtns.push(b);
     });
+    row.hidden = !schemeBtns.length;
     toolCols();
   }
   function tryScheme(i) {
@@ -1399,6 +1737,7 @@
     lines.push({ t: t('tip.wxNote'), k: 'dim' });
     return { h: weatherIcon(weather.id) + ' ' + t('weather.' + weather.id), sub: t('tip.wxSub'), lines: lines };
   }
+  (function () { var n = $('foeChip'); n.tabIndex = 0; tipOn(n, foeTip); })();
   ['wxLine', 'fieldLine', 'wxChip'].forEach(function (id) {
     var n = $(id); if (!n) return;
     n.tabIndex = 0;
@@ -1551,7 +1890,7 @@
       h: schemeName(id),
       sub: own ? t(on ? 'tip.schemeOn' : 'tip.schemeOwn') : t('schemePrice', { n: def.cost.toLocaleString() }),
       ico: schemeSvg(id, 'tip-svg'),
-      lines: [schemeDesc(id), { t: t('tip.schemeRule', { s: E.SCHEME_READY }), k: 'dim' }]
+      lines: [schemeDesc(id), { t: t('tip.schemeRule', { s: E.SCHEME_READY, cd: def.cd }), k: 'dim' }]
     };
   }
   function bondTip(bd) {
@@ -1593,16 +1932,6 @@
       lines: [t('tip.cannon'), { t: t('tip.key', { k: 'C' }), k: 'dim' }]
     };
   });
-  tipOn($('spBtn'), function () {
-    var me = battle && battle.sides[0];
-    if (!me || !me.lead) return null;
-    var sp = E.SPECIALS[me.lead], d = U.BY_ID[me.lead];
-    return {
-      h: spName(0), sub: nm(d) + ' · ' + (me.special >= 1 ? t('tapNow') : t('tip.charge', { n: Math.round(me.special * 100) })),
-      ico: faceCanvas(me.lead, d.nation, 40), tone: d.tier,
-      lines: [spDesc(me.lead), { t: t('tip.spWx', { wx: weatherIcon(sp.wx) + ' ' + t('weather.' + sp.wx) }), k: sp.wx === battle.weather ? 'sp' : 'dim' }, { t: t('tip.spLead') + ' · ' + t('tip.key', { k: 'S' }), k: 'dim' }]
-    };
-  });
   /* the row of tiles is as wide as the tiles it holds */
   function toolCols() { var row = $('toolsRow'); row.style.setProperty('--n', String(row.querySelectorAll('.tool-btn:not([hidden])').length)); }
 
@@ -1634,10 +1963,12 @@
   document.addEventListener('keydown', function (e) {
     if (current !== 'play' || e.altKey || e.ctrlKey || e.metaKey) return;
     var k = e.key;
-    if (k >= '1' && k <= '5') { tryDeploy(+k - 1); e.preventDefault(); }
+    if (k >= '1' && k <= '6') { tryDeploy(+k - 1); e.preventDefault(); }
     else if (k === 'f' || k === 'F') { $('farmBtn').click(); e.preventDefault(); }
     else if (k === 'c' || k === 'C') { $('cannonBtn').click(); e.preventDefault(); }
-    else if (k === 's' || k === 'S') { trySpecial(); e.preventDefault(); }
+    else if (k === 's' || k === 'S') { trySpecial(0); e.preventDefault(); }
+    else if (k === 'd' || k === 'D') { trySpecial(1); e.preventDefault(); }
+    else if (k === 'g' || k === 'G') { tryScheme(0); e.preventDefault(); }
     else if (k === 'p' || k === 'P' || k === 'Escape') { setPaused(!paused); e.preventDefault(); }
   });
 
@@ -1911,7 +2242,7 @@
         spBanner = { text: t('wxShift', { wx: wxName(e.id) }) + (e.combo ? ' · ' + t('combo.' + e.combo) : ''), until: battle.t + 2.4, wx: true };
         sfx('event');
         say(spBanner.text);
-        if (battle.sides[0].lead) buildSpecial();
+        if (battle.sides[0].lead) { buildSpecial(); delete lastUi.sp0; delete lastUi.sp1; }
       }
     }
   }
@@ -3221,35 +3552,35 @@
       $('cannonBtn').setAttribute('aria-label', t('cannon') + ', ' + t('cannonDesc') + (me.cannon >= 1 ? ', ' + t('tapNow') : ' ' + Math.round(me.cannon * 100) + '%'));
       tipRefresh(fb); tipRefresh($('cannonBtn'));
     }
-    if (me.lead) {
-      var sp = E.SPECIALS[me.lead], boost = sp.wx === battle.weather, pct = Math.round(me.special * 100);
+    for (var spk = 0; spk < spBtns.length; spk++) {
+      var lid = me.leads[spk], sp = E.SPECIALS[lid], boost = sp.wx === battle.weather, pct = Math.round(me.gauges[spk] * 100);
       var spKey = pct + '|' + boost;
-      if (force || spKey !== lastUi.sp) {
-        lastUi.sp = spKey;
-        $('spRing').style.setProperty('--p', String(pct));
-        var sb = $('spBtn');
+      if (force || spKey !== lastUi['sp' + spk]) {
+        lastUi['sp' + spk] = spKey;
+        var sb = spBtns[spk];
+        sb.querySelector('.t-ring').style.setProperty('--p', String(pct));
         sb.classList.toggle('is-ready', pct >= 100);
         sb.classList.toggle('is-off', pct < 100);
         sb.classList.toggle('is-boost', boost);
-        $('spLabel').textContent = spShort(me.lead) + (pct >= 100 && boost ? ' ×2' : '');
-        sb.setAttribute('aria-label', t('a11y.sp', { sp: spName(0), n: pct }) + ', ' + t('spDesc', { name: nm(U.BY_ID[me.lead]), desc: spDesc(me.lead) }) + (boost ? ' · ' + t('spBoost', { wx: t('weather.' + sp.wx) }) : '') + (pct >= 100 ? ', ' + t('tapNow') : ''));
+        sb.querySelector('.t-name').textContent = spShort(lid) + (pct >= 100 && boost ? ' ×2' : '');
+        sb.setAttribute('aria-label', t('a11y.sp', { sp: t('sp.' + lid), n: pct }) + ', ' + t('spDesc', { name: nm(U.BY_ID[lid]), desc: spDesc(lid) }) + (boost ? ' · ' + t('spBoost', { wx: t('weather.' + sp.wx) }) : '') + (pct >= 100 ? ', ' + t('tapNow') : ''));
         tipRefresh(sb);
       }
     }
     var scs = battle.sides[0].schemes;
     for (var si2 = 0; si2 < schemeBtns.length; si2++) {
-      var sc2 = scs[si2], wait = Math.max(0, Math.ceil(E.SCHEME_READY - battle.t));
-      var st2 = sc2.used ? 'used' : wait > 0 ? 'wait' + wait : 'ready';
+      var sc2 = scs[si2], wait = schemeWaitOf(sc2), cool = sc2.cdT > 0;
+      var st2 = wait > 0 ? (cool ? 'cool' : 'wait') + wait : 'ready';
       if (force || lastUi['sc' + si2] !== st2) {
         lastUi['sc' + si2] = st2;
         var sb2 = schemeBtns[si2];
-        sb2.disabled = sc2.used;
         sb2.classList.toggle('is-off', st2 !== 'ready');
         sb2.classList.toggle('is-ready', st2 === 'ready');
-        var stt = sc2.used ? t('schemeUsed') : wait > 0 ? t('schemeWait', { s: wait }) : t('schemeReady');
-        sb2.querySelector('.t-cost').textContent = sc2.used ? '✓' : wait > 0 ? t('sec', { n: wait }) : '';
-        sb2.querySelector('.t-ring').style.setProperty('--p', String(sc2.used ? 0 : Math.round((1 - wait / E.SCHEME_READY) * 100)));
-        sb2.setAttribute('aria-label', t('a11y.scheme', { name: schemeName(sc2.id), state: stt }) + ', ' + schemeDesc(sc2.id));
+        var stt = wait > 0 ? t(cool ? 'schemeCool' : 'schemeWait', { s: wait }) : t('schemeReady');
+        sb2.querySelector('.t-cost').textContent = wait > 0 ? t('sec', { n: wait }) : '';
+        var full = cool ? E.SCHEMES[sc2.id].cd : E.SCHEME_READY;
+        sb2.querySelector('.t-ring').style.setProperty('--p', String(Math.round((1 - wait / full) * 100)));
+        sb2.setAttribute('aria-label', t('a11y.scheme', { name: schemeName(sc2.id), state: stt }) + ', ' + schemeDesc(sc2.id) + (sc2.uses ? ', ' + t('schemeUses', { n: sc2.uses }) : ''));
         tipRefresh(sb2);
       }
     }
@@ -3359,6 +3690,7 @@
       $('stageName').textContent = stage.n + '. ' + t('stage.' + stage.n);
       $('bonusLine').textContent = bonusText();
       $('wxChip').textContent = chipText();
+      $('foeChip').textContent = foeText();
       buildSpecial();
       buildSchemes();
       updateUi(true);
@@ -3368,22 +3700,24 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.11.1',
+    version: '1.12.0',
     state: function () {
       var b = battle;
       return {
-        screen: current, team: rec.team.slice(), stars: { 1: rec.stars[1], 2: rec.stars[2], 3: rec.stars[3], 4: rec.stars[4], 5: rec.stars[5] },
+        screen: current, team: rec.team.slice(), stars: { 1: rec.stars[1], 2: rec.stars[2], 3: rec.stars[3], 4: rec.stars[4], 5: rec.stars[5] }, leads: rec.leads.slice(),
         stage: stage ? stage.n : stageSel, units: U.UNITS.length,
         battle: b ? { t: +b.t.toFixed(2), over: b.over, winner: b.winner, food: Math.floor(b.sides[0].food),
           mine: b.sides[0].castle, theirs: b.sides[1].castle, onField: b.units.length, deployed: b.sides[0].deployed } : null,
         result: lastResult, paused: paused, coins: rec.coins, weather: weather.id,
         owned: Object.keys(rec.owned).filter(function (id) { return rec.owned[id]; }).length,
         event: b && b.event ? { type: b.event.type, side: b.event.side } : null,
-        special: b ? { lead: b.sides[0].lead, gauge: +b.sides[0].special.toFixed(2), used: b.sides[0].specials, theirs: b.sides[1].specials } : null,
+        special: b ? { lead: b.sides[0].lead, leads: b.sides[0].leads.slice(), gauge: +b.sides[0].special.toFixed(2), gauges: b.sides[0].gauges.map(function (g) { return +g.toFixed(2); }), used: b.sides[0].specials, theirs: b.sides[1].specials } : null,
+        style: b ? b.enemyStyle : null,
         wxShifted: b ? b.wxShifted : false, field: stage ? stage.field : null, combo: b ? b.comboId : '',
         coach: !$('coachOv').hidden,
         schemes: rec.slots.slice(), bonds: E.bondsOf(rec.team).map(function (x) { return x.id; }),
-        schemeUsed: b ? [b.sides[0].schemesUsed, b.sides[1].schemesUsed] : null
+        schemeUsed: b ? [b.sides[0].schemesUsed, b.sides[1].schemesUsed] : null,
+        schemeWait: b && b.sides[0].schemes[0] ? schemeWaitOf(b.sides[0].schemes[0]) : null
       };
     },
     setSeed: function (n) { seedOverride = n | 0; },
@@ -3399,15 +3733,18 @@
       updateUi(true); draw();
       if (battle.over) endBattle();
     },
-    special: function () { trySpecial(); return battle ? battle.sides[0].specials : 0; },
+    special: function (k) { trySpecial(k || 0); return battle ? battle.sides[0].specials : 0; },
     schemes: function () { openSchemes(); },
     scheme: function (i) { tryScheme(i || 0); return battle ? battle.sides[0].schemesUsed : 0; },
-    fill: function () { if (battle) { battle.sides[0].special = 1; battle.sides[0].cannon = 1; } updateUi(true); },
+    fill: function () { if (battle) { var g = battle.sides[0].gauges; for (var i = 0; i < g.length; i++) g[i] = 1; battle.sides[0].cannon = 1; } updateUi(true); },
     give: function (food) { if (battle) battle.sides[0].food += food; updateUi(true); },
     deploy: function (i) { tryDeploy(i); return battle ? battle.sides[0].deployed : 0; },
     winNow: function () { if (battle && !battle.over) { battle.sides[1].castle = 0; this.tick(50); } },
     pause: function (p) { setPaused(p !== false); },
     roster: function () { openRoster(); },
+    prep: function () { openPrep(); },
+    put: function (id, at) { var ok = teamPut(id, at); if (current === 'prep') renderPrep(); return ok; },
+    take: function (id) { var ok = teamTake(id); if (current === 'prep') renderPrep(); return ok; },
     reset: function () { if (!ADMIN) try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ } rec = loadRec(); stageSel = 1; seedOverride = 0; battle = null; loopStop(); show('start'); reflectSound(); reflectVibe(); }
   };
 

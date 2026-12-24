@@ -11,7 +11,7 @@
   var SND = window.CardAudio || null;
   var I18N = window.MonoMintI18n || null;
   var KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.1.0';
+  var VERSION = '2.2.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -105,9 +105,10 @@
   /* ---------- home ---------- */
   function renderHome() {
     var set = C.activeSet(st), n = C.ownedCount(st, set), total = C.cardsOf(set).length;
-    $('homeCol').textContent = t(set === 2 ? 'col2' : 'col1');
-    $('packWord').textContent = set === 2 ? 'SEA' : 'FOREST';
+    $('homeCol').textContent = set === 3 ? (lang() === 'en' ? 'Set 3 · Sky Friends' : '3단계 · 하늘 친구들') : t(set === 2 ? 'col2' : 'col1');
+    $('packWord').textContent = set === 3 ? 'SKY' : (set === 2 ? 'SEA' : 'FOREST');
     $('packHero').classList.toggle('is-sea', set === 2);
+    $('packHero').classList.toggle('is-sky', set === 3);
     $('homeCount').textContent = n + '/' + total;
     $('albumSub').textContent = n + '/' + total;
     $('homeBar').style.width = (n / total * 100) + '%';
@@ -207,11 +208,11 @@
     if (!res) return false;
     save();
     view = res.set; lastKind = kind;
-    $('packWord2').textContent = (kind === 'premium' ? 'PREMIUM ' : '') + (res.set === 2 ? 'SEA' : 'FOREST');
+    $('packWord2').textContent = (kind === 'premium' ? 'PREMIUM ' : '') + (res.set === 3 ? 'SKY' : (res.set === 2 ? 'SEA' : 'FOREST'));
     pack = { set: res.set, kind: kind, cards: res.cards, guaranteed: res.guaranteed, completed: res.completed, bonus: res.bonus, keepsake: res.keepsake, flipped: 0, torn: false };
     show('pack');
     var po = $('packOpen');
-    po.className = 'pack-open' + (res.set === 2 ? ' is-sea' : '') + (kind === 'premium' ? ' is-premium' : ''); po.hidden = false;
+    po.className = 'pack-open' + (res.set === 2 ? ' is-sea' : '') + (res.set === 3 ? ' is-sky' : '') + (kind === 'premium' ? ' is-premium' : ''); po.hidden = false;
     $('packTip').textContent = t('tapTear'); $('packTip').hidden = false;
     $('rays').classList.remove('is-on');
     resetTearVisual();
@@ -370,16 +371,18 @@
   var doneSet = 1;
   function showDone(set, bonus) {
     doneSet = set || 1;
-    $('doneTitle').textContent = t(doneSet === 2 ? 'doneTitle2' : 'doneTitle');
+    $('doneTitle').textContent = doneSet === 3 ? (lang() === 'en' ? 'Sky Friends Complete!' : '하늘 친구들 완성!') : t(doneSet === 2 ? 'doneTitle2' : 'doneTitle');
     var kc = C.keepsakeOf(doneSet);
-    $('doneBody').textContent = t(doneSet === 2 ? 'doneBody2' : 'doneBody', { n: fmt(bonus || C.SETS[doneSet - 1].bonus) });
+    $('doneBody').textContent = doneSet === 3
+      ? (lang() === 'en' ? 'Earned ' + fmt(bonus || 800) + ' bonus coins!' : '완성 보상 ' + fmt(bonus || 800) + '코인을 받았어요!')
+      : t(doneSet === 2 ? 'doneBody2' : 'doneBody', { n: fmt(bonus || C.SETS[doneSet - 1].bonus) });
     $('doneKeep').textContent = t('doneKeep', { name: nameOf(kc) });
     $('doneCard').innerHTML = cardHTML(kc.id);
     $('doneSheet').hidden = false;
     if (SND) SND.fanfare();
     var w = window.innerWidth || 390;
     burst(w / 2, 220, 60, TIER_FX[5].c, { star: true, dist: 200 });
-    var dk = doneSet === 2 ? 'doneAt2' : 'doneAt';
+    var dk = doneSet === 3 ? 'doneAt3' : (doneSet === 2 ? 'doneAt2' : 'doneAt');
     if (!st[dk]) { st[dk] = new Date().toISOString().slice(0, 10); save(); }
     $('doneOk').focus();
   }
@@ -400,13 +403,20 @@
       ? '<button class="cell keep-cell" type="button" data-id="' + kc.id + '" aria-label="' + t('a11y.card', { name: nameOf(kc), rar: rarCard(kc) }) + '">' + cardHTML(kc.id) +
         (!st.seen[kc.id] ? '<span class="new-dot">NEW</span>' : '') + '</button><p class="keep-txt">' + t('keepOwned') + '</p>'
       : '<div class="keep-cell keep-cell--lock" role="img" aria-label="' + t('keepLocked') + '"><div class="miss">' + C.art(kc.id, true) + '<b>★</b></div></div><p class="keep-txt">' + t('keepLocked') + '</p>';
-    var t1 = $('tab1'), t2 = $('tab2'), open2 = C.unlocked(st, 2);
+    var t1 = $('tab1'), t2 = $('tab2'), t3 = $('tab3'), open2 = C.unlocked(st, 2), open3 = C.unlocked(st, 3);
     t1.classList.toggle('is-on', view === 1); t1.setAttribute('aria-selected', view === 1 ? 'true' : 'false');
     t2.classList.toggle('tab--lock', !open2);
     t2.classList.toggle('is-on', view === 2); t2.setAttribute('aria-selected', view === 2 ? 'true' : 'false');
     t2.setAttribute('aria-disabled', open2 ? 'false' : 'true');
     t2.querySelector('svg').style.display = open2 ? 'none' : '';
-    t2.querySelector('span').textContent = open2 ? t('col2Short') : t('col2Lock');
+    t2.querySelector('span').textContent = open2 ? (lang() === 'en' ? '2 Sea' : '2 바다') : (lang() === 'en' ? '2 Sea 🔒' : '2 바다');
+    if (t3) {
+      t3.classList.toggle('tab--lock', !open3);
+      t3.classList.toggle('is-on', view === 3); t3.setAttribute('aria-selected', view === 3 ? 'true' : 'false');
+      t3.setAttribute('aria-disabled', open3 ? 'false' : 'true');
+      t3.querySelector('svg').style.display = open3 ? 'none' : '';
+      t3.querySelector('span').textContent = open3 ? (lang() === 'en' ? '3 Sky' : '3 하늘') : (lang() === 'en' ? '3 Sky' : '3 하늘');
+    }
 
     var prev = C.bulkPreview(st, view), sa = $('sellAllBtn');
     sa.disabled = prev.cards === 0;
@@ -718,6 +728,7 @@
     }
     $('tab1').addEventListener('click', function () { pickSet(1); });
     $('tab2').addEventListener('click', function () { pickSet(2); });
+    if ($('tab3')) $('tab3').addEventListener('click', function () { pickSet(3); });
     $('miniBtn').addEventListener('click', startMini);
     $('soundBtn').addEventListener('click', function () { muted = !muted; setMuteUi(); save(); });
     $('flipAllBtn').addEventListener('click', flipAll);

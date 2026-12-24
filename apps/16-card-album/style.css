@@ -149,9 +149,11 @@ button { font: inherit; color: inherit; }
 .pack-hero:active .pack-svg { transform: rotate(0deg) translateY(0px) scale(.98); }
 .pack-shine { animation: shine 3.4s ease-in-out 0.8s infinite; }
 .pack-hero.is-off { opacity: .55; }
-/* set 2 · 바다 친구들: the same pack foil, shifted from sage to sea blue */
-.pack-hero.is-sea .pack-svg { filter: hue-rotate(95deg) drop-shadow(0 10px 14px rgba(47, 58, 44, .22)); }
-.pack-open.is-sea .pack-svg { filter: hue-rotate(95deg) drop-shadow(0 0 22px rgba(143, 200, 255, .45)); }
+/* set 2 · 바다 친구들: shifted sage → sea blue; set 3 · 하늘 친구들: cosmic violet */
+.pack-hero.is-sea .pack-svg { filter: hue-rotate(95deg) drop-shadow(0 14px 20px rgba(34, 46, 31, .26)); }
+.pack-open.is-sea .pack-svg { filter: hue-rotate(95deg) drop-shadow(0 0 24px rgba(143, 200, 255, .5)); }
+.pack-hero.is-sky .pack-svg { filter: hue-rotate(168deg) saturate(1.25) drop-shadow(0 14px 22px rgba(48, 34, 92, .32)); }
+.pack-open.is-sky .pack-svg { filter: hue-rotate(168deg) saturate(1.3) drop-shadow(0 0 28px rgba(190, 152, 255, .55)); }
 /* v1.2.0 · 고급 팩: the same foil turned gold */
 .pack-open.is-premium .pack-svg { filter: sepia(.75) saturate(2.4) hue-rotate(-12deg) brightness(1.05) drop-shadow(0 0 26px rgba(255, 224, 138, .6)); }
 .btn-premium { border-color: #E2B34A; background: #FFF6DC; font-size: 16px; }

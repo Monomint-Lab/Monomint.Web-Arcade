@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.2.0';
+  var VERSION = '2.2.0';
 
   /* ---------- rarity ---------- */
   /* rate: basic pack (100) · prem: 고급 팩 (300). Both add up to 100%.
@@ -140,23 +140,75 @@
   ];
   SEA.forEach(function (c, i) { c.set = 2; c.n = i + 1; c.no = 36 + i + 1; c.id = 'o' + (c.n < 10 ? '0' : '') + c.n; });
 
+  /* ---------- set 3 · 별빛 하늘 친구들 (opens when set 2 is complete) ----------
+     36 cosmic / sky friends using proven chibi species shapes + starry aurora
+     palettes so every single card renders crisp SVG with zero broken parts. */
+  var SKY = [
+    // 일반 14
+    { r: 'common', sp: 'sheep',     c: '#f7f8ff', c2: '#e9edff', c3: '#a3b3f0', acc: 'none',        bg: ['#e8edff', '#c9d6ff'], ko: '솜사탕 구름 양', en: 'Cotton Cloud Sheep', dko: '낮잠 구름을 몰고 다녀요', den: 'Herds puffy nap clouds' },
+    { r: 'common', sp: 'sparrow',   c: '#9fb6e8', c2: '#edf2ff', c3: '#6882bd', acc: 'none',        bg: ['#e6f0ff', '#c8dcfa'], ko: '하늘 참새', en: 'Sky Sparrow', dko: '구름 위에서 노래해요', den: 'Sings above the clouds' },
+    { r: 'common', sp: 'duck',      c: '#d9ebff', c2: '#f5f9ff', c3: '#f2b84b', acc: 'none',        bg: ['#e3f0fb', '#c4ddf4'], ko: '종이비행기 오리', en: 'Glider Duckling', dko: '바람 타기가 특기예요', den: 'Loves riding the breeze' },
+    { r: 'common', sp: 'rabbit',    c: '#f2ecff', c2: '#faf8ff', c3: '#c4a8f0', acc: 'stars',       bg: ['#eee8ff', '#d4c9f7'], ko: '달떡 토끼', en: 'Mooncake Bunny', dko: '별가루로 떡을 빚어요', den: 'Makes rice cakes with stardust' },
+    { r: 'common', sp: 'squirrel',  c: '#c8b8e6', c2: '#f4efff', c3: '#8a74b8', acc: 'acorn',       bg: ['#ece7f8', '#d2c8ec'], ko: '별밤 다람쥐', en: 'Starry Squirrel', dko: '반짝이는 도토리를 모아요', den: 'Collects shiny star acorns' },
+    { r: 'common', sp: 'firefly',   c: '#4e5d8c', c2: '#ced6f2', c3: '#fff27a', acc: 'none',        bg: ['#263158', '#415188'], ko: '꼬마 별똥벌레', en: 'Comet Firefly', dko: '작은 꼬리로 별길을 그려요', den: 'Draws tiny star trails' },
+    { r: 'common', sp: 'butterfly', c: '#d8e9ff', c2: '#f4f9ff', c3: '#8fb4f2', acc: 'none',        bg: ['#e5efff', '#c6dcf8'], ko: '바람결 나비', en: 'Breeze Butterfly', dko: '날개마다 하늘빛이 담겨요', den: 'Carries sky blue on its wings' },
+    { r: 'common', sp: 'starfish',  c: '#ffe494', c2: '#fff7d6', c3: '#e8a83c', acc: 'none',        bg: ['#2c345a', '#4f5d96'], ko: '노랑 하늘별', en: 'Sky Star', dko: '밤하늘에서 놀러 왔어요', den: 'Dropped by from the night sky' },
+    { r: 'common', sp: 'jelly',     c: '#dce8ff', c2: '#f5f9ff', c3: '#b4a2f0', acc: 'none',        bg: ['#2a355c', '#50609a'], ko: '은하 해파리', en: 'Galaxy Jelly', dko: '별빛 바다를 유유히 떠다녀요', den: 'Drifts through a sea of stars' },
+    { r: 'common', sp: 'bee',       c: '#ffe694', c2: '#fff7d8', c3: '#5a5f8c', acc: 'none',        bg: ['#e6ecff', '#cdd7f8'], ko: '별꿀 벌', en: 'Starhoney Bee', dko: '별꽃에서 꿀을 모아요', den: 'Gathers nectar from star blooms' },
+    { r: 'common', sp: 'frog',      c: '#a8cbe8', c2: '#eaf4fc', c3: '#6f96c4', acc: 'dew',         bg: ['#e4f0f9', '#c4dcef'], ko: '구름 비 개구리', en: 'Raincloud Frog', dko: '첫 비 방울을 반겨요', den: 'Greets the first raindrop' },
+    { r: 'common', sp: 'penguin',   c: '#3d4c7a', c2: '#f4f7ff', c3: '#f2c14e', acc: 'scarf',       bg: ['#2c3862', '#52649e'], ko: '별빛 펭귄', en: 'Starlight Penguin', dko: '별자리 지도를 외워요', den: 'Memorizes every constellation' },
+    { r: 'common', sp: 'bear',      c: '#dfe6f5', c2: '#f7f9ff', c3: '#95aad6', acc: 'scarf',       bg: ['#e8eef9', '#cbd7ed'], ko: '눈꽃 아기곰', en: 'Snowflake Bear', dko: '겨울 바람에 콧노래', den: 'Hums in the winter breeze' },
+    { r: 'common', sp: 'seal',      c: '#d6e2f5', c2: '#f5f8ff', c3: '#8fa6cc', acc: 'none',        bg: ['#e4edf8', '#c4d6ee'], ko: '안개 물범', en: 'Mist Seal', dko: '구름 침대 위가 제일 포근해', den: 'Loves sleeping on cloud beds' },
+    // 반짝 10
+    { r: 'shiny', sp: 'owl',        c: '#6e7cb8', c2: '#e4e8fa', c3: '#ffe27a', acc: 'glasses',     bg: ['#2c3560', '#4d5d9a'], ko: '별자리 부엉이', en: 'Astro Owl', dko: '망원경 대신 안경으로 봐요', den: 'Reads stars through its glasses' },
+    { r: 'shiny', sp: 'fox',        c: '#9fb0f2', c2: '#f2f5ff', c3: '#5a62a8', acc: 'stars',       bg: ['#29325e', '#525fa0'], ko: '새벽 여우', en: 'Dawn Fox', dko: '동틀 녘에 살짝 나타나', den: 'Appears just before sunrise' },
+    { r: 'shiny', sp: 'deer',       c: '#c8d6f5', c2: '#f4f7ff', c3: '#ffe494', acc: 'stars',       bg: ['#2b3564', '#5565a8'], ko: '유성 사슴', en: 'Meteor Fawn', dko: '뛰면 별가루가 흩날려요', den: 'Spreads stardust as it leaps' },
+    { r: 'shiny', sp: 'rabbit',     c: '#ffe6f0', c2: '#fff7fa', c3: '#ffaecc', acc: 'moon',        bg: ['#3e345f', '#725d9a'], ko: '노을 토끼', en: 'Sunset Bunny', dko: '저녁 노을을 귀에 달았어요', den: 'Wears sunset on its ears' },
+    { r: 'shiny', sp: 'sheep',      c: '#fff0f7', c2: '#ffffff', c3: '#f2a8c8', acc: 'bell',        bg: ['#f8e8f2', '#e6cfe6'], ko: '분홍 노을 양', en: 'Rosy Cloud Sheep', dko: '저녁 하늘을 닮았어요', den: 'Blushes like the evening sky' },
+    { r: 'shiny', sp: 'raccoon',    c: '#8d96c4', c2: '#eaedf9', c3: '#4c5280', acc: 'lantern',     bg: ['#2a3154', '#4e598c'], ko: '별등 너구리', en: 'Starlantern Raccoon', dko: '은하수 길을 밝혀 줘요', den: 'Lights the Milky Way path' },
+    { r: 'shiny', sp: 'butterfly',  c: '#f0e2ff', c2: '#fbf6ff', c3: '#a884f0', acc: 'stars',       bg: ['#352d5c', '#63529a'], ko: '자수정 나비', en: 'Amethyst Butterfly', dko: '밤꽃 향기를 따라 날아요', den: 'Follows the scent of night blooms' },
+    { r: 'shiny', sp: 'duck',       c: '#fff0b8', c2: '#fffbe6', c3: '#ff9e70', acc: 'sailor',      bg: ['#e5efff', '#c8dcf8'], ko: '하늘선장 오리', en: 'Sky Captain Duck', dko: '구름 함대의 꼬마 대장', den: 'Tiny captain of the cloud fleet' },
+    { r: 'shiny', sp: 'squirrel',   c: '#ffd9b0', c2: '#fff5e8', c3: '#d97a4a', acc: 'letter',      bg: ['#f4eaf2', '#d9d8f4'], ko: '구름 우체부', en: 'Cloud Postman', dko: '소원 편지를 배달해요', den: 'Delivers wish letters to stars' },
+    { r: 'shiny', sp: 'otter',      c: '#889cc9', c2: '#edf1fa', c3: '#ffe28a', acc: 'shell',       bg: ['#27355c', '#4a5d96'], ko: '별강 수달', en: 'Starstream Otter', dko: '은하수에서 조약돌을 찾아요', den: 'Finds star pebbles in space' },
+    // 희귀 6
+    { r: 'rare', sp: 'whale',       c: '#8aa4eb', c2: '#eef3ff', c3: '#ffe494', acc: 'stars',       bg: ['#1f2a54', '#40569e'], ko: '구름 고래', en: 'Sky Whale', dko: '구름 사이를 헤엄쳐요', den: 'Swims gently among the clouds' },
+    { r: 'rare', sp: 'owl',         c: '#48528a', c2: '#d9ddf2', c3: '#ffe680', acc: 'crown',       bg: ['#1f254a', '#424c85'], ko: '보름달 부엉이', en: 'Fullmoon Owl', dko: '보름달 밤의 현자예요', den: 'Sage of the full moon night' },
+    { r: 'rare', sp: 'fox',         c: '#c8a6ff', c2: '#f7f2ff', c3: '#684ea8', acc: 'moon',        bg: ['#2c2254', '#5c469a'], ko: '초승달 여우', en: 'Crescent Fox', dko: '꼬리에 초승달을 걸어요', den: 'Hooks a crescent on its tail' },
+    { r: 'rare', sp: 'deer',        c: '#9ce6e0', c2: '#edfcfa', c3: '#6ab8c4', acc: 'flowercrown', bg: ['#1f3e52', '#3f7690'], ko: '오로라 사슴', en: 'Aurora Deer', dko: '뿔에서 오로라가 흘러요', den: 'Auroras flow from its antlers' },
+    { r: 'rare', sp: 'bear',        c: '#5a6298', c2: '#e2e5f5', c3: '#ffd56a', acc: 'cape',        bg: ['#222750', '#485192'], ko: '북극성 곰', en: 'Polaris Bear', dko: '길 잃은 밤의 이정표', den: 'A guiding star for lost nights' },
+    { r: 'rare', sp: 'fairy',       c: '#e6f5ff', c2: '#ffffff', c3: '#95d6f5', acc: 'wand',        bg: ['#2a3f68', '#5c84ba'], ko: '별바람 요정', en: 'Starbreeze Fairy', dko: '소원을 바람에 띄워요', den: 'Floats wishes into the sky' },
+    // 영웅 3
+    { r: 'hero', sp: 'whale',       c: '#a8d6ff', c2: '#f2f9ff', c3: '#c89eff', acc: 'crown',       bg: ['#1d2858', '#5c489e'], ko: '은하수 고래', en: 'Milky Way Whale', dko: '별무리를 품고 떠다녀요', den: 'Carries galaxies on its back' },
+    { r: 'hero', sp: 'fairy',       c: '#ffeef8', c2: '#ffffff', c3: '#ffd87a', acc: 'stars',       bg: ['#382860', '#7e5ab0'], ko: '새벽빛 요정', en: 'Firstlight Fairy', dko: '아침의 첫 빛을 켜요', den: 'Turns on the very first dawn' },
+    { r: 'hero', sp: 'fox',         c: '#ffcf94', c2: '#fff7e8', c3: '#a870ff', acc: 'cape',        bg: ['#36244f', '#8a528a'], ko: '황혼 여우', en: 'Twilight Fox', dko: '낮과 밤의 경계를 지켜요', den: 'Guards the edge of day and night' },
+    // 전설 2
+    { r: 'legend', sp: 'spirit',    c: '#a6c4ff', c2: '#eef4ff', c3: '#ffe082', acc: 'crown',       bg: ['#1a224d', '#4c5da8'], ko: '별나무 정령', en: 'Star Tree Spirit', dko: '하늘 끝 별나무의 수호자', den: 'Guardian of the sky-end tree' },
+    { r: 'legend', sp: 'deer',      c: '#ffe694', c2: '#fff9e0', c3: '#d49a2a', acc: 'crown',       bg: ['#3e2e14', '#9e7828'], ko: '황금 별빛 사슴', en: 'Golden Star Deer', dko: '천 개의 별을 품은 왕', den: 'Monarch wearing a thousand stars' },
+    // 무지개 1
+    { r: 'rainbow', sp: 'fairy',    c: '#fff7fc', c2: '#ffffff', c3: '#9580ff', acc: 'star',        bg: ['#242058', '#7d4ea8'], ko: '오로라 대요정', en: 'Aurora Archfairy', dko: '온 하늘을 무지개로 물들여요', den: 'Paints the whole sky in rainbows' }
+  ];
+  SKY.forEach(function (c, i) { c.set = 3; c.n = i + 1; c.no = 74 + i + 1; c.id = 's' + (c.n < 10 ? '0' : '') + c.n; });
+
   /* ---------- 완성 기념 카드 (one per set) ----------
      Given with the 500-coin bonus when a set is complete. Not part of the
      36 (progress, packs and "sell all" never see them) and cannot be sold. */
   var KEEPSAKES = [
     { set: 1, id: 'k1', no: 73, r: 'rainbow', keep: true, sp: 'rabbit', c: '#fff4e0', c2: '#fffaf2', c3: '#f2a0b8', acc: 'flowercrown', bg: ['#fff3d2', '#e8cf8e'], ko: '숲속 완성 토끼', en: 'Forest Finale Bunny', dko: '숲속 친구 36장을 다 모은 증표', den: 'Proof you found all 36 forest friends' },
-    { set: 2, id: 'k2', no: 74, r: 'rainbow', keep: true, sp: 'otter',  c: '#d9b48a', c2: '#fff4e4', c3: '#8fc8ff', acc: 'crown',       bg: ['#dff3f6', '#e9d79a'], ko: '바다 완성 수달', en: 'Sea Finale Otter', dko: '바다 친구 36장을 다 모은 증표', den: 'Proof you found all 36 sea friends' }
+    { set: 2, id: 'k2', no: 74, r: 'rainbow', keep: true, sp: 'otter',  c: '#d9b48a', c2: '#fff4e4', c3: '#8fc8ff', acc: 'crown',       bg: ['#dff3f6', '#e9d79a'], ko: '바다 완성 수달', en: 'Sea Finale Otter', dko: '바다 친구 36장을 다 모은 증표', den: 'Proof you found all 36 sea friends' },
+    { set: 3, id: 'k3', no: 111, r: 'rainbow', keep: true, sp: 'deer',  c: '#f5f0ff', c2: '#ffffff', c3: '#ffd87a', acc: 'crown',       bg: ['#2b285c', '#8b72c8'], ko: '별빛 완성 사슴', en: 'Sky Finale Deer', dko: '하늘 친구 36장을 다 모은 증표', den: 'Proof you found all 36 sky friends' }
   ];
-  function keepsakeOf(set) { return KEEPSAKES[(set === 2 ? 2 : 1) - 1]; }
+  function keepsakeOf(set) { return KEEPSAKES[(set === 3 ? 3 : (set === 2 ? 2 : 1)) - 1]; }
 
   var BY_ID = {};
-  CARDS.concat(SEA, KEEPSAKES).forEach(function (c) { BY_ID[c.id] = c; });
-  var ALL = CARDS.concat(SEA);
+  CARDS.concat(SEA, SKY, KEEPSAKES).forEach(function (c) { BY_ID[c.id] = c; });
+  var ALL = CARDS.concat(SEA, SKY);
 
   var COMPLETE_BONUS_2 = 500;
+  var COMPLETE_BONUS_3 = 800;
   var SETS = [
     { id: 1, ko: '숲속 친구들', en: 'Forest Friends', cards: CARDS, bonus: COMPLETE_BONUS },
-    { id: 2, ko: '바다 친구들', en: 'Sea Friends', cards: SEA, bonus: COMPLETE_BONUS_2 }
+    { id: 2, ko: '바다 친구들', en: 'Sea Friends', cards: SEA, bonus: COMPLETE_BONUS_2 },
+    { id: 3, ko: '하늘 친구들', en: 'Sky Friends', cards: SKY, bonus: COMPLETE_BONUS_3 }
   ];
   var COLLECTION = { id: 1, ko: '숲속 친구들', en: 'Forest Friends', size: CARDS.length };
 
@@ -185,17 +237,18 @@
   function newState() {
     return { v: 1, coins: START_COINS, owned: {}, packs: 0, sinceNew: 0, plays: 0,
              sold: 0, done: false, doneAt: null, seen: {},
-             set: 1, done2: false, doneAt2: null, sinceNew2: 0 };
+             set: 1, done2: false, doneAt2: null, sinceNew2: 0,
+             done3: false, doneAt3: null, sinceNew3: 0 };
   }
 
   /* per-set state fields: set 1 keeps the v1.0.0 names so old saves load as is */
-  function key(name, n) { return n === 2 ? name + '2' : name; }
-  function cardsOf(n) { return n === 2 ? SEA : CARDS; }
+  function key(name, n) { return n === 2 ? name + '2' : (n === 3 ? name + '3' : name); }
+  function cardsOf(n) { return n === 3 ? SKY : (n === 2 ? SEA : CARDS); }
   function isDone(s, n) { return !!s[key('done', n || 1)]; }
   function doneAt(s, n) { return s[key('doneAt', n || 1)] || null; }
-  function unlocked(s, n) { return n !== 2 || !!s.done; }
-  function activeSet(s) { return s.set === 2 && s.done ? 2 : 1; }
-  function setActive(s, n) { if (!unlocked(s, n)) return false; s.set = n === 2 ? 2 : 1; return true; }
+  function unlocked(s, n) { return n === 1 || (n === 2 && !!s.done) || (n === 3 && !!s.done2); }
+  function activeSet(s) { return s.set === 3 && s.done2 ? 3 : (s.set === 2 && s.done ? 2 : 1); }
+  function setActive(s, n) { if (!unlocked(s, n)) return false; s.set = (n === 3 ? 3 : (n === 2 ? 2 : 1)); return true; }
 
   function sanitize(raw) {
     var s = newState();
@@ -205,10 +258,12 @@
     s.coins = raw.coins === undefined ? START_COINS : n(raw.coins);
     s.packs = n(raw.packs); s.sinceNew = Math.min(GUARANTEE_EVERY - 1, n(raw.sinceNew));
     s.sinceNew2 = Math.min(GUARANTEE_EVERY - 1, n(raw.sinceNew2));
+    s.sinceNew3 = Math.min(GUARANTEE_EVERY - 1, n(raw.sinceNew3));
     s.plays = n(raw.plays); s.sold = n(raw.sold);
     s.done = !!raw.done; s.doneAt = day(raw.doneAt);
     s.done2 = s.done && !!raw.done2; s.doneAt2 = s.done2 ? day(raw.doneAt2) : null;
-    s.set = s.done && raw.set === 2 ? 2 : 1;
+    s.done3 = s.done2 && !!raw.done3; s.doneAt3 = s.done3 ? day(raw.doneAt3) : null;
+    s.set = s.done2 && raw.set === 3 ? 3 : (s.done && raw.set === 2 ? 2 : 1);
     if (raw.owned && typeof raw.owned === 'object') {
       for (var k in raw.owned) { if (BY_ID[k] && n(raw.owned[k]) > 0) s.owned[k] = Math.min(999, n(raw.owned[k])); }
     }
@@ -740,7 +795,7 @@
   }
 
   var API = {
-    VERSION: VERSION, RARITIES: RARITIES, R_INDEX: R_INDEX, CARDS: CARDS, SEA: SEA, ALL: ALL, SETS: SETS, BY_ID: BY_ID, COLLECTION: COLLECTION,
+    VERSION: VERSION, RARITIES: RARITIES, R_INDEX: R_INDEX, CARDS: CARDS, SEA: SEA, SKY: SKY, ALL: ALL, SETS: SETS, BY_ID: BY_ID, COLLECTION: COLLECTION,
     KEEPSAKES: KEEPSAKES, keepsakeOf: keepsakeOf, PREMIUM_PRICE: PREMIUM_PRICE, priceOf: priceOf,
     cardsOf: cardsOf, isDone: isDone, doneAt: doneAt, unlocked: unlocked, activeSet: activeSet, setActive: setActive,
     PACK_PRICE: PACK_PRICE, PACK_SIZE: PACK_SIZE, START_COINS: START_COINS, GUARANTEE_EVERY: GUARANTEE_EVERY,

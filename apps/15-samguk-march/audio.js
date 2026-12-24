@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Audio engine (v1.10.0)
+/* MonoMint · NO.15 삼국 대행진 — Audio engine (v1.11.0)
    Web Audio API runtime synthesis only. No external WAV/MP3 files, 0 dependencies.
    The mute flag lives in the game's own record (monomint.samguk.v1); this
    module only follows whatever value game.js hands it. Battle sounds are
@@ -153,6 +153,17 @@
       for (var i = 0; i < top; i++) tone(notes[i], 0.16, 'triangle', 0.13, null, i * 0.1);
       if (tier === 'legend') tone(1318.5, 0.5, 'sine', 0.12, null, 0.42);
     },
+    /* v1.11.0 gacha film: the capsule's thud as it lands, a rising note for each grade step,
+       and the pop when it opens (brighter for higher grades) */
+    capDrop: function () { if (limited('capDrop', 0.06)) { unlock(); tone(240, 0.07, 'triangle', 0.08, 150); noise(0.04, 0.05, 900); } },
+    capUp: function (step) { unlock(); var n = [0, 659.25, 830.61, 1046.5][step] || 659.25; tone(n, 0.14, 'square', 0.06); tone(n * 1.5, 0.18, 'sine', 0.05, null, 0.05); },
+    capPop: function (tier) {
+      if (!limited('capPop', 0.05)) return;
+      unlock(); noise(0.08, 0.1, 3000); tone(tier === 'legend' ? 1318.5 : tier === 'hero' ? 1046.5 : 784, 0.12, 'triangle', 0.08, null, 0.02);
+    },
+    /* v1.11.0: a soft wooden tap when the screen changes, and coins dropping into the purse */
+    tap: function () { if (limited('tap', 0.08)) { unlock(); tone(880, 0.035, 'triangle', 0.05, 660); noise(0.03, 0.03, 2400); } },
+    coin: function () { unlock(); for (var i = 0; i < 3; i++) { tone(1568 + i * 196, 0.07, 'square', 0.04, null, i * 0.07); tone(2093, 0.05, 'sine', 0.03, null, i * 0.07 + 0.03); } },
     levelUp: function () { unlock(); tone(659.25, 0.1, 'square', 0.08); tone(880, 0.1, 'square', 0.08, null, 0.08); tone(1174.7, 0.22, 'square', 0.08, null, 0.16); },
     lose: function () {
       unlock();

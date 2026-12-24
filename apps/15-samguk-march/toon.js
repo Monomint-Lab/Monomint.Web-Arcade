@@ -1,4 +1,4 @@
-/* 삼국 대행진 · 툰 클레이 화풍 (v1.10.0)
+/* 삼국 대행진 · 툰 클레이 화풍 (v1.11.0)
    설계서 v4의 화풍: 굵은 외곽선 + 셀 셰이딩 + 점토 질감. 그림 파일 없이 SVG 문자열로 그리고,
    브라우저가 한 번 이미지로 바꾼 뒤 game.js가 캔버스에 구워 씁니다.
    준비가 덜 된 동안에는 units.js의 픽셀 그림이 그대로 대신 나옵니다. */
@@ -515,7 +515,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.10.0',
+    VERSION: '1.11.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     unitSvg: unitSvg, castleSvg: castleSvg, groundSvg: groundSvg,

@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.10.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.11.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -80,7 +80,7 @@
       shards[id] = Math.max(0, (r.shards && +r.shards[id]) || 0);
     }
     return { team: team, stars: { 1: +stars[1] || 0, 2: +stars[2] || 0, 3: +stars[3] || 0 },
-      muted: !!r.muted, plays: +r.plays || 0, wins: +r.wins || 0,
+      muted: !!r.muted, buzzOff: !!r.buzzOff, plays: +r.plays || 0, wins: +r.wins || 0,
       coins: r.coins == null ? START_COINS : Math.max(0, +r.coins || 0), owned: owned, lv: lv, shards: shards,
       /* v1.10.0: pity counts pulls toward the next 영웅 이상 뽑기권 (every E.TICKET_EVERY pulls); an old
          count past that turns into a ticket, so nobody loses the pulls they made toward the old sure legend */
@@ -326,10 +326,12 @@
   var screens = { start: $('startScreen'), roster: $('rosterScreen'), gacha: $('gachaScreen'), scheme: $('schemeScreen'), play: $('playScreen'), result: $('resultPanel') };
   var current = 'start';
   function show(name) {
+    var prev = current;
     current = name;
     for (var k in screens) screens[k].hidden = k !== name;
     app.classList.toggle('is-play', name === 'play');
     if (name === 'start') { renderStart(); startMap(); } else stopMap();
+    if (name !== 'play' && name !== 'result' && name !== prev) sfx('tap');
     window.scrollTo(0, 0);
   }
 
@@ -342,6 +344,15 @@
     soundBtn.setAttribute('aria-label', t(rec.muted ? 'a11y.soundOn' : 'a11y.soundOff'));
   }
   soundBtn.addEventListener('click', function () { rec.muted = !rec.muted; saveRec(); reflectSound(); if (A && !rec.muted) A.unlock(); });
+  /* v1.11.0: vibration has its own switch, so a quiet phone can still feel the hits */
+  var vibeBtn = $('vibeBtn'), CAN_BUZZ = typeof navigator.vibrate === 'function';
+  function reflectVibe() {
+    vibeBtn.hidden = !CAN_BUZZ;
+    vibeBtn.classList.toggle('is-muted', rec.buzzOff);
+    vibeBtn.setAttribute('aria-pressed', rec.buzzOff ? 'false' : 'true');
+    vibeBtn.setAttribute('aria-label', t(rec.buzzOff ? 'a11y.vibeOn' : 'a11y.vibeOff'));
+  }
+  vibeBtn.addEventListener('click', function () { rec.buzzOff = !rec.buzzOff; saveRec(); reflectVibe(); if (!rec.buzzOff) buzz(20); });
   function sfx(name, arg) { if (A && !rec.muted && A[name]) A[name](arg); }
 
   /* ---------- start ---------- */
@@ -887,14 +898,21 @@
   $('schemeBack').addEventListener('click', function () { show('start'); });
 
   /* ---------- recruit (장수 모집): coins from battles only, no money, no ads ---------- */
-  /* v1.10.0: a gacha machine (뽑기 기계). The lever drops a capsule in the colour of the best tier,
-     the capsule pops and the hero comes out. A tap skips straight to the result. Every
-     E.TICKET_EVERY pulls give a 영웅 이상 뽑기권 (ticket): a hero for sure, a legend now and then. */
-  var gachaLast = [], gachaBusy = false, gachaSkip = null, gachaTicket = false;
+  /* v1.10.0: a gacha machine (뽑기 기계). v1.11.0 stages it like a short film, in five steps:
+     1 the lever turns and the machine shakes, 2 a capsule rolls out and bounces,
+     3 its colour climbs one grade at a time up to the best one (the grade hint),
+     4 it pops open in that grade's light, 5 the hero walks in (a legend gets a screen flash,
+     a pillar of light and a line). A 10-pull then drops its capsules one after another into
+     the grid, lowest grades first. A tap skips each part. Every E.TICKET_EVERY pulls give a
+     영웅 이상 뽑기권 (ticket): a hero for sure, a legend now and then. */
+  var gachaLast = [], gachaBusy = false, gachaSkip = null, gachaTicket = false, gachaFresh = false, gachaTimers = [];
   function openGacha() { gachaLast = []; show('gacha'); renderGacha(); }
   var CAP = { common: ['#B8A88C', '#E9DDC4'], rare: ['#3E8E5A', '#9FD8A9'], hero: ['#7A55A8', '#C9B0F0'], legend: ['#C98A12', '#FFE08A'] };
-  function machineSvg(tier) {
-    var NS = 'http://www.w3.org/2000/svg';
+  var TIERS = ['common', 'rare', 'hero', 'legend'];
+  /* when each grade step lands and when the capsule opens, in ms from the lever pull */
+  var G_LAND = 1250, G_STEP = 300;
+  function gOpenAt(tier) { return G_LAND + 50 + TIERS.indexOf(tier) * G_STEP; }
+  function machineSvg() {
     var caps = [['legend', 60, 52], ['hero', 86, 46], ['rare', 72, 74], ['common', 98, 70], ['hero', 50, 78], ['rare', 108, 52], ['common', 82, 96], ['legend', 62, 100], ['common', 104, 94]];
     var g = '<svg class="gm-svg" viewBox="0 0 160 200" aria-hidden="true">' +
       '<ellipse cx="80" cy="192" rx="62" ry="6" fill="rgba(43,33,24,.22)"/>' +
@@ -902,33 +920,47 @@
       '<path d="M26 184h108v6H26z" fill="#7A1F19"/>' +
       '<rect x="58" y="140" width="44" height="34" rx="6" fill="#2B2118"/><rect x="62" y="144" width="36" height="26" rx="4" fill="#4A3826"/>' +
       '<path d="M62 160h36v10H62z" fill="#1E1710"/>' +
-      '<circle cx="80" cy="74" r="50" fill="#E8F4F7" stroke="#2B2118" stroke-width="3"/>';
+      '<circle cx="80" cy="74" r="50" fill="#E8F4F7" stroke="#2B2118" stroke-width="3"/><g class="gm-caps">';
     caps.forEach(function (c) {
       var col = CAP[c[0]];
       g += '<g transform="translate(' + c[1] + ' ' + c[2] + ')"><circle r="11" fill="' + col[1] + '"/><path d="M-11 0a11 11 0 0 1 22 0z" fill="' + col[0] + '"/><circle r="11" fill="none" stroke="#2B2118" stroke-width="1.6"/></g>';
     });
-    g += '<path d="M48 40a40 40 0 0 1 26-14" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity=".8"/>' +
+    return g + '</g><path d="M48 40a40 40 0 0 1 26-14" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity=".8"/>' +
       '<path d="M30 70a50 50 0 0 1 100 0" fill="none" stroke="#2B2118" stroke-width="3"/>' +
       '<rect x="24" y="104" width="112" height="12" rx="4" fill="#C98A12" stroke="#2B2118" stroke-width="2.4"/>' +
       '<text x="80" y="134" text-anchor="middle" font-size="11" font-weight="900" fill="#FFE08A">募 兵</text>' +
-      '<g class="gm-lever"><rect x="126" y="140" width="10" height="26" rx="3" fill="#6E4A2A" stroke="#2B2118" stroke-width="2"/><circle cx="131" cy="138" r="9" fill="#E24A3B" stroke="#2B2118" stroke-width="2.4"/><circle cx="128" cy="135" r="3" fill="#FFB2A6"/></g>';
-    if (tier) {
-      var col = CAP[tier];
-      g += '<g class="gm-cap"><g class="gm-cap-top"><path d="M68 166a12 12 0 0 1 24 0z" fill="' + col[0] + '" stroke="#2B2118" stroke-width="1.8"/></g>' +
-        '<g class="gm-cap-bot"><path d="M68 166a12 12 0 0 0 24 0z" fill="' + col[1] + '" stroke="#2B2118" stroke-width="1.8"/></g></g>';
-    }
-    return g + '</svg>';
+      '<g class="gm-lever"><rect x="126" y="140" width="10" height="26" rx="3" fill="#6E4A2A" stroke="#2B2118" stroke-width="2"/><circle cx="131" cy="138" r="9" fill="#E24A3B" stroke="#2B2118" stroke-width="2.4"/><circle cx="128" cy="135" r="3" fill="#FFB2A6"/></g></svg>';
+  }
+  /* a capsule made of two halves; each half holds one colour layer per grade, so a grade step
+     only fades the next layer in (opacity only, cheap on slow phones) */
+  function capsuleEl(cls) {
+    var c = document.createElement('div'); c.className = cls; c.setAttribute('aria-hidden', 'true');
+    ['top', 'bot'].forEach(function (h, hi) {
+      var half = document.createElement('i'); half.className = 'cap-' + h;
+      TIERS.forEach(function (tr) { var l = document.createElement('i'); l.className = 'cap-l cap-' + tr; l.style.background = CAP[tr][hi]; half.appendChild(l); });
+      c.appendChild(half);
+    });
+    return c;
   }
   function gachaMachine(rv, tier, rolling) {
     var m = document.createElement('div');
     m.className = 'g-machine' + (rolling ? ' is-rolling tier-' + tier : '');
-    m.innerHTML = machineSvg(rolling ? tier : '');
+    m.innerHTML = machineSvg();
     if (rolling) {
-      var glow = document.createElement('i'); glow.className = 'gm-glow'; glow.setAttribute('aria-hidden', 'true'); m.appendChild(glow);
+      m.style.setProperty('--open', gOpenAt(tier) + 'ms');
+      var ball = capsuleEl('gm-ball'), wob = document.createElement('div');
+      wob.className = 'gm-wob'; wob.appendChild(ball);
+      var roll = document.createElement('div'); roll.className = 'gm-roll'; roll.appendChild(wob);
+      var ring = document.createElement('i'); ring.className = 'gm-ring'; ring.setAttribute('aria-hidden', 'true'); roll.appendChild(ring);
+      var glow = document.createElement('i'); glow.className = 'gm-glow'; glow.setAttribute('aria-hidden', 'true'); roll.appendChild(glow);
+      m.appendChild(roll);
       var sk = document.createElement('span'); sk.className = 'gm-skip'; sk.textContent = t('gachaSkip'); m.appendChild(sk);
     }
     rv.appendChild(m);
+    return m;
   }
+  function gLater(ms, fn) { gachaTimers.push(setTimeout(fn, ms)); }
+  function gClear() { gachaTimers.forEach(clearTimeout); gachaTimers = []; }
   function renderGacha() {
     $('gCoins').textContent = t('coins', { n: rec.coins.toLocaleString() });
     $('gPity').textContent = t('ticketIn', { n: E.TICKET_EVERY - rec.pity });
@@ -951,7 +983,9 @@
     var order = { legend: 3, hero: 2, rare: 1, common: 0 }, best = gachaLast[0];
     gachaLast.forEach(function (r) { if (order[r.tier] > order[best.tier] || (order[r.tier] === order[best.tier] && r.isNew && !best.isNew)) best = r; });
     var bd = U.BY_ID[best.id];
-    rv.className = 'g-reveal tier-' + best.tier + (REDUCED ? '' : ' is-anim');
+    var fresh = gachaFresh && !REDUCED; gachaFresh = false;
+    rv.className = 'g-reveal tier-' + best.tier + (REDUCED ? '' : ' is-anim') + (fresh && (best.tier === 'legend' || best.tier === 'hero') ? ' is-entrance' : '');
+    if (fresh && (best.tier === 'legend' || best.tier === 'hero')) { var pil = document.createElement('i'); pil.className = 'g-pillar'; pil.setAttribute('aria-hidden', 'true'); rv.appendChild(pil); }
     var rays = document.createElement('i'); rays.className = 'g-rays'; rays.setAttribute('aria-hidden', 'true'); rv.appendChild(rays);
     for (var si = 0; si < 8; si++) { var sp = document.createElement('i'); sp.className = 'g-spark'; sp.style.setProperty('--a', (si * 45) + 'deg'); sp.style.animationDelay = (si * 70) + 'ms'; sp.setAttribute('aria-hidden', 'true'); rv.appendChild(sp); }
     /* the badges sit in a row above the figure, the name plate under it: nothing lies on the face */
@@ -967,11 +1001,25 @@
     var n2 = document.createElement('span'); n2.className = 'g-sub' + (best.isNew ? '' : ' is-shard');
     n2.textContent = best.isNew ? (lang() === 'en' ? bd.tagEn : bd.tagKo) : t('shard', { n: best.shard });
     plate.appendChild(n2); rv.appendChild(plate);
+    if (best.tier === 'legend' && (bd.lineKo || bd.lineEn)) {   /* the legend's own line */
+      var ln = document.createElement('q'); ln.className = 'g-line'; ln.textContent = lang() === 'en' ? bd.lineEn : bd.lineKo; rv.appendChild(ln);
+    }
     if (gachaLast.length < 2) return;
-    gachaLast.forEach(function (r, i) {
-      var c = document.createElement('div');
+    /* the summary: capsules drop into the grid one after another, lowest grades first and the
+       best last, each popping open into its card */
+    var seq = fresh && gachaLast.length > 1, shown = gachaLast.map(function (r, i) { return { r: r, i: i }; });
+    shown.sort(function (x, y) { return (order[x.r.tier] - order[y.r.tier]) || (x.i - y.i); });
+    grid.className = 'g-grid' + (seq ? ' is-seq' : '');
+    shown.forEach(function (o, i) {
+      var r = o.r, c = document.createElement('div');
       c.className = 'g-card tier-' + r.tier + (REDUCED ? '' : ' is-anim');
-      c.style.animationDelay = (REDUCED ? 0 : i * 60) + 'ms';
+      var d = (REDUCED ? 0 : seq ? 700 + i * 150 : i * 60);
+      c.style.setProperty('--d', d + 'ms');
+      c.style.animationDelay = d + 'ms';
+      if (seq) {
+        var cp = capsuleEl('gc-cap'); cp.classList.add('cap-is-' + r.tier); c.appendChild(cp);
+        gLater(d, function () { sfx(r.tier === 'legend' || r.tier === 'hero' ? 'capPop' : 'capDrop', r.tier); if (r.tier === 'legend') buzz(30); });
+      }
       c.appendChild(bigCanvas(r.id, natOf(r.id), 56));
       var l = document.createElement('span'); l.textContent = r.isNew ? 'NEW' : t('shard', { n: r.shard });
       if (r.isNew) l.className = 'is-new';
@@ -983,19 +1031,41 @@
   function runGacha(res) {
     gachaBusy = res.some(function (r) { return r.tier === 'legend'; }) ? 'legend' : res.some(function (r) { return r.tier === 'hero'; }) ? 'hero' : res.some(function (r) { return r.tier === 'rare'; }) ? 'rare' : 'common';
     var top = gachaBusy;
-    sfx('roll');
+    gClear();
     var done = false, reveal = function () {
-      if (done) return; done = true; gachaSkip = null;
-      gachaBusy = false; gachaLast = res; renderGacha(); sfx('reveal', top);
+      if (done) return; done = true; gClear();
+      gachaSkip = function () { gClear(); $('gGrid').classList.add('is-done'); gachaSkip = null; };
+      gachaBusy = false; gachaLast = res; gachaFresh = true; renderGacha(); sfx('reveal', top);
+      if (top === 'legend') buzz([30, 50, 30, 50, 120]); else if (top === 'hero') buzz(40);
       if (top === 'legend' && !REDUCED) { var ov = $('gFlash'); ov.hidden = false; ov.classList.remove('is-on'); void ov.offsetWidth; ov.classList.add('is-on'); setTimeout(function () { ov.hidden = true; }, 900); }
+      if (res.length > 1 && !REDUCED) gLater(700 + res.length * 150 + 400, function () { gachaSkip = null; });
+      else gachaSkip = null;
       var earned = res.some(function (r) { return r.earned; });
       $('gNote').textContent = earned ? t('ticketEarned') : '';
       say(res.filter(function (r) { return r.isNew; }).map(function (r) { return nm(U.BY_ID[r.id]); }).join(', '));
     };
     if (REDUCED) { reveal(); return; }
     renderGacha();
+    var m = document.querySelector('#gReveal .g-machine');
     gachaSkip = reveal;
-    setTimeout(reveal, 1500);
+    /* 1 crank: the ticking roll; 2 the capsule drops and bounces twice */
+    sfx('roll');
+    gLater(700, function () { sfx('capDrop'); buzz(12); });
+    gLater(1000, function () { sfx('capDrop'); });
+    /* 3 the grade hint: one step a beat up to the best grade, each with a ring and a rising note */
+    var lv = TIERS.indexOf(top);
+    for (var s = 1; s <= lv; s++) (function (s) {
+      gLater(G_LAND + (s - 1) * G_STEP, function () {
+        if (!m) return;
+        m.classList.add('lv' + s);
+        var ring = m.querySelector('.gm-ring');
+        if (ring) { ring.className = 'gm-ring ring-' + TIERS[s]; void ring.offsetWidth; ring.classList.add('is-on'); }
+        sfx('capUp', s); buzz(s === 3 ? 40 : 18);
+      });
+    })(s);
+    /* 4 it pops open in that light, then 5 the hero walks in */
+    gLater(gOpenAt(top), function () { if (m) m.classList.add('is-open'); sfx('capPop', top); });
+    gLater(gOpenAt(top) + 220, reveal);
   }
   function doPull(n) {
     if (gachaBusy) return;
@@ -1020,6 +1090,7 @@
     runGacha([r]);
   }
   $('gReveal').addEventListener('click', function () { if (gachaSkip) gachaSkip(); });
+  $('gGrid').addEventListener('click', function () { if (gachaSkip) gachaSkip(); });
   $('pullTicket').addEventListener('click', doTicket);
   $('gachaBtn').addEventListener('click', openGacha);
   $('keepBtn').addEventListener('click', upgradeKeep);
@@ -1570,11 +1641,14 @@
   function loopStop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
   function frame(now) {
     raf = 0;
-    var dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    var gap = last ? now - last : 0;
+    var dt = last ? Math.min(0.1, gap / 1000) : 0;
     last = now;
+    var w0 = performance.now();
     if (stopT > 0) stopT = Math.max(0, stopT - dt);   // hit-stop: hold the picture, then go on
     else advance(dt);
     draw();
+    watchPerf(gap, performance.now() - w0);
     if (battle && !battle.over && !paused && current === 'play') raf = requestAnimationFrame(frame);
   }
   function advance(dt) {
@@ -1598,7 +1672,8 @@
 
   /* ---------- effects: engine events → things to see and hear ---------- */
   function add(f) {   // sparks and stone chips give way first, so numbers always show
-    var room = f.k === 'spark' || f.k === 'debris' ? FX_MAX - 30 : FX_MAX;
+    var max = qCap < 2 ? 120 : FX_MAX;   // v1.11.0: fewer sparks once the quality steps down
+    var room = f.k === 'spark' || f.k === 'debris' ? max - 30 : max;
     if (fx.length < room) { f.t = 0; fx.push(f); }
   }
   function sparks(x, y, col, n, speed) {
@@ -1637,22 +1712,34 @@
     stopAt = battle.t;
     stopT = Math.max(stopT, sec);
   }
-  /* a light buzz on phones that have it; off together with the sound */
+  /* a light buzz on phones that have it; v1.11.0: its own switch (진동), apart from the sound.
+     ms may be a pattern, e.g. [30, 60, 30] */
   function buzz(ms) {
-    if (rec.muted || REDUCED || !navigator.vibrate) return;
+    if (rec.buzzOff || REDUCED || !CAN_BUZZ) return;
     try { navigator.vibrate(ms); } catch (e) { /* not allowed here */ }
   }
   var BIG_HIT = 90;
+  var SHELL_FLY = 0.7, SHELL_GAP = 0.04, GUN_X = 44;   // v1.11.0: cannon shells fly longer, from the corner towers
+  function unitBy(uid) { for (var i = 0; i < battle.units.length; i++) if (battle.units[i].uid === uid) return battle.units[i]; return null; }
+  /* one shell's landing: a fireball, smoke, a boom word, a fire ring and some flying dirt */
+  function blast(x, y, side, wait, n) {
+    add({ k: 'fireball', x: x, y: y, r: 22, wait: wait, life: 0.45 });
+    add({ k: 'fireball', x: x, y: y + 6, r: 34, wait: wait + 0.04, life: 0.35 });
+    add({ k: 'smoke', x: x, y: y + 4, r: 20, wait: wait, life: 0.8 });
+    add({ k: 'boom', x: x, y: y, wait: wait, life: 0.5 });
+    add({ k: 'impact', x: x, y: y - 4, big: true, side: side, rot: Math.random(), wait: wait, life: 0.34 });
+    add({ k: 'ring', x: x, y: y + 22, r: 30, fire: true, wait: wait, life: 0.45 });
+    if (n < 6) for (var d = 0; d < 3; d++) add({ k: 'debris', x: x, y: y + 18, vx: (Math.random() - 0.5) * 160, vy: -80 - Math.random() * 90, col: Math.random() < 0.5 ? '#8E7A5C' : '#5A4A38', wait: wait, life: 0.6, sz: 3 + Math.floor(Math.random() * 3) });
+  }
   var spBanner = null;   // {text, until}: a special or a weather change, shown in the event banner for a moment
   function eat(evs) {
     /* v1.9.0: when the cannon fires, its hits wait for the shells to land */
-    var cannonBy = -1;
-    for (var c = 0; c < evs.length; c++) if (evs[c].k === 'cannon') cannonBy = evs[c].side;
+
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i], ey = e.x != null ? yOf(e.x) + yJit(e.uid) : 0, ex = e.lane != null ? xAt(e.lane, e.uid) : 195;
       if (e.k === 'hit') {
         var big = e.n >= BIG_HIT;
-        var hw = !REDUCED && cannonBy >= 0 && e.side !== cannonBy && !e.sp ? 0.42 : 0;
+        var hw = 0;   // v1.11.0: cannon hits now arrive when the shells land, so nothing waits
         add({ k: 'num', x: ex + (Math.random() - 0.5) * 18, y: ey - 52, n: e.n, wait: hw, life: big ? 0.9 : 0.75, side: e.side, big: big, ctr: !!e.counter });
         /* v1.5.0: a burst you can actually see — an ink-edged starburst on the body, then the old flash */
         add({ k: 'impact', x: ex + (Math.random() - 0.5) * 10, y: ey - 30 + (Math.random() - 0.5) * 10, big: big || !!e.counter, side: e.side, rot: Math.random(), wait: hw, life: big ? 0.32 : 0.24 });
@@ -1736,32 +1823,39 @@
               life: 0.6, sz: 3 + Math.floor(Math.random() * 3) });
           }
         }
-        if (heavy) { kick(0.18); hold(0.06); sfx('castleBig'); } else sfx('castle');
+        if (heavy) { kick(0.18); hold(0.06); sfx('castleBig'); if (e.side === 0) buzz(45); } else sfx('castle');
       } else if (e.k === 'cannon') {
         /* v1.6.0: the muzzle flash at the castle, a shell arcing to every foe, then a fireball, smoke and a shake as each lands */
         flash = 0.3; kick(0.4); hold(0.1);
-        var cy0 = e.side === 0 ? Y_BOT + 26 : Y_TOP - 26;
+        /* v1.11.0: the guns sit on the two corner towers, so every shell crosses the field in a high arc you can follow */
+        var cy0 = e.side === 0 ? Y_BOT + 10 : Y_TOP - 10, guns = [GUN_X, 390 - GUN_X];
         add({ k: 'wave', x: 195, y: e.side === 0 ? Y_BOT : Y_TOP, life: 0.6 });
-        add({ k: 'fireball', x: 195, y: cy0 - (e.side === 0 ? 6 : -6), r: 26, life: 0.35 });
-        add({ k: 'smoke', x: 195, y: cy0, r: 30, life: 0.9 });
-        add({ k: 'smoke', x: 195, y: cy0 - (e.side === 0 ? 18 : -18), r: 40, life: 1.3 });
-        sparks(195, cy0, '#FFB13A', 10, 200);
-        var nShell = 0;
-        for (var j = 0; j < battle.units.length; j++) {
-          var u = battle.units[j];
-          if (u.side === e.side) continue;
-          var tx3 = uxOf(u), ty3 = yOf(u.x) + yJit(u.uid) - 26, dl = REDUCED ? 0 : Math.min(0.3, nShell * 0.04), fly = REDUCED ? 0 : 0.42;   // v1.9.0: a slower, higher shell you can follow
-          nShell++;
-          if (fly) add({ k: 'shell', x: 195, y: cy0, tx: tx3, ty: ty3, wait: dl, life: fly });
-          add({ k: 'fireball', x: tx3, y: ty3, r: 22, wait: dl + fly, life: 0.45 });
-          add({ k: 'smoke', x: tx3, y: ty3 + 4, r: 20, wait: dl + fly, life: 0.8 });
-          add({ k: 'boom', x: tx3, y: ty3, wait: dl + fly, life: 0.5 });
-          add({ k: 'impact', x: tx3, y: ty3 - 4, big: true, side: u.side, rot: Math.random(), wait: dl + fly, life: 0.34 });
-          add({ k: 'ring', x: tx3, y: ty3 + 22, r: 30, fire: true, wait: dl + fly, life: 0.45 });
-          if (nShell <= 6) for (var cd2 = 0; cd2 < 3; cd2++) add({ k: 'debris', x: tx3, y: ty3 + 18, vx: (Math.random() - 0.5) * 160, vy: -80 - Math.random() * 90, col: Math.random() < 0.5 ? '#8E7A5C' : '#5A4A38', wait: dl + fly, life: 0.6, sz: 3 + Math.floor(Math.random() * 3) });
+        for (var gi = 0; gi < 2; gi++) {
+          add({ k: 'fireball', x: guns[gi], y: cy0 - (e.side === 0 ? 8 : -8), r: 30, life: 0.35 });
+          add({ k: 'smoke', x: guns[gi], y: cy0, r: 30, life: 0.9 });
+          add({ k: 'smoke', x: guns[gi], y: cy0 - (e.side === 0 ? 20 : -20), r: 40, life: 1.3 });
+          sparks(guns[gi], cy0, '#FFB13A', 8, 200);
+        }
+        /* v1.11.0: shells follow their foe while they fly (the engine lands the blast when they arrive) */
+        var fly = REDUCED ? 0 : (e.fly || SHELL_FLY), aims = e.aims || [];
+        for (var j = 0; j < aims.length; j++) {
+          var u = unitBy(aims[j]);
+          if (!u) continue;
+          var dl = Math.min(0.2, j * SHELL_GAP);
+          if (fly) add({ k: 'shell', uid: u.uid, x: guns[(j + (uxOf(u) > 195 ? 1 : 0)) % 2], y: cy0, tx: uxOf(u), ty: yOf(u.x) + yJit(u.uid) - 26, wait: dl, life: fly - dl });
+        }
+        /* an empty field still gets three shells, landing in the enemy's half, so a shot is never invisible */
+        if (!aims.length) for (var ai = 0; ai < 3; ai++) {
+          var ex3 = 120 + ai * 75, ey3 = (e.side === 0 ? Y_TOP + (Y_BOT - Y_TOP) * 0.3 : Y_TOP + (Y_BOT - Y_TOP) * 0.7) + (ai % 2) * 30;
+          if (fly) add({ k: 'shell', x: guns[ai % 2], y: cy0, tx: ex3, ty: ey3, wait: ai * SHELL_GAP, life: fly - ai * SHELL_GAP });
+          blast(ex3, ey3, 1 - e.side, fly, ai);
         }
         if (e.side === 0) buzz(30);
         sfx('cannon');
+      } else if (e.k === 'cannonLand') {
+        /* v1.11.0: the blast where each shell comes down, on the foe it followed */
+        for (var h = 0; h < e.hit.length; h++) { var uh = unitBy(e.hit[h]); if (uh) blast(uxOf(uh), yOf(uh.x) + yJit(uh.uid) - 26, uh.side, 0, h); }
+        if (e.hit.length) { kick(0.3); if (e.side === 0) buzz(25); sfx('castleBig'); }
       } else if (e.k === 'event') {
         sfx('event');
         say(eventText(battle.event));
@@ -1969,6 +2063,7 @@
       var f = fx[i];
       if (f.wait > 0) { f.wait -= dt; continue; }   // v1.6.0: an effect that starts a moment later (cannon shells)
       f.t += dt;
+      if (f.k === 'shell' && f.uid != null && battle) { var fu = unitBy(f.uid); if (fu && !fu.dead) { f.tx = uxOf(fu); f.ty = yOf(fu.x) + yJit(fu.uid) - 26; } }
       if (f.k === 'spark' || f.k === 'debris') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += (f.k === 'debris' ? 300 : 160) * dt; }
       if (f.t >= f.life) fx.splice(i, 1);
     }
@@ -2075,9 +2170,32 @@
     g.fillStyle = gr; g.fillRect(0, (LH - band) * s, LW * s, band * s);
   }
 
+  /* v1.11.0 auto quality: on a phone that can't keep up (frames slower than ~30 a second for two
+     seconds), the field is drawn at fewer pixels (×2, then ×1.5) and with fewer sparks. The game
+     itself runs the same; only the picture gets a little softer. It stays down for this visit. */
+  var qCap = 3, perf = { gaps: [], work: [], at: 0, shown: 0 };
+  function fieldDpr() { return Math.min(dpr(), qCap); }
+  function watchPerf(gap, work) {
+    if (gap > 0 && gap < 250) { perf.gaps.push(gap); perf.work.push(work); }
+    if (perf.gaps.length > 60) { perf.gaps.shift(); perf.work.shift(); }
+    if (battle && battle.t > 3 && perf.gaps.length >= 60 && qCap > 1.5 && dpr() > 1.5) {
+      var sorted = perf.gaps.slice().sort(function (a, b) { return a - b; });
+      if (sorted[30] > 34) { qCap = qCap > 2 ? 2 : 1.5; perf.gaps.length = 0; perf.work.length = 0; sizeField(); }
+    }
+    if (ADMIN && performance.now() - perf.shown > 500) { perf.shown = performance.now(); showFps(); }
+  }
+  function showFps() {
+    var el = $('admFps');
+    el.hidden = !ADMIN || current !== 'play';
+    if (el.hidden || !perf.gaps.length) return;
+    var sum = 0, ws = 0;
+    for (var i = 0; i < perf.gaps.length; i++) { sum += perf.gaps[i]; ws += perf.work[i]; }
+    el.textContent = t('admin.fps', { fps: Math.round(1000 * perf.gaps.length / sum), ms: (ws / perf.work.length).toFixed(1),
+      n: battle ? battle.units.length : 0, q: fieldDpr().toFixed(1).replace(/\.0$/, '') });
+  }
   function sizeField() {
     var css = field.clientWidth || 390;
-    var k = dpr();
+    var k = fieldDpr();
     var w = Math.round(css * k), h = Math.round(css * LH / LW * k);
     if (field.width !== w || field.height !== h) { field.width = w; field.height = h; }
   }
@@ -2843,19 +2961,22 @@
     } else if (f.k === 'karrow' || f.k === 'shell') {   // something flying from a castle to a target
       var q = Math.min(1, p), x = f.x + (f.tx - f.x) * q, y = f.y + (f.ty - f.y) * q;
       if (f.k === 'shell') {
-        var arc = 70 + Math.min(60, Math.abs(f.ty - f.y) * 0.25);
-        y -= Math.sin(q * Math.PI) * arc;
-        /* v1.9.0: a smoke trail behind the shell, then a bigger iron ball with a burning fuse */
-        for (var tr = 1; tr <= 5; tr++) {
-          var q2 = Math.max(0, q - tr * 0.06), x2 = f.x + (f.tx - f.x) * q2, y2 = f.y + (f.ty - f.y) * q2 - Math.sin(q2 * Math.PI) * arc;
-          g.fillStyle = 'rgba(120, 112, 104, ' + (0.4 - tr * 0.06).toFixed(2) + ')'; g.beginPath(); g.arc(x2 * s, y2 * s, (5 + tr * 1.6) * s, 0, Math.PI * 2); g.fill();
+        var arc = Math.min(130 + Math.min(80, Math.abs(f.ty - f.y) * 0.3), Math.max(60, Math.min(f.y, f.ty) - 16)), lift = Math.sin(q * Math.PI);
+        y -= lift * arc;
+        /* v1.11.0: a ground shadow under the shell, a long dark smoke tail, and a big iron ball (radius 13) with a burning fuse */
+        g.fillStyle = 'rgba(43, 33, 24, ' + (0.38 - lift * 0.2).toFixed(2) + ')';
+        var gy = f.y + (f.ty - f.y) * q, sr = 13 - lift * 5;
+        g.beginPath(); g.ellipse(x * s, (gy + 14) * s, sr * 1.4 * s, sr * 0.55 * s, 0, 0, Math.PI * 2); g.fill();
+        for (var tr = 9; tr >= 1; tr--) {
+          var q2 = Math.max(0, q - tr * 0.045), x2 = f.x + (f.tx - f.x) * q2, y2 = f.y + (f.ty - f.y) * q2 - Math.sin(q2 * Math.PI) * arc;
+          g.fillStyle = 'rgba(96, 88, 80, ' + (0.62 - tr * 0.055).toFixed(2) + ')'; g.beginPath(); g.arc(x2 * s, y2 * s, (6 + tr * 1.5) * s, 0, Math.PI * 2); g.fill();
         }
-        g.fillStyle = 'rgba(255, 170, 60, .45)'; g.beginPath(); g.arc(x * s, y * s, 14 * s, 0, Math.PI * 2); g.fill();
-        g.fillStyle = INK; g.beginPath(); g.arc(x * s, y * s, 9 * s, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#4A4F57'; g.beginPath(); g.arc(x * s, y * s, 7 * s, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#8A919C'; g.beginPath(); g.arc((x - 2.5) * s, (y - 2.5) * s, 2.5 * s, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = INK; g.lineWidth = Math.max(1.5, 2 * s); g.beginPath(); g.moveTo((x + 4) * s, (y - 6) * s); g.lineTo((x + 8) * s, (y - 11) * s); g.stroke();
-        g.fillStyle = (f.t * 20 | 0) % 2 ? '#FFD24A' : '#FF7A2A'; g.beginPath(); g.arc((x + 8.5) * s, (y - 11.5) * s, 3 * s, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255, 170, 60, .5)'; g.beginPath(); g.arc(x * s, y * s, 22 * s, 0, Math.PI * 2); g.fill();
+        g.fillStyle = INK; g.beginPath(); g.arc(x * s, y * s, 13 * s, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#4A4F57'; g.beginPath(); g.arc(x * s, y * s, 10.5 * s, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#9AA1AC'; g.beginPath(); g.arc((x - 3.5) * s, (y - 3.5) * s, 3.5 * s, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = INK; g.lineWidth = Math.max(2, 2.5 * s); g.beginPath(); g.moveTo((x + 6) * s, (y - 9) * s); g.lineTo((x + 11) * s, (y - 16) * s); g.stroke();
+        g.fillStyle = (f.t * 20 | 0) % 2 ? '#FFD24A' : '#FF7A2A'; g.beginPath(); g.arc((x + 11.5) * s, (y - 16.5) * s, 4.5 * s, 0, Math.PI * 2); g.fill();
       } else {
         var an = Math.atan2(f.ty - f.y, f.tx - f.x);
         g.translate(x * s, y * s); g.rotate(an);
@@ -3202,6 +3323,8 @@
     nextStageN = hasNext ? stage.n + 1 : stage.n;
     if (hasNext) stageSel = stage.n + 1;
     sfx(won ? 'win' : 'lose');
+    buzz(won ? [40, 70, 40, 70, 90] : [120]);
+    if (won) setTimeout(function () { if (current === 'result') sfx('coin'); }, 700);
     show('result');
   }
   var nextStageN = 1;
@@ -3223,7 +3346,7 @@
 
   /* ---------- language ---------- */
   function relabel() {
-    reflectSound();
+    reflectSound(); reflectVibe();
     if (current === 'start') renderStart();
     else if (current === 'roster') renderRoster();
     else if (current === 'gacha') renderGacha();
@@ -3241,7 +3364,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.10.0',
+    version: '1.11.0',
     state: function () {
       var b = battle;
       return {
@@ -3275,16 +3398,16 @@
     special: function () { trySpecial(); return battle ? battle.sides[0].specials : 0; },
     schemes: function () { openSchemes(); },
     scheme: function (i) { tryScheme(i || 0); return battle ? battle.sides[0].schemesUsed : 0; },
-    fill: function () { if (battle) battle.sides[0].special = 1; updateUi(true); },
+    fill: function () { if (battle) { battle.sides[0].special = 1; battle.sides[0].cannon = 1; } updateUi(true); },
     give: function (food) { if (battle) battle.sides[0].food += food; updateUi(true); },
     deploy: function (i) { tryDeploy(i); return battle ? battle.sides[0].deployed : 0; },
     winNow: function () { if (battle && !battle.over) { battle.sides[1].castle = 0; this.tick(50); } },
     pause: function (p) { setPaused(p !== false); },
     roster: function () { openRoster(); },
-    reset: function () { if (!ADMIN) try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ } rec = loadRec(); stageSel = 1; seedOverride = 0; battle = null; loopStop(); show('start'); reflectSound(); }
+    reset: function () { if (!ADMIN) try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ } rec = loadRec(); stageSel = 1; seedOverride = 0; battle = null; loopStop(); show('start'); reflectSound(); reflectVibe(); }
   };
 
-  reflectSound();
+  reflectSound(); reflectVibe();
   toonPreload();
   show('start');
 })();

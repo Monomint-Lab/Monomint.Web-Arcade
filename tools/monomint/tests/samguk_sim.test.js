@@ -793,3 +793,57 @@ test('v1.10.0 bonds grow with members; every stage names its castle; admin mode 
   assert.ok(G.includes("admin=mintgm"), 'hidden admin door');
   for (const k of ['admin.badge', 'admin.note', 'admin.leave']) assert.strictEqual((I18N.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length, 2, k);
 });
+
+// ---------- v1.11.0: vibration has its own switch, two new sounds, auto quality, admin frame meter ----------
+test('v1.11.0 vibration switch apart from sound; tap and coin sounds; auto quality steps down; admin meter', () => {
+  const A = require(path.join(APP, 'audio.js'));
+  for (const k of ['tap', 'coin']) assert.strictEqual(typeof A[k], 'function', 'sound ' + k);
+  A.setMuted(true);
+  assert.doesNotThrow(() => { A.tap(); A.coin(); }, 'muted sounds stay quiet without an audio context');
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  const H = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+  const I18N = fs.readFileSync(path.join(APP, 'i18n.js'), 'utf8');
+  assert.ok(H.includes('id="vibeBtn"') && H.includes('id="admFps"'), 'vibration button and admin meter in the page');
+  assert.ok(/buzzOff: !!r\.buzzOff/.test(G), 'the switch is kept in the same record');
+  assert.ok(/function buzz\(ms\) \{\s*if \(rec\.buzzOff \|\| REDUCED \|\| !CAN_BUZZ\) return;/.test(G), 'buzz follows its own switch, not the mute');
+  assert.ok(/qCap = qCap > 2 \? 2 : 1\.5/.test(G) && /function fieldDpr\(\) \{ return Math\.min\(dpr\(\), qCap\); \}/.test(G), 'quality steps ×3 → ×2 → ×1.5');
+  assert.ok(/var k = fieldDpr\(\);/.test(G), 'the field is sized by the capped ratio');
+  for (const k of ['admin.fps', 'a11y.vibeOff', 'a11y.vibeOn']) assert.strictEqual((I18N.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length, 2, k);
+});
+
+// ---------- v1.11.0: the cannon blast lands when the shells do; the gacha plays in five steps ----------
+test('v1.11.0 cannon: shells fly CANNON_FLY seconds, the damage lands with them, then cannonLand names who was hit', () => {
+  assert.ok(E.CANNON_FLY >= 0.5, 'shells stay in the air long enough to be seen');
+  const b = new E.Battle({ seed: 3, mine: ['spear'], theirs: ['spear'] });
+  b.sides[1].food = 9999; const foe = b.deploy(1, 0);
+  const hp0 = foe.hp;
+  b.sides[0].cannon = 1;
+  assert.ok(b.fireCannon(0), 'fires when full');
+  const shot = b.events.find((e) => e.k === 'cannon');
+  assert.ok(shot && shot.aims.includes(foe.uid), 'the shot names its targets');
+  assert.strictEqual(foe.hp, hp0, 'nothing is hurt while the shells are in the air');
+  let land = null, t = 0;
+  while (!land && t < 2) { b.events.length = 0; b.step(1 / 20); t += 1 / 20; land = b.events.find((e) => e.k === 'cannonLand'); }
+  assert.ok(land && t >= E.CANNON_FLY - 0.06, 'the blast comes when the shells land');
+  assert.ok(land.hit.includes(foe.uid) && (foe.hp < hp0 || foe.dead), 'the target takes the blast');
+  assert.ok(!b.fireCannon(0), 'empty again after a shot');
+});
+
+test('v1.11.0 gacha film: lever, roll, grade steps, pop, entrance; capsule sounds; every legend has a line', () => {
+  const A = require(path.join(APP, 'audio.js'));
+  for (const k of ['capDrop', 'capUp', 'capPop']) assert.strictEqual(typeof A[k], 'function', 'sound ' + k);
+  A.setMuted(true);
+  assert.doesNotThrow(() => { A.capDrop(); A.capUp(3); A.capPop('legend'); });
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
+  assert.ok(/function gOpenAt\(tier\) \{ return G_LAND \+ 50 \+ TIERS\.indexOf\(tier\) \* G_STEP; \}/.test(G), 'higher grades open later, one step a grade');
+  assert.ok(G.includes("m.classList.add('lv' + s)") && G.includes("m.classList.add('is-open')"), 'grade steps and the pop');
+  assert.ok(G.includes("'g-pillar'") && G.includes("'g-line'"), 'pillar of light and the legend line');
+  assert.ok(G.includes("capsuleEl('gc-cap')"), '10-pull capsules drop into the grid');
+  assert.ok(G.includes("$('gGrid').addEventListener('click'"), 'a tap on the grid skips the drops too');
+  assert.ok(/if \(REDUCED\) \{ reveal\(\); return; \}/.test(G), 'reduced motion goes straight to the result');
+  for (const k of ['@keyframes gm-roll', '@keyframes gm-ring', '@keyframes g-pillar', '@keyframes gc-drop']) assert.ok(C.includes(k), k);
+  const tail = C.slice(C.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.ok(tail.includes('.gm-roll') && tail.includes('.gc-cap'), 'reduced motion stops the film');
+  for (const u of U.UNITS.filter((x) => x.tier === 'legend')) assert.ok(u.lineKo && u.lineEn, u.id + ' has a line in both languages');
+});

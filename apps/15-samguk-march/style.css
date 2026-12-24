@@ -1428,23 +1428,12 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .g-machine { position: relative; display: grid; place-items: center; }
 .gm-svg { display: block; width: 150px; height: auto; }
 .g-reveal.is-empty .gm-svg { width: 130px; }
-.g-machine.is-rolling .gm-svg { animation: gm-shake .18s ease-in-out 5 alternate; }
 .gm-lever { transform-box: fill-box; transform-origin: 50% 100%; }
-.g-machine.is-rolling .gm-lever { animation: gm-lever .35s ease-in-out both; }
-.gm-cap { transform-box: fill-box; transform-origin: 50% 50%; animation: gm-drop .5s .45s cubic-bezier(.3, 1.6, .5, 1) both; }
-.gm-cap-top { animation: gm-open-top .35s 1.05s ease-out both; }
-.gm-cap-bot { animation: gm-open-bot .35s 1.05s ease-out both; }
-.gm-glow { position: absolute; left: 50%; top: 82%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; background: radial-gradient(circle, #FFFFFF, rgba(255, 255, 255, 0) 70%); opacity: 0; animation: gm-glow .5s 1.05s ease-out both; pointer-events: none; }
 .g-machine.tier-hero .gm-glow { background: radial-gradient(circle, #E6DAFF, rgba(181, 140, 255, 0) 70%); }
 .g-machine.tier-legend .gm-glow { background: radial-gradient(circle, #FFF1A8, rgba(255, 210, 74, 0) 70%); }
 .gm-skip { margin-top: 4px; color: #D9C9A8; font-size: 13px; font-weight: 800; }
 .g-reveal.is-rolling { cursor: pointer; }
 @keyframes gm-shake { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
-@keyframes gm-lever { 50% { transform: rotate(70deg); } }
-@keyframes gm-drop { from { transform: translateY(-30px) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes gm-open-top { to { transform: translate(-6px, -10px) rotate(-30deg); opacity: 0; } }
-@keyframes gm-open-bot { to { transform: translate(6px, 6px) rotate(20deg); opacity: 0; } }
-@keyframes gm-glow { 50% { opacity: 1; transform: scale(6); } to { opacity: 0; transform: scale(9); } }
 .g-head { position: relative; z-index: 1; display: flex; justify-content: center; gap: 6px; }
 .g-head .g-tier, .g-head .g-new { position: static; transform: none; }
 .g-tk { padding: 2px 10px; border-radius: 12px; background: #FFE08A; color: var(--ink); font-size: 13px; font-weight: 900; }
@@ -1483,7 +1472,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 @media (prefers-reduced-motion: reduce) {
   .btn-main::after, .g-pull::after, .g-ticket::after, .em-flag, .em-sun, .title-wrap .title,
-  .g-machine.is-rolling .gm-svg, .g-machine.is-rolling .gm-lever, .gm-cap, .gm-cap-top, .gm-cap-bot, .gm-glow, .cx-track > i { animation: none; transition: none; }
+  .g-machine.is-rolling .gm-svg, .g-machine.is-rolling .gm-lever, .gm-roll, .gm-ball, .gm-wob, .gm-caps, .gm-ring, .gm-glow, .g-pillar, .g-line, .gc-cap, .g-reveal.is-entrance canvas, .g-reveal.is-entrance .g-plate, .cx-track > i { animation: none; transition: none; }
 }
 .tip.is-over::after { display: none; }
 .tip--card { max-height: calc(100vh - 16px); overflow-y: auto; }
@@ -1494,3 +1483,87 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .b-steps { text-align: left; }
 .g-recent { margin-top: 14px; }
 .g-pull:has(.g-bonus) { padding-top: 10px; }
+
+/* ---------- v1.11.0: vibration switch beside the sound one, and the admin frame meter ---------- */
+.bar #soundBtn { margin-left: auto; }
+.adm-fps {
+  position: absolute; right: 10px; top: 8px; max-width: calc(100% - 20px);
+  padding: 4px 10px; border-radius: 12px;
+  background: rgba(43, 33, 24, .86); color: #FFFFFF;
+  font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.35;
+  pointer-events: none;
+}
+
+/* ---------- v1.11.0: the gacha film (lever → roll → grade steps → pop → entrance) ----------
+   Everything moves with transform and opacity only, so it stays smooth on slow phones. */
+.g-machine.is-rolling { padding-bottom: 92px; }
+.g-machine.is-rolling .gm-svg { animation: gm-shake .18s ease-in-out 5 alternate, gm-dim .3s 1.25s ease-out both; }
+.g-machine.is-rolling .gm-lever { animation: gm-lever .6s ease-in-out both; }
+.gm-caps { transform-box: fill-box; transform-origin: 50% 50%; }
+.g-machine.is-rolling .gm-caps { animation: gm-jig .12s ease-in-out 6 alternate; }
+.gm-roll { position: absolute; left: 50%; top: 150px; width: 0; height: 0; opacity: 0; animation: gm-roll .6s .65s cubic-bezier(.35, .1, .4, 1) both; }
+.gm-wob { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; animation: gm-wob .14s 1.25s ease-in-out infinite alternate; }
+.gm-ball { position: relative; width: 32px; height: 32px; animation: gm-spin .6s .65s ease-out both; }
+.gm-ball > i, .gc-cap > i { position: absolute; left: 0; width: 100%; height: 50%; overflow: hidden; border: 2px solid #2B2118; box-sizing: border-box; transition: transform .28s ease-out, opacity .28s ease-out; }
+.gm-ball > .cap-top, .gc-cap > .cap-top { top: 0; border-bottom-width: 1px; border-radius: 16px 16px 0 0; }
+.gm-ball > .cap-bot, .gc-cap > .cap-bot { bottom: 0; border-top-width: 1px; border-radius: 0 0 16px 16px; }
+.cap-l { position: absolute; inset: 0; opacity: 0; transition: opacity .18s ease-out; }
+.cap-top::after { content: ''; position: absolute; left: 22%; top: 24%; width: 26%; height: 30%; border-radius: 50%; background: rgba(255, 255, 255, .7); }
+.cap-common { opacity: 1; }
+.lv1 .cap-rare, .lv2 .cap-hero, .lv3 .cap-legend { opacity: 1; }
+.lv2 .cap-rare, .lv3 .cap-rare, .lv3 .cap-hero { opacity: 1; }
+.g-machine.is-open .gm-wob { animation: none; }
+.g-machine.is-open .cap-top { transform: translate(-12px, -16px) rotate(-38deg); opacity: 0; }
+.g-machine.is-open .cap-bot { transform: translate(12px, 10px) rotate(26deg); opacity: 0; }
+.gm-ring { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border: 3px solid #FFFFFF; border-radius: 50%; opacity: 0; pointer-events: none; }
+.gm-ring.ring-rare { border-color: #9FD8A9; }
+.gm-ring.ring-hero { border-color: #C9B0F0; }
+.gm-ring.ring-legend { border-color: #FFE08A; border-width: 4px; }
+.gm-ring.is-on { animation: gm-ring .45s ease-out both; }
+.gm-glow { position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle, #FFFFFF, rgba(255, 255, 255, 0) 70%); opacity: 0; pointer-events: none; }
+.g-machine.tier-rare .gm-glow { background: radial-gradient(circle, #DDF5E1, rgba(159, 216, 169, 0) 70%); }
+.g-machine.tier-hero .gm-glow { background: radial-gradient(circle, #E6DAFF, rgba(181, 140, 255, 0) 70%); }
+.g-machine.tier-legend .gm-glow { background: radial-gradient(circle, #FFF1A8, rgba(255, 210, 74, 0) 70%); }
+.g-machine.is-open .gm-glow { animation: gm-glow .4s ease-out both; }
+@keyframes gm-lever { 25%, 75% { transform: rotate(70deg); } 50% { transform: rotate(0); } }
+@keyframes gm-jig { from { transform: translate(-2px, 1px) rotate(-4deg); } to { transform: translate(2px, -2px) rotate(4deg); } }
+@keyframes gm-dim { to { opacity: .5; } }
+@keyframes gm-roll {
+  0% { opacity: 0; transform: translateY(0) scale(.45); }
+  12% { opacity: 1; }
+  35% { opacity: 1; transform: translateY(46px) scale(1.25); }
+  52% { transform: translateY(20px) scale(1.5); }
+  70% { transform: translateY(56px) scale(1.8); }
+  84% { transform: translateY(46px) scale(1.9); }
+  100% { opacity: 1; transform: translateY(58px) scale(2); }
+}
+@keyframes gm-spin { from { transform: rotate(0); } to { transform: rotate(720deg); } }
+@keyframes gm-wob { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes gm-ring { 0% { opacity: 1; transform: scale(.6); } 100% { opacity: 0; transform: scale(2.8); } }
+@keyframes gm-glow { 50% { opacity: 1; transform: scale(5); } to { opacity: 0; transform: scale(8); } }
+/* the entrance: a pillar of light, the hero rises big, the name plate and (legend) a line follow */
+.g-reveal.tier-rare .g-rays { background: repeating-conic-gradient(rgba(159, 216, 169, .26) 0 9deg, transparent 9deg 24deg); }
+.g-pillar { position: absolute; left: 50%; top: -10%; width: 130px; height: 120%; margin-left: -65px; background: linear-gradient(90deg, rgba(201, 176, 240, 0), rgba(201, 176, 240, .55) 50%, rgba(201, 176, 240, 0)); opacity: 0; animation: g-pillar 1s ease-out both; pointer-events: none; }
+.g-reveal.tier-legend .g-pillar { background: linear-gradient(90deg, rgba(255, 224, 138, 0), rgba(255, 241, 194, .85) 50%, rgba(255, 224, 138, 0)); }
+.g-reveal.is-entrance canvas { animation: g-enter .8s cubic-bezier(.2, 1.3, .4, 1) both; }
+.g-reveal.is-entrance .g-plate { animation: g-up .35s .45s ease-out both; }
+.g-line { position: relative; z-index: 1; display: block; max-width: 300px; margin: 8px auto 0; color: #FFE08A; font-size: 16px; font-weight: 800; line-height: 1.4; }
+.g-reveal.is-entrance .g-line { animation: g-up .4s .75s ease-out both; }
+@keyframes g-pillar { 0% { opacity: 0; transform: scaleX(.1); } 30% { opacity: 1; transform: scaleX(1.5); } 100% { opacity: .5; transform: scaleX(1); } }
+@keyframes g-enter { 0% { opacity: 0; transform: translateY(46px) scale(.35); } 60% { opacity: 1; transform: translateY(-6px) scale(1.12); } 100% { transform: none; } }
+@keyframes g-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+/* the 10-pull summary: each card is a slot a capsule drops into and pops open in, best last */
+.g-card { position: relative; }
+.gc-cap { position: absolute; left: 50%; top: 18px; width: 30px; height: 30px; margin-left: -15px; z-index: 1; animation: gc-drop .25s cubic-bezier(.3, 1.6, .5, 1) var(--d, 0ms) both, gc-open .2s calc(var(--d, 0ms) + 250ms) ease-out forwards; pointer-events: none; }
+.gc-cap.cap-is-rare .cap-rare, .gc-cap.cap-is-hero .cap-hero, .gc-cap.cap-is-legend .cap-legend { opacity: 1; }
+.g-grid.is-seq .g-card canvas, .g-grid.is-seq .g-card > span { animation: g-pop .3s calc(var(--d, 0ms) + 250ms) ease-out both; }
+.g-grid.is-done .gc-cap { display: none; }
+.g-grid.is-done .g-card, .g-grid.is-done .g-card canvas, .g-grid.is-done .g-card > span { animation: none; }
+@keyframes gc-drop { from { opacity: 0; transform: translateY(-36px); } to { opacity: 1; transform: none; } }
+@keyframes gc-open { to { opacity: 0; transform: scale(1.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .g-machine.is-rolling .gm-svg, .g-machine.is-rolling .gm-lever, .g-machine.is-rolling .gm-caps, .gm-roll, .gm-ball, .gm-wob, .gm-ring.is-on, .gm-glow,
+  .g-pillar, .g-line, .gc-cap, .g-reveal.is-entrance canvas, .g-reveal.is-entrance .g-plate, .g-grid.is-seq .g-card canvas, .g-grid.is-seq .g-card > span { animation: none; }
+  .gc-cap { display: none; }
+}
+.g-machine.is-rolling .gm-skip { position: absolute; left: 0; right: 0; bottom: 0; }

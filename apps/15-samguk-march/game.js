@@ -205,10 +205,11 @@
     spriteCache[key] = c;
     return c;
   }
-  /* the same frame in solid white: one blink when a unit is hit */
-  function spriteFlash(id, nation, kind, flip, px, look) {
+  /* the same frame in solid white: one blink when a unit is hit.
+     v1.12.1: tone 'r' is the same frame tinted warm red, kept half see-through so the figure still reads */
+  function spriteFlash(id, nation, kind, flip, px, look, tone) {
     var base = sprite(id, nation, kind, flip, px, look);
-    var key = (base.toon ? 't|' : '') + id + '|' + nation + '|' + kind + '|' + (flip ? 1 : 0) + '|' + px + '|' + (look || 0) + '|w';
+    var key = (base.toon ? 't|' : '') + id + '|' + nation + '|' + kind + '|' + (flip ? 1 : 0) + '|' + px + '|' + (look || 0) + '|' + (tone === 'r' ? 'r' : 'w');
     var c = spriteCache[key];
     if (c) return c;
     c = document.createElement('canvas');
@@ -216,10 +217,26 @@
     var g = c.getContext('2d');
     g.drawImage(base, 0, 0);
     g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = '#FFFFFF';
+    g.fillStyle = tone === 'r' ? 'rgba(255, 92, 60, .42)' : '#FFFFFF';
     g.fillRect(0, 0, c.width, c.height);
     spriteCache[key] = c;
     return c;
+  }
+  /* v1.12.1: blows that land again and again (황개's whip, a burn ticking, several foes on one) used to keep the
+     target solid white the whole time. Now a unit blinks white at most once every HIT_GAP seconds, for HIT_WHITE
+     seconds; a blow in between gives a short, light red tint, so the figure stays readable under a flurry. */
+  var HIT_WHITE = 0.08, HIT_GAP = 0.45, HIT_RED = 0.07;
+  function hitTone(u) {
+    if (u.dead) return null;
+    var t = battle ? battle.t : 0, h = u.hurt || 0;
+    if (h > (u._hz || 0) + 1e-6) {   // a new blow (hurt jumps back up to full)
+      if (t >= (u._hwNext || 0)) { u._hwEnd = t + HIT_WHITE; u._hwNext = t + HIT_GAP; }
+      else u._hrEnd = t + HIT_RED;
+    }
+    u._hz = h;
+    if (t < (u._hwEnd || 0)) return 'w';
+    if (t < (u._hrEnd || 0)) return 'r';
+    return null;
   }
   function dpr() { return Math.max(1, Math.min(3, window.devicePixelRatio || 1)); }
 
@@ -2960,8 +2977,9 @@
          (walk bob, wind-up and strike, flinch, falling over) instead of swapping a few fixed poses */
       var smooth = !REDUCED && !!TOON;
       var sk = smooth ? 'idle' : kind;
-      var img = u.hurt > 0 && !u.dead ? spriteFlash(u.def.id, u.nation, sk, flip, px, look) : sprite(u.def.id, u.nation, sk, flip, px, look);
-      if (!img.toon && sk !== kind) { smooth = false; img = u.hurt > 0 && !u.dead ? spriteFlash(u.def.id, u.nation, kind, flip, px, look) : sprite(u.def.id, u.nation, kind, flip, px, look); }
+      var fk = hitTone(u);
+      var img = fk ? spriteFlash(u.def.id, u.nation, sk, flip, px, look, fk) : sprite(u.def.id, u.nation, sk, flip, px, look);
+      if (!img.toon && sk !== kind) { smooth = false; img = fk ? spriteFlash(u.def.id, u.nation, kind, flip, px, look, fk) : sprite(u.def.id, u.nation, kind, flip, px, look); }
       var tall = img.toon ? 28 : 0;   // toon figures stand taller (v1.5.0 TK 0.78): lift the bars and tags with them
       var ux = uxOf(u), uy = yOf(lerpX(u)) + yJit(u.uid);
       /* lunge toward the foe while striking, drop in on arrival */
@@ -3760,6 +3778,8 @@
       updateUi(true); draw();
       if (battle.over) endBattle();
     },
+    /* v1.12.1: which units are blinking white or red right now (for the flurry check) */
+    hits: function () { return battle ? battle.units.filter(function (u) { return !u.dead; }).map(function (u) { var t = battle.t; return { uid: u.uid, id: u.def.id, w: t < (u._hwEnd || 0), r: t < (u._hrEnd || 0), hurt: (u.hurt || 0) > 0 }; }) : []; },
     special: function (k) { trySpecial(k || 0); return battle ? battle.sides[0].specials : 0; },
     schemes: function () { openSchemes(); },
     scheme: function (i) { tryScheme(i || 0); return battle ? battle.sides[0].schemesUsed : 0; },

@@ -386,7 +386,8 @@ button { font: inherit; }
   user-select: none;
   transition: transform .08s ease;
 }
-.tile:active { transform: scale(.92); }
+.stage.is-play .board { touch-action: none; }
+.tile:active { transform: scale(.92); transition-duration: 0s; }
 .tile:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .tile.is-miss { animation: miss .4s ease; }
 .tile.is-hint { animation: hint 1s ease-in-out infinite; }

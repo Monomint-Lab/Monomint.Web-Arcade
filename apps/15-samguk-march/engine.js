@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.17.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.18.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -365,7 +365,7 @@
     this.rand = rng(cfg.seed || 1);
     this.enemyStyle = STYLES[cfg.enemyStyle] ? cfg.enemyStyle : pickStyle(cfg.seed);
     this.sides = [
-      makeSide(0, cfg.mine || [], { nation: 'shu', castleHp: cfg.myCastle, keep: cfg.myKeep, schemes: cfg.schemes, leads: cfg.leads }),
+      makeSide(0, cfg.mine || [], { nation: cfg.myNation || 'shu', castleHp: cfg.myCastle, keep: cfg.myKeep, schemes: cfg.schemes, leads: cfg.leads }),
       makeSide(1, cfg.theirs || [], { nation: cfg.enemyNation || 'wei', foodMul: cfg.enemyFoodMul, castleHp: cfg.enemyCastle, keep: cfg.enemyKeep, schemes: cfg.enemySchemes, leads: cfg.enemyLeads })
     ];
     this.sides[1].foodMul *= STYLES[this.enemyStyle].eco;   /* each temperament's food is set so they all win about as often */
@@ -1323,7 +1323,7 @@
   }
 
   return {
-    VERSION: '1.17.0',
+    VERSION: '1.18.0',
     MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
     missionsFor: missionsFor, missionStep: missionStep,
     pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor, trainCost: trainCost, trainCheck: trainCheck,

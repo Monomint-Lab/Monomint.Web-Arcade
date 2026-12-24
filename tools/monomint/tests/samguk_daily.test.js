@@ -86,5 +86,5 @@ test('screen: speed and auto chips, the missions box, the share button and the w
     'share', 'share.win', 'share.lose', 'share.cardSub', 'share.year', 'share.yearOnly', 'share.sent', 'share.kills', 'share.time',
     'share.sent2', 'share.copied', 'share.saved', 'share.savedCopied', 'share.fail'].concat(E.MISSIONS.map((m) => 'dm.' + m.id));
   for (const lang of ['ko', 'en']) for (const k of keys) assert.ok(D[lang][k], lang + ' ' + k);
-  assert.strictEqual(E.VERSION, '1.17.0');
+  assert.match(E.VERSION, /^1\.\d+\.\d+$/); // the exact number is checked by the newest version's test file
 });

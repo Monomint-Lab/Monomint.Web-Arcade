@@ -63,8 +63,8 @@ PAGES = (
     {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.2.0"},
     {"path": "apps/14-perfect-moment/", "label": "/apps/14-perfect-moment/", "pill": "v1.1.0"},
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
-    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.4.0"},
-    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.4.0"},
+    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.5.0"},
+    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.5.0"},
     {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v1.2.0"},
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v1.2.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
@@ -2543,6 +2543,10 @@ def run(live=False):
                 page.evaluate("() => window.__samguk.setSeed(15)")
                 page.locator("#startBtn").click()
                 page.wait_for_timeout(200)
+                # v1.5.0: the first battle opens a one-time guide; a real click closes it
+                sg["coach"] = page.evaluate("() => window.__samguk.state().coach")
+                page.locator("#coachBtn").click()
+                page.wait_for_timeout(100)
                 sg["play"] = page.evaluate(JS_SAMGUK)
                 # give stays under the level-1 food cap (450); the 4th slot of
                 # the default team is the spear soldier (cost 50), which the
@@ -2594,6 +2598,8 @@ def run(live=False):
                 sg_fail("page did not start on the start screen with 23 units and a 5-slot team (%s)" % idle); sg_ok = False
             if sg.get("startText") is not None and sg.get("startText") != "출진!":
                 sg_fail("start button reads %r, expected '출진!'" % sg.get("startText")); sg_ok = False
+            if "coach" in sg and sg.get("coach") is not True:
+                sg_fail("the first battle did not open the one-time guide (#coachOv)"); sg_ok = False
             pl = sg.get("play")
             if pl is not None and not (pl.get("screen") == "play" and pl.get("play") and not pl.get("start")
                                        and pl.get("deployBtns") == 5 and (pl.get("battle") or {}).get("over") is False

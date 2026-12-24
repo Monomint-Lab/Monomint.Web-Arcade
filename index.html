@@ -503,7 +503,7 @@
             <span>도트 장수 20</span><span>세로 전장</span><span>날씨 5</span>
           </div>
           <p class="card-meta" aria-live="polite">
-            <span><i>별</i> <b id="sgStars">0</b><b class="u">/9</b></span>
+            <span><i>별</i> <b id="sgStars">0</b><b class="u">/15</b></span>
             <span><i>판 수</i> <b id="sgPlays">0</b><b class="u">판</b></span>
             <span><i>승리</i> <b id="sgWins">0</b><b class="u">번</b></span>
           </p>
@@ -910,11 +910,12 @@
     set('pmPerfects', fmt(raw ? num(raw.perfects) : 0));
   }
 
-  /* NO.15 — 별(스테이지 3개 × 3) · 판 수 · 승리 */
+  /* NO.15 — 별(스테이지 5개 × 3) · 판 수 · 승리 */
   function renderSamguk() {
     var raw = read('monomint.samguk.v1');
     var st = raw && raw.stars ? raw.stars : {};
-    var stars = Math.min(3, num(st[1])) + Math.min(3, num(st[2])) + Math.min(3, num(st[3]));
+    var stars = 0;
+    for (var n = 1; n <= 5; n++) stars += Math.min(3, num(st[n]));
     set('sgStars', fmt(stars));
     set('sgPlays', fmt(raw ? num(raw.plays) : 0));
     set('sgWins', fmt(raw ? num(raw.wins) : 0));

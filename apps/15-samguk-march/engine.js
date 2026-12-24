@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.4.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.5.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -18,7 +18,10 @@
    the balance does not move. New: weather (cfg.weather), random battle
    events every 30 s that help the side behind or slow the side ahead
    (cfg.events = false turns them off), and hero levels (cfg.myLevels,
-   cfg.enemyLevel: +8% hp and atk per level). */
+   cfg.enemyLevel: +8% hp and atk per level).
+
+   v1.5.0: battlefields (cfg.field: gate, canyon, night, snowfield, sea) with
+   their own effects, and six named weather-on-field mixes (COMBOS). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./units.js'));
   else root.SamgukEngine = factory(root.SamgukUnits);
@@ -93,6 +96,28 @@
   };
   var WEATHER_IDS = ['clear', 'rain', 'snow', 'wind', 'fog'];
   var FIRE = { zhouyu: 1, zhugeliang: 1, huanggai: 1 };
+  /* v1.5.0 battlefields (cfg.field): each one plays a little differently.
+     With no cfg.field nothing here applies, so older seeds and tests stay the same. */
+  var TERRAIN = {
+    gate: { cav: 1.1, wall: 1.2 },                                    // horses charge the open road; blows on the gate land harder
+    canyon: { cav: 0.8, bowRange: 1.15, rockEvery: 30, rockDmg: 70 }, // a narrow road, archers on the cliffs, falling rocks
+    night: { ambush: 1.5, arrowMiss: 0.1 },                           // each unit's first blow is a surprise; arrows fly blind
+    snowfield: { speed: 0.8, fire: 0.7, chillEvery: 10, chill: 0.03 },// deep snow, smothered fire, cold bites the soldiers
+    sea: { cav: 0.75, fire: 1.5, naval: 1.2 }                         // horses stand on boats, fire jumps ship to ship, Wu admirals at home
+  };
+  var FIELD_IDS = ['gate', 'canyon', 'night', 'snowfield', 'sea'];
+  var NAVAL = { zhouyu: 1, ganning: 1, huanggai: 1 };
+  /* weather on a field: six named mixes, each one makes one thing stronger */
+  var COMBOS = {
+    'rain|canyon': { id: 'landslide', rockEvery: 15 },          // rocks fall twice as often
+    'snow|snowfield': { id: 'blizzard', speed: 0.85, chillEvery: 5 }, // slower still, cold twice as often
+    'fog|night': { id: 'pitch', ambush: 2 },                    // the first blow lands ×2
+    'fog|sea': { id: 'strawboats', food: 4 },                   // each arrow lost in the fog feeds the side it missed
+    'wind|sea': { id: 'eastwind', fire: 2 },                    // fire ×2 for the side with the wind behind it
+    'rain|sea': { id: 'storm', arrowMiss: 0.15 }                // arrows miss in the storm
+  };
+  var COMBO_IDS = ['landslide', 'blizzard', 'pitch', 'strawboats', 'eastwind', 'storm'];
+  var NONE = {};
   /* random events: good ones go to the side behind, bad ones to the side ahead */
   var EVENTS = {
     morale: { good: true, atk: 0.2 },
@@ -183,6 +208,11 @@
     this.weather = WEATHER[cfg.weather] ? cfg.weather : 'clear';
     this.wx = WEATHER[this.weather];
     this.windSide = this.weather === 'wind' ? (cfg.windSide === 1 ? 1 : 0) : -1;
+    this.field = TERRAIN[cfg.field] ? cfg.field : '';
+    this.terr = this.field ? TERRAIN[this.field] : NONE;
+    this.tr = rng(((cfg.seed || 1) * 13 + 5) >>> 0);   /* the field's own dice (rocks), so the main dice stay as they were */
+    this.rockT = 0; this.chillT = 0;
+    this.setCombo();
     this.event = null;                 // { type, side, until }
     this.nextEvent = cfg.events === false ? Infinity : EVENT_FIRST;
     this.eventCount = 0;
@@ -204,7 +234,54 @@
     this.weather = this.wxNext;
     this.wx = WEATHER[this.weather];
     this.windSide = this.weather === 'wind' ? this.wxNextSide : -1;
-    this.emit({ k: 'wx', from: from, id: this.weather, side: this.windSide });
+    this.setCombo();
+    this.emit({ k: 'wx', from: from, id: this.weather, side: this.windSide, combo: this.comboId });
+  };
+
+  /* the named mix of this weather on this field, if there is one */
+  Battle.prototype.setCombo = function () {
+    var c = this.field ? COMBOS[this.weather + '|' + this.field] : null;
+    this.combo = c || NONE;
+    this.comboId = c ? c.id : '';
+  };
+  /* fire: smothered in snow, spread at sea, doubled by the east wind */
+  Battle.prototype.fireMul = function (side) {
+    var m = this.terr.fire || 1;
+    if (this.combo.fire && side === this.windSide) m *= this.combo.fire;
+    return m;
+  };
+  Battle.prototype.rockEvery = function () { return this.combo.rockEvery || this.terr.rockEvery || 0; };
+  Battle.prototype.chillEvery = function () { return this.combo.chillEvery || this.terr.chillEvery || 0; };
+  Battle.prototype.arrowMiss = function () {
+    return (this.weather === 'fog' ? this.wx.miss : 0) + (this.terr.arrowMiss || 0) + (this.combo.arrowMiss || 0);
+  };
+  /* the field acting on its own: rocks off the cliffs, the cold of the snow */
+  Battle.prototype.stepField = function (dt) {
+    var i, u, every = this.rockEvery();
+    if (every) {
+      this.rockT += dt;
+      if (this.rockT >= every) {
+        this.rockT -= every;
+        var lane = Math.floor(this.tr() * 5);
+        this.emit({ k: 'rock', lane: lane });
+        for (i = 0; i < this.units.length; i++) {
+          u = this.units[i];
+          if (!u.dead && u.lane === lane) this.damage(null, u, this.terr.rockDmg, 1 - u.side);
+        }
+      }
+    }
+    every = this.chillEvery();
+    if (every) {
+      this.chillT += dt;
+      if (this.chillT >= every) {
+        this.chillT -= every;
+        this.emit({ k: 'chill' });
+        for (i = 0; i < this.units.length; i++) {
+          u = this.units[i];
+          if (!u.dead && u.def.tier === 'soldier') this.damage(null, u, Math.max(1, u.maxHp * this.terr.chill), 1 - u.side);
+        }
+      }
+    }
   };
 
   /* ---------- lead hero special ---------- */
@@ -245,9 +322,10 @@
         for (i = 0; i < foes.length; i++) { this.damage(null, foes[i], sp.dmg * m, side, true); this.knock(foes[i], sp.kb * m); }
         break;
       case 'fire':
+        var fm = m * this.fireMul(side);
         for (i = 0; i < foes.length; i++) {
-          u = foes[i]; this.damage(null, u, sp.dmg * m, side, true);
-          if (!u.dead) { u.burn = Math.max(u.burn, sp.dps * m); u.burnT = Math.max(u.burnT, sp.s); }
+          u = foes[i]; this.damage(null, u, sp.dmg * fm, side, true);
+          if (!u.dead) { u.burn = Math.max(u.burn, sp.dps * fm); u.burnT = Math.max(u.burnT, sp.s); }
         }
         break;
       case 'volley':
@@ -281,6 +359,8 @@
     var m = 1, w = this.wx, d = u.def;
     if (w.speed && (!w.nation || w.nation === u.nation) && this.weather === 'rain') m *= w.speed;
     if (this.weather === 'snow') m *= u.nation === w.nation ? w.home : (d.cls === 'cav' ? w.cav : w.speed);
+    if (this.terr.speed) m *= this.terr.speed;
+    if (this.combo.speed) m *= this.combo.speed;
     var e = this.event;
     if (e && e.side === u.side && EVENTS[e.type].speed) m *= 1 - EVENTS[e.type].speed;
     return m;
@@ -289,6 +369,10 @@
     var m = 1, w = this.wx;
     if (this.weather === 'rain' && FIRE[u.def.id]) m *= w.fire;
     if (this.weather === 'fog' && u.nation === w.nation) m *= w.atk;
+    var tr = this.terr;
+    if (tr.cav && u.def.cls === 'cav') m *= tr.cav;
+    if (FIRE[u.def.id]) m *= this.fireMul(u.side);
+    if (tr.naval && NAVAL[u.def.id]) m *= tr.naval;
     var e = this.event;
     if (e && e.side === u.side && EVENTS[e.type].atk) m *= 1 + EVENTS[e.type].atk;
     var sd = this.sides[u.side];
@@ -298,6 +382,7 @@
   Battle.prototype.rangeOf = function (u) {
     var r = u.def.range;
     if (this.weather === 'wind' && u.def.cls === 'bow') r *= u.side === this.windSide ? this.wx.bowUp : this.wx.bowDown;
+    if (this.terr.bowRange && u.def.cls === 'bow') r *= this.terr.bowRange;
     return r;
   };
   Battle.prototype.foodMulNow = function (k) {
@@ -441,9 +526,12 @@
     var hits = (d.main.t === 'multi' ? d.main.n : 1) * (d.sub && d.sub.t === 'multi' ? d.sub.n : 1);
     var area = (d.main.t === 'aoe' ? d.main.r : 0) || (d.sub && d.sub.t === 'aoe' ? d.sub.r : 0);
     var mul = u.atkMul * (1 + u.buff) * (1 - u.weak) * this.atkMulNow(u);
+    var amb = this.combo.ambush || this.terr.ambush;
+    if (amb && !u.struck) { mul *= amb; this.emit({ k: 'ambush', x: u.x, lane: u.lane, side: u.side }); }
+    u.struck = true;
     if (!target) {   // the castle
       var cs = this.sides[1 - u.side];
-      var cd = Math.round(d.atk * hits * mul);
+      var cd = Math.round(d.atk * hits * mul * (this.terr.wall || 1));
       cs.castle = Math.max(0, cs.castle - cd);
       this.emit({ k: 'castle', side: 1 - u.side, n: cd, lane: u.lane });
       return;
@@ -510,7 +598,7 @@
       if (u.debT > 0) { u.debT -= dt; if (u.debT <= 0) { u.weak = 0; u.slow = 0; } }
       if (u.burnT > 0) {
         u.burnT -= dt;
-        u.burnAcc = (u.burnAcc || 0) + u.burn * (this.weather === 'rain' ? this.wx.burn : 1) * dt;
+        u.burnAcc = (u.burnAcc || 0) + u.burn * (this.weather === 'rain' ? this.wx.burn : 1) * (this.terr.fire || 1) * dt;
         if (u.burnAcc >= 1) { var bd = Math.floor(u.burnAcc); u.burnAcc -= bd; this.damage(null, u, bd, 1 - u.side); }
         if (u.burnT <= 0) u.burn = 0;
         if (u.dead) continue;
@@ -554,7 +642,15 @@
         this.shots.splice(i, 1);
         if (s.from.dead && !s.target) continue;
         if (s.target && s.target.dead) continue;
-        if (this.weather === 'fog' && s.target && this.rand() < this.wx.miss) { this.emit({ k: 'miss', x: s.tx, lane: s.lane, side: s.side }); continue; }
+        var miss = s.target ? this.arrowMiss() : 0;
+        if (miss > 0 && this.rand() < miss) {
+          this.emit({ k: 'miss', x: s.tx, lane: s.lane, side: s.side });
+          if (this.combo.food) {   /* straw boats: the side shot at keeps the arrows */
+            var ks = this.sides[s.target.side];
+            ks.food = Math.min(foodCap(ks.farm), ks.food + this.combo.food);
+          }
+          continue;
+        }
         this.strike(s.from, s.target && !s.target.dead ? s.target : null);
       } else {
         s.x += dx > 0 ? mv : -mv;
@@ -584,6 +680,7 @@
       for (var i = 0; i < s.slots.length; i++) if (s.slots[i].ready > 0) s.slots[i].ready = Math.max(0, s.slots[i].ready - dt);
       if (this.ai[k]) this.ai[k].think(dt);
     }
+    if (this.field) this.stepField(dt);
     this.stepUnits(dt);
 
     var mine = this.sides[0], theirs = this.sides[1];
@@ -704,13 +801,14 @@
   }
 
   return {
-    VERSION: '1.4.0',
+    VERSION: '1.5.0',
     pull: pull, pullMany: pullMany, levelCost: levelCost, coinsFor: coinsFor,
     RATES: RATES, PITY_LEGEND: PITY_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
     Battle: Battle,
     SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
     WX_SHIFT_FROM: WX_SHIFT_FROM, WX_SHIFT_SPAN: WX_SHIFT_SPAN,
+    TERRAIN: TERRAIN, FIELD_IDS: FIELD_IDS, COMBOS: COMBOS, COMBO_IDS: COMBO_IDS, NAVAL: NAVAL,
     WEATHER: WEATHER, WEATHER_IDS: WEATHER_IDS, EVENTS: EVENTS, EVENT_IDS: EVENT_IDS,
     EVENT_S: EVENT_S, EVENT_EVERY: EVENT_EVERY, LV_STEP: LV_STEP, FIRE: FIRE,
     rng: rng,

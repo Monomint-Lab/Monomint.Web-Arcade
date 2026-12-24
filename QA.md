@@ -88,8 +88,8 @@
 | 11 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `words.js?v=` | `1.1.0` | 11 앱 버전 |
 | 12 앱·12 가이드 pill | `v2.0.2` | 12 앱 버전 |
 | 12 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 12 앱 버전 |
-| 13 앱·13 가이드 pill | `v1.2.0` | 13 앱 버전 |
-| 13 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.0` | 13 앱 버전 |
+| 13 앱·13 가이드 pill | `v1.3.0` | 13 앱 버전 |
+| 13 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.3.0` | 13 앱 버전 |
 | 14 앱·14 가이드 pill | `v1.1.0` | 14 앱 버전 |
 | 14 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 14 앱 버전 |
 | 15 앱·15 가이드 pill | `v1.22.0` | 15 앱 버전 |

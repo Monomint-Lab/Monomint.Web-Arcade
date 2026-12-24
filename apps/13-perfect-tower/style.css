@@ -436,6 +436,12 @@ button { font: inherit; }
   .result-score { font-size: 46px; }
   .ov { gap: 8px; }
   .ov-game { font-size: 28px; }
+  /* retry right under the score: full-width "again" before the round details */
+  .result:not([hidden]) { display: flex; flex-direction: column; }
+  .result > :not(.result-top):not(.result-label):not(.result-row) { order: 1; }
+  .result-row { margin-top: 12px; }
+  .result .result-grade { margin-top: 14px; }
+  #againBtn { flex: 1 0 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

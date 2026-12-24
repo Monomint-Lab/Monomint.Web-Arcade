@@ -374,12 +374,18 @@
       S.blocks.push({ x: nx, w: w, hue: m.hue, at: S.time });
       var fever = S.combo >= FEVER_AT;
       var cx = nx + w / 2;
-      S.rings.push({ x: nx, y: y, w: w, t: 0, gold: fever, big: grew });
-      if (grew) S.rings.push({ x: nx, y: y, w: w, t: -0.07, gold: true, big: true });
+      /* streak level 0..7: rings, words and shake get a bit stronger each time */
+      var lv = Math.min(S.combo, 8) - 1;
+      S.rings.push({ x: nx, y: y, w: w, t: 0, gold: fever, big: grew, lv: lv });
+      if (grew || lv > 0) S.rings.push({ x: nx, y: y, w: w, t: -0.07, gold: grew || fever, big: true, lv: lv });
       S.floats.push({
         text: S.combo >= 2 ? t('perfectN', { n: S.combo }) : t('perfect'),
-        x: cx, y: y + BH * 2.2, t: 0, max: 0.9, size: 16, color: '#ffffff', stroke: 'rgba(60, 20, 80, .55)', rise: 26
+        x: cx, y: y + BH * 2.2, t: 0, max: 0.9, size: 16 + lv, color: '#ffffff', stroke: 'rgba(60, 20, 80, .55)', rise: 26
       });
+      if (lv > 0) {
+        /* score popup beside the slab */
+        S.floats.push({ text: '+1', x: Math.min(WW - 18, nx + w + 16), y: y + BH * 0.4, t: 0, max: 0.7, size: 15 + lv, color: '#ffe38f', stroke: 'rgba(60, 20, 80, .62)', rise: 34 });
+      }
       if (grew) {
         S.floats.push({ text: t('growN', { n: add }), x: cx, y: y + BH * 1.05, t: 0, max: 0.95, size: 11, color: '#ffe9a8', stroke: 'rgba(60, 20, 80, .62)', rise: 12 });
         burstSparks(cx, y + BH, 22, 1.25, 210);
@@ -390,7 +396,7 @@
         S.floats.push({ text: t('fever'), x: cx, y: y + BH * 4.0, t: 0, max: 1.05, size: 22, color: '#ffe38f', stroke: 'rgba(80, 20, 60, .7)', rise: 16 });
       }
       S.kickV += reduceMotion ? 0 : (grew ? 150 : 110);
-      S.shake = Math.max(S.shake, reduceMotion ? 0 : (grew ? 2.4 : 1.4));
+      S.shake = Math.max(S.shake, reduceMotion ? 0 : Math.min(3.4, (grew ? 2.4 : 1.4) + lv * 0.2));
       if (Sfx) { Sfx.perfect(S.combo); if (grew) Sfx.grow(); }
       buzz(grew ? [10, 30, 10] : 12);
       result = 'perfect';
@@ -470,7 +476,8 @@
     /* the result card follows once the falling slab has had a moment */
     setTimeout(function () {
       try {
-        if (resultPanel.scrollIntoView && !reduceMotion) resultPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        /* a new round may already have started; reduce-motion jumps without sliding */
+        if (S.state === 'over' && resultPanel.scrollIntoView) resultPanel.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
       } catch (e) { /* old browser */ }
     }, 350);
   }
@@ -905,10 +912,11 @@
       if (ring.t < 0) continue;
       var k = Math.min(1, ring.t / 0.7);
       var ry = sy(ring.y + BH);
-      var grow = 3 + k * (ring.big ? 26 : 18);
+      var lift = ring.lv || 0;
+      var grow = 3 + k * ((ring.big ? 26 : 18) + lift * 2);
       ctx.globalAlpha = (1 - k) * 0.95;
       ctx.strokeStyle = ring.gold ? '#ffe38f' : '#fffbe8';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3 + lift * 0.25;
       ctx.strokeRect(ring.x - grow, ry - grow, ring.w + grow * 2, BH + grow * 2);
       ctx.globalAlpha = (1 - k) * 0.45;
       ctx.lineWidth = 1.5;
@@ -1011,6 +1019,8 @@
     if (S.state === 'over' && Date.now() - S.overAt < AGAIN_MS) return;
     if (Sfx) Sfx.unlock();
     startRound();
+    /* bring the whole stage back: on small phones the result card sits below it */
+    if (stage.scrollIntoView) stage.scrollIntoView({ block: 'nearest' });
     track('again', { app: APP });
   });
 

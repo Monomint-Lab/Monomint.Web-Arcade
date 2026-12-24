@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.7.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.8.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -1015,11 +1015,22 @@
           goalUntil = battle.t + need + 6;
         }
         if (battle.canDeploy(side, goal)) { battle.deploy(side, goal); goal = -1; return; }
-        /* while saving, a soldier may still go out if there is spare food */
+        /* while saving, a soldier goes out only with truly spare food (v1.8.0: before, a soldier
+           went out every second or so and a hero or legend was never reached), or when foes press
+           the gate and few of ours stand there */
+        var keep = goal >= 0 && s.slots[goal].def.tier !== 'soldier' ? s.slots[goal].def.cost : 0;
+        var press = 0, guard = 0;
+        for (var g = 0; g < battle.units.length; g++) {
+          var ug = battle.units[g];
+          if (ug.dead) continue;
+          var gd = side === 0 ? RIGHT_FRONT - ug.x : ug.x - LEFT_FRONT;
+          if (gd < 220) { if (ug.side === side) guard++; else press++; }
+        }
+        var danger = press >= 2 && guard < press;
         for (var k = 0; k < s.slots.length; k++) {
           var sl = s.slots[k];
           if (k !== goal && sl.def.tier === 'soldier' && battle.canDeploy(side, k) &&
-              s.food - sl.def.cost >= 0 && r() < 0.25) { battle.deploy(side, k); return; }
+              (danger || s.food - sl.def.cost >= keep) && r() < 0.25) { battle.deploy(side, k); return; }
         }
       }
     };
@@ -1066,7 +1077,7 @@
   }
 
   return {
-    VERSION: '1.7.0',
+    VERSION: '1.8.0',
     pull: pull, pullMany: pullMany, levelCost: levelCost, coinsFor: coinsFor,
     RATES: RATES, PITY_LEGEND: PITY_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,

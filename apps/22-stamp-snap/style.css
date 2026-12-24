@@ -1,0 +1,101 @@
+/* 세계관: 야간 검표소 — 호두나무 창구, 누런 표, 놋쇠, 인주 */
+html:root{--mm-bg:#17110d;--mm-bg-2:#211812;--mm-ink:#f6ead0;--mm-dim:#b9a486;--mm-soft:#d8c6a4;--mm-mint:#e0a83a;--mm-mint-deep:#e0a83a;--mm-mint-dim:#c08e2c;--mm-mint-ink:#2a1a08;--mm-line:rgba(246,234,208,.14);--mm-line-2:rgba(246,234,208,.3);--paper:#efe0bd;--red:#b8321f;--green:#2e6b3f;--type:"American Typewriter","Courier New",ui-monospace,monospace;--serif:"AppleMyungjo","Nanum Myeongjo",Batang,serif}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;background:var(--mm-bg);color:var(--mm-ink);font-family:system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;user-select:none;-webkit-user-select:none}
+.mm-top{display:flex;align-items:center;gap:8px;padding:6px 12px;min-height:56px;flex:none}
+.mm-top h1{font-family:var(--serif);font-size:18px;white-space:nowrap}
+.st-back,.st-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border:1px solid var(--mm-line-2);border-radius:3px;background:none;color:var(--mm-ink);font-size:18px;text-decoration:none;cursor:pointer}
+#muteBtn{margin-left:auto}
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;width:100%;max-width:440px;margin:0 auto;padding:0 16px calc(12px + env(safe-area-inset-bottom))}
+.st-hud{display:flex;justify-content:space-between;font-family:var(--type);font-size:18px;font-variant-numeric:tabular-nums}
+.st-bar{height:6px;border-radius:0;background:var(--mm-line);flex:none;overflow:hidden}
+.st-bar i{display:block;height:100%;background:var(--mm-mint);transform-origin:left}
+.st-play{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.st-ref,.st-ticket{position:relative;display:flex;align-items:center;justify-content:center;border-radius:4px;background:var(--paper);padding:6px;min-height:0;aspect-ratio:1}
+.st-ref{flex:2 1 0;max-width:52%;border:4px double #6b4a22;outline:3px solid var(--mm-mint)}
+.st-ticket{flex:3 1 0;max-width:76%;border:3px dashed #8a7a66}
+.st-ticket::before,.st-ticket::after{content:"";position:absolute;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--mm-bg)}
+.st-ticket::before{left:-11px}
+.st-ticket::after{right:-11px}
+.st-eq{display:flex;align-items:center;justify-content:center;gap:10px;min-height:24px;flex:none}
+#pips{display:flex;gap:6px}
+#pips i{width:12px;height:12px;border:2px solid var(--mm-dim);border-radius:50%}
+#pips i.on{border-color:var(--mm-mint);background:var(--mm-mint)}
+#feverTag{font-family:var(--serif);font-size:20px;color:#ffd35c;white-space:nowrap}
+#feverTag:empty{display:none}
+.st-ref svg,#face,#face svg{width:100%;height:100%}
+#ink{position:absolute;right:2%;bottom:2%;width:46%;aspect-ratio:1;display:none;align-items:center;justify-content:center;border-radius:50%;border:6px double currentColor;font-size:clamp(34px,12vw,56px);font-weight:900;pointer-events:none}
+#ink.hit{display:flex;animation:stamp .22s cubic-bezier(.3,1.8,.5,1) both}
+#ink.ok{color:#0c8a4d;background:rgba(20,170,95,.2)}
+#ink.no{color:#c62828;background:rgba(220,50,50,.2)}
+#ink.hit::after{content:"";position:absolute;inset:-14%;border-radius:50%;z-index:-1;background:radial-gradient(circle at 8% 40%,currentColor 0 5%,transparent 6%),radial-gradient(circle at 88% 20%,currentColor 0 4%,transparent 5%),radial-gradient(circle at 70% 94%,currentColor 0 6%,transparent 7%),radial-gradient(circle at 22% 88%,currentColor 0 3%,transparent 4%);opacity:.7}
+.st-btns{display:flex;gap:12px;flex:none;padding-bottom:6px}
+.st-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:clamp(92px,16dvh,128px);border:0;border-radius:64px 64px 8px 8px;color:#fff6e4;font-size:46px;font-weight:900;line-height:1;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.st-btn small{font-family:var(--serif);font-size:16px}
+.st-btn.ok{background:var(--green);box-shadow:0 7px 0 #17402a}
+.st-btn.no{background:var(--red);box-shadow:0 7px 0 #6d1b10}
+.st-btn:active{transform:translateY(6px);box-shadow:0 1px 0 #000}
+/* 시작·다시 단추는 엄지가 닿는 아래쪽에 둔다 */
+.st-over{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:0 0 10px;background:rgba(23,17,13,.93)}
+.st-demo{display:flex;gap:24px;margin:auto 0;font-family:var(--type);font-size:26px;font-weight:800}
+.st-demo .ok{color:#8fd6a3}
+.st-demo .no{color:#ff9b86}
+#result{font-family:var(--serif);font-size:28px;font-weight:800;min-height:34px}
+.st-receipt{display:none;width:min(280px,86%);padding:8px 18px;background:var(--paper);color:#2a1a10;font-family:var(--type);border-top:3px dashed #8a6d45;border-bottom:3px dashed #8a6d45}
+.st-receipt div{display:flex;justify-content:space-between;gap:12px;font-size:17px;line-height:1.8}
+.st-receipt dd{font-weight:800}
+.st-over.done .st-demo{display:none}
+.st-over.done .st-receipt{display:block}
+.st-over.done #result{margin-top:auto}
+.st-over.record .st-receipt{outline:4px double var(--red);outline-offset:4px}
+.st-start{width:100%;min-height:60px;flex:none;padding:0 28px;border:0;border-radius:4px;background:var(--mm-mint);color:var(--mm-mint-ink);box-shadow:0 5px 0 #8a6318;font-family:var(--serif);font-size:22px;font-weight:800;cursor:pointer}
+.st-start:disabled{opacity:.5}
+.st-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body.fever{background:repeating-conic-gradient(from 0deg at 50% 46%,#3a2410 0 7.5deg,#241811 7.5deg 15deg)}
+body.fever .st-bar i{background:#ffd35c}
+body.fever .st-ticket{border-color:#c98a12;box-shadow:0 0 0 5px rgba(255,211,92,.6),0 0 34px 6px rgba(255,190,50,.5)}
+body.fever #combo{color:#ffd35c}
+body.hurry #time{color:#ff9b86}
+body.hurry .st-bar i{background:#e8553f}
+#stage.shake{animation:shake .22s}
+.st-ticket.miss{border-color:var(--red);background:#f3cdb9}
+.st-ticket.in{animation:deal .12s ease-out}
+.st-ticket.press{animation:press .16s}
+.st-ticket.miss.press{animation:wiggle .3s}
+.st-ticket.out-ok{animation:outOk .09s ease-in forwards}
+.st-ticket.out-no{animation:outNo .09s ease-in forwards}
+#feverTag.pop{animation:pop .4s cubic-bezier(.3,1.8,.5,1)}
+/* 나무 손잡이 도장: 내려찍고 바로 들린다 */
+#stamper{position:absolute;right:2%;bottom:2%;z-index:2;width:46%;aspect-ratio:1;display:none;pointer-events:none}
+#stamper::before{content:"";position:absolute;left:8%;right:8%;bottom:28%;height:22%;border-radius:6px;background:#5a3417;border-bottom:8px solid var(--green)}
+#stamper.no::before{border-bottom-color:var(--red)}
+#stamper b{position:absolute;left:30%;right:30%;bottom:49%;height:54%;border-radius:999px 999px 6px 6px;background:linear-gradient(90deg,#6d401c,#a96b31 45%,#5a3417)}
+#stamper.slam{display:block;animation:slam .2s ease-in forwards}
+#fx{position:absolute;inset:0;z-index:4;pointer-events:none}
+#fx i{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:#4f9b66;animation:fly .45s cubic-bezier(.1,.7,.4,1) forwards}
+#fx i.no{background:#e8553f}
+#fx i.chip{width:12px;height:7px;border-radius:1px;background:#ffd35c}
+#fx i.ring{width:90px;height:90px;margin:-45px;border:5px solid #8fd6a3;background:none;animation:ring .35s ease-out forwards}
+#fx i.ring.no{border-color:#ff9b86}
+@media (max-width:360px){header.mm-top{gap:4px;padding-left:8px;padding-right:8px}header.mm-top h1{font-size:15px;letter-spacing:0}header.mm-top .mm-pill{display:none}}
+@keyframes stamp{0%{transform:scale(2.2) rotate(-24deg);opacity:0}100%{transform:scale(1) rotate(-12deg);opacity:1}}
+@keyframes slam{0%{transform:translateY(-55%) scale(1.25);opacity:1}35%{transform:none;opacity:1}100%{transform:translateY(-70%);opacity:0}}
+@keyframes shake{25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-3px,1px)}}
+@keyframes press{35%{transform:scale(.93)}}
+@keyframes wiggle{20%{transform:translateX(-10px) rotate(-3deg)}50%{transform:translateX(9px) rotate(3deg)}80%{transform:translateX(-4px)}}
+@keyframes deal{0%{transform:translateY(26px) scale(.92);opacity:.3}}
+@keyframes outOk{to{transform:translateX(70%) rotate(12deg);opacity:0}}
+@keyframes outNo{to{transform:translateX(-70%) rotate(-12deg);opacity:0}}
+@keyframes pop{0%{transform:scale(2.4);opacity:0}}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(220deg) scale(.3);opacity:0}}
+@keyframes ring{0%{transform:scale(.4);opacity:1}100%{transform:scale(2);opacity:0}}
+@media (prefers-reduced-motion:reduce){#ink.hit{animation:none;transform:rotate(-12deg)}#stage.shake,.st-ticket.in,.st-ticket.press,.st-ticket.miss.press,.st-ticket.out-ok,.st-ticket.out-no,#feverTag.pop{animation:none}#stamper.slam,#fx{display:none}}
+/* brand.css 의 민트 기본값을 검표소 색으로 덮는다 */
+header.mm-top{background:var(--mm-bg);border-bottom-color:var(--mm-line)}
+a:focus-visible,button:focus-visible{outline-color:#ffd35c}
+/* 흔들림·날아가는 티켓·파티클이 가로 스크롤을 만들지 않게: html 이 잘라야 body 도 제 몫을 자른다 */
+html:root{overflow:hidden}
+#stage{overflow:hidden}
+#fx{overflow:hidden}

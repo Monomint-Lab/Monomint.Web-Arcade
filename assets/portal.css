@@ -465,6 +465,10 @@ body {
 .card-art--push svg { width: 74px; height: 74px; flex: none; }
 .card-art--push .art-heart { width: 26px; height: 26px; }
 
+/* v1.9.20 — NO.22 도장 쾅!: 티켓 한 장과 도장. index.html의 인라인 SVG */
+.card-art--stamp { display: flex; align-items: center; justify-content: center; }
+.card-art--stamp svg { width: 84px; height: 84px; flex: none; }
+
 /* v1.9.10 — NO.15 samguk march: two castles on a hanji lane, a green and a
    blue pixel soldier facing each other. CSS only (box-shadow pixels). */
 .card-art--samguk {

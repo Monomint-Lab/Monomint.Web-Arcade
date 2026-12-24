@@ -30,13 +30,13 @@ function run(cfg, dt) {
   return b;
 }
 
-test('roster: v1.14.0 — 30 per nation (3 legends · 5 heroes · 6 rare · 16 common), 9 women, 3 soldiers', () => {
+test('roster: v1.15.0 — 30 per nation (3 legends · 5 heroes · 6 rare · 16 common), 9 women, 20 soldiers', () => {
   const count = (t) => U.UNITS.filter((u) => u.tier === t).length;
   assert.strictEqual(count('legend'), 9);
   assert.strictEqual(count('hero'), 15);
   assert.strictEqual(count('rare'), 18);
   assert.strictEqual(count('common'), 48);
-  assert.strictEqual(count('soldier'), 3);
+  assert.strictEqual(count('soldier'), 20);
   for (const u of HEROES) assert.ok(['shu', 'wei', 'wu'].includes(u.nation), u.id);
   for (const n of ['shu', 'wei', 'wu']) {
     const of = (t) => HEROES.filter((u) => u.nation === n && u.tier === t).length;
@@ -506,12 +506,13 @@ test('v1.6.0 thunderstorm: rain meeting lightning bolts every 5 s and seals fire
   let b = null;
   for (let seed = 1; seed < 200; seed++) {
     const t = new E.Battle(Object.assign({ aiMine: true, seed, mine: T5, theirs: FOE, weather: 'rain', lightning: true }, FUN));
-    if (t.wxNext === 'lightning') { b = t; break; }
+    if (t.wxNext !== 'lightning') continue;
+    /* v1.15.0: the fight must last until the weather turns (soldier stats moved, so some seeds end sooner) */
+    while (!t.over && !t.wxShifted) { t.events.length = 0; t.step(1 / 20); }
+    if (t.wxShifted) { b = t; break; }
   }
   assert.ok(b, 'a seed where the rain turns to lightning');
-  let e = null;
-  while (!b.over && !b.wxShifted) { b.events.length = 0; b.step(1 / 20); }
-  e = b.events.find((x) => x.k === 'wx');
+  const e = b.events.find((x) => x.k === 'wx');
   assert.strictEqual(b.comboId, 'thunder');
   assert.strictEqual(b.boltEvery(), 5);
   assert.strictEqual(b.burnMul(), 0, 'no burns in the thunderstorm');
@@ -521,6 +522,7 @@ test('v1.6.0 thunderstorm: rain meeting lightning bolts every 5 s and seals fire
     const t = new E.Battle(Object.assign({ aiMine: true, seed, mine: T5, theirs: FOE, weather: 'lightning', lightning: true }, FUN));
     if (t.wxNext !== 'rain') continue;
     while (!t.over && !t.wxShifted) t.step(1 / 20);
+    if (!t.wxShifted) continue;
     assert.strictEqual(t.comboId, 'thunder'); assert.strictEqual(t.boltEvery(), 5);
     break;
   }

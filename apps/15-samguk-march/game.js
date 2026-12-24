@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.14.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.15.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -59,6 +59,7 @@
   var DEFAULT_TEAM = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer', 'cavalry'];   // v1.12.0: six go out
   var STARTERS = DEFAULT_TEAM.slice();   // the rest open one by one through 장수 모집
   var START_COINS = 1000;                             // one ten-pull to begin with
+  var FREE_SOLDIERS = ['spear', 'archer', 'cavalry']; // v1.15.0: the other 17 soldiers are trained with coins (병과 계통)
 
   /* ---------- record ---------- */
   var STORE = 'monomint.samguk.v1';
@@ -75,6 +76,8 @@
     var owned = {};
     (Array.isArray(r.owned) ? r.owned : STARTERS.concat(team)).forEach(function (id) { if (U.BY_ID[id]) owned[id] = true; });
     STARTERS.forEach(function (id) { if (U.BY_ID[id] && !Array.isArray(r.owned)) owned[id] = true; });
+    /* v1.15.0: the three free bases of the 보병·궁병·기병 lines are always held (an old record kept them anyway) */
+    FREE_SOLDIERS.forEach(function (id) { owned[id] = true; });
     team = team.filter(function (id) { return owned[id]; });
     if (!team.length) team = DEFAULT_TEAM.filter(function (id) { return owned[id]; });
     var lv = {}, shards = {};
@@ -264,7 +267,9 @@
     if (!TOON) return;
     U.UNITS.forEach(function (d) {
       var nats = d.nation === 'any' ? ['shu', 'wei', 'wu'] : [d.nation];
-      nats.forEach(function (n) { if (d.tier === 'soldier') [1, 2, 3].forEach(function (lk) { TOON.unit(d.id, n, lk); }); else TOON.unit(d.id, n, 3); });
+      /* v1.15.0: 20 soldiers now, so the three dress-up looks are drawn ahead only for soldiers in hand (the others when first seen) */
+      var looks = d.tier !== 'soldier' ? [3] : rec.owned[d.id] || FREE_SOLDIERS.indexOf(d.id) >= 0 ? [1, 2, 3] : [1];
+      nats.forEach(function (n) { looks.forEach(function (lk) { TOON.unit(d.id, n, lk); }); });
     });
     ['gate', 'canyon', 'night', 'snow'].forEach(function (f) { TOON.ground(f, LW, LH); });
     TOON.onLoad(toonArrived);
@@ -419,7 +424,7 @@
   function renderCodex() {
     var by = { legend: [0, 0], hero: [0, 0], rare: [0, 0], common: [0, 0], soldier: [0, 0] }, got = 0;
     U.UNITS.forEach(function (d) {
-      var have = d.tier === 'soldier' || !!rec.owned[d.id];
+      var have = !!rec.owned[d.id];   // v1.15.0: soldiers are trained now, so they count only when held
       if (by[d.tier]) { by[d.tier][1]++; if (have) by[d.tier][0]++; }
       if (have) got++;
     });
@@ -620,8 +625,13 @@
     var f = natPick[where] || 'all';
     return U.UNITS.map(function (d, i) { return { d: d, i: i }; })
       .filter(function (x) { return f === 'all' || x.d.nation === f || x.d.nation === 'any'; })
-      .sort(function (a, b) { return (TIER_RANK[a.d.tier] - TIER_RANK[b.d.tier]) || (a.i - b.i); })
+      .sort(function (a, b) { return (TIER_RANK[a.d.tier] - TIER_RANK[b.d.tier]) || (lineRank(a.d) - lineRank(b.d)) || (a.i - b.i); })
       .map(function (x) { return x.d; });
+  }
+  /* v1.15.0: soldiers come in their 병과 계통 order (보병 · 궁병 · 기병 · 책사 · 근위, base first) */
+  function lineRank(d) {
+    var at = d.tier === 'soldier' && U.lineOf(d.id);
+    return at ? U.LINE_IDS.indexOf(at.line) * 10 + at.step : 0;
   }
   function natFilter(where, redraw) {
     var box = $(where), bar = box.previousElementSibling;
@@ -699,7 +709,7 @@
     var lvBox = el('div', 'lv-box');
     var up = el('button', 'lv-btn'); up.type = 'button';
     if (have) {
-      var lv = lvOf(d.id), c = E.levelCost(lv), sh = rec.shards[d.id] || 0;
+      var lv = lvOf(d.id), c = E.levelCost(lv, d.tier), sh = rec.shards[d.id] || 0;
       var head = el('div', 'lv-head');
       head.appendChild(el('b', 'lv-big', t('lv', { n: lv })));
       head.appendChild(el('span', 'lv-pct', t('lvBoost', { pct: Math.round(E.LV_STEP * (lv - 1) * 100) })));
@@ -714,10 +724,18 @@
           sr.appendChild(el('span', '', t('shardHave', { s: sh, n: c.shards })));
           var tr = el('i', 'lv-tr'), f = el('i'); f.style.width = Math.min(100, Math.round(sh / c.shards * 100)) + '%'; tr.appendChild(f); sr.appendChild(tr);
           lvBox.appendChild(sr);
-        } else lvBox.appendChild(el('span', 'lv-shard lv-shard--free', t('shardFree', { s: sh })));
+        } else lvBox.appendChild(el('span', 'lv-shard lv-shard--free', d.tier === 'soldier' ? t('soldierLvFree') : t('shardFree', { s: sh })));   // v1.15.0: soldiers have no shards at all
         up.textContent = c.shards ? t('levelUpShard', { a: lv, b: lv + 1, c: c.coins, s: c.shards }) : t('levelUp', { a: lv, b: lv + 1, c: c.coins });
         up.addEventListener('click', function () { levelUp(d.id); });
       }
+    } else if (d.tier === 'soldier') {
+      /* v1.15.0 병과 계통: a soldier is trained with coins, one step after another along its line */
+      var tc = E.trainCheck(d.id, rec), prevNm = tc.prev ? nm(U.BY_ID[tc.prev]) : '';
+      lvBox.appendChild(el('span', 'lv-shard lv-shard--free', tc.why === 'prev' ? t('trainNeedPrev', { name: prevNm }) :
+        tc.why === 'prevLv' ? t('trainNeedLv', { name: prevNm, n: U.LINE_NEED }) : t('trainHint')));
+      up.textContent = t('train', { c: (tc.cost || 0).toLocaleString() });
+      up.disabled = tc.why === 'prev' || tc.why === 'prevLv';
+      up.addEventListener('click', function () { train(d.id); });
     } else {
       var need = E.RECRUIT[d.tier] || 0, hv = rec.shards[d.id] || 0;
       var sr2 = el('div', 'lv-shard');
@@ -730,6 +748,7 @@
     }
     lvBox.appendChild(up);
     box.appendChild(lvBox);
+    if (d.tier === 'soldier') box.appendChild(lineTrack(d.id));
 
     /* v1.12.0: no 넣기·빼기 here any more; one link takes this hero to 출전 준비 */
     var go = el('button', 'link-btn d-go', t(draft.indexOf(d.id) >= 0 ? 'inTeamGo' : 'toPrep'));
@@ -739,7 +758,7 @@
     if (rosterNote) { var n = document.createElement('p'); n.className = 'd-note'; n.textContent = rosterNote; box.appendChild(n); }
   }
   function levelUp(id) {
-    var lv = lvOf(id), c = E.levelCost(lv);
+    var lv = lvOf(id), c = E.levelCost(lv, U.BY_ID[id].tier);
     if (lv >= E.LV_MAX) return;
     if (rec.coins < c.coins || (rec.shards[id] || 0) < c.shards) { rosterNote = t(rec.coins < c.coins ? 'noCoins' : 'noShards'); sfx('no'); renderDetail(); return; }
     rec.coins -= c.coins; rec.shards[id] -= c.shards; rec.lv[id] = lv + 1;
@@ -774,6 +793,35 @@
     keepNote = t('keepDone', { n: lv + 1, name: keepName(lv + 1) }) + (E.KEEP[lv + 1].every && !E.KEEP[lv].every ? ' ' + t('keepArchNew') : '');
     keepGrow = true;
     renderStart();
+  }
+  /* v1.15.0: the four steps of this soldier's line, held ones lit, this one outlined; a tap opens that step */
+  function lineTrack(id) {
+    var at = U.lineOf(id), wrap = el('div', 'line-box');
+    if (!at) return wrap;
+    wrap.appendChild(el('b', 'line-h', t('lineTitle', { cls: lbl(U.CLASSES[at.line]) })));
+    var row = el('div', 'line-row');
+    U.LINES[at.line].forEach(function (sid, i) {
+      var sd = U.BY_ID[sid], held = !!rec.owned[sid];
+      var b = el('button', 'line-step' + (held ? ' is-held' : '') + (sid === id ? ' is-pick' : ''));
+      b.type = 'button';
+      b.appendChild(unitCanvas(sid, natOf(sid, draft.length ? draft : rec.team), 'idle', true));
+      b.appendChild(el('span', 'line-n', String(i + 1)));
+      b.appendChild(el('span', 'line-nm', nm(sd)));
+      b.setAttribute('aria-label', t('lineStepAria', { n: i + 1, name: nm(sd) }) + ', ' + (held ? t('lv', { n: lvOf(sid) }) : t('notOwned')));
+      if (sid === id) b.setAttribute('aria-current', 'true');
+      b.addEventListener('click', function () { pick = sid; rosterNote = ''; renderRoster(); });
+      row.appendChild(b);
+      if (i < 3) row.appendChild(el('i', 'line-arrow' + (rec.owned[U.LINES[at.line][i + 1]] ? ' is-held' : ''), ''));
+    });
+    wrap.appendChild(row);
+    return wrap;
+  }
+  function train(id) {
+    var tc = E.trainCheck(id, rec);
+    if (!tc.ok) { if (tc.why === 'coins') { rosterNote = t('noCoins'); sfx('no'); renderDetail(); } return; }
+    rec.coins -= tc.cost; rec.owned[id] = true;
+    saveRec(); sfx('levelUp'); rosterNote = t('trained', { name: nm(U.BY_ID[id]) });
+    renderRoster();
   }
   function recruit(id) {
     var need = E.RECRUIT[U.BY_ID[id].tier] || 0;
@@ -3790,7 +3838,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.14.0',
+    version: '1.15.0',
     state: function () {
       var b = battle;
       return {

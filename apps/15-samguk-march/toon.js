@@ -1,4 +1,4 @@
-/* 삼국 대행진 · 툰 클레이 화풍 (v1.14.0)
+/* 삼국 대행진 · 툰 클레이 화풍 (v1.15.0)
    설계서 v4의 화풍: 굵은 외곽선 + 셀 셰이딩 + 점토 질감. 그림 파일 없이 SVG 문자열로 그리고,
    브라우저가 한 번 이미지로 바꾼 뒤 game.js가 캔버스에 구워 씁니다.
    준비가 덜 된 동안에는 units.js의 픽셀 그림이 그대로 대신 나옵니다. */
@@ -99,6 +99,14 @@
       o += TB(94, 18, 7, STL, 3.5);
     } else if (w === 'bow') {
       o += TL('M90 66 Q120 112 90 158', 5, WOOD) + KL('M90 66 V158', '#F4F1E8', 1.6);
+    } else if (w === 'xbow' || w === 'rxbow') {   // v1.15.0 노병·연노병: a stock held level with a short bow across its nose
+      o += TL('M64 124 L122 104', 6, WOOD) + TL('M104 86 Q130 98 124 128', 5, '#6B4426') + KL('M104 86 L124 128', '#F4F1E8', 1.6);
+      if (w === 'rxbow') o += TC('rect', 'x="80" y="98" width="20" height="14" rx="3"', '#7A5232', 4, 2, 2) + KL('M84 102 h12 M84 107 h12', '#C9A06A', 2);
+    } else if (w === 'torch') {   // v1.15.0 화공병: a pitch torch
+      o += TL('M94 146 L104 18', 6, WOOD) + TC('rect', 'x="97" y="8" width="14" height="13" rx="3"', '#4A3426', 4, 2, 2);
+      o += SP('M104 -34 Q124 -14 116 2 Q104 12 92 2 Q84 -14 104 -34Z', '#F28C28', 3.5) + SP('M104 -20 Q114 -8 109 1 Q104 5 99 1 Q95 -8 104 -20Z', '#FFD24A', 2.4);
+    } else if (w === 'stick') {   // v1.15.0 고수: a drumstick with a felt head
+      o += TL('M94 124 L116 78', 5, WOOD) + TB(117, 76, 7, '#F2D9A8', 3.5);
     }
     if (w === 'sword' || w === 'dao' || w === 'club' || w === 'whip') o = '<g transform="rotate(26 94 116)">' + o + '</g>';
     return o;
@@ -201,6 +209,17 @@
     }
     return o;
   }
+  /* v1.15.0: what the soldiers carry in the left hand (shields, a war drum, a medicine gourd) */
+  function tShield(k, nat) {
+    if (k === 'round') return TB(30, 118, 19, '#8A5A2B', 4.5) + KL('M30 101 V135 M13 118 H47', '#6B4426', 3) + TB(30, 118, 6, STL, 3.5);
+    if (k === 'rattan') return TB(30, 118, 21, '#C9A15A', 4.5) + '<circle cx="30" cy="118" r="14" fill="none" stroke="#9C7A3C" stroke-width="2.6"/><circle cx="30" cy="118" r="7" fill="none" stroke="#9C7A3C" stroke-width="2.6"/>';
+    if (k === 'tower') return TC('rect', 'x="6" y="84" width="46" height="66" rx="9"', lt(NAT[nat].A, .78), 5, 4, 3) +
+      KL('M12 92 H46 M12 142 H46', STL, 3) + TB(29, 117, 9, NAT[nat].a, 3.5) + '<circle cx="29" cy="117" r="3.4" fill="' + STL + '"/>';
+    if (k === 'drum') return TC('ellipse', 'cx="30" cy="128" rx="21" ry="15"', '#C0392B', 4.5, 3, 2) + '<ellipse cx="30" cy="121" rx="17" ry="6" fill="#F2D9A8" stroke="' + O + '" stroke-width="3"/>' +
+      KL('M13 132 L20 138 M47 132 L40 138', GOLD, 3);
+    if (k === 'gourd') return TB(30, 134, 11, '#D9A441', 4) + TB(30, 117, 7.5, '#D9A441', 4) + TL('M30 110 V104', 4, '#8A5A2B') + KL('M22 126 H38', '#C0392B', 3);
+    return '';
+  }
   function tRider(d, nat, lv, riding) {
     var gen = !d.soldier, skin = d.skin || SKIN, robe = d.robe, armored = gen ? !!d.arm : lv >= 2,
       armC = gen ? d.arm : (lv >= 3 ? NAT[nat].a : '#9AA7B2'), gold = gen || lv >= 3,
@@ -225,7 +244,9 @@
     o += gen ? TB(60, 118.5, 7.5, GOLD, 3.5) + '<circle cx="60" cy="118.5" r="3.2" fill="' + NAT[nat].A + '" stroke="' + O + '" stroke-width="2"/>' : '<rect x="55" y="114" width="10" height="9" rx="2" fill="' + (gold ? GOLD : '#B8C2CA') + '" stroke="' + O + '" stroke-width="2.6"/>';
     o += TP('M42 88 Q25 94 23 118 L38 122 Q40 104 51 96Z', robe, 4.5, 4, 3) + TB(30, 122, 8.5, skin, 4.5);
     if (pd) o += pauldron(36, 92, pd);
+    if (d.shield) o += tShield(d.shield, nat);
     o += tWeapon(d.wpn);
+    if (d.flame) o += TL('M68 120 L118 98', 3, WOOD) + SP('M126 86 Q134 98 126 104 Q116 106 116 98 Q118 90 126 86Z', '#F28C28', 3) + TB(123, 98, 3.4, '#FFD24A', 2);
     o += TP('M69 92 Q90 92 101 110 L88 121 Q82 106 67 102Z', robe, 4.5, 4, 3);
     if (pd) o += pauldron(84, 92, pd);
     o += TB(94, 114, 8.5, skin, 4.5) + KL('M88 112 H100', lt(skin, .68), 2.4);
@@ -349,9 +370,32 @@
     bulianshi: { robe: '#E8DCC0', wpn: 'fan', hat: 'fem', hc: '#56B98A', eyeT: 'soft', mouth: 'smile', trim: '#D2432F' },
     zhangzhao: { robe: '#F4F1E8', wpn: 'sword', hat: 'cap', hc: '#2B2B33', trim: '#C9962E', beard: 'mous', bc: '#EDE8DE', eyeT: 'old', mouth: 'none' }
   };
+  /* v1.15.0 병사 20종: each soldier keeps its nation's coat; the hat, the weapon, what the left hand holds and the horse tell them apart */
+  var SOLDIER = {
+    spear: { wpn: 'spear' },
+    swordsman: { wpn: 'dao', shield: 'round' },
+    pikeman: { wpn: 'spear', hat: 'scarf' },
+    rattan: { wpn: 'dao', shield: 'rattan', hat: 'bald', robe: '#B8893F', skin: SKIN },
+    archer: { wpn: 'bow' },
+    crossbow: { wpn: 'xbow' },
+    repeater: { wpn: 'rxbow', hat: 'scarf' },
+    firearrow: { wpn: 'bow', flame: 1, hat: 'scarf', hc: '#E06A12' },
+    cavalry: { wpn: 'spear', horse: '#8A5A33' },
+    lightcav: { wpn: 'sword', hat: 'scarf', horse: '#C9A06A' },
+    horsearcher: { wpn: 'bow', horse: '#5A3A22' },
+    ironcav: { wpn: 'ji', horse: '#6A7480', mane: '#2B2118' },
+    drummer: { wpn: 'stick', shield: 'drum', hat: 'scarf', hc: '#C0392B' },
+    medic: { wpn: 'none', shield: 'gourd', hat: 'bun', robe: '#E8E0CC' },
+    taoist: { wpn: 'fan', hat: 'bun', robe: '#5B4A8A' },
+    fireman: { wpn: 'torch', hat: 'scarf', hc: '#E06A12' },
+    shieldman: { wpn: 'sword', shield: 'round' },
+    bigshield: { wpn: 'dao', shield: 'tower' },
+    bodyguard: { wpn: 'axe', shield: 'round', hat: 'scarf', hc: GOLD },
+    halberdier: { wpn: 'ji', shield: 'round' }
+  };
   function soldier(id, nat) {
-    var d = { robe: NAT[nat].A, hat: 'helm', hc: NAT[nat].a, wpn: id === 'archer' ? 'bow' : 'spear', eyeT: 'bright', mouth: 'smile', soldier: 1 };
-    if (id === 'cavalry') d.horse = '#8A5A33';
+    var d = { robe: NAT[nat].A, hat: 'helm', hc: NAT[nat].a, wpn: 'spear', eyeT: 'bright', mouth: 'smile', soldier: 1 }, k = SOLDIER[id] || {};
+    for (var key in k) d[key] = k[key];
     return d;
   }
   function defOf(id, nat) { return HEROES[id] || soldier(id, nat); }
@@ -660,7 +704,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.14.0',
+    VERSION: '1.15.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     unitSvg: unitSvg, castleSvg: castleSvg, groundSvg: groundSvg,

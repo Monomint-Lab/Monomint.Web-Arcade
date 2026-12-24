@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.14.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.15.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -849,7 +849,8 @@
         target.slow = Math.max(target.slow, fx.slow || 0);
         target.debT = Math.max(target.debT, fx.s);
         break;
-      case 'burn': target.burn = Math.max(target.burn, fx.dps); target.burnT = Math.max(target.burnT, fx.s); break;
+      /* v1.15.0: 등갑병's rattan armour burns twice as hot (fireWeak) */
+      case 'burn': target.burn = Math.max(target.burn, fx.dps * (target.def.fireWeak || 1)); target.burnT = Math.max(target.burnT, fx.s); break;
       case 'leech':
         if (dealt) { u.hp = Math.min(u.maxHp, u.hp + Math.round(dealt * fx.pct)); }
         break;
@@ -1199,7 +1200,31 @@
   var SHARDS = { common: 1, rare: 2, hero: 5, legend: 10 };  // what a pull gives when it is not a new face
   var RECRUIT = { common: 3, rare: 6, hero: 10, legend: 20 }; // shards that recruit someone you do not have yet
   var LV_MAX = 10;
-  function levelCost(lv) { return { coins: 40 * lv, shards: lv >= 5 ? lv - 3 : 0 }; }
+  /* v1.15.0: soldiers never come from 장수 모집, so they level with coins only (before, a soldier stopped at Lv4
+     because Lv5 asked for shards no pull could give). A soldier step costs a little more coin instead. */
+  function levelCost(lv, tier) {
+    if (tier === 'soldier') return { coins: 60 * lv, shards: 0 };
+    return { coins: 40 * lv, shards: lv >= 5 ? lv - 3 : 0 };
+  }
+  /* v1.15.0 병과 계통: can this soldier be trained now? st = { owned, lv, coins } */
+  function trainCost(id) {
+    var at = U.lineOf(id);
+    if (!at) return null;
+    if (at.step === 0) return (U.BY_ID[id].cls === 'strat' || U.BY_ID[id].cls === 'guard') ? U.LINE_BASE_COST : 0;
+    return U.TRAIN[at.step];
+  }
+  function trainCheck(id, st) {
+    var at = U.lineOf(id);
+    if (!at) return { ok: false, why: 'none' };
+    if (st.owned[id]) return { ok: false, why: 'owned' };
+    var c = trainCost(id), prev = at.step > 0 ? U.LINES[at.line][at.step - 1] : null;
+    if (prev) {
+      if (!st.owned[prev]) return { ok: false, why: 'prev', prev: prev, cost: c };
+      if (((st.lv || {})[prev] || 1) < U.LINE_NEED) return { ok: false, why: 'prevLv', prev: prev, cost: c };
+    }
+    if ((st.coins || 0) < c) return { ok: false, why: 'coins', prev: prev, cost: c };
+    return { ok: true, prev: prev, cost: c };
+  }
   function coinsFor(won, stars, first) { return won ? (80 + 30 * stars) * (first ? 2 : 1) : 30; }
   function ofTier(tier) { return U.UNITS.filter(function (d) { return d.tier === tier; }).map(function (d) { return d.id; }); }
 
@@ -1246,8 +1271,8 @@
   }
 
   return {
-    VERSION: '1.14.0',
-    pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor,
+    VERSION: '1.15.0',
+    pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor, trainCost: trainCost, trainCheck: trainCheck,
     RATES: RATES, TICKET_EVERY: TICKET_EVERY, TICKET_LEGEND: TICKET_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
     Battle: Battle,

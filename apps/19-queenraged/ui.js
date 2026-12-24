@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 — ui.js v1.2.0 (1222-33·34·48)
+/* MonoMint · NO.19 킹받는 퀸 — ui.js v1.2.1 (1222-33·34·48 · 1224 규칙 도해)
    퀸 전용 화면 부품: 색종이 구역색·모서리 기호, 왕관 그림, 3컷 튜토리얼, O/X 규칙 창, 지난 판 창, 효과음, 등급, 결과 이미지, 색종이.
    외부 라이브러리·이미지 없음(SVG·WebAudio). 규칙 판정은 engine.js, 큰 판은 assets/mm-grid.js가 맡는다. */
 (function (root) {
@@ -52,6 +52,27 @@
       '<figcaption><b aria-hidden="true">' + (bad ? '✕' : '○') + '</b> ' + caption + '</figcaption></figure>';
   }
 
+  /* 3×3 도해: 가운데 왕관(좌) 주변 8칸에 ✕ / 두 모서리 왕관(우) 사이는 한 칸 띄움 */
+  function ringFig(crowns, xs, bad, caption) {
+    var s = '<svg class="q-mini' + (bad ? ' is-bad' : '') + '" viewBox="0 0 100 100" aria-hidden="true" focusable="false">', r, c, cx, cy;
+    for (r = 0; r < 3; r++) {
+      for (c = 0; c < 3; c++) {
+        s += '<rect x="' + (c * 33.3 + 1.5) + '" y="' + (r * 33.3 + 1.5) + '" width="30" height="30" rx="6" fill="#f3e6cf"/>';
+      }
+    }
+    xs.forEach(function (p) {
+      cx = p[1] * 33.3 + 16.5; cy = p[0] * 33.3 + 16.5;
+      s += '<path d="M' + (cx - 6) + ' ' + (cy - 6) + 'l12 12M' + (cx + 6) + ' ' + (cy - 6) + 'l-12 12" fill="none" stroke="#8a1006" stroke-width="3" stroke-linecap="round"/>';
+    });
+    crowns.forEach(function (p) {
+      cx = p[1] * 33.3 + 16.5; cy = p[0] * 33.3 + 16.5;
+      if (bad) { s += '<rect x="' + (p[1] * 33.3 + 3.5) + '" y="' + (p[0] * 33.3 + 3.5) + '" width="26" height="26" rx="5" fill="none" stroke="#8a1006" stroke-width="3"/>'; }
+      s += '<g transform="translate(' + (cx - 7.2) + ' ' + (cy - 7.2) + ') scale(.6)">' + CROWN_PATHS + '</g>';
+    });
+    return '<figure class="q-fig ' + (bad ? 'bad' : 'good') + '">' + s + '</svg>' +
+      '<figcaption><b aria-hidden="true">' + (bad ? '✕' : '○') + '</b> ' + caption + '</figcaption></figure>';
+  }
+
   function tapOrder(t) {
     return '<ol class="q-taps">' +
       '<li><i>1</i>' + markSvg() + '<span>' + t('chip.mark') + '</span></li>' +
@@ -81,7 +102,8 @@
       '<h3>1. ' + t('rules.one') + '</h3><div class="q-figs three">' +
         figure(DEMO_SOL, false, t('fig.ok')) + figure([[0, 0], [0, 3]], true, t('fig.row')) + figure([[0, 2], [2, 3]], true, t('fig.region')) + '</div>' +
       '<h3>2. ' + t('rules.touch') + '</h3><div class="q-figs">' +
-        figure([[0, 1], [1, 3]], false, t('fig.apart')) + figure([[0, 1], [1, 2]], true, t('fig.diag')) + '</div>' +
+        ringFig([[1, 1]], [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]], true, t('fig.ring')) +
+        ringFig([[0, 0], [2, 2]], [], false, t('fig.far')) + '</div>' +
       '<h3>3. ' + t('rules.tap') + '</h3>' + tapOrder(t) + '<p class="q-note">' + t('rules.drag') + '</p>' +
       '<div class="q-btns"><button class="mm-btn" type="button" data-q="close">' + t('btn.close') + '</button></div></div>';
     d.querySelector('[data-q="close"]').addEventListener('click', function () { d.close(); });
@@ -111,8 +133,9 @@
         frame(title('tour.1') + '<div class="q-figs three">' + figure(DEMO_SOL, false, t('fig.ok')) +
           figure([[0, 0], [0, 3]], true, t('fig.row')) + figure([[0, 2], [2, 3]], true, t('fig.region')) + '</div>');
       } else if (step === 1) {
-        frame(title('tour.2') + '<div class="q-figs">' + figure([[0, 1], [1, 3]], false, t('fig.apart')) +
-          figure([[0, 1], [1, 2]], true, t('fig.diag')) + '</div>');
+        frame(title('tour.2') + '<div class="q-figs">' +
+          ringFig([[1, 1]], [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]], true, t('fig.ring')) +
+          ringFig([[0, 0], [2, 2]], [], false, t('fig.far')) + '</div>');
       } else {
         frame(title('tour.3') + tapOrder(t) + '<div class="q-try" role="group" aria-label="' + t('tour.board') + '"></div>' +
           '<p class="q-say" role="status">' + t('tour.try') + '</p>', true);

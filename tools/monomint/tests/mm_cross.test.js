@@ -37,6 +37,15 @@ test('games suggest tools, English leaves out Korea-only tools', () => {
   assert.strictEqual(X.pick('/x/', 'ko', DAYS[0], 1).length, 1);
 });
 
+test('data-mm-cross-kind="game" suggests other games, never the page itself', () => {
+  for (const d of DAYS) {
+    for (const lang of ['ko', 'en']) {
+      const got = X.pick('/Monomint.Web-Arcade/apps/15-samguk-march/', lang, d, 2, 'game');
+      assert.ok(got.length === 2 && got.every(g => g.kind === 'game' && !g.path.includes('15-samguk')), lang + ' ' + got.map(g => g.path));
+    }
+  }
+});
+
 test('the pair rotates by day', () => {
   const seen = new Set(DAYS.map(d => X.pick('/Monomint.Web-Arcade/apps/03-five-sec/', 'ko', d, 2).map(g => g.path).join('|')));
   assert.ok(seen.size >= 3);

@@ -186,7 +186,7 @@ test('versions agree: units, engine, page pill and ?v=', () => {
 });
 
 test('weather: every nation stays in a 35-65% band in every weather', () => {
-  for (const w of E.WEATHER_IDS) {
+  for (const w of E.WEATHER_ALL) {
     for (const n of ['shu', 'wei', 'wu']) {
       const r = E.rng(31);
       const mine = HEROES.filter((u) => u.nation === n).map((u) => u.id);
@@ -452,13 +452,13 @@ test('fields change the numbers the guide promises', () => {
 });
 
 test('combos: six named mixes, set at the start and again when the weather turns', () => {
-  const want = { 'rain|canyon': 'landslide', 'snow|snowfield': 'blizzard', 'fog|night': 'pitch', 'fog|sea': 'strawboats', 'wind|sea': 'eastwind', 'rain|sea': 'storm' };
+  const want = { 'rain|canyon': 'landslide', 'snow|snowfield': 'blizzard', 'fog|night': 'pitch', 'fog|sea': 'strawboats', 'wind|sea': 'eastwind', 'rain|sea': 'storm', 'lightning|sea': 'tempest' };
   for (const k of Object.keys(want)) {
     const [w, f] = k.split('|');
     const b = new E.Battle({ seed: 2, mine: T5, theirs: FOE, weather: w, windSide: 0, field: f });
     assert.strictEqual(b.comboId, want[k], k);
   }
-  assert.deepStrictEqual(E.COMBO_IDS.slice().sort(), Object.values(want).sort());
+  assert.deepStrictEqual(E.COMBO_IDS.slice().sort(), Object.values(want).concat(['thunder']).sort());
   assert.strictEqual(new E.Battle({ seed: 2, mine: T5, theirs: FOE, weather: 'clear', field: 'sea' }).comboId, '');
   let b = new E.Battle({ seed: 2, mine: T5, theirs: FOE, weather: 'rain', field: 'canyon' });
   assert.strictEqual(b.rockEvery(), 15, 'landslide: rocks twice as often');
@@ -500,6 +500,101 @@ test('field events: rocks every 30 s (15 s in a landslide) and the cold every 10
   s = count('clear', 'night', 60);
   assert.ok(s.ambush > 0, 'ambushes at night');
   assert.strictEqual(count('clear', 'gate', 60).ambush, 0, 'no ambush by day');
+});
+
+test('v1.6.0 lightning: a bolt every 10 s, heroes hit about twice as often as soldiers', () => {
+  const b = new E.Battle({ aiMine: true, seed: 5, mine: T5, theirs: FOE, weather: 'lightning' });
+  const at = [];
+  while (!b.over && b.t < 55) {
+    b.step(1 / 20);
+    for (const e of b.events) if (e.k === 'bolt') at.push(Math.round(b.t));
+    b.events.length = 0;
+  }
+  assert.deepStrictEqual(at, [10, 20, 30, 40, 50]);
+  assert.strictEqual(E.WEATHER.lightning.boltDmg, 60);
+  /* one hero and one soldier on the field: the sky picks the hero about 2 in 3 */
+  const t = new E.Battle({ seed: 9, mine: ['guanyu', 'spear'], theirs: ['spear'], weather: 'lightning' });
+  t.sides[0].food = 99999;
+  const h = t.deploy(0, 0), s = t.deploy(0, 1);
+  let hero = 0;
+  for (let i = 0; i < 900; i++) {
+    t.events.length = 0;
+    t.stepSky(10);
+    const e = t.events.find((x) => x.k === 'bolt');
+    if (e.uid === h.uid) hero++;
+    h.hp = h.maxHp; s.hp = s.maxHp;
+  }
+  const share = hero / 900;
+  assert.ok(share > 0.6 && share < 0.73, 'hero share ' + share.toFixed(2));
+});
+
+test('v1.6.0: without cfg.lightning a turn in the weather picks as it always did', () => {
+  for (let seed = 1; seed < 40; seed++) {
+    const cfg = { seed, mine: T5, theirs: FOE, weather: 'clear', specials: true, wxShift: true };
+    const a = new E.Battle(cfg), b = new E.Battle(Object.assign({ lightning: true }, cfg));
+    assert.ok(E.WEATHER_IDS.includes(a.wxNext) && a.wxNext !== 'lightning');
+    assert.ok(E.WEATHER_ALL.includes(b.wxNext));
+  }
+  let seen = 0;
+  for (let seed = 1; seed < 80; seed++) if (new E.Battle({ seed, mine: T5, theirs: FOE, weather: 'rain', wxShift: true, lightning: true }).wxNext === 'lightning') seen++;
+  assert.ok(seen > 0, 'with cfg.lightning the sky can turn to lightning');
+});
+
+test('v1.6.0 thunderstorm: rain meeting lightning bolts every 5 s and seals fire', () => {
+  let b = null;
+  for (let seed = 1; seed < 200; seed++) {
+    const t = new E.Battle(Object.assign({ aiMine: true, seed, mine: T5, theirs: FOE, weather: 'rain', lightning: true }, FUN));
+    if (t.wxNext === 'lightning') { b = t; break; }
+  }
+  assert.ok(b, 'a seed where the rain turns to lightning');
+  let e = null;
+  while (!b.over && !b.wxShifted) { b.events.length = 0; b.step(1 / 20); }
+  e = b.events.find((x) => x.k === 'wx');
+  assert.strictEqual(b.comboId, 'thunder');
+  assert.strictEqual(b.boltEvery(), 5);
+  assert.strictEqual(b.burnMul(), 0, 'no burns in the thunderstorm');
+  assert.strictEqual(e.combo, 'thunder');
+  /* and the other way: lightning turning to rain */
+  for (let seed = 1; seed < 200; seed++) {
+    const t = new E.Battle(Object.assign({ aiMine: true, seed, mine: T5, theirs: FOE, weather: 'lightning', lightning: true }, FUN));
+    if (t.wxNext !== 'rain') continue;
+    while (!t.over && !t.wxShifted) t.step(1 / 20);
+    assert.strictEqual(t.comboId, 'thunder'); assert.strictEqual(t.boltEvery(), 5);
+    break;
+  }
+  const s = new E.Battle({ seed: 2, mine: T5, theirs: FOE, weather: 'lightning', field: 'sea' });
+  assert.strictEqual(s.comboId, 'tempest'); assert.ok(Math.abs(s.arrowMiss() - 0.2) < 1e-9, 'storm at sea: arrows miss 20%');
+});
+
+test('v1.6.0 canyon single file and night sight', () => {
+  const b = new E.Battle({ aiMine: true, seed: 4, mine: T5, theirs: FOE, weather: 'clear', field: 'canyon' });
+  let waits = 0, cut = 0;
+  const F = E.TERRAIN.canyon.file;
+  while (!b.over && b.t < 90) {
+    const before = new Map(b.units.filter((u) => !u.dead).map((u) => [u, { x: u.x, kb: u.kb, stun: u.stun }]));
+    b.step(1 / 20);
+    for (const [u, p] of before) {
+      assert.strictEqual(u.lane, 2, 'one file on the canyon road');
+      if (u.dead) continue;
+      const d = u.side === 0 ? -1 : 1, fwd = (u.x - p.x) * d;
+      if (fwd <= 0) { if (p.kb <= 0 && p.stun <= 0 && b.queued(u)) waits++; continue; }
+      /* a unit that walked this step ends no closer than the file gap (less one step) to the friend ahead */
+      for (const o of b.units) {
+        if (o === u || o.dead || o.side !== u.side) continue;
+        const gap = (o.x - u.x) * d;
+        if (gap > 0 && gap < F - 3) cut++;
+      }
+    }
+    b.events.length = 0;
+  }
+  assert.ok(waits > 0, 'some wait their turn in the file');
+  assert.strictEqual(cut, 0, 'nobody walks through the friend in front');
+  const mk = (w, f) => { const t = new E.Battle({ seed: 1, mine: ['archer', 'spear'], theirs: ['spear'], weather: w, field: f }); t.sides[0].food = 9999; return t; };
+  let t = mk('clear', 'night'); let a = t.deploy(0, 0), sp = t.deploy(0, 1);
+  assert.ok(Math.abs(t.rangeOf(a) - U.BY_ID.archer.range * 0.7) < 1e-9, 'night: archers see 30% less far');
+  assert.strictEqual(t.rangeOf(sp), U.BY_ID.spear.range, 'night: blades unchanged');
+  t = mk('fog', 'night'); a = t.deploy(0, 0);
+  assert.ok(Math.abs(t.rangeOf(a) - U.BY_ID.archer.range * 0.5) < 1e-9, 'pitch dark: half');
 });
 
 test('straw boats: an arrow lost in the fog feeds the side it missed', () => {
@@ -549,4 +644,39 @@ test('stages on their fields: the default team clears all five with specials on'
     }
     assert.ok(wins >= 8, 'stage ' + st.n + ' (' + st.field + ') won ' + wins + ' of 40');
   }
+});
+
+// v1.6.0: the keep (성채) makes my wall stronger and shoots from Lv2; the field holds at most 10 of mine
+test('keep: Lv2 and Lv3 raise the wall and shoot the nearest enemy, Lv1 never shoots', () => {
+  assert.strictEqual(E.keepCost(1), 300);
+  assert.strictEqual(E.keepCost(2), 600);
+  assert.strictEqual(E.keepCost(3), 0);
+  for (const lv of [1, 2, 3]) {
+    const b = new E.Battle({ seed: 5, mine: T5, theirs: T5, myKeep: lv });
+    assert.strictEqual(b.sides[0].castleMax, Math.round(E.CASTLE_HP * E.KEEP[lv].hp));
+    assert.strictEqual(b.sides[1].castleMax, E.CASTLE_HP);
+    let shots = 0;
+    for (let i = 0; i < 30 * 40 && !b.over; i++) {
+      if (i % 30 === 0) { b.sides[1].food = 999; b.deploy(1, 0); }
+      b.step(1 / 30);
+      shots += b.events.filter(e => e.k === 'keep' && e.side === 0).length;
+      assert.ok(!b.events.some(e => e.k === 'keep' && e.side === 1), 'the enemy has no keep archers');
+    }
+    if (lv === 1) assert.strictEqual(shots, 0);
+    else assert.ok(shots > 0, 'Lv' + lv + ' shot ' + shots);
+  }
+});
+
+test('field cap: no side ever has more than FIELD_CAP alive at once', () => {
+  assert.strictEqual(E.FIELD_CAP, 10);
+  const b = new E.Battle({ seed: 8, mine: T5, theirs: T5 });
+  let peak = 0, refused = false;
+  for (let i = 0; i < 30 * 60 && !b.over; i++) {
+    b.sides[0].food = 999;
+    for (let s = 0; s < 5; s++) { b.sides[0].slots[s].ready = 0; if (!b.deploy(0, s) && b.onField(0) >= 10) refused = true; }
+    b.step(1 / 30);
+    peak = Math.max(peak, b.onField(0));
+  }
+  assert.ok(peak <= 10, 'peak ' + peak);
+  assert.ok(refused, 'a deploy at the cap was refused');
 });

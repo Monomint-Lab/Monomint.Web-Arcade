@@ -252,6 +252,23 @@
   }
 
   /* ---------- flow ---------- */
+  /* phones: while a round runs, the title and chips fold away and the stage sits
+     at the top, so the on-screen keyboard cannot push the clock off screen */
+  function setLive(on) {
+    if (document.body && document.body.classList) document.body.classList.toggle('is-live', on);
+  }
+  function keepStage() {
+    if (S.state !== 'count' && S.state !== 'play') return;
+    if (!window.matchMedia || !window.matchMedia('(max-width: 600px)').matches) return;
+    var y = stage.getBoundingClientRect().top + window.pageYOffset - 10;
+    window.scrollTo(0, Math.max(0, y));
+  }
+  function focusInput() {
+    try { input.focus({ preventScroll: true }); } catch (e) { /* no keyboard */ }
+    keepStage();
+  }
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', keepStage);
+
   function startRound(skipCount) {
     if (!S.seed) S.seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0;
     buildDeck();
@@ -296,6 +313,8 @@
       if (Sfx) Sfx.count();
       loop();
     }
+    setLive(true);
+    keepStage();
   }
 
   function go() {
@@ -391,6 +410,7 @@
     save();
     stage.classList.remove('is-play', 'is-hurry', 'is-fever');
     stage.classList.add('is-over');
+    setLive(false);
     if (Sfx) {
       Sfx.end();
       if (S.newBest && S.score > 0) Sfx.fanfare();
@@ -492,8 +512,10 @@
   });
   passBtn.addEventListener('click', function () {
     pass();
-    try { input.focus(); } catch (e) { /* keep going */ }
+    focusInput();
   });
+  /* keep the keyboard up: pressing 패스 must not take focus from the input */
+  passBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
 
   /* tapping the board while playing brings the keyboard back if it was dismissed */
   if (typeof stage.addEventListener === 'function') {
@@ -503,20 +525,20 @@
       try {
         if (tgt && tgt.closest && tgt.closest('button, a, input')) return;
       } catch (err) { /* old browser */ }
-      try { input.focus(); } catch (err) { /* no keyboard */ }
+      focusInput();
     });
   }
 
   startBtn.addEventListener('click', function () {
     if (Sfx) Sfx.unlock();
     /* focus inside the tap, so a phone opens its keyboard */
-    try { input.focus(); } catch (e) { /* no keyboard */ }
+    focusInput();
     startRound(false);
   });
   againBtn.addEventListener('click', function () {
     if (S.state === 'over' && Date.now() - S.overAt < AGAIN_MS) return;
     if (Sfx) Sfx.unlock();
-    try { input.focus(); } catch (e) { /* no keyboard */ }
+    focusInput();
     startRound(false);
     track('again', { app: APP });
   });
@@ -832,6 +854,7 @@
       ovStart.classList.remove('hidden');
       resultPanel.hidden = true;
       stage.classList.remove('is-over', 'is-play', 'is-hurry', 'is-count', 'is-fever', 'is-record', 'is-shake');
+      setLive(false);
       countEl.hidden = true;
       clearFx();
       if (recordLive) recordLive.hidden = true;

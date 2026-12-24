@@ -27,9 +27,9 @@ function run(cfg) {
   return b;
 }
 
-test('ch3: version 1.20.0 and chapter 3 runs 228-234 over stages 25-36', () => {
-  assert.strictEqual(E.VERSION, '1.20.0');
-  assert.strictEqual(U.VERSION, '1.20.0');
+test('ch3: chapter 3 runs 228-234 over stages 25-36', () => {
+  assert.ok(/^1\.(2\d|[3-9]\d)\./.test(E.VERSION), 'version 1.20.0 or later: ' + E.VERSION);
+  assert.strictEqual(U.VERSION, E.VERSION);
   assert.deepStrictEqual(CHAPTERS[2], { n: 3, from: 228, to: 234, first: 25, last: 36 });
   assert.deepStrictEqual(CH3.map((st) => st.n), [25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]);
   assert.ok(CH3.every((st) => st.lv >= 7 && st.lv <= 9), 'enemy Lv 7-9, above chapter 2');
@@ -40,7 +40,7 @@ test('ch3: version 1.20.0 and chapter 3 runs 228-234 over stages 25-36', () => {
 });
 
 test('ch3: its own map of the Wei River valley, drawn in code, and no route line crosses another place', () => {
-  assert.ok(/var MAP3 = \{/.test(G) && /var MAPS = \{ 1: MAP1, 2: MAP2, 3: MAP3 \}/.test(G));
+  assert.ok(/var MAP3 = \{/.test(G) && /var MAPS = \{ 1: MAP1, 2: MAP2, 3: MAP3[,\s]/.test(G));
   const names = G.match(/names: \[\['river\.wei'[^\n]*/)[0];
   for (const k of ['river.wei', 'river.han', 'mount.qishan', 'mount.qinling']) assert.ok(names.includes("'" + k + "'"), k);
   assert.ok(!/\.(png|jpe?g|webp|gif)/.test(G.slice(G.indexOf('var MAP3 = {'), G.indexOf('var MAPS = {'))), 'no picture files');

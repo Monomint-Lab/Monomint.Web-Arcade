@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.8.0)
+/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.9.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows the Korean page. Unit names, nations, classes and moves
    live in units.js next to their pixel art (ko/en on each entry). */
@@ -189,7 +189,7 @@ window.MM_I18N = {
     'coach.title': '처음이라면 이렇게!',
     'coach.1': '아래 장수 카드를 누르면 군량을 쓰고 출전해요. 카드 아래 숫자가 필요한 군량이에요.',
     'coach.2': '둔전을 올리면 군량이 더 빨리 차요.',
-    'coach.3': "화포와 필살기는 막대가 다 차면 '지금 누르세요!'가 떠요. 그때 누르면 적을 한꺼번에 쳐요.",
+    'coach.3': "화포·필살기·계략 동그라미가 다 차면 '지금!'이 떠요. 그때 누르면 적을 한꺼번에 쳐요. 무슨 버튼인지는 길게 누르거나 마우스를 올려 보세요.",
     'coach.4': '위쪽 적의 성을 먼저 무너뜨리면 이겨요. 초록 이름표가 내 편, 빨강이 적이에요.',
     'coach.go': '알겠어요, 시작!',
     'spReady': '준비!',
@@ -244,7 +244,7 @@ window.MM_I18N = {
     'home': '처음으로',
 
     'guide': '가이드',
-    'more.title': '함께 하는 게임',
+    'more.title': '다른 무료 게임',
     'more.tower': '퍼펙트 타워',
     'more.towerSub': '원탭 탑 쌓기',
     'more.moment': '딱 맞는 순간',
@@ -305,7 +305,30 @@ window.MM_I18N = {
     'bfx.atk': '공격 +{p}%',
     'bfx.food': '군량 +{p}%',
     'bfx.fire': '불 공격 +{p}%',
-    'bfx.sp': '필살기 충전 +{p}%'
+    'bfx.sp': '필살기 충전 +{p}%',
+    /* v1.9.0 picture tiles and the shared bubble */
+    'tapNowShort': '지금!',
+    'spShort.strike': '일격', 'spShort.roar': '호통', 'spShort.charge': '돌격', 'spShort.fire': '화공',
+    'spShort.guard': '수호', 'spShort.rally': '격려', 'spShort.slow': '혼란', 'spShort.volley': '화살비',
+    'schemeShort.supply': '보급', 'schemeShort.morale': '고무', 'schemeShort.feint': '퇴각',
+    'schemeShort.chain': '연환', 'schemeShort.discord': '이간', 'schemeShort.empty': '공성',
+    'farmTile': '둔전 {a}', 'farmTileMax': '최대',
+    'tip.stats': '체력 {hp} · 공격 {atk} · 사거리 {r} · 이동 {s}',
+    'tip.cost': '군량 {n} · 재출격 {cd}초 · 공격 간격 {rate}초',
+    'tip.sp': '필살기 {sp}: {desc}',
+    'tip.bonds': '인연: {list}',
+    'tip.schemeOn': '이번 전투에 챙김',
+    'tip.schemeOwn': '보유 중',
+    'tip.schemeRule': '전투마다 한 번 · 시작하고 {s}초 뒤부터',
+    'tip.farm': '군량이 더 빨리 차고, 쌓아 둘 수 있는 군량도 늘어요.',
+    'tip.farmCap': '군량 최대 {a} → {b}',
+    'tip.key': '키보드 {k}',
+    'tip.charge': '{n}% 찼어요',
+    'tip.cannon': '성에서 포탄을 쏘아 적이 많은 곳을 크게 쳐요.',
+    'tip.spWx': '{wx} 날씨에는 두 배로 세요',
+    'tip.spLead': '맨 앞 칸 장수의 필살기예요',
+    'schemeOnTag': '챙김', 'schemeOwnTag': '보유', 'bondOnShort': '켜짐 ✓',
+    'tipHint': '마우스를 올리거나 길게 누르면 설명이 나와요'
   },
   en: {
     'doc.title': 'Three Kingdoms March · MonoMint',
@@ -493,7 +516,7 @@ window.MM_I18N = {
     'coach.title': 'First time? Here is how',
     'coach.1': 'Tap a hero card below to send them out with food. The number under the card is the food it costs.',
     'coach.2': 'Level up Farm and food fills faster.',
-    'coach.3': "When the Cannon or special bar fills, 'Tap now!' shows. Tap then to hit many foes at once.",
+    'coach.3': "When a Cannon, special or stratagem ring fills, 'Now!' shows. Tap then to hit many foes at once. Hold or hover a button to see what it does.",
     'coach.4': 'Break the enemy castle at the top first to win. Green name tags are yours, red are the enemy.',
     'coach.go': 'Got it, start!',
     'spReady': 'Ready!',
@@ -548,7 +571,7 @@ window.MM_I18N = {
     'home': 'Home',
 
     'guide': 'Guide',
-    'more.title': 'More games',
+    'more.title': 'More free games',
     'more.tower': 'Perfect Tower',
     'more.towerSub': 'One-tap stacking',
     'more.moment': 'Perfect Moment',
@@ -609,6 +632,28 @@ window.MM_I18N = {
     'bfx.atk': 'attack +{p}%',
     'bfx.food': 'food +{p}%',
     'bfx.fire': 'fire +{p}%',
-    'bfx.sp': 'special charge +{p}%'
+    'bfx.sp': 'special charge +{p}%',
+    'tapNowShort': 'Now!',
+    'spShort.strike': 'Strike', 'spShort.roar': 'Roar', 'spShort.charge': 'Charge', 'spShort.fire': 'Fire',
+    'spShort.guard': 'Guard', 'spShort.rally': 'Rally', 'spShort.slow': 'Daze', 'spShort.volley': 'Volley',
+    'schemeShort.supply': 'Supply', 'schemeShort.morale': 'Cheer', 'schemeShort.feint': 'Feint',
+    'schemeShort.chain': 'Chain', 'schemeShort.discord': 'Discord', 'schemeShort.empty': 'Bluff',
+    'farmTile': 'Farm {a}', 'farmTileMax': 'MAX',
+    'tip.stats': 'HP {hp} · ATK {atk} · range {r} · speed {s}',
+    'tip.cost': 'Food {n} · back in {cd}s · hits every {rate}s',
+    'tip.sp': 'Special {sp}: {desc}',
+    'tip.bonds': 'Bonds: {list}',
+    'tip.schemeOn': 'Taken to battle',
+    'tip.schemeOwn': 'Owned',
+    'tip.schemeRule': 'Once per battle · from {s}s after the start',
+    'tip.farm': 'Food fills faster and you can store more of it.',
+    'tip.farmCap': 'Food cap {a} → {b}',
+    'tip.key': 'Key {k}',
+    'tip.charge': '{n}% charged',
+    'tip.cannon': 'Your castle fires a shell at the thickest crowd of foes.',
+    'tip.spWx': 'Twice as strong in {wx}',
+    'tip.spLead': 'The special of the hero in the first slot',
+    'schemeOnTag': 'Taken', 'schemeOwnTag': 'Owned', 'bondOnShort': 'On ✓',
+    'tipHint': 'Hover or press and hold to see what it does'
   }
 };

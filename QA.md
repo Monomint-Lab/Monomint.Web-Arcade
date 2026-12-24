@@ -92,8 +92,8 @@
 | 13 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.0` | 13 앱 버전 |
 | 14 앱·14 가이드 pill | `v1.1.0` | 14 앱 버전 |
 | 14 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 14 앱 버전 |
-| 15 앱·15 가이드 pill | `v1.20.0` | 15 앱 버전 |
-| 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` · `toon.js?v=` | `1.20.0` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
+| 15 앱·15 가이드 pill | `v1.21.0` | 15 앱 버전 |
+| 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` · `toon.js?v=` | `1.21.0` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
 | 16 앱·16 가이드 pill | `v2.1.0` | 16 앱 버전 |
 | 16 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `art.js?v=` · `cards-data.js?v=` · `cards.js?v=` · `battle.js?v=` | `2.1.0` | 16 앱 버전(`cards.js`·`game.js`의 `VERSION`과 같게) |
 | 19 앱·19 가이드 pill | `v1.4.2` | 19 앱 버전 |

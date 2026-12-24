@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.20.0)
+/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.21.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows the Korean page. Unit names, nations, classes and moves
    live in units.js next to their pixel art (ko/en on each entry). */
@@ -125,6 +125,24 @@ window.MM_I18N = {
     'castle.qishan': '기산 진채', 'castle.nanan': '남안성', 'castle.tianshui': '천수성', 'castle.lieliu': '열류성', 'castle.chencang': '진창성', 'castle.wudu': '무도성',
     'castle.yinping': '음평성', 'castle.shanggui': '상규성', 'castle.mumen': '목문도 산채', 'castle.shangfang': '상방곡 영채', 'castle.weishui': '위수 진채',
     'river.wei': '위수', 'mount.qishan': '기산',
+
+    /* v1.21.0 chapter 4 */
+    'chapter.4': '강유의 북벌',
+    'stage.37': '농서 진격', 'stage.37.foe': '진태의 위나라 군', 'stage.37.note': '제갈량의 뒤를 이은 강유가 처음 군사를 이끌고 농서로 나아가 곽회와 맞선 싸움',
+    'stage.38': '흥세 방어', 'stage.38.foe': '조홍·하후패의 위나라 군', 'stage.38.note': '왕평이 흥세산 길목을 막아 한중으로 몰려온 조상의 대군을 돌려보낸 싸움',
+    'stage.39': '조수 강족', 'stage.39.foe': '하후패의 위나라 군', 'stage.39.note': '강유가 강족과 손잡고 조수 가에서 곽회·하후패와 맞선 싸움',
+    'stage.40': '국산 두 성', 'stage.40.foe': '진태의 위나라 군', 'stage.40.note': '강유가 국산에 두 성을 쌓았지만 진태가 물길을 끊어 성을 내준 싸움',
+    'stage.41': '적도 항복', 'stage.41.foe': '이전·문빙의 위나라 군', 'stage.41.note': '적도의 이간이 성을 들어 항복하고 강유가 세 고을 백성을 데려온 싸움',
+    'stage.42': '양무 승전', 'stage.42.foe': '악진·진태의 위나라 군', 'stage.42.note': '양무에서 위나라 장수 서질을 베고 강유가 크게 이긴 밤 싸움',
+    'stage.43': '조수 서쪽 대승', 'stage.43.foe': '왕이·만총의 위나라 군', 'stage.43.note': '조수 서쪽에서 왕경의 군을 깨뜨려 수만 명이 강물에 빠진 강유의 가장 큰 승리',
+    'stage.44': '단곡 싸움', 'stage.44.foe': '진태·가후의 위나라 군', 'stage.44.note': '함께 오기로 한 호제가 오지 않아 강유가 단곡에서 등애에게 크게 진 싸움',
+    'stage.45': '장성 망수', 'stage.45.foe': '조인·진태의 위나라 군', 'stage.45.note': '장성의 군량 창고를 노린 강유가 망수 가에서 등애·사마망과 맞선 밤 싸움',
+    'stage.46': '후화 싸움', 'stage.46.foe': '서황·진태의 위나라 군', 'stage.46.note': '조양으로 나아간 강유가 후화에서 등애에게 밀려 답중으로 물러난 싸움',
+    'stage.47': '검각 지키기', 'stage.47.foe': '서황·조인·가후의 위나라 군', 'stage.47.note': '강유가 검각의 좁은 길을 막아 종회의 십만 대군을 멈춰 세운 싸움',
+    'stage.48': '면죽', 'stage.48.foe': '서황의 위나라 군', 'stage.48.note': '음평 샛길로 넘어온 등애를 제갈첨이 면죽에서 막아선 촉의 마지막 싸움',
+    'castle.longxi': '농서성', 'castle.xingshi': '흥세 산채', 'castle.taohe': '조수 진채', 'castle.qushan': '국산 두 성', 'castle.didao': '적도성', 'castle.xiangwu': '양무성',
+    'castle.taoxi': '조수 서쪽 진채', 'castle.duangu': '단곡 영채', 'castle.changcheng': '장성 창고', 'castle.houhe': '후화 진채', 'castle.jiange': '검각 관문', 'castle.mianzhu': '면죽성',
+    'river.tao': '조수', 'mount.jianmen': '검문산',
 
     'rosterTitle': '장수 도감',
     'rosterHint': '카드를 눌러 살펴보고, 조각과 엽전으로 레벨을 올려요.',
@@ -765,6 +783,24 @@ window.MM_I18N = {
     'castle.qishan': 'Qishan Camp', 'castle.nanan': 'Nan\'an', 'castle.tianshui': 'Tianshui', 'castle.lieliu': 'Lieliu', 'castle.chencang': 'Chencang', 'castle.wudu': 'Wudu',
     'castle.yinping': 'Yinping', 'castle.shanggui': 'Shanggui', 'castle.mumen': 'Mumen Fort', 'castle.shangfang': 'Shangfang Camp', 'castle.weishui': 'Wei River Camp',
     'river.wei': 'Wei R.', 'mount.qishan': 'Qishan',
+
+    /* v1.21.0 chapter 4 */
+    'chapter.4': 'Jiang Wei\'s Campaigns',
+    'stage.37': 'Into Longxi', 'stage.37.foe': 'Chen Tai\'s Wei army', 'stage.37.note': 'Jiang Wei, Zhuge Liang\'s heir, leads his first march into Longxi against Guo Huai',
+    'stage.38': 'Hold Xingshi', 'stage.38.foe': 'Cao Hong and Xiahou Ba\'s Wei army', 'stage.38.note': 'Wang Ping blocks the Xingshi pass and turns Cao Shuang\'s great army back from Hanzhong',
+    'stage.39': 'Qiang on the Tao', 'stage.39.foe': 'Xiahou Ba\'s Wei army', 'stage.39.note': 'With the Qiang at his side, Jiang Wei faces Guo Huai and Xiahou Ba on the Tao River',
+    'stage.40': 'Twin forts of Qushan', 'stage.40.foe': 'Chen Tai\'s Wei army', 'stage.40.note': 'Jiang Wei builds two forts at Qushan, but Chen Tai cuts their water and they fall',
+    'stage.41': 'Didao surrenders', 'stage.41.foe': 'Li Dian and Wen Pin\'s Wei army', 'stage.41.note': 'Li Jian gives up Didao, and Jiang Wei brings the people of three towns back to Shu',
+    'stage.42': 'Victory at Xiangwu', 'stage.42.foe': 'Yue Jin and Chen Tai\'s Wei army', 'stage.42.note': 'At Xiangwu, Jiang Wei wins a night battle and the Wei general Xu Zhi falls',
+    'stage.43': 'Great win west of the Tao', 'stage.43.foe': 'Wang Yi and Man Chong\'s Wei army', 'stage.43.note': 'West of the Tao, Jiang Wei breaks Wang Jing\'s army and tens of thousands drown, his greatest win',
+    'stage.44': 'Battle of Duangu', 'stage.44.foe': 'Chen Tai and Jia Xu\'s Wei army', 'stage.44.note': 'Hu Ji never arrives, and Jiang Wei is badly beaten by Deng Ai at Duangu',
+    'stage.45': 'Changcheng and the Mang', 'stage.45.foe': 'Cao Ren and Chen Tai\'s Wei army', 'stage.45.note': 'Going for the grain at Changcheng, Jiang Wei faces Deng Ai and Sima Wang by the Mang at night',
+    'stage.46': 'Battle of Houhe', 'stage.46.foe': 'Xu Huang and Chen Tai\'s Wei army', 'stage.46.note': 'Marching on Taoyang, Jiang Wei is pushed back by Deng Ai at Houhe and falls back to Tazhong',
+    'stage.47': 'Hold Jiange', 'stage.47.foe': 'Xu Huang, Cao Ren and Jia Xu\'s Wei army', 'stage.47.note': 'Jiang Wei blocks the narrow road at Jiange and stops Zhong Hui\'s army of a hundred thousand',
+    'stage.48': 'Mianzhu', 'stage.48.foe': 'Xu Huang\'s Wei army', 'stage.48.note': 'Deng Ai slips through Yinping and Zhuge Zhan makes Shu\'s last stand at Mianzhu',
+    'castle.longxi': 'Longxi', 'castle.xingshi': 'Xingshi Fort', 'castle.taohe': 'Tao River Camp', 'castle.qushan': 'Qushan Forts', 'castle.didao': 'Didao', 'castle.xiangwu': 'Xiangwu',
+    'castle.taoxi': 'West Tao Camp', 'castle.duangu': 'Duangu Camp', 'castle.changcheng': 'Changcheng Depot', 'castle.houhe': 'Houhe Camp', 'castle.jiange': 'Jiange Pass', 'castle.mianzhu': 'Mianzhu',
+    'river.tao': 'Tao R.', 'mount.jianmen': 'Jianmen',
 
     'rosterTitle': 'Hero codex',
     'rosterHint': 'Tap a card to look, and level up with shards and coins.',

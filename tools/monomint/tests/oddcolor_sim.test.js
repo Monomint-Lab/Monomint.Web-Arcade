@@ -1,9 +1,10 @@
 // node --test tools/monomint/tests/oddcolor_sim.test.js
 // 12 다른 색 찾기: runs apps/12-odd-color/game.js against a tiny fake DOM and
-// checks the rules the guide promises (60 s clock, the grid grows 2×2 → 8×8,
-// the colour gap shrinks 22 % → 2 %, exactly one odd tile, a wrong tile
-// −3 s, +3 s every 10 found, the pulse hint after 10 s, save, ?vs), without
-// a browser.
+// checks the rules the guide promises (60 s clock, the grid grows 2×2 → 7×7,
+// waves colour → shape → rotate → face → decoy, the colour gap shrinks
+// 22 % → 2 %, exactly one odd tile, a wrong tile −3 s, +3 s every 10 found,
+// FEVER +0.5 s from 5 in a row, the pulse hint after 10 s, save, ?vs),
+// without a browser.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -89,7 +90,7 @@ function lightness(css) {
 test('grid size and colour gap follow the guide table', () => {
   const { C } = boot();
   const sizes = [1, 2, 3, 4, 5, 6, 8, 10, 12, 20, 40].map((l) => C.sizeFor(l));
-  assert.deepStrictEqual(sizes, [2, 3, 3, 4, 4, 5, 6, 7, 8, 8, 8]);
+  assert.deepStrictEqual(sizes, [2, 3, 3, 4, 4, 5, 6, 7, 7, 7, 7]);
   assert.strictEqual(C.gapFor(1), 22);
   let prev = Infinity;
   for (let l = 1; l <= 40; l++) {
@@ -101,25 +102,38 @@ test('grid size and colour gap follow the guide table', () => {
   assert.strictEqual(C.gapFor(40), 2);
 });
 
-test('each board has n×n tiles and exactly one of a different lightness', () => {
+test('each board has n×n tiles and exactly one odd one, in the wave\'s own way', () => {
+  const KINDS = ['color', 'shape', 'rotate', 'face', 'decoy'];
   const { C, board } = boot();
   C.setSeed(3);
   C.start();
   for (let k = 0; k < 14; k++) {
     const n = C.n;
     assert.strictEqual(board.children.length, n * n);
+    assert.strictEqual(C.kind, KINDS[k % KINDS.length]);
     const ls = [...board.children].map((t) => lightness(t.style.background));
-    const odd = ls.filter((l, i) => i === C.odd);
+    const arts = [...board.children].map((t) => t.innerHTML);
+    const odd = ls[C.odd];
     const rest = ls.filter((l, i) => i !== C.odd);
+    const restArt = arts.filter((a, i) => i !== C.odd);
     assert.ok(rest.every((l) => l === rest[0]), 'all but one share a colour');
-    assert.ok(Math.abs(odd[0] - rest[0] - 0) > 1.5, 'odd differs');
-    assert.ok(Math.abs(Math.abs(odd[0] - rest[0]) - C.gap) < 0.02, 'gap ' + C.gap);
-    assert.ok(odd[0] >= 0 && odd[0] <= 100);
+    assert.ok(restArt.every((a) => a === restArt[0]), 'all but one share a drawing');
+    if (C.kind === 'color') {
+      assert.strictEqual(arts[C.odd], restArt[0], 'only the colour differs');
+      assert.ok(Math.abs(Math.abs(odd - rest[0]) - C.gap) < 0.02, 'gap ' + C.gap);
+      assert.ok(odd >= 0 && odd <= 100);
+    } else {
+      assert.strictEqual(odd, rest[0], 'same colour on a ' + C.kind + ' wave');
+      assert.notStrictEqual(arts[C.odd], restArt[0], 'odd drawing differs');
+    }
+    const decoys = [...board.children].filter((t) => t.className.includes('is-decoy'));
+    assert.strictEqual(decoys.length, C.kind === 'decoy' ? n - 1 : 0);
+    assert.ok(!board.children[C.odd].className.includes('is-decoy'), 'odd is never a decoy');
     assert.strictEqual(C.hit(), 'found');
   }
   assert.strictEqual(C.score, 14);
   assert.strictEqual(C.level, 15);
-  assert.strictEqual(C.n, 8);
+  assert.strictEqual(C.n, 7);
 });
 
 test('a round lasts 60 s and finds are saved', () => {
@@ -136,7 +150,7 @@ test('a round lasts 60 s and finds are saved', () => {
   const rec = JSON.parse(store['monomint.oddcolor.v1']);
   assert.deepStrictEqual([rec.best, rec.plays, rec.total], [4, 1, 4]);
   assert.strictEqual(C.biggest, 4);
-  assert.ok(Math.abs(C.finest - 22 * Math.pow(0.88, 3)) < 1e-9);
+  assert.strictEqual(C.finest, 22, 'only colour waves set the finest gap (level 1 of 1–4)');
   assert.strictEqual(C.tap(0), 'ignored', 'no taps after time up');
 });
 
@@ -158,8 +172,8 @@ test('a wrong tile costs 3 s and keeps the board; time can run out on a miss', (
 
 test('every 10 found gives 3 s back, never past 60 s', () => {
   // 1219-52: since v1.1.0 (FEVER) added time is capped at the 60 s limit, so
-  // the bonus is checked after some time has run. Finds are 2 s apart so they
-  // are not speed finds and FEVER's own +0.5 s stays out of the sum.
+  // the bonus is checked after some time has run. Since v2.0.0 FEVER counts
+  // finds in a row (not speed), so the 10th and 20th also carry its +0.5 s.
   let C = boot().C;
   C.setSeed(1);
   C.start();
@@ -168,12 +182,19 @@ test('every 10 found gives 3 s back, never past 60 s', () => {
   const before = C.left;
   assert.ok(before <= 57, 'clock ran: ' + before);
   C.hit();
-  assert.strictEqual(Math.round((C.left - before) * 10) / 10, 3);
+  assert.strictEqual(Math.round((C.left - before) * 10) / 10, 3.5);
+  const plain = C.left;
+  C.hit();
+  assert.strictEqual(Math.round((C.left - plain) * 10) / 10, 0.5, 'no bonus on the 11th');
+  C = boot().C;
+  C.setSeed(1);
+  C.start();
+  for (let i = 0; i < 10; i++) { C.tick(2000); C.hit(); }
   for (let i = 0; i < 9; i++) { C.tick(2000); C.hit(); }
   C.tick(2000);
   const before20 = C.left;
   C.hit();
-  assert.strictEqual(Math.round((C.left - before20) * 10) / 10, 3);
+  assert.strictEqual(Math.round((C.left - before20) * 10) / 10, 3.5);
   // at a full clock the bonus is cut at the 60 s limit
   C = boot().C;
   C.setSeed(1);

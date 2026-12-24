@@ -1,4 +1,4 @@
-/* MonoMint · NO.12 너만 다름 — Styles (v2.0.0)
+/* MonoMint · NO.12 너만 다름 — Styles (v2.0.1)
    Tone: Memphis pop. A warm cream page with confetti dots and squiggles,
    thick black outlines, hard offset shadows and loud pink, yellow and blue
    accents, so the board's own colours are the only soft thing on screen.
@@ -773,10 +773,7 @@ button { font: inherit; }
   .tile, .bar-fill { transition: none; }
 }
 
-/* v2.0.0 · faces and decoys */
+/* v2.0.0 · faces */
 .tile svg { position: absolute; inset: 8%; width: 84%; height: 84%; pointer-events: none; }
-.board.is-new .tile.is-decoy svg, .tile.is-decoy svg { animation: decoy .9s ease-in-out infinite; }
-@keyframes decoy { 0%, 60%, 100% { transform: none; } 70% { transform: translateY(-9%); } 85% { transform: scale(1.06); } }
 .ov-demo i { position: relative; }
 .ov-demo svg { display: block; width: 100%; height: 100%; }
-@media (prefers-reduced-motion: reduce) { .tile.is-decoy svg { animation: none !important; } }

@@ -1,7 +1,7 @@
 // node --test tools/monomint/tests/oddcolor_sim.test.js
 // 12 다른 색 찾기: runs apps/12-odd-color/game.js against a tiny fake DOM and
 // checks the rules the guide promises (60 s clock, the grid grows 2×2 → 7×7,
-// waves colour → shape → rotate → face → decoy, the colour gap shrinks
+// waves colour → shape → rotate → face, the colour gap shrinks
 // 22 % → 2 %, exactly one odd tile, a wrong tile −3 s, +3 s every 10 found,
 // FEVER +0.5 s from 5 in a row, the pulse hint after 10 s, save, ?vs),
 // without a browser.
@@ -103,7 +103,7 @@ test('grid size and colour gap follow the guide table', () => {
 });
 
 test('each board has n×n tiles and exactly one odd one, in the wave\'s own way', () => {
-  const KINDS = ['color', 'shape', 'rotate', 'face', 'decoy'];
+  const KINDS = ['color', 'shape', 'rotate', 'face'];
   const { C, board } = boot();
   C.setSeed(3);
   C.start();
@@ -126,9 +126,7 @@ test('each board has n×n tiles and exactly one odd one, in the wave\'s own way'
       assert.strictEqual(odd, rest[0], 'same colour on a ' + C.kind + ' wave');
       assert.notStrictEqual(arts[C.odd], restArt[0], 'odd drawing differs');
     }
-    const decoys = [...board.children].filter((t) => t.className.includes('is-decoy'));
-    assert.strictEqual(decoys.length, C.kind === 'decoy' ? n - 1 : 0);
-    assert.ok(!board.children[C.odd].className.includes('is-decoy'), 'odd is never a decoy');
+    assert.ok([...board.children].every((t) => t.className === 'tile'), 'no second cue on any tile');
     assert.strictEqual(C.hit(), 'found');
   }
   assert.strictEqual(C.score, 14);

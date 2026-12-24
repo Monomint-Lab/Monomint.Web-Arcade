@@ -1,4 +1,4 @@
-/* MonoMint · NO.12 너만 다름 — Audio engine (v2.0.0)
+/* MonoMint · NO.12 너만 다름 — Audio engine (v2.0.1)
    Web Audio API runtime synthesis only. No external WAV/MP3 files, 0 dependencies.
    The mute flag lives in the game's own record object (monomint.oddcolor.v1);
    this module only follows whatever value game.js hands it. */

@@ -1,4 +1,4 @@
-/* MonoMint · NO.12 너만 다름 — KO/EN dictionary (v2.0.0)
+/* MonoMint · NO.12 너만 다름 — KO/EN dictionary (v2.0.1)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -32,7 +32,6 @@ window.MM_I18N = {
     'kind.shape': '모양',
     'kind.rotate': '기울기',
     'kind.face': '표정',
-    'kind.decoy': '미끼',
     'sec': '초',
     'level': 'LV {n}',
     'bonus': '+3초',
@@ -119,7 +118,6 @@ window.MM_I18N = {
     'kind.shape': 'Shape',
     'kind.rotate': 'Tilt',
     'kind.face': 'Face',
-    'kind.decoy': 'Decoy',
     'sec': 's',
     'level': 'LV {n}',
     'bonus': '+3 s',

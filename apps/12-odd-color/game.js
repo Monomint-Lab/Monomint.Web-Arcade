@@ -1,10 +1,10 @@
-/* MonoMint · NO.12 너만 다름 — Game logic (v2.0.0)
+/* MonoMint · NO.12 너만 다름 — Game logic (v2.0.1)
    100% vanilla JS, 0 dependencies, localStorage only.
    Loop: idle → count (3·2·1) → play (60 s) → over.
 
    Each board is an n×n grid (2×2 up to 7×7) of little faces with exactly one
    that differs. Every level takes the next wave kind: colour, shape, tilt,
-   face, then decoy (identical tiles wiggle to mislead). A wrong tile costs
+   face, so a board differs on exactly one axis. A wrong tile costs
    3 seconds, every 10 found give 3 back, and after 10 seconds on one board
    the odd tile starts to pulse. 5 correct in a row turns on FEVER
    (+0.5 s per find) until a wrong tap. Score = tiles found.
@@ -119,7 +119,6 @@
     kind: 'color',          // this wave's difference
     look: null,
     oddLook: null,
-    decoys: [],
     finest: 0,              // smallest gap found this round
     biggest: 0,             // biggest grid found this round
     boardElapsed: 0,
@@ -240,8 +239,8 @@
   }
 
   /* ---------- wave variants ---------- */
-  /* each level takes the next kind, so colour is only one wave in five */
-  var KINDS = ['color', 'shape', 'rotate', 'face', 'decoy'];
+  /* each level takes the next kind, so colour is only one wave in four */
+  var KINDS = ['color', 'shape', 'rotate', 'face'];
   function kindFor(level) { return KINDS[(level - 1) % KINDS.length]; }
 
   var SHAPES = [
@@ -291,20 +290,12 @@
     var shape = Math.floor(rand() * SHAPES.length);
     S.look = { shape: shape, face: 0, deg: 0 };
     S.oddLook = { shape: shape, face: 0, deg: 0 };
-    S.decoys = [];
     if (S.kind === 'shape') {
       S.oddLook.shape = (shape + 1 + Math.floor(rand() * (SHAPES.length - 1))) % SHAPES.length;
     } else if (S.kind === 'rotate') {
       S.oddLook.deg = Math.round(Math.max(18, 90 * Math.pow(0.95, S.level))) * (rand() < 0.5 ? -1 : 1);
-    } else if (S.kind === 'face' || S.kind === 'decoy') {
+    } else if (S.kind === 'face') {
       S.oddLook.face = 1 + Math.floor(rand() * (FACES.length - 1));
-    }
-    /* decoys look like everyone else; they only wiggle to pull the eye */
-    if (S.kind === 'decoy') {
-      while (S.decoys.length < n - 1) {
-        var j = Math.floor(rand() * n * n);
-        if (j !== S.odd && S.decoys.indexOf(j) < 0) S.decoys.push(j);
-      }
     }
     S.boardElapsed = 0;
     S.hintShown = false;
@@ -639,7 +630,6 @@
       tile.style.background = (i === S.odd && S.kind === 'color') ? oddColor : baseColor;
       var look = i === S.odd ? S.oddLook : S.look;
       tile.innerHTML = creature(look.shape, look.face, look.deg);
-      if (S.decoys.indexOf(i) >= 0) tile.className += ' is-decoy';
       board.appendChild(tile);
     }
     board.classList.remove('is-new');

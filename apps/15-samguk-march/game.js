@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.6.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.7.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -47,12 +47,13 @@
      v1.5.0: 4 the snow road at Hefei, 5 the fleet at Red Cliffs). field = the battlefield's effects (engine TERRAIN)
      v1.6.0: stage 2 enemy food 0.95 → 0.85, since single file in the canyon slows a blade-heavy line-up */
   var STAGES = [
-    { n: 1, field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun'], foodMul: 0.8, enemyCastle: 2400, lv: 1 },
-    { n: 2, field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu'], foodMul: 0.85, enemyCastle: 3000, lv: 1 },
-    { n: 3, field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'zhangliao', 'caocao', 'simayi'], foodMul: 1.0, enemyCastle: 3000, lv: 2 },
-    { n: 4, field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun'], foodMul: 1.0, enemyCastle: 3200, lv: 2 },
-    { n: 5, field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'caocao', 'xuchu', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3000, lv: 3 }
+    { n: 1, field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun'], foodMul: 0.8, enemyCastle: 2400, lv: 1, schemes: [] },
+    { n: 2, field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu'], foodMul: 0.85, enemyCastle: 3000, lv: 1, schemes: ['supply'] },
+    { n: 3, field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'zhangliao', 'caocao', 'simayi'], foodMul: 1.0, enemyCastle: 3000, lv: 2, schemes: ['supply', 'discord'] },
+    { n: 4, field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun'], foodMul: 1.0, enemyCastle: 3200, lv: 2, schemes: ['morale', 'feint'] },
+    { n: 5, field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'caocao', 'xuchu', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3000, lv: 3, schemes: ['morale', 'discord'] }
   ];
+  /* v1.7.0: the enemy's stratagems above, one rule each in engine thinkScheme (no dice) */
   var LAST = STAGES.length;
   var DEFAULT_TEAM = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer'];
   var STARTERS = DEFAULT_TEAM.concat(['cavalry']);   // the rest open one by one through 장수 모집
@@ -83,12 +84,25 @@
       coins: r.coins == null ? START_COINS : Math.max(0, +r.coins || 0), owned: owned, lv: lv, shards: shards,
       pity: Math.max(0, +r.pity || 0), pulls: +r.pulls || 0, daily: typeof r.daily === 'string' ? r.daily : '',
       coach: !!r.coach,   // v1.5.0: the first-battle guide was seen (same storage key, one more field)
-      keep: Math.max(1, Math.min(E.KEEP_MAX, +r.keep || 1)) };   // v1.6.0: my keep (성채) level
+      keep: Math.max(1, Math.min(E.KEEP_MAX, +r.keep || 1)),   // v1.6.0: my keep (성채) level
+      /* v1.7.0 계략: owned stratagems and the (up to) two carried into battle. 군량보급 comes free. */
+      schemes: schemesOwned(r.schemes), slots: schemeSlots(r.slots, r.schemes) };
+  }
+  function schemesOwned(list) {
+    var o = { supply: true };
+    if (Array.isArray(list)) list.forEach(function (id) { if (E.SCHEMES[id]) o[id] = true; });
+    return o;
+  }
+  function schemeSlots(list, owned) {
+    var own = schemesOwned(owned);
+    if (!Array.isArray(list)) return ['supply'];
+    return list.filter(function (id, i, a) { return own[id] && a.indexOf(id) === i; }).slice(0, E.SCHEME_SLOTS);
   }
   var rec = loadRec();
   function saveRec() {
     var out = {}; for (var k in rec) out[k] = rec[k];
     out.owned = Object.keys(rec.owned).filter(function (id) { return rec.owned[id]; });
+    out.schemes = Object.keys(rec.schemes).filter(function (id) { return rec.schemes[id]; });
     try { localStorage.setItem(STORE, JSON.stringify(out)); } catch (e) { /* private mode: play on */ }
   }
   function lvOf(id) { return rec.lv[id] || 1; }
@@ -282,7 +296,7 @@
   }
 
   /* ---------- screens ---------- */
-  var screens = { start: $('startScreen'), roster: $('rosterScreen'), gacha: $('gachaScreen'), play: $('playScreen'), result: $('resultPanel') };
+  var screens = { start: $('startScreen'), roster: $('rosterScreen'), gacha: $('gachaScreen'), scheme: $('schemeScreen'), play: $('playScreen'), result: $('resultPanel') };
   var current = 'start';
   function show(name) {
     current = name;
@@ -356,7 +370,9 @@
       (cmb ? ' · ' + t('comboLine', { name: t('combo.' + cmb.id), desc: t('combo.' + cmb.id + '.desc') }) : '');
     $('coinLine').textContent = t('coins', { n: rec.coins.toLocaleString() }) + (dailyOpen() ? ' · ' + t('dailyReady', { n: DAILY_BONUS }) : '');
     renderKeep();
+    $('schemeLine').textContent = schemeLineText();
     renderSlots($('teamSlots'), rec.team, function () { openRoster(); });
+    $('bondLine').textContent = bondLineText(rec.team, true);
   }
 
   /* the little marching scene on the map card */
@@ -451,8 +467,12 @@
     pick = draft[0] || 'guanyu';
     rosterNote = '';
     show('roster');
+    cardsIn = true;   /* v1.7.0: cards come in one after another, only when the screen opens */
     renderRoster();
+    cardsIn = false;
   }
+  var cardsIn = false;
+  function stagger(el, i) { if (cardsIn && !REDUCED) { el.classList.add('is-in-anim'); el.style.animationDelay = Math.min(i, 24) * 30 + 'ms'; } }
   function renderRoster() {
     $('slotCount').textContent = draft.length + '/5';
     var bn = E.bonusNation(draft);
@@ -460,7 +480,7 @@
     renderSlots($('rosterSlots'), draft, function (i) { if (draft[i]) { pick = draft[i]; rosterNote = ''; renderRoster(); } });
     var box = $('codex');
     box.textContent = '';
-    U.UNITS.forEach(function (d) {
+    U.UNITS.forEach(function (d, di) {
       var b = document.createElement('button');
       b.type = 'button';
       var inTeam = draft.indexOf(d.id) >= 0;
@@ -482,6 +502,7 @@
       if (!have) { var lk = document.createElement('span'); lk.className = 'lock-mark'; lk.textContent = t('notOwned'); b.appendChild(lk); }
       b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + (have ? ', ' + t('lv', { n: lvOf(d.id) }) : ', ' + t('notOwned')) + (inTeam ? ', ' + (draft.indexOf(d.id) + 1) : ''));
       b.addEventListener('click', function () { pick = d.id; rosterNote = ''; renderRoster(); });
+      stagger(b, di);
       box.appendChild(b);
     });
     renderDetail();
@@ -608,6 +629,105 @@
     renderRoster();
   }
 
+  /* ---------- v1.7.0 계략 상점 · 인연: coins from battles only, no money, no ads ---------- */
+  var SCHEME_ICON = {
+    supply: '<path d="M7 9c0-3 2-5 5-5s5 2 5 5l2 10H5z" fill="#E8C27A" stroke="#2B2118" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 7h6M9 13h6" stroke="#6B4A1E" stroke-width="1.6" stroke-linecap="round"/>',
+    morale: '<path d="M5 8v8c0 1.7 3.1 3 7 3s7-1.3 7-3V8" fill="#C0392B" stroke="#2B2118" stroke-width="1.4"/><ellipse cx="12" cy="8" rx="7" ry="3" fill="#F2D9A8" stroke="#2B2118" stroke-width="1.4"/><path d="M16 2l3 4M8 2 5 6" stroke="#6B4A1E" stroke-width="1.8" stroke-linecap="round"/>',
+    feint: '<path d="M18 20v-9a5 5 0 0 0-10 0v3" fill="none" stroke="#2E7D4F" stroke-width="2.6" stroke-linecap="round"/><path d="M4 11l4 4 4-4" fill="none" stroke="#2E7D4F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    chain: '<rect x="2.5" y="8.5" width="11" height="7" rx="3.5" fill="none" stroke="#4A5260" stroke-width="2.4"/><rect x="10.5" y="8.5" width="11" height="7" rx="3.5" fill="none" stroke="#8A93A3" stroke-width="2.4"/><path d="M19 4l2-2M21 7h2" stroke="#E06A12" stroke-width="1.8" stroke-linecap="round"/>',
+    discord: '<path d="M11 3a9 9 0 0 0 0 18z" fill="#B58CFF" stroke="#2B2118" stroke-width="1.4" stroke-linejoin="round"/><path d="M13 3a9 9 0 0 1 0 18l2-3-2-3 2-3-2-3 2-3z" fill="#7A5AC8" stroke="#2B2118" stroke-width="1.4" stroke-linejoin="round"/>',
+    empty: '<path d="M3 20V9l9-5 9 5v11z" fill="#D8C9A8" stroke="#2B2118" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 20v-6a3 3 0 0 1 6 0v6" fill="#FFF6E0" stroke="#2B2118" stroke-width="1.4"/><path d="M12 6v2" stroke="#2B2118" stroke-width="1.4"/>'
+  };
+  function schemeSvg(id, cls) { return '<svg class="' + (cls || 't-ico') + '" viewBox="0 0 24 24" aria-hidden="true">' + SCHEME_ICON[id] + '</svg>'; }
+  function schemeName(id) { return t('scheme.' + id); }
+  function schemeDesc(id) { return t('scheme.' + id + '.desc'); }
+  function schemeLineText() {
+    var names = [];
+    for (var i = 0; i < E.SCHEME_SLOTS; i++) names.push(rec.slots[i] ? schemeName(rec.slots[i]) : t('schemeEmpty'));
+    return t('schemeLine', { list: names.join(' · ') });
+  }
+  /* a bond's effect in words, built from the engine's own numbers */
+  function bondFx(bd) {
+    var out = [];
+    ['hp', 'atk', 'food', 'fire', 'sp'].forEach(function (k) { if (bd[k]) out.push(t('bfx.' + k, { p: Math.round(bd[k] * 100) })); });
+    return out.join(' · ');
+  }
+  function bondLineText(team, hint) {
+    var bs = E.bondsOf(team);
+    if (!bs.length) return hint ? t('bondNone') : '';
+    return t('bondLine', { list: bs.map(function (b) { return t('bond.' + b.id) + ' (' + bondFx(b.bond) + ')'; }).join(', ') });
+  }
+  var schemeNote = '';
+  function openSchemes() { schemeNote = ''; show('scheme'); cardsIn = true; renderSchemes(); cardsIn = false; }
+  function renderSchemes() {
+    $('sCoins').textContent = t('coins', { n: rec.coins.toLocaleString() });
+    $('sSlots').textContent = schemeLineText();
+    var list = $('schemeList');
+    list.textContent = '';
+    E.SCHEME_IDS.forEach(function (id, si) {
+      var def = E.SCHEMES[id], own = !!rec.schemes[id], on = rec.slots.indexOf(id) >= 0;
+      var card = document.createElement('div');
+      card.className = 's-card' + (on ? ' is-on' : '') + (own ? '' : ' is-locked');
+      var ic = document.createElement('span'); ic.className = 's-ico'; ic.innerHTML = schemeSvg(id, 's-svg'); card.appendChild(ic);
+      var tx = document.createElement('div'); tx.className = 's-text';
+      var b = document.createElement('b'); b.textContent = schemeName(id); tx.appendChild(b);
+      var d = document.createElement('small'); d.textContent = schemeDesc(id); tx.appendChild(d);
+      card.appendChild(tx);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = own ? (on ? 's-btn is-on' : 's-btn') : 's-btn is-buy';
+      btn.textContent = own ? t(on ? 'schemeOn' : 'schemeTake') : t('schemeBuy', { n: def.cost.toLocaleString() });
+      if (!own) {   /* price over the verb, so the description keeps its width */
+        btn.textContent = '';
+        var pr = document.createElement('b'); pr.textContent = t('schemePrice', { n: def.cost.toLocaleString() }); btn.appendChild(pr);
+        var vb = document.createElement('span'); vb.textContent = t('schemeBuyVerb'); btn.appendChild(vb);
+      }
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.setAttribute('aria-label', schemeName(id) + ', ' + (own ? btn.textContent : t('schemeBuy', { n: def.cost.toLocaleString() })));
+      btn.addEventListener('click', function () { schemeTap(id); });
+      card.appendChild(btn);
+      stagger(card, si);
+      list.appendChild(card);
+    });
+    var bl = $('bondList');
+    bl.textContent = '';
+    var active = E.bondsOf(rec.team).map(function (x) { return x.id; });
+    E.BONDS.forEach(function (bd, bi) {
+      var row = document.createElement('div');
+      var on = active.indexOf(bd.id) >= 0;
+      row.className = 'b-row' + (on ? ' is-on' : '');
+      var h = document.createElement('b'); h.textContent = t('bond.' + bd.id) + (on ? ' · ' + t('bondOnTag') : ''); row.appendChild(h);
+      var who = bd.ids.map(function (id) { return nm(U.BY_ID[id]); }).join('·');
+      var need = bd.need && bd.need < bd.ids.length ? t('bondNeed', { n: bd.need }) : t('bondAll');
+      var sm = document.createElement('small'); sm.textContent = who + ' (' + need + ') → ' + bondFx(bd); row.appendChild(sm);
+      stagger(row, E.SCHEME_IDS.length + bi);
+      bl.appendChild(row);
+    });
+    $('sNote').textContent = schemeNote;
+  }
+  function schemeTap(id) {
+    var def = E.SCHEMES[id];
+    if (!rec.schemes[id]) {
+      if (rec.coins < def.cost) { schemeNote = t('noCoins'); sfx('no'); renderSchemes(); return; }
+      rec.coins -= def.cost; rec.schemes[id] = true;
+      sfx('levelUp');
+      schemeNote = t('schemeBought', { name: schemeName(id) });
+    } else {
+      var at = rec.slots.indexOf(id);
+      if (at >= 0) { rec.slots.splice(at, 1); schemeNote = t('schemeOff', { name: schemeName(id) }); }
+      else {
+        var old = rec.slots.length >= E.SCHEME_SLOTS ? rec.slots.shift() : null;
+        rec.slots.push(id);
+        schemeNote = old ? t('schemeSwap', { name: schemeName(id), old: schemeName(old) }) : t('schemeTook', { name: schemeName(id) });
+      }
+      sfx('deploy');
+    }
+    saveRec();
+    renderSchemes();
+  }
+  $('schemeBtn').addEventListener('click', openSchemes);
+  $('schemeBack').addEventListener('click', function () { show('start'); });
+
   /* ---------- recruit (장수 모집): coins from battles only, no money, no ads ---------- */
   var gachaLast = [], gachaBusy = false;
   function openGacha() { gachaLast = []; show('gacha'); renderGacha(); }
@@ -626,7 +746,12 @@
       rv.appendChild(back);
       return;
     }
-    if (!gachaLast.length) { rv.className = 'g-reveal'; var e = document.createElement('p'); e.className = 'g-empty'; e.textContent = t('gachaEmpty'); rv.appendChild(e); return; }
+    if (!gachaLast.length) {   /* v1.7.0: a resting face-down card and one next step, not an empty black box */
+      rv.className = 'g-reveal is-empty';
+      var still = document.createElement('div'); still.className = 'g-back is-still'; still.setAttribute('aria-hidden', 'true'); rv.appendChild(still);
+      var e = document.createElement('p'); e.className = 'g-empty'; e.textContent = t('gachaEmpty'); rv.appendChild(e);
+      return;
+    }
     var order = { legend: 3, hero: 2, rare: 1, common: 0 }, best = gachaLast[0];
     gachaLast.forEach(function (r) { if (order[r.tier] > order[best.tier] || (order[r.tier] === order[best.tier] && r.isNew && !best.isNew)) best = r; });
     var bd = U.BY_ID[best.id];
@@ -713,7 +838,8 @@
     var seed = seedOverride || (Date.now() & 0x7fffffff);
     battle = new E.Battle({ seed: seed, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
-      myLevels: rec.lv, myKeep: rec.keep, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field });
+      myLevels: rec.lv, myKeep: rec.keep, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
+      schemes: rec.slots.slice(), enemySchemes: stage.schemes, bonds: true });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};
     stopT = 0; stopAt = -1; streak = 0; streakT = -9; spBanner = null;
     makeWeather();
@@ -721,11 +847,12 @@
     $('coachOv').hidden = true;
     $('stageName').textContent = n + '. ' + t('stage.' + n);
     var bn = battle.sides[0].bonus;
-    $('bonusLine').textContent = bn ? lbl(U.NATION_BONUS[bn]) : '';
+    $('bonusLine').textContent = bonusText();
     $('wxChip').textContent = chipText();
     if (battle.comboId) { spBanner = { text: t('comboOn', { name: t('combo.' + battle.comboId), desc: t('combo.' + battle.comboId + '.desc') }), until: 3, wx: true }; }
     buildDeploy();
     buildSpecial();
+    buildSchemes();
     show('play');
     sizeField();
     sfx('march');
@@ -820,6 +947,38 @@
     updateUi(true);
   }
   $('spBtn').addEventListener('click', trySpecial);
+
+  /* v1.7.0: the nation bonus and the bonds of this line-up, on one line under my castle */
+  function bonusText() {
+    var bn = battle.sides[0].bonus, parts = [];
+    if (bn) parts.push(lbl(U.NATION_BONUS[bn]));
+    var bl = bondLineText(rec.team, false);
+    if (bl) parts.push(bl);
+    return parts.join(' · ');
+  }
+  /* v1.7.0 계략 buttons: one per carried stratagem, each used once */
+  var schemeBtns = [];
+  function buildSchemes() {
+    var row = $('schemeRow'), list = battle.sides[0].schemes;
+    row.textContent = ''; schemeBtns = [];
+    row.hidden = !list.length;
+    list.forEach(function (sc, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tool-btn tool-btn--scheme';
+      b.innerHTML = '<span class="t-head">' + schemeSvg(sc.id) + '<b></b></span><small class="t-desc"></small><span class="t-cost"></span>';
+      b.querySelector('b').textContent = schemeName(sc.id);
+      b.querySelector('.t-desc').textContent = schemeDesc(sc.id);
+      b.addEventListener('click', function () { tryScheme(i); });
+      row.appendChild(b);
+      schemeBtns.push(b);
+    });
+  }
+  function tryScheme(i) {
+    if (!battle || battle.over || paused) return;
+    if (battle.useScheme(0, i)) press(schemeBtns[i]); else sfx('no');
+    updateUi(true);
+  }
 
   function tryDeploy(i) {
     if (!battle || battle.over || paused) return;
@@ -1085,6 +1244,26 @@
         if (e.side === 0) buzz(e.boost ? 40 : 25);
         sfx('special', e.side === 0 && e.boost);
         say(spT);
+      } else if (e.k === 'scheme') {   // v1.7.0 계략: a banner, a flag from the castle and the stratagem's own mark
+        var mine = e.side === 0, cy4 = mine ? Y_BOT : Y_TOP;
+        var scT = mine ? t('schemeUse', { name: schemeName(e.id), desc: schemeDesc(e.id) }) : t('schemeTheirs', { name: schemeName(e.id), desc: schemeDesc(e.id) });
+        spBanner = { text: scT, until: battle.t + 2.6, mine: mine };
+        add({ k: 'flag', x: 195, y: cy4, id: e.id, side: e.side, life: 1.4 });
+        add({ k: 'wave', x: 195, y: cy4, life: 0.6 });
+        for (var sj = 0; sj < battle.units.length; sj++) {
+          var su = battle.units[sj];
+          if (su.dead) continue;
+          var sx = xOf(su.lane), sy = yOf(su.x);
+          if (e.id === 'chain' && su.side !== e.side) add({ k: 'links', x: sx, y: sy + 8, life: 0.9 });
+          else if ((e.id === 'empty' || (e.id === 'discord' && su.uid === e.uid)) && su.side !== e.side) { add({ k: 'star', x: sx, y: sy - 40, big: true, life: 0.3 }); sparks(sx, sy - 40, '#D9C9F2', 5, 80); }
+          else if (e.id === 'feint' && su.side !== e.side) add({ k: 'amb', x: sx, y: sy - 50, life: 0.9 });
+          else if (e.id === 'feint' && su.side === e.side) add({ k: 'dust', x: sx, y: sy + 8, life: 0.4 });
+          else if ((e.id === 'morale' || e.id === 'supply') && su.side === e.side) sparks(sx, sy - 24, e.id === 'morale' ? '#FF8A6A' : '#FFD24A', 3, 60);
+        }
+        flash = 0.12; kick(0.15); hold(0.06);
+        if (mine) buzz(20);
+        sfx('special', false);
+        say(scT);
       } else if (e.k === 'mend') {   // a guard special patched the castle
         add({ k: 'heal', x: 195 + (Math.random() - 0.5) * 40, y: e.side === 1 ? 96 : 372, n: e.n, life: 0.9 });
       } else if (e.k === 'wx') {
@@ -1658,6 +1837,12 @@
         rect(g, s, ux + 5 - tw * 4, uy - 68 - tall, 4, 4, '#FFD24A');
       }
       if (u.burnT > 0) rect(g, s, ux - 4, uy - 10 - (Math.floor(battle.t * 10) % 3) * 3, 3, 3, '#FF8A2A');
+      if (u.chainT > 0) {   // v1.7.0 연환계: iron links at the feet
+        for (var cl = 0; cl < 3; cl++) { rect(g, s, ux - 13 + cl * 9, uy + 12, 8, 2, '#8A93A3'); rect(g, s, ux - 13 + cl * 9, uy + 16, 8, 2, '#4A5260'); rect(g, s, ux - 13 + cl * 9, uy + 12, 2, 6, '#8A93A3'); }
+      }
+      if (u.ambT > 0) {   // v1.7.0 거짓퇴각: caught out, an orange mark over the head
+        rect(g, s, ux - 1, uy - 80 - tall, 3, 7, '#FF8A2A'); rect(g, s, ux - 1, uy - 71 - tall, 3, 3, '#FF8A2A');
+      }
       /* v1.5.0: heroes wear a name tag in their side colour; soldiers a small pennant */
       /* v1.6.0: the tag sits under the feet (below the team disc), so it never covers a face or the fight */
       if (u.def.tier !== 'soldier') tags.push([nm(u.def), ux, uy + 23, u.side]);
@@ -1997,6 +2182,36 @@
         g.beginPath(); g.ellipse(f.x * s, f.y * s, rI * 0.8 * s, rI * 0.7 * s, 0, 0, Math.PI * 2); g.fill();
       } else if (f.k === 'cutin') {
         drawCutin(g, s, f, p);
+      } else if (f.k === 'flag') {
+        /* v1.7.0 계략 깃발: a war banner rises from the castle and flaps, the stratagem's first letter on it */
+        var up = f.side === 0 ? -1 : 1, rise = REDUCED ? 1 : Math.min(1, p / 0.25);
+        var poleH = 70 * rise, px0 = f.x - 60, fy = f.y + up * 18, top = fy + up * poleH;
+        g.globalAlpha = p > 0.75 ? Math.max(0, 1 - (p - 0.75) / 0.25) : 1;
+        rect(g, s, px0 - 2, Math.min(fy, top), 4, poleH, INK);
+        rect(g, s, px0 - 1, Math.min(fy, top), 2, poleH, '#8A5A33');
+        var wav = REDUCED ? 0 : Math.sin(f.t * 14) * 3, cw = 64, ch = 40, cy = up < 0 ? top : top - ch;
+        g.beginPath();
+        g.moveTo((px0 + 2) * s, cy * s);
+        g.quadraticCurveTo((px0 + cw / 2) * s, (cy + wav) * s, (px0 + cw) * s, (cy + wav * 0.5) * s);
+        g.lineTo((px0 + cw - 8) * s, (cy + ch / 2) * s);
+        g.lineTo((px0 + cw) * s, (cy + ch - wav * 0.5) * s);
+        g.quadraticCurveTo((px0 + cw / 2) * s, (cy + ch - wav) * s, (px0 + 2) * s, (cy + ch) * s);
+        g.closePath();
+        g.fillStyle = f.side === 0 ? '#C0392B' : '#26497F'; g.fill();
+        g.lineWidth = Math.max(2, Math.round(2 * s)); g.strokeStyle = INK; g.stroke();
+        popText(g, s, schemeName(f.id).charAt(0), px0 + cw / 2 - 2, cy + ch / 2 + 1, 24, '#FFE7A8', 1);
+        g.globalAlpha = 1;
+      } else if (f.k === 'links') {
+        /* v1.7.0 연환계: two iron links snap shut around a chained foe's feet */
+        var shut = REDUCED ? 1 : Math.min(1, p / 0.3), gap = 10 * (1 - shut);
+        g.globalAlpha = p > 0.7 ? Math.max(0, 1 - (p - 0.7) / 0.3) : 1;
+        g.lineWidth = Math.max(2, Math.round(3 * s));
+        [[-7 - gap, '#4A5260'], [7 + gap, '#8A93A3']].forEach(function (lk) {
+          g.beginPath(); g.ellipse((f.x + lk[0]) * s, f.y * s, 9 * s, 5 * s, 0, 0, Math.PI * 2);
+          g.strokeStyle = INK; g.lineWidth = Math.max(3, Math.round(5 * s)); g.stroke();
+          g.strokeStyle = lk[1]; g.lineWidth = Math.max(2, Math.round(3 * s)); g.stroke();
+        });
+        g.globalAlpha = 1;
       } else if (f.k === 'star') {
         var L = (f.big ? 16 : 10) * (1 - p * 0.4), th = f.big ? 4 : 2;
         rect(g, s, f.x - L, f.y - th / 2, L * 2, th, '#FFFFFF');
@@ -2123,6 +2338,21 @@
         sb.setAttribute('aria-label', t('a11y.sp', { sp: spName(0), n: pct }) + ', ' + t('spDesc', { name: nm(U.BY_ID[me.lead]), desc: spDesc(me.lead) }) + (boost ? ' · ' + t('spBoost', { wx: t('weather.' + sp.wx) }) : '') + (pct >= 100 ? ', ' + t('tapNow') : ''));
       }
     }
+    var scs = battle.sides[0].schemes;
+    for (var si2 = 0; si2 < schemeBtns.length; si2++) {
+      var sc2 = scs[si2], wait = Math.max(0, Math.ceil(E.SCHEME_READY - battle.t));
+      var st2 = sc2.used ? 'used' : wait > 0 ? 'wait' + wait : 'ready';
+      if (force || lastUi['sc' + si2] !== st2) {
+        lastUi['sc' + si2] = st2;
+        var sb2 = schemeBtns[si2];
+        sb2.disabled = sc2.used;
+        sb2.classList.toggle('is-off', st2 !== 'ready');
+        sb2.classList.toggle('is-ready', st2 === 'ready');
+        var stt = sc2.used ? t('schemeUsed') : wait > 0 ? t('schemeWait', { s: wait }) : t('schemeReady');
+        sb2.querySelector('.t-cost').textContent = stt;
+        sb2.setAttribute('aria-label', t('a11y.scheme', { name: schemeName(sc2.id), state: stt }) + ', ' + schemeDesc(sc2.id));
+      }
+    }
     var ev = battle.event, bn = $('eventBanner');
     var spOn = spBanner && battle.t < spBanner.until;
     var evKey = spOn ? 'sp' + spBanner.text : ev ? ev.type + ev.side + Math.ceil(ev.until - battle.t) : '';
@@ -2182,6 +2412,7 @@
     title.classList.toggle('is-lose', !won);
     $('resultStats').textContent = t('stats', { d: me.deployed, k: me.kills, t: fmtClock(battle.t) });
     $('resultCoins').textContent = gain ? t(first ? 'rewardFirst' : 'reward', { n: gain }) : '';
+    if (gain) rollNum($('resultCoins'), gain, function (n) { return t(first ? 'rewardFirst' : 'reward', { n: n }); });
     $('resultCoins').hidden = !gain;
     $('resultDaily').textContent = daily ? t('dailyGot', { n: daily }) : '';
     $('resultDaily').hidden = !daily;
@@ -2199,6 +2430,18 @@
     show('result');
   }
   var nextStageN = 1;
+  /* v1.7.0: the coin reward counts up once, so the gain is felt (shown whole under reduced motion) */
+  var rollT = 0;
+  function rollNum(el, to, fmt) {
+    cancelAnimationFrame(rollT);
+    if (REDUCED) { el.textContent = fmt(to); return; }
+    var t0 = performance.now(), dur = 600;
+    (function step(now) {
+      var k = Math.min(1, (now - t0) / dur), e2 = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(Math.round(to * e2));
+      if (k < 1) rollT = requestAnimationFrame(step);
+    })(t0);
+  }
   $('nextBtn').addEventListener('click', function () { startBattle(nextStageN); });
   $('homeBtn').addEventListener('click', function () { show('start'); });
   $('recruitBtn').addEventListener('click', openGacha);
@@ -2209,12 +2452,13 @@
     if (current === 'start') renderStart();
     else if (current === 'roster') renderRoster();
     else if (current === 'gacha') renderGacha();
+    else if (current === 'scheme') renderSchemes();
     else if (current === 'play' && battle) {
       $('stageName').textContent = stage.n + '. ' + t('stage.' + stage.n);
-      var bn = battle.sides[0].bonus;
-      $('bonusLine').textContent = bn ? lbl(U.NATION_BONUS[bn]) : '';
+      $('bonusLine').textContent = bonusText();
       $('wxChip').textContent = chipText();
       buildSpecial();
+      buildSchemes();
       updateUi(true);
     }
   }
@@ -2222,7 +2466,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.6.0',
+    version: '1.7.0',
     state: function () {
       var b = battle;
       return {
@@ -2235,7 +2479,9 @@
         event: b && b.event ? { type: b.event.type, side: b.event.side } : null,
         special: b ? { lead: b.sides[0].lead, gauge: +b.sides[0].special.toFixed(2), used: b.sides[0].specials, theirs: b.sides[1].specials } : null,
         wxShifted: b ? b.wxShifted : false, field: stage ? stage.field : null, combo: b ? b.comboId : '',
-        coach: !$('coachOv').hidden
+        coach: !$('coachOv').hidden,
+        schemes: rec.slots.slice(), bonds: E.bondsOf(rec.team).map(function (x) { return x.id; }),
+        schemeUsed: b ? [b.sides[0].schemesUsed, b.sides[1].schemesUsed] : null
       };
     },
     setSeed: function (n) { seedOverride = n | 0; },
@@ -2252,6 +2498,8 @@
       if (battle.over) endBattle();
     },
     special: function () { trySpecial(); return battle ? battle.sides[0].specials : 0; },
+    schemes: function () { openSchemes(); },
+    scheme: function (i) { tryScheme(i || 0); return battle ? battle.sides[0].schemesUsed : 0; },
     fill: function () { if (battle) battle.sides[0].special = 1; updateUi(true); },
     give: function (food) { if (battle) battle.sides[0].food += food; updateUi(true); },
     deploy: function (i) { tryDeploy(i); return battle ? battle.sides[0].deployed : 0; },

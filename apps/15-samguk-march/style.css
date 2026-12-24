@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Styles (v1.6.0)
+/* MonoMint · NO.15 삼국 대행진 — Styles (v1.7.0)
    Built to the 390px mockup made before the build (start / battle / line-up):
    hanji paper page (#F3E6C8), ink text (#2B2118), cream cards, one red main
    button, and nation colours (Shu green, Wei blue, Wu red) on card borders.
@@ -849,3 +849,216 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .mm-cross.mm-cross a { border: 2px solid var(--ink); background: var(--card); color: var(--ink); font-size: 16px; font-weight: 800; }
 .mm-cross.mm-cross a:hover, .mm-cross.mm-cross a:focus-visible { border-color: var(--red); }
 .mm-cross.mm-cross .mm-cross-f { padding: 4px 10px; border-radius: 999px; background: var(--shu); color: #fff; font-size: 14px; font-weight: 900; }
+
+/* ---------- v1.7.0 press feedback + soft cards ----------
+   Built to the MonoMint UI rules (Monomint.Skills: mm-ui-ux-pro, soft-card-scope, gamedev-feedback;
+   design/DESIGN.md): feedback inside 100 ms, one main button per screen, three levels of hierarchy,
+   cards with a light top-left edge and a dark bottom-right edge instead of flat grey, and a press
+   that sinks the card into its own shadow. This game keeps its own parchment colours. */
+.btn-ghost, .link-btn, .stage-btn, .u-card, .slot, .d-btn, .tool-btn, .s-btn, .lv-btn, .d-act, .chip-btn, .p-btn, .s-card, .g-btns button {
+  transition: transform .08s ease-out, box-shadow .08s ease-out, filter .08s ease-out, background-color .12s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-ghost:active { transform: translateY(2px); box-shadow: inset 0 2px 0 #FFFFFF, 0 1px 0 rgba(43, 33, 24, .25); }
+.stage-btn:not([disabled]):active, .u-card:active, .slot:not(.slot--empty):active, .d-btn:not(:disabled):active, .tool-btn:not(:disabled):active, .lv-btn:not([disabled]):active, .d-act:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -1px 0 rgba(43, 33, 24, .1), 0 0 0 rgba(43, 33, 24, .18);
+  filter: brightness(.97);
+}
+.link-btn:active, .chip-btn:active { transform: scale(.95); }
+@media (hover: hover) {
+  .stage-btn:not([disabled]):hover, .u-card:hover, .tool-btn:not(:disabled):hover, .s-btn:hover, .lv-btn:not([disabled]):hover, .p-btn:hover { filter: brightness(1.04); }
+}
+.btn-main:focus-visible, .btn-ghost:focus-visible, .link-btn:focus-visible, .stage-btn:focus-visible, .u-card:focus-visible, .slot:focus-visible,
+.d-btn:focus-visible, .tool-btn:focus-visible, .s-btn:focus-visible, .lv-btn:focus-visible, .d-act:focus-visible, .chip-btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* start: one 출진 준비 card, a row each for coins, castle and stratagems */
+.prep {
+  margin: 14px 0 0;
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: inset 1px 1px 0 #FFFFFF, inset -1px -2px 0 rgba(43, 33, 24, .1), 0 3px 0 rgba(43, 33, 24, .18);
+}
+.prep .p-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 56px; margin: 0; padding: 6px 0; }
+.prep .p-row ~ .p-row { border-top: 1px dashed var(--line); }
+.p-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #F3E6C8; box-shadow: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 rgba(43, 33, 24, .16); }
+.p-ico svg { width: 26px; height: 26px; }
+.prep .coin-line, .prep .keep-line { flex: 1 1 120px; min-width: 0; color: var(--ink); font-size: 16px; font-weight: 900; line-height: 1.3; }
+.prep .keep-line { color: var(--ink); }
+.p-btn {
+  flex: none;
+  margin-left: auto;
+  padding: 0 14px;
+  border: 2px solid var(--red);
+  border-radius: 999px;
+  background: #FFF1D2;
+  box-shadow: inset 0 2px 0 #FFFFFF, 0 2px 0 rgba(179, 38, 30, .35);
+  white-space: nowrap;
+}
+.p-btn:active { transform: translateY(2px); box-shadow: inset 0 2px 0 #FFFFFF, 0 0 0 rgba(179, 38, 30, .35); }
+.p-btn[disabled] { border-color: var(--line); background: #EADBB8; color: var(--sub); box-shadow: none; }
+.prep .p-note { margin: 0 0 4px; }
+.prep .p-note:empty { display: none; }
+.bond-line {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--gold);
+  border-radius: 8px;
+  background: #FFF1D2;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.bond-line:empty { display: none; }
+
+/* roster: locked heroes become an ink silhouette on a hatched, dashed card, so owned ones stand out */
+.u-card.is-locked {
+  border-style: dashed;
+  border-color: #8C7A5E;
+  background: repeating-linear-gradient(135deg, #EFE2C2 0 6px, #E8D8B0 6px 12px);
+  box-shadow: none;
+}
+.u-card.is-locked canvas { filter: brightness(0); opacity: .42; background: none; }
+.u-card.is-locked b { color: var(--sub); }
+.u-card .lock-mark {
+  top: auto;
+  right: auto;
+  bottom: 26px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px 1px 5px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.u-card .lock-mark::before {
+  content: '';
+  width: 10px;
+  height: 12px;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5' fill='none' stroke='%23FFF8E6' stroke-width='1.6'/%3E%3Crect x='1' y='5' width='8' height='6.5' rx='1.2' fill='%23FFF8E6'/%3E%3C/svg%3E");
+}
+.u-card:not(.is-locked) { background: linear-gradient(#FFFCF2, var(--card) 60%); }
+.u-card.is-in { background: #FBE2B6; }
+.lv-row { flex-wrap: wrap; }
+.lv-row .d-moves { flex: 1 1 140px; min-width: 0; }
+.lv-btn { margin-left: auto; padding: 0 14px; font-size: 16px; white-space: nowrap; box-shadow: inset 0 2px 0 #FFFFFF, 0 2px 0 rgba(201, 138, 18, .45); }
+.lv-btn[disabled] { box-shadow: none; }
+
+/* cards come in one after another (30 ms apart) when a list screen opens */
+.is-in-anim { animation: card-in .28s ease-out both; }
+@keyframes card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* recruit: before the first pull, a resting face-down card and one next step, not a black box */
+.g-reveal.is-empty {
+  gap: 16px;
+  min-height: 240px;
+  border: 2px dashed #C9B27C;
+  background: radial-gradient(ellipse at 50% 40%, #FFFCF2, #F3E6C8 75%);
+  color: var(--ink);
+}
+.g-back.is-still { width: 96px; height: 128px; transform: rotate(-5deg); animation: none; box-shadow: inset 0 0 0 5px #2B2118, 10px 6px 0 -2px #C9B27C, 10px 6px 0 0 var(--ink); }
+.g-reveal.is-empty .g-empty { max-width: 300px; color: var(--sub); font-weight: 800; }
+
+/* result: a parchment card holds the outcome; the smaller actions under it carry an icon each */
+.screen--result { padding-top: 28px; }
+.result-card {
+  position: relative;
+  padding: 22px 16px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 0%, #FFFCF2, var(--card) 70%);
+  box-shadow: inset 1px 1px 0 #FFFFFF, inset -1px -2px 0 rgba(43, 33, 24, .1), 0 4px 0 rgba(43, 33, 24, .22);
+  overflow: hidden;
+}
+.result-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px; background: linear-gradient(90deg, var(--shu), var(--gold), var(--wu)); }
+.result-card .result-end { margin-top: 4px; }
+.result-acts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 0; }
+.result-acts .btn-ghost { width: 100%; margin: 0; padding: 0 12px; font-size: 18px; }
+.result-acts .btn-ghost[hidden] { display: none; }
+.btn-ico { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-ico::before { content: ''; flex: none; width: 22px; height: 22px; background: no-repeat center / contain; }
+.btn-ico--recruit::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 22V3' stroke='%232B2118' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M7 4h12l-3 4 3 4H7z' fill='%23B3261E' stroke='%232B2118' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.btn-ico--home::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 11 12 4l9 7' fill='none' stroke='%232B2118' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M6 10v10h12V10' fill='%23E0A52C' stroke='%232B2118' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M10 20v-5h4v5' fill='%232B2118'/%3E%3C/svg%3E"); }
+
+/* 계략 상점: menu cards (icon tile, name, one line, action on the right) */
+.screen--scheme .hint { margin-bottom: 4px; }
+.s-list { display: grid; gap: 8px; margin: 12px 0 0; }
+.s-card {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  padding: 10px 10px 10px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: inset 1px 1px 0 #FFFFFF, inset -1px -2px 0 rgba(43, 33, 24, .1), 0 2px 0 rgba(43, 33, 24, .18);
+}
+.s-card.is-on { border-color: var(--red); background: #FFF1D2; box-shadow: inset 0 0 0 1px var(--red), 0 2px 0 rgba(179, 38, 30, .3); }
+.s-ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: #F3E6C8; box-shadow: inset 1px 1px 0 #FFFFFF, inset -1px -1px 0 rgba(43, 33, 24, .16); }
+.s-svg { width: 32px; height: 32px; }
+.s-card.is-locked .s-ico { background: #EADBB8; }
+.s-card.is-locked .s-svg { filter: grayscale(.7); opacity: .75; }
+.s-text b { display: block; font-size: 17px; font-weight: 900; line-height: 1.25; }
+.s-text small { display: block; margin-top: 2px; color: var(--sub); font-size: 15px; line-height: 1.4; word-break: keep-all; }
+.s-btn {
+  min-width: 76px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 2px 0 #FFFFFF, 0 2px 0 rgba(43, 33, 24, .3);
+}
+.s-btn.is-buy { border-color: #8A5A00; background: linear-gradient(#FFE39A, #F0C24A); }
+.s-btn.is-on { border-color: var(--red); background: var(--red); color: #FFFFFF; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .25), 0 2px 0 rgba(90, 16, 10, .5); }
+.s-btn:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .25), 0 0 0 rgba(43, 33, 24, .3); }
+.screen--scheme .row-title { margin-top: 22px; }
+.b-list { display: grid; gap: 6px; margin: 8px 0 0; }
+.b-row { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.b-row b { display: block; font-size: 16px; font-weight: 900; }
+.b-row small { display: block; margin-top: 2px; color: var(--sub); font-size: 15px; line-height: 1.4; word-break: keep-all; }
+.b-row.is-on { border: 2px solid var(--gold); background: #FFF1D2; }
+.b-row.is-on b { color: #7A4E00; }
+.screen--scheme .fine { margin: 16px 0 0; color: var(--sub); font-size: 14px; text-align: center; }
+
+/* battle: the carried stratagems sit under the tools, one each */
+.tools--scheme { margin-top: 8px; }
+.tools--scheme[hidden] { display: none; }
+.tool-btn--scheme { min-height: 76px; }
+.tool-btn--scheme .t-ico { color: var(--red); }
+.tool-btn--scheme.is-ready { background: #FFE3E0; box-shadow: inset 0 0 0 2px var(--red); }
+.tool-btn--scheme:disabled { opacity: .55; cursor: default; }
+
+@media (max-width: 340px) {
+  .s-card { grid-template-columns: 40px minmax(0, 1fr); }
+  .s-ico { width: 40px; height: 40px; }
+  .s-btn { grid-column: 1 / -1; width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-ghost, .link-btn, .stage-btn, .u-card, .slot, .d-btn, .tool-btn, .s-btn, .lv-btn, .d-act, .chip-btn, .p-btn, .s-card, .g-btns button { transition: none; }
+  .is-in-anim { animation: none; }
+  .btn-ghost:active, .stage-btn:active, .u-card:active, .slot:active, .d-btn:active, .tool-btn:active, .lv-btn:active, .d-act:active,
+  .link-btn:active, .chip-btn:active, .p-btn:active, .s-btn:active { transform: none; }
+}
+.s-btn.is-buy { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 84px; padding: 4px 10px; border-radius: 14px; line-height: 1.15; }
+.s-btn.is-buy b { font-size: 16px; font-weight: 900; }
+.s-btn.is-buy span { font-size: 14px; font-weight: 800; color: #5A3A00; }
+@media (max-width: 340px) { .s-btn.is-buy { flex-direction: row; gap: 6px; border-radius: 999px; } }

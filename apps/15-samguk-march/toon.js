@@ -1,4 +1,4 @@
-/* 삼국 대행진 · 툰 클레이 화풍 (v1.6.0)
+/* 삼국 대행진 · 툰 클레이 화풍 (v1.7.0)
    설계서 v4의 화풍: 굵은 외곽선 + 셀 셰이딩 + 점토 질감. 그림 파일 없이 SVG 문자열로 그리고,
    브라우저가 한 번 이미지로 바꾼 뒤 game.js가 캔버스에 구워 씁니다.
    준비가 덜 된 동안에는 units.js의 픽셀 그림이 그대로 대신 나옵니다. */
@@ -89,6 +89,10 @@
       o += SP('M88 30 l6 -12 6 12Z', STL, 3);
       o += TC('rect', 'x="76" y="28" width="36" height="72" rx="18"', '#7A5230', 5, 6, 4);
       [[86, 44], [102, 54], [86, 66], [102, 78], [90, 88]].forEach(function (p) { o += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.2" fill="' + STL + '" stroke="' + O + '" stroke-width="2"/>'; });
+    } else if (w === 'axe') {   // v1.7.0 서황: a long haft with one broad crescent blade
+      o += TL('M94 140 V18', 6, WOOD);
+      o += TP('M96 22 Q124 12 130 42 Q126 70 100 64 L96 58Z', STL, 4.5, 4, 3) + KL('M112 24 Q124 40 120 58', '#AEB9C2', 2);
+      o += SP('M92 28 L80 36 L92 44Z', STL, 3) + collar(94, 66) + tassel(94, 75);
     } else if (w === 'whip') {
       o += TL('M94 134 V106', 6, '#D23A2E');
       for (var j = 0; j < 6; j++) o += TC('rect', 'x="87" y="' + (90 - j * 13) + '" width="14" height="13" rx="4"', j % 2 ? STL : '#BCC6CE', 3.5, 3, 2);
@@ -244,7 +248,7 @@
     return '<g transform="scale(.5)">' + o + '</g>';
   }
 
-  /* ---------- 장수 20명 · 고전 소설 속 특징(얼굴·수염·모자·무기)만 · 오리지널 그림 ---------- */
+  /* ---------- 장수 24명 · 고전 소설 속 특징(얼굴·수염·모자·무기)만 · 오리지널 그림 ---------- */
   var HEROES = {
     guanyu: { skin: '#D9573F', robe: '#3E9E5A', arm: '#2E7D4F', cape: '#24553A', hat: 'scarf', hc: '#3E9E5A', beard: 'long', bc: '#1E1712', wpn: 'guandao', eyeT: 'phoenix', mouth: 'none' },
     zhangfei: { skin: '#E2A877', robe: '#3A4A40', arm: '#2F363C', cape: '#7A2A22', hat: 'helm', hc: '#2B2B2B', rim: '#8A939B', plume: '#D23A2E', beard: 'wild', bc: '#1E1712', wpn: 'snake', eyeT: 'angry', mouth: 'shout' },
@@ -265,7 +269,11 @@
     ganning: { robe: '#D2432F', arm: '#7A2A1E', cape: '#E0A52C', hat: 'helm', hc: '#93281C', rim: GOLD, feather: 1, wpn: 'dao', eyeT: 'angry', mouth: 'grin', horse: '#5A3A26' },
     taishici: { robe: '#D2432F', arm: '#93281C', cape: '#6B2A1E', hat: 'helm', hc: '#93281C', rim: GOLD, plume: GOLD, beard: 'goatee', bc: '#1E1712', wpn: 'bow', eyeT: 'bright', mouth: 'smile' },
     lumeng: { robe: '#93281C', arm: '#8A5A2E', cape: '#D2432F', hat: 'scarf', hc: '#D2432F', beard: 'mous', bc: '#1E1712', wpn: 'dao', eyeT: 'dot', mouth: 'smirk' },
-    huanggai: { skin: '#E8B184', robe: '#93281C', arm: '#8A5A2E', cape: '#6B2A1E', hat: 'helm', hc: '#6B4426', rim: '#C5CED6', beard: 'long', bc: '#EDE8DE', wpn: 'whip', eyeT: 'old', mouth: 'none' }
+    huanggai: { skin: '#E8B184', robe: '#93281C', arm: '#8A5A2E', cape: '#6B2A1E', hat: 'helm', hc: '#6B4426', rim: '#C5CED6', beard: 'long', bc: '#EDE8DE', wpn: 'whip', eyeT: 'old', mouth: 'none' },
+    weiyan: { skin: '#D99A6C', robe: '#2E7D4F', arm: '#3A4A40', cape: '#7A2A22', hat: 'helm', hc: '#3A4A40', rim: GOLD, plume: '#2B2B2B', beard: 'mous', bc: '#1E1712', wpn: 'dao', eyeT: 'angry', mouth: 'smirk' },
+    xuhuang: { robe: '#26497F', arm: '#5A6A7E', cape: '#3F72C8', hat: 'helm', hc: '#5A6A7E', rim: '#C5CED6', plume: GOLD, beard: 'goatee', bc: '#1E1712', wpn: 'axe', eyeT: 'bright', mouth: 'none' },
+    luxun: { robe: '#D2432F', trim: '#F4F1E8', hat: 'cap', hc: '#93281C', wpn: 'fan', eyeT: 'bright', mouth: 'smile' },
+    pangtong: { skin: '#D9A47A', robe: '#6B5A3A', trim: '#3E9E5A', hat: 'cap', hc: '#3A3020', beard: 'wild', bc: '#2A2018', wpn: 'fan', eyeT: 'dot', mouth: 'grin' }
   };
   function soldier(id, nat) {
     var d = { robe: NAT[nat].A, hat: 'helm', hc: NAT[nat].a, wpn: id === 'archer' ? 'bow' : 'spear', eyeT: 'bright', mouth: 'smile', soldier: 1 };
@@ -507,7 +515,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.6.0',
+    VERSION: '1.7.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     unitSvg: unitSvg, castleSvg: castleSvg, groundSvg: groundSvg,

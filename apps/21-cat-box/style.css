@@ -4,8 +4,8 @@
 html, body { background: var(--cb-bg); color: var(--cb-ink); }
 body { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; font-size: 16px; word-break: keep-all; }
 .app { max-width: 390px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: calc(6px + env(safe-area-inset-top)) 12px 6px; }
-button { font: inherit; color: inherit; min-height: 44px; border: 2px solid var(--cb-box); background: var(--cb-btn); border-radius: 12px; cursor: pointer; }
-button:disabled { opacity: .55; cursor: default; }
+button { font: inherit; color: inherit; min-height: 44px; border: 2px solid var(--cb-box); background: var(--cb-btn); border-radius: 12px; cursor: pointer; box-shadow: 0 3px 0 var(--cb-box); }
+button:disabled { opacity: .55; cursor: default; box-shadow: none; }
 button:focus-visible, a:focus-visible, .cell:focus-visible { outline: 3px solid var(--cb-ink); outline-offset: 2px; }
 .cb-hud { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 6px; }
 .cb-hud a { min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--cb-box); border-radius: 12px; background: var(--cb-btn); color: inherit; text-decoration: none; font-size: 20px; }
@@ -20,14 +20,14 @@ button:focus-visible, a:focus-visible, .cell:focus-visible { outline: 3px solid 
 .tabs select { font-family: inherit; color: var(--cb-ink); background: var(--cb-btn); border: 2px solid var(--cb-box); border-radius: 12px; padding: 0 10px; }
 .tabs button[aria-pressed="true"] { background: var(--cb-ink); border-color: var(--cb-ink); color: #fff; font-weight: 700; }
 .stat { font-weight: 700; min-height: 22px; text-align: center; }
-#board { background: var(--cb-box); padding: 8px; border-radius: 18px; border: 4px solid var(--cb-line); }
+#board { background: var(--cb-box); padding: 8px; border-radius: 18px; border: 4px solid var(--cb-line); box-shadow: 0 6px 0 #8a5a2f; }
 #board svg { display: block; background: var(--cb-hole); border-radius: 10px; overflow: visible; touch-action: manipulation; }
 .cell { fill: rgba(255, 255, 255, .08); cursor: pointer; }
 .shake { animation: shiver .1s linear 4; }
 .acts { display: flex; width: 100%; gap: 6px; }
 .acts button { flex: 1; font-weight: 700; }
 #tray { flex: 1; width: 100%; display: flex; flex-wrap: wrap; gap: 2px; align-content: center; justify-content: center; min-height: 96px; }
-.pc { min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; border-color: transparent; background: none; padding: 2px; touch-action: none; }
+.pc { min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; border-color: transparent; background: none; padding: 2px; touch-action: none; box-shadow: none; }
 .pc[aria-pressed="true"] { border-color: var(--cb-ink); background: var(--cb-btn); }
 .pc svg { display: block; overflow: visible; pointer-events: none; }
 .pc[aria-pressed="true"] svg { animation: wiggle .5s ease-in-out infinite; }

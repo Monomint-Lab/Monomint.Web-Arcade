@@ -6,6 +6,7 @@ function draw1(cells,S,fur,k,awake){const K=window.CatBox.kind(cells);const has=
  const body=(c,o)=>{let t='';const R=(x,y,w,h,r)=>`<rect x="${x-o}" y="${y-o}" width="${w+2*o}" height="${h+2*o}" rx="${r?r+o:0}" fill="${c}"/>`;
   for(const[x,y]of cells){const a=has.has(''+[x+1,y]),b=has.has(''+[x,y+1]);t+=R(x*S+m,y*S+m,d,d,S*.4);
    if(a)t+=R(x*S+S/2,y*S+m,S,d,0);if(b)t+=R(x*S+m,y*S+S/2,d,S,0);if(a&&b&&has.has(''+[x+1,y+1]))t+=R(x*S+S/2,y*S+S/2,S,S,0)}return t};
+ s+=`<g opacity=".3" transform="translate(0 ${(S*.09).toFixed(1)})">${body('#2b1d18',0)}</g>`;
  s+=body(D,Math.max(1,S*.035))+body(F,0);
  const[hx,hy]=cells[0],cx=hx*S+S/2,cy=hy*S+S/2,u=S/100;
  const[tx,ty]=cells[cells.length-1],ex=tx*S+S/2,ey=ty*S+S/2;

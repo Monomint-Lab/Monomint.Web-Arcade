@@ -56,6 +56,7 @@
   var MIN_STEP = 3;            // ignore moves shorter than this (jitter)
   var TAP_LEN = 40;            // a "stroke" shorter than this is a tap, not a try
   var STROKE = 14;             // drawn line width in logical units
+  var COUNT_MS = 600;          // score count-up; .rank-badge.is-stamp waits for it in style.css
   var AGAIN_MS = 350;          // a board tap starts a new try only this long after the result
   var PERFECT_Q = 0.86;        // local closeness that earns the golden glow (~3% of R)
   var COMBO_MIN = 850;         // 85%+ keeps the combo alive
@@ -448,6 +449,8 @@
     track('game_over', { app: APP, score: S.score / 10, cause: 'done' });
     renderLive();
     renderResult();
+    countUpScore(S.score);
+    if (rankBadge) rankBadge.classList.add('is-stamp');
     renderAnalysis();
     renderHud();
     requestDraw();
@@ -764,7 +767,22 @@
     if (calloutWorst) calloutWorst.hidden = (a.worst === a.best);
   }
 
+  /* score counts up once, right after a finished circle (not on language re-render) */
+  function countUpScore(target) {
+    if (reduceMotion || !window.requestAnimationFrame) return;
+    var start = 0;
+    function step(now) {
+      if (!start) start = now;
+      var p = Math.min(1, (now - start) / COUNT_MS);
+      resultScore.textContent = pct(Math.round(target * (1 - Math.pow(1 - p, 3)))) + '%';
+      if (p < 1) S.countRaf = window.requestAnimationFrame(step);
+    }
+    resultScore.textContent = pct(0) + '%';
+    S.countRaf = window.requestAnimationFrame(step);
+  }
+
   function renderResult() {
+    if (window.cancelAnimationFrame) window.cancelAnimationFrame(S.countRaf);
     resultPanel.hidden = false;
     resultPanel.classList.toggle('is-fail', S.reason !== 'done');
     if (S.reason === 'done') {

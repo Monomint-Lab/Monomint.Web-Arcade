@@ -1,4 +1,4 @@
-/* MonoMint · NO.10 완벽한 원 그리기 — KO/EN dictionary (v1.2.0)
+/* MonoMint · NO.10 완벽한 원 그리기 — KO/EN dictionary (v1.3.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {

@@ -462,20 +462,21 @@ button { font: inherit; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 50px;
-  height: 50px;
+  width: 60px;
+  height: 60px;
   flex: 0 0 auto;
   border: 2.5px solid var(--ink);
   border-radius: 15px 19px 13px 17px;
   background: var(--lemon);
   box-shadow: 3px 3px 0 var(--ink);
   color: var(--ink);
-  font-size: 25px;
+  font-size: 30px;
   font-weight: 900;
   line-height: 1;
   letter-spacing: -.02em;
   transform: rotate(-4deg);
 }
+.rank-badge.is-stamp { animation: stamp .3s cubic-bezier(.2, .8, .3, 1.2) .6s both; }
 .rank-badge--sp { background: var(--lemon); color: #7a4d00; }
 .rank-badge--s { background: #ffd9e6; color: var(--pink-ink); }
 .rank-badge--a { background: #d6f5ef; color: #067a5e; }
@@ -569,13 +570,20 @@ button { font: inherit; }
 .dot--best { background: var(--lemon); }
 .dot--worst { background: var(--pink); }
 .analysis-note { margin: 1px 0 0; color: var(--dim); font-size: 11px; font-weight: 600; line-height: 1.4; }
+/* retry: full-width thumb button that stays at the bottom edge while the card runs past the fold */
 .result-row {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
   margin-top: 12px;
+  padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+  background: #fff;
 }
+.result-row .sk-btn { width: 100%; }
+.result-row .sk-btn--primary { min-height: 58px; font-size: 18px; }
 
 /* ---------- confetti ---------- */
 .confetti { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
@@ -618,6 +626,7 @@ button { font: inherit; }
 .app .mm-foot-note { color: var(--dim); text-align: center; }
 
 /* ---------- motion ---------- */
+@keyframes stamp { from { opacity: 0; transform: rotate(-16deg) scale(2); } to { opacity: 1; transform: rotate(-4deg) scale(1); } }
 @keyframes pop { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
 @keyframes statePop { 0% { opacity: 0; transform: translateX(-50%) scale(.86); } 100% { opacity: 1; transform: translateX(-50%) scale(1); } }
 @keyframes calloutIn { from { opacity: 0; transform: translate(-50%, -45%) scale(.92); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
@@ -660,7 +669,7 @@ button { font: inherit; }
   .sk-btn { min-width: 118px; padding: 0 14px; }
   .result { padding: 12px 12px 13px; }
   .result-score { font-size: 38px; }
-  .rank-badge { width: 44px; height: 44px; font-size: 21px; }
+  .rank-badge { width: 52px; height: 52px; font-size: 25px; }
   .analysis-row { font-size: 11.5px; gap: 5px; }
   .analysis-row em { font-size: 10.5px; }
 }
@@ -672,7 +681,7 @@ button { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .board.is-over .live, .board.is-fail .live, .draw-hint, .result, .confetti i,
   .live-state, .callout, .record-burst.is-on, .flash.is-on,
-  .board.is-impact .paper, .board.is-record .paper { animation: none; }
+  .rank-badge.is-stamp, .board.is-impact .paper, .board.is-record .paper { animation: none; }
   .flash.is-on { opacity: 0; }
   .sk-btn { transition: none; }
 }

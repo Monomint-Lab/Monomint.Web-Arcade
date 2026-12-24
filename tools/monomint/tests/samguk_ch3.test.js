@@ -1,0 +1,98 @@
+'use strict';
+// 15 삼국 대행진 v1.20.0 — history map chapter 3 「출사표와 북벌」 (228-234, stages 25-36).
+// Checks the chapter table, its own map of the Wei River valley, KO/EN words, the guide, and that the
+// starter team can win every place at the enemy's level, getting harder along the road.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const APP = path.join(__dirname, '..', '..', '..', 'apps', '15-samguk-march');
+const U = require(path.join(APP, 'units.js'));
+const E = require(path.join(APP, 'engine.js'));
+const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+const GUIDE = fs.readFileSync(path.join(APP, 'guide.html'), 'utf8');
+const STAGES = Function('"use strict"; return ' + G.match(/var STAGES = (\[[\s\S]*?\]);/)[1])();
+const CHAPTERS = Function('"use strict"; return ' + G.match(/var CHAPTERS = (\[[\s\S]*?\]);/)[1])();
+global.window = global.window || {};
+require(path.join(APP, 'i18n.js'));
+const D = global.window.MM_I18N;
+const CH3 = STAGES.filter((st) => st.ch === 3);
+const T5 = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer'];
+
+function run(cfg) {
+  const b = new E.Battle(Object.assign({ aiMine: true }, cfg));
+  let n = 0;
+  while (!b.over && n < 20000) { b.step(1 / 20); n++; }
+  return b;
+}
+
+test('ch3: version 1.20.0 and chapter 3 runs 228-234 over stages 25-36', () => {
+  assert.strictEqual(E.VERSION, '1.20.0');
+  assert.strictEqual(U.VERSION, '1.20.0');
+  assert.deepStrictEqual(CHAPTERS[2], { n: 3, from: 228, to: 234, first: 25, last: 36 });
+  assert.deepStrictEqual(CH3.map((st) => st.n), [25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]);
+  assert.ok(CH3.every((st) => st.lv >= 7 && st.lv <= 9), 'enemy Lv 7-9, above chapter 2');
+  assert.ok(CH3.every((st) => st.nation === 'wei'), 'the northern campaigns are fought against Wei');
+  assert.ok(CH3.every((st) => Number.isInteger(st.look) && st.look >= 1 && st.look <= 10), 'every foe keep has its own look');
+  assert.strictEqual(CH3[11].look, 10, 'the last camp is the biggest keep');
+  assert.ok(E.FIELD_IDS.every((f) => CH3.some((st) => st.field === f)), 'every battlefield is used in chapter 3 too');
+});
+
+test('ch3: its own map of the Wei River valley, drawn in code, and no route line crosses another place', () => {
+  assert.ok(/var MAP3 = \{/.test(G) && /var MAPS = \{ 1: MAP1, 2: MAP2, 3: MAP3 \}/.test(G));
+  const names = G.match(/names: \[\['river\.wei'[^\n]*/)[0];
+  for (const k of ['river.wei', 'river.han', 'mount.qishan', 'mount.qinling']) assert.ok(names.includes("'" + k + "'"), k);
+  assert.ok(!/\.(png|jpe?g|webp|gif)/.test(G.slice(G.indexOf('var MAP3 = {'), G.indexOf('var MAPS = {'))), 'no picture files');
+  const seg = (p, a, b) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
+  };
+  for (let i = 1; i < CH3.length; i++) {
+    for (const o of CH3) {
+      if (o === CH3[i] || o === CH3[i - 1]) continue;
+      assert.ok(seg(o.at, CH3[i - 1].at, CH3[i].at) >= 34, 'route ' + CH3[i - 1].n + '-' + CH3[i].n + ' passes clear of ' + o.n);
+    }
+  }
+});
+
+test('ch3: KO/EN for every place, castle and map label', () => {
+  for (const lang of ['ko', 'en']) {
+    for (const st of CH3) {
+      for (const k of ['stage.' + st.n, 'stage.' + st.n + '.foe', 'stage.' + st.n + '.note', 'castle.' + st.castle]) assert.ok(D[lang][k], lang + ' ' + k);
+    }
+    for (const k of ['chapter.3', 'river.wei', 'mount.qishan']) assert.ok(D[lang][k], lang + ' ' + k);
+  }
+  for (const st of CH3) {
+    for (const id of st.theirs) assert.ok(U.BY_ID[id], st.n + ' ' + id);
+    const heads = st.theirs.filter((id) => U.BY_ID[id].tier !== 'soldier');
+    assert.strictEqual(heads.length, 3, st.n + ' three Wei generals');
+    assert.ok(heads.every((id) => U.BY_ID[id].nation === 'wei'), st.n + ' all Wei');
+  }
+});
+
+test('ch3: the guide lists all twelve places', () => {
+  assert.ok(GUIDE.includes('출사표와 북벌'));
+  for (const st of CH3) assert.ok(GUIDE.includes(D.ko['stage.' + st.n]), 'guide ' + st.n + ' ' + D.ko['stage.' + st.n]);
+});
+
+test('ch3: the starter team wins every place at the enemy level, and the road gets harder', () => {
+  const rate = [];
+  for (const st of CH3) {
+    const myLevels = {};
+    T5.forEach((id) => { myLevels[id] = st.lv; });
+    for (const mode of [{}, { field: st.field }, { field: st.field, specials: true, wxShift: true }]) {
+      let wins = 0;
+      for (let i = 0; i < 40; i++) {
+        const bt = run(Object.assign({ seed: 9000 + st.n * 100 + i, mine: T5, theirs: st.theirs, enemyNation: st.nation,
+          enemyFoodMul: st.foodMul, enemyCastle: st.enemyCastle, enemyLevel: st.lv, myLevels: myLevels }, mode));
+        if (bt.winner === 0) wins++;
+      }
+      assert.ok(wins >= 8, 'stage ' + st.n + ' ' + JSON.stringify(mode) + ' won ' + wins + ' of 40');
+      if (!mode.field) rate.push(wins);
+    }
+  }
+  const head = rate.slice(0, 4).reduce((a, b) => a + b, 0), tail = rate.slice(8).reduce((a, b) => a + b, 0);
+  assert.ok(head > tail, 'first four places are easier than the last four (' + head + ' vs ' + tail + ')');
+});

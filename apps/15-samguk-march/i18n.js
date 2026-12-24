@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.19.0)
+/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.20.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows the Korean page. Unit names, nations, classes and moves
    live in units.js next to their pixel art (ko/en on each entry). */
@@ -107,6 +107,24 @@ window.MM_I18N = {
     'stage.22': '맥성', 'stage.22.foe': '여몽의 오나라 군', 'stage.22.note': '형주를 잃은 관우가 마지막으로 머문 작은 성',
     'stage.23': '효정', 'stage.23.foe': '손환·한당·주태의 오나라 군', 'stage.23.note': '유비가 장강을 따라 내려가며 오나라 진채를 밀어낸 길',
     'stage.24': '이릉 화공', 'stage.24.foe': '육손의 오나라 군', 'stage.24.note': '육손이 촉의 긴 진채에 불을 질러 유비의 동정을 끝낸 싸움',
+
+    /* v1.20.0 chapter 3 */
+    'chapter.3': '출사표와 북벌',
+    'stage.25': '기산 진군', 'stage.25.foe': '하후패의 위나라 군', 'stage.25.note': '제갈량이 출사표를 올리고 처음 기산으로 나아가 관중을 흔든 싸움',
+    'stage.26': '남안 항복', 'stage.26.foe': '진태의 위나라 군', 'stage.26.note': '첫 북벌에 남안·천수·안정 세 고을이 촉으로 돌아선 싸움',
+    'stage.27': '천수 강유', 'stage.27.foe': '왕이의 위나라 군', 'stage.27.note': '천수의 젊은 장수 강유가 제갈량에게 마음을 주고 촉으로 넘어온 싸움',
+    'stage.28': '가정 지키기', 'stage.28.foe': '장합의 위나라 군', 'stage.28.note': '마속이 산 위에 진을 쳤다가 장합에게 물길을 끊겨 가정을 잃은 싸움',
+    'stage.29': '열류성', 'stage.29.foe': '하후패의 위나라 군', 'stage.29.note': '고상이 열류성에서 위군에 밀려 첫 북벌이 물러나게 된 싸움',
+    'stage.30': '진창 공성', 'stage.30.foe': '학소의 위나라 군', 'stage.30.note': '학소가 천 명으로 진창을 스무 날 넘게 지켜 제갈량을 막은 겨울 싸움',
+    'stage.31': '무도 평정', 'stage.31.foe': '진태의 위나라 군', 'stage.31.note': '진식이 무도를 쳐서 촉의 땅으로 만든 세 번째 북벌의 싸움',
+    'stage.32': '음평 눈길', 'stage.32.foe': '왕이의 위나라 군', 'stage.32.note': '눈 덮인 음평을 넘어 무도와 음평 두 고을을 손에 넣은 싸움',
+    'stage.33': '상규 보리밭', 'stage.33.foe': '사마의의 위나라 군', 'stage.33.note': '제갈량이 상규의 보리를 베어 군량을 대고 사마의와 맞선 밤 싸움',
+    'stage.34': '목문도 매복', 'stage.34.foe': '장합의 위나라 군', 'stage.34.note': '물러나는 촉군을 쫓던 장합이 목문도 골짜기에서 화살에 쓰러진 싸움',
+    'stage.35': '상방곡 화공', 'stage.35.foe': '사마의의 위나라 군', 'stage.35.note': '사마의를 상방곡으로 끌어들여 불을 질렀지만 큰비가 불을 끈 싸움',
+    'stage.36': '오장원', 'stage.36.foe': '사마의의 위나라 군', 'stage.36.note': '위수를 사이에 두고 백 일 넘게 맞선 제갈량의 마지막 북벌',
+    'castle.qishan': '기산 진채', 'castle.nanan': '남안성', 'castle.tianshui': '천수성', 'castle.lieliu': '열류성', 'castle.chencang': '진창성', 'castle.wudu': '무도성',
+    'castle.yinping': '음평성', 'castle.shanggui': '상규성', 'castle.mumen': '목문도 산채', 'castle.shangfang': '상방곡 영채', 'castle.weishui': '위수 진채',
+    'river.wei': '위수', 'mount.qishan': '기산',
 
     'rosterTitle': '장수 도감',
     'rosterHint': '카드를 눌러 살펴보고, 조각과 엽전으로 레벨을 올려요.',
@@ -729,6 +747,24 @@ window.MM_I18N = {
     'stage.22': 'Maicheng', 'stage.22.foe': 'Lu Meng\'s Wu army', 'stage.22.note': 'Guan Yu makes his last stand in a small fort after losing Jing',
     'stage.23': 'Xiaoting', 'stage.23.foe': 'Sun Huan, Han Dang and Zhou Tai\'s Wu army', 'stage.23.note': 'Liu Bei sails down the Yangtze and drives back the Wu camps',
     'stage.24': 'Yiling fire', 'stage.24.foe': 'Lu Xun\'s Wu army', 'stage.24.note': 'Lu Xun sets fire to Shu\'s long line of camps and ends Liu Bei\'s march',
+
+    /* v1.20.0 chapter 3 */
+    'chapter.3': 'The Northern Campaigns',
+    'stage.25': 'March on Qishan', 'stage.25.foe': 'Xiahou Ba\'s Wei army', 'stage.25.note': 'Zhuge Liang sends his memorial and makes his first march through Qishan',
+    'stage.26': 'Nan\'an turns', 'stage.26.foe': 'Chen Tai\'s Wei army', 'stage.26.note': 'On the first campaign Nan\'an, Tianshui and Anding go over to Shu',
+    'stage.27': 'Jiang Wei of Tianshui', 'stage.27.foe': 'Wang Yi\'s Wei army', 'stage.27.note': 'The young Tianshui officer Jiang Wei comes over to Zhuge Liang',
+    'stage.28': 'Hold Jieting', 'stage.28.foe': 'Zhang He\'s Wei army', 'stage.28.note': 'Ma Su camps on the hill, Zhang He cuts his water and Jieting is lost',
+    'stage.29': 'Lieliu', 'stage.29.foe': 'Xiahou Ba\'s Wei army', 'stage.29.note': 'Gao Xiang is pushed out of Lieliu and the first campaign turns back',
+    'stage.30': 'Siege of Chencang', 'stage.30.foe': 'Hao Zhao\'s Wei army', 'stage.30.note': 'Hao Zhao holds Chencang with a thousand men for over twenty days of winter',
+    'stage.31': 'Take Wudu', 'stage.31.foe': 'Chen Tai\'s Wei army', 'stage.31.note': 'Chen Shi takes Wudu for Shu on the third campaign',
+    'stage.32': 'Yinping snow', 'stage.32.foe': 'Wang Yi\'s Wei army', 'stage.32.note': 'Over the snow at Yinping, Shu wins both Wudu and Yinping',
+    'stage.33': 'Wheat of Shanggui', 'stage.33.foe': 'Sima Yi\'s Wei army', 'stage.33.note': 'Zhuge Liang reaps the wheat at Shanggui to feed his army and faces Sima Yi at night',
+    'stage.34': 'Ambush at Mumen', 'stage.34.foe': 'Zhang He\'s Wei army', 'stage.34.note': 'Chasing the Shu army back, Zhang He falls to arrows in the Mumen valley',
+    'stage.35': 'Fire at Shangfang', 'stage.35.foe': 'Sima Yi\'s Wei army', 'stage.35.note': 'Sima Yi is drawn into Shangfang valley and set on fire, but heavy rain puts it out',
+    'stage.36': 'Wuzhang Plains', 'stage.36.foe': 'Sima Yi\'s Wei army', 'stage.36.note': 'Zhuge Liang\'s last campaign, over a hundred days facing Wei across the Wei River',
+    'castle.qishan': 'Qishan Camp', 'castle.nanan': 'Nan\'an', 'castle.tianshui': 'Tianshui', 'castle.lieliu': 'Lieliu', 'castle.chencang': 'Chencang', 'castle.wudu': 'Wudu',
+    'castle.yinping': 'Yinping', 'castle.shanggui': 'Shanggui', 'castle.mumen': 'Mumen Fort', 'castle.shangfang': 'Shangfang Camp', 'castle.weishui': 'Wei River Camp',
+    'river.wei': 'Wei R.', 'mount.qishan': 'Qishan',
 
     'rosterTitle': 'Hero codex',
     'rosterHint': 'Tap a card to look, and level up with shards and coins.',

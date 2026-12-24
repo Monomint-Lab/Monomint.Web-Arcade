@@ -63,8 +63,8 @@ PAGES = (
     {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.2.0"},
     {"path": "apps/14-perfect-moment/", "label": "/apps/14-perfect-moment/", "pill": "v1.1.0"},
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
-    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.3.1"},
-    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.3.0"},
+    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.4.0"},
+    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.4.0"},
     {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v1.2.0"},
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v1.2.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
@@ -454,7 +454,8 @@ JS_SAMGUK = r"""
           codexCards: document.querySelectorAll('#codex button').length,
           gachaCards: document.querySelectorAll('#gGrid .g-card').length, coins: st.coins, owned: st.owned,
           gacha: vis('gachaScreen'), fieldW: Math.round(fb.width), fieldH: Math.round(fb.height),
-          resultStars: document.getElementById('resultStars') ? document.getElementById('resultStars').textContent.trim() : null};
+          resultStars: document.getElementById('resultStars') ? document.getElementById('resultStars').textContent.trim() : null,
+          spBtn: vis('spBtn'), special: st.special};
 }
 """
 
@@ -2559,6 +2560,10 @@ def run(live=False):
                 page.locator("#resumeBtn").click()
                 page.evaluate("() => window.__samguk.tick(3000)")
                 sg["moved"] = page.evaluate(JS_SAMGUK)
+                # v1.4.0 lead special: fill the gauge, then a real click on the button fires it once
+                page.evaluate("() => window.__samguk.fill()")
+                page.locator("#spBtn").click()
+                sg["special"] = page.evaluate(JS_SAMGUK)
                 page.evaluate("() => window.__samguk.winNow()")
                 page.wait_for_timeout(300)
                 sg["won"] = page.evaluate(JS_SAMGUK)
@@ -2606,6 +2611,10 @@ def run(live=False):
             mv = (sg.get("moved") or {}).get("battle") or {}
             if sg.get("moved") is not None and not (mv.get("t", 0) > p0.get("t", 0)):
                 sg_fail("the battle did not go on after resume (%s)" % mv); sg_ok = False
+            spx = sg.get("special")
+            if spx is not None and not (spx.get("spBtn") and ((spx.get("special") or {}).get("used") == 1)
+                                        and (spx.get("special") or {}).get("gauge", 1) < 0.2):
+                sg_fail("a real click on the special button did not fire the lead hero's special (%s)" % spx.get("special")); sg_ok = False
             wn = sg.get("won")
             if wn is not None and not (wn.get("screen") == "result" and wn.get("panel")
                                        and (wn.get("result") or {}).get("won") and (wn.get("result") or {}).get("stars", 0) >= 1):

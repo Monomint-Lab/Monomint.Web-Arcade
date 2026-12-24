@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Styles (v1.3.0)
+/* MonoMint · NO.15 삼국 대행진 — Styles (v1.4.0)
    Built to the 390px mockup made before the build (start / battle / line-up):
    hanji paper page (#F3E6C8), ink text (#2B2118), cream cards, one red main
    button, and nation colours (Shu green, Wei blue, Wu red) on card borders.
@@ -529,6 +529,12 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .tool-btn.is-ready { background: #FFE7C2; box-shadow: inset 0 0 0 2px #E06A12; }
 .charge { display: block; width: 76%; height: 12px; border-radius: 6px; background: #E3D3B0; overflow: hidden; }
 .charge i { display: block; height: 100%; width: 0; background: #E06A12; }
+/* v1.4.0 lead hero special: a third tool button */
+.tools.has-sp { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tool-btn--sp .charge i { background: #7A4FD8; }
+.tool-btn--sp.is-ready { background: #EFE4FF; box-shadow: inset 0 0 0 2px #7A4FD8; }
+.tool-btn--sp.is-boost.is-ready { background: #FFF0B8; box-shadow: inset 0 0 0 3px #D9A400; }
+.tools.has-sp .tool-btn b { font-size: 16px; }
 .food-line { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; }
 .food { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .food-bar { flex: 1; display: block; height: 10px; border-radius: 5px; background: #E3D3B0; overflow: hidden; }
@@ -704,6 +710,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   .u-card b { font-size: 12px; }
   .d-btn b { font-size: 14px; }
   .tool-btn b { font-size: 15px; }
+  .tools.has-sp .tool-btn b { font-size: 14px; }
   .codex { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 

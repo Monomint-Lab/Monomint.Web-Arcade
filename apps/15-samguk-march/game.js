@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.3.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.4.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -123,7 +123,9 @@
   }
   var spriteCache = {};
   /* one frame as an offscreen canvas at `px` device pixels per art pixel */
-  function sprite(id, nation, kind, flip, px) {
+  function sprite(id, nation, kind, flip, px, look) {
+    var tc = toonSprite(id, nation, kind, flip, px, look);
+    if (tc) return tc;
     var key = id + '|' + nation + '|' + kind + '|' + (flip ? 1 : 0) + '|' + px;
     var c = spriteCache[key];
     if (c) return c;
@@ -143,11 +145,11 @@
     return c;
   }
   /* the same frame in solid white: one blink when a unit is hit */
-  function spriteFlash(id, nation, kind, flip, px) {
-    var key = id + '|' + nation + '|' + kind + '|' + (flip ? 1 : 0) + '|' + px + '|w';
+  function spriteFlash(id, nation, kind, flip, px, look) {
+    var base = sprite(id, nation, kind, flip, px, look);
+    var key = (base.toon ? 't|' : '') + id + '|' + nation + '|' + kind + '|' + (flip ? 1 : 0) + '|' + px + '|' + (look || 0) + '|w';
     var c = spriteCache[key];
     if (c) return c;
-    var base = sprite(id, nation, kind, flip, px);
     c = document.createElement('canvas');
     c.width = base.width; c.height = base.height;
     var g = c.getContext('2d');
@@ -159,6 +161,67 @@
     return c;
   }
   function dpr() { return Math.max(1, Math.min(3, window.devicePixelRatio || 1)); }
+
+  /* ---------- v1.4.0 toon clay art (toon.js) ----------
+     The SVG drawings load as images; until they are ready (or if they fail) the pixel
+     sprites above stay on screen, so the game never waits for the art. */
+  var TOON = window.SamgukToon || null;
+  var TB = TOON ? TOON.UNIT_BOX : null;
+  var TK = 0.6, TH = 78, TFEET = 84;   // art scale, frame height, feet line in toon units
+  /* the art arrives a moment after the page: swap it in wherever pixel art stands in for it */
+  function toonArrived() {
+    spriteCache = {}; castleC = {}; groundKey = '';
+    var olds = document.querySelectorAll('canvas[data-unit]');
+    for (var i = 0; i < olds.length; i++) {
+      var a = olds[i].getAttribute('data-unit').split('|');
+      var nc = unitCanvas(a[0], a[1], a[2], a[3] === '1', +a[4], a[5] === '1');
+      if (nc.hasAttribute('data-unit')) continue;   // still loading or failed: keep the pixel one
+      olds[i].parentNode.replaceChild(nc, olds[i]);
+    }
+    if (battle) draw();
+  }
+  function toonPreload() {
+    if (!TOON) return;
+    U.UNITS.forEach(function (d) {
+      var nats = d.nation === 'any' ? ['shu', 'wei', 'wu'] : [d.nation];
+      nats.forEach(function (n) { if (d.tier === 'soldier') [1, 2, 3].forEach(function (lk) { TOON.unit(d.id, n, lk); }); else TOON.unit(d.id, n, 3); });
+    });
+    ['gate', 'canyon', 'night', 'snow'].forEach(function (f) { TOON.ground(f, LW, LH); });
+    TOON.onLoad(toonArrived);
+  }
+  /* soldiers dress up with level (1-3 plain, 4-6 veteran, 7+ elite); heroes always full gear */
+  function lookOf(lv) { return lv >= 7 ? 3 : lv >= 4 ? 2 : 1; }
+  function toonImg(id, nation, look) {
+    if (!TOON) return null;
+    var d = U.BY_ID[id];
+    var lk = d.tier === 'soldier' ? (look || lookOf(lvOf(id))) : 3;
+    var im = TOON.unit(id, nation, lk);
+    return TOON.ready(im) ? im : null;
+  }
+  /* one battle frame, FW × TH art pixels, feet two pixels above the bottom like the pixel frames */
+  function toonSprite(id, nation, kind, flip, px, look) {
+    var im = toonImg(id, nation, look);
+    if (!im) return null;
+    var key = 't|' + id + '|' + nation + '|' + kind + '|' + (flip ? 1 : 0) + '|' + px + '|' + (look || 0);
+    var c = spriteCache[key];
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = FW * px; c.height = TH * px;
+    var g = c.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    var k = TK * px, fx0 = FW / 2 * px, fy0 = (TH - 2) * px;
+    g.translate(fx0, fy0);
+    if (flip) g.scale(-1, 1);
+    /* poses without extra drawings: a bob for walking, a lean into the swing */
+    if (kind === 'walk') { g.translate(0, -2 * px); g.rotate(0.05); }
+    else if (kind === 'walk2') g.rotate(-0.05);
+    else if (kind === 'attack') { g.translate(4 * px, 0); g.rotate(0.16); }
+    var cx = 32;   // the body's middle in toon units
+    g.drawImage(im, (TB.x - cx) * k, (TB.y - TFEET) * k, TB.w * k, TB.h * k);
+    c.toon = true;
+    spriteCache[key] = c;
+    return c;
+  }
   /* a DOM canvas showing one unit: the card window (68×56 art pixels around
      the body, so cards keep their size) or the whole 96×68 frame */
   var CARD_WIN = { x: 14, y: 10, w: 68, h: 56 }, WHOLE_WIN = { x: 0, y: 0, w: FW, h: FH };
@@ -171,6 +234,19 @@
     c.style.height = (win.h * css) + 'px';
     c.setAttribute('aria-hidden', 'true');
     var g = c.getContext('2d');
+    var im = toonImg(id, nation);
+    if (!im && TOON) c.setAttribute('data-unit', [id, nation, kind, flip ? 1 : 0, css, whole ? 1 : 0].join('|'));
+    if (im) {
+      /* the toon figure from the helmet plume to the base, fitted to the window and stood on its bottom */
+      g.imageSmoothingEnabled = true;
+      var top = TB.y, bot = whole ? 88 : 64, k2 = Math.min(win.w * px / TB.w, win.h * px / (bot - top));
+      var dw2 = TB.w * k2, dh2 = TB.h * k2;
+      g.translate(win.w * px / 2, 0);
+      if (flip) g.scale(-1, 1);
+      if (kind === 'attack') { g.translate(0, win.h * px); g.rotate(0.12); g.translate(0, -win.h * px); }
+      g.drawImage(im, -dw2 / 2, win.h * px - (bot - top) * k2, dw2, dh2);
+      return c;
+    }
     g.imageSmoothingEnabled = false;
     var sx = flip ? FW - win.x - win.w : win.x;
     g.drawImage(sprite(id, nation, kind, flip, px), sx * px, win.y * px, win.w * px, win.h * px, 0, 0, win.w * px, win.h * px);
@@ -582,9 +658,9 @@
     var seed = seedOverride || (Date.now() & 0x7fffffff);
     battle = new E.Battle({ seed: seed, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
-      myLevels: rec.lv, weather: weather.id, windSide: weather.wind });
+      myLevels: rec.lv, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};
-    stopT = 0; stopAt = -1; streak = 0; streakT = -9;
+    stopT = 0; stopAt = -1; streak = 0; streakT = -9; spBanner = null;
     makeWeather();
     $('pauseOv').hidden = true;
     $('stageName').textContent = n + '. ' + t('stage.' + n);
@@ -592,6 +668,7 @@
     $('bonusLine').textContent = bn ? lbl(U.NATION_BONUS[bn]) : '';
     $('wxChip').textContent = weatherIcon(weather.id) + ' ' + t('weather.' + weather.id);
     buildDeploy();
+    buildSpecial();
     show('play');
     sizeField();
     sfx('march');
@@ -616,6 +693,25 @@
       deployBtns.push({ el: b, wait: wait, bar: bar, key: '' });
     });
   }
+
+  /* the lead hero's special (v1.4.0): the first hero in the line-up */
+  function spName(side) {
+    var id = battle && battle.sides[side].lead;
+    return id ? t('sp.' + id) : '';
+  }
+  function wxName(id) { return weatherIcon(id) + ' ' + t('weather.' + id); }
+  function buildSpecial() {
+    var me = battle.sides[0], btn = $('spBtn'), on = !!me.lead;
+    btn.hidden = !on;
+    $('toolsRow').classList.toggle('has-sp', on);
+    if (on) $('spLabel').textContent = spName(0);
+  }
+  function trySpecial() {
+    if (!battle || battle.over || paused) return;
+    if (battle.useSpecial(0)) press($('spBtn')); else sfx('no');
+    updateUi(true);
+  }
+  $('spBtn').addEventListener('click', trySpecial);
 
   function tryDeploy(i) {
     if (!battle || battle.over || paused) return;
@@ -670,6 +766,7 @@
     if (k >= '1' && k <= '5') { tryDeploy(+k - 1); e.preventDefault(); }
     else if (k === 'f' || k === 'F') { $('farmBtn').click(); e.preventDefault(); }
     else if (k === 'c' || k === 'C') { $('cannonBtn').click(); e.preventDefault(); }
+    else if (k === 's' || k === 'S') { trySpecial(); e.preventDefault(); }
     else if (k === 'p' || k === 'P' || k === 'Escape') { setPaused(!paused); e.preventDefault(); }
   });
 
@@ -725,12 +822,13 @@
     try { navigator.vibrate(ms); } catch (e) { /* not allowed here */ }
   }
   var BIG_HIT = 90;
+  var spBanner = null;   // {text, until}: a special or a weather change, shown in the event banner for a moment
   function eat(evs) {
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i], ey = e.x != null ? yOf(e.x) : 0, ex = e.lane != null ? xOf(e.lane) : 195;
       if (e.k === 'hit') {
         var big = e.n >= BIG_HIT;
-        add({ k: 'num', x: ex + (Math.random() - 0.5) * 18, y: ey - 46, n: e.n, life: big ? 0.85 : 0.7, side: e.side, big: big });
+        add({ k: 'num', x: ex + (Math.random() - 0.5) * 18, y: ey - 46, n: e.n, life: big ? 0.85 : 0.7, side: e.side, big: big, ctr: !!e.counter });
         add({ k: 'star', x: ex + (Math.random() - 0.5) * 8, y: ey - 20 + (Math.random() - 0.5) * 8, big: big, life: big ? 0.16 : 0.11 });
         sparks(ex, ey - 22, big ? '#FFD24A' : '#FFF1C2', big ? 6 : 3, big ? 90 : 60);
         if (big) { hold(0.035); kick(0.08); }
@@ -790,6 +888,26 @@
       } else if (e.k === 'event') {
         sfx('event');
         say(eventText(battle.event));
+      } else if (e.k === 'special') {
+        var spT = e.side === 0 ? t(e.boost ? 'spUsedBoost' : 'spUsed', { name: nm(U.BY_ID[e.id]), sp: t('sp.' + e.id), wx: wxName(battle.weather) })
+          : t('spTheirs', { name: nm(U.BY_ID[e.id]), sp: t('sp.' + e.id) });
+        spBanner = { text: spT, until: battle.t + 2.4, mine: e.side === 0, boost: e.boost };
+        add({ k: 'pillar', x: 195, y: e.side === 0 ? Y_BOT : Y_TOP, col: e.boost ? '255, 210, 74' : '181, 140, 255', life: 0.9 });
+        add({ k: 'wave', x: 195, y: e.side === 0 ? Y_BOT : Y_TOP, life: 0.6 });
+        flash = e.boost ? 0.25 : 0.15; kick(e.boost ? 0.3 : 0.2); hold(0.08);
+        if (e.side === 0) buzz(e.boost ? 40 : 25);
+        sfx('special', e.side === 0 && e.boost);
+        say(spT);
+      } else if (e.k === 'mend') {   // a guard special patched the castle
+        add({ k: 'heal', x: 195 + (Math.random() - 0.5) * 40, y: e.side === 1 ? 96 : 372, n: e.n, life: 0.9 });
+      } else if (e.k === 'wx') {
+        weather = { id: e.id, wind: e.side < 0 ? 0 : e.side };
+        makeWeather();
+        $('wxChip').textContent = weatherIcon(weather.id) + ' ' + t('weather.' + weather.id);
+        spBanner = { text: t('wxShift', { wx: wxName(e.id) }), until: battle.t + 2.4, wx: true };
+        sfx('event');
+        say(spBanner.text);
+        if (battle.sides[0].lead) buildSpecial();
       }
     }
   }
@@ -982,7 +1100,21 @@
   }
 
   var groundC = null, groundKey = '';
+  /* toon battlefields: 1 the gate road, 2 the yellow canyon, 3 a torch-lit night; snow days turn any road white */
+  function fieldOf() { return weather.id === 'snow' ? 'snow' : (stage && ['gate', 'canyon', 'night'][stage.n - 1]) || 'gate'; }
   function ground(w, h, s) {
+    var tim = TOON ? TOON.ground(fieldOf(), LW, LH) : null;
+    if (tim && TOON.ready(tim)) {
+      var tkey = 'toon|' + w + 'x' + h + '|' + fieldOf();
+      if (tkey !== groundKey) {
+        groundC = offscreen(w, h);
+        var tg = groundC.getContext('2d');
+        tg.imageSmoothingEnabled = true;
+        tg.drawImage(tim, 0, 0, w, h);
+        groundKey = tkey;
+      }
+      return groundC;
+    }
     var key = w + 'x' + h + '|' + weather.id;
     if (key !== groundKey) { groundC = offscreen(w, h); paintGround(groundC.getContext('2d'), s, weather.id); groundKey = key; }
     return groundC;
@@ -1094,12 +1226,37 @@
       R(120, 48, 20, 12, 'rgba(20, 14, 10, .35)'); R(228, 30, 16, 10, 'rgba(20, 14, 10, .35)');
     }
   }
-  function castleCanvas(w, s, nat, dmg, white) {
+  /* castle look: yours grows with the farm (Lv1 palisade, Lv2 stone wall, Lv3 golden keep at farm 5),
+     the enemy's with the stage */
+  function castleLv(side) {
+    if (side === 1) return stage ? Math.min(3, stage.n) : 1;
+    var f = battle ? battle.sides[0].farm : 1;
+    return f >= 5 ? 3 : f >= 3 ? 2 : 1;
+  }
+  function toonCastle(w, nat, dmg, lv) {
+    if (!TOON) return null;
+    var im = TOON.castle(lv, nat, dmg);
+    if (!TOON.ready(im)) return null;
+    var c = offscreen(w, Math.round(CASTLE_H * w / LW));
+    var g = c.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.drawImage(im, 0, 0, c.width, c.height);
+    c.toon = true;
+    return c;
+  }
+  function castleCanvas(w, s, nat, dmg, white, lv) {
     var key = w + '|' + nat + '|' + dmg + '|' + (white ? 1 : 0);
+    var tkey = 't|' + key + '|' + (lv || 1);
+    if (castleC[tkey]) return castleC[tkey];
+    if (!white && lv) {
+      var tc = toonCastle(w, nat, dmg, lv);
+      if (tc) { castleC[tkey] = tc; return tc; }
+    }
     var c = castleC[key];
     if (c) return c;
     if (white) {
-      var base = castleCanvas(w, s, nat, dmg, false);
+      var base = castleCanvas(w, s, nat, dmg, false, lv);
+      if (base.toon) key = tkey;
       c = offscreen(base.width, base.height);
       var wg = c.getContext('2d');
       wg.drawImage(base, 0, 0);
@@ -1119,11 +1276,11 @@
     var dmg = frac < 0.33 ? 2 : frac < 0.66 ? 1 : 0;
     var nat = castleNation(side), oy = castleY(side);
     var ox = cShake[side] > 0 && !REDUCED ? Math.round((Math.random() - 0.5) * 5 * s) : 0;
-    var img = castleCanvas(Math.round(LW * s), s, nat, dmg, cHit[side] > 0);
+    var img = castleCanvas(Math.round(LW * s), s, nat, dmg, cHit[side] > 0, castleLv(side));
     g.drawImage(img, ox, Math.round(oy * s));
     /* flags wave on the wall top, smoke and fire once it is hurt */
     var tm = battle.t, wave = Math.floor(tm * 6 + side) % 2, fc = U.NATIONS[nat].A, fl = U.NATIONS[nat].L;
-    [122, 268].forEach(function (fx0, i) {
+    if (!img.toon) [122, 268].forEach(function (fx0, i) {
       var py = oy + 12, bx = fx0 + ox / s;
       rect(g, s, bx, py, 2, 26, INK);
       if (dmg >= 2 && i === 1) { rect(g, s, bx + 2, py + 12, 10, 6, fc); return; }
@@ -1177,7 +1334,9 @@
         else if (moving && u.stun <= 0 && u.kb <= 0) kind = Math.floor(u.walkT * 6) % 2 ? 'walk' : 'walk2';
       }
       var flip = u.side === 1;
-      var img = u.hurt > 0 && !u.dead ? spriteFlash(u.def.id, u.nation, kind, flip, px) : sprite(u.def.id, u.nation, kind, flip, px);
+      var look = lookOf(u.lv || 1);
+      var img = u.hurt > 0 && !u.dead ? spriteFlash(u.def.id, u.nation, kind, flip, px, look) : sprite(u.def.id, u.nation, kind, flip, px, look);
+      var tall = img.toon ? 12 : 0;   // toon figures stand a little taller: lift the bars with them
       var ux = xOf(u.lane), uy = yOf(u.x);
       /* lunge toward the foe while striking, drop in on arrival */
       var age = battle.t - u.bornAt, lift = 0, lunge = 0;
@@ -1204,14 +1363,14 @@
       g.drawImage(img, dx, dy, dw, dh);
       /* HP bar only once hurt: green = yours, red = enemy */
       if (u.hp < u.maxHp) {
-        var bw = 26, bx = ux - 13, bY = uy - 60 + lunge - lift;
+        var bw = 26, bx = ux - 13, bY = uy - 60 - tall + lunge - lift;
         rect(g, s, bx - 1, bY - 1, bw + 2, 5, INK);
         rect(g, s, bx, bY, Math.max(1, bw * Math.max(0, u.hp / u.maxHp)), 3, u.side === 0 ? '#40C060' : '#E8402F');
       }
       if (u.stun > 0) {
         var tw = Math.floor(battle.t * 8) % 2;
-        rect(g, s, ux - 8 + tw * 4, uy - 66, 4, 4, '#FFD24A');
-        rect(g, s, ux + 5 - tw * 4, uy - 68, 4, 4, '#FFD24A');
+        rect(g, s, ux - 8 + tw * 4, uy - 66 - tall, 4, 4, '#FFD24A');
+        rect(g, s, ux + 5 - tw * 4, uy - 68 - tall, 4, 4, '#FFD24A');
       }
       if (u.burnT > 0) rect(g, s, ux - 4, uy - 10 - (Math.floor(battle.t * 10) % 3) * 3, 3, 3, '#FF8A2A');
     }
@@ -1267,9 +1426,10 @@
         var popT = Math.min(1, f.t / 0.12), sc = REDUCED ? 1 : 1 + (f.big ? 0.9 : 0.55) * (1 - popT);
         var rise = (1 - (1 - p) * (1 - p)) * (f.k === 'cnum' ? 22 : 30);
         var txt = f.k === 'miss' ? t('miss') : (f.k === 'heal' ? '+' : '-') + f.n;
-        var size = f.k === 'cnum' ? (f.big ? 22 : 17) : f.big ? 19 : 14;
+        var size = f.k === 'cnum' ? (f.big ? 22 : 17) : f.big ? 19 : f.ctr ? 17 : 14;
+        /* a class-advantage blow (spear > horse > bow > spear) shows big and gold, or hot red on yours */
         var col = f.k === 'heal' ? '#9AF0B0' : f.k === 'miss' ? '#D9E2EA' : f.k === 'cnum' ? '#FFD24A'
-          : f.side === 0 ? '#FF9E8E' : f.big ? '#FFD24A' : '#FFFFFF';
+          : f.side === 0 ? (f.ctr ? '#FF5A3A' : '#FF9E8E') : f.big || f.ctr ? '#FFD24A' : '#FFFFFF';
         popText(g, s, txt, f.x, f.y - rise, size, col, sc);
       } else if (f.k === 'streak') {
         g.globalAlpha = p > 0.7 ? Math.max(0, 1 - (p - 0.7) / 0.3) : 1;
@@ -1371,12 +1531,30 @@
       $('cannonBtn').classList.toggle('is-off', me.cannon < 1);
       $('cannonBtn').setAttribute('aria-label', t('cannon') + (me.cannon >= 1 ? ' ' + t('cannonReady') : ' ' + Math.round(me.cannon * 100) + '%'));
     }
+    if (me.lead) {
+      var sp = E.SPECIALS[me.lead], boost = sp.wx === battle.weather, pct = Math.round(me.special * 100);
+      var spKey = pct + '|' + boost;
+      if (force || spKey !== lastUi.sp) {
+        lastUi.sp = spKey;
+        $('spFill').style.width = pct + '%';
+        var sb = $('spBtn');
+        sb.classList.toggle('is-ready', pct >= 100);
+        sb.classList.toggle('is-off', pct < 100);
+        sb.classList.toggle('is-boost', boost);
+        $('spLabel').textContent = pct >= 100 && boost ? t('sp.' + me.lead) + ' ×2' : spName(0);
+        sb.setAttribute('aria-label', t('a11y.sp', { sp: spName(0), n: pct }) + (boost ? ' · ' + t('spBoost', { wx: t('weather.' + sp.wx) }) : ''));
+      }
+    }
     var ev = battle.event, bn = $('eventBanner');
-    var evKey = ev ? ev.type + ev.side + Math.ceil(ev.until - battle.t) : '';
+    var spOn = spBanner && battle.t < spBanner.until;
+    var evKey = spOn ? 'sp' + spBanner.text : ev ? ev.type + ev.side + Math.ceil(ev.until - battle.t) : '';
     if (force || evKey !== lastUi.ev) {
       lastUi.ev = evKey;
-      bn.hidden = !ev;
-      if (ev) {
+      bn.hidden = !ev && !spOn;
+      if (spOn) {
+        bn.textContent = spBanner.text;
+        bn.className = 'event-banner ' + (spBanner.wx ? 'is-good is-mine' : spBanner.mine ? 'is-good is-mine' : 'is-bad is-theirs');
+      } else if (ev) {
         bn.textContent = eventText(ev) + ' · ' + t('sec', { n: Math.max(0, Math.ceil(ev.until - battle.t)) });
         bn.className = 'event-banner ' + (E.EVENTS[ev.type].good ? 'is-good' : 'is-bad') + (ev.side === 0 ? ' is-mine' : ' is-theirs');
       }
@@ -1458,6 +1636,7 @@
       var bn = battle.sides[0].bonus;
       $('bonusLine').textContent = bn ? lbl(U.NATION_BONUS[bn]) : '';
       $('wxChip').textContent = weatherIcon(weather.id) + ' ' + t('weather.' + weather.id);
+      buildSpecial();
       updateUi(true);
     }
   }
@@ -1465,7 +1644,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.3.1',
+    version: '1.4.0',
     state: function () {
       var b = battle;
       return {
@@ -1475,7 +1654,9 @@
           mine: b.sides[0].castle, theirs: b.sides[1].castle, onField: b.units.length, deployed: b.sides[0].deployed } : null,
         result: lastResult, paused: paused, coins: rec.coins, weather: weather.id,
         owned: Object.keys(rec.owned).filter(function (id) { return rec.owned[id]; }).length,
-        event: b && b.event ? { type: b.event.type, side: b.event.side } : null
+        event: b && b.event ? { type: b.event.type, side: b.event.side } : null,
+        special: b ? { lead: b.sides[0].lead, gauge: +b.sides[0].special.toFixed(2), used: b.sides[0].specials, theirs: b.sides[1].specials } : null,
+        wxShifted: b ? b.wxShifted : false
       };
     },
     setSeed: function (n) { seedOverride = n | 0; },
@@ -1491,6 +1672,8 @@
       updateUi(true); draw();
       if (battle.over) endBattle();
     },
+    special: function () { trySpecial(); return battle ? battle.sides[0].specials : 0; },
+    fill: function () { if (battle) battle.sides[0].special = 1; updateUi(true); },
     give: function (food) { if (battle) battle.sides[0].food += food; updateUi(true); },
     deploy: function (i) { tryDeploy(i); return battle ? battle.sides[0].deployed : 0; },
     winNow: function () { if (battle && !battle.over) { battle.sides[1].castle = 0; this.tick(50); } },
@@ -1500,5 +1683,6 @@
   };
 
   reflectSound();
+  toonPreload();
   show('start');
 })();

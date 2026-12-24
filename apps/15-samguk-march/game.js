@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.16.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.17.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -114,6 +114,8 @@
       pity: Math.max(0, +r.pity || 0) % E.TICKET_EVERY,
       tickets: Math.max(0, +r.tickets || 0) + Math.floor(Math.max(0, +r.pity || 0) / E.TICKET_EVERY),
       pulls: +r.pulls || 0, daily: typeof r.daily === 'string' ? r.daily : '',
+      /* v1.17.0: battle speed (×1 or ×2), auto battle on cleared places, and today's missions (same key, more fields) */
+      spd: r.spd === 2 ? 2 : 1, auto: !!r.auto, dm: dmRead(r.dm),
       coach: !!r.coach,   // v1.5.0: the first-battle guide was seen (same storage key, one more field)
       /* v1.6.0: my keep (성채) level. v1.13.0: ten levels; a record from before (no keepV) had three, and its
          Lv2 and Lv3 become Lv4 and Lv7, which have the same strength and cost the same coins to reach */
@@ -173,6 +175,57 @@
   var DAILY_BONUS = 100;
   function dayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function dailyOpen() { return rec.daily !== dayKey(); }
+
+  /* ---------- v1.17.0 오늘의 임무 (daily missions) ----------
+     Three a day from E.missionsFor(the date), the same three for everyone. Each done pays E.MISSION_COIN once,
+     and all three pay E.MISSION_ALL more. Progress lives in rec.dm and starts over on a new day. */
+  function dmRead(d) {
+    if (!d || typeof d.day !== 'string' || !Array.isArray(d.ids)) return null;
+    var ids = d.ids.filter(function (id) { return E.MISSION_BY[id]; });
+    if (ids.length !== E.MISSION_N) return null;
+    var p = {}, got = {};
+    ids.forEach(function (id) { p[id] = Math.max(0, Math.min(E.MISSION_BY[id].n, +(d.p && d.p[id]) || 0)); got[id] = !!(d.got && d.got[id]); });
+    return { day: d.day, ids: ids, p: p, got: got, all: !!d.all };
+  }
+  function dmToday() {
+    var day = dayKey();
+    if (!rec.dm || rec.dm.day !== day) {
+      var ids = E.missionsFor(day), p = {}, got = {};
+      ids.forEach(function (id) { p[id] = 0; got[id] = false; });
+      rec.dm = { day: day, ids: ids, p: p, got: got, all: false };
+    }
+    return rec.dm;
+  }
+  /* add one battle (or pulls) to today's missions; returns the coins paid and the missions just done */
+  function dmAdd(res) {
+    var dm = dmToday(), out = { coins: 0, done: [], all: false };
+    dm.ids.forEach(function (id) {
+      if (dm.got[id]) return;
+      var m = E.MISSION_BY[id];
+      dm.p[id] = Math.min(m.n, dm.p[id] + E.missionStep(id, res));
+      if (dm.p[id] >= m.n) { dm.got[id] = true; out.coins += E.MISSION_COIN; out.done.push(id); }
+    });
+    if (!dm.all && dm.ids.every(function (id) { return dm.got[id]; })) { dm.all = true; out.all = true; out.coins += E.MISSION_ALL; }
+    rec.coins += out.coins;
+    return out;
+  }
+  function dmText(id) { var m = E.MISSION_BY[id]; return t('dm.' + id, { n: m.n, max: E.FARM_MAX }); }
+  function renderMissions() {
+    var dm = dmToday(), list = $('dmList');
+    list.textContent = '';
+    dm.ids.forEach(function (id) {
+      var m = E.MISSION_BY[id], done = dm.got[id], li = document.createElement('li');
+      if (done) li.className = 'is-done';
+      li.appendChild(el('span', '', (done ? '✓ ' : '') + dmText(id)));
+      li.appendChild(el('em', '', done ? t('dm.paid', { n: E.MISSION_COIN }) : dm.p[id] + ' / ' + m.n + ' · ' + t('dm.coin', { n: E.MISSION_COIN })));
+      var bar = document.createElement('i'), fill = document.createElement('i');
+      fill.style.width = Math.round(dm.p[id] / m.n * 100) + '%';
+      bar.appendChild(fill); bar.setAttribute('aria-hidden', 'true');
+      li.appendChild(bar);
+      list.appendChild(li);
+    });
+    $('dmAll').textContent = dm.all ? t('dm.allDone') : t('dm.allReward', { n: E.MISSION_ALL });
+  }
 
   /* ---------- weather: rolled before a battle, shown on the start card ---------- */
   var WX_ICON = { clear: '☀', rain: '☂', snow: '❄', wind: '≋', fog: '☁', lightning: '⚡' };
@@ -600,6 +653,7 @@
     $('fieldLine').textContent = FIELD_ICON[fld] + ' ' + t('fieldLine', { name: t('field.' + fld), desc: t('field.' + fld + '.desc') }) +
       (cmb ? ' · ' + t('comboLine', { name: t('combo.' + cmb.id), desc: t('combo.' + cmb.id + '.desc') }) : '');
     $('coinLine').textContent = t('coins', { n: rec.coins.toLocaleString() }) + (dailyOpen() ? ' · ' + t('dailyReady', { n: DAILY_BONUS }) : '');
+    renderMissions();
     renderKeep();
     $('schemeLine').textContent = schemeLineText();
     renderSlots($('teamSlots'), rec.team, function () { openPrep(); });
@@ -1287,6 +1341,8 @@
     gLater(gOpenAt(top), function () { if (m) m.classList.add('is-open'); sfx('capPop', top); });
     gLater(gOpenAt(top) + 220, reveal);
   }
+  /* v1.17.0: the recruit mission pays as soon as the pull is made */
+  function dmPullNote(g) { if (g.coins) $('gNote').textContent = t(g.all ? 'dm.gotAll' : 'dm.got', { n: g.coins }); }
   function doPull(n) {
     if (gachaBusy) return;
     var cost = n >= 10 ? E.PULL10_COST : E.PULL_COST;
@@ -1297,6 +1353,7 @@
     var st = { pity: rec.pity, tickets: rec.tickets, owned: rec.owned, shards: rec.shards };
     var res = E.pullMany(Math.random, st, n);
     rec.pity = st.pity; rec.tickets = st.tickets;
+    dmPullNote(dmAdd({ recruit: n }));
     saveRec();
     runGacha(res);
   }
@@ -1306,6 +1363,7 @@
     var st = { pity: rec.pity, tickets: rec.tickets, owned: rec.owned, shards: rec.shards };
     var r = E.pullTicket(Math.random, st);
     rec.tickets = st.tickets;
+    dmPullNote(dmAdd({ recruit: 1 }));
     saveRec();
     runGacha([r]);
   }
@@ -1681,6 +1739,8 @@
     buildDeploy();
     buildSpecial();
     buildSchemes();
+    if (rec.auto && autoOpen()) battle.setAuto(0, true);
+    reflectRun();
     show('play');
     sizeField();
     sfx('march');
@@ -1702,6 +1762,42 @@
     $('coachOv').hidden = true;
     if (battle && !battle.over) { paused = false; loopStart(); }
   });
+
+  /* ---------- v1.17.0 빠르기 ×1/×2 · 자동 전투 ----------
+     Speed is kept for the next battle. Auto plays my side with the same bot the enemy uses, only on a place
+     already cleared once (the first win is the player's own). Taps still work while auto runs. */
+  function showBanner(text) { if (battle) spBanner = { text: text, until: battle.t + 2.2, mine: true }; say(text); }
+  function autoOpen() { return !!(stage && rec.stars[stage.n]); }
+  function reflectRun() {
+    var sb = $('spdBtn'), ab = $('autoBtn'), on = !!(battle && battle.isAuto(0)), open = autoOpen();
+    sb.firstChild.textContent = '×' + rec.spd;
+    sb.setAttribute('aria-pressed', rec.spd === 2 ? 'true' : 'false');
+    sb.setAttribute('aria-label', t('a11y.spd', { n: rec.spd }));
+    ab.setAttribute('aria-pressed', on ? 'true' : 'false');
+    ab.setAttribute('aria-disabled', open ? 'false' : 'true');
+    ab.setAttribute('aria-label', t(open ? (on ? 'a11y.autoOn' : 'a11y.autoOff') : 'a11y.autoLocked'));
+  }
+  function toggleSpeed() {
+    if (!battle || battle.over) return;
+    rec.spd = rec.spd === 2 ? 1 : 2;
+    saveRec();
+    reflectRun();
+    say(t('a11y.spd', { n: rec.spd }));
+    press($('spdBtn'));
+  }
+  function toggleAuto() {
+    if (!battle || battle.over) return;
+    if (!autoOpen()) { sfx('no'); showBanner(t('autoLocked')); return; }
+    var on = !battle.isAuto(0);
+    battle.setAuto(0, on);
+    rec.auto = on;
+    saveRec();
+    reflectRun();
+    showBanner(t(on ? 'autoOnMsg' : 'autoOffMsg'));
+    press($('autoBtn'));
+  }
+  $('spdBtn').addEventListener('click', toggleSpeed);
+  $('autoBtn').addEventListener('click', toggleAuto);
 
   function buildDeploy() {
     var row = $('deployRow');
@@ -2203,6 +2299,8 @@
     else if (k === 'd' || k === 'D') { trySpecial(1); e.preventDefault(); }
     else if (k === 'g' || k === 'G') { tryScheme(0); e.preventDefault(); }
     else if (k === 'p' || k === 'P' || k === 'Escape') { setPaused(!paused); e.preventDefault(); }
+    else if (k === 'x' || k === 'X') { toggleSpeed(); e.preventDefault(); }
+    else if (k === 'a' || k === 'A') { toggleAuto(); e.preventDefault(); }
   });
 
   function loopStart() { loopStop(); last = 0; raf = requestAnimationFrame(frame); }
@@ -2221,7 +2319,7 @@
   }
   function advance(dt) {
     if (!battle || battle.over || paused) return;
-    acc += dt;
+    acc += dt * rec.spd;   // v1.17.0: ×2 runs two engine steps where ×1 runs one
     while (acc >= STEP && !battle.over) {
       /* v1.6.0: remember where everyone stood, so the picture can slide between engine steps */
       for (var pi = 0; pi < battle.units.length; pi++) { var pu = battle.units[pi]; pu.px = pu.x; pu.pw = pu.walkT; }
@@ -3866,10 +3964,13 @@
       rec.wins++;
       if (stars > (rec.stars[stage.n] || 0)) rec.stars[stage.n] = stars;
     }
+    var me = battle.sides[0];
+    /* v1.17.0: today's missions move with this battle (a retreat counts for nothing) */
+    var dg = dmAdd({ won: won, stars: stars, quit: battle.endCause === 'quit', deployed: me.deployed, kills: me.kills,
+      cannons: me.cannons, specials: me.specials, schemes: me.schemesUsed, farm: me.farm });
     saveRec();
     rollWeather();
-    var me = battle.sides[0];
-    lastResult = { won: won, stars: stars, cause: battle.endCause, stage: stage.n, deployed: me.deployed, kills: me.kills, t: battle.t, coins: gain, daily: daily };
+    lastResult = { won: won, stars: stars, cause: battle.endCause, stage: stage.n, deployed: me.deployed, kills: me.kills, t: battle.t, coins: gain, daily: daily, field: battle.field };
     var cause = battle.endCause;
     $('resultEnd').textContent = cause === 'quit' ? t('endQuit') : cause === 'castle' ? t(won ? 'endCastle' : 'endLost') : t(won ? 'endTimeWin' : 'endTimeLose');
     $('resultStars').textContent = won ? starText(stars) : '';
@@ -3883,6 +3984,10 @@
     $('resultCoins').hidden = !gain;
     $('resultDaily').textContent = daily ? t('dailyGot', { n: daily }) : '';
     $('resultDaily').hidden = !daily;
+    $('resultDm').textContent = dg.coins ? t(dg.all ? 'dm.gotAll' : 'dm.got', { n: dg.coins }) : '';
+    $('resultDm').hidden = !dg.coins;
+    $('shareMsg').textContent = '';
+    $('shareBtn').hidden = battle.endCause === 'quit';
     /* enough coins for a recruit? one tap takes you there */
     var rb = $('recruitBtn');
     rb.hidden = rec.coins < E.PULL_COST;
@@ -3915,6 +4020,111 @@
   $('homeBtn').addEventListener('click', function () { show('start'); });
   $('recruitBtn').addEventListener('click', openGacha);
 
+  /* ---------- v1.17.0 결과 공유 (share card) ----------
+     A square picture drawn here on a canvas (no picture file): the place on the chapter's route, the stars,
+     the battle numbers and the line-up's faces. A phone's share sheet gets the picture and a line of text;
+     elsewhere the picture is saved and the text copied. Nothing leaves the device unless the player sends it. */
+  var SHARE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/15-samguk-march/';
+  function shareLine() {
+    var r = lastResult, st = STAGES[r.stage - 1];
+    return t(r.won ? 'share.win' : 'share.lose', { n: r.stage, name: t('stage.' + r.stage), y: st.year, stars: starText(r.stars), t: fmtClock(r.t) });
+  }
+  function drawShareCard() {
+    var r = lastResult, st = STAGES[r.stage - 1], W = 720, c = document.createElement('canvas');
+    c.width = W; c.height = W;
+    var g = c.getContext('2d'), F = '"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
+    /* text shrinks to fit maxW (long place names, English, the site address) instead of running off the card */
+    function txt(s2, x, y, size, col, al, wt, maxW) {
+      var z = size;
+      do { g.font = (wt || 900) + ' ' + z + 'px ' + F; z -= 1; } while (maxW && z > 10 && g.measureText(s2).width > maxW);
+      g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'alphabetic'; g.fillText(s2, x, y);
+    }
+    function rr(x, y, w, h, r2) { g.beginPath(); g.moveTo(x + r2, y); g.arcTo(x + w, y, x + w, y + h, r2); g.arcTo(x + w, y + h, x, y + h, r2); g.arcTo(x, y + h, x, y, r2); g.arcTo(x, y, x + w, y, r2); g.closePath(); }
+    g.fillStyle = '#F3E6C8'; g.fillRect(0, 0, W, W);
+    rr(18, 18, W - 36, W - 36, 28); g.fillStyle = '#FFF8E6'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#2B2118'; g.stroke();
+    txt(t('h1'), 52, 92, 46, '#2B2118', 'left', 900, 336);
+    txt(t('share.cardSub'), 52, 128, 22, '#6B5640', 'left', 800, 336);
+    /* the chapter's route, small, on the right */
+    var mx = 404, my = 52, mw = 264, mh = 279, k = mw / 360;
+    rr(mx, my, mw, mh, 18); g.fillStyle = '#F3E3BE'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#2B2118'; g.stroke();
+    var chap = STAGES.filter(function (q) { return q.ch === st.ch; });
+    g.lineWidth = 5; g.lineCap = 'round';
+    for (var i = 1; i < chap.length; i++) {
+      var a = chap[i - 1], b = chap[i];
+      g.setLineDash(rec.stars[b.n] ? [] : [8, 8]); g.strokeStyle = rec.stars[b.n] ? '#B03A2E' : '#7A6444';
+      g.beginPath(); g.moveTo(mx + a.at[0] * k, my + a.at[1] * k); g.lineTo(mx + b.at[0] * k, my + b.at[1] * k); g.stroke();
+    }
+    g.setLineDash([]);
+    var chapN = CHAPTERS[st.ch - 1];
+    txt(t('chapter.' + st.ch) + ' · ' + chapN.from + '~' + chapN.to, mx + mw / 2, my + mh + 30, 18, '#6B5640', 'center', 800, mw);
+    chap.forEach(function (q) {
+      var x = mx + q.at[0] * k, y = my + q.at[1] * k, on = q.n === r.stage;
+      g.beginPath(); g.arc(x, y, on ? 15 : 10, 0, Math.PI * 2);
+      g.fillStyle = on ? '#B3261E' : rec.stars[q.n] ? '#FFE39A' : '#EADBB8'; g.fill();
+      g.lineWidth = 3; g.strokeStyle = '#2B2118'; g.stroke();
+      if (on) txt(String(q.n), x, y + 7, 18, '#FFF8E6', 'center');
+    });
+    /* the place and the result */
+    txt(r.stage + '. ' + t('stage.' + r.stage), 52, 200, 40, '#2B2118', 'left', 900, 336);
+    txt(r.field ? t('share.year', { y: st.year, field: t('field.' + r.field) }) : t('share.yearOnly', { y: st.year }), 52, 240, 24, '#6B5640', 'left', 800, 336);
+    txt(t(r.won ? 'win' : 'lose'), 52, 312, 54, r.won ? '#2E7D4F' : '#B3261E');
+    if (r.won) txt(starText(r.stars), 52, 372, 50, '#C98A12');
+    /* three numbers */
+    var nums = [[t('share.sent'), String(r.deployed)], [t('share.kills'), String(r.kills)], [t('share.time'), fmtClock(r.t)]];
+    nums.forEach(function (nm2, j) {
+      var x = 52 + j * 208;
+      rr(x, 400, 192, 104, 16); g.fillStyle = '#F3E6C8'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#D9C59C'; g.stroke();
+      txt(nm2[0], x + 96, 438, 20, '#6B5640', 'center', 800, 172);
+      txt(nm2[1], x + 96, 486, 40, '#2B2118', 'center');
+    });
+    /* the line-up's faces */
+    var team = rec.team.filter(function (id) { return id && U.BY_ID[id]; }).slice(0, 6), fs = 84;
+    team.forEach(function (id, j) {
+      var x = 52 + j * (fs + 18), y = 530;
+      rr(x, y, fs, fs, 14); g.fillStyle = '#F3E3BE'; g.fill();
+      try { var f = faceCanvas(id, natOf(id, rec.team), fs); g.drawImage(f, x, y, fs, fs); } catch (e) { /* face not drawn yet: an empty tile */ }
+      rr(x, y, fs, fs, 14); g.lineWidth = 3; g.strokeStyle = '#2B2118'; g.stroke();
+    });
+    txt(SHARE_URL.replace(/^https:\/\/|\/$/g, ''), W / 2, 672, 20, '#6B5640', 'center', 800, W - 96);
+    return c;
+  }
+  function shareSay(k) { $('shareMsg').textContent = t(k); }
+  function sharePng() {
+    return new Promise(function (ok) {
+      try { drawShareCard().toBlob(function (b) { ok(b); }, 'image/png'); } catch (e) { ok(null); }
+    });
+  }
+  function shareCopy(text) {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) { shareSay('share.fail'); return Promise.resolve(false); }
+    return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; });
+  }
+  function shareSave(blob) {
+    var a = document.createElement('a'), href = URL.createObjectURL(blob);
+    a.href = href; a.download = 'samguk-march-result.png';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(href); }, 4000);
+  }
+  function shareResult() {
+    if (!lastResult) return;
+    var text = shareLine() + '\n' + SHARE_URL;
+    sharePng().then(function (blob) {
+      var file = null;
+      try { file = blob && new File([blob], 'samguk-march-result.png', { type: 'image/png' }); } catch (e) { file = null; }
+      var phone = navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      if (phone) {
+        var data = { title: t('h1'), text: text };
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) data.files = [file];
+        return navigator.share(data).then(function () { shareSay('share.sent2'); }, function (e) {
+          if (e && e.name === 'AbortError') return;
+          return shareCopy(text).then(function (ok) { shareSay(ok ? 'share.copied' : 'share.fail'); });
+        });
+      }
+      if (blob) shareSave(blob);
+      return shareCopy(text).then(function (ok) { shareSay(blob ? (ok ? 'share.savedCopied' : 'share.saved') : (ok ? 'share.copied' : 'share.fail')); });
+    });
+  }
+  $('shareBtn').addEventListener('click', shareResult);
+
   /* ---------- language ---------- */
   function relabel() {
     reflectSound(); reflectVibe();
@@ -3930,13 +4140,14 @@
       buildSpecial();
       buildSchemes();
       updateUi(true);
+      reflectRun();
     }
   }
   if (I18N && I18N.onChange) I18N.onChange(relabel);
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.16.0',
+    version: '1.17.0',
     state: function () {
       var b = battle;
       return {
@@ -3953,7 +4164,8 @@
         coach: !$('coachOv').hidden,
         schemes: rec.slots.slice(), bonds: E.bondsOf(rec.team).map(function (x) { return x.id; }),
         schemeUsed: b ? [b.sides[0].schemesUsed, b.sides[1].schemesUsed] : null,
-        schemeWait: b && b.sides[0].schemes[0] ? schemeWaitOf(b.sides[0].schemes[0]) : null
+        schemeWait: b && b.sides[0].schemes[0] ? schemeWaitOf(b.sides[0].schemes[0]) : null,
+        spd: rec.spd, auto: b ? b.isAuto(0) : rec.auto, dm: rec.dm ? JSON.parse(JSON.stringify(rec.dm)) : null
       };
     },
     setSeed: function (n) { seedOverride = n | 0; },

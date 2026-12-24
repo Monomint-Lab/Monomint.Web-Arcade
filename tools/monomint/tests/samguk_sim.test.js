@@ -631,11 +631,11 @@ test('fields keep every hero in a 35-65% band, with specials and weather on', ()
     const r = E.rng(77), w = {}, g = {};
     ids.forEach((h) => { w[h] = 0; g[h] = 0; });
     const team = () => { const s = new Set(); while (s.size < 3) s.add(ids[Math.floor(r() * ids.length)]); return ['spear', 'archer', ...s]; };
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 600; i++) {   // v1.12.0: 600 rounds; at 200 one hero could sit past 65% on noise alone (main did too at 600)
       const a = team(), b = team();
       for (const swap of [0, 1]) {
         const m = swap ? b : a, t = swap ? a : b;
-        const bt = run(Object.assign({ seed: 1000 + i * 2 + swap, mine: m, theirs: t, field: f, weather: E.WEATHER_IDS[i % 5], windSide: i % 2 }, FUN));
+        const bt = run(Object.assign({ seed: 1000 + i * 2 + swap, mine: m, theirs: t, field: f, weather: E.WEATHER_IDS[i % 5], windSide: i % 2, myStyle: 'balanced', enemyStyle: 'balanced' }, FUN));   // v1.12.0: a hero test, so both sides think alike
         for (const h of m.slice(2)) g[h]++;
         for (const h of t.slice(2)) g[h]++;
         for (const h of (bt.winner === 0 ? m : t).slice(2)) w[h]++;
@@ -700,22 +700,28 @@ test('field cap: no side ever has more than FIELD_CAP alive at once', () => {
 });
 
 // ---------- v1.7.0: 계략 (stratagems bought and used like skills) and 인연 (bonds) ----------
-test('schemes: six to buy, two slots, off unless the page turns them on, ready after 8 s, once each', () => {
+test('schemes: six to buy, one 대표 계략 carried, off unless the page turns them on, ready after 8 s, again after its cooldown', () => {
   assert.deepStrictEqual(E.SCHEME_IDS, ['supply', 'morale', 'feint', 'chain', 'discord', 'empty']);
-  assert.strictEqual(E.SCHEME_SLOTS, 2);
+  assert.strictEqual(E.SCHEME_SLOTS, 1);
+  for (const id of E.SCHEME_IDS) assert.ok(E.SCHEMES[id].cd >= 20, id + ' has a cooldown');
   assert.strictEqual(E.SCHEMES.supply.cost, 0, 'supply is free so everyone starts with one');
   const off = new E.Battle({ seed: 4, mine: ['guanyu', 'spear'], theirs: ['caocao', 'spear'] });
   for (let i = 0; i < 200; i++) off.step(1 / 20);
   assert.strictEqual(off.useScheme(0, 0), false, 'no schemes without cfg.schemes');
-  const b = new E.Battle({ seed: 4, mine: ['guanyu', 'spear'], theirs: ['caocao', 'spear'], schemes: ['supply', 'empty', 'chain'] });
-  assert.strictEqual(b.sides[0].schemes.length, 2, 'only two slots');
+  const b = new E.Battle({ seed: 4, mine: ['guanyu', 'spear'], theirs: ['caocao', 'spear'], schemes: ['supply', 'empty', 'chain'], myCastle: 1e6 });
+  assert.strictEqual(b.sides[0].schemes.length, 1, 'only one slot');
   assert.strictEqual(b.nextEvent, Infinity, 'schemes replace the random events');
   assert.strictEqual(b.useScheme(0, 0), false, 'not before 8 s');
   for (let i = 0; i < 9 * 20; i++) b.step(1 / 20);
   b.sides[0].food = 0;
   assert.ok(b.useScheme(0, 0), 'supply fires');
   assert.ok(b.sides[0].food >= E.SCHEMES.supply.food, 'supply adds food');
-  assert.strictEqual(b.useScheme(0, 0), false, 'once per battle');
+  assert.strictEqual(b.useScheme(0, 0), false, 'not again while it cools down');
+  for (let i = 0; i < (E.SCHEMES.supply.cd - 1) * 20; i++) b.step(1 / 20);
+  assert.strictEqual(b.useScheme(0, 0), false, 'still cooling one second before');
+  for (let i = 0; i < 2 * 20; i++) b.step(1 / 20);
+  assert.ok(b.useScheme(0, 0), 'ready again after the cooldown');
+  assert.strictEqual(b.sides[0].schemes[0].uses, 2);
 });
 
 test('schemes do what the shop says: empty fort stops every foe, chain slows every foe', () => {
@@ -857,4 +863,53 @@ test('v1.11.1 admin bar is rebuilt in the new language when KO/EN changes', () =
   assert.match(fn, /\$\('admField'\)\.value = ADMIN\.field/, 'keeps the picked field after a rebuild');
   const r = g.slice(g.indexOf('function relabel'), g.indexOf('function relabel') + 400);
   assert.match(r, /renderStart\(\)/, 'relabel redraws the start screen, which redraws the admin bar');
+});
+
+test('v1.12.0 line-up of up to six, two hero skills with their own gauges', () => {
+  assert.strictEqual(E.TEAM_MAX, 6);
+  assert.strictEqual(E.SKILL_SLOTS, 2);
+  const six = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer', 'cavalry'];
+  const b = new E.Battle({ seed: 3, mine: six, theirs: ['caocao', 'spear'], specials: true, leads: ['zhaoyun', 'guanyu'], myCastle: 1e6 });
+  assert.strictEqual(b.sides[0].slots.length, 6, 'six deploy buttons');
+  assert.deepStrictEqual(b.sides[0].leads, ['zhaoyun', 'guanyu'], 'the picked order is kept');
+  assert.strictEqual(b.sides[0].gauges.length, 2, 'one gauge each');
+  assert.deepStrictEqual(E.leadsOf(six, ['spear', 'caocao', 'zhangfei', 'guanyu', 'zhaoyun']), ['zhangfei', 'guanyu'], 'only line-up heroes with a special, two at most');
+  assert.deepStrictEqual(E.leadsOf(['spear', 'archer'], ['guanyu']), [], 'a hero not going out cannot bring a skill');
+  b.sides[0].gauges[1] = 1;
+  assert.strictEqual(b.canSpecial(0, 0), false, 'the first gauge is still empty');
+  assert.ok(b.useSpecial(0, 1), 'the second skill fires on its own gauge');
+  assert.ok(b.sides[0].gauges[1] < 0.2 && b.sides[0].gauges[0] < 1, 'only that gauge is spent');
+  const one = new E.Battle({ seed: 3, mine: ['spear'], theirs: ['caocao'] });
+  assert.strictEqual(one.sides[0].slots.length, 1, 'one hero is enough to march');
+});
+
+test('v1.12.0 enemy temperaments: nine, picked by the seed, can be set, food tuned per temperament', () => {
+  assert.strictEqual(E.STYLE_IDS.length, 9);
+  for (const id of E.STYLE_IDS) { assert.ok(E.STYLES[id], id); assert.ok(E.STYLES[id].eco >= 0.95 && E.STYLES[id].eco <= 1.35, id + ' eco'); }
+  assert.strictEqual(E.pickStyle(42), E.pickStyle(42), 'the same seed gives the same temperament');
+  const seen = new Set();
+  for (let s = 1; s < 200; s++) seen.add(E.pickStyle(s));
+  assert.strictEqual(seen.size, 9, 'all nine come up');
+  const b = new E.Battle({ seed: 5, mine: ['spear'], theirs: ['spear'], enemyStyle: 'rush', enemyFoodMul: 1 });
+  assert.strictEqual(b.enemyStyle, 'rush');
+  assert.ok(Math.abs(b.sides[1].foodMul - E.STYLES.rush.eco) < 1e-9, 'the temperament food is applied');
+  global.window = {};
+  require(path.join(APP, 'i18n.js'));
+  const D = global.window.MM_I18N;
+  for (const lang of ['ko', 'en']) for (const id of E.STYLE_IDS) { assert.ok(D[lang]['style.' + id], lang + ' ' + id); assert.ok(D[lang]['style.' + id + '.desc'], lang + ' ' + id + ' desc'); }
+});
+
+test('v1.12.0 battle prep: one screen with hero, skill and stratagem slots; tap popup and drag; codex only looks', () => {
+  const H = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  for (const id of ['prepScreen', 'prepSlots', 'prepBench', 'prepSkills', 'prepSkillList', 'prepScheme', 'prepSchemeList', 'prepDone', 'spZone', 'schemeZone', 'foeChip']) assert.ok(H.includes('id="' + id + '"'), id);
+  assert.ok(!H.includes('id="rosterSlots"'), 'the codex has no line-up slots any more');
+  assert.ok(G.includes("function popHero(") && G.includes("'ppAct'"), 'a tap opens 넣기·빼기 right there');
+  assert.ok(G.includes("document.elementFromPoint(") && G.includes("data-drop"), 'drag finds its drop target');
+  assert.ok(G.includes("{ passive: false }"), 'a finger drag does not scroll the page');
+  assert.ok(!G.includes("className = 'd-act"), 'no add or remove button under the codex card');
+  const stages = G.match(/theirs: \[[^\]]*\]/g);
+  assert.ok(stages.length >= 5);
+  for (const s of stages.slice(0, 5)) assert.strictEqual(s.split(',').length, 6, 'enemy line-ups are six: ' + s);
+  assert.ok(/for \(var sn = 1; sn <= STAGES\.length; sn\+\+\)/.test(G), 'stars of every stage are kept on load');
 });

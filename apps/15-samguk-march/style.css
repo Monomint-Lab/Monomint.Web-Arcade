@@ -202,7 +202,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 .slots {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 .slot {
@@ -455,8 +455,9 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .event-banner[hidden] { display: none; }
 @keyframes banner-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 .deploy {
+  --n: 6;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   gap: 6px;
   margin: 12px 0 0;
 }
@@ -477,7 +478,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-.d-btn canvas { display: block; flex: none; width: 68px; height: 56px; margin: 0; }
+.d-btn canvas { display: block; flex: none; width: min(68px, 100%); height: auto; aspect-ratio: 68 / 56; margin: 0; }
 /* v1.5.0: the hero's name on top of the card, kept in every state */
 .d-btn .d-name {
   position: relative;
@@ -1562,8 +1563,87 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 @keyframes gc-drop { from { opacity: 0; transform: translateY(-36px); } to { opacity: 1; transform: none; } }
 @keyframes gc-open { to { opacity: 0; transform: scale(1.6); } }
 @media (prefers-reduced-motion: reduce) {
+  .pp { animation: none; }
   .g-machine.is-rolling .gm-svg, .g-machine.is-rolling .gm-lever, .g-machine.is-rolling .gm-caps, .gm-roll, .gm-ball, .gm-wob, .gm-ring.is-on, .gm-glow,
   .g-pillar, .g-line, .gc-cap, .g-reveal.is-entrance canvas, .g-reveal.is-entrance .g-plate, .g-grid.is-seq .g-card canvas, .g-grid.is-seq .g-card > span { animation: none; }
   .gc-cap { display: none; }
 }
 .g-machine.is-rolling .gm-skip { position: absolute; left: 0; right: 0; bottom: 0; }
+
+/* ---------- v1.12.0 출전 준비 · six slots · two skill tiles · one stratagem tile · enemy temperament ---------- */
+.wx-chip--foe { left: auto; right: 10px; max-width: 46%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wx-chip--foe:empty { display: none; }
+.skill-line { margin: 8px 0 0; color: var(--sub); font-size: 15px; font-weight: 700; line-height: 1.4; }
+.skill-line:empty { display: none; }
+.slot--empty { gap: 2px; }
+.slot--empty .slot-plus { font-size: 22px; font-weight: 900; line-height: 1; }
+.slot--empty b { color: var(--sub); font-size: 13px; }
+.slot .slot-sp { position: absolute; top: 3px; left: 3px; padding: 0 4px; border-radius: 6px; background: #7A4FD8; color: #FFFFFF; font-size: 10px; font-weight: 800; line-height: 15px; }
+.slot.is-pick, .u-card.is-pick { box-shadow: 0 0 0 3px var(--red); }
+/* the two tool zones sit in the one tool row; a thin dashed line starts each zone */
+.t-zone { display: contents; }
+.t-zone[hidden] { display: none; }
+/* prep screen */
+.screen--prep .pk-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 22px 0 8px; padding-top: 14px; border-top: 2px dashed var(--line); font-size: 18px; font-weight: 900; }
+.screen--prep .pk-title:first-of-type { margin-top: 6px; padding-top: 0; border-top: 0; }
+.pk-title small { color: var(--sub); font-size: 14px; font-weight: 700; }
+.pk-sub { margin: 14px 0 0; color: var(--sub); font-size: 15px; font-weight: 700; }
+.slots--prep { gap: 8px; }
+.slots--prep .slot { min-height: 92px; touch-action: manipulation; }
+.codex--bench { margin-top: 8px; padding: 6px; border: 2px dashed transparent; border-radius: 12px; }
+.u-card--bench { touch-action: manipulation; }
+.u-card--bench .tier { font-size: 11px; position: static; margin-top: 2px; padding: 0 4px; }
+.u-card--bench.is-in { opacity: .62; }
+.pk-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pk-slots--one { grid-template-columns: minmax(0, 1fr); }
+.pk-slot, .pk-card {
+  display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 56px; padding: 6px 10px;
+  border: 2px solid var(--ink); border-radius: 12px; background: var(--card); color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.pk-slot.is-empty { justify-content: center; border-style: dashed; color: var(--sub); font-weight: 800; }
+.pk-slot--sp:not(.is-empty) { background: linear-gradient(#F6EEFF, #E7DAFF); border-color: #5B36B8; }
+.pk-slot--scheme:not(.is-empty) { background: linear-gradient(#FFF0EC, #FFDCD4); border-color: var(--red); }
+.pk-slot canvas, .pk-card canvas { flex: none; border-radius: 50%; }
+.pk-tx { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pk-tx b { font-size: 16px; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
+.pk-tx small { color: var(--sub); font-size: 13px; font-weight: 700; line-height: 1.2; }
+.pk-x { flex: none; padding: 2px 8px; border-radius: 999px; background: rgba(43, 33, 24, .82); color: #FFF8E6; font-size: 13px; font-weight: 800; }
+.pk-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0 0; }
+.pk-card { min-height: 48px; padding: 4px 8px; border-width: 1.5px; }
+.pk-card.is-on { box-shadow: inset 0 0 0 2px var(--ink); background: #FBE2B6; }
+.pk-card.is-on .pk-tx b::after { content: ' ✓'; }
+.pk-card .s-ico, .pk-slot .s-ico { flex: none; width: 34px; height: 34px; }
+.pk-card .s-ico svg, .pk-slot .s-ico svg { width: 100%; height: 100%; }
+.pk-none { grid-column: 1 / -1; margin: 0; color: var(--sub); font-size: 15px; }
+.pk-shop { grid-column: 1 / -1; justify-self: start; }
+.screen--prep #prepDone { margin-top: 18px; }
+/* the little 넣기·빼기 popup that opens beside a tapped hero */
+.pp {
+  position: absolute; z-index: 60; width: min(260px, calc(100vw - 16px)); padding: 10px 12px 12px;
+  border: 2px solid var(--ink); border-radius: 14px; background: #FFFCF2; color: var(--ink);
+  box-shadow: 0 6px 18px rgba(43, 33, 24, .28); animation: pp-in .14s ease-out both;
+}
+.pp::before { content: ''; position: absolute; top: -8px; left: calc(var(--ax, 50%) - 7px); width: 12px; height: 12px; border-left: 2px solid var(--ink); border-top: 2px solid var(--ink); background: #FFFCF2; transform: rotate(45deg); }
+.pp.is-above::before { top: auto; bottom: -8px; transform: rotate(225deg); }
+.pp-h { display: flex; align-items: center; gap: 8px; }
+.pp-h b { font-size: 17px; font-weight: 900; }
+.pp-h .tier { position: static; }
+.pp-sp { margin: 6px 0 0; color: var(--sub); font-size: 14px; line-height: 1.4; }
+.pp-row { display: flex; gap: 8px; margin-top: 10px; }
+.pp-btn { flex: 1; min-height: 44px; border: 2px solid var(--ink); border-radius: 12px; background: var(--red); color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
+.pp-btn.is-remove { background: var(--ink); }
+.pp-btn--ghost { flex: 0 0 auto; padding: 0 14px; background: var(--card); color: var(--ink); }
+@keyframes pp-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+/* drag and drop */
+.drag-ghost { position: fixed !important; left: 0; top: 0; z-index: 70; margin: 0; pointer-events: none; opacity: .92; box-shadow: 0 10px 22px rgba(43, 33, 24, .35) !important; }
+.is-dragging { opacity: .35; }
+.screen--prep.is-drag .slots--prep .slot { outline: 2px dashed rgba(43, 33, 24, .35); outline-offset: 1px; }
+.screen--prep.is-drag .codex--bench { border-color: rgba(43, 33, 24, .3); }
+[data-drop].is-over { outline: 3px solid var(--red) !important; outline-offset: 1px; background: #FFE9C2; }
+.d-go { margin-top: 10px; }
+@media (max-width: 340px) {
+  .pk-list { grid-template-columns: minmax(0, 1fr); }
+  .pk-slots { grid-template-columns: minmax(0, 1fr); }
+  .deploy { gap: 4px; }   /* six buttons stay 44px wide at 320 */
+}

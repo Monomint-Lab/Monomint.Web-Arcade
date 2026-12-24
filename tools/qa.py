@@ -63,8 +63,8 @@ PAGES = (
     {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.2.0"},
     {"path": "apps/14-perfect-moment/", "label": "/apps/14-perfect-moment/", "pill": "v1.1.0"},
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
-    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.11.1"},
-    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.11.1"},
+    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.12.0"},
+    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.12.0"},
     {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v1.2.0"},
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v1.2.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
@@ -2597,17 +2597,17 @@ def run(live=False):
 
             idle = sg.get("idle") or {}
             if sg and not (idle.get("screen") == "start" and idle.get("start") and not idle.get("play")
-                           and idle.get("units") == 27 and len(idle.get("team") or []) == 5):
-                sg_fail("page did not start on the start screen with 27 units and a 5-slot team (%s)" % idle); sg_ok = False
+                           and idle.get("units") == 27 and len(idle.get("team") or []) == 6):
+                sg_fail("page did not start on the start screen with 27 units and a 6-slot team (%s)" % idle); sg_ok = False
             if sg.get("startText") is not None and sg.get("startText") != "출진!":
                 sg_fail("start button reads %r, expected '출진!'" % sg.get("startText")); sg_ok = False
             if "coach" in sg and sg.get("coach") is not True:
                 sg_fail("the first battle did not open the one-time guide (#coachOv)"); sg_ok = False
             pl = sg.get("play")
             if pl is not None and not (pl.get("screen") == "play" and pl.get("play") and not pl.get("start")
-                                       and pl.get("deployBtns") == 5 and (pl.get("battle") or {}).get("over") is False
+                                       and pl.get("deployBtns") == 6 and (pl.get("battle") or {}).get("over") is False
                                        and pl.get("fieldW", 0) >= 380 and pl.get("fieldH", 0) > 200):
-                sg_fail("출진! did not open a battle with five deploy buttons (%s)" % pl); sg_ok = False
+                sg_fail("출진! did not open a battle with six deploy buttons (%s)" % pl); sg_ok = False
             bf = (sg.get("before") or {}).get("battle") or {}
             dp = (sg.get("deployed") or {}).get("battle") or {}
             if sg.get("deployed") is not None and not (dp.get("deployed") == bf.get("deployed", 0) + 1

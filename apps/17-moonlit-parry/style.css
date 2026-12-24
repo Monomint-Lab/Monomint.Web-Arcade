@@ -527,6 +527,35 @@ body {
 /* ---------- Footer ---------- */
 .foot { margin-top: 10px; }
 
+/* ---------- One-hand control (narrow screens) ---------- */
+.thumb-pad { display: none; }
+@media (max-width: 560px) {
+  .board[data-state="run"] ~ .thumb-pad {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 430px;
+    min-height: 120px;
+    border: 1px dashed var(--line-2);
+    border-radius: 18px;
+    color: var(--soft);
+    font-size: 16px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+@media (max-width: 390px) {
+  .app {
+    padding-left: calc(6px + env(safe-area-inset-left));
+    padding-right: calc(6px + env(safe-area-inset-right));
+  }
+  /* 판이 시작되면 제목을 접어 보드와 당기기 칸을 위로 올립니다 */
+  .app:has(.board[data-state]:not([data-state="start"])) .head { display: none; }
+}
+
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }

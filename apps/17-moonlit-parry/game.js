@@ -309,7 +309,8 @@
     waves.push({ x: x, y: y, r0: r0, r1: r1, col: col || '#8ff8e2', life: life || 0.3, max: life || 0.3, thick: thick || 1 });
   }
   function addShake(a) { if (!REDUCED) shakeAmp = Math.max(shakeAmp, a); }
-  function addFlash(a, c) { flashA = Math.max(flashA, a); flashC = c || '#ffffff'; }
+  // 약한 플래시가 더 강한 플래시(피격 빨강)의 색을 덮지 않게 함
+  function addFlash(a, c) { if (a >= flashA) { flashA = a; flashC = c || '#ffffff'; } }
   function addTrail() {
     if (!shot) return;
     trail.push({ x: shot.x, y: shot.y, life: 0.32, max: 0.32, gold: shot.golden, s: shot.golden ? 3 : 2 });
@@ -560,7 +561,7 @@
     sfx('slash', c, shot.golden ? 1 : 0);
     // hit-stop: 50 ms normal · 80–120 ms for big moments (never over 200 ms)
     hitstop = Math.max(hitstop, killed ? (c >= 5 ? 0.12 : 0.09) : (shot.golden ? 0.08 : (c >= 5 ? 0.08 : 0.05)));
-    addFlash(shot.golden ? 0.2 : 0.08, shot.golden ? '#fee761' : '#ffffff');
+    addFlash(shot.golden ? 0.26 : (REDUCED ? 0.08 : 0.16), shot.golden ? '#fee761' : '#ffffff');
     addShake(shot.golden ? 2.2 : (0.7 + Math.min(2.0, c * 0.22)));
     buzz(c >= 5 ? 14 : 6);
     comboMilestone(c);
@@ -589,7 +590,7 @@
     sfx('slash', c, shot.golden ? 1 : 0);
     sfx('bossHurt');
     hitstop = Math.max(hitstop, c >= 5 ? 0.1 : (shot.golden ? 0.09 : (c >= 3 ? 0.08 : 0.05)));
-    addFlash(shot.golden ? 0.24 : 0.1, shot.golden ? '#fee761' : '#ffffff');
+    addFlash(shot.golden ? 0.28 : (REDUCED ? 0.1 : 0.18), shot.golden ? '#fee761' : '#ffffff');
     addShake(shot.golden ? 2.4 : (0.8 + Math.min(2.2, c * 0.24)));
     buzz(c >= 5 ? 16 : 7);
     comboMilestone(c);
@@ -682,7 +683,7 @@
   function loseHeart(n) {
     hearts = Math.max(0, hearts - n);
     heroFlash = 1; heroFlashC = '#ff5a6e'; heroHurtT = 0.9;
-    addFlash(0.28, '#c32454');
+    addFlash(REDUCED ? 0.28 : 0.45, '#c32454');
     addShake(3.0);
     sfx('hurt');
     buzz(45);
@@ -1110,6 +1111,8 @@
     }
   }
   board.addEventListener('pointerdown', onPointerDown);
+  var thumbPad = document.getElementById('thumbPad');
+  if (thumbPad) thumbPad.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointermove', function (ev) {
     if (!drag) return;
     if (ev.cancelable) ev.preventDefault();
@@ -1193,10 +1196,10 @@
 
   /* ---------- per-frame visual decay ---------- */
   function decay(dt) {
-    heroFlash = Math.max(0, heroFlash - dt * 5);
+    heroFlash = Math.max(0, heroFlash - dt * 3.5);
     heroHurtT = Math.max(0, heroHurtT - dt);
     bossHurtT = Math.max(0, bossHurtT - dt);
-    bossFlash = Math.max(0, bossFlash - dt * 6);
+    bossFlash = Math.max(0, bossFlash - dt * 4.5);
     bossLunge = bossLunge > 0 ? Math.max(0, bossLunge - dt * 5) : Math.min(0, bossLunge + dt * 4);
     bossRoar = Math.max(0, bossRoar - dt * 1.3);
     flashA = Math.max(0, flashA - dt * 4.2);
@@ -1211,7 +1214,7 @@
     for (var fl = floats.length - 1; fl >= 0; fl--) { floats[fl].life -= dt; if (floats[fl].life <= 0) floats.splice(fl, 1); }
     for (var b = 0; b < foes.length; b++) {
       var f = foes[b];
-      if (f.flash > 0) f.flash = Math.max(0, f.flash - dt * 6);
+      if (f.flash > 0) f.flash = Math.max(0, f.flash - dt * 4.5);
       if (f.fireT > 0) f.fireT = Math.max(0, f.fireT - dt);
       if (f.attackT > 0) f.attackT = Math.max(0, f.attackT - dt);
       if (f.hopT < f.hopDur) {

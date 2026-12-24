@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.8.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.9.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -433,7 +433,7 @@
       case 'roar':
         for (i = 0; i < Math.min(sp.n, foes.length); i++) {
           u = foes[i]; this.damage(null, u, sp.dmg * m, side, true);
-          if (!u.dead) { u.stun = Math.max(u.stun, sp.stun * m); this.emit({ k: 'stun', x: u.x, lane: u.lane }); }
+          if (!u.dead) { u.stun = Math.max(u.stun, sp.stun * m); this.emit({ k: 'stun', x: u.x, lane: u.lane, uid: u.uid }); }
         }
         break;
       case 'charge':
@@ -456,7 +456,7 @@
       case 'guard':
         for (i = 0; i < own.length; i++) {
           u = own[i]; var hp = Math.min(u.maxHp - u.hp, Math.round(sp.hp * m));
-          if (hp > 0) { u.hp += hp; this.emit({ k: 'heal', x: u.x, lane: u.lane, n: hp, side: side }); }
+          if (hp > 0) { u.hp += hp; this.emit({ k: 'heal', x: u.x, lane: u.lane, uid: u.uid, n: hp, side: side }); }
         }
         var mend = Math.min(s.castleMax - s.castle, Math.round((sp.castle || 0) * m));
         if (mend > 0) { s.castle += mend; this.emit({ k: 'mend', side: side, n: mend }); }
@@ -559,7 +559,7 @@
           u.stun = Math.max(u.stun, def.stun);
           u.weak = Math.max(u.weak, def.weak); u.debT = Math.max(u.debT, def.s);
           ev.uid = u.uid; ev.x = u.x; ev.lane = u.lane; ev.n = 1;
-          this.emit({ k: 'stun', x: u.x, lane: u.lane });
+          this.emit({ k: 'stun', x: u.x, lane: u.lane, uid: u.uid });
         }
         break;
       case 'empty':
@@ -647,7 +647,7 @@
     if (this.terr.file) u.lane = 2;   /* v1.6.0: the canyon road takes one file */
     this.units.push(u);
     s.deployed++;
-    this.emit({ k: 'spawn', side: side, x: u.x, lane: u.lane, id: d.id, tier: d.tier });
+    this.emit({ k: 'spawn', side: side, x: u.x, lane: u.lane, uid: u.uid, id: d.id, tier: d.tier });
     return u;
   };
 
@@ -738,7 +738,7 @@
     if (!fx) return;
     switch (fx.t) {
       case 'kb': this.knock(target, fx.px); break;
-      case 'stun': target.stun = Math.max(target.stun, fx.s); this.emit({ k: 'stun', x: target.x, lane: target.lane }); break;
+      case 'stun': target.stun = Math.max(target.stun, fx.s); this.emit({ k: 'stun', x: target.x, lane: target.lane, uid: target.uid }); break;
       case 'debuff':
         target.weak = Math.max(target.weak, fx.atk || 0);
         target.slow = Math.max(target.slow, fx.slow || 0);
@@ -759,7 +759,7 @@
     var area = (d.main.t === 'aoe' ? d.main.r : 0) || (d.sub && d.sub.t === 'aoe' ? d.sub.r : 0);
     var mul = u.atkMul * (1 + u.buff) * (1 - u.weak) * this.atkMulNow(u);
     var amb = this.combo.ambush || this.terr.ambush;
-    if (amb && !u.struck) { mul *= amb; this.emit({ k: 'ambush', x: u.x, lane: u.lane, side: u.side }); }
+    if (amb && !u.struck) { mul *= amb; this.emit({ k: 'ambush', x: u.x, lane: u.lane, uid: u.uid, side: u.side }); }
     u.struck = true;
     if (!target) {   // the castle
       var cs = this.sides[1 - u.side];
@@ -815,7 +815,7 @@
               var b = this.units[k];
               if (b.dead || b.side !== u.side || Math.abs(b.x - u.x) > fx.r || b.hp >= b.maxHp) continue;
               b.hp = Math.min(b.maxHp, b.hp + fx.hp);
-              this.emit({ k: 'heal', x: b.x, lane: b.lane, n: fx.hp, side: b.side });
+              this.emit({ k: 'heal', x: b.x, lane: b.lane, uid: b.uid, n: fx.hp, side: b.side });
             }
           }
         }
@@ -858,10 +858,10 @@
             this.shots.push({ from: u, target: ft.unit, x: u.x, x0: u.x, tx: tx, side: u.side, lane: u.lane,
               kind: d.cls === 'strat' ? 'orb' : 'arrow', fire: d.id === 'zhouyu' || d.id === 'zhugeliang' });
             /* v1.6.0: the page draws the bow or fan going off, aimed at the target's column */
-            this.emit({ k: 'shoot', x: u.x, lane: u.lane, side: u.side, id: d.id, tl: ft.unit ? ft.unit.lane : u.lane });
+            this.emit({ k: 'shoot', x: u.x, lane: u.lane, uid: u.uid, side: u.side, id: d.id, tl: ft.unit ? ft.unit.lane : u.lane });
           } else {
             this.strike(u, ft.unit);
-            this.emit({ k: 'swing', x: u.x, lane: u.lane, side: u.side, id: d.id, tl: ft.unit ? ft.unit.lane : u.lane });
+            this.emit({ k: 'swing', x: u.x, lane: u.lane, uid: u.uid, side: u.side, id: d.id, tl: ft.unit ? ft.unit.lane : u.lane });
           }
         }
       } else if (this.terr.file && this.queued(u)) {
@@ -1077,7 +1077,7 @@
   }
 
   return {
-    VERSION: '1.8.0',
+    VERSION: '1.9.0',
     pull: pull, pullMany: pullMany, levelCost: levelCost, coinsFor: coinsFor,
     RATES: RATES, PITY_LEGEND: PITY_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,

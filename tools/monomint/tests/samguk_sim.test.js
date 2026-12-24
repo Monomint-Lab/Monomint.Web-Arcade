@@ -258,34 +258,48 @@ test('levels: +8% hp and attack per level, capped at 10', () => {
   assert.strictEqual(E.coinsFor(false, 0, false), 30);
 });
 
-test('recruit: printed rates, a hero in every ten, a legend within fifty', () => {
+test('recruit: printed rates, a hero in every ten, no sure legend, a 영웅 이상 ticket every 30 pulls', () => {
   const r = E.rng(2026);
-  const st = { pity: 0, owned: {}, shards: {} };
+  const st = { pity: 0, tickets: 0, owned: {}, shards: {} };
   const n = { common: 0, rare: 0, hero: 0, legend: 0 };
-  let sinceLegend = 0, maxGap = 0;
-  const N = 20000;
+  const N = 30000;
+  let earned = 0;
   for (let i = 0; i < N; i++) {
     const p = E.pull(r, st);
     n[p.tier]++;
-    sinceLegend = p.tier === 'legend' ? 0 : sinceLegend + 1;
-    maxGap = Math.max(maxGap, sinceLegend);
+    if (p.earned) earned++;
     assert.ok(U.BY_ID[p.id], p.id);
     if (p.tier === 'common') assert.strictEqual(U.BY_ID[p.id].tier, 'soldier');
   }
-  assert.ok(maxGap < E.PITY_LEGEND, 'gap ' + maxGap);
+  assert.strictEqual(E.PITY_LEGEND, undefined, 'no legend promised by count any more');
+  assert.strictEqual(earned, Math.floor(N / E.TICKET_EVERY), 'one ticket every ' + E.TICKET_EVERY + ' pulls');
+  assert.strictEqual(st.tickets, earned);
   assert.ok(Math.abs(n.common / N - 0.60) < 0.02, 'common ' + n.common);
   assert.ok(Math.abs(n.rare / N - 0.30) < 0.02, 'rare ' + n.rare);
-  assert.ok(Math.abs(n.hero / N - 0.09) < 0.015, 'hero ' + n.hero);
-  assert.ok(n.legend / N >= 0.01 && n.legend / N < 0.035, 'legend ' + n.legend);
+  assert.ok(Math.abs(n.hero / N - 0.094) < 0.012, 'hero ' + n.hero);
+  assert.ok(n.legend / N >= 0.003 && n.legend / N < 0.01, 'legend is rare: ' + n.legend);
+  // spending the tickets: hero for sure, legend at a low rate, and a ticket pull earns no new ticket
+  const t = { hero: 0, legend: 0 };
+  const before = st.pity, spend = st.tickets;
+  for (let i = 0; i < spend; i++) { const p = E.pullTicket(r, st); assert.ok(p.ticket); t[p.tier]++; }
+  assert.strictEqual(st.tickets, 0);
+  assert.strictEqual(st.pity, before, 'ticket pulls do not count toward the next ticket');
+  assert.strictEqual(t.hero + t.legend, spend, 'a ticket is always a hero or better');
+  assert.ok(t.legend / spend > 0.01 && t.legend / spend < 0.11, 'ticket legend ' + t.legend + '/' + spend);
+  assert.strictEqual(E.pullTicket(r, st), null, 'no ticket, no pull');
   for (let k = 0; k < 300; k++) {
-    const ten = E.pullMany(r, { pity: 0, owned: {}, shards: {} }, 10);
+    const ten = E.pullMany(r, { pity: 0, tickets: 0, owned: {}, shards: {} }, 10);
     assert.strictEqual(ten.length, 10);
     assert.ok(ten.some((p) => p.tier === 'hero' || p.tier === 'legend'), 'ten without a hero');
   }
-  const own = { pity: 0, owned: {}, shards: {} };
-  const first = E.pull(() => 0.005, own);
+  // printed text matches the numbers
+  const I18N = fs.readFileSync(path.join(APP, 'i18n.js'), 'utf8');
+  assert.ok(I18N.includes('전설 0.6%') && I18N.includes('30회마다'), 'KO rates text');
+  assert.ok(I18N.includes('Legend 0.6%') || I18N.includes('legend 0.6%'), 'EN rates text');
+  const own = { pity: 0, tickets: 0, owned: {}, shards: {} };
+  const first = E.pull(() => 0.003, own);
   assert.ok(first.isNew && own.owned[first.id] && first.tier === 'legend');
-  const again = E.pull(() => 0.005, own);
+  const again = E.pull(() => 0.003, own);
   if (again.id === first.id) { assert.strictEqual(again.shard, E.SHARDS.legend); assert.strictEqual(own.shards[first.id], E.SHARDS.legend); }
 });
 
@@ -760,4 +774,22 @@ test('v1.8.0 enemy AI: both sides bring out heroes and legends, not only soldier
     assert.ok((n[side].hero || 0) >= 80, 'side ' + side + ' heroes ' + n[side].hero);
     assert.ok((n[side].legend || 0) >= 20, 'side ' + side + ' legends ' + n[side].legend);
   }
+});
+
+// ---------- v1.10.0: bonds grow with members, castle names, admin mode never saves ----------
+test('v1.10.0 bonds grow with members; every stage names its castle; admin mode writes nothing', () => {
+  const T = E.BONDS.find((b) => b.id === 'tigers');
+  assert.strictEqual(E.bondAt(T, 2), null, 'two of the tigers is not a bond yet');
+  const t3 = E.bondAt(T, 3), t5 = E.bondAt(T, 5);
+  assert.ok(t5.atk > t3.atk && (t5.hp || 0) > (t3.hp || 0), 'five tigers beat three');
+  const all = ['guanyu', 'zhangfei', 'zhaoyun', 'machao', 'huangzhong'].filter((id) => U.BY_ID[id]);
+  if (all.length === 5) assert.strictEqual(E.bondsOf(all)[0].bond.n, 5);
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  const I18N = fs.readFileSync(path.join(APP, 'i18n.js'), 'utf8');
+  const castles = [...G.matchAll(/\{ n: \d+, castle: '([a-z]+)'/g)].map((m) => m[1]);
+  assert.ok(castles.length >= 5, 'stages carry a castle name');
+  for (const c of castles) assert.strictEqual((I18N.match(new RegExp("'castle\\." + c + "':", 'g')) || []).length, 2, c + ' KO and EN');
+  assert.ok(/function saveRec\(\) \{\s*if \(ADMIN\) return;/.test(G), 'saveRec stops in admin mode');
+  assert.ok(G.includes("admin=mintgm"), 'hidden admin door');
+  for (const k of ['admin.badge', 'admin.note', 'admin.leave']) assert.strictEqual((I18N.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length, 2, k);
 });

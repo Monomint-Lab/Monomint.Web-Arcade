@@ -1730,11 +1730,12 @@
   {
     "id": "20261224-170010-167",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-24T17:00:10",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-24T17:00:40"
   }
 ]

@@ -1466,3 +1466,21 @@ html :focus-visible { outline-color: rgba(255, 201, 60, .8); }
   .app > .foot { grid-column: 2; grid-row: 4; }
   .foot .mm-foot-kb { display: none; }
 }
+
+/* v1.17.0 — press feel. Buttons sink on touch and spring back; a soft mint
+   glow marks the hit. Look only: sizes and tap areas are unchanged. */
+.btn, .icon-btn, .hold, .restart, .over-copy {
+  touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  transition: transform .18s cubic-bezier(.3, 1.8, .5, 1), box-shadow .25s ease,
+    filter .18s ease, background .2s ease, color .2s ease;
+}
+.btn:active, .icon-btn:active, .hold:active, .restart:active, .over-copy:active {
+  transform: scale(.93);
+  filter: brightness(1.18);
+  box-shadow: 0 0 0 3px rgba(255, 201, 60, .28);
+  transition-duration: .04s;
+}
+body.a11y-reduce .btn:active, body.a11y-reduce .icon-btn:active, body.a11y-reduce .hold:active,
+body.a11y-reduce .restart:active, body.a11y-reduce .over-copy:active { transform: none; }
+

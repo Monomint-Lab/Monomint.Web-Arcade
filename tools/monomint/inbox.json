@@ -1785,10 +1785,10 @@
   {
     "id": "20261224-220033-172",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-24T22:00:33",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-24T22:01:36",
+    "result": "점검 정상 · Services (22/42) · 링크·그림 40개 · 가이드 없음\nhttps://monomint-lab.github.io/Monomint.Services/\n확인 못 함 1건: 화면 링크 49개 중 40개만 확인",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-24T22:01:22"

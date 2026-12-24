@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Units: HD pixel art + numbers (v1.7.0)
+/* MonoMint · NO.15 삼국 대행진 — Units: HD pixel art + numbers (v1.8.0)
    v1.3.0 (작업 1218-29, 대표님 12-19 "돗트스탈버리고 아예 싹 새로"): every
    general is redrawn as HD pixel art on a 96×68 frame — a 2.5-head chibi
    with a dark coloured outline, three to four shades per material lit from
@@ -85,14 +85,14 @@
   var UNITS = [
   {
     id: 'guanyu', ko: '관우', en: 'Guan Yu', nation: 'shu', tier: 'legend', cls: 'inf',
-    hp: 1600, atk: 115, range: 30, rate: 1.6, speed: 24, cost: 520, cd: 34,
+    hp: 1600, atk: 115, range: 30, rate: 1.6, speed: 24, cost: 500, cd: 34,
     main: { t: 'aoe', r: 40 }, sub: { t: 'kb', px: 26 },
     tagKo: '청룡언월도 휩쓸기', tagEn: 'Dragon blade sweep',
     look: {skin: 'red', hair: 'short', beard: 'long', beardC: '#2A2024', eyes: 'fierce', hat: 'scarf', hatT: 'gold', chest: 'A', plate: 'steel', pauldron: 'a', sleeve: 'A', robe: 'A', long: true, tasset: 'a', cape: 'a', wpn: {t: 'polearm', kind: 'guandao'}, tipM: 'steel', shaftM: 'a'}
   },
   {
     id: 'zhugeliang', ko: '제갈량', en: 'Zhuge Liang', nation: 'shu', tier: 'legend', cls: 'strat',
-    hp: 800, atk: 105, range: 140, rate: 1.9, speed: 20, cost: 440, cd: 36,
+    hp: 800, atk: 105, range: 140, rate: 1.9, speed: 20, cost: 420, cd: 36,
     main: { t: 'aoe', r: 55 }, sub: { t: 'debuff', atk: 0, slow: 0.35, s: 3 },
     tagKo: '깃털 부채 화계', tagEn: 'Feather-fan fire plan',
     look: {hair: 'short', hat: 'scholar', eyes: 'calm', beard: 'goatee', chest: 'white', robe: 'white', long: true, sleeve: 'white', collar: 'A', skirtTrim: 'A', belt: 'A', wpn: {t: 'fan'}}
@@ -106,21 +106,21 @@
   },
   {
     id: 'simayi', ko: '사마의', en: 'Sima Yi', nation: 'wei', tier: 'legend', cls: 'strat',
-    hp: 850, atk: 70, range: 130, rate: 1.6, speed: 22, cost: 440, cd: 34,
+    hp: 850, atk: 78, range: 130, rate: 1.6, speed: 22, cost: 410, cd: 34,
     main: { t: 'debuff', atk: 0.3, slow: 0.4, s: 4 }, sub: { t: 'aoe', r: 45 },
     tagKo: '검은 부채 계략', tagEn: 'Black-fan scheme',
     look: {hair: 'long', hairBack: 'long', beard: 'goatee', eyes: 'calm', hat: 'scholar', hatT: 'a', gem: 'purple', chest: 'black', robe: 'black', long: true, sleeve: 'black', collar: 'A', skirtTrim: 'A', fanC: '#5A4A6A', wpn: {t: 'fan'}}
   },
   {
     id: 'zhouyu', ko: '주유', en: 'Zhou Yu', nation: 'wu', tier: 'legend', cls: 'strat',
-    hp: 820, atk: 120, range: 120, rate: 1.8, speed: 24, cost: 450, cd: 38,
+    hp: 880, atk: 120, range: 120, rate: 1.8, speed: 24, cost: 400, cd: 38,
     main: { t: 'aoe', r: 65 }, sub: { t: 'burn', dps: 12, s: 4 },
     tagKo: '적벽 화공', tagEn: 'Red Cliffs fire',
     look: {hair: 'long', hairBack: 'long', hairC: '#4A3024', eyes: 'normal', hat: 'band', bandM: 'gold', bandGem: 'jade', chest: 'A', robe: 'white', long: true, sleeve: 'white', collar: 'gold', sash: 'A', wpn: {t: 'sword'}, swordTassel: 'red', hiltM: 'A'}
   },
   {
     id: 'liubei', ko: '유비', en: 'Liu Bei', nation: 'shu', tier: 'hero', cls: 'guard',
-    hp: 950, atk: 38, range: 22, rate: 1.1, speed: 24, cost: 300, cd: 18,
+    hp: 1020, atk: 44, range: 22, rate: 1.1, speed: 24, cost: 300, cd: 18,
     main: { t: 'heal', r: 110, hp: 40, every: 3 }, sub: { t: 'buff', r: 110, atk: 0.1 },
     tagKo: '쌍고검 인덕', tagEn: 'Twin swords of virtue',
     look: {hair: 'short', beard: 'short', hat: 'crown', chest: 'A', plate: 'steel', robe: 'L', long: true, sleeve: 'A', pauldron: 'steel', cape: 'L', wpn: {t: 'sword', twin: 'sword'}, hiltM: 'gold'}
@@ -134,7 +134,7 @@
   },
   {
     id: 'zhaoyun', ko: '조운', en: 'Zhao Yun', nation: 'shu', tier: 'hero', cls: 'cav',
-    hp: 720, atk: 27, range: 22, rate: 0.7, speed: 46, cost: 300, cd: 16,
+    hp: 720, atk: 30, range: 22, rate: 0.7, speed: 46, cost: 300, cd: 16,
     main: { t: 'multi', n: 2 }, sub: { t: 'kb', px: 10 },
     tagKo: '백마 창 연격', tagEn: 'White spear flurry',
     look: {horse: '#EEEAE2', mane: '#BDB6A8', hair: 'short', eyes: 'normal', hat: 'helm', helmM: 'steel', helmT: 'A', crest: 'tassel', plumeM: 'white', chest: 'white', plate: 'steel', pauldron: 'steel', tasset: 'steel', sleeve: 'A', cape: 'white', wpn: {t: 'polearm', kind: 'spear'}, tassel: 'white'}
@@ -169,21 +169,21 @@
   },
   {
     id: 'xuchu', ko: '허저', en: 'Xu Chu', nation: 'wei', tier: 'hero', cls: 'guard',
-    hp: 1600, atk: 50, range: 22, rate: 1.6, speed: 18, cost: 340, cd: 22,
+    hp: 1500, atk: 50, range: 22, rate: 1.6, speed: 18, cost: 340, cd: 22,
     main: { t: 'kb', px: 30 }, sub: { t: 'aoe', r: 26 },
     tagKo: '철퇴 호위', tagEn: 'Iron-mace guard',
     look: {skin: 'tan', hair: 'topknot', beard: 'short', eyes: 'normal', grin: true, chest: 'fur', plate: 'iron', pauldron: 'fur', sleeve: 'skin', wide: 2, tasset: 'iron', wpn: {t: 'mace'}}
   },
   {
     id: 'dianwei', ko: '전위', en: 'Dian Wei', nation: 'wei', tier: 'hero', cls: 'inf',
-    hp: 900, atk: 24, range: 22, rate: 0.55, speed: 26, cost: 320, cd: 18,
+    hp: 900, atk: 24, range: 22, rate: 0.6, speed: 26, cost: 320, cd: 18,
     main: { t: 'multi', n: 2 }, sub: { t: 'debuff', atk: 0, slow: 0.25, s: 2 },
     tagKo: '쌍극 난타', tagEn: 'Twin-halberd frenzy',
     look: {skin: 'dark', hair: 'spiky', beard: 'short', eyes: 'fierce', hat: 'band', bandM: 'A', chest: 'a', plate: 'iron', pauldron: 'iron', sleeve: 'skin', wide: 1, wpn: {t: 'polearm', kind: 'ji', twin: 'polearm'}}
   },
   {
     id: 'xiahouyuan', ko: '하후연', en: 'Xiahou Yuan', nation: 'wei', tier: 'hero', cls: 'bow',
-    hp: 480, atk: 30, range: 120, rate: 0.9, speed: 30, cost: 280, cd: 15,
+    hp: 480, atk: 28, range: 120, rate: 0.9, speed: 30, cost: 280, cd: 15,
     main: { t: 'multi', n: 2 }, sub: { t: 'debuff', atk: 0, slow: 0.2, s: 2 },
     tagKo: '속사 화살', tagEn: 'Rapid arrows',
     look: {hair: 'short', beard: 'mustache', eyes: 'normal', hat: 'helm', helmM: 'A', crest: 'plume', plumeM: 'red', chest: 'A', plate: 'steel', pauldron: 'steel', sleeve: 'a', quiver: true, wpn: {t: 'bow'}}
@@ -197,14 +197,14 @@
   },
   {
     id: 'ganning', ko: '감녕', en: 'Gan Ning', nation: 'wu', tier: 'hero', cls: 'cav',
-    hp: 680, atk: 15, range: 20, rate: 0.5, speed: 54, cost: 290, cd: 15,
+    hp: 680, atk: 17, range: 20, rate: 0.5, speed: 54, cost: 290, cd: 15,
     main: { t: 'multi', n: 3 }, sub: { t: 'debuff', atk: 0.15, slow: 0, s: 3 },
     tagKo: '방울 습격', tagEn: 'Bell raider',
     look: {horse: '#A0582E', mane: '#4A2A18', skin: 'tan', hair: 'spiky', hairC: '#5A3424', eyes: 'fierce', grin: true, hat: 'feather', bandM: 'A', chest: 'A', sash: 'gold', sleeve: 'skin', tasset: 'leather', wpn: {t: 'saber'}, bells: true}
   },
   {
     id: 'taishici', ko: '태사자', en: 'Taishi Ci', nation: 'wu', tier: 'hero', cls: 'bow',
-    hp: 660, atk: 64, range: 140, rate: 1.6, speed: 24, cost: 300, cd: 18,
+    hp: 660, atk: 54, range: 140, rate: 1.6, speed: 24, cost: 310, cd: 18,
     main: { t: 'kb', px: 14 }, sub: { t: 'aoe', r: 20 },
     tagKo: '붉은 띠 강궁', tagEn: 'Red-band strong bow',
     look: {hair: 'long', hairBack: 'tail', eyes: 'fierce', hat: 'band', bandM: 'red', chest: 'a', plate: 'steel', pauldron: 'steel', sleeve: 'A', quiver: true, wpn: {t: 'bow'}, bowM: 'black'}
@@ -218,7 +218,7 @@
   },
   {
     id: 'huanggai', ko: '황개', en: 'Huang Gai', nation: 'wu', tier: 'hero', cls: 'guard',
-    hp: 1450, atk: 34, range: 24, rate: 1.4, speed: 18, cost: 330, cd: 21,
+    hp: 1380, atk: 34, range: 24, rate: 1.4, speed: 18, cost: 330, cd: 21,
     main: { t: 'aoe', r: 30 }, sub: { t: 'burn', dps: 15, s: 4 },
     tagKo: '쇠채찍 고육계', tagEn: 'Iron-whip gambit',
     look: {hair: 'short', hairC: '#9A948C', beard: 'long', beardC: '#B8B2AA', eyes: 'fierce', hat: 'helm', helmM: 'iron', helmT: 'A', crest: 'spike', chest: 'A', plate: 'iron', pauldron: 'iron', tasset: 'iron', sleeve: 'a', wpn: {t: 'whip'}}
@@ -879,7 +879,7 @@
   }
 
   return {
-    VERSION: '1.7.0',
+    VERSION: '1.8.0',
     PALETTE: PALETTE, NATIONS: NATIONS, TIERS: TIERS, CLASSES: CLASSES, COUNTER: COUNTER,
     NATION_BONUS: NATION_BONUS, EFFECT: EFFECT, UNITS: UNITS, BY_ID: BY_ID,
     classMult: classMult, buildFrames: buildFrames, moves: moves, dps: dps,

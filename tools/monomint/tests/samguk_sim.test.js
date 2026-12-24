@@ -231,7 +231,8 @@ test('events: first at 25 s, then every 30 s for 12 s, good ones to the side beh
     b.events.length = 0;
     if (b.event) assert.ok(b.event.until - b.t <= E.EVENT_S + 1e-9);
   }
-  assert.ok(seen.length >= 5, 'events ' + seen.length);
+  /* v1.8.0: the enemy now brings out heroes and legends, so battles end sooner (about 2 minutes) */
+  assert.ok(seen.length >= 3, 'events ' + seen.length);
   seen.forEach((s, i) => {
     assert.ok(Math.abs(s.t - (25 + 30 * i)) < 0.1, 'event ' + i + ' at ' + s.t);
     const [a, c] = s.before;
@@ -582,6 +583,9 @@ test('v1.6.0 canyon single file and night sight', () => {
       for (const o of b.units) {
         if (o === u || o.dead || o.side !== u.side) continue;
         const gap = (o.x - u.x) * d;
+        /* v1.8.0: a friend knocked back into us this step was pushed, nobody walked through it */
+        const po = before.get(o);
+        if (po && (o.x - po.x) * d < 0) continue;
         if (gap > 0 && gap < F - 3) cut++;
       }
     }
@@ -738,4 +742,22 @@ test('bonds: the right line-ups make them, members get the bonus, every bond has
   for (const id of E.SCHEME_IDS) assert.strictEqual((I18N.match(new RegExp("'scheme\\." + id + "':", 'g')) || []).length, 2, id + ' KO and EN name');
   for (const id of ['supply', 'chain', 'feint', 'empty']) assert.ok(guide.includes(E.SCHEMES[id].cost + ''), 'guide lists ' + id + ' price');
   assert.ok(guide.includes('와룡봉추') && guide.includes('도원결의'), 'guide lists the bonds');
+});
+
+test('v1.8.0 enemy AI: both sides bring out heroes and legends, not only soldiers', () => {
+  const teams = [T5, FOE, ['spear', 'archer', 'caocao', 'xuchu', 'xiahouyuan'], ['spear', 'archer', 'ganning', 'taishici', 'zhouyu']];
+  const n = [{}, {}];
+  for (let seed = 1; seed <= 20; seed++) {
+    for (let a = 0; a < teams.length; a++) {
+      const b = new E.Battle({ aiMine: true, seed, mine: teams[a], theirs: teams[(a + 1) % teams.length] });
+      const dep = b.deploy.bind(b);
+      b.deploy = (side, k) => { const t = b.sides[side].slots[k].def.tier; n[side][t] = (n[side][t] || 0) + 1; return dep(side, k); };
+      let i = 0;
+      while (!b.over && i < 20000) { b.step(1 / 20); i++; }
+    }
+  }
+  for (const side of [0, 1]) {
+    assert.ok((n[side].hero || 0) >= 80, 'side ' + side + ' heroes ' + n[side].hero);
+    assert.ok((n[side].legend || 0) >= 20, 'side ' + side + ' legends ' + n[side].legend);
+  }
 });

@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Units: HD pixel art + numbers (v1.6.0)
+/* MonoMint · NO.15 삼국 대행진 — Units: HD pixel art + numbers (v1.7.0)
    v1.3.0 (작업 1218-29, 대표님 12-19 "돗트스탈버리고 아예 싹 새로"): every
    general is redrawn as HD pixel art on a 96×68 frame — a 2.5-head chibi
    with a dark coloured outline, three to four shades per material lit from
@@ -222,6 +222,34 @@
     main: { t: 'aoe', r: 30 }, sub: { t: 'burn', dps: 15, s: 4 },
     tagKo: '쇠채찍 고육계', tagEn: 'Iron-whip gambit',
     look: {hair: 'short', hairC: '#9A948C', beard: 'long', beardC: '#B8B2AA', eyes: 'fierce', hat: 'helm', helmM: 'iron', helmT: 'A', crest: 'spike', chest: 'A', plate: 'iron', pauldron: 'iron', tasset: 'iron', sleeve: 'a', wpn: {t: 'whip'}}
+  },
+  {
+    id: 'weiyan', ko: '위연', en: 'Wei Yan', nation: 'shu', tier: 'hero', cls: 'inf',
+    hp: 1000, atk: 46, range: 24, rate: 1.3, speed: 30, cost: 310, cd: 18,
+    main: { t: 'aoe', r: 26 }, sub: { t: 'kb', px: 14 },
+    tagKo: '자오곡 기습 대도', tagEn: 'Ziwu Valley raid blade',
+    look: {skin: 'tan', hair: 'short', beard: 'mustache', eyes: 'fierce', grin: true, hat: 'helm', helmM: 'black', crest: 'spike', chest: 'A', plate: 'black', pauldron: 'black', tasset: 'a', sleeve: 'a', cape: 'red', wpn: {t: 'saber'}}
+  },
+  {
+    id: 'luxun', ko: '육손', en: 'Lu Xun', nation: 'wu', tier: 'hero', cls: 'strat',
+    hp: 700, atk: 74, range: 130, rate: 1.8, speed: 24, cost: 340, cd: 22,
+    main: { t: 'aoe', r: 46 }, sub: { t: 'burn', dps: 10, s: 4 },
+    tagKo: '이릉 연영 화공', tagEn: 'Yiling camp fire',
+    look: {hair: 'short', eyes: 'normal', hat: 'scholar', hatT: 'A', chest: 'A', robe: 'white', long: true, sleeve: 'A', collar: 'gold', belt: 'A', wpn: {t: 'fan'}, fanC: '#C8473A'}
+  },
+  {
+    id: 'xuhuang', ko: '서황', en: 'Xu Huang', nation: 'wei', tier: 'hero', cls: 'inf',
+    hp: 940, atk: 64, range: 26, rate: 1.5, speed: 24, cost: 320, cd: 19,
+    main: { t: 'aoe', r: 30 }, sub: { t: 'debuff', atk: 0.15, slow: 0, s: 3 },
+    tagKo: '큰 도끼 포위 돌파', tagEn: 'Great-axe siege breaker',
+    look: {hair: 'short', beard: 'goatee', eyes: 'normal', hat: 'helm', helmM: 'steel', helmT: 'A', crest: 'plume', plumeM: 'gold', chest: 'A', plate: 'steel', pauldron: 'a', tasset: 'steel', sleeve: 'a', cape: 'a', wpn: {t: 'polearm', kind: 'halberd'}, shaftM: 'black'}
+  },
+  {
+    id: 'pangtong', ko: '방통', en: 'Pang Tong', nation: 'shu', tier: 'hero', cls: 'strat',
+    hp: 720, atk: 46, range: 120, rate: 1.6, speed: 22, cost: 320, cd: 21,
+    main: { t: 'debuff', atk: 0.2, slow: 0.35, s: 3 }, sub: { t: 'aoe', r: 34 },
+    tagKo: '봉추의 연환 계책', tagEn: 'Phoenix chain plan',
+    look: {skin: 'tan', hair: 'spiky', beard: 'bristle', beardC: '#2A2018', eyes: 'normal', grin: true, hat: 'hood', hoodM: 'black', chest: 'black', robe: 'black', long: true, sleeve: 'a', sash: 'A', wpn: {t: 'fan'}, fanC: '#6A5A3A'}
   },
   {
     id: 'spear', ko: '창병', en: 'Spearman', nation: 'any', tier: 'soldier', cls: 'inf',
@@ -851,7 +879,7 @@
   }
 
   return {
-    VERSION: '1.6.0',
+    VERSION: '1.7.0',
     PALETTE: PALETTE, NATIONS: NATIONS, TIERS: TIERS, CLASSES: CLASSES, COUNTER: COUNTER,
     NATION_BONUS: NATION_BONUS, EFFECT: EFFECT, UNITS: UNITS, BY_ID: BY_ID,
     classMult: classMult, buildFrames: buildFrames, moves: moves, dps: dps,

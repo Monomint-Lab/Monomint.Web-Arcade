@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.6.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.7.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -95,7 +95,11 @@
     ganning: { kind: 'strike', n: 4, dmg: 80, wx: 'fog' },
     taishici: { kind: 'volley', dmg: 70, wx: 'wind' },
     lumeng: { kind: 'slow', slow: 0.45, weak: 0.4, s: 10, dmg: 40, wx: 'fog' },
-    huanggai: { kind: 'fire', dps: 18, s: 5, dmg: 35, wx: 'wind' }
+    huanggai: { kind: 'fire', dps: 18, s: 5, dmg: 35, wx: 'wind' },
+    weiyan: { kind: 'strike', n: 3, dmg: 120, wx: 'fog' },
+    xuhuang: { kind: 'strike', n: 2, dmg: 170, wx: 'rain' },
+    luxun: { kind: 'fire', dps: 15, s: 6, dmg: 30, wx: 'wind' },
+    pangtong: { kind: 'slow', slow: 0.45, weak: 0.3, s: 10, dmg: 40, wx: 'fog' }
   };
   function leadOf(ids) {
     for (var i = 0; i < ids.length; i++) if (SPECIALS[ids[i]]) return ids[i];
@@ -113,7 +117,7 @@
   };
   var WEATHER_IDS = ['clear', 'rain', 'snow', 'wind', 'fog'];   // the v1.5.0 set: a turn in the weather picks from these unless cfg.lightning
   var WEATHER_ALL = WEATHER_IDS.concat(['lightning']);
-  var FIRE = { zhouyu: 1, zhugeliang: 1, huanggai: 1 };
+  var FIRE = { zhouyu: 1, zhugeliang: 1, huanggai: 1, luxun: 1 };
   /* v1.5.0 battlefields (cfg.field): each one plays a little differently.
      With no cfg.field nothing here applies, so older seeds and tests stay the same. */
   var TERRAIN = {
@@ -124,7 +128,7 @@
     sea: { cav: 0.75, fire: 1.5, naval: 1.2 }                         // horses stand on boats, fire jumps ship to ship, Wu admirals at home
   };
   var FIELD_IDS = ['gate', 'canyon', 'night', 'snowfield', 'sea'];
-  var NAVAL = { zhouyu: 1, ganning: 1, huanggai: 1 };
+  var NAVAL = { zhouyu: 1, ganning: 1, huanggai: 1, luxun: 1 };
   /* weather on a field: six named mixes, each one makes one thing stronger */
   var COMBOS = {
     'rain|canyon': { id: 'landslide', rockEvery: 15 },          // rocks fall twice as often
@@ -147,6 +151,45 @@
     feint: { good: false, atk: -0.15 }
   };
   var EVENT_IDS = ['morale', 'supply', 'plague', 'feint'];
+
+  /* v1.7.0 계략 (stratagems): bought once in the shop with coins, two carried into a battle, each
+     used once per battle after the first SCHEME_READY seconds. With cfg.schemes on, the old random
+     events stop: what used to happen by luck (supply, morale) is now the player's own call.
+     cost: coins in the shop · s: how long it lasts */
+  var SCHEMES = {
+    supply:  { cost: 0,   food: 120, rate: 0.3, s: 10 },     // 군량보급: +120 food now, food +30% for 10 s
+    morale:  { cost: 200, atk: 0.25, s: 10 },                // 사기진작: own attack +25% for 10 s
+    feint:   { cost: 300, back: 40, amb: 0.35, s: 8 },       // 거짓퇴각: own units step back, foes take +35% for 8 s
+    chain:   { cost: 400, slow: 0.4, fire: 0.6, s: 8 },      // 연환계: foes chained (slow 40%), fire on them +60%
+    discord: { cost: 500, stun: 5, weak: 0.3, s: 10 },       // 이간계: the strongest foe stops 5 s, then hits 30% softer
+    empty:   { cost: 600, stun: 3 }                          // 공성계: every foe on the field stops 3 s
+  };
+  var SCHEME_IDS = ['supply', 'morale', 'feint', 'chain', 'discord', 'empty'];
+  var SCHEME_SLOTS = 2, SCHEME_READY = 8;
+
+  /* v1.7.0 인연 (bonds): heroes with a story together. When every name (or `need` of them) is in
+     the line-up, those heroes get the bonus; food/fire/sp bonuses are for the whole side. */
+  var BONDS = [
+    { id: 'oath',    ids: ['liubei', 'guanyu', 'zhangfei'], hp: 0.15, atk: 0.15 },          // 도원결의
+    { id: 'tigers',  ids: ['guanyu', 'zhangfei', 'zhaoyun', 'machao', 'huangzhong'], need: 3, atk: 0.12 }, // 오호대장
+    { id: 'fishwater', ids: ['liubei', 'zhugeliang'], food: 0.12 },                        // 수어지교
+    { id: 'clan',    ids: ['caocao', 'xiahoudun', 'xiahouyuan'], need: 2, hp: 0.1, atk: 0.1 }, // 조씨·하후씨 일가
+    { id: 'guards',  ids: ['xuchu', 'dianwei'], hp: 0.2 },                                // 호위 쌍벽
+    { id: 'ruse',    ids: ['zhouyu', 'huanggai'], fire: 0.3 },                             // 고육지계
+    { id: 'jiangdong', ids: ['sunquan', 'ganning', 'taishici', 'lumeng', 'luxun'], need: 3, atk: 0.1 }, // 강동의 호걸
+    { id: 'rivals',  ids: ['zhugeliang', 'simayi'], sp: 0.3 },                             // 필생의 맞수
+    { id: 'phoenix', ids: ['zhugeliang', 'pangtong'], atk: 0.12, sp: 0.15 }                // 와룡봉추
+  ];
+  /* the bonds a line-up makes, each with the members it counts */
+  function bondsOf(ids) {
+    var out = [];
+    for (var b = 0; b < BONDS.length; b++) {
+      var bd = BONDS[b], have = [];
+      for (var i = 0; i < bd.ids.length; i++) if (ids.indexOf(bd.ids[i]) >= 0) have.push(bd.ids[i]);
+      if (have.length >= (bd.need || bd.ids.length)) out.push({ id: bd.id, bond: bd, members: have });
+    }
+    return out;
+  }
 
   function farmRate(lv) { return FOOD_RATE * (1 + 0.2 * (lv - 1)); }
   function farmCost(lv) { return 40 * lv; }          // Lv2 → 3 costs 80 (plan mockup)
@@ -200,7 +243,23 @@
       slots.push({ id: d.id, def: d, nation: nation, cd: d.cd * cdMul, ready: 0 });
     }
     opts.keep = KEEP[opts.keep] ? opts.keep : 1;
+    var bonds = bondsOf(ids), bHp = {}, bAtk = {}, food = 0, fire = 0, spB = 0;
+    for (var b = 0; b < bonds.length; b++) {
+      var bd = bonds[b].bond;
+      for (var m = 0; m < bonds[b].members.length; m++) {
+        var id = bonds[b].members[m];
+        bHp[id] = (bHp[id] || 0) + (bd.hp || 0); bAtk[id] = (bAtk[id] || 0) + (bd.atk || 0);
+      }
+      food += bd.food || 0; fire += bd.fire || 0; spB += bd.sp || 0;
+    }
+    var schemes = [];
+    var want = opts.schemes || [];
+    for (var q = 0; q < want.length && schemes.length < SCHEME_SLOTS; q++) {
+      if (SCHEMES[want[q]] && !schemes.some(function (x) { return x.id === want[q]; })) schemes.push({ id: want[q], used: false });
+    }
     return {
+      bonds: bonds, bondHp: bHp, bondAtk: bAtk, bondFood: food, bondFire: fire, bondSp: spB,
+      schemes: schemes, supT: 0, morT: 0, schemesUsed: 0,
       idx: idx, slots: slots, bonus: bn,
       food: FOOD_START, farm: 1, foodMul: opts.foodMul || 1,
       castle: Math.round((opts.castleHp || CASTLE_HP) * KEEP[opts.keep].hp), castleMax: Math.round((opts.castleHp || CASTLE_HP) * KEEP[opts.keep].hp),
@@ -219,8 +278,8 @@
     this.endCause = '';
     this.rand = rng(cfg.seed || 1);
     this.sides = [
-      makeSide(0, cfg.mine || [], { nation: 'shu', castleHp: cfg.myCastle, keep: cfg.myKeep }),
-      makeSide(1, cfg.theirs || [], { nation: cfg.enemyNation || 'wei', foodMul: cfg.enemyFoodMul, castleHp: cfg.enemyCastle, keep: cfg.enemyKeep })
+      makeSide(0, cfg.mine || [], { nation: 'shu', castleHp: cfg.myCastle, keep: cfg.myKeep, schemes: cfg.schemes }),
+      makeSide(1, cfg.theirs || [], { nation: cfg.enemyNation || 'wei', foodMul: cfg.enemyFoodMul, castleHp: cfg.enemyCastle, keep: cfg.enemyKeep, schemes: cfg.enemySchemes })
     ];
     this.units = [];
     this.shots = [];
@@ -240,7 +299,8 @@
     this.thunder = false;
     this.setCombo();
     this.event = null;                 // { type, side, until }
-    this.nextEvent = cfg.events === false ? Infinity : EVENT_FIRST;
+    this.schemesOn = !!cfg.schemes;     /* v1.7.0: stratagems replace the random events */
+    this.nextEvent = cfg.events === false || this.schemesOn ? Infinity : EVENT_FIRST;
     this.eventCount = 0;
     this.specialsOn = !!cfg.specials;
     this.wxShiftAt = Infinity;
@@ -276,6 +336,7 @@
   Battle.prototype.fireMul = function (side) {
     var m = this.terr.fire || 1;
     if (this.combo.fire && side === this.windSide) m *= this.combo.fire;
+    if (side === 0 || side === 1) m *= 1 + this.sides[side].bondFire;   /* v1.7.0 bond 고육지계 */
     return m;
   };
   Battle.prototype.rockEvery = function () { return this.combo.rockEvery || this.terr.rockEvery || 0; };
@@ -435,6 +496,7 @@
     if (e && e.side === u.side && EVENTS[e.type].atk) m *= 1 + EVENTS[e.type].atk;
     var sd = this.sides[u.side];
     if (sd.rallyT > 0) m *= 1 + sd.rallyAtk;
+    if (sd.morT > 0) m *= 1 + SCHEMES.morale.atk;   /* v1.7.0 사기진작 */
     return m;
   };
   Battle.prototype.rangeOf = function (u) {
@@ -446,9 +508,93 @@
     return r;
   };
   Battle.prototype.foodMulNow = function (k) {
-    var e = this.event, m = this.sides[k].foodMul;
+    var e = this.event, s = this.sides[k], m = s.foodMul * (1 + s.bondFood);
     if (e && e.side === k && EVENTS[e.type].rate) m *= 1 + EVENTS[e.type].rate;
+    if (s.supT > 0) m *= 1 + SCHEMES.supply.rate;   /* v1.7.0 군량보급 */
     return m;
+  };
+
+  /* ---------- v1.7.0 계략 ---------- */
+  Battle.prototype.canScheme = function (side, i) {
+    var sc = this.sides[side].schemes[i];
+    return this.schemesOn && !this.over && !!sc && !sc.used && this.t >= SCHEME_READY;
+  };
+  Battle.prototype.useScheme = function (side, i) {
+    if (!this.canScheme(side, i)) return false;
+    var s = this.sides[side], sc = s.schemes[i], def = SCHEMES[sc.id], foes = this.foesByThreat(side), k, u;
+    sc.used = true;
+    s.schemesUsed++;
+    var ev = { k: 'scheme', side: side, id: sc.id, n: 0 };
+    switch (sc.id) {
+      case 'supply':
+        s.food = Math.min(foodCap(s.farm), s.food + def.food);
+        s.supT = def.s;
+        break;
+      case 'morale':
+        s.morT = def.s;
+        break;
+      case 'feint':
+        for (k = 0; k < this.units.length; k++) {
+          u = this.units[k];
+          if (u.dead) continue;
+          if (u.side === side) this.knock(u, def.back);
+          else { u.ambT = def.s; ev.n++; }
+        }
+        break;
+      case 'chain':
+        for (k = 0; k < foes.length; k++) {
+          u = foes[k];
+          u.slow = Math.max(u.slow, def.slow); u.debT = Math.max(u.debT, def.s); u.chainT = def.s; ev.n++;
+        }
+        break;
+      case 'discord':
+        var best = null;
+        for (k = 0; k < foes.length; k++) {
+          u = foes[k];
+          var score = (u.def.tier === 'soldier' ? 0 : 1e5) + u.hp;
+          if (!best || score > best.score) best = { u: u, score: score };
+        }
+        if (best) {
+          u = best.u;
+          u.stun = Math.max(u.stun, def.stun);
+          u.weak = Math.max(u.weak, def.weak); u.debT = Math.max(u.debT, def.s);
+          ev.uid = u.uid; ev.x = u.x; ev.lane = u.lane; ev.n = 1;
+          this.emit({ k: 'stun', x: u.x, lane: u.lane });
+        }
+        break;
+      case 'empty':
+        for (k = 0; k < foes.length; k++) { u = foes[k]; u.stun = Math.max(u.stun, def.stun); ev.n++; }
+        break;
+      default: break;
+    }
+    this.emit(ev);
+    return true;
+  };
+  /* the enemy's stratagems: a plain rule for each, no dice, so seeds replay the same */
+  Battle.prototype.thinkScheme = function (side) {
+    var s = this.sides[side];
+    if (!s.schemes.length || this.t < SCHEME_READY) return;
+    var own = 0, foes = 0, near = 0;
+    for (var q = 0; q < this.units.length; q++) {
+      var u = this.units[q];
+      if (u.dead) continue;
+      if (u.side === side) own++;
+      else {
+        foes++;
+        var dist = side === 0 ? RIGHT_FRONT - u.x : u.x - LEFT_FRONT;
+        if (dist < 160) near++;
+      }
+    }
+    for (var i = 0; i < s.schemes.length; i++) {
+      var sc = s.schemes[i];
+      if (sc.used) continue;
+      var go = sc.id === 'supply' ? s.food < 40 && this.t > 20
+        : sc.id === 'morale' ? own >= 4
+        : sc.id === 'feint' || sc.id === 'empty' ? near >= 3
+        : sc.id === 'chain' ? foes >= 4
+        : sc.id === 'discord' ? foes >= 2 : false;
+      if (go) { this.useScheme(side, i); return; }
+    }
   };
 
   Battle.prototype.rollEvent = function () {
@@ -489,13 +635,14 @@
     var lvMul = 1 + LV_STEP * (lv - 1);
     var hpMul = ((s.bonus === 'shu' && d.nation === 'shu') ? 1 + U.NATION_BONUS.shu.hp : 1) * lvMul;
     var atkMul = ((s.bonus === 'wei' && d.nation === 'wei') ? 1 + U.NATION_BONUS.wei.atk : 1) * lvMul;
+    hpMul *= 1 + (s.bondHp[d.id] || 0); atkMul *= 1 + (s.bondAtk[d.id] || 0);   /* v1.7.0 인연 */
     var u = {
       uid: this.nextId++, side: side, def: d, nation: sl.nation, lv: lv,
       x: side === 0 ? RIGHT_FRONT - SPAWN_GAP : LEFT_FRONT + SPAWN_GAP,
       lane: Math.floor(this.rand() * 5),   /* the dice still roll in the canyon, so the rest of the battle stays the same */
       hp: Math.round(d.hp * hpMul), maxHp: Math.round(d.hp * hpMul), atkMul: atkMul,
       cool: 0.35, atkAnim: 0, hurt: 0, stun: 0, kb: 0, buff: 0,
-      slow: 0, weak: 0, debT: 0, burn: 0, burnT: 0, healT: 0, walkT: 0, dead: false
+      slow: 0, weak: 0, debT: 0, burn: 0, burnT: 0, healT: 0, walkT: 0, ambT: 0, chainT: 0, dead: false
     };
     if (this.terr.file) u.lane = 2;   /* v1.6.0: the canyon road takes one file */
     this.units.push(u);
@@ -569,6 +716,7 @@
   /* counter: the blow had the class advantage (the page draws it big and gold); sp: from a special */
   Battle.prototype.damage = function (from, to, amount, bySide, sp, counter) {
     if (to.dead) return 0;
+    if (to.ambT > 0) amount *= 1 + SCHEMES.feint.amb;   /* v1.7.0 거짓퇴각: caught chasing */
     var dmg = Math.max(1, Math.round(amount));
     to.hp -= dmg;
     to.hurt = 0.12;
@@ -633,7 +781,8 @@
       var t = victims[v];
       var dealt = 0;
       var cm = U.classMult(d.cls, t.def.cls);
-      for (var h = 0; h < hits; h++) dealt += this.damage(u, t, d.atk * mul * cm, u.side, false, cm > 1);
+      var chm = t.chainT > 0 && FIRE[d.id] ? 1 + SCHEMES.chain.fire : 1;   /* v1.7.0 연환계: chained ships burn */
+      for (var h = 0; h < hits; h++) dealt += this.damage(u, t, d.atk * mul * cm * chm, u.side, false, cm > 1);
       if (t.dead && v > 0) continue;
       this.applyMove(u, d.main, t, dealt);
       this.applyMove(u, d.sub, t, dealt);
@@ -680,6 +829,8 @@
       if (u.hurt > 0) u.hurt -= dt;
       if (u.atkAnim > 0) u.atkAnim -= dt;
       if (u.debT > 0) { u.debT -= dt; if (u.debT <= 0) { u.weak = 0; u.slow = 0; } }
+      if (u.ambT > 0) u.ambT -= dt;
+      if (u.chainT > 0) u.chainT -= dt;
       if (u.burnT > 0) {
         u.burnT -= dt;
         u.burnAcc = (u.burnAcc || 0) + u.burn * this.burnMul() * dt;
@@ -781,9 +932,12 @@
       if (this.specialsOn && s.lead) {
         var kd = s.kills - (s.killsSeen || 0);
         s.killsSeen = s.kills;
-        s.special = Math.min(1, s.special + dt * SPECIAL_FILL + kd * SPECIAL_KILL);
+        s.special = Math.min(1, s.special + (dt * SPECIAL_FILL + kd * SPECIAL_KILL) * (1 + s.bondSp));
       }
       if (s.rallyT > 0) s.rallyT = Math.max(0, s.rallyT - dt);
+      if (s.supT > 0) s.supT = Math.max(0, s.supT - dt);
+      if (s.morT > 0) s.morT = Math.max(0, s.morT - dt);
+      if (this.schemesOn && k === 1 && this.ai[1]) this.thinkScheme(1);
       s.food = Math.min(foodCap(s.farm), s.food + farmRate(s.farm) * this.foodMulNow(k) * dt);
       s.cannon = Math.min(1, s.cannon + dt / CANNON_S);
       for (var i = 0; i < s.slots.length; i++) if (s.slots[i].ready > 0) s.slots[i].ready = Math.max(0, s.slots[i].ready - dt);
@@ -912,7 +1066,7 @@
   }
 
   return {
-    VERSION: '1.6.0',
+    VERSION: '1.7.0',
     pull: pull, pullMany: pullMany, levelCost: levelCost, coinsFor: coinsFor,
     RATES: RATES, PITY_LEGEND: PITY_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
@@ -928,6 +1082,8 @@
     farmRate: farmRate, farmCost: farmCost, foodCap: foodCap, starsFor: starsFor,
     FIELD_W: FIELD_W, LEFT_FRONT: LEFT_FRONT, RIGHT_FRONT: RIGHT_FRONT, CASTLE_W: CASTLE_W,
     ROUND_S: ROUND_S, CANNON_S: CANNON_S, FARM_MAX: FARM_MAX, CASTLE_HP: CASTLE_HP,
-    KEEP: KEEP, KEEP_MAX: KEEP_MAX, keepCost: keepCost, FIELD_CAP: FIELD_CAP
+    KEEP: KEEP, KEEP_MAX: KEEP_MAX, keepCost: keepCost, FIELD_CAP: FIELD_CAP,
+    SCHEMES: SCHEMES, SCHEME_IDS: SCHEME_IDS, SCHEME_SLOTS: SCHEME_SLOTS, SCHEME_READY: SCHEME_READY,
+    BONDS: BONDS, bondsOf: bondsOf
   };
 });

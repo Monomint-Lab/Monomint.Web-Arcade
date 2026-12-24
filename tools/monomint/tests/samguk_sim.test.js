@@ -30,10 +30,10 @@ function run(cfg, dt) {
   return b;
 }
 
-test('roster: 5 legends, 15 heroes, 3 soldiers, every hero with a nation', () => {
+test('roster: 5 legends, 19 heroes, 3 soldiers, every hero with a nation', () => {
   const count = (t) => U.UNITS.filter((u) => u.tier === t).length;
   assert.strictEqual(count('legend'), 5);
-  assert.strictEqual(count('hero'), 15);
+  assert.strictEqual(count('hero'), 19);
   assert.strictEqual(count('soldier'), 3);
   for (const u of HEROES) assert.ok(['shu', 'wei', 'wu'].includes(u.nation), u.id);
   assert.strictEqual(new Set(U.UNITS.map((u) => u.id)).size, U.UNITS.length);
@@ -679,4 +679,63 @@ test('field cap: no side ever has more than FIELD_CAP alive at once', () => {
   }
   assert.ok(peak <= 10, 'peak ' + peak);
   assert.ok(refused, 'a deploy at the cap was refused');
+});
+
+// ---------- v1.7.0: 계략 (stratagems bought and used like skills) and 인연 (bonds) ----------
+test('schemes: six to buy, two slots, off unless the page turns them on, ready after 8 s, once each', () => {
+  assert.deepStrictEqual(E.SCHEME_IDS, ['supply', 'morale', 'feint', 'chain', 'discord', 'empty']);
+  assert.strictEqual(E.SCHEME_SLOTS, 2);
+  assert.strictEqual(E.SCHEMES.supply.cost, 0, 'supply is free so everyone starts with one');
+  const off = new E.Battle({ seed: 4, mine: ['guanyu', 'spear'], theirs: ['caocao', 'spear'] });
+  for (let i = 0; i < 200; i++) off.step(1 / 20);
+  assert.strictEqual(off.useScheme(0, 0), false, 'no schemes without cfg.schemes');
+  const b = new E.Battle({ seed: 4, mine: ['guanyu', 'spear'], theirs: ['caocao', 'spear'], schemes: ['supply', 'empty', 'chain'] });
+  assert.strictEqual(b.sides[0].schemes.length, 2, 'only two slots');
+  assert.strictEqual(b.nextEvent, Infinity, 'schemes replace the random events');
+  assert.strictEqual(b.useScheme(0, 0), false, 'not before 8 s');
+  for (let i = 0; i < 9 * 20; i++) b.step(1 / 20);
+  b.sides[0].food = 0;
+  assert.ok(b.useScheme(0, 0), 'supply fires');
+  assert.ok(b.sides[0].food >= E.SCHEMES.supply.food, 'supply adds food');
+  assert.strictEqual(b.useScheme(0, 0), false, 'once per battle');
+});
+
+test('schemes do what the shop says: empty fort stops every foe, chain slows every foe', () => {
+  const mk = (sc) => {
+    const b = new E.Battle({ seed: 6, mine: ['zhugeliang', 'spear'], theirs: ['spear', 'archer'], schemes: [sc], aiMine: false });
+    for (let i = 0; i < 9 * 20; i++) b.step(1 / 20);
+    b.sides[1].food = 9999;
+    b.deploy(1, 0); b.deploy(1, 1);
+    return b;
+  };
+  let b = mk('empty');
+  assert.ok(b.useScheme(0, 0));
+  const foes = b.units.filter((u) => u.side === 1 && !u.dead);
+  assert.ok(foes.length >= 2 && foes.every((u) => u.stun >= E.SCHEMES.empty.stun - 1e-9), 'every foe stopped');
+  b = mk('chain');
+  assert.ok(b.useScheme(0, 0));
+  assert.ok(b.units.filter((u) => u.side === 1 && !u.dead).every((u) => u.slow >= E.SCHEMES.chain.slow - 1e-9), 'every foe slowed');
+});
+
+test('bonds: the right line-ups make them, members get the bonus, every bond has a name in both languages', () => {
+  const ids = (b) => E.bondsOf(b).map((x) => x.id).sort();
+  assert.deepStrictEqual(ids(['liubei', 'guanyu', 'zhangfei', 'spear', 'archer']), ['oath']);
+  assert.deepStrictEqual(ids(['guanyu', 'zhangfei', 'zhaoyun', 'spear']), ['tigers']);
+  assert.deepStrictEqual(ids(['guanyu', 'zhaoyun', 'spear', 'archer']), [], 'tigers need three');
+  assert.deepStrictEqual(ids(['zhugeliang', 'pangtong', 'spear']), ['phoenix']);
+  assert.deepStrictEqual(ids(['sunquan', 'luxun', 'lumeng']), ['jiangdong']);
+  const b = new E.Battle({ seed: 2, mine: ['liubei', 'guanyu', 'zhangfei', 'spear', 'archer'], theirs: ['spear'] });
+  b.sides[0].food = 9999;
+  const gy = b.deploy(0, 1);
+  const base = U.BY_ID.guanyu.hp;
+  assert.strictEqual(gy.maxHp, Math.round(base * (1 + U.NATION_BONUS.shu.hp) * 1.15), 'oath +15% HP on top of the Shu bonus');
+  const I18N = fs.readFileSync(path.join(APP, 'i18n.js'), 'utf8');
+  const guide = fs.readFileSync(path.join(APP, 'guide.html'), 'utf8');
+  for (const bd of E.BONDS) {
+    assert.strictEqual((I18N.match(new RegExp("'bond\\." + bd.id + "':", 'g')) || []).length, 2, bd.id + ' KO and EN name');
+    for (const id of bd.ids) assert.ok(U.BY_ID[id], bd.id + ' names a real hero: ' + id);
+  }
+  for (const id of E.SCHEME_IDS) assert.strictEqual((I18N.match(new RegExp("'scheme\\." + id + "':", 'g')) || []).length, 2, id + ' KO and EN name');
+  for (const id of ['supply', 'chain', 'feint', 'empty']) assert.ok(guide.includes(E.SCHEMES[id].cost + ''), 'guide lists ' + id + ' price');
+  assert.ok(guide.includes('와룡봉추') && guide.includes('도원결의'), 'guide lists the bonds');
 });

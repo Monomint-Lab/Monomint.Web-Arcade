@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2B2118">
-<meta name="description" content="삼국 대행진 — 촉·위·오 장수 20명과 병사 3종을 5칸에 편성해 세로 전장에서 적의 성을 무너뜨리는 도트 디펜스 게임. 군량을 모아 장수를 내보내고, 둔전으로 군량을 늘리고, 화포로 막으세요. 스테이지 5개 · 전장 5종 · 별 3개. 설치·회원가입 없음.">
+<meta name="description" content="삼국 대행진 — 촉·위·오 장수 24명과 병사 3종을 5칸에 편성해 세로 전장에서 적의 성을 무너뜨리는 도트 디펜스 게임. 군량을 모아 장수를 내보내고, 둔전으로 군량을 늘리고, 화포로 막으세요. 스테이지 5개 · 전장 5종 · 별 3개. 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="삼국 대행진 · MonoMint">
-<meta property="og:description" content="관우·조조·주유… 도트 장수 20명을 편성해 적의 성으로 행진! 세로 전장 디펜스 게임.">
+<meta property="og:description" content="관우·조조·주유… 도트 장수 24명을 편성해 적의 성으로 행진! 세로 전장 디펜스 게임.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/15-samguk-march/">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="삼국 대행진 · MonoMint">
-<meta name="twitter:description" content="도트 장수 20명을 5칸에 편성해 적의 성을 무너뜨리는 세로 전장 디펜스 게임.">
+<meta name="twitter:description" content="도트 장수 24명을 5칸에 편성해 적의 성을 무너뜨리는 세로 전장 디펜스 게임.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <title>삼국 대행진 · MonoMint</title>
 <link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/15-samguk-march/">
@@ -27,7 +27,7 @@
    "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/15-samguk-march/#game",
    "name": "삼국 대행진",
    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/15-samguk-march/",
-   "description": "촉·위·오 도트 장수 20명과 병사 3종을 5칸에 편성해 세로 전장에서 적의 성을 무너뜨리는 디펜스 게임. 군량·둔전·화포, 스테이지 5개와 별, 전장 5종.",
+   "description": "촉·위·오 도트 장수 24명과 병사 3종을 5칸에 편성해 세로 전장에서 적의 성을 무너뜨리는 디펜스 게임. 군량·둔전·화포, 스테이지 5개와 별, 전장 5종.",
    "applicationCategory": "GameApplication",
    "genre": "Strategy",
    "gamePlatform": "Web browser",
@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.6.0">
+<link rel="stylesheet" href="style.css?v=1.7.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -105,27 +105,38 @@
       <p class="map-wx" id="fieldLine"></p>
     </div>
 
-    <div class="coin-row">
-      <b class="coin-line" id="coinLine">엽전 1,000</b>
-      <button class="link-btn" id="gachaBtn" type="button" data-i18n="gachaBtn">장수 모집 ›</button>
+    <!-- v1.7.0 출진 준비: 엽전·성채·계략을 아이콘 줄 하나씩으로 묶은 카드 -->
+    <div class="prep" role="group" aria-label="출진 준비" data-i18n-aria-label="a11y.prep">
+      <div class="coin-row p-row">
+        <span class="p-ico p-ico--coin" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#E0A52C" stroke="#2B2118" stroke-width="2"/><rect x="9.5" y="9.5" width="5" height="5" fill="#FFF8E6" stroke="#2B2118" stroke-width="1.6"/></svg></span>
+        <b class="coin-line" id="coinLine">엽전 1,000</b>
+        <button class="link-btn p-btn" id="gachaBtn" type="button" data-i18n="gachaBtn">장수 모집 ›</button>
+      </div>
+      <div class="keep-row p-row">
+        <span class="p-ico p-ico--keep" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V9h3V6h2v3h2V6h2v3h2V6h2v3h3v11z" fill="#C9B27C" stroke="#2B2118" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20v-5a2 2 0 0 1 4 0v5" fill="#2B2118"/></svg></span>
+        <span class="keep-line" id="keepLine">성채 Lv1 · 성 체력 3,000</span>
+        <button class="link-btn p-btn" id="keepBtn" type="button">성채 강화 · 엽전 300</button>
+      </div>
+      <p class="d-note p-note" id="keepNote" aria-live="polite"></p>
+      <div class="keep-row scheme-row p-row">
+        <span class="p-ico p-ico--scheme" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2" fill="#FFF1D2" stroke="#2B2118" stroke-width="1.8"/><path d="M8 9h8M8 12.5h8M8 16h5" stroke="#B3261E" stroke-width="2" stroke-linecap="round"/></svg></span>
+        <span class="keep-line" id="schemeLine">계략 군량보급 · 빈칸</span>
+        <button class="link-btn p-btn" id="schemeBtn" type="button" data-i18n="schemeBtn">계략 상점 ›</button>
+      </div>
     </div>
-    <div class="keep-row">
-      <span class="keep-line" id="keepLine">성채 Lv1 · 성 체력 3,000</span>
-      <button class="link-btn" id="keepBtn" type="button">성채 강화 · 엽전 300</button>
-    </div>
-    <p class="d-note" id="keepNote" aria-live="polite"></p>
 
     <div class="row-head">
       <h2 class="row-title" data-i18n="myTeam">내 편성 (5칸)</h2>
       <button class="link-btn" id="editBtn" type="button" data-i18n="editTeam">편성 바꾸기 ›</button>
     </div>
     <div class="slots" id="teamSlots"></div>
+    <p class="bond-line" id="bondLine" aria-live="polite"></p>
 
     <button class="btn-main" id="startBtn" type="button" data-i18n="start">출진!</button>
-    <p class="foot-note" id="codexNote" data-i18n="codexNote">도감 · 장수 20명 + 병사 3 · 장수 모집으로 하나씩 열려요</p>
+    <p class="foot-note" id="codexNote" data-i18n="codexNote">도감 · 장수 24명 + 병사 3 · 장수 모집으로 하나씩 열려요</p>
   </section>
 
-  <!-- roster: 편성 5칸 / 도감 카드 23장 / 아래 상세 -->
+  <!-- roster: 편성 5칸 / 도감 카드 27장 / 아래 상세 -->
   <section class="screen screen--roster" id="rosterScreen" hidden>
     <div class="bar">
       <button class="chip-btn" id="rosterBack" type="button" aria-label="뒤로" data-i18n-aria-label="a11y.back">
@@ -165,6 +176,23 @@
     <div class="g-flash" id="gFlash" hidden aria-hidden="true"></div>
   </section>
 
+  <!-- v1.7.0 계략 상점 · 인연: 엽전으로 계략을 사서 2칸에 챙기고, 인연 목록을 본다 -->
+  <section class="screen screen--scheme" id="schemeScreen" hidden>
+    <div class="bar">
+      <button class="chip-btn" id="schemeBack" type="button" aria-label="뒤로" data-i18n-aria-label="a11y.back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 class="bar-title" data-i18n="schemeTitle">계략 · 인연</h2>
+    </div>
+    <div class="g-top"><b id="sCoins">엽전 1,000</b><span id="sSlots"></span></div>
+    <p class="hint" data-i18n="schemeHint">엽전으로 한 번 사 두면 계속 써요. 2개를 챙겨 출전하고, 전투마다 하나씩 한 번 써요. 시작 8초 뒤부터 쓸 수 있어요.</p>
+    <div class="s-list" id="schemeList"></div>
+    <p class="d-note" id="sNote" aria-live="polite"></p>
+    <h3 class="row-title" data-i18n="bondTitle">인연 · 함께 편성하면 힘이 나요</h3>
+    <div class="b-list" id="bondList"></div>
+    <p class="fine" data-i18n="schemeFine">돈을 내는 상점과 광고는 없어요 · 엽전은 전투로만 모아요</p>
+  </section>
+
   <!-- play: 예상 이미지(390px) 그대로 — 위 적 성 체력 / 세로 전장(위 적 성, 아래 내 성) / 내 성 체력 / 군량 / 장수 버튼 5개 / 둔전·화포 -->
   <section class="screen screen--play" id="playScreen" hidden>
     <div class="bar">
@@ -190,6 +218,8 @@
       <button class="tool-btn" id="cannonBtn" type="button"><span class="t-head"><svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14l13-6 3 5-13 5z" fill="#4A4F57" stroke="#2B2118" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="18" r="3.4" fill="#A3683A" stroke="#2B2118" stroke-width="1.4"/><path d="M19 7l2-2M20 10h2M18 5V3" stroke="#E06A12" stroke-width="1.8" stroke-linecap="round"/></svg><b data-i18n="cannon">화포</b></span><small class="t-desc" data-i18n="cannonDesc">적 모두 맞히고 밀기</small><i class="charge"><i id="cannonFill"></i><em class="t-now" data-i18n="tapNow">지금 누르세요!</em></i></button>
       <button class="tool-btn tool-btn--sp" id="spBtn" type="button" hidden><span class="t-head"><span class="t-face" id="spFace" aria-hidden="true"></span><span class="t-who"><b id="spLabel">필살기</b><small id="spWho"></small></span></span><small class="t-desc" id="spDesc"></small><i class="charge"><i id="spFill"></i><em class="t-now" data-i18n="tapNow">지금 누르세요!</em></i></button>
     </div>
+    <!-- v1.7.0 계략: 챙긴 계략 2개, 전투마다 한 번씩 -->
+    <div class="tools tools--scheme" id="schemeRow" hidden></div>
 
     <div class="pause-ov" id="pauseOv" hidden>
       <p class="pause-title" data-i18n="paused">잠시 멈춤</p>
@@ -214,16 +244,20 @@
 
   <!-- result -->
   <section class="screen screen--result" id="resultPanel" hidden>
-    <p class="result-end" id="resultEnd"></p>
-    <p class="result-stars" id="resultStars" aria-hidden="true"></p>
-    <p class="result-title" id="resultTitle"></p>
-    <p class="result-stats" id="resultStats"></p>
-    <p class="result-coins" id="resultCoins" hidden></p>
-    <p class="result-daily" id="resultDaily" hidden></p>
-    <p class="result-tip" id="resultTip"></p>
+    <div class="result-card">
+      <p class="result-end" id="resultEnd"></p>
+      <p class="result-stars" id="resultStars" aria-hidden="true"></p>
+      <p class="result-title" id="resultTitle"></p>
+      <p class="result-stats" id="resultStats"></p>
+      <p class="result-coins" id="resultCoins" hidden></p>
+      <p class="result-daily" id="resultDaily" hidden></p>
+      <p class="result-tip" id="resultTip"></p>
+    </div>
     <button class="btn-main" id="nextBtn" type="button"></button>
-    <button class="btn-ghost" id="recruitBtn" type="button" hidden></button>
-    <button class="btn-ghost" id="homeBtn" type="button" data-i18n="home">처음으로</button>
+    <div class="result-acts">
+      <button class="btn-ghost btn-ico btn-ico--recruit" id="recruitBtn" type="button" hidden></button>
+      <button class="btn-ghost btn-ico btn-ico--home" id="homeBtn" type="button" data-i18n="home">처음으로</button>
+    </div>
   </section>
 
   <div data-mm-cross data-mm-cross-kind="game" data-mm-cross-watch="resultPanel" hidden></div>
@@ -252,19 +286,19 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.6.0</span>
+      <span class="mm-pill">v1.7.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.6.0"></script>
+<script src="i18n.js?v=1.7.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="units.js?v=1.6.0"></script>
-<script src="engine.js?v=1.6.0"></script>
-<script src="audio.js?v=1.6.0"></script>
-<script src="toon.js?v=1.6.0"></script>
-<script src="game.js?v=1.6.0"></script>
+<script src="units.js?v=1.7.0"></script>
+<script src="engine.js?v=1.7.0"></script>
+<script src="audio.js?v=1.7.0"></script>
+<script src="toon.js?v=1.7.0"></script>
+<script src="game.js?v=1.7.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

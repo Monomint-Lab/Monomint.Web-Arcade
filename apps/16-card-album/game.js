@@ -1,4 +1,4 @@
-/* MonoMint · NO.16 세계 신화 카드 — Game (v2.0.0)
+/* MonoMint · NO.16 세계 신화 카드 — Game (v2.1.0)
    Home (pick a region) → pack → tear along the top → a stack of five,
    revealed one at a time with the rarest last → summary → album.
    Reveal choreography follows N3TWORK's "Choreographed Emotion": a beat of
@@ -12,11 +12,12 @@
   'use strict';
 
   var C = window.MMCards;
+  var B = window.MMBattle;
   var SND = window.CardAudio || null;
   var I18N = window.MonoMintI18n || null;
   var KEY = 'monomint.cardalbum.v2';
   var OLD_KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.0.0';
+  var VERSION = '2.1.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -64,7 +65,7 @@
   var AdGate = { enter: function (go) { go(); } };
 
   /* ---------- screens ---------- */
-  var SCREENS = { home: 'startScreen', pack: 'packScreen', album: 'albumScreen', mini: 'playScreen', result: 'resultPanel' };
+  var SCREENS = { home: 'startScreen', pack: 'packScreen', album: 'albumScreen', mini: 'playScreen', result: 'resultPanel', deck: 'deckScreen', battle: 'battleScreen' };
   var screen = 'home';
   var view = 'kr';           // region the album shows
   function show(name) {
@@ -74,6 +75,7 @@
     try { window.scrollTo(0, 0); } catch (e) {}
     if (name === 'home') renderHome();
     if (name === 'album') renderAlbum();
+    if (name === 'deck') renderDeck();
     renderWallets();
   }
 
@@ -82,7 +84,7 @@
     o = o || {};
     var c = C.BY_ID[id], R = C.RARITIES[c.tier], rg = C.REG[c.reg];
     var foot = c.keep ? rg.code + ' · KEEPSAKE' : rg.code + ' ' + pad3(c.n) + '/' + pad3(C.REGION_SIZE);
-    return '<div class="mc r-' + c.r + (c.keep ? ' is-keep' : '') + (o.sm ? ' mc--sm' : '') + '" style="--el:' + C.ELEMENTS[c.el].color + '">' +
+    return '<div class="mc r-' + c.r + (c.keep ? ' is-keep' : '') + (o.sm ? ' mc--sm' : '') + (o.md ? ' mc--md' : '') + '" style="--el:' + C.ELEMENTS[c.el].color + '">' +
       '<div class="mc-face"><div class="mc-in">' +
         '<p class="mc-top"><span class="mc-name">' + esc(nameOf(c)) + '</span><span class="mc-hp num">' + t('hp') + ' <em>' + c.hp + '</em></span></p>' +
         '<div class="mc-art">' + C.art(id) + '<i class="mc-foil"></i></div>' +
@@ -111,11 +113,11 @@
 
   /* ---------- wallet ---------- */
   function renderWallets() {
-    ['coinHome', 'coinAlbum', 'coinMini'].forEach(function (id) { var e = $(id); if (e) e.textContent = fmt(st.coins); });
-    ['walletHome', 'walletAlbum', 'walletMini'].forEach(function (id) { var e = $(id); if (e) e.setAttribute('aria-label', t('a11y.wallet', { n: fmt(st.coins) })); });
+    ['coinHome', 'coinAlbum', 'coinMini', 'coinDeck'].forEach(function (id) { var e = $(id); if (e) e.textContent = fmt(st.coins); });
+    ['walletHome', 'walletAlbum', 'walletMini', 'walletDeck'].forEach(function (id) { var e = $(id); if (e) e.setAttribute('aria-label', t('a11y.wallet', { n: fmt(st.coins) })); });
   }
   function walletEl() {
-    var ids = { home: 'coinHome', album: 'coinAlbum', mini: 'coinMini', result: 'coinMini' };
+    var ids = { home: 'coinHome', album: 'coinAlbum', mini: 'coinMini', result: 'coinMini', deck: 'coinDeck' };
     var e = $(ids[screen] || 'coinHome');
     return e && e.offsetParent ? e : null;
   }
@@ -141,6 +143,7 @@
     $('homeCount').textContent = n + '/' + C.REGION_SIZE;
     $('homeBar').style.width = (n / C.REGION_SIZE * 100) + '%';
     $('albumSub').textContent = C.ownedCount(st) + '/' + C.ALL.length;
+    $('battleSub').textContent = t('battleSub', { n: st.stage });
     var can = st.coins >= C.PACK_PRICE, btn = $('startBtn');
     btn.innerHTML = '<span>' + (can ? t('openPack') : t('earnCoins')) + '</span>';
     btn.classList.toggle('has-price', can);
@@ -536,6 +539,173 @@
     ['--rx', '--ry'].forEach(function (k) { mc.style.setProperty(k, '0deg'); });
   }
 
+
+  /* ---------- card duel ---------- */
+  var deckStage = 1, pickLimit = 40, battle = null, bBusy = false;
+  function power(c) { return c.atk * 2 + c.hp; }
+  function ownedCards() { return C.ALL.filter(function (c) { return st.owned[c.id] > 0; }); }
+  function openDeck() {
+    if (!B.validDeck(st.owned, st.deck) && ownedCards().length >= B.DECK && st.deck.length < B.DECK) {
+      var fill = B.bestDeck(st.owned).filter(function (id) { return st.deck.indexOf(id) < 0; });
+      while (st.deck.length < B.DECK && fill.length) st.deck.push(fill.shift());
+      save();
+    }
+    deckStage = Math.min(B.STAGES, st.stage + 1);
+    pickLimit = 40;
+    show('deck');
+  }
+  function renderDeck() {
+    var sg = B.stage(deckStage), cleared = deckStage <= st.stage, open = deckStage <= st.stage + 1;
+    var info = $('stageInfo');
+    info.className = 'stage-info' + (open ? '' : ' is-locked');
+    info.innerHTML = '<b>' + esc(t('stage', { n: sg.n })) + (sg.boss ? '<span class="boss">' + t('boss') + '</span>' : '') + '</b><span>' +
+      esc(open ? t(cleared ? 'stageInfoDone' : 'stageInfo', { reg: regName(sg.reg), c: fmt(B.reward(sg.n, !cleared)) }) : t('locked')) + '</span>';
+    $('stagePrev').disabled = deckStage <= 1;
+    $('stageNext').disabled = deckStage >= Math.min(B.STAGES, st.stage + 1);
+    $('foeRow').innerHTML = sg.ids.map(function (id) { return '<span class="foe" style="--el:' + C.ELEMENTS[C.BY_ID[id].el].color + '">' + C.art(id, true) + '<i></i></span>'; }).join('');
+    var slots = '';
+    for (var i = 0; i < B.DECK; i++) {
+      var id = st.deck[i];
+      if (id) { var c = C.BY_ID[id]; slots += '<button class="slot has" type="button" data-id="' + id + '" aria-label="' + esc(t('a11y.inDeck', { name: nameOf(c) })) + '"><span class="no">' + (i + 1) + '</span>' + cardHTML(id, { sm: true }) + '</button>'; }
+      else slots += '<button class="slot" type="button" disabled aria-label="' + esc(t('a11y.slot', { i: i + 1 })) + '">' + (i + 1) + '</button>';
+    }
+    $('deckSlots').innerHTML = slots;
+    $('deckCount').textContent = st.deck.length + '/' + B.DECK;
+    var mine = ownedCards().sort(function (x, y) { return power(y) - power(x) || x.no - y.no; });
+    $('deckHint').textContent = mine.length < B.DECK ? t('deckNeed', { n: mine.length }) : t('deckHint');
+    $('pickGrid').innerHTML = mine.slice(0, pickLimit).map(function (c) {
+      var inD = st.deck.indexOf(c.id) >= 0;
+      return '<button class="pick' + (inD ? ' is-in' : '') + '" type="button" data-id="' + c.id + '" style="--el:' + C.ELEMENTS[c.el].color + '" aria-pressed="' + inD + '" aria-label="' +
+        esc(t(inD ? 'a11y.inDeck' : 'a11y.pick', { name: nameOf(c) })) + '">' + cardHTML(c.id, { sm: true }) + '<i class="el"></i></button>';
+    }).join('');
+    $('pickMore').hidden = mine.length <= pickLimit;
+    $('fightBtn').disabled = !(B.validDeck(st.owned, st.deck) && open);
+    $('autoDeckBtn').disabled = mine.length < B.DECK;
+  }
+  function toggleDeck(id) {
+    var i = st.deck.indexOf(id);
+    if (i >= 0) st.deck.splice(i, 1);
+    else if (st.deck.length < B.DECK && st.owned[id] > 0) st.deck.push(id);
+    else return;
+    save(); renderDeck();
+  }
+  function autoDeck() { if (ownedCards().length < B.DECK) return; st.deck = B.bestDeck(st.owned); save(); renderDeck(); }
+  function startFight() {
+    if (!B.validDeck(st.owned, st.deck) || deckStage > st.stage + 1) return false;
+    battle = B.newBattle(st.deck, deckStage);
+    st.battles += 1; save();
+    bBusy = false;
+    show('battle');
+    renderBattle();
+    clashMatch();
+    if (SND) SND.crinkle();
+    return true;
+  }
+  function sideHTML(k) {
+    var s = battle[k], u = B.front(s) || s.team[s.team.length - 1], c = C.BY_ID[u.id];
+    var pct = Math.max(0, u.hp / u.max * 100);
+    var chips = ['burn', 'poison', 'stun', 'curse', 'rage', 'shield'].filter(function (x) { return u[x] > 0; })
+      .concat(u.dodge ? ['dodge'] : []).concat(u.reflect ? ['reflect'] : []);
+    var pips = s.team.map(function (m, i) { return '<i class="' + (m.hp <= 0 ? 'down' : i === s.i ? 'on' : '') + '" style="--el:' + C.ELEMENTS[m.el].color + '"></i>'; }).join('');
+    return '<div class="fighter" id="fighter' + k + '">' + cardHTML(u.id, { md: true }) + '</div>' +
+      '<div class="side-info"><p class="nm">' + esc(nameOf(c)) + '</p><div class="hpbar"><i class="' + (pct < 30 ? 'low' : '') + '" style="width:' + pct.toFixed(1) + '%"></i></div>' +
+      '<p class="hp-num">' + t('hp') + ' ' + u.hp + ' / ' + u.max + ' · ' + t('atk') + ' ' + Math.round(B.atkOf(u)) + ' · ' + elName(u.el) + '</p>' +
+      '<div class="chips">' + chips.map(function (x) { return '<span>' + t('st.' + x) + '</span>'; }).join('') + '</div><div class="pips">' + pips + '</div></div>';
+  }
+  function renderBattle() {
+    if (!battle) return;
+    var sg = B.stage(battle.stage);
+    $('battleTitle').textContent = t('stage', { n: sg.n }) + ' · ' + regName(sg.reg);
+    $('turnText').textContent = t('turn', { n: battle.turn });
+    $('sideE').innerHTML = sideHTML('e');
+    $('sideP').innerHTML = sideHTML('p');
+    var me = B.front(battle.p) || battle.p.team[battle.p.team.length - 1], c = C.BY_ID[me.id];
+    var sb = $('skillBtn');
+    if (me.skill === 'revive') { sb.disabled = true; sb.textContent = t('skillPassive'); }
+    else if (me.cd > 0) { sb.disabled = true; sb.textContent = t('skillCd', { n: me.cd }); }
+    else { sb.disabled = bBusy; sb.textContent = t('skillReady', { name: skillName(c) }); }
+    $('atkBtn').disabled = bBusy || !!battle.over;
+    if (battle.over) sb.disabled = true;
+  }
+  function clashMatch(prefix) {
+    var me = B.front(battle.p), foe = B.front(battle.e);
+    if (!me || !foe) return;
+    var m = C.matchup(me.el, foe.el), txt = m > 1 ? '<b>' + t('adv') + '</b>' : m < 1 ? esc(t('disadv')) : '';
+    $('clashText').innerHTML = (prefix ? esc(prefix) + (txt ? ' · ' : '') : '') + (txt || (prefix ? '' : '\u00a0'));
+  }
+  function popAt(el, text, cls) {
+    if (!el) return;
+    var p = centerOf(el), d = document.createElement('b');
+    d.className = 'dmg' + (cls ? ' ' + cls : ''); d.textContent = text;
+    d.style.left = (p.x - 20) + 'px'; d.style.top = (p.y - 30) + 'px';
+    document.body.appendChild(d);
+    if (!reduce && d.animate) d.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-46px)', opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+    kill(d, 920);
+  }
+  function anim(el, cls) { if (!el || reduce) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, 360); }
+  function describe(ev) {
+    var lines = [];
+    ev.forEach(function (e) {
+      var u = B.front(battle[e.who]), nm = u ? nameOf(C.BY_ID[e.id || u.id]) : '';
+      var fe = $('fighter' + e.who);
+      if (e.t === 'attack' || e.t === 'skill') anim(fe, 'is-lunge-' + e.who);
+      if (e.t === 'skill') lines.push(t('ev.skill', { name: nm, skill: skillName(C.BY_ID[e.id]) }));
+      if (e.t === 'hit') { anim(fe, 'is-hurt'); popAt(fe, '-' + e.amt, e.adv > 0 ? 'adv' : ''); if (SND) SND.hit(); }
+      if (e.t === 'miss') { popAt(fe, t('st.dodge')); lines.push(t('ev.miss', { name: nm })); if (SND) SND.miss(); }
+      if (e.t === 'heal' && e.amt) { popAt(fe, '+' + e.amt, 'heal'); lines.push(t('ev.heal', { name: nm, n: e.amt })); }
+      if (e.t === 'reflect') { popAt(fe, '-' + e.amt); lines.push(t('ev.reflect', { n: e.amt })); }
+      if (e.t === 'dot') { popAt(fe, '-' + e.amt); lines.push(t('ev.dot', { name: nm, s: t('st.' + e.s), n: e.amt })); }
+      if (e.t === 'status') lines.push(t('st.' + e.s));
+      if (e.t === 'stunned') lines.push(t('ev.stunned', { name: nm }));
+      if (e.t === 'revive') { lines.push(t('ev.revive', { name: nm })); var p = centerOf(fe); burst(p.x, p.y, 20, TIER_FX[4].c, 90); }
+      if (e.t === 'ko') { lines.push(t('ev.ko', { name: nameOf(C.BY_ID[e.id]) })); if (fe) fe.classList.add('is-ko'); }
+      if (e.t === 'enter') lines.push(t('ev.enter', { name: nameOf(C.BY_ID[e.id]) }));
+    });
+    var entered = ev.some(function (e) { return e.t === 'enter'; });
+    if (entered) clashMatch(lines.slice(-1).join(''));
+    else if (lines.length) $('clashText').textContent = lines.slice(-2).join(' · ');
+  }
+  function move(kind) {
+    if (!battle || battle.over || bBusy) return;
+    if (SND) SND.unlock();
+    bBusy = true; renderBattle();
+    if (kind === 'skill' && SND) SND.tell(2);
+    var ev = B.playerTurn(battle, kind, rnd);
+    describe(ev);
+    var gap = reduce ? 120 : 650;
+    setTimeout(function () {
+      renderBattle();
+      if (battle.over) { endFight(); return; }
+      setTimeout(function () {
+        var ev2 = B.enemyTurn(battle, rnd);
+        describe(ev2);
+        setTimeout(function () {
+          bBusy = false; renderBattle();
+          if (battle.over) endFight();
+        }, gap);
+      }, reduce ? 60 : 260);
+    }, gap);
+  }
+  function endFight() {
+    var b = battle, win = b.over === 'win', first = win && b.stage > st.stage, got = 0;
+    if (win) {
+      got = B.reward(b.stage, first);
+      st.coins += got; st.wins += 1;
+      if (first) st.stage = b.stage;
+      save();
+      if (SND) SND.fanfare();
+      var p = centerOf($('sideP')); burst(p.x, p.y, 36, TIER_FX[4].c, 160);
+    } else if (SND) SND.miss();
+    bBusy = false;
+    $('bResTitle').textContent = t(win ? 'win' : 'lose');
+    $('bResBody').textContent = win ? t('winBody', { turns: b.turn - 1, n: fmt(got) }) : t('loseBody');
+    $('bResNext').hidden = !(win && b.stage < B.STAGES);
+    $('battleSheet').hidden = false;
+    $('battleSheet').setAttribute('data-result', b.over);
+    ($('bResNext').hidden ? $('bResAgain') : $('bResNext')).focus();
+    renderWallets();
+  }
+
   /* ---------- mini game: 달빛 타이밍 ---------- */
   var mini = null, raf = 0;
   var ZONES = [0.2, 0.18, 0.16, 0.14, 0.13];
@@ -642,6 +812,8 @@
     renderOdds(); setMuteUi();
     if (screen === 'home') renderHome();
     if (screen === 'album') renderAlbum();
+    if (screen === 'deck') renderDeck();
+    if (screen === 'battle') renderBattle();
     if (detailId) renderDetail();
     renderWallets();
   }
@@ -674,6 +846,21 @@
     $('albumRegions').addEventListener('click', pickRegion);
     $('albumBtn').addEventListener('click', function () { view = st.region; show('album'); });
     $('miniBtn').addEventListener('click', function () { startMini(); });
+    $('battleBtn').addEventListener('click', openDeck);
+    $('deckBack').addEventListener('click', function () { show('home'); });
+    $('stagePrev').addEventListener('click', function () { if (deckStage > 1) { deckStage--; renderDeck(); } });
+    $('stageNext').addEventListener('click', function () { if (deckStage < Math.min(B.STAGES, st.stage + 1)) { deckStage++; renderDeck(); } });
+    $('deckSlots').addEventListener('click', function (e) { var b = e.target.closest('.slot.has'); if (b) toggleDeck(b.getAttribute('data-id')); });
+    $('pickGrid').addEventListener('click', function (e) { var b = e.target.closest('.pick'); if (b) toggleDeck(b.getAttribute('data-id')); });
+    $('pickMore').addEventListener('click', function () { pickLimit += 40; renderDeck(); });
+    $('autoDeckBtn').addEventListener('click', autoDeck);
+    $('fightBtn').addEventListener('click', startFight);
+    $('atkBtn').addEventListener('click', function () { move('attack'); });
+    $('skillBtn').addEventListener('click', function () { move('skill'); });
+    $('battleBack').addEventListener('click', function () { battle = null; bBusy = false; show('deck'); });
+    $('bResNext').addEventListener('click', function () { $('battleSheet').hidden = true; deckStage = Math.min(B.STAGES, battle.stage + 1); startFight(); });
+    $('bResAgain').addEventListener('click', function () { $('battleSheet').hidden = true; deckStage = battle.stage; startFight(); });
+    $('bResDeck').addEventListener('click', function () { $('battleSheet').hidden = true; battle = null; show('deck'); });
     $('soundBtn').addEventListener('click', function () { muted = !muted; setMuteUi(); save(); });
 
     var po = $('packOpen');
@@ -731,6 +918,7 @@
         if (!$('confirmSheet').hidden) { $('confirmSheet').hidden = true; return; }
         if (!$('detail').hidden) { closeDetail(); return; }
       }
+      if (screen === 'battle' && !bBusy && $('battleSheet').hidden && (e.key === 'a' || e.key === 'A')) move('attack');
       if (screen === 'mini' && (e.key === ' ' || e.code === 'Space') && document.activeElement !== $('tapBtn')) { e.preventDefault(); miniTap(); }
     });
     document.addEventListener('visibilitychange', function () {
@@ -752,7 +940,7 @@
   window.__cards = {
     version: VERSION,
     setSeed: function (n) { rnd = C.mulberry32(n >>> 0); },
-    reset: function () { st = C.newState(); muted = false; save(); pack = null; mini = null; view = st.region; $('migSheet').hidden = true; show('home'); },
+    reset: function () { st = C.newState(); muted = false; save(); pack = null; mini = null; battle = null; view = st.region; $('migSheet').hidden = true; $('battleSheet').hidden = true; show('home'); },
     grant: function (n) { st.coins += n; save(); renderWallets(); if (screen === 'home') renderHome(); },
     buy: buy, buyPremium: function () { return buy('premium'); }, tear: tear, reveal: function () { tapCard(pack ? pack.top : 0); }, flipAll: flipAll, done: packDone,
     home: function () { show('home'); }, album: function (reg) { if (reg && C.REG[reg]) view = reg; show('album'); },
@@ -766,6 +954,10 @@
     filter: function (f) { filter = f; renderAlbum(); },
     detail: openDetail, close: closeDetail, sell: trySell, confirm: function () { $('confirmYes').click(); },
     sellAll: sellAll, mini: startMini, tap: miniTap, finishMini: finishMini,
+    deck: openDeck, autoDeck: autoDeck, fight: startFight, move: move,
+    /* finish the duel on the rules alone (QA: no waiting on animations) */
+    resolve: function (kind) { if (!battle) return null; var k = 0; while (!battle.over && k++ < 300) B.round(battle, kind || 'attack', rnd); bBusy = false; renderBattle(); endFight(); return battle.over; },
+    stageTo: function (n) { st.stage = Math.max(0, Math.min(B.STAGES, n)); save(); },
     state: function () {
       var reg = st.region;
       return {
@@ -778,7 +970,10 @@
         cells: $('grid').querySelectorAll('button.cell').length, missing: $('grid').querySelectorAll('.miss').length,
         pages: $('grid').querySelectorAll('.binder-page').length, regions: $('regionList').children.length,
         detail: detailId, detailOpen: !$('detail').hidden, confirm: !$('confirmSheet').hidden, doneSheet: !$('doneSheet').hidden,
-        migOpen: !$('migSheet').hidden, refund: st.refund, round: mini ? mini.round : null, fx: $('fx').childElementCount
+        migOpen: !$('migSheet').hidden, refund: st.refund, round: mini ? mini.round : null, fx: $('fx').childElementCount,
+        deck: st.deck.slice(), stage: st.stage, deckStage: deckStage, fightOff: $('fightBtn').disabled, battles: st.battles, wins: st.wins,
+        battle: battle ? { stage: battle.stage, turn: battle.turn, over: battle.over, pAlive: B.alive(battle.p), eAlive: B.alive(battle.e) } : null,
+        battleSheet: !$('battleSheet').hidden, picks: $('pickGrid').children.length
       };
     }
   };

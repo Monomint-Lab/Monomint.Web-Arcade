@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.10.0">
+<link rel="stylesheet" href="style.css?v=1.11.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -80,6 +80,17 @@
         <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
           <path d="M16 9.6l4.4 4.8M20.4 9.6L16 14.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <!-- v1.11.0: vibration has its own switch (shown only on phones that can buzz) -->
+      <button class="chip-btn" id="vibeBtn" type="button" aria-pressed="true" aria-label="진동 끄기" data-i18n-aria-label="a11y.vibeOff" hidden>
+        <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="8" y="4" width="8" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M5 8.5v7M19 8.5v7M2.5 10.5v3M21.5 10.5v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="8" y="4" width="8" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
         </svg>
       </button>
     </div>
@@ -227,6 +238,7 @@
     <div class="field-wrap">
       <canvas class="field" id="field" width="390" height="470" role="img" aria-label="세로 전장. 위가 적의 성, 아래가 내 성입니다." data-i18n-aria-label="a11y.field"></canvas>
       <span class="wx-chip" id="wxChip"></span>
+      <span class="adm-fps" id="admFps" hidden></span>
       <p class="event-banner" id="eventBanner" hidden></p>
     </div>
     <div class="hp-line hp-line--mine"><span id="myHp">내 성 3,000</span><i class="hp-bar"><i id="myFill"></i></i></div>
@@ -304,19 +316,19 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.10.0</span>
+      <span class="mm-pill">v1.11.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.10.0"></script>
+<script src="i18n.js?v=1.11.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="units.js?v=1.10.0"></script>
-<script src="engine.js?v=1.10.0"></script>
-<script src="audio.js?v=1.10.0"></script>
-<script src="toon.js?v=1.10.0"></script>
-<script src="game.js?v=1.10.0"></script>
+<script src="units.js?v=1.11.0"></script>
+<script src="engine.js?v=1.11.0"></script>
+<script src="audio.js?v=1.11.0"></script>
+<script src="toon.js?v=1.11.0"></script>
+<script src="game.js?v=1.11.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

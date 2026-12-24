@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.10.0)
+/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.11.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows the Korean page. Unit names, nations, classes and moves
    live in units.js next to their pixel art (ko/en on each entry). */
@@ -39,6 +39,9 @@ window.MM_I18N = {
     'admin.stageField': '판 기본값',
     'admin.food': '군량 늘 가득',
     'admin.leave': '관리자 모드 끝내기',
+    'admin.fps': '초당 {fps}장 · 한 장 {ms}ms · 병사 {n} · 화질 ×{q}',
+    'a11y.vibeOff': '진동 끄기',
+    'a11y.vibeOn': '진동 켜기',
     'codexAria': '장수 도감 {a}/{b}명 모음 · 눌러서 보기',
     'locked': '잠김',
     'next': '다음: 스테이지 {n} · {name}',
@@ -431,6 +434,9 @@ window.MM_I18N = {
     'admin.stageField': 'Stage default',
     'admin.food': 'Food always full',
     'admin.leave': 'Leave admin mode',
+    'admin.fps': '{fps} fps · {ms} ms a frame · {n} soldiers · quality ×{q}',
+    'a11y.vibeOff': 'Vibration off',
+    'a11y.vibeOn': 'Vibration on',
     'codexAria': 'Hero codex: {a} of {b} collected · tap to open',
     'locked': 'Locked',
     'next': 'Next: stage {n} · {name}',

@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.10.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.11.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -48,6 +48,7 @@
   var CANNON_S = 40;                      // seconds to charge
   var CANNON_DMG = 140;
   var CANNON_KB = 30;
+  var CANNON_FLY = 0.7;                   // v1.11.0: seconds the shells fly; the blast lands when they do, not when the gun fires
   var PROJ_SPEED = 320;                   // px per second
   var RANGED = 60;                        // range at or above this shoots a projectile
   var CASTLE_HP = 3000;
@@ -683,14 +684,28 @@
     var s = this.sides[side];
     if (this.over || s.cannon < 1) return false;
     s.cannon = 0;
-    for (var i = 0; i < this.units.length; i++) {
-      var u = this.units[i];
-      if (u.dead || u.side === side) continue;
-      this.damage(null, u, CANNON_DMG, side);
-      this.knock(u, CANNON_KB);
-    }
-    this.emit({ k: 'cannon', side: side });
+    /* v1.11.0: the shells are in the air for CANNON_FLY seconds; foes on the field when they land take the blast */
+    var aims = [];
+    for (var i = 0; i < this.units.length; i++) if (!this.units[i].dead && this.units[i].side !== side) aims.push(this.units[i].uid);
+    (this.shellsDue || (this.shellsDue = [])).push({ side: side, at: this.t + CANNON_FLY });
+    this.emit({ k: 'cannon', side: side, aims: aims, fly: CANNON_FLY });
     return true;
+  };
+  Battle.prototype.landShells = function () {
+    for (var q = this.shellsDue.length - 1; q >= 0; q--) {
+      var sh = this.shellsDue[q];
+      if (this.t < sh.at) continue;
+      this.shellsDue.splice(q, 1);
+      var hit = [];
+      for (var i = 0; i < this.units.length; i++) {
+        var u = this.units[i];
+        if (u.dead || u.side === sh.side) continue;
+        hit.push(u.uid);
+        this.damage(null, u, CANNON_DMG, sh.side);
+        this.knock(u, CANNON_KB);
+      }
+      this.emit({ k: 'cannonLand', side: sh.side, hit: hit });
+    }
   };
 
   function dir(side) { return side === 0 ? -1 : 1; }
@@ -961,6 +976,7 @@
     if (this.field) this.stepField(dt);
     this.stepSky(dt);
     this.stepKeep(dt);
+    if (this.shellsDue && this.shellsDue.length) this.landShells();
     this.stepUnits(dt);
 
     var mine = this.sides[0], theirs = this.sides[1];
@@ -1107,7 +1123,7 @@
   }
 
   return {
-    VERSION: '1.10.0',
+    VERSION: '1.11.0',
     pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor,
     RATES: RATES, TICKET_EVERY: TICKET_EVERY, TICKET_LEGEND: TICKET_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
@@ -1122,7 +1138,7 @@
     soldierNation: soldierNation,
     farmRate: farmRate, farmCost: farmCost, foodCap: foodCap, starsFor: starsFor,
     FIELD_W: FIELD_W, LEFT_FRONT: LEFT_FRONT, RIGHT_FRONT: RIGHT_FRONT, CASTLE_W: CASTLE_W,
-    ROUND_S: ROUND_S, CANNON_S: CANNON_S, FARM_MAX: FARM_MAX, CASTLE_HP: CASTLE_HP,
+    ROUND_S: ROUND_S, CANNON_S: CANNON_S, CANNON_FLY: CANNON_FLY, FARM_MAX: FARM_MAX, CASTLE_HP: CASTLE_HP,
     KEEP: KEEP, KEEP_MAX: KEEP_MAX, keepCost: keepCost, FIELD_CAP: FIELD_CAP,
     SCHEMES: SCHEMES, SCHEME_IDS: SCHEME_IDS, SCHEME_SLOTS: SCHEME_SLOTS, SCHEME_READY: SCHEME_READY,
     BONDS: BONDS, bondsOf: bondsOf, bondAt: bondAt

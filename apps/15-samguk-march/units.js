@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Units: HD pixel art + numbers (v1.10.0)
+/* MonoMint · NO.15 삼국 대행진 — Units: HD pixel art + numbers (v1.11.0)
    v1.3.0 (작업 1218-29, 대표님 12-19 "돗트스탈버리고 아예 싹 새로"): every
    general is redrawn as HD pixel art on a 96×68 frame — a 2.5-head chibi
    with a dark coloured outline, three to four shades per material lit from
@@ -88,6 +88,7 @@
     hp: 1600, atk: 115, range: 30, rate: 1.6, speed: 24, cost: 500, cd: 34,
     main: { t: 'aoe', r: 40 }, sub: { t: 'kb', px: 26 },
     tagKo: '청룡언월도 휩쓸기', tagEn: 'Dragon blade sweep',
+    lineKo: '내 청룡도 앞에서 길을 비켜라!', lineEn: 'Clear the road before my blade!',
     look: {skin: 'red', hair: 'short', beard: 'long', beardC: '#2A2024', eyes: 'fierce', hat: 'scarf', hatT: 'gold', chest: 'A', plate: 'steel', pauldron: 'a', sleeve: 'A', robe: 'A', long: true, tasset: 'a', cape: 'a', wpn: {t: 'polearm', kind: 'guandao'}, tipM: 'steel', shaftM: 'a'}
   },
   {
@@ -95,6 +96,7 @@
     hp: 800, atk: 105, range: 140, rate: 1.9, speed: 20, cost: 420, cd: 36,
     main: { t: 'aoe', r: 55 }, sub: { t: 'debuff', atk: 0, slow: 0.35, s: 3 },
     tagKo: '깃털 부채 화계', tagEn: 'Feather-fan fire plan',
+    lineKo: '바람이 갈 길은 이미 읽어 두었소.', lineEn: 'I have already read where the wind will go.',
     look: {hair: 'short', hat: 'scholar', eyes: 'calm', beard: 'goatee', chest: 'white', robe: 'white', long: true, sleeve: 'white', collar: 'A', skirtTrim: 'A', belt: 'A', wpn: {t: 'fan'}}
   },
   {
@@ -102,6 +104,7 @@
     hp: 1300, atk: 72, range: 24, rate: 1.2, speed: 26, cost: 460, cd: 30,
     main: { t: 'buff', r: 120, atk: 0.25 }, sub: { t: 'stun', s: 0.6 },
     tagKo: '패도 호령', tagEn: 'Warlord\u2019s command',
+    lineKo: '천하는 먼저 움직이는 자의 것이다!', lineEn: 'The land belongs to whoever moves first!',
     look: {hair: 'short', beard: 'short', eyes: 'fierce', hat: 'crown', gem: 'jade', chest: 'A', plate: 'black', pauldron: 'black', tasset: 'black', cape: 'red', sleeve: 'a', wpn: {t: 'sword'}, hiltM: 'gold'}
   },
   {
@@ -109,6 +112,7 @@
     hp: 850, atk: 78, range: 130, rate: 1.6, speed: 22, cost: 410, cd: 34,
     main: { t: 'debuff', atk: 0.3, slow: 0.4, s: 4 }, sub: { t: 'aoe', r: 45 },
     tagKo: '검은 부채 계략', tagEn: 'Black-fan scheme',
+    lineKo: '기다림도 칼이 된다.', lineEn: 'Waiting can be a blade too.',
     look: {hair: 'long', hairBack: 'long', beard: 'goatee', eyes: 'calm', hat: 'scholar', hatT: 'a', gem: 'purple', chest: 'black', robe: 'black', long: true, sleeve: 'black', collar: 'A', skirtTrim: 'A', fanC: '#5A4A6A', wpn: {t: 'fan'}}
   },
   {
@@ -116,6 +120,7 @@
     hp: 880, atk: 120, range: 120, rate: 1.8, speed: 24, cost: 400, cd: 38,
     main: { t: 'aoe', r: 65 }, sub: { t: 'burn', dps: 12, s: 4 },
     tagKo: '적벽 화공', tagEn: 'Red Cliffs fire',
+    lineKo: '장강의 불길로 길을 열겠다!', lineEn: 'I will open the way with fire on the river!',
     look: {hair: 'long', hairBack: 'long', hairC: '#4A3024', eyes: 'normal', hat: 'band', bandM: 'gold', bandGem: 'jade', chest: 'A', robe: 'white', long: true, sleeve: 'white', collar: 'gold', sash: 'A', wpn: {t: 'sword'}, swordTassel: 'red', hiltM: 'A'}
   },
   {
@@ -879,7 +884,7 @@
   }
 
   return {
-    VERSION: '1.10.0',
+    VERSION: '1.11.0',
     PALETTE: PALETTE, NATIONS: NATIONS, TIERS: TIERS, CLASSES: CLASSES, COUNTER: COUNTER,
     NATION_BONUS: NATION_BONUS, EFFECT: EFFECT, UNITS: UNITS, BY_ID: BY_ID,
     classMult: classMult, buildFrames: buildFrames, moves: moves, dps: dps,

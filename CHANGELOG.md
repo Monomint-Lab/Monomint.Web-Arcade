@@ -3,6 +3,11 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## 01 별수없다 v1.16.0 (2026-12-24)
+
+- 가로 화면(폭 640px 이상·높이 600px 이하·5:4 이상): 판을 왼쪽 전체 높이로, 점수·도구를 오른쪽 256px로 배치해 칸을 키움. 세로 화면은 그대로.
+- BGM을 Web Audio 절차 생성 코지 로파이 루프(D 도리안, 76 BPM · FEVER 88)로 교체. 음원 파일 없음.
+
 ## 12 너만 다름 / ODD ONE v2.0.0 (2026-12-24)
 
 - 「다른 색 찾기」를 **너만 다름 / ODD ONE**으로 리브랜딩. 주소(`apps/12-odd-color/`)와 저장 키(`monomint.oddcolor.v1`)는 그대로.

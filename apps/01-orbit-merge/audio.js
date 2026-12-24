@@ -33,9 +33,10 @@
   /* Background music has its own preference and its own sub-gain, so turning
      the music off (records sheet) is separate from the whole-app mute (M). */
   var BGM_KEY = 'orbitmerge.bgm';
-  var BGM_LEVEL = 0.16;        /* sub-gain under the 0.30 master */
-  var BGM_BPM = 124;
-  var BGM_BPM_FEVER = 138;
+  var BGM_LEVEL = 0.12;        /* sub-gain under the 0.30 master */
+  var BGM_BPM = 76;
+  var BGM_BPM_FEVER = 88;
+  var BGM_SEED = 1224;         /* same seed, same melody on every load */
   var BGM_STEPS = 32;          /* eighth notes: four 4/4 bars per phrase */
   var bgmOn = true;
 
@@ -120,17 +121,18 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * 8-bit arcade BGM (v1.6.3)
+   * Cozy lo-fi BGM (v1.16.0)
    *
-   * An original four-bar loop, played twice per cycle in two variations:
-   *   · square lead   — the hook, A minor / F / G, 32 eighth-note steps
-   *   · triangle bass — root/fifth/octave bounce under every bar
-   *   · chip pulse    — a very light high-passed noise tick on the beat
-   *   · FEVER         — a high octave arpeggio on top, 124 → 138 BPM
+   * An original D dorian loop, two four-bar phrases:
+   *   · warm pad   — seventh chords through a low-pass, ducked on each beat
+   *   · soft keys  — seeded arpeggio over the chord tones
+   *   · bass/kick  — a round sine root and a muffled thump
+   *   · FEVER      — a gentle high octave on top, 76 → 88 BPM
    * Everything is scheduled ahead of time on the audio clock and mixed into
-   * bgmGain, a 0.16 sub-gain under master, so effects cut straight through.
+   * bgmGain, a 0.12 sub-gain under master, so effects cut straight through.
    * ------------------------------------------------------------------ */
   var bgmGain = null;
+  var bgmPad = null;   /* pad bus: the sidechain dip lives here */
   var bgm = {
     wanted: false,   /* a run asked for music (startBgm .. stopBgm) */
     playing: false,  /* the scheduler is running */
@@ -141,42 +143,29 @@
     fever: false
   };
 
-  var SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function hz(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
 
-  function freqOf(name) {
-    var m = /^([A-G])(#?)(\d)$/.exec(name);
-    if (!m) { return 0; }
-    var midi = SEMITONE[m[1]] + (m[2] ? 1 : 0) + (parseInt(m[3], 10) + 1) * 12;
-    return 440 * Math.pow(2, (midi - 69) / 12);
-  }
+  /* D dorian sevenths as MIDI notes. */
+  var DM7 = [50, 53, 57, 60];
+  var G7 = [43, 47, 50, 53];
+  var CMAJ7 = [48, 52, 55, 59];
+  var AM7 = [45, 48, 52, 55];
+  var PHRASES = [[DM7, G7, DM7, AM7], [CMAJ7, G7, DM7, DM7]];
 
-  function steps(str) { return str.replace(/\s+/g, ' ').trim().split(' '); }
-
-  /* Phrase A — the main hook (Am | Am | F | G). */
-  var PHRASE_A = {
-    lead: steps('E5 - E5 - A5 - G5 E5 ' +
-                'C5 - E5 - D5 C5 A4 - ' +
-                'F5 - F5 E5 D5 - C5 - ' +
-                'D5 - B4 - G4 - A4 -'),
-    bass: steps('A2 - A2 E3 A3 - E3 - ' +
-                'A2 - A2 E3 A3 - E3 - ' +
-                'F2 - F2 C3 F3 - C3 - ' +
-                'G2 - G2 D3 G3 - D3 -'),
-    root: ['A2', 'A2', 'F2', 'G2']
-  };
-
-  /* Phrase B — the answer phrase (F | G | Am | Am), a step higher at the top. */
-  var PHRASE_B = {
-    lead: steps('A4 C5 E5 A5 - G5 E5 - ' +
-                'F5 E5 D5 - C5 - B4 - ' +
-                'A4 C5 E5 G5 A5 - E5 - ' +
-                'D5 C5 B4 - A4 - - -'),
-    bass: steps('F2 - F2 C3 F3 - C3 - ' +
-                'G2 - G2 D3 G3 - D3 - ' +
-                'A2 - A2 E3 A3 - E3 - ' +
-                'A2 - E3 - A3 - - -'),
-    root: ['F2', 'G2', 'A2', 'A2']
-  };
+  /* One seeded arpeggio per phrase: a chord-tone index per eighth, -1 rests. */
+  var ARPS = (function (seed) {
+    function rnd() {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    }
+    return PHRASES.map(function () {
+      var line = [];
+      for (var i = 0; i < BGM_STEPS; i++) {
+        line.push(i % 8 === 0 || rnd() < 0.55 ? Math.floor(rnd() * 4) : -1);
+      }
+      return line;
+    });
+  })(BGM_SEED);
 
   /* The BGM bus. Created on the first start so a page that never plays music
      (or has it turned off) never builds the node. */
@@ -191,17 +180,26 @@
     return bgmGain;
   }
 
-  function bgmBlip(t, freq, dur, type, gain) {
-    if (freq <= 0) { return; }
+  /* A soft voice: slow-enough attack, optional low-pass, any bus. */
+  function bgmVoice(t, freq, dur, type, gain, attack, cutoff, bus) {
     var osc = ctx.createOscillator();
     var g = ctx.createGain();
+    var out = bus || bgmGain;
     osc.type = type;
     osc.frequency.setValueAtTime(Math.max(30, freq), t);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.001, gain), t + 0.008);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.001, gain), t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(g);
-    g.connect(bgmGain);
+    if (cutoff) {
+      var lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(cutoff, t);
+      g.connect(lp);
+      lp.connect(out);
+    } else {
+      g.connect(out);
+    }
     osc.start(t);
     osc.stop(t + dur + 0.02);
   }
@@ -227,25 +225,33 @@
   function bgmStepDur() { return 60 / (bgm.fever ? BGM_BPM_FEVER : BGM_BPM) / 2; }
 
   function bgmPlayStep(step, t) {
-    var ph = bgm.phrase ? PHRASE_B : PHRASE_A;
+    var chord = PHRASES[bgm.phrase][Math.floor(step / 8)];
     var sd = bgmStepDur();
-    var lead = ph.lead[step];
-    if (lead && lead !== '-') {
-      bgmBlip(t, freqOf(lead), Math.min(0.16, sd * 0.70), 'square', 0.46);
+    var i;
+    if (step % 8 === 0) {
+      for (i = 0; i < chord.length; i++) {
+        bgmVoice(t, hz(chord[i] + 12), sd * 8, 'sawtooth', 0.09, 0.35, 750, bgmPad);
+      }
     }
-    var bass = ph.bass[step];
-    if (bass && bass !== '-') {
-      bgmBlip(t, freqOf(bass), Math.min(0.2, sd * 0.82), 'triangle', 0.50);
+    var k = ARPS[bgm.phrase][step];
+    /* A touch of swing on the off-beats. */
+    var sw = step % 2 ? sd * 0.12 : 0;
+    if (k >= 0) {
+      bgmVoice(t + sw, hz(chord[k] + 24), sd * 2.2, 'triangle', 0.30, 0.02, 1800);
     }
-    /* A very light chip pulse keeps time without touching the effects. */
+    if (step % 4 === 0) {
+      bgmVoice(t, hz(chord[0] - 12), sd * 3, 'sine', 0.40, 0.03);
+      bgmVoice(t, 70, 0.14, 'sine', 0.35, 0.006);
+    }
+    /* Sidechain feel: the pad ducks on every beat and swells back. */
     if (step % 2 === 0) {
-      bgmTick(t, step % 8 === 0 ? 0.12 : (step % 4 === 0 ? 0.085 : 0.055));
+      bgmPad.gain.setValueAtTime(0.6, t);
+      bgmPad.gain.linearRampToValueAtTime(1, t + sd * 1.4);
+    } else {
+      bgmTick(t + sw, 0.035);
     }
-    /* FEVER: a sparkling high octave arpeggio over the normal loop. */
     if (bgm.fever && step % 2 === 0) {
-      var root = ph.root[Math.floor(step / 8)];
-      var hi = freqOf(root) * (step % 4 === 0 ? 12 : 8);
-      bgmBlip(t, hi, 0.09, 'square', 0.09);
+      bgmVoice(t, hz(chord[(step / 2) % 4] + 36), sd, 'sine', 0.12, 0.02);
     }
   }
 
@@ -277,6 +283,10 @@
     gv.cancelScheduledValues(t);
     gv.setValueAtTime(0.0001, t);
     gv.exponentialRampToValueAtTime(BGM_LEVEL, t + 0.18);
+    /* A fresh pad bus, so long chords from before a halt never come back. */
+    if (bgmPad) { bgmPad.disconnect(); }
+    bgmPad = c.createGain();
+    bgmPad.connect(bgmGain);
     bgm.playing = true;
     bgm.step = 0;
     bgm.next = t + 0.08;

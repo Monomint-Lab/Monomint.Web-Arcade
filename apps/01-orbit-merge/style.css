@@ -1447,3 +1447,22 @@ html :focus-visible { outline-color: rgba(255, 201, 60, .8); }
 
 /* 한 손 터치 영역 44px */
 .sound, #sound { min-width: 44px; min-height: 44px; }
+
+/* v1.16.0 — 1224-1040 가로 화면: 판은 왼쪽 전체 높이, 점수·도구는 오른쪽 256px. */
+@media (min-width: 640px) and (max-height: 600px) and (min-aspect-ratio: 5/4) {
+  .app {
+    max-width: 900px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 256px;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+  .app > .stage { grid-column: 1; grid-row: 1 / -1; min-width: 0; min-height: 0; }
+  .app > .hud { grid-column: 2; grid-row: 1; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .hud > .hud-center { grid-column: 1 / -1; grid-row: 2; width: auto; }
+  .hud > .hud-block--right { gap: 8px; }
+  .app > .tray { grid-column: 2; grid-row: 2; flex-wrap: wrap; gap: 10px; }
+  .tray > .tray-tail { flex-wrap: wrap; gap: 10px; }
+  .app > .foot { grid-column: 2; grid-row: 4; }
+  .foot .mm-foot-kb { display: none; }
+}

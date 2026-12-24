@@ -1,4 +1,4 @@
-/* MonoMint · NO.01 별수없다 (Starstuck) — KO/EN dictionary (v1.15.1)
+/* MonoMint · NO.01 별수없다 (Starstuck) — KO/EN dictionary (v1.16.0)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup
    and in game.js fallbacks, so a failed load shows the Korean page exactly as
    it was. Placeholders: {n} {score} {best} {target} {week} {streak}. */
@@ -111,7 +111,7 @@ window.MM_I18N = {
     'sheet.dayNone': ' · 기록 없음',
 
     'sound.head': '사운드',
-    'opt.bgm': '배경음악 (8비트 BGM)',
+    'opt.bgm': '배경음악 (코지 로파이 BGM)',
     'opt.bgmDesc': '배경음악만 켜고 꺼요. 효과음은 그대로예요',
     'a11y.head': '접근성',
     'opt.contrast': '색약 대비 강화',
@@ -285,7 +285,7 @@ window.MM_I18N = {
     'sheet.dayNone': ' · no record',
 
     'sound.head': 'Sound',
-    'opt.bgm': 'Background music (8-bit BGM)',
+    'opt.bgm': 'Background music (cozy lo-fi BGM)',
     'opt.bgmDesc': 'Turns only the music on or off',
     'a11y.head': 'Accessibility',
     'opt.contrast': 'Stronger colour-blind contrast',

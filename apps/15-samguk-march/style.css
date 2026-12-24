@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Styles (v1.15.0)
+/* MonoMint · NO.15 삼국 대행진 — Styles (v1.16.0)
    Built to the 390px mockup made before the build (start / battle / line-up):
    hanji paper page (#F3E6C8), ink text (#2B2118), cream cards, one red main
    button, and nation colours (Shu green, Wei blue, Wu red) on card borders.
@@ -155,31 +155,45 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   border-radius: 6px;
   background: var(--sky);
 }
-.stages {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 8px 0 0;
+/* v1.16.0 역사 지도: the SVG map is the backdrop, each stage is a 44px round button at its place */
+.map-ch { margin: 2px 2px 8px; font-size: 16px; font-weight: 900; line-height: 1.35; }
+.hmap {
+  position: relative;
+  aspect-ratio: 360 / 380;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #F3E3BE;
 }
+.hmap-svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.stages { position: absolute; inset: 0; margin: 0; }
 .stage-btn {
+  position: absolute;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 60px;
-  padding: 6px 4px;
+  gap: 0;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
   border: 2px solid var(--ink);
-  border-radius: 10px;
-  background: var(--card);
+  border-radius: 50%;
+  background: #FFF8E6;
+  transform: translate(-50%, -50%);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.stage-btn b { font-size: 15px; font-weight: 900; line-height: 1.2; text-align: center; }
-.stage-btn span { color: var(--red); font-size: 15px; letter-spacing: .06em; }
-.stage-btn.is-on { background: #FBE2B6; box-shadow: inset 0 0 0 2px var(--red); }
-.stage-btn[disabled] { cursor: default; opacity: 1; background: #EADBB8; }
-.stage-btn[disabled] span { color: var(--sub); letter-spacing: 0; }
+.stage-btn b { font-size: 16px; font-weight: 900; line-height: 1; }
+.stage-btn span { color: var(--red); font-size: 9px; line-height: 1; letter-spacing: 0; margin-top: 2px; }
+.stage-btn.is-clear { background: #FFE39A; }
+.stage-btn.is-on { background: #FBE2B6; box-shadow: 0 0 0 3px var(--red); }
+.stage-btn.is-clear.is-on { background: #FFD46A; }
+.stage-btn[disabled] { cursor: default; opacity: 1; background: #E3D3B0; border-style: dashed; border-color: #8A7A5E; color: #6B5D45; }
+.stage-btn[disabled] span { color: #6B5D45; }
+.map-note { margin: 8px 2px 8px; font-size: 16px; line-height: 1.45; }
+.map-note b { font-weight: 900; }
 .map-next { margin: 8px 2px 2px; font-size: 16px; font-weight: 700; line-height: 1.4; }
 
 .row-head {

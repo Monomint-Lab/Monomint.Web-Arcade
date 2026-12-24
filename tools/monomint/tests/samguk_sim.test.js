@@ -145,14 +145,15 @@ test('tier is not everything: five legends lose to a cavalry and stun combo', ()
   assert.ok(wins / N < 0.4, 'legends won ' + wins + ' of ' + N);
 });
 
-test('stages: the default team clears 1-2 at Lv1 and stages 3-5 after Lv3', () => {
+test('stages: the default team clears chapter 1 (Lv1 stages at Lv1, Lv2-3 stages after Lv3)', () => {
   const src = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
   const m = src.match(/var STAGES = (\[[\s\S]*?\]);/);
   assert.ok(m, 'STAGES not found');
   const STAGES = Function('"use strict"; return ' + m[1])();
   const team = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer'];
-  assert.strictEqual(STAGES.length, 5);
-  assert.deepStrictEqual(STAGES.map((st) => st.field), E.FIELD_IDS, 'one battlefield for each stage');
+  assert.strictEqual(STAGES.length, 12, 'v1.16.0: chapter 1 of the history map has 12 places');
+  for (const f of E.FIELD_IDS) assert.ok(STAGES.some((st) => st.field === f), 'every battlefield is used: ' + f);
+  STAGES.forEach((st) => assert.ok(E.FIELD_IDS.includes(st.field), st.n + ' ' + st.field));
   for (const st of STAGES) {
     let wins = 0;
     for (let i = 0; i < 40; i++) {
@@ -575,7 +576,7 @@ test('straw boats: an arrow lost in the fog feeds the side it missed', () => {
 });
 
 // v1.14.0: the per-field win-band test moved to samguk_fields.test.js
-test('stages on their fields: the default team clears all five with specials on', () => {
+test('stages on their fields: the default team clears all twelve with specials on', () => {
   const src = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
   const STAGES = Function('"use strict"; return ' + src.match(/var STAGES = (\[[\s\S]*?\]);/)[1])();
   for (const st of STAGES) {
@@ -718,8 +719,8 @@ test('v1.10.0 bonds grow with members; every stage names its castle; admin mode 
   if (all.length === 5) assert.strictEqual(E.bondsOf(all)[0].bond.n, 5);
   const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
   const I18N = fs.readFileSync(path.join(APP, 'i18n.js'), 'utf8');
-  const castles = [...G.matchAll(/\{ n: \d+, castle: '([a-z]+)'/g)].map((m) => m[1]);
-  assert.ok(castles.length >= 5, 'stages carry a castle name');
+  const castles = [...G.matchAll(/\{ n: \d+, ch: \d+, year: \d+, at: \[\d+, \d+\], castle: '([a-z]+)'/g)].map((m) => m[1]);
+  assert.ok(castles.length >= 12, 'stages carry a castle name');
   for (const c of castles) assert.strictEqual((I18N.match(new RegExp("'castle\\." + c + "':", 'g')) || []).length, 2, c + ' KO and EN');
   assert.ok(/function saveRec\(\) \{\s*if \(ADMIN\) return;/.test(G), 'saveRec stops in admin mode');
   assert.ok(G.includes("admin=mintgm"), 'hidden admin door');

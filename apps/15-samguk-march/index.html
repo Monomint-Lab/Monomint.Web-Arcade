@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2B2118">
-<meta name="description" content="삼국 대행진 — 촉·위·오 장수 90명과 병사 20종 가운데 최대 6명 편성해 세로 전장에서 적의 성을 무너뜨리는 도트 디펜스 게임. 군량을 모아 장수를 내보내고, 둔전으로 군량을 늘리고, 화포로 막으세요. 스테이지 5개 · 전장 5종 · 별 3개. 설치·회원가입 없음.">
+<meta name="description" content="삼국 대행진 — 촉·위·오 장수 90명과 병사 20종 가운데 최대 6명 편성해 세로 전장에서 적의 성을 무너뜨리는 도트 디펜스 게임. 군량을 모아 장수를 내보내고, 둔전으로 군량을 늘리고, 화포로 막으세요. 역사 지도 1장 12곳 · 전장 5종 · 별 3개. 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
@@ -27,7 +27,7 @@
    "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/15-samguk-march/#game",
    "name": "삼국 대행진",
    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/15-samguk-march/",
-   "description": "촉·위·오 도트 장수 90명과 병사 20종 가운데 최대 6명 편성해 세로 전장에서 적의 성을 무너뜨리는 디펜스 게임. 군량·둔전·화포, 스테이지 5개와 별, 전장 5종.",
+   "description": "촉·위·오 도트 장수 90명과 병사 20종 가운데 최대 6명 편성해 세로 전장에서 적의 성을 무너뜨리는 디펜스 게임. 군량·둔전·화포, 역사 지도 1장 12곳과 별, 전장 5종.",
    "applicationCategory": "GameApplication",
    "genre": "Strategy",
    "gamePlatform": "Web browser",
@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.15.0">
+<link rel="stylesheet" href="style.css?v=1.16.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -115,8 +115,14 @@
     <div class="admin-bar" id="adminBar" hidden></div>
 
     <div class="map-card">
+      <!-- v1.16.0 역사 지도: SVG 지도 위에 스테이지 버튼을 그 땅의 자리에 놓는다 -->
+      <p class="map-ch" id="mapCh"></p>
+      <div class="hmap" id="histMap">
+        <svg class="hmap-svg" id="mapSvg" viewBox="0 0 360 380" aria-hidden="true" focusable="false"></svg>
+        <div class="stages" id="stageList" role="group" aria-label="스테이지 고르기" data-i18n-aria-label="a11y.stages"></div>
+      </div>
+      <p class="map-note" id="mapNote"></p>
       <canvas class="map-scene" id="mapScene" width="358" height="150" aria-hidden="true"></canvas>
-      <div class="stages" id="stageList" role="group" aria-label="스테이지 고르기" data-i18n-aria-label="a11y.stages"></div>
       <p class="map-next" id="mapNext"></p>
       <p class="map-wx" id="wxLine"></p>
       <p class="map-wx" id="fieldLine"></p>
@@ -345,19 +351,19 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.15.0</span>
+      <span class="mm-pill">v1.16.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.15.0"></script>
+<script src="i18n.js?v=1.16.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="units.js?v=1.15.0"></script>
-<script src="engine.js?v=1.15.0"></script>
-<script src="audio.js?v=1.15.0"></script>
-<script src="toon.js?v=1.15.0"></script>
-<script src="game.js?v=1.15.0"></script>
+<script src="units.js?v=1.16.0"></script>
+<script src="engine.js?v=1.16.0"></script>
+<script src="audio.js?v=1.16.0"></script>
+<script src="toon.js?v=1.16.0"></script>
+<script src="game.js?v=1.16.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.15.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.16.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -1271,7 +1271,7 @@
   }
 
   return {
-    VERSION: '1.15.0',
+    VERSION: '1.16.0',
     pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor, trainCost: trainCost, trainCheck: trainCheck,
     RATES: RATES, TICKET_EVERY: TICKET_EVERY, TICKET_LEGEND: TICKET_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,

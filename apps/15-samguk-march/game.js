@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.15.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.16.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -47,12 +47,26 @@
      v1.5.0: 4 the snow road at Hefei, 5 the fleet at Red Cliffs). field = the battlefield's effects (engine TERRAIN)
      v1.6.0: stage 2 enemy food 0.95 → 0.85, since single file in the canyon slows a blade-heavy line-up */
   var STAGES = [
-    { n: 1, castle: 'xuchang', field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun', 'dianwei'], foodMul: 0.8, enemyCastle: 2400, lv: 1, schemes: [] },
-    { n: 2, castle: 'chaisang', field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu', 'huanggai'], foodMul: 0.85, enemyCastle: 3000, lv: 1, schemes: ['supply'] },
-    { n: 3, castle: 'guandu', field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'caocao', 'simayi'], foodMul: 1.0, enemyCastle: 3000, lv: 2, schemes: ['discord'] },
-    { n: 4, castle: 'hefei', field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun', 'xuhuang'], foodMul: 1.0, enemyCastle: 3200, lv: 2, schemes: ['feint'] },
-    { n: 5, castle: 'wulin', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'caocao', 'xuchu', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3000, lv: 3, schemes: ['morale'] }
+    /* v1.16.0 역사 지도 캠페인: stages follow the years on the map, 12 to a chapter (100 in the end).
+       at = where the stage sits on its chapter map (viewBox 0 0 360 380), year = the year of the battle.
+       Chapter 1, 중원에서 장강으로 (200-215). The five older stages are 1 허창, 2 관도, 7 장강 나루, 8 적벽, 12 합비 now
+       (a record from before has its stars moved with them: STAR_MOVE) */
+    { n: 1, ch: 1, year: 200, at: [124, 92], castle: 'xuchang', field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun', 'dianwei'], foodMul: 0.8, enemyCastle: 2400, lv: 1, schemes: [] },
+    { n: 2, ch: 1, year: 200, at: [190, 40], castle: 'guandu', field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'yujin', 'yuejin', 'xuhuang'], foodMul: 0.85, enemyCastle: 2600, lv: 1, schemes: ['discord'] },
+    { n: 3, ch: 1, year: 201, at: [196, 150], castle: 'runan', field: 'gate', nation: 'wei', theirs: ['swordsman', 'archer', 'cavalry', 'caohong', 'lidian', 'caoren'], foodMul: 0.8, enemyCastle: 2600, lv: 1, schemes: ['supply'] },
+    { n: 4, ch: 1, year: 202, at: [66, 120], castle: 'bowang', field: 'canyon', nation: 'wei', theirs: ['spear', 'crossbow', 'cavalry', 'xiahoudun', 'yujin', 'lidian'], foodMul: 0.9, enemyCastle: 3000, lv: 1, schemes: ['feint'] },
+    { n: 5, ch: 1, year: 208, at: [96, 184], castle: 'xinye', field: 'night', nation: 'wei', theirs: ['pikeman', 'archer', 'lightcav', 'caoren', 'caohong', 'xuchu'], foodMul: 0.9, enemyCastle: 3000, lv: 2, schemes: ['morale'] },
+    { n: 6, ch: 1, year: 208, at: [36, 250], castle: 'changban', field: 'gate', nation: 'wei', theirs: ['lightcav', 'horsearcher', 'cavalry', 'caochun', 'xiahouyuan', 'zhangliao'], foodMul: 0.95, enemyCastle: 3000, lv: 2, schemes: ['feint'] },
+    { n: 7, ch: 1, year: 208, at: [292, 344], castle: 'chaisang', field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu', 'huanggai'], foodMul: 1.1, enemyCastle: 3200, lv: 2, schemes: ['supply'] },
+    { n: 8, ch: 1, year: 208, at: [214, 326], castle: 'wulin', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'caocao', 'xuchu', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3000, lv: 2, schemes: ['morale'] },
+    { n: 9, ch: 1, year: 208, at: [150, 346], castle: 'huarong', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'archer', 'cavalry', 'caocao', 'xuchu', 'zhangliao'], foodMul: 0.9, enemyCastle: 2800, lv: 3, schemes: ['feint'] },
+    { n: 10, ch: 1, year: 209, at: [96, 304], castle: 'jiangling', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'caoren', 'caohong', 'manchong'], foodMul: 0.9, enemyCastle: 3000, lv: 3, schemes: ['supply'] },
+    { n: 11, ch: 1, year: 213, at: [316, 262], castle: 'ruxu', field: 'sea', nation: 'wu', theirs: ['rattan', 'crossbow', 'horsearcher', 'sunquan', 'lumeng', 'ganning'], foodMul: 0.9, enemyCastle: 3200, lv: 3, schemes: ['discord'] },
+    { n: 12, ch: 1, year: 215, at: [286, 196], castle: 'hefei', field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun', 'xuhuang'], foodMul: 1.15, enemyCastle: 4000, lv: 3, schemes: ['feint'] }
   ];
+  /* v1.16.0: where the stars of the five older stages went (old number -> new number); a record with mapV 1 is already moved */
+  var STAR_MOVE = { 1: 1, 2: 7, 3: 2, 4: 12, 5: 8 };
+  var CHAPTERS = [{ n: 1, from: 200, to: 215 }];
   /* v1.7.0: the enemy's stratagems above, one rule each in engine thinkScheme (no dice).
      v1.12.0: six on each side, and the enemy carries one 대표 계략 it uses again after each cooldown, like mine */
   var LAST = STAGES.length;
@@ -72,6 +86,11 @@
     team = team.slice(0, E.TEAM_MAX);
     if (!team.length) team = DEFAULT_TEAM.slice();
     var stars = r.stars && typeof r.stars === 'object' ? r.stars : {};
+    if (r.mapV !== 1 && r.stars && typeof r.stars === 'object') {   // v1.16.0: the old five stages took their places on the map
+      var moved = {};
+      for (var on in STAR_MOVE) if (+r.stars[on] > 0) moved[STAR_MOVE[on]] = +r.stars[on];
+      stars = moved;
+    }
     /* v1.0.0 had no recruiting: keep everyone who was in that line-up */
     var owned = {};
     (Array.isArray(r.owned) ? r.owned : STARTERS.concat(team)).forEach(function (id) { if (U.BY_ID[id]) owned[id] = true; });
@@ -87,7 +106,7 @@
     }
     /* v1.12.0 fix: stars for every stage are read back (it kept only 1-3, so stage 5 locked again after a reload) */
     var st = {}; for (var sn = 1; sn <= STAGES.length; sn++) st[sn] = Math.max(0, Math.min(3, +stars[sn] || 0));
-    return { team: team, stars: st, leads: leadPicks(r.leads, team),
+    return { team: team, stars: st, mapV: 1, leads: leadPicks(r.leads, team),
       muted: !!r.muted, buzzOff: !!r.buzzOff, plays: +r.plays || 0, wins: +r.wins || 0,
       coins: r.coins == null ? START_COINS : Math.max(0, +r.coins || 0), owned: owned, lv: lv, shards: shards,
       /* v1.10.0: pity counts pulls toward the next 영웅 이상 뽑기권 (every E.TICKET_EVERY pulls); an old
@@ -174,10 +193,12 @@
     if (!ev) return '';
     return t('event.' + ev.type, { who: t(ev.side === 0 ? 'whoMine' : 'whoTheirs') });
   }
-  function unlocked(n) { return n === 1 || rec.stars[n - 1] > 0; }
+  /* v1.16.0: a stage a record from before already cleared stays open where it now sits on the map */
+  function unlocked(n) { return n === 1 || rec.stars[n - 1] > 0 || rec.stars[n] > 0; }
 
   var stageSel = 1;
-  for (var si = LAST; si >= 1; si--) if (unlocked(si) && !rec.stars[si]) { stageSel = si; break; }
+  /* v1.16.0: open on the first place in route order that is open but not cleared yet (old saves move to new map spots) */
+  for (var si = 1; si <= LAST; si++) if (unlocked(si) && !rec.stars[si]) { stageSel = si; break; }
 
   /* ---------- pixel sprites ---------- */
   var FW = U.FRAME_W, FH = U.FRAME_H;   // 96 × 68 (v1.3.0 HD pixel art, 1 art pixel = 1 CSS pixel)
@@ -475,26 +496,102 @@
     $('admField').value = ADMIN.field;
     $('admKeep').value = String(rec.keep);
   }
+  /* v1.16.0 역사 지도 (SVG, drawn in code, no picture files): paper, the Yellow River, the Han, the Huai and
+     the Yangtze, three lakes, hills, and the march route from stage to stage (solid where cleared) */
+  var SVGNS = 'http://www.w3.org/2000/svg', mapDrawn = 0;
+  function sv(tag, at) { var e = document.createElementNS(SVGNS, tag); for (var k in at) e.setAttribute(k, at[k]); return e; }
+  function smooth(pts) {   // a soft line through the points (Catmull-Rom as cubic Béziers)
+    var d = 'M' + pts[0][0] + ' ' + pts[0][1];
+    for (var i = 0; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += ' C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ' ' +
+        (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ' ' + p2[0] + ' ' + p2[1];
+    }
+    return d;
+  }
+  var MAP1 = {
+    rivers: [
+      { w: 7, pts: [[0, 30], [60, 22], [120, 20], [170, 14], [230, 16], [290, 6], [312, 0]] },              // 황하
+      { w: 4, pts: [[0, 196], [44, 210], [80, 226], [112, 252], [140, 288], [172, 318], [204, 338]] },      // 한수
+      { w: 4, pts: [[96, 178], [150, 188], [200, 184], [246, 176], [300, 160], [360, 150]] },               // 회수
+      { w: 9, pts: [[0, 290], [50, 302], [96, 320], [150, 334], [204, 340], [250, 324], [280, 330], [304, 318], [324, 286], [342, 262], [360, 252]] } // 장강
+    ],
+    lakes: [[122, 372, 40, 13], [322, 372, 30, 11], [304, 226, 16, 8]],                                        // 동정호 · 파양호 · 소호
+    hills: [[20, 64], [44, 56], [30, 90], [150, 228], [172, 240], [236, 262], [252, 250], [268, 270], [18, 344], [44, 356], [340, 330]]
+  };
+  function drawHistMap(ch) {
+    var svg = $('mapSvg');
+    if (mapDrawn !== ch + lang()) {
+      mapDrawn = ch + lang();
+      svg.textContent = '';
+      var m = MAP1;
+      svg.appendChild(sv('rect', { x: 0, y: 0, width: 360, height: 380, fill: '#F3E3BE' }));
+      [[60, 60, 120, 70], [250, 110, 140, 90], [170, 260, 160, 70]].forEach(function (b) {   // soft patches of farmland
+        svg.appendChild(sv('ellipse', { cx: b[0], cy: b[1], rx: b[2], ry: b[3], fill: '#EBD8AC', opacity: '.7' }));
+      });
+      m.hills.forEach(function (h) {
+        var x = h[0], y = h[1];
+        svg.appendChild(sv('path', { d: 'M' + (x - 13) + ' ' + (y + 7) + ' L' + x + ' ' + (y - 9) + ' L' + (x + 13) + ' ' + (y + 7) + ' Z', fill: '#C9B07A', stroke: '#8A7350', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }));
+        svg.appendChild(sv('path', { d: 'M' + x + ' ' + (y - 9) + ' L' + (x + 4) + ' ' + (y + 7), stroke: '#B0955F', 'stroke-width': 1.5 }));
+      });
+      m.lakes.forEach(function (l) {
+        svg.appendChild(sv('ellipse', { cx: l[0], cy: l[1], rx: l[2], ry: l[3], fill: '#9CCBE0', stroke: '#5E8FA8', 'stroke-width': 1.5 }));
+      });
+      m.rivers.forEach(function (r) {
+        svg.appendChild(sv('path', { d: smooth(r.pts), fill: 'none', stroke: '#5E8FA8', 'stroke-width': r.w + 3, 'stroke-linecap': 'round' }));
+        svg.appendChild(sv('path', { d: smooth(r.pts), fill: 'none', stroke: '#9CCBE0', 'stroke-width': r.w, 'stroke-linecap': 'round' }));
+      });
+      /* river names along the water, so it reads as a map */
+      [['river.he', 74, 44], ['river.huai', 196, 200], ['river.han', 124, 250], ['river.jiang', 304, 308]].forEach(function (r) {
+        var tx = sv('text', { x: r[1], y: r[2], fill: '#2F5F78', 'font-size': 13, 'font-weight': 800, 'paint-order': 'stroke', stroke: '#F3E3BE', 'stroke-width': 3 });
+        tx.textContent = t(r[0]); svg.appendChild(tx);
+      });
+      svg.appendChild(sv('g', { id: 'mapRoute' }));
+      /* a compass in the corner: 北 up */
+      var cp = sv('g', { transform: 'translate(334 30)' });
+      cp.appendChild(sv('circle', { r: 14, fill: '#FFF8E6', stroke: '#5A4630', 'stroke-width': 1.5 }));
+      cp.appendChild(sv('path', { d: 'M0 -11 L4 0 L0 -3 L-4 0 Z', fill: '#C0392B' }));
+      cp.appendChild(sv('path', { d: 'M0 11 L4 0 L0 3 L-4 0 Z', fill: '#5A4630' }));
+      svg.appendChild(cp);
+    }
+    var g = svg.querySelector('#mapRoute');
+    g.textContent = '';
+    var on = STAGES.filter(function (st) { return st.ch === ch; });
+    for (var i = 0; i < on.length - 1; i++) {
+      var a = on[i].at, b = on[i + 1].at, done = (rec.stars[on[i + 1].n] || 0) > 0;
+      g.appendChild(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: done ? '#B03A2E' : '#7A6444',
+        'stroke-width': done ? 4 : 3, 'stroke-dasharray': done ? 'none' : '7 6', 'stroke-linecap': 'round', opacity: done ? '.9' : '.55' }));
+    }
+  }
   function renderStart() {
     renderAdmin();
     renderCodex();
-    var list = $('stageList');
+    var list = $('stageList'), sel = STAGES[stageSel - 1], chap = CHAPTERS[sel.ch - 1];
     list.textContent = '';
+    /* v1.16.0 역사 지도: each stage is a round button at its place on the chapter map */
     STAGES.forEach(function (st) {
+      if (st.ch !== sel.ch) return;
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'stage-btn' + (st.n === stageSel ? ' is-on' : '');
-      var open = unlocked(st.n);
+      var open = unlocked(st.n), got = rec.stars[st.n] || 0;
+      b.className = 'stage-btn' + (got ? ' is-clear' : '') + (st.n === stageSel ? ' is-on' : '');
+      b.style.left = (st.at[0] / 360 * 100) + '%';
+      b.style.top = (st.at[1] / 380 * 100) + '%';
       b.disabled = !open;
       b.setAttribute('aria-pressed', st.n === stageSel ? 'true' : 'false');
       var name = t('stage.' + st.n);
-      var state = open ? starText(rec.stars[st.n]) : t('locked');
-      var bt = document.createElement('b'); bt.textContent = st.n + ' ' + name; b.appendChild(bt);
-      var bs = document.createElement('span'); bs.textContent = state; b.appendChild(bs);
-      b.setAttribute('aria-label', t('a11y.stage', { n: st.n, name: name, state: open ? (rec.stars[st.n] + '/3') : t('locked') }));
+      var bt = document.createElement('b'); bt.textContent = st.n; b.appendChild(bt);
+      var bs = document.createElement('span'); bs.textContent = open ? starText(got) : ''; b.appendChild(bs);
+      b.setAttribute('aria-label', t('a11y.stage', { n: st.n, name: name, state: open ? (got + '/3') : t('locked') }));
       b.addEventListener('click', function () { if (!open) return; stageSel = st.n; renderStart(); });
       list.appendChild(b);
     });
+    $('mapCh').textContent = t('chapter', { n: chap.n, name: t('chapter.' + chap.n), from: chap.from, to: chap.to });
+    $('histMap').setAttribute('aria-label', t('a11y.map', { name: t('chapter.' + chap.n) }));
+    drawHistMap(sel.ch);
+    var mn = $('mapNote'); mn.textContent = '';
+    mn.appendChild(el('b', '', sel.n + '. ' + t('stage.' + sel.n)));
+    mn.appendChild(document.createTextNode(' · ' + t('mapNote', { y: sel.year, note: t('stage.' + sel.n + '.note') })));
     var allClear = STAGES.every(function (st) { return rec.stars[st.n]; });
     $('mapNext').textContent = (allClear && stageSel === LAST && rec.stars[LAST] === 3 ? t('allClear')
       : t('next', { n: stageSel, name: t('stage.' + stageSel + '.foe') })) + ' · ' + t('enemyLv', { n: STAGES[stageSel - 1].lv });
@@ -2932,7 +3029,8 @@
   }
   /* castle look: mine is my keep level (v1.13.0: one of ten shapes), the enemy's grows with the stage
      (목책 · 돌성 · 성문 · 해자 · 대성 for stages 1-5; looks only, the enemy keep never shoots) */
-  var FOE_LOOK = [1, 3, 5, 7, 9];
+  /* v1.16.0: the foe keep fits the place on the map — camps and passes stay low, river forts get a moat, Hefei is a great wall */
+  var FOE_LOOK = [1, 2, 3, 2, 4, 2, 6, 7, 4, 8, 7, 9];
   function castleLv(side) {
     if (side === 1) return stage ? (stage.look || FOE_LOOK[Math.min(FOE_LOOK.length, stage.n) - 1]) : 1;
     return rec.keep;   // v1.6.0: my wall follows the keep level bought with coins (it used to follow the farm)
@@ -3838,7 +3936,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.15.0',
+    version: '1.16.0',
     state: function () {
       var b = battle;
       return {

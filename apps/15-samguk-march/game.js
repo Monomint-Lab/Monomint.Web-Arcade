@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.17.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.18.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -67,6 +67,37 @@
   /* v1.16.0: where the stars of the five older stages went (old number -> new number); a record with mapV 1 is already moved */
   var STAR_MOVE = { 1: 1, 2: 7, 3: 2, 4: 12, 5: 8 };
   var CHAPTERS = [{ n: 1, from: 200, to: 215 }];
+  /* v1.18.0 세력 사건: after chapter 1 (합비, stage 12) is won, the 세력 사건 tab opens with two routes of seven
+     battles each, told from Wei's or Wu's side (설계서 §9). They sit on the same chapter-1 map, are not counted in the
+     100-stage campaign, and keep their stars under 501-507 (Wei) and 601-607 (Wu) so the campaign can grow to 100
+     without touching them. The chosen side's colour dresses my castle and soldiers (cfg.myNation); the line-up is
+     still the player's own. All foes are Shu, Wei or Wu armies already in the game (원소·오환 need new armies,
+     so 관도·업성·백랑산 wait for those). Winning the last battle of a route the first time gives one ticket. */
+  var EV_STAGES = [
+    { n: 501, ev: 'wei', i: 1, year: 208, at: [40, 244], castle: 'changban', field: 'gate', nation: 'shu', theirs: ['spear', 'archer', 'lightcav', 'zhangfei', 'guanping', 'zhaoyun'], foodMul: 0.9, enemyCastle: 3000, lv: 3, schemes: ['feint'], look: 5 },
+    { n: 502, ev: 'wei', i: 2, year: 208, at: [222, 330], castle: 'chibi', field: 'sea', nation: 'wu', theirs: ['spear', 'archer', 'firearrow', 'chengpu', 'huanggai', 'zhouyu'], foodMul: 0.95, enemyCastle: 3200, lv: 3, schemes: ['supply'], look: 6 },
+    { n: 503, ev: 'wei', i: 3, year: 213, at: [316, 262], castle: 'ruxu', field: 'sea', nation: 'wu', theirs: ['rattan', 'crossbow', 'archer', 'dongxi', 'lumeng', 'sunquan'], foodMul: 0.9, enemyCastle: 3200, lv: 3, schemes: ['discord'], look: 7 },
+    { n: 504, ev: 'wei', i: 4, year: 215, at: [286, 196], castle: 'xiaoyao', field: 'gate', nation: 'wu', theirs: ['swordsman', 'archer', 'cavalry', 'lingtong', 'ganning', 'sunquan'], foodMul: 0.95, enemyCastle: 3400, lv: 4, schemes: ['morale'], look: 7 },
+    { n: 505, ev: 'wei', i: 5, year: 219, at: [24, 190], castle: 'dingjun', field: 'canyon', nation: 'shu', theirs: ['pikeman', 'crossbow', 'lightcav', 'fazheng', 'yanyan', 'huangzhong'], foodMul: 1.05, enemyCastle: 3400, lv: 4, schemes: ['feint'], look: 8 },
+    { n: 506, ev: 'wei', i: 6, year: 219, at: [86, 200], castle: 'fancheng', field: 'sea', nation: 'shu', theirs: ['pikeman', 'crossbow', 'cavalry', 'liaohua', 'guanping', 'guanyu'], foodMul: 0.95, enemyCastle: 3600, lv: 4, schemes: ['morale'], look: 9 },
+    { n: 507, ev: 'wei', i: 7, year: 228, at: [30, 120], castle: 'jieting', field: 'canyon', nation: 'shu', theirs: ['shieldman', 'crossbow', 'lightcav', 'masu', 'wangping', 'zhugeliang'], foodMul: 1.0, enemyCastle: 3800, lv: 4, schemes: ['discord'], look: 10 },
+    { n: 601, ev: 'wu', i: 1, year: 208, at: [214, 326], castle: 'wulin', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'yujin', 'xuchu', 'caocao'], foodMul: 0.95, enemyCastle: 3000, lv: 3, schemes: ['morale'], look: 5 },
+    { n: 602, ev: 'wu', i: 2, year: 209, at: [96, 300], castle: 'jiangling', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'manchong', 'caohong', 'caoren'], foodMul: 0.8, enemyCastle: 3200, lv: 3, schemes: ['supply'], look: 6 },
+    { n: 603, ev: 'wu', i: 3, year: 213, at: [300, 236], castle: 'caoying', field: 'sea', nation: 'wei', theirs: ['spear', 'crossbow', 'horsearcher', 'xuchu', 'zhangliao', 'caocao'], foodMul: 1.05, enemyCastle: 3200, lv: 3, schemes: ['feint'], look: 7 },
+    { n: 604, ev: 'wu', i: 4, year: 215, at: [282, 168], castle: 'hefei', field: 'night', nation: 'wei', theirs: ['shieldman', 'archer', 'cavalry', 'lidian', 'yuejin', 'zhangliao'], foodMul: 0.95, enemyCastle: 3400, lv: 4, schemes: ['discord'], look: 8 },
+    { n: 605, ev: 'wu', i: 5, year: 219, at: [140, 352], castle: 'gongan', field: 'night', nation: 'shu', theirs: ['spear', 'archer', 'cavalry', 'liaohua', 'guanping', 'guanyu'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['morale'], look: 8 },
+    { n: 606, ev: 'wu', i: 6, year: 222, at: [30, 296], castle: 'yiling', field: 'canyon', nation: 'shu', theirs: ['rattan', 'archer', 'lightcav', 'wuban', 'huangquan', 'liubei'], foodMul: 0.9, enemyCastle: 3600, lv: 4, schemes: ['supply'], look: 9 },
+    { n: 607, ev: 'wu', i: 7, year: 228, at: [236, 250], castle: 'shiting', field: 'gate', nation: 'wei', theirs: ['spear', 'crossbow', 'ironcav', 'wenpin', 'manchong', 'caoxiu'], foodMul: 1.0, enemyCastle: 3800, lv: 4, schemes: ['feint'], look: 10 }
+  ];
+  var EV_BY = {}; EV_STAGES.forEach(function (st) { EV_BY[st.n] = st; });
+  var ROUTES = { wei: { first: 501, last: 507, from: 208, to: 228, lead: 'caocao' }, wu: { first: 601, last: 607, from: 208, to: 228, lead: 'zhouyu' } };
+  var EV_OPEN_AT = 12;   // 1장 합비 (the chapter's last place); stays 12 when later chapters are added
+  function isEv(n) { return n > 500; }
+  function stg(n) { return isEv(n) ? EV_BY[n] : STAGES[n - 1]; }
+  function routeOf(n) { return ROUTES[EV_BY[n] ? EV_BY[n].ev : ''] || null; }
+  function evOpen() { return (rec.stars[EV_OPEN_AT] || 0) > 0; }
+  /* how a stage is named in text: "7" on the campaign, "위 3" / "Wei 3" on a route */
+  function stNo(n) { var st = stg(n); return isEv(n) ? t('evNo', { fac: lbl(U.NATIONS[st.ev]), i: st.i }) : String(n); }
   /* v1.7.0: the enemy's stratagems above, one rule each in engine thinkScheme (no dice).
      v1.12.0: six on each side, and the enemy carries one 대표 계략 it uses again after each cooldown, like mine */
   var LAST = STAGES.length;
@@ -106,6 +137,7 @@
     }
     /* v1.12.0 fix: stars for every stage are read back (it kept only 1-3, so stage 5 locked again after a reload) */
     var st = {}; for (var sn = 1; sn <= STAGES.length; sn++) st[sn] = Math.max(0, Math.min(3, +stars[sn] || 0));
+    EV_STAGES.forEach(function (e) { st[e.n] = Math.max(0, Math.min(3, +(r.stars && r.stars[e.n]) || 0)); });   // v1.18.0 세력 사건 stars
     return { team: team, stars: st, mapV: 1, leads: leadPicks(r.leads, team),
       muted: !!r.muted, buzzOff: !!r.buzzOff, plays: +r.plays || 0, wins: +r.wins || 0,
       coins: r.coins == null ? START_COINS : Math.max(0, +r.coins || 0), owned: owned, lv: lv, shards: shards,
@@ -116,6 +148,8 @@
       pulls: +r.pulls || 0, daily: typeof r.daily === 'string' ? r.daily : '',
       /* v1.17.0: battle speed (×1 or ×2), auto battle on cleared places, and today's missions (same key, more fields) */
       spd: r.spd === 2 ? 2 : 1, auto: !!r.auto, dm: dmRead(r.dm),
+      /* v1.18.0 세력 사건: the chosen side ('' until picked; it can be changed any time) and which map tab is open */
+      fac: r.fac === 'wei' || r.fac === 'wu' ? r.fac : '', tab: r.tab === 'ev' ? 'ev' : 'main',
       coach: !!r.coach,   // v1.5.0: the first-battle guide was seen (same storage key, one more field)
       /* v1.6.0: my keep (성채) level. v1.13.0: ten levels; a record from before (no keepV) had three, and its
          Lv2 and Lv3 become Lv4 and Lv7, which have the same strength and cost the same coins to reach */
@@ -161,7 +195,7 @@
     var q = location.search.replace(/[?&]admin=[^&]*/g, '').replace(/^&/, '?');
     location.replace(location.pathname + q + location.hash);
   }
-  function fieldPick(n) { return (ADMIN && ADMIN.field) || STAGES[n - 1].field; }
+  function fieldPick(n) { return (ADMIN && ADMIN.field) || stg(n).field; }
   if (/[?&]admin=mintgm(?:&|$)/.test(location.search)) enterAdmin();
   function saveRec() {
     if (ADMIN) return;   // admin mode never writes the record
@@ -247,11 +281,24 @@
     return t('event.' + ev.type, { who: t(ev.side === 0 ? 'whoMine' : 'whoTheirs') });
   }
   /* v1.16.0: a stage a record from before already cleared stays open where it now sits on the map */
-  function unlocked(n) { return n === 1 || rec.stars[n - 1] > 0 || rec.stars[n] > 0; }
+  function unlocked(n) {
+    if (isEv(n)) return evOpen() && (n === routeOf(n).first || rec.stars[n - 1] > 0 || rec.stars[n] > 0);   // v1.18.0
+    return n === 1 || rec.stars[n - 1] > 0 || rec.stars[n] > 0;
+  }
 
-  var stageSel = 1;
-  /* v1.16.0: open on the first place in route order that is open but not cleared yet (old saves move to new map spots) */
-  for (var si = 1; si <= LAST; si++) if (unlocked(si) && !rec.stars[si]) { stageSel = si; break; }
+  /* v1.16.0: open on the first place in route order that is open but not cleared yet (old saves move to new map spots).
+     v1.18.0: the campaign and each 세력 사건 route keep their own pick; stageSel is the one the open tab shows */
+  function firstOpen(from, to) {
+    for (var k = from; k <= to; k++) if (unlocked(k) && !rec.stars[k]) return k;
+    for (k = to; k > from; k--) if (unlocked(k)) return k;
+    return from;
+  }
+  var mainSel = firstOpen(1, LAST), stageSel = mainSel;
+  var evSel = { wei: firstOpen(ROUTES.wei.first, ROUTES.wei.last), wu: firstOpen(ROUTES.wu.first, ROUTES.wu.last) };
+  function evMode() { return rec.tab === 'ev' && evOpen() && !!rec.fac; }
+  function syncSel() { stageSel = evMode() ? evSel[rec.fac] : mainSel; }
+  function pickSel(n) { if (isEv(n)) evSel[EV_BY[n].ev] = n; else mainSel = n; stageSel = n; }
+  syncSel();
 
   /* ---------- pixel sprites ---------- */
   var FW = U.FRAME_W, FH = U.FRAME_H;   // 96 × 68 (v1.3.0 HD pixel art, 1 art pixel = 1 CSS pixel)
@@ -572,7 +619,7 @@
     lakes: [[122, 372, 40, 13], [322, 372, 30, 11], [304, 226, 16, 8]],                                        // 동정호 · 파양호 · 소호
     hills: [[20, 64], [44, 56], [30, 90], [150, 228], [172, 240], [236, 262], [252, 250], [268, 270], [18, 344], [44, 356], [340, 330]]
   };
-  function drawHistMap(ch) {
+  function drawHistMap(ch, list, color) {
     var svg = $('mapSvg');
     if (mapDrawn !== ch + lang()) {
       mapDrawn = ch + lang();
@@ -609,45 +656,91 @@
     }
     var g = svg.querySelector('#mapRoute');
     g.textContent = '';
-    var on = STAGES.filter(function (st) { return st.ch === ch; });
+    /* v1.18.0: a 세력 사건 route draws its own line, in that side's colour */
+    var on = list || STAGES.filter(function (st) { return st.ch === ch; }), lineC = color || '#B03A2E';
     for (var i = 0; i < on.length - 1; i++) {
       var a = on[i].at, b = on[i + 1].at, done = (rec.stars[on[i + 1].n] || 0) > 0;
-      g.appendChild(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: done ? '#B03A2E' : '#7A6444',
+      g.appendChild(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: done ? lineC : '#7A6444',
         'stroke-width': done ? 4 : 3, 'stroke-dasharray': done ? 'none' : '7 6', 'stroke-linecap': 'round', opacity: done ? '.9' : '.55' }));
     }
+  }
+  /* ---------- v1.18.0 세력 사건 tabs and side pick ---------- */
+  function setTab(tb) {
+    if (tb === 'ev' && !evOpen()) { say(t('ev.locked')); return; }
+    rec.tab = tb === 'ev' ? 'ev' : 'main';
+    saveRec(); sfx('tap'); renderStart();
+  }
+  function setFac(f) {
+    if (f !== 'wei' && f !== 'wu' && f !== '') return;
+    rec.fac = f; if (f) rec.tab = 'ev';
+    saveRec(); sfx('tap'); renderStart();
+    if (f) { var on = document.querySelector('#stageList .is-on'); if (on) on.focus(); }
+  }
+  $('tabMain').addEventListener('click', function () { setTab('main'); });
+  $('tabEv').addEventListener('click', function () { setTab('ev'); });
+  $('facSwap').addEventListener('click', function () { setFac(''); });
+  ['wei', 'wu'].forEach(function (f) { $('fac-' + f).addEventListener('click', function () { setFac(f); }); });
+  function renderEvTabs(picking) {
+    var open = evOpen(), ev = rec.tab === 'ev' && open;
+    [['tabMain', !ev], ['tabEv', ev]].forEach(function (p) {
+      var b = $(p[0]); b.classList.toggle('is-on', p[1]); b.setAttribute('aria-selected', p[1] ? 'true' : 'false');
+    });
+    var te = $('tabEv');
+    te.setAttribute('aria-disabled', open ? 'false' : 'true');
+    te.classList.toggle('is-locked', !open);
+    $('tabEvSub').textContent = open ? (rec.fac ? lbl(U.NATIONS[rec.fac]) : t('ev.pickShort')) : t('ev.lockShort');
+    $('facPick').hidden = !picking;
+    $('facSwap').hidden = !(ev && rec.fac);
+    if (picking) ['wei', 'wu'].forEach(function (f) {
+      var r = ROUTES[f], got = EV_STAGES.filter(function (q) { return q.ev === f && rec.stars[q.n]; }).length;
+      $('fac-' + f + '-t').textContent = t('ev.route.' + f);
+      $('fac-' + f + '-d').textContent = t('ev.card.' + f, { from: r.from, to: r.to });
+      $('fac-' + f + '-p').textContent = t('ev.cardProg', { n: got, all: 7 });
+      $('fac-' + f).setAttribute('aria-label', t('ev.route.' + f) + '. ' + t('ev.card.' + f, { from: r.from, to: r.to }) + ' ' + t('ev.cardProg', { n: got, all: 7 }));
+      var face = $('fac-' + f + '-f');
+      face.textContent = ''; face.appendChild(faceCanvas(r.lead, f, 52));
+    });
   }
   function renderStart() {
     renderAdmin();
     renderCodex();
-    var list = $('stageList'), sel = STAGES[stageSel - 1], chap = CHAPTERS[sel.ch - 1];
+    syncSel();
+    var ev = evMode(), picking = rec.tab === 'ev' && evOpen() && !rec.fac;
+    renderEvTabs(picking);
+    var list = $('stageList'), sel = stg(stageSel), chap = CHAPTERS[(ev ? 1 : sel.ch) - 1];
+    var shown = ev ? EV_STAGES.filter(function (st) { return st.ev === rec.fac; }) : STAGES.filter(function (st) { return st.ch === sel.ch; });
     list.textContent = '';
     /* v1.16.0 역사 지도: each stage is a round button at its place on the chapter map */
-    STAGES.forEach(function (st) {
-      if (st.ch !== sel.ch) return;
+    shown.forEach(function (st) {
       var b = document.createElement('button');
       b.type = 'button';
       var open = unlocked(st.n), got = rec.stars[st.n] || 0;
-      b.className = 'stage-btn' + (got ? ' is-clear' : '') + (st.n === stageSel ? ' is-on' : '');
+      b.className = 'stage-btn' + (got ? ' is-clear' : '') + (st.n === stageSel ? ' is-on' : '') + (ev ? ' stage-btn--' + st.ev : '');
       b.style.left = (st.at[0] / 360 * 100) + '%';
       b.style.top = (st.at[1] / 380 * 100) + '%';
       b.disabled = !open;
       b.setAttribute('aria-pressed', st.n === stageSel ? 'true' : 'false');
       var name = t('stage.' + st.n);
-      var bt = document.createElement('b'); bt.textContent = st.n; b.appendChild(bt);
+      var bt = document.createElement('b'); bt.textContent = ev ? st.i : st.n; b.appendChild(bt);
       var bs = document.createElement('span'); bs.textContent = open ? starText(got) : ''; b.appendChild(bs);
-      b.setAttribute('aria-label', t('a11y.stage', { n: st.n, name: name, state: open ? (got + '/3') : t('locked') }));
-      b.addEventListener('click', function () { if (!open) return; stageSel = st.n; renderStart(); });
+      b.setAttribute('aria-label', t('a11y.stage', { n: stNo(st.n), name: name, state: open ? (got + '/3') : t('locked') }));
+      b.addEventListener('click', function () { if (!open) return; pickSel(st.n); renderStart(); });
       list.appendChild(b);
     });
-    $('mapCh').textContent = t('chapter', { n: chap.n, name: t('chapter.' + chap.n), from: chap.from, to: chap.to });
-    $('histMap').setAttribute('aria-label', t('a11y.map', { name: t('chapter.' + chap.n) }));
-    drawHistMap(sel.ch);
+    var routeName = ev ? t('ev.route.' + rec.fac) : t('chapter.' + chap.n);
+    $('mapCh').textContent = ev ? t('ev.title', { name: routeName, from: ROUTES[rec.fac].from, to: ROUTES[rec.fac].to })
+      : t('chapter', { n: chap.n, name: routeName, from: chap.from, to: chap.to });
+    $('histMap').setAttribute('aria-label', t('a11y.map', { name: routeName }));
+    drawHistMap(ev ? 'ev' + rec.fac : sel.ch, ev ? shown : null, ev ? U.NATIONS[rec.fac].A : null);
     var mn = $('mapNote'); mn.textContent = '';
-    mn.appendChild(el('b', '', sel.n + '. ' + t('stage.' + sel.n)));
+    mn.appendChild(el('b', '', stNo(sel.n) + '. ' + t('stage.' + sel.n)));
     mn.appendChild(document.createTextNode(' · ' + t('mapNote', { y: sel.year, note: t('stage.' + sel.n + '.note') })));
-    var allClear = STAGES.every(function (st) { return rec.stars[st.n]; });
-    $('mapNext').textContent = (allClear && stageSel === LAST && rec.stars[LAST] === 3 ? t('allClear')
-      : t('next', { n: stageSel, name: t('stage.' + stageSel + '.foe') })) + ' · ' + t('enemyLv', { n: STAGES[stageSel - 1].lv });
+    var allClear = shown.every(function (st) { return rec.stars[st.n]; }), lastN = shown[shown.length - 1].n;
+    $('mapNext').textContent = (allClear && stageSel === lastN && rec.stars[lastN] === 3 ? t(ev ? 'evAllClear' : 'allClear')
+      : t(ev ? 'ev.next' : 'next', { n: stNo(stageSel), name: t('stage.' + stageSel + '.foe') })) + ' · ' + t('enemyLv', { n: sel.lv });
+    ['histMap', 'mapNote', 'mapScene', 'mapNext', 'wxLine', 'fieldLine'].forEach(function (id) { $(id).hidden = picking; });
+    if (picking) $('mapCh').textContent = t('ev.tabEv');
+    $('startBtn').disabled = picking;
     $('wxLine').textContent = weatherIcon(weather.id) + ' ' + t('weatherLine', { name: t('weather.' + weather.id), desc: weatherDesc() });
     var fld = fieldPick(stageSel), cmb = E.COMBOS[weather.id + '|' + fld];
     $('fieldLine').textContent = FIELD_ICON[fld] + ' ' + t('fieldLine', { name: t('field.' + fld), desc: t('field.' + fld + '.desc') }) +
@@ -667,7 +760,7 @@
   /* the map card's backdrop: sky, hills, a road and the two castles, painted once */
   var mapBgC = null, mapBgKey = '';
   function mapBg(w, h, s) {
-    var foeNat = STAGES[stageSel - 1].nation, myNat = E.soldierNation(rec.team, 'shu');
+    var foeNat = stg(stageSel).nation, myNat = isEv(stageSel) ? rec.fac : E.soldierNation(rec.team, 'shu');
     var key = w + 'x' + h + '|' + foeNat + '|' + myNat;
     if (key === mapBgKey) return mapBgC;
     mapBgKey = key;
@@ -726,7 +819,7 @@
       var kind = (!REDUCED && Math.floor(mapT * 4 + i) % 2) ? 'walk' : 'idle';
       g.drawImage(sprite(id, natOf(id, team), kind, true, px), Math.round((x + 17) * s - FW * px / 2), Math.round(98 * s) - FH * px);
     }
-    var foes = STAGES[stageSel - 1].theirs;
+    var foes = stg(stageSel).theirs;
     for (var j = 0; j < 2; j++) {
       var fid = foes[foes.length - 1 - j];
       var fx = 52 + j * 44 + (REDUCED ? 0 : (mapT * 8) % 20);
@@ -1717,20 +1810,21 @@
   }
 
   function startBattle(n) {
-    stage = STAGES[n - 1];
+    stage = stg(n);
     if (ADMIN && ADMIN.field) { var cp = {}; for (var sk in stage) cp[sk] = stage[sk]; cp.field = ADMIN.field; stage = cp; }
-    stageSel = n;
+    pickSel(n);
     var seed = seedOverride || (Date.now() & 0x7fffffff);
     battle = new E.Battle({ seed: seed, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
       myLevels: rec.lv, myKeep: rec.keep, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
-      schemes: rec.slots.slice(), enemySchemes: stage.schemes, bonds: true, leads: rec.leads.slice() });
+      schemes: rec.slots.slice(), enemySchemes: stage.schemes, bonds: true, leads: rec.leads.slice(),
+      myNation: stage.ev || 'shu' });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};
     stopT = 0; stopAt = -1; streak = 0; streakT = -9; spBanner = null;
     makeWeather();
     $('pauseOv').hidden = true;
     $('coachOv').hidden = true;
-    $('stageName').textContent = n + '. ' + t('stage.' + n);
+    $('stageName').textContent = stNo(n) + '. ' + t('stage.' + n);
     var bn = battle.sides[0].bonus;
     $('bonusLine').textContent = bonusText();
     setChip('wxChip', chipText());
@@ -3170,7 +3264,7 @@
     castleC[key] = c;
     return c;
   }
-  function castleNation(side) { return side === 1 ? stage.nation : (battle.sides[0].bonus || E.soldierNation(rec.team, 'shu')); }
+  function castleNation(side) { return side === 1 ? stage.nation : stage.ev || battle.sides[0].bonus || E.soldierNation(rec.team, 'shu'); }   // v1.18.0: a 세력 사건 castle wears the chosen side
   function castleY(side) { return side === 1 ? 0 : LH - CASTLE_H + 2; }
   function drawCastle(g, s, side, frac) {
     var dmg = frac < 0.33 ? 2 : frac < 0.66 ? 1 : 0;
@@ -3964,6 +4058,9 @@
       rec.wins++;
       if (stars > (rec.stars[stage.n] || 0)) rec.stars[stage.n] = stars;
     }
+    /* v1.18.0: the first win at the last place of a 세력 사건 route gives one 영웅 이상 뽑기권 */
+    var rt = routeOf(stage.n), gift = !!(first && rt && stage.n === rt.last);
+    if (gift) rec.tickets = (rec.tickets || 0) + 1;
     var me = battle.sides[0];
     /* v1.17.0: today's missions move with this battle (a retreat counts for nothing) */
     var dg = dmAdd({ won: won, stars: stars, quit: battle.endCause === 'quit', deployed: me.deployed, kills: me.kills,
@@ -3984,6 +4081,8 @@
     $('resultCoins').hidden = !gain;
     $('resultDaily').textContent = daily ? t('dailyGot', { n: daily }) : '';
     $('resultDaily').hidden = !daily;
+    $('resultGift').textContent = gift ? t('ev.gift', { name: t('ev.route.' + stage.ev) }) : '';
+    $('resultGift').hidden = !gift;
     $('resultDm').textContent = dg.coins ? t(dg.all ? 'dm.gotAll' : 'dm.got', { n: dg.coins }) : '';
     $('resultDm').hidden = !dg.coins;
     $('shareMsg').textContent = '';
@@ -3994,10 +4093,10 @@
     rb.textContent = t('recruitGo', { n: rec.coins.toLocaleString() });
     $('resultTip').textContent = won ? (stars < 3 ? t('tipWin') : t('tipStars', { n: rec.stars[stage.n] })) : t('tipLose');
     var next = $('nextBtn');
-    var hasNext = won && stage.n < LAST;
+    var hasNext = won && (rt ? stage.n < rt.last : stage.n < LAST);
     next.textContent = t(hasNext ? 'nextStage' : 'again');
     nextStageN = hasNext ? stage.n + 1 : stage.n;
-    if (hasNext) stageSel = stage.n + 1;
+    if (hasNext) pickSel(stage.n + 1);
     sfx(won ? 'win' : 'lose');
     buzz(won ? [40, 70, 40, 70, 90] : [120]);
     if (won) setTimeout(function () { if (current === 'result') sfx('coin'); }, 700);
@@ -4026,8 +4125,8 @@
      elsewhere the picture is saved and the text copied. Nothing leaves the device unless the player sends it. */
   var SHARE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/15-samguk-march/';
   function shareLine() {
-    var r = lastResult, st = STAGES[r.stage - 1];
-    return t(r.won ? 'share.win' : 'share.lose', { n: r.stage, name: t('stage.' + r.stage), y: st.year, stars: starText(r.stars), t: fmtClock(r.t) });
+    var r = lastResult, st = stg(r.stage);
+    return t(r.won ? 'share.win' : 'share.lose', { n: stNo(r.stage), name: t('stage.' + r.stage), y: st.year, stars: starText(r.stars), t: fmtClock(r.t) });
   }
   function drawShareCard() {
     var r = lastResult, st = STAGES[r.stage - 1], W = 720, c = document.createElement('canvas');
@@ -4047,25 +4146,26 @@
     /* the chapter's route, small, on the right */
     var mx = 404, my = 52, mw = 264, mh = 279, k = mw / 360;
     rr(mx, my, mw, mh, 18); g.fillStyle = '#F3E3BE'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#2B2118'; g.stroke();
-    var chap = STAGES.filter(function (q) { return q.ch === st.ch; });
+    var chap = st.ev ? EV_STAGES.filter(function (q) { return q.ev === st.ev; }) : STAGES.filter(function (q) { return q.ch === st.ch; });
+    var lineC = st.ev ? U.NATIONS[st.ev].A : '#B03A2E';
     g.lineWidth = 5; g.lineCap = 'round';
     for (var i = 1; i < chap.length; i++) {
       var a = chap[i - 1], b = chap[i];
-      g.setLineDash(rec.stars[b.n] ? [] : [8, 8]); g.strokeStyle = rec.stars[b.n] ? '#B03A2E' : '#7A6444';
+      g.setLineDash(rec.stars[b.n] ? [] : [8, 8]); g.strokeStyle = rec.stars[b.n] ? lineC : '#7A6444';
       g.beginPath(); g.moveTo(mx + a.at[0] * k, my + a.at[1] * k); g.lineTo(mx + b.at[0] * k, my + b.at[1] * k); g.stroke();
     }
     g.setLineDash([]);
-    var chapN = CHAPTERS[st.ch - 1];
-    txt(t('chapter.' + st.ch) + ' · ' + chapN.from + '~' + chapN.to, mx + mw / 2, my + mh + 30, 18, '#6B5640', 'center', 800, mw);
+    var chapN = st.ev ? ROUTES[st.ev] : CHAPTERS[st.ch - 1];
+    txt((st.ev ? t('ev.route.' + st.ev) : t('chapter.' + st.ch)) + ' · ' + chapN.from + '~' + chapN.to, mx + mw / 2, my + mh + 30, 18, '#6B5640', 'center', 800, mw);
     chap.forEach(function (q) {
       var x = mx + q.at[0] * k, y = my + q.at[1] * k, on = q.n === r.stage;
       g.beginPath(); g.arc(x, y, on ? 15 : 10, 0, Math.PI * 2);
       g.fillStyle = on ? '#B3261E' : rec.stars[q.n] ? '#FFE39A' : '#EADBB8'; g.fill();
       g.lineWidth = 3; g.strokeStyle = '#2B2118'; g.stroke();
-      if (on) txt(String(q.n), x, y + 7, 18, '#FFF8E6', 'center');
+      if (on) txt(String(q.i || q.n), x, y + 7, 18, '#FFF8E6', 'center');
     });
     /* the place and the result */
-    txt(r.stage + '. ' + t('stage.' + r.stage), 52, 200, 40, '#2B2118', 'left', 900, 336);
+    txt(stNo(r.stage) + '. ' + t('stage.' + r.stage), 52, 200, 40, '#2B2118', 'left', 900, 336);
     txt(r.field ? t('share.year', { y: st.year, field: t('field.' + r.field) }) : t('share.yearOnly', { y: st.year }), 52, 240, 24, '#6B5640', 'left', 800, 336);
     txt(t(r.won ? 'win' : 'lose'), 52, 312, 54, r.won ? '#2E7D4F' : '#B3261E');
     if (r.won) txt(starText(r.stars), 52, 372, 50, '#C98A12');
@@ -4133,7 +4233,7 @@
     else if (current === 'gacha') renderGacha();
     else if (current === 'scheme') renderSchemes();
     else if (current === 'play' && battle) {
-      $('stageName').textContent = stage.n + '. ' + t('stage.' + stage.n);
+      $('stageName').textContent = stNo(stage.n) + '. ' + t('stage.' + stage.n);
       $('bonusLine').textContent = bonusText();
       setChip('wxChip', chipText());
       setChip('foeChip', foeText());
@@ -4147,7 +4247,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.17.0',
+    version: '1.18.0',
     state: function () {
       var b = battle;
       return {
@@ -4165,7 +4265,9 @@
         schemes: rec.slots.slice(), bonds: E.bondsOf(rec.team).map(function (x) { return x.id; }),
         schemeUsed: b ? [b.sides[0].schemesUsed, b.sides[1].schemesUsed] : null,
         schemeWait: b && b.sides[0].schemes[0] ? schemeWaitOf(b.sides[0].schemes[0]) : null,
-        spd: rec.spd, auto: b ? b.isAuto(0) : rec.auto, dm: rec.dm ? JSON.parse(JSON.stringify(rec.dm)) : null
+        spd: rec.spd, auto: b ? b.isAuto(0) : rec.auto, dm: rec.dm ? JSON.parse(JSON.stringify(rec.dm)) : null,
+        fac: rec.fac, tab: rec.tab, evOpen: evOpen(), tickets: rec.tickets || 0, sel: stageSel,
+        evStars: EV_STAGES.map(function (q) { return rec.stars[q.n] || 0; })
       };
     },
     setSeed: function (n) { seedOverride = n | 0; },
@@ -4195,7 +4297,11 @@
     prep: function () { openPrep(); },
     put: function (id, at) { var ok = teamPut(id, at); if (current === 'prep') renderPrep(); return ok; },
     take: function (id) { var ok = teamTake(id); if (current === 'prep') renderPrep(); return ok; },
-    reset: function () { if (!ADMIN) try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ } rec = loadRec(); stageSel = 1; seedOverride = 0; battle = null; loopStop(); show('start'); reflectSound(); reflectVibe(); }
+    /* v1.18.0: mark places cleared (for the 세력 사건 checks) and switch the map tab / side */
+    clear: function (list, n) { (list || []).forEach(function (k) { rec.stars[k] = n || 1; }); saveRec(); mainSel = firstOpen(1, LAST); evSel = { wei: firstOpen(501, 507), wu: firstOpen(601, 607) }; if (current === 'start') renderStart(); },
+    tab: function (tb) { setTab(tb); },
+    side: function (f) { setFac(f); },
+    reset: function () { if (!ADMIN) try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ } rec = loadRec(); mainSel = 1; evSel = { wei: 501, wu: 601 }; stageSel = 1; seedOverride = 0; battle = null; loopStop(); show('start'); reflectSound(); reflectVibe(); }
   };
 
   reflectSound(); reflectVibe();

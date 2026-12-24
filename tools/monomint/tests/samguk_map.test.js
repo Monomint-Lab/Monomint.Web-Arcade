@@ -47,7 +47,7 @@ test('map: the five older stages keep their stars on the new map (once, marked w
   assert.strictEqual(new Set(to).size, 5, 'no two old stages land on one place');
   to.forEach((n) => assert.ok(n >= 1 && n <= 12));
   assert.ok(/r\.mapV !== 1/.test(G) && /mapV: 1/.test(G), 'moved once, then saved with mapV 1');
-  assert.ok(/function unlocked\(n\) \{ return n === 1 \|\| rec\.stars\[n - 1\] > 0 \|\| rec\.stars\[n\] > 0; \}/.test(G), 'a cleared place stays open');
+  assert.ok(/function unlocked\(n\) \{[\s\S]*?return n === 1 \|\| rec\.stars\[n - 1\] > 0 \|\| rec\.stars\[n\] > 0;/.test(G), 'a cleared place stays open');
 });
 
 test('map: every place has a KO/EN name, foe line, one-line history and castle name', () => {

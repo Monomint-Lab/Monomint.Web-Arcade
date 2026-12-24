@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Styles (v1.17.0)
+/* MonoMint · NO.15 삼국 대행진 — Styles (v1.18.0)
    Built to the 390px mockup made before the build (start / battle / line-up):
    hanji paper page (#F3E6C8), ink text (#2B2118), cream cards, one red main
    button, and nation colours (Shu green, Wei blue, Wu red) on card borders.
@@ -155,6 +155,39 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   border-radius: 6px;
   background: var(--sky);
 }
+/* v1.18.0 세력 사건: two tabs over the map (본편 · 세력 사건), the side pick cards and the side-coloured buttons */
+.ev-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 10px; }
+.ev-tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-height: 48px; padding: 4px 6px; border: 2px solid var(--ink); border-radius: 8px;
+  background: #EADBB8; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.ev-tab b { font-size: 16px; font-weight: 900; line-height: 1.2; }
+.ev-tab span { color: var(--sub); font-size: 13px; font-weight: 700; line-height: 1.2; }
+.ev-tab.is-on { background: #FFF8E6; box-shadow: inset 0 -4px 0 var(--red); }
+.ev-tab.is-locked { border-style: dashed; border-color: #8A7A5E; color: #6B5D45; }
+.fac-pick { display: grid; gap: 8px; }
+.fac-q { margin: 0 2px 2px; font-size: 16px; line-height: 1.45; }
+.fac-card {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 76px; padding: 10px 12px;
+  border: 2px solid var(--ink); border-radius: 10px; background: #FFF8E6; color: var(--ink);
+  text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.fac-card--wei { border-left: 10px solid var(--wei); }
+.fac-card--wu { border-left: 10px solid var(--wu); }
+.fac-face { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border: 2px solid var(--ink); border-radius: 50%; overflow: hidden; background: #F3E3BE; }
+.fac-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fac-txt b { font-size: 18px; font-weight: 900; line-height: 1.25; }
+.fac-txt span { font-size: 15px; line-height: 1.4; color: var(--sub); }
+.fac-txt .fac-prog { color: var(--ink); font-weight: 800; }
+.fac-swap { display: block; margin: 4px 0 0 auto; }
+.fac-pick[hidden], .hmap[hidden], .map-note[hidden], .map-scene[hidden], .map-next[hidden], .map-wx[hidden], .fac-swap[hidden] { display: none; }
+.stage-btn--wei.is-clear { background: #C9DAF5; }
+.stage-btn--wu.is-clear { background: #F6C9BF; }
+.stage-btn--wei.is-on { box-shadow: 0 0 0 3px var(--wei); }
+.stage-btn--wu.is-on { box-shadow: 0 0 0 3px var(--wu); }
+.stage-btn--wei.is-clear.is-on { background: #A6C3F2; }
+.stage-btn--wu.is-clear.is-on { background: #F4A595; }
 /* v1.16.0 역사 지도: the SVG map is the backdrop, each stage is a 44px round button at its place */
 .map-ch { margin: 2px 2px 8px; font-size: 16px; font-weight: 900; line-height: 1.35; }
 .hmap {

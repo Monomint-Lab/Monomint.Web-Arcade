@@ -1719,11 +1719,12 @@
   {
     "id": "20261224-160027-166",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-24T16:00:27",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-24T16:01:13"
   }
 ]

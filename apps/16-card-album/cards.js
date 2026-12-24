@@ -306,8 +306,17 @@
     return { coins: MINI_REWARD[hits], grade: MINI_GRADE[hits] };
   }
 
-  /* art(id) → full picture; art(id, true) → silhouette only (album) */
-  function art(id, bare) { var c = BY_ID[id]; return c ? ART.draw(c, bare) : ''; }
+  /* art(id) → full picture; art(id, true) → silhouette only (album).
+     Every call gets its own gradient ids: the same card is often on two
+     screens at once, and a gradient defined inside a hidden screen
+     (display:none) would paint nothing for the visible copy. */
+  var UID = 0;
+  function uniq(svg) {
+    var u = '_' + (++UID).toString(36);
+    return svg.replace(/id="(c[a-z0-9]+)"/g, 'id="$1' + u + '"').replace(/url\(#(c[a-z0-9]+)\)/g, 'url(#$1' + u + ')');
+  }
+  function art(id, bare) { var c = BY_ID[id]; return c ? uniq(ART.draw(c, bare)) : ''; }
+  function back() { return uniq(ART.back()); }
 
   var API = {
     VERSION: VERSION, RARITIES: RARITIES, R_INDEX: R_INDEX, ELEMENTS: ELEMENTS, EL_ORDER: EL_ORDER, ADVANTAGE: ADVANTAGE, DISADVANTAGE: DISADVANTAGE,
@@ -318,7 +327,7 @@
     matchup: matchup, mulberry32: mulberry32, rollRarity: rollRarity, newState: newState, sanitize: sanitize, migrate: migrate, oldPrice: oldPrice,
     cardsOf: cardsOf, ownedCount: ownedCount, rarityCount: rarityCount, isDone: isDone, dupes: dupes, packsToGuarantee: packsToGuarantee,
     priceOf: priceOf, setRegion: setRegion, openPack: openPack, sellPrice: sellPrice, sellOne: sellOne,
-    bulkPreview: bulkPreview, sellAllDupes: sellAllDupes, miniReward: miniReward, art: art, back: ART.back
+    bulkPreview: bulkPreview, sellAllDupes: sellAllDupes, miniReward: miniReward, art: art, back: back
   };
   if (NODE) module.exports = API;
   else root.MMCards = API;

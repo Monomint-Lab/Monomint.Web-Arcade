@@ -362,7 +362,7 @@
     var W = stage.clientWidth || 390, H = stage.clientHeight || 600;
     var base = pcs[0] ? pcs[0].offsetWidth || 240 : 240;
     var w = Math.min(124, (W - 28) / 3), s = w / base, h = w * 88 / 63, gap = 10;
-    var top = -H * 0.47 + H * 0.12 + h / 2;
+    var top = -H * 0.47 + Math.max(84, H * 0.16) + h / 2;
     for (var i = 0; i < pcs.length; i++) {
       var row = i < 3 ? 0 : 1, inRow = row ? 2 : 3, col = row ? i - 3 : i;
       var x = (col - (inRow - 1) / 2) * (w + gap), y = top + row * (h + gap + 4);

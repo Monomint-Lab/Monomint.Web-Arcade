@@ -1752,11 +1752,12 @@
   {
     "id": "20261224-190009-169",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-24T19:00:09",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-24T19:00:56"
   }
 ]

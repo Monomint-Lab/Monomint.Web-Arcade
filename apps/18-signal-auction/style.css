@@ -1,4 +1,4 @@
-/* MonoMint · NO.18 시그널 경매전 — v1.0.0
+/* MonoMint · NO.18 시그널 경매전 — v1.1.0
    Night-sky tone from the 1218-34 390px mockup: #0F1530 base, #F2F4FF text,
    amber #FFC24B for the one main button per screen, card colours mint /
    coral / lavender / amber (this game's own colours, like 16's card tiers).
@@ -228,6 +228,34 @@ body[data-screen="revealScreen"] .more, body[data-screen="revealScreen"] .foot {
 .foot a { color: var(--txt); }
 .fine { font-size: 14px; margin: 6px 0 0; }
 
+/* press feedback: tappable controls sink while held */
+.pill-btn, .card { touch-action: manipulation; }
+.round-btn, .chip { box-shadow: 0 4px 0 var(--line); transition: transform .08s, box-shadow .08s; }
+.round-btn:active:not(:disabled), .chip:active:not(:disabled) {
+  transform: translateY(3px) scale(.95); box-shadow: 0 1px 0 var(--line);
+  border-color: var(--amber); background: #2A3360;
+}
+.round-btn:disabled, .chip:disabled { box-shadow: none; }
+.card:active { transform: scale(.95); background: #1A2246; }
+.card.is-sel:active { transform: translateY(-4px) scale(.95); }
+.btn-main:active { transform: translateY(5px) scale(.98); box-shadow: 0 1px 0 #B5861E; filter: brightness(.92); }
+.amt b.is-bump { animation: bump .18s ease-out; }
+@keyframes bump { 40% { transform: scale(1.18); } }
+
+/* 360px phones: one 12px rhythm, and the +5 badge stays clear of the number */
+@media (max-width: 360px) {
+  .screen--bid .sub, .screen--bid .cards, .screen--bid .mine, .screen--bid .bidbox { margin-top: 12px; }
+  .screen--bid .card { padding-top: 10px; }
+  .screen--bid .card .bonus { top: 4px; right: 4px; }
+}
+/* tall narrow phones: spend the empty space above the dock on cards and bid box */
+@media (max-width: 430px) and (min-height: 720px) {
+  .screen--bid .card { height: 136px; }
+  .screen--bid .card .n { font-size: 42px; }
+  .screen--bid .bidbox { padding: 16px 12px; }
+  .screen--bid .bar, .screen--bid .chips { margin-top: 14px; }
+}
+
 @media (max-width: 340px) {
   .rv small { font-size: 11px; }
   .rv small .coin { display: none; }
@@ -248,5 +276,6 @@ body[data-screen="revealScreen"] .more, body[data-screen="revealScreen"] .foot {
 }
 @media (prefers-reduced-motion: reduce) {
   .wave { animation: none; }
-  .card, .face, .got, .bar i, .btn-main { transition: none; }
+  .card, .face, .got, .bar i, .btn-main, .round-btn, .chip { transition: none; }
+  .amt b.is-bump { animation: none; }
 }

@@ -1,4 +1,4 @@
-/* MonoMint · NO.18 시그널 경매전 — screens (v1.0.0)
+/* MonoMint · NO.18 시그널 경매전 — screens (v1.1.0)
    Rules live in engine.js (MMSignal). This file only draws the five screens
    (start · bid · pass · reveal · result), keeps the record in localStorage
    (monomint.signal.v1) and answers keys: ←/→ ±1, ↑/↓ ±5, 1–4 mark a card,
@@ -130,6 +130,9 @@
     show('bidScreen');
   }
 
+  // short vibration where the device has it; follows the mute button
+  function buzz(ms) { try { if (!rec.muted && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* unsupported */ } }
+
   function renderBid() {
     var me = humanSeat();
     $('roundLabel').textContent = t('roundOf', { r: g.round + 1, t: E.ROUNDS });
@@ -191,7 +194,13 @@
     var before = bid;
     bid = v;
     renderAmount();
-    if (bid !== before) sfx(s || (bid > before ? 'up' : 'down'));
+    if (bid === before) return;
+    sfx(s || (bid > before ? 'up' : 'down'));
+    var amt = $('bidAmt');
+    amt.classList.remove('is-bump');
+    void amt.offsetWidth; // restart the animation on rapid taps
+    amt.classList.add('is-bump');
+    buzz(8);
   }
 
   function markCard(id) {
@@ -202,6 +211,7 @@
 
   function confirmBid() {
     sfx('lock');
+    buzz(25);
     bids[turn] = bid;
     if (mark) wishes[turn] = mark;
     if (turn + 1 < g.humans) {
@@ -420,6 +430,8 @@
     });
   });
   $('confirmBtn').addEventListener('click', confirmBid);
+  // iOS Safari shows :active only when a touch listener exists
+  document.addEventListener('touchstart', function () {}, { passive: true });
   $('passBtn').addEventListener('click', function () { sfx('tap'); beginTurn(); });
   $('nextBtn').addEventListener('click', next);
   $('againBtn').addEventListener('click', startGame);

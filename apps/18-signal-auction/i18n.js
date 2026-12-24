@@ -1,4 +1,4 @@
-/* MonoMint · NO.18 시그널 경매전 — KO/EN dictionary (v1.0.0)
+/* MonoMint · NO.18 시그널 경매전 — KO/EN dictionary (v1.1.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {

@@ -1741,11 +1741,12 @@
   {
     "id": "20261224-180043-168",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-24T18:00:43",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-24T18:01:30"
   }
 ]

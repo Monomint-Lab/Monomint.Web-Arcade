@@ -29,9 +29,9 @@ function run(cfg) {
   return b;
 }
 
-test('ch2: version 1.19.0 and chapter 2 runs 215-222 over stages 13-24', () => {
-  assert.strictEqual(E.VERSION, '1.19.0');
-  assert.strictEqual(U.VERSION, '1.19.0');
+test('ch2: chapter 2 runs 215-222 over stages 13-24', () => {
+  // v1.20.0: the exact version lives in the newest test (samguk_ch3)
+  assert.ok(/^1\.(19|[2-9]\d)\./.test(E.VERSION) && E.VERSION === U.VERSION);
   assert.deepStrictEqual(CHAPTERS[1], { n: 2, from: 215, to: 222, first: 13, last: 24 });
   assert.deepStrictEqual(CH2.map((st) => st.n), [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
   assert.ok(CH2.every((st) => st.lv >= 4 && st.lv <= 6), 'enemy Lv 4-6, above chapter 1');
@@ -41,7 +41,7 @@ test('ch2: version 1.19.0 and chapter 2 runs 215-222 over stages 13-24', () => {
 });
 
 test('ch2: its own map of the Han and the upper Yangtze, drawn in code; 세력 사건 keeps the chapter-1 map', () => {
-  assert.ok(/var MAP2 = \{/.test(G) && /var MAPS = \{ 1: MAP1, 2: MAP2 \}/.test(G));
+  assert.ok(/var MAP2 = \{/.test(G) && /var MAPS = \{ 1: MAP1, 2: MAP2[,\s]/.test(G));
   assert.ok(/var m = MAPS\[ch\] \|\| MAP1;/.test(G), 'a route id like evwei falls back to MAP1');
   const names = G.match(/names: \[\['river\.han'[^\n]*/)[0];
   for (const k of ['river.han', 'river.jialing', 'river.jiang', 'mount.qinling']) assert.ok(names.includes("'" + k + "'"), k);

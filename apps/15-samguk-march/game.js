@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.19.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.20.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -77,11 +77,23 @@
     { n: 21, ch: 2, year: 219, at: [314, 176], castle: 'fancheng', field: 'sea', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'pangde', 'yujin', 'caoren'], foodMul: 0.95, enemyCastle: 4200, lv: 6, schemes: ['morale'], look: 7 },
     { n: 22, ch: 2, year: 219, at: [276, 262], castle: 'maicheng', field: 'snowfield', nation: 'wu', theirs: ['rattan', 'archer', 'lightcav', 'panzhang', 'zhuran', 'lumeng'], foodMul: 0.95, enemyCastle: 4200, lv: 6, schemes: ['discord'], look: 3 },
     { n: 23, ch: 2, year: 222, at: [110, 296], castle: 'xiaoting', field: 'canyon', nation: 'wu', theirs: ['shieldman', 'crossbow', 'horsearcher', 'sunhuan', 'handang', 'zhoutai'], foodMul: 0.9, enemyCastle: 4000, lv: 6, schemes: ['feint'], look: 4 },
-    { n: 24, ch: 2, year: 222, at: [200, 318], castle: 'yiling', field: 'night', nation: 'wu', theirs: ['rattan', 'firearrow', 'fireman', 'xusheng', 'zhuran', 'luxun'], foodMul: 1.1, enemyCastle: 4800, lv: 6, schemes: ['supply'], look: 9 }
+    { n: 24, ch: 2, year: 222, at: [200, 318], castle: 'yiling', field: 'night', nation: 'wu', theirs: ['rattan', 'firearrow', 'fireman', 'xusheng', 'zhuran', 'luxun'], foodMul: 1.1, enemyCastle: 4800, lv: 6, schemes: ['supply'], look: 9 },
+    { n: 25, ch: 3, year: 228, at: [126, 200], castle: 'qishan', field: 'canyon', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xiahouba', 'wenpin', 'chentai'], foodMul: 0.9, enemyCastle: 4000, lv: 7, schemes: ['feint'], look: 2 },
+    { n: 26, ch: 3, year: 228, at: [70, 170], castle: 'nanan', field: 'snowfield', nation: 'wei', theirs: ['shieldman', 'crossbow', 'lightcav', 'chentai', 'wangyi', 'xiahouba'], foodMul: 0.9, enemyCastle: 4000, lv: 7, schemes: ['supply'], look: 3 },
+    { n: 27, ch: 3, year: 228, at: [40, 96], castle: 'tianshui', field: 'gate', nation: 'wei', theirs: ['halberdier', 'archer', 'horsearcher', 'wangyi', 'chentai', 'wenpin'], foodMul: 0.85, enemyCastle: 4000, lv: 7, schemes: ['discord'], look: 5 },
+    { n: 28, ch: 3, year: 228, at: [116, 128], castle: 'jieting', field: 'canyon', nation: 'wei', theirs: ['spear', 'crossbow', 'ironcav', 'xiahouba', 'wenpin', 'zhanghe'], foodMul: 1.0, enemyCastle: 4200, lv: 7, schemes: ['feint'], look: 1 },
+    { n: 29, ch: 3, year: 228, at: [190, 64], castle: 'lieliu', field: 'gate', nation: 'wei', theirs: ['bigshield', 'archer', 'cavalry', 'wangyi', 'xiahouba', 'zhanghe'], foodMul: 0.9, enemyCastle: 4200, lv: 8, schemes: ['morale'], look: 3 },
+    { n: 30, ch: 3, year: 228, at: [250, 170], castle: 'chencang', field: 'snowfield', nation: 'wei', theirs: ['bigshield', 'crossbow', 'firearrow', 'haozhao', 'wangyi', 'chentai'], foodMul: 0.9, enemyCastle: 4400, lv: 8, schemes: ['supply'], look: 6 },
+    { n: 31, ch: 3, year: 229, at: [50, 300], castle: 'wudu', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'archer', 'lightcav', 'chentai', 'wenpin', 'xiahouba'], foodMul: 0.85, enemyCastle: 4400, lv: 8, schemes: ['discord'], look: 4 },
+    { n: 32, ch: 3, year: 229, at: [130, 336], castle: 'yinping', field: 'snowfield', nation: 'wei', theirs: ['pikeman', 'horsearcher', 'ironcav', 'wangyi', 'chentai', 'haozhao'], foodMul: 1.05, enemyCastle: 4400, lv: 8, schemes: ['feint'], look: 2 },
+    { n: 33, ch: 3, year: 231, at: [180, 150], castle: 'shanggui', field: 'night', nation: 'wei', theirs: ['spear', 'crossbow', 'cavalry', 'zhanghe', 'xiahouba', 'simayi'], foodMul: 1.05, enemyCastle: 4600, lv: 9, schemes: ['morale'], look: 8 },
+    { n: 34, ch: 3, year: 231, at: [210, 262], castle: 'mumen', field: 'canyon', nation: 'wei', theirs: ['halberdier', 'archer', 'ironcav', 'zhanghe', 'chentai', 'wangyi'], foodMul: 1.0, enemyCastle: 4600, lv: 9, schemes: ['feint'], look: 4 },
+    { n: 35, ch: 3, year: 234, at: [290, 250], castle: 'shangfang', field: 'night', nation: 'wei', theirs: ['bigshield', 'firearrow', 'ironcav', 'simayi', 'xiahouba', 'wangyi'], foodMul: 1.1, enemyCastle: 4800, lv: 9, schemes: ['supply'], look: 7 },
+    { n: 36, ch: 3, year: 234, at: [318, 170], castle: 'weishui', field: 'sea', nation: 'wei', theirs: ['halberdier', 'repeater', 'ironcav', 'simayi', 'xiahouba', 'chentai'], foodMul: 1.05, enemyCastle: 5000, lv: 9, schemes: ['discord'], look: 10 }
   ];
   /* v1.16.0: where the stars of the five older stages went (old number -> new number); a record with mapV 1 is already moved */
   var STAR_MOVE = { 1: 1, 2: 7, 3: 2, 4: 12, 5: 8 };
-  var CHAPTERS = [{ n: 1, from: 200, to: 215, first: 1, last: 12 }, { n: 2, from: 215, to: 222, first: 13, last: 24 }];
+  var CHAPTERS = [{ n: 1, from: 200, to: 215, first: 1, last: 12 }, { n: 2, from: 215, to: 222, first: 13, last: 24 }, { n: 3, from: 228, to: 234, first: 25, last: 36 }];
   /* v1.18.0 세력 사건: after chapter 1 (합비, stage 12) is won, the 세력 사건 tab opens with two routes of seven
      battles each, told from Wei's or Wu's side (설계서 §9). They sit on the same chapter-1 map, are not counted in the
      100-stage campaign, and keep their stars under 501-507 (Wei) and 601-607 (Wu) so the campaign can grow to 100
@@ -651,7 +663,20 @@
     fields: [[100, 132, 110, 26], [290, 226, 70, 60], [160, 322, 120, 30]],
     names: [['river.han', 206, 182], ['river.jialing', 40, 300], ['river.jiang', 252, 372], ['mount.qinling', 236, 92]]
   };
-  var MAPS = { 1: MAP1, 2: MAP2 };
+  var MAP3 = {   // v1.20.0: the Wei River valley, Qishan and the Qinling over Hanzhong
+    rivers: [
+      { w: 7, pts: [[0, 60], [60, 64], [120, 80], [180, 92], [240, 104], [300, 112], [360, 118]] },                       // 위수
+      { w: 3, pts: [[0, 196], [26, 220], [20, 262], [6, 300]] },                                                         // 위수로 드는 작은 물(농서)
+      { w: 4, pts: [[0, 318], [40, 330], [80, 350], [110, 362], [150, 370]] },                                           // 서한수
+      { w: 6, pts: [[150, 370], [200, 360], [250, 366], [300, 376], [360, 372]] }                                        // 한수(한중)
+    ],
+    lakes: [],
+    hills: [[96, 222], [104, 238], [150, 236], [160, 220], [176, 238], [196, 206], [232, 214], [262, 206], [300, 204], [334, 216],
+      [176, 292], [246, 296], [270, 310], [322, 292], [20, 150], [86, 290], [100, 160], [150, 40], [244, 50], [300, 44]],
+    fields: [[196, 130, 110, 18], [64, 120, 44, 16], [250, 346, 80, 12]],
+    names: [['river.wei', 80, 54], ['river.han', 236, 352], ['mount.qishan', 82, 262], ['mount.qinling', 332, 312]]
+  };
+  var MAPS = { 1: MAP1, 2: MAP2, 3: MAP3 };
   function drawHistMap(ch, list, color) {
     var svg = $('mapSvg');
     if (mapDrawn !== ch + lang()) {

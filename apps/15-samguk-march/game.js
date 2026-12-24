@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.12.1)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.13.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -93,7 +93,9 @@
       tickets: Math.max(0, +r.tickets || 0) + Math.floor(Math.max(0, +r.pity || 0) / E.TICKET_EVERY),
       pulls: +r.pulls || 0, daily: typeof r.daily === 'string' ? r.daily : '',
       coach: !!r.coach,   // v1.5.0: the first-battle guide was seen (same storage key, one more field)
-      keep: Math.max(1, Math.min(E.KEEP_MAX, +r.keep || 1)),   // v1.6.0: my keep (성채) level
+      /* v1.6.0: my keep (성채) level. v1.13.0: ten levels; a record from before (no keepV) had three, and its
+         Lv2 and Lv3 become Lv4 and Lv7, which have the same strength and cost the same coins to reach */
+      keep: Math.max(1, Math.min(E.KEEP_MAX, r.keepV === 2 ? (+r.keep || 1) : E.keepFromOld(r.keep))), keepV: 2,
       /* v1.7.0 계략: owned stratagems and the (up to) two carried into battle. 군량보급 comes free. */
       schemes: schemesOwned(r.schemes), slots: schemeSlots(r.slots, r.schemes) };
   }
@@ -454,6 +456,9 @@
         function (v) { weather = { id: v, wind: 0 }; });
       mk('admField', t('admin.field'), [['', t('admin.stageField')]].concat(E.FIELD_IDS.map(function (f) { return [f, FIELD_ICON[f] + ' ' + t('field.' + f)]; })), ADMIN.field,
         function (v) { ADMIN.field = v; });
+      /* v1.13.0: try any of the ten keep shapes (never saved, like everything here) */
+      mk('admKeep', t('admin.keep'), Object.keys(E.KEEP).map(function (k) { return [k, 'Lv' + k + ' ' + keepName(+k)]; }), String(rec.keep),
+        function (v) { rec.keep = +v; });
       var fl = el('label', 'adm-chk'); var cb = el('input'); cb.type = 'checkbox'; cb.checked = ADMIN.food;
       cb.addEventListener('change', function () { ADMIN.food = cb.checked; });
       fl.appendChild(cb); fl.appendChild(el('span', '', t('admin.food'))); row.appendChild(fl);
@@ -463,6 +468,7 @@
     }
     $('admWx').value = weather.id;
     $('admField').value = ADMIN.field;
+    $('admKeep').value = String(rec.keep);
   }
   function renderStart() {
     renderAdmin();
@@ -716,21 +722,33 @@
     saveRec(); sfx('levelUp'); rosterNote = t('leveled', { name: nm(U.BY_ID[id]), n: lv + 1 });
     renderRoster();
   }
-  /* v1.6.0 성채: Lv2 and Lv3 make the wall stronger and put archers on the keep */
-  var keepNote = '';
+  /* v1.6.0 성채, v1.13.0 ten levels: each level-up changes the castle's shape. The picture in the card is the
+     same drawing the battle uses (toon.js), and it grows into the new shape when bought. */
+  var keepNote = '', keepGrow = false;
+  function keepName(lv) { return t('keep.' + E.KEEP[lv].id); }
   function renderKeep() {
     var lv = rec.keep, k = E.KEEP[lv], c = E.keepCost(lv), b = $('keepBtn');
-    $('keepLine').textContent = t('keepLine', { n: lv, hp: Math.round(E.CASTLE_HP * k.hp).toLocaleString() }) + (k.every ? ' · ' + t('keepArch', { s: k.every }) : '');
+    $('keepLine').textContent = t('keepLine', { n: lv, name: keepName(lv), hp: Math.round(E.CASTLE_HP * k.hp).toLocaleString() }) + (k.every ? ' · ' + t('keepArch', { s: k.every }) : '');
     if (lv >= E.KEEP_MAX) { b.textContent = t('keepMax'); b.disabled = true; }
-    else { b.textContent = t('keepUp', { n: c.toLocaleString() }); b.disabled = false; }
+    else { b.textContent = t('keepUp', { n: c.toLocaleString(), name: keepName(lv + 1) }); b.disabled = false; }
     $('keepNote').textContent = keepNote;
+    var pic = $('keepPic');
+    if (pic && TOON) {
+      var src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TOON.castleSvg(lv, E.soldierNation(rec.team, 'shu'), 0));
+      if (pic.getAttribute('data-lv') !== String(lv) || pic.getAttribute('src') !== src) { pic.setAttribute('src', src); pic.setAttribute('data-lv', lv); }
+      pic.alt = t('keepPicAlt', { n: lv, name: keepName(lv) });
+      pic.classList.remove('is-grow');
+      if (keepGrow && !REDUCED) { void pic.offsetWidth; pic.classList.add('is-grow'); }
+    }
+    keepGrow = false;
   }
   function upgradeKeep() {
     var lv = rec.keep, c = E.keepCost(lv);
     if (lv >= E.KEEP_MAX) return;
     if (rec.coins < c) { keepNote = t('noCoins'); sfx('no'); renderKeep(); return; }
     rec.coins -= c; rec.keep = lv + 1; saveRec(); sfx('levelUp');
-    keepNote = t('keepDone', { n: lv + 1 });
+    keepNote = t('keepDone', { n: lv + 1, name: keepName(lv + 1) }) + (E.KEEP[lv + 1].every && !E.KEEP[lv].every ? ' ' + t('keepArchNew') : '');
+    keepGrow = true;
     renderStart();
   }
   function recruit(id) {
@@ -2838,10 +2856,11 @@
       R(120, 48, 20, 12, 'rgba(20, 14, 10, .35)'); R(228, 30, 16, 10, 'rgba(20, 14, 10, .35)');
     }
   }
-  /* castle look: yours grows with the farm (Lv1 palisade, Lv2 stone wall, Lv3 golden keep at farm 5),
-     the enemy's with the stage */
+  /* castle look: mine is my keep level (v1.13.0: one of ten shapes), the enemy's grows with the stage
+     (목책 · 돌성 · 성문 · 해자 · 대성 for stages 1-5; looks only, the enemy keep never shoots) */
+  var FOE_LOOK = [1, 3, 5, 7, 9];
   function castleLv(side) {
-    if (side === 1) return stage ? Math.min(3, stage.n) : 1;
+    if (side === 1) return stage ? (stage.look || FOE_LOOK[Math.min(FOE_LOOK.length, stage.n) - 1]) : 1;
     return rec.keep;   // v1.6.0: my wall follows the keep level bought with coins (it used to follow the farm)
   }
   function toonCastle(w, nat, dmg, lv) {
@@ -3745,7 +3764,7 @@
 
   /* ---------- test hook (tools/qa.py SAMGUK check) ---------- */
   window.__samguk = {
-    version: '1.12.1',
+    version: '1.13.0',
     state: function () {
       var b = battle;
       return {

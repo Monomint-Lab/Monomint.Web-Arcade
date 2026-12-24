@@ -1,4 +1,4 @@
-/* 삼국 대행진 · 툰 클레이 화풍 (v1.12.1)
+/* 삼국 대행진 · 툰 클레이 화풍 (v1.13.0)
    설계서 v4의 화풍: 굵은 외곽선 + 셀 셰이딩 + 점토 질감. 그림 파일 없이 SVG 문자열로 그리고,
    브라우저가 한 번 이미지로 바꾼 뒤 game.js가 캔버스에 구워 씁니다.
    준비가 덜 된 동안에는 units.js의 픽셀 그림이 그대로 대신 나옵니다. */
@@ -282,20 +282,24 @@
   }
   function defOf(id, nat) { return HEROES[id] || soldier(id, nat); }
 
-  /* ---------- 성: Lv1 목책 · Lv2 석성 · Lv3 금빛 성루 (390×106 칸, 아래가 성벽 밑) ---------- */
+  /* ---------- 성: v1.13.0 10단계 목책 → 토성 → 돌성 → 망루 → 성문 → 이중 성벽 → 해자 → 누각 → 대성 → 황성 (390×106 칸, 아래가 성벽 밑) ---------- */
   function flag(x, nat, txt) {
     var o = line('M' + x + ' 8 V-30', 2, '#6B4426') + shp('M' + (x + 1) + ' -31 h22 l-5 7 5 7 h-22Z', NAT[nat].A, 2.2);
     if (txt) o += '<text x="' + (x + 10) + '" y="-20" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">' + NAT[nat].h + '</text>';
     return o;
   }
-  function roofT(cx, y, w, h) {
+  /* v1.13.0: roof tiles in gold (누각·대성·황성) or grey slate (성문·이중 성벽·해자) */
+  var ROOF_GOLD = { f: GOLD, d: '#C9962E', b: '#B07A1E', l: '#FFF2B0' };
+  var ROOF_GREY = { f: '#7C8794', d: '#5F6974', b: '#4E5761', l: '#C9D2DC' };
+  function roofT(cx, y, w, h, pal) {
+    var P = pal || ROOF_GOLD;
     var L = cx - w / 2, R = cx + w / 2, id = uid('r'), tiles = '';
     var d = 'M' + (L - 12) + ' ' + (y - 12) + ' Q' + (L - 2) + ' ' + (y + 1) + ' ' + (L + 14) + ' ' + y + ' H' + (R - 14) + ' Q' + (R + 2) + ' ' + (y + 1) + ' ' + (R + 12) + ' ' + (y - 12) + ' L' + (R - 24) + ' ' + (y - h) + ' H' + (L + 24) + 'Z';
     for (var x = L - 6; x <= R + 6; x += 9) tiles += 'M' + x.toFixed(1) + ' ' + (y - h) + ' L' + (x + (x - cx) * .14).toFixed(1) + ' ' + (y + 2) + ' ';
-    return '<clipPath id="' + id + '"><path d="' + d + '"/></clipPath><path d="' + d + '" fill="' + GOLD + '"/>' +
-      '<g clip-path="url(#' + id + ')"><path d="' + tiles + '" stroke="#C9962E" stroke-width="2.6" fill="none"/><rect x="' + (L - 20) + '" y="' + (y - 5) + '" width="' + (w + 40) + '" height="9" fill="#B07A1E"/><path d="M' + (L + 26) + ' ' + (y - h + 3) + ' H' + (R - 26) + '" stroke="#FFF2B0" stroke-width="3"/></g>' +
-      shp(d, 'none', 3) + line('M' + (L + 20) + ' ' + (y - h) + ' H' + (R - 20), 4, '#B07A1E') +
-      shp('M' + (L + 22) + ' ' + (y - h) + ' q-9 -1 -12 -12 q7 3 12 8Z', GOLD, 2.2) + shp('M' + (R - 22) + ' ' + (y - h) + ' q9 -1 12 -12 q-7 3 -12 8Z', GOLD, 2.2);
+    return '<clipPath id="' + id + '"><path d="' + d + '"/></clipPath><path d="' + d + '" fill="' + P.f + '"/>' +
+      '<g clip-path="url(#' + id + ')"><path d="' + tiles + '" stroke="' + P.d + '" stroke-width="2.6" fill="none"/><rect x="' + (L - 20) + '" y="' + (y - 5) + '" width="' + (w + 40) + '" height="9" fill="' + P.b + '"/><path d="M' + (L + 26) + ' ' + (y - h + 3) + ' H' + (R - 26) + '" stroke="' + P.l + '" stroke-width="3"/></g>' +
+      shp(d, 'none', 3) + line('M' + (L + 20) + ' ' + (y - h) + ' H' + (R - 20), 4, P.b) +
+      shp('M' + (L + 22) + ' ' + (y - h) + ' q-9 -1 -12 -12 q7 3 12 8Z', P.f, 2.2) + shp('M' + (R - 22) + ' ' + (y - h) + ' q9 -1 12 -12 q-7 3 -12 8Z', P.f, 2.2);
   }
   /* 금이 간 자국(1단계)과 무너진 구멍(2단계): 성이 다칠수록 눈에 보이게 */
   function cracks(dmg) {
@@ -314,70 +318,137 @@
     }
     return o;
   }
-  function castle(lv, nat, dmg) {
-    var o = '<g transform="translate(0 48)">', A = NAT[nat].A, i, j, r, c;
-    if (lv === 1) {
-      for (i = 0; i < 20; i++) {
-        var x = 6 + i * 19.5;
-        o += shp('M' + x + ' 54 V16 L' + (x + 6.5) + ' 5 L' + (x + 13) + ' 16 V54Z', '#B07A45') + '<path d="M' + (x + 7) + ' 9 L' + (x + 11.5) + ' 17 V52 H' + (x + 8) + 'Z" fill="#8A5A2B" opacity=".7"/>';
-      }
-      o += line('M0 30 H390', 3, '#D9B27A') + line('M0 44 H390', 3, '#D9B27A');
-      o += '<g transform="translate(0 -2)">' + flag(118, nat, true) + flag(262, nat, true) + '</g>';
-      /* v1.6.0 성채 Lv1: a wooden watchtower over the gate in the middle of the palisade */
-      o += shp('M168 56 V-6 H222 V56Z', '#9A6A3A', 3) + '<path d="M168 20 L222 -4 M222 20 L168 -4 M168 44 L222 22 M222 44 L168 22" stroke="#6E4524" stroke-width="2.4"/>';
-      o += shp('M180 56 V34 Q195 24 210 34 V56Z', '#4A2E1A', 2.6);
-      o += shp('M160 -6 H230 V-16 H160Z', '#B07A45', 2.6);
-      for (i = 0; i < 5; i++) o += '<rect x="' + (162 + i * 14) + '" y="-24" width="8" height="9" fill="#B07A45" stroke="' + O + '" stroke-width="2"/>';
-      o += shp('M156 -24 L195 -44 L234 -24Z', A, 2.6);
-    } else {
-      if (lv === 3) o += '<ellipse cx="195" cy="-10" rx="190" ry="70" fill="url(#aura)"/>';
-      o += '<rect x="-4" y="18" width="398" height="40" fill="#BDB6A8" stroke="' + O + '" stroke-width="3"/>';
-      for (r = 0; r < 3; r++) for (c = -1; c < 14; c++) o += '<rect x="' + (c * 30 + (r % 2) * 15 + 2) + '" y="' + (21 + r * 12) + '" width="26" height="10" rx="4" fill="' + ((r + c) % 3 ? '#C9C2B4' : '#ADA697') + '" stroke="' + O + '" stroke-width="1.8"/>';
-      for (j = 0; j < 13; j++) o += '<rect x="' + (j * 30 + 4) + '" y="5" width="20" height="15" rx="4" fill="#C9C2B4" stroke="' + O + '" stroke-width="2.6"/><rect x="' + (j * 30 + 16) + '" y="7" width="6" height="11" rx="2" fill="#000" opacity=".14"/>';
-      o += shp('M171 58 V38 Q195 22 219 38 V58Z', '#5A3A22', 3) + '<path d="M183 58 V32 M195 58 V28 M207 58 V32" stroke="' + O + '" stroke-width="1.6"/>';
-      if (lv === 2) {
-        o += flag(118, nat, true) + flag(262, nat, true);
-        /* v1.6.0 성채 Lv2: a stone gatehouse with a small red pavilion on top */
-        o += shp('M150 58 V-8 H240 V58Z', '#ABA396', 3);
-        for (r = 0; r < 4; r++) o += '<path d="M150 ' + (6 + r * 13) + ' H240" stroke="#8E877B" stroke-width="2"/>';
-        o += line('M162 58 V24 Q195 -2 228 24 V58', 5, GOLD) + shp('M168 58 V25 Q195 4 222 25 V58Z', '#8E2A1E', 3) + '<path d="M195 12 V58" stroke="' + O + '" stroke-width="2.2"/>';
-        for (j = 0; j < 4; j++) o += '<rect x="' + (152 + j * 23) + '" y="-18" width="17" height="11" rx="3" fill="#C9C2B4" stroke="' + O + '" stroke-width="2.4"/>';
-        o += '<rect x="166" y="-32" width="58" height="16" fill="#4A1A14" stroke="' + O + '" stroke-width="2.6"/>';
-        for (j = 0; j < 4; j++) o += '<rect x="' + (169 + j * 14) + '" y="-30" width="7" height="13" rx="2" fill="#C8382A" stroke="' + O + '" stroke-width="1.8"/>';
-        o += roofT(195, -32, 88, 13);
-      }
-      else {
-        o += '<rect x="-4" y="14" width="398" height="7" fill="' + GOLD + '" stroke="' + O + '" stroke-width="2.4"/>';
-        [64, 118, 272, 326].forEach(function (bx) { o += shp('M' + (bx - 8) + ' 22 H' + (bx + 8) + ' V50 L' + bx + ' 44 L' + (bx - 8) + ' 50Z', A, 2.4) + '<rect x="' + (bx - 8) + '" y="22" width="16" height="4" fill="' + GOLD + '"/>'; });
-        [[6, 70], [320, 384]].forEach(function (b) {
-          var x0 = b[0], x1 = b[1], w = x1 - x0, cid = uid('b'), yy, k2;
-          o += cel('rect', 'x="' + x0 + '" y="-30" width="' + w + '" height="88" rx="3"', '#B4AC9D', 'M' + (x1 - 14) + ' -99 H499 V199 H' + (x1 - 14) + 'Z');
-          o += '<clipPath id="' + cid + '"><rect x="' + x0 + '" y="-30" width="' + w + '" height="88"/></clipPath><g clip-path="url(#' + cid + ')" stroke="#8E877B" stroke-width="2" fill="none">';
-          for (yy = -18; yy < 58; yy += 13) o += '<path d="M' + x0 + ' ' + yy + ' H' + x1 + '"/>';
-          o += '</g>';
-          for (k2 = 0; k2 < 4; k2++) o += '<rect x="' + (x0 + 2 + k2 * w / 4) + '" y="-43" width="' + (w / 4 - 4) + '" height="14" rx="3" fill="#C9C2B4" stroke="' + O + '" stroke-width="2.6"/>';
-          o += '<rect x="' + (x0 - 3) + '" y="-31" width="' + (w + 6) + '" height="6" fill="' + GOLD + '" stroke="' + O + '" stroke-width="2.2"/>';
-        });
-        /* 가운데 성루는 칸에 맞게 절반으로 줄여 성문 위에 세운다 */
-        var g2 = '', pid = uid('g'), P = 'M114 58 L128 -38 H262 L276 58Z', y2, rr, x2, s2, q, q2;
-        g2 += cel('path', 'd="' + P + '"', '#ABA396', 'M236 -99 H499 V199 H236Z');
-        g2 += '<clipPath id="' + pid + '"><path d="' + P + '"/></clipPath><g clip-path="url(#' + pid + ')" stroke="#8E877B" stroke-width="2" fill="none">';
-        for (y2 = -26, rr = 0; y2 < 58; y2 += 12, rr++) { g2 += '<path d="M100 ' + y2 + ' H290"/>'; for (x2 = 110 + (rr % 2) * 14; x2 < 290; x2 += 28) g2 += '<path d="M' + x2 + ' ' + (y2 - 12) + ' V' + y2 + '"/>'; }
-        g2 += '</g>' + shp(P, 'none', 3);
-        g2 += line('M160 58 V12 Q195 -24 230 12 V58', 5, GOLD) + shp('M166 58 V13 Q195 -16 224 13 V58Z', '#8E2A1E', 3) + '<path d="M195 -2 V58" stroke="' + O + '" stroke-width="2.4"/>';
-        for (s2 = 0; s2 < 12; s2++) g2 += '<circle cx="' + (174 + (s2 % 4) * 14.5 + (s2 % 4 > 1 ? 1 : 0)) + '" cy="' + (16 + Math.floor(s2 / 4) * 14) + '" r="2.8" fill="' + GOLD + '" stroke="' + O + '" stroke-width="1.4"/>';
-        g2 += '<rect x="122" y="-46" width="146" height="9" rx="2" fill="' + GOLD + '" stroke="' + O + '" stroke-width="2.6"/>';
-        g2 += '<rect x="140" y="-78" width="110" height="34" fill="#4A1A14" stroke="' + O + '" stroke-width="3"/>';
-        for (q = 0; q < 6; q++) g2 += '<rect x="' + (143 + q * 19.6) + '" y="-76" width="8" height="31" rx="2" fill="#C8382A" stroke="' + O + '" stroke-width="2.2"/>';
-        g2 += line('M140 -54 H250', 3, GOLD) + roofT(195, -76, 178, 24);
-        g2 += '<rect x="163" y="-114" width="64" height="30" fill="#4A1A14" stroke="' + O + '" stroke-width="3"/>';
-        for (q2 = 0; q2 < 4; q2++) g2 += '<rect x="' + (166 + q2 * 17) + '" y="-112" width="7" height="27" rx="2" fill="#C8382A" stroke="' + O + '" stroke-width="2"/>';
-        g2 += '<rect x="181" y="-110" width="28" height="15" rx="2" fill="' + GOLD + '" stroke="' + O + '" stroke-width="2.4"/><text x="195" y="-98.5" text-anchor="middle" font-size="11" font-weight="900" fill="' + INK + '">' + NAT[nat].h + '</text>';
-        g2 += roofT(195, -112, 120, 22) + ball(195, -140, 6, '#FFE38A', 2.4);
-        o += '<g transform="translate(195 58) scale(.5) translate(-195 -58)">' + g2 + '</g>';
-        o += '<g transform="translate(0 -6)">' + flag(36, nat, true) + flag(350, nat, true) + '</g>';
-      }
+  /* 성 조각들: 단계마다 아래 조각을 더하거나 바꿔서 모양이 한 번에 눈에 띄게 바뀐다 */
+  function palisade() {   // Lv1 목책: 뾰족한 통나무 울타리
+    var o = '';
+    for (var i = 0; i < 20; i++) {
+      var x = 6 + i * 19.5;
+      o += shp('M' + x + ' 54 V16 L' + (x + 6.5) + ' 5 L' + (x + 13) + ' 16 V54Z', '#B07A45') + '<path d="M' + (x + 7) + ' 9 L' + (x + 11.5) + ' 17 V52 H' + (x + 8) + 'Z" fill="#8A5A2B" opacity=".7"/>';
     }
+    return o + line('M0 30 H390', 3, '#D9B27A') + line('M0 44 H390', 3, '#D9B27A');
+  }
+  function earthWall() {   // Lv2 토성: 다져 쌓은 흙벽 위에 짧은 나무 난간
+    var o = shp('M-4 58 V26 Q20 18 44 21 Q195 13 346 21 Q370 18 394 26 V58Z', '#C49A62', 3), i;
+    [33, 43, 51].forEach(function (y) { o += '<path d="M-2 ' + y + ' H392" stroke="#A57C48" stroke-width="2.2" stroke-dasharray="26 6"/>'; });
+    [[40, 38], [98, 48], [150, 30], [252, 46], [300, 34], [352, 50]].forEach(function (p) { o += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="6" ry="3" fill="#B08450"/>'; });
+    for (i = 0; i < 26; i++) { var x = 3 + i * 15; if (x > 160 && x < 226) continue; o += shp('M' + x + ' 24 V12 L' + (x + 3.5) + ' 6 L' + (x + 7) + ' 12 V24Z', '#9A6A3A', 2); }
+    return o + line('M0 16 H160 M230 16 H390', 2.4, '#D9B27A');
+  }
+  function woodTower(A) {   // 나무 망루와 성문 (Lv1·Lv2)
+    var o = shp('M168 56 V-6 H222 V56Z', '#9A6A3A', 3) + '<path d="M168 20 L222 -4 M222 20 L168 -4 M168 44 L222 22 M222 44 L168 22" stroke="#6E4524" stroke-width="2.4"/>';
+    o += shp('M180 56 V34 Q195 24 210 34 V56Z', '#4A2E1A', 2.6);
+    o += shp('M160 -6 H230 V-16 H160Z', '#B07A45', 2.6);
+    for (var i = 0; i < 5; i++) o += '<rect x="' + (162 + i * 14) + '" y="-24" width="8" height="9" fill="#B07A45" stroke="' + O + '" stroke-width="2"/>';
+    return o + shp('M156 -24 L195 -44 L234 -24Z', A, 2.6);
+  }
+  function stoneWall() {   // 돌 성벽과 여장(凸 모양 담), 가운데 성문
+    var o = '<rect x="-4" y="18" width="398" height="40" fill="#BDB6A8" stroke="' + O + '" stroke-width="3"/>', r, c, j;
+    for (r = 0; r < 3; r++) for (c = -1; c < 14; c++) o += '<rect x="' + (c * 30 + (r % 2) * 15 + 2) + '" y="' + (21 + r * 12) + '" width="26" height="10" rx="4" fill="' + ((r + c) % 3 ? '#C9C2B4' : '#ADA697') + '" stroke="' + O + '" stroke-width="1.8"/>';
+    for (j = 0; j < 13; j++) o += '<rect x="' + (j * 30 + 4) + '" y="5" width="20" height="15" rx="4" fill="#C9C2B4" stroke="' + O + '" stroke-width="2.6"/><rect x="' + (j * 30 + 16) + '" y="7" width="6" height="11" rx="2" fill="#000" opacity=".14"/>';
+    return o + shp('M171 58 V38 Q195 22 219 38 V58Z', '#5A3A22', 3) + '<path d="M183 58 V32 M195 58 V28 M207 58 V32" stroke="' + O + '" stroke-width="1.6"/>';
+  }
+  function innerWall() {   // Lv6~ 이중 성벽: 바깥 성벽 뒤로 한 줄 더 높은 안쪽 성벽
+    var o = '<rect x="-4" y="-8" width="398" height="30" fill="#A39C8F" stroke="' + O + '" stroke-width="3"/>', j;
+    o += '<path d="M-4 2 H394 M-4 12 H394" stroke="#8E877B" stroke-width="2"/>';
+    for (j = 0; j < 14; j++) o += '<rect x="' + (j * 30 - 4) + '" y="-20" width="18" height="13" rx="3" fill="#B4AC9D" stroke="' + O + '" stroke-width="2.4"/>';
+    return o;
+  }
+  function lowGate(nat) {   // Lv3·Lv4 돌로 쌓은 낮은 문루
+    var o = shp('M158 58 V-2 H232 V58Z', '#ABA396', 3), r, j;
+    for (r = 0; r < 4; r++) o += '<path d="M158 ' + (10 + r * 12) + ' H232" stroke="#8E877B" stroke-width="2"/>';
+    for (j = 0; j < 4; j++) o += '<rect x="' + (160 + j * 19) + '" y="-14" width="13" height="13" rx="3" fill="#C9C2B4" stroke="' + O + '" stroke-width="2.4"/>';
+    o += shp('M173 58 V32 Q195 16 217 32 V58Z', '#5A3A22', 3) + '<path d="M184 58 V26 M195 58 V22 M206 58 V26" stroke="' + O + '" stroke-width="1.6"/>';
+    return o + '<g transform="translate(73 -6)">' + flag(112, nat, true) + '</g>';
+  }
+  function watchTowers(A) {   // Lv4~ 양쪽 망루: 돌 받침 위 나무 초소와 나라색 지붕
+    var o = '';
+    [52, 338].forEach(function (cx) {
+      o += shp('M' + (cx - 17) + ' 58 V-8 H' + (cx + 17) + ' V58Z', '#B4AC9D', 3);
+      for (var r = 0; r < 5; r++) o += '<path d="M' + (cx - 17) + ' ' + (4 + r * 12) + ' H' + (cx + 17) + '" stroke="#8E877B" stroke-width="2"/>';
+      o += '<rect x="' + (cx - 14) + '" y="-22" width="28" height="15" fill="#8A5A2B" stroke="' + O + '" stroke-width="2.6"/>';
+      o += '<rect x="' + (cx - 9) + '" y="-19" width="5" height="9" fill="#2B2118"/><rect x="' + (cx + 4) + '" y="-19" width="5" height="9" fill="#2B2118"/>';
+      o += shp('M' + (cx - 23) + ' -20 L' + cx + ' -40 L' + (cx + 23) + ' -20Z', A, 2.6) + '<rect x="' + (cx - 3) + '" y="8" width="6" height="14" rx="2" fill="#000" opacity=".3"/>';
+    });
+    return o;
+  }
+  /* 성문 문루: 한 층(성문·이중 성벽·해자, 회색 기와) 또는 두 층 누각(누각·대성, 금 기와) */
+  function gatehouse(two, pal) {
+    var o = shp('M150 58 V-8 H240 V58Z', '#ABA396', 3), r, j;
+    for (r = 0; r < 4; r++) o += '<path d="M150 ' + (6 + r * 13) + ' H240" stroke="#8E877B" stroke-width="2"/>';
+    o += line('M162 58 V24 Q195 -2 228 24 V58', 5, two ? GOLD : '#C9C2B4') + shp('M168 58 V25 Q195 4 222 25 V58Z', '#8E2A1E', 3) + '<path d="M195 12 V58" stroke="' + O + '" stroke-width="2.2"/>';
+    for (j = 0; j < 4; j++) o += '<rect x="' + (152 + j * 23) + '" y="-18" width="17" height="11" rx="3" fill="#C9C2B4" stroke="' + O + '" stroke-width="2.4"/>';
+    o += '<rect x="166" y="-32" width="58" height="16" fill="#4A1A14" stroke="' + O + '" stroke-width="2.6"/>';
+    for (j = 0; j < 4; j++) o += '<rect x="' + (169 + j * 14) + '" y="-30" width="7" height="13" rx="2" fill="#C8382A" stroke="' + O + '" stroke-width="1.8"/>';
+    o += roofT(195, -32, 88, 13, pal);
+    if (two) {
+      o += '<rect x="176" y="-60" width="38" height="17" fill="#4A1A14" stroke="' + O + '" stroke-width="2.6"/>';
+      for (j = 0; j < 3; j++) o += '<rect x="' + (179 + j * 12) + '" y="-58" width="6" height="14" rx="2" fill="#C8382A" stroke="' + O + '" stroke-width="1.8"/>';
+      o += roofT(195, -60, 60, 11, pal) + ball(195, -76, 4, '#FFE38A', 2);
+    }
+    /* 지붕 끝 장식까지 칸(위 -48) 안에 들도록 줄인다 */
+    return '<g transform="translate(195 58) scale(' + (two ? .74 : .85) + ') translate(-195 -58)">' + o + '</g>';
+  }
+  function moat() {   // Lv7~ 해자: 성벽 밑을 두른 물길과 성문 앞 나무다리
+    var o = '<rect x="-4" y="49" width="398" height="11" fill="#5CA7D8" stroke="' + O + '" stroke-width="2.4"/>', i;
+    for (i = 0; i < 13; i++) o += '<path d="M' + (8 + i * 30) + ' 54 q5 -3 10 0 q5 3 10 0" fill="none" stroke="#D6F0FB" stroke-width="2" stroke-linecap="round"/>';
+    o += shp('M168 47 H222 V60 H168Z', '#9A6A3A', 2.6) + '<path d="M177 47 V60 M186 47 V60 M195 47 V60 M204 47 V60 M213 47 V60" stroke="#6E4524" stroke-width="1.8"/>';
+    return o;
+  }
+  function goldBand(A) {   // Lv9~ 금빛 띠와 나라색 걸개
+    var o = '<rect x="-4" y="14" width="398" height="7" fill="' + GOLD + '" stroke="' + O + '" stroke-width="2.4"/>';
+    [64, 118, 272, 326].forEach(function (bx) { o += shp('M' + (bx - 8) + ' 22 H' + (bx + 8) + ' V50 L' + bx + ' 44 L' + (bx - 8) + ' 50Z', A, 2.4) + '<rect x="' + (bx - 8) + '" y="22" width="16" height="4" fill="' + GOLD + '"/>'; });
+    return o;
+  }
+  function bastions() {   // Lv9~ 양 끝의 큰 각루
+    var o = '';
+    [[6, 70], [320, 384]].forEach(function (b) {
+      var x0 = b[0], x1 = b[1], w = x1 - x0, cid = uid('b'), yy, k2;
+      o += cel('rect', 'x="' + x0 + '" y="-30" width="' + w + '" height="88" rx="3"', '#B4AC9D', 'M' + (x1 - 14) + ' -99 H499 V199 H' + (x1 - 14) + 'Z');
+      o += '<clipPath id="' + cid + '"><rect x="' + x0 + '" y="-30" width="' + w + '" height="88"/></clipPath><g clip-path="url(#' + cid + ')" stroke="#8E877B" stroke-width="2" fill="none">';
+      for (yy = -18; yy < 58; yy += 13) o += '<path d="M' + x0 + ' ' + yy + ' H' + x1 + '"/>';
+      o += '</g>';
+      for (k2 = 0; k2 < 4; k2++) o += '<rect x="' + (x0 + 2 + k2 * w / 4) + '" y="-43" width="' + (w / 4 - 4) + '" height="14" rx="3" fill="#C9C2B4" stroke="' + O + '" stroke-width="2.6"/>';
+      o += '<rect x="' + (x0 - 3) + '" y="-31" width="' + (w + 6) + '" height="6" fill="' + GOLD + '" stroke="' + O + '" stroke-width="2.2"/>';
+    });
+    return o;
+  }
+  function imperialKeep(nat) {   // Lv10 황성: 금빛 3층 성루와 나라 현판 (칸에 맞게 절반으로)
+    var g2 = '', pid = uid('g'), P = 'M114 58 L128 -38 H262 L276 58Z', y2, rr, x2, s2, q, q2;
+    g2 += cel('path', 'd="' + P + '"', '#ABA396', 'M236 -99 H499 V199 H236Z');
+    g2 += '<clipPath id="' + pid + '"><path d="' + P + '"/></clipPath><g clip-path="url(#' + pid + ')" stroke="#8E877B" stroke-width="2" fill="none">';
+    for (y2 = -26, rr = 0; y2 < 58; y2 += 12, rr++) { g2 += '<path d="M100 ' + y2 + ' H290"/>'; for (x2 = 110 + (rr % 2) * 14; x2 < 290; x2 += 28) g2 += '<path d="M' + x2 + ' ' + (y2 - 12) + ' V' + y2 + '"/>'; }
+    g2 += '</g>' + shp(P, 'none', 3);
+    g2 += line('M160 58 V12 Q195 -24 230 12 V58', 5, GOLD) + shp('M166 58 V13 Q195 -16 224 13 V58Z', '#8E2A1E', 3) + '<path d="M195 -2 V58" stroke="' + O + '" stroke-width="2.4"/>';
+    for (s2 = 0; s2 < 12; s2++) g2 += '<circle cx="' + (174 + (s2 % 4) * 14.5 + (s2 % 4 > 1 ? 1 : 0)) + '" cy="' + (16 + Math.floor(s2 / 4) * 14) + '" r="2.8" fill="' + GOLD + '" stroke="' + O + '" stroke-width="1.4"/>';
+    g2 += '<rect x="122" y="-46" width="146" height="9" rx="2" fill="' + GOLD + '" stroke="' + O + '" stroke-width="2.6"/>';
+    g2 += '<rect x="140" y="-78" width="110" height="34" fill="#4A1A14" stroke="' + O + '" stroke-width="3"/>';
+    for (q = 0; q < 6; q++) g2 += '<rect x="' + (143 + q * 19.6) + '" y="-76" width="8" height="31" rx="2" fill="#C8382A" stroke="' + O + '" stroke-width="2.2"/>';
+    g2 += line('M140 -54 H250', 3, GOLD) + roofT(195, -76, 178, 24);
+    g2 += '<rect x="163" y="-114" width="64" height="30" fill="#4A1A14" stroke="' + O + '" stroke-width="3"/>';
+    for (q2 = 0; q2 < 4; q2++) g2 += '<rect x="' + (166 + q2 * 17) + '" y="-112" width="7" height="27" rx="2" fill="#C8382A" stroke="' + O + '" stroke-width="2"/>';
+    g2 += '<rect x="181" y="-110" width="28" height="15" rx="2" fill="' + GOLD + '" stroke="' + O + '" stroke-width="2.4"/><text x="195" y="-98.5" text-anchor="middle" font-size="11" font-weight="900" fill="' + INK + '">' + NAT[nat].h + '</text>';
+    g2 += roofT(195, -112, 120, 22) + ball(195, -140, 6, '#FFE38A', 2.4);
+    return '<g transform="translate(195 58) scale(.5) translate(-195 -58)">' + g2 + '</g>';
+  }
+  var CASTLE_LV = 10;
+  function castle(lv, nat, dmg) {
+    var o = '<g transform="translate(0 48)">', A = NAT[nat].A;
+    lv = Math.max(1, Math.min(CASTLE_LV, Math.round(+lv) || 1));
+    var flags2 = flag(118, nat, true) + flag(262, nat, true), flagsOut = '<g transform="translate(0 -6)">' + flag(36, nat, true) + flag(350, nat, true) + '</g>';
+    if (lv === 10) o += '<ellipse cx="195" cy="-10" rx="190" ry="70" fill="url(#aura)"/>';
+    if (lv <= 2) {
+      o += (lv === 1 ? palisade() : earthWall()) + '<g transform="translate(0 -2)">' + flags2 + '</g>' + woodTower(A);
+    } else if (lv === 10) {
+      o += stoneWall() + goldBand(A) + bastions() + imperialKeep(nat) + flagsOut;
+    } else {
+      if (lv >= 6) o += innerWall();
+      o += stoneWall();
+      if (lv === 9) o += goldBand(A) + bastions();
+      else if (lv >= 4) o += watchTowers(A);
+      if (lv <= 4) o += flags2 + lowGate(nat);
+      else o += (lv === 9 ? flagsOut : flags2) + gatehouse(lv >= 8, lv >= 8 ? ROOF_GOLD : ROOF_GREY);
+    }
+    if (lv >= 7) o += moat();
     o += cracks(dmg) + '</g>';
     return o;
   }
@@ -515,7 +586,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.12.1',
+    VERSION: '1.13.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     unitSvg: unitSvg, castleSvg: castleSvg, groundSvg: groundSvg,

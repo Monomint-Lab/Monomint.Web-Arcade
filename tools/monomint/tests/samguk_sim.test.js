@@ -665,11 +665,10 @@ test('stages on their fields: the default team clears all five with specials on'
 });
 
 // v1.6.0: the keep (성채) makes my wall stronger and shoots from Lv2; the field holds at most 10 of mine
-test('keep: Lv2 and Lv3 raise the wall and shoot the nearest enemy, Lv1 never shoots', () => {
-  assert.strictEqual(E.keepCost(1), 300);
-  assert.strictEqual(E.keepCost(2), 600);
-  assert.strictEqual(E.keepCost(3), 0);
-  for (const lv of [1, 2, 3]) {
+test('keep: every level raises the wall, archers from Lv4 shoot the nearest enemy, Lv1-3 never shoot', () => {
+  assert.strictEqual(E.KEEP_MAX, 10);
+  assert.strictEqual(E.keepCost(10), 0);
+  for (const lv of [1, 2, 3, 4, 7, 10]) {
     const b = new E.Battle({ seed: 5, mine: T5, theirs: T5, myKeep: lv });
     assert.strictEqual(b.sides[0].castleMax, Math.round(E.CASTLE_HP * E.KEEP[lv].hp));
     assert.strictEqual(b.sides[1].castleMax, E.CASTLE_HP);
@@ -680,7 +679,7 @@ test('keep: Lv2 and Lv3 raise the wall and shoot the nearest enemy, Lv1 never sh
       shots += b.events.filter(e => e.k === 'keep' && e.side === 0).length;
       assert.ok(!b.events.some(e => e.k === 'keep' && e.side === 1), 'the enemy has no keep archers');
     }
-    if (lv === 1) assert.strictEqual(shots, 0);
+    if (lv <= 3) assert.strictEqual(shots, 0);
     else assert.ok(shots > 0, 'Lv' + lv + ' shot ' + shots);
   }
 });
@@ -951,4 +950,31 @@ test('v1.12.1 a flurry of blows no longer keeps the target solid white', () => {
   const single = run(2);     // one slow blow now and then still gets its white blink
   assert.ok(single.white > 0.02 && single.red === 0, 'a lone blow still blinks white');
   assert.ok(G.includes("var fk = hitTone(u);") && G.includes("'rgba(255, 92, 60, .42)'"), 'drawing uses the throttled tone');
+});
+
+// v1.13.0: 성채 10단계 — ten shapes, old records keep their strength and the coins they spent
+test('v1.13.0 keep has ten levels with ten castle shapes; an old Lv2/Lv3 becomes Lv4/Lv7 with the same numbers', () => {
+  const ids = Object.keys(E.KEEP).map(k => E.KEEP[k].id);
+  assert.deepStrictEqual(ids, ['palisade', 'earth', 'stone', 'tower', 'gate', 'double', 'moat', 'pavilion', 'grand', 'imperial']);
+  for (let lv = 2; lv <= 10; lv++) {
+    assert.ok(E.KEEP[lv].hp > E.KEEP[lv - 1].hp, 'wall grows at Lv' + lv);
+    if (E.KEEP[lv - 1].every) assert.ok(E.KEEP[lv].every <= E.KEEP[lv - 1].every && E.KEEP[lv].dmg >= E.KEEP[lv - 1].dmg, 'archers never get weaker at Lv' + lv);
+  }
+  const spent = n => { let c = 0; for (let l = 1; l < n; l++) c += E.keepCost(l); return c; };
+  assert.strictEqual(spent(4), 300, 'old Lv2 cost 300');
+  assert.strictEqual(spent(7), 900, 'old Lv3 cost 300 + 600');
+  assert.deepStrictEqual([1, 2, 3, undefined, 0].map(E.keepFromOld), [1, 4, 7, 1, 1]);
+  assert.deepStrictEqual([E.KEEP[4].hp, E.KEEP[4].every, E.KEEP[4].dmg, E.KEEP[4].range], [1.2, 3, 30, 110], 'old Lv2 numbers');
+  assert.deepStrictEqual([E.KEEP[7].hp, E.KEEP[7].every, E.KEEP[7].dmg, E.KEEP[7].range], [1.4, 2, 40, 130], 'old Lv3 numbers');
+  const T = require(path.resolve(APP, 'toon.js'));
+  const svgs = [];
+  for (let lv = 1; lv <= 10; lv++) svgs.push(T.castleSvg(lv, 'shu', 0).replace(/id="[a-z]\d+"|url\(#[a-z]\d+\)/g, ''));
+  assert.strictEqual(new Set(svgs).size, 10, 'each level draws its own castle');
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  assert.ok(G.includes("r.keepV === 2 ? (+r.keep || 1) : E.keepFromOld(r.keep)") && G.includes('keepV: 2'), 'old records are moved over once');
+  assert.ok(G.includes("TOON.castleSvg(lv,") && G.includes("'is-grow'"), 'the prep card shows the castle and grows it on a level-up');
+  const H = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+  assert.ok(/<img class="keep-pic" id="keepPic"/.test(H));
+  const I = fs.readFileSync(path.join(APP, 'i18n.js'), 'utf8');
+  for (const id of ids) assert.strictEqual((I.match(new RegExp("'keep\\." + id + "'", 'g')) || []).length, 2, 'KO and EN name for ' + id);
 });

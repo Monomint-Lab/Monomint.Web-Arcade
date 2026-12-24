@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.21.0)
+/* MonoMint · NO.15 삼국 대행진 — KO/EN dictionary (v1.22.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows the Korean page. Unit names, nations, classes and moves
    live in units.js next to their pixel art (ko/en on each entry). */
@@ -143,6 +143,24 @@ window.MM_I18N = {
     'castle.longxi': '농서성', 'castle.xingshi': '흥세 산채', 'castle.taohe': '조수 진채', 'castle.qushan': '국산 두 성', 'castle.didao': '적도성', 'castle.xiangwu': '양무성',
     'castle.taoxi': '조수 서쪽 진채', 'castle.duangu': '단곡 영채', 'castle.changcheng': '장성 창고', 'castle.houhe': '후화 진채', 'castle.jiange': '검각 관문', 'castle.mianzhu': '면죽성',
     'river.tao': '조수', 'mount.jianmen': '검문산',
+    /* v1.22.0 chapter 5 */
+    'chapter.5': '삼국의 끝',
+    'stage.49': '영안 지키기', 'stage.49.foe': '정봉·주연의 오나라 군', 'stage.49.note': '촉이 무너진 뒤 나헌이 영안(백제성)을 지켜 보협·육항의 오나라 군을 여섯 달 동안 막아 낸 싸움',
+    'stage.50': '서릉 구원', 'stage.50.foe': '육손·정봉의 오나라 군', 'stage.50.note': '서릉의 보천이 진나라로 넘어오자 구하러 간 양조의 군이 육항의 포위 진채와 맞선 싸움',
+    'stage.51': '강릉 큰 둑', 'stage.51.foe': '육손·서성의 오나라 군', 'stage.51.note': '양호가 물길로 군량을 나르려 하자 육항이 강릉의 큰 둑을 먼저 터 버린 싸움',
+    'stage.52': '단양성', 'stage.52.foe': '주태·장흠의 오나라 군', 'stage.52.note': '옛 촉 땅 익주에서 배를 지어 장강을 내려온 왕준의 수군이 서릉협 들머리의 단양성을 친 싸움',
+    'stage.53': '쇠사슬 끊기', 'stage.53.foe': '능통의 오나라 수군', 'stage.53.note': '오나라가 강을 가로질러 친 쇠사슬을 왕준이 기름 뗏목에 불을 붙여 녹여 끊은 밤 싸움',
+    'stage.54': '서릉 함락', 'stage.54.foe': '주태·서성의 오나라 군', 'stage.54.note': '쇠사슬이 풀린 뒤 왕준이 서릉을 빼앗고 오나라 장군 유헌을 사로잡은 싸움',
+    'stage.55': '형문·이도', 'stage.55.foe': '정보·한당의 오나라 군', 'stage.55.note': '왕준이 형문과 이도 두 성을 잇달아 빼앗아 장강 길을 연 싸움',
+    'stage.56': '낙향 밤 기습', 'stage.56.foe': '감녕·주환의 오나라 군', 'stage.56.note': '두예가 보낸 주지의 군사 팔백이 밤에 강을 건너 낙향의 오나라 도독 손흠을 놀라게 한 싸움',
+    'stage.57': '하구', 'stage.57.foe': '태사자·주태의 오나라 군', 'stage.57.note': '왕준의 수군이 장강과 한수가 만나는 하구를 빼앗은 싸움',
+    'stage.58': '무창 항복', 'stage.58.foe': '여몽·정보의 오나라 군', 'stage.58.note': '진나라 군이 다가오자 무창을 지키던 오나라 장수들이 성을 내주고 항복한 싸움',
+    'stage.59': '판교 싸움', 'stage.59.foe': '장소·황개의 오나라 군', 'stage.59.note': '오나라 승상 장제가 마지막 군을 이끌고 강을 건넜다가 판교에서 왕혼에게 진 싸움',
+    'stage.60': '석두성', 'stage.60.foe': '손권의 오나라 군', 'stage.60.note': '왕준의 배가 건업 석두성 아래에 닿아 손호가 항복하고 삼국 시대가 끝난 싸움',
+    'castle.yongan': '영안성', 'castle.xilingwei': '서릉 포위 진채', 'castle.dadi': '강릉 큰 둑', 'castle.danyang': '단양성', 'castle.tiesuo': '서릉협 쇠사슬', 'castle.xiling': '서릉성',
+    'castle.jingmen': '형문 진채', 'castle.lexiang': '낙향성', 'castle.xiakou': '하구성', 'castle.wuchang': '무창성', 'castle.banqiao': '판교 진채', 'castle.shitou': '석두성',
+    'mount.wushan': '무산', 'lake.dongting': '동정호',
+    'allClearEnd': '{n}장 12곳을 모두 깼어요. 200년에서 280년까지 삼국 이야기를 끝까지 걸었어요. 별이 모자란 곳은 다시 도전해 보세요.',
 
     'rosterTitle': '장수 도감',
     'rosterHint': '카드를 눌러 살펴보고, 조각과 엽전으로 레벨을 올려요.',
@@ -801,6 +819,24 @@ window.MM_I18N = {
     'castle.longxi': 'Longxi', 'castle.xingshi': 'Xingshi Fort', 'castle.taohe': 'Tao River Camp', 'castle.qushan': 'Qushan Forts', 'castle.didao': 'Didao', 'castle.xiangwu': 'Xiangwu',
     'castle.taoxi': 'West Tao Camp', 'castle.duangu': 'Duangu Camp', 'castle.changcheng': 'Changcheng Depot', 'castle.houhe': 'Houhe Camp', 'castle.jiange': 'Jiange Pass', 'castle.mianzhu': 'Mianzhu',
     'river.tao': 'Tao R.', 'mount.jianmen': 'Jianmen',
+    /* v1.22.0 chapter 5 */
+    'chapter.5': 'The End of the Three Kingdoms',
+    'stage.49': 'Hold Yong\'an', 'stage.49.foe': 'Ding Feng and Zhu Ran\'s Wu army', 'stage.49.note': 'After Shu falls, Luo Xian holds Yong\'an (Baidi) for six months against Bu Xie and Lu Kang of Wu',
+    'stage.50': 'Relieve Xiling', 'stage.50.foe': 'Lu Xun and Ding Feng\'s Wu army', 'stage.50.note': 'Bu Chan of Xiling goes over to Jin, and Yang Zhao\'s relief army meets Lu Kang\'s siege camp',
+    'stage.51': 'The great dam of Jiangling', 'stage.51.foe': 'Lu Xun and Xu Sheng\'s Wu army', 'stage.51.note': 'Yang Hu means to ship grain by water, and Lu Kang breaks the great dam at Jiangling first',
+    'stage.52': 'Danyang fort', 'stage.52.foe': 'Zhou Tai and Jiang Qin\'s Wu army', 'stage.52.note': 'Wang Jun\'s fleet, built in Yizhou in the old land of Shu, sails down the Yangtze and storms Danyang at the mouth of the Xiling Gorge',
+    'stage.53': 'Cut the chains', 'stage.53.foe': 'Ling Tong\'s Wu fleet', 'stage.53.note': 'Wu stretches iron chains across the river, and Wang Jun burns through them with oil-soaked rafts at night',
+    'stage.54': 'Fall of Xiling', 'stage.54.foe': 'Zhou Tai and Xu Sheng\'s Wu army', 'stage.54.note': 'With the chains gone, Wang Jun takes Xiling and captures the Wu general Liu Xian',
+    'stage.55': 'Jingmen and Yidao', 'stage.55.foe': 'Cheng Pu and Han Dang\'s Wu army', 'stage.55.note': 'Wang Jun takes the towns of Jingmen and Yidao one after the other and opens the river road',
+    'stage.56': 'Night raid on Lexiang', 'stage.56.foe': 'Gan Ning and Zhu Huan\'s Wu army', 'stage.56.note': 'Du Yu sends Zhou Zhi with 800 men across the river at night, and they shake the Wu commander Sun Xin at Lexiang',
+    'stage.57': 'Xiakou', 'stage.57.foe': 'Taishi Ci and Zhou Tai\'s Wu army', 'stage.57.note': 'Wang Jun\'s fleet takes Xiakou, where the Han flows into the Yangtze',
+    'stage.58': 'Wuchang surrenders', 'stage.58.foe': 'Lu Meng and Cheng Pu\'s Wu army', 'stage.58.note': 'As the Jin army draws near, the Wu generals holding Wuchang give up the city',
+    'stage.59': 'Battle of Banqiao', 'stage.59.foe': 'Zhang Zhao and Huang Gai\'s Wu army', 'stage.59.note': 'Wu chancellor Zhang Ti crosses the river with the last army and falls to Wang Hun at Banqiao',
+    'stage.60': 'Shitou', 'stage.60.foe': 'Sun Quan\'s Wu army', 'stage.60.note': 'Wang Jun\'s ships reach Shitou below Jianye, Sun Hao surrenders, and the Three Kingdoms come to an end',
+    'castle.yongan': 'Yong\'an', 'castle.xilingwei': 'Xiling Siege Camp', 'castle.dadi': 'Jiangling Dam', 'castle.danyang': 'Danyang Fort', 'castle.tiesuo': 'Xiling Gorge Chains', 'castle.xiling': 'Xiling',
+    'castle.jingmen': 'Jingmen Camp', 'castle.lexiang': 'Lexiang', 'castle.xiakou': 'Xiakou', 'castle.wuchang': 'Wuchang', 'castle.banqiao': 'Banqiao Camp', 'castle.shitou': 'Shitou',
+    'mount.wushan': 'Wushan', 'lake.dongting': 'Dongting L.',
+    'allClearEnd': 'All 12 places of chapter {n} cleared. You have walked the whole story of the Three Kingdoms, from 200 to 280. Replay any place that still needs stars.',
 
     'rosterTitle': 'Hero codex',
     'rosterHint': 'Tap a card to look, and level up with shards and coins.',

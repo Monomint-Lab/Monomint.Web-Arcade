@@ -23,7 +23,7 @@ window.MM_I18N = {
     'g.hHint': '힌트', 'g.hint1': '살짝 힌트는 무료입니다. 지금 자리로는 상자를 다 채울 수 없는 고양이가 「여긴 좁다냥!」 하고 알려 줍니다. 잘못 앉은 고양이가 없으면 다음에 앉을 고양이가 손을 듭니다. 정답 자리는 알려 주지 않습니다.',
     'g.hint2': '큰 힌트는 영상 보상용으로, 한 마리를 제자리에 앉혀 줍니다. 지금은 광고가 연결돼 있지 않아 버튼이 보이지 않습니다.',
     'g.thStage': '단계', 'g.thBox': '상자', 'g.thSoft': '살짝 힌트', 'g.thBig': '큰 힌트',
-    'g.none': '없음', 'g.n1': '1번', 'g.n2': '2번', 'g.n3': '3번', 'g.n3b': '3번', 'g.n4': '4번', 'g.n5': '5번', 'g.box5': '5×6 · 돌리기',
+    'g.none': '없음', 'g.n1': '1번', 'g.n2': '2번', 'g.n3': '3번', 'g.n3b': '3번', 'g.n4': '4번', 'g.n5': '5번', 'g.box5': '5×6 · 돌리기', 'g.boxMore': '4×5 ~ 6×7 · 일부 돌리기',
     'g.hFace': '고양이 얼굴', 'g.face': '모양마다 타고난 얼굴이 있습니다. 2칸 아기냥, 일자 롱냥, 네모 뚱냥, ㄱ자 새침냥, T자 장난냥, S자 유연냥. 앉은 자리에 따라 표정도 바뀝니다. 구석은 흐뭇, 맨 위는 대장, 맨 아래는 식빵, 옆벽은 윙크, 꽉 끼이면 만두, 휑하면 식은땀입니다.',
     'g.hRec': '기록', 'g.rec': '진행 상태와 연속 기록은 이 기기의 브라우저에만 저장됩니다.', 'g.open': '상자 열기 →',
     'g.privacy': '개인정보처리방침', 'g.terms': '이용약관'
@@ -51,7 +51,7 @@ window.MM_I18N = {
     'g.hHint': 'Hints', 'g.hint1': 'Small hints are free. A cat that can\'t fit where it is says “Too tight here!” If no cat is sitting wrong, the next cat raises a paw. The correct spot is never shown.',
     'g.hint2': 'Big hints are a video reward: they seat one cat where it belongs. No ad is connected right now, so the button is hidden.',
     'g.thStage': 'Level', 'g.thBox': 'Box', 'g.thSoft': 'Small hint', 'g.thBig': 'Big hint',
-    'g.none': 'none', 'g.n1': '1 use', 'g.n2': '2 uses', 'g.n3': '3 uses', 'g.n3b': '3 uses', 'g.n4': '4 uses', 'g.n5': '5 uses', 'g.box5': '5×6 · Turn',
+    'g.none': 'none', 'g.n1': '1 use', 'g.n2': '2 uses', 'g.n3': '3 uses', 'g.n3b': '3 uses', 'g.n4': '4 uses', 'g.n5': '5 uses', 'g.box5': '5×6 · Turn', 'g.boxMore': '4×5 to 6×7 · some turn',
     'g.hFace': 'Cat faces', 'g.face': 'Each shape has its own face: 2-square Baby Cat, straight Long Cat, square Chubby Cat, L-shape Prim Cat, T-shape Prankster, S-shape Bendy. Faces change with the seat: corners look smug, the top is the boss, the bottom is a loaf, side walls wink, a tight squeeze is a dumpling, and an empty spot gets a sweat drop.',
     'g.hRec': 'Records', 'g.rec': 'Progress and streaks are saved only in this device\'s browser.', 'g.open': 'Open the box →',
     'g.privacy': 'Privacy Policy', 'g.terms': 'Terms'

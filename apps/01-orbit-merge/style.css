@@ -1488,3 +1488,12 @@ body.a11y-reduce .restart:active, body.a11y-reduce .over-copy:active { transform
 /* v1.18.0 — undo button */
 .hold .undo-ico{font-size:22px;line-height:1;}
 .hold#undoBtn .tray-n{font-size:13px;white-space:nowrap;}
+
+/* v1.19.0 — replay is the last row of the result panel and stays pinned to the
+   bottom, so one thumb tap starts the next run even when the panel scrolls. */
+#againBtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+#againBtn::before { content: '↻'; font-size: 1.25em; line-height: 1; }
+@media (max-width: 639px) {
+  #oscrOver .over-primary { position: sticky; bottom: 0; z-index: 1; }
+  #oscrOver .over-primary > .btn { min-height: 60px !important; margin-top: 10px; font-size: 18px; }
+}

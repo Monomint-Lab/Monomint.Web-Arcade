@@ -1149,9 +1149,14 @@
     if (undoTextEl) { undoTextEl.textContent = t('tray.undo', { n: S.undoLeft }); }
     if (undoBtn) {
       var playing = S.mode === 'playing';
-      var none = !S.undo || S.undoLeft <= 0;
+      var adUndo = canUndoAd();
+      var none = !S.undo || (S.undoLeft <= 0 && !adUndo);
       undoBtn.disabled = !playing || none || !!S.fall || !!S.endAt || !!S.reward;
       undoBtn.setAttribute('aria-label', t('a11y.undo', { n: S.undoLeft }));
+      if (adUndo) {
+        if (undoTextEl) { undoTextEl.textContent = t('tray.undoAd'); }
+        undoBtn.setAttribute('aria-label', t('a11y.undoAd'));
+      }
     }
   }
 
@@ -1717,10 +1722,34 @@
     return snap;
   }
 
+  /* v1.19.0 — rewarded-ad slot for a spent undo. Only the hook: no SDK, and
+     with no provider in MMAdGate the button stays disabled as before. Normal
+     runs only, once per run. The reward is one more undo of the kept drop. */
+  var UNDO_AD = { placement: 'undo', limit: 1, give: { ko: '되돌리기 1번', en: 'one undo' } };
+  function canUndoAd() {
+    return !!(window.MMAdGate && !S.dailyRun && S.undo && S.undoLeft <= 0 &&
+      MMAdGate.available(APP_ID, UNDO_AD.placement, UNDO_AD.limit));
+  }
+  function offerUndoAd() {
+    S.reward = 'undo';
+    S.paused = true;
+    pointerDown = false;
+    activePointerId = null;
+    MMAdGate.offer({
+      app: APP_ID, placement: UNDO_AD.placement, limit: UNDO_AD.limit, give: UNDO_AD.give,
+      onClose: function (result) {
+        if (S.reward !== 'undo') { return; }    // the run was restarted meanwhile
+        if (result === 'rewarded') { S.undoLeft += 1; }
+        closeReward();
+      }
+    });
+  }
+
   function useUndo() {
     var snap = S.undo;
     if (S.mode !== 'playing' || S.paused || S.fall || S.endAt || S.reward) { return; }
-    if (!snap || S.undoLeft <= 0) { return; }
+    if (!snap) { return; }
+    if (S.undoLeft <= 0) { if (canUndoAd()) { offerUndoAd(); } return; }
     UNDO_KEYS.forEach(function (k) { S[k] = snap[k]; });
     S.cols = snap.cols.map(function (col) {
       return col.map(function (lvl) { return { lvl: lvl, t0: -9999, pop: false }; });

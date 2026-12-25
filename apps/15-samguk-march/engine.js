@@ -40,7 +40,7 @@
   var LEFT_FRONT = 4 + CASTLE_W;          // enemy castle's front edge
   var RIGHT_FRONT = 390 - 4 - CASTLE_W;   // your castle's front edge
   var SPAWN_GAP = 10;
-  var SEP_GAP = 0.8, SEP_SPEED = 1.6, LANE_W = 64, CROWD = 30, STICK = 10;   /* sideways spread: lanes, lanes/s, px */
+  var SEP_GAP = 0.8, SEP_SPEED = 1.6, LANE_W = 64, CROWD = 40, STICK = 10;   /* sideways spread: lanes, lanes/s, px */
   var BODY = 9;                           // half body width used for "in range"
   var ROUND_S = 180;                      // 3 minutes
   var FOOD_START = 50;
@@ -742,7 +742,7 @@
     /* v1.23.1: the die above is only kept so later rolls do not move; the column comes from the muster order.
        Swords fill from the middle, shooters from the wings. The canyon road keeps to its middle band. */
     var rear = d.range >= RANGED ? 1 : 0, nth = (s.mustered || (s.mustered = [0, 0]))[rear]++;
-    u.lane = this.terr.file ? [2, 1.2, 2.8][nth % 3] : (rear ? [0, 4, 1, 3, 2] : [2, 1, 3, 0, 4])[nth % 5];
+    u.lane = this.terr.file ? 2 : (rear ? [0, 4, 1, 3, 2] : [2, 1, 3, 0, 4])[nth % 5];
     this.units.push(u);
     s.deployed++;
     this.emit({ k: 'spawn', side: side, x: u.x, lane: u.lane, uid: u.uid, id: d.id, tier: d.tier });
@@ -820,7 +820,8 @@
 
   /* v1.23.1 sideways only: friends at the same depth push apart. Depth (x) is never touched, so march times stay. */
   Battle.prototype.separate = function (dt) {
-    var lo = this.terr.file ? 1 : 0, hi = 4 - lo, list = this.units, step = SEP_SPEED * dt;
+    if (this.terr.file) return;   /* v1.6.0: the canyon road takes one file */
+    var lo = 0, hi = 4, list = this.units, step = SEP_SPEED * dt;
     for (var i = 0; i < list.length; i++) {
       var a = list[i];
       if (a.dead) continue;

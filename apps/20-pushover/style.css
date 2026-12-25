@@ -296,4 +296,9 @@ html .mm-lang-btn .is-on { color: #b0214e; }
 .help li + li { margin-top: 6px; }
 .help a { display: inline-flex; align-items: center; min-height: 44px; color: #b0214e; }
 .help .mm-btn { width: 100%; min-height: 52px; font-size: 16px; background: #c92a5c; border-color: #c92a5c; color: #fff; box-shadow: 0 4px 0 #8a1a3e; }
-@media (max-width: 359px) { .hud, .hud-right { gap: 2px; } }
+@media (max-width: 359px) {
+  .hud, .hud-right { gap: 2px; }
+  .hud-brand { gap: 4px; }
+  .hud-title { font-size: 14px; }
+  .hud .mm-pill { padding: 0 4px; letter-spacing: 0; }
+}

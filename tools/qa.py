@@ -65,8 +65,8 @@ PAGES = (
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
     {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.22.0"},
     {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.22.0"},
-    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.1.1"},
-    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.1.1"},
+    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.1.2"},
+    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.1.2"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
     {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.0"},
     {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.4.2"},
@@ -471,7 +471,7 @@ JS_ALBUM = r"""
                         mini: vis('playScreen'), panel: vis('resultPanel'), detailOpen: vis('detail'),
                         doneBtn: vis('packDoneBtn'), flipBtn: vis('flipAllBtn'),
                         start: document.getElementById('startBtn').innerText.trim(),
-                        pcH: h('#fan .pc-in'), faceH: h('#fan .pc.is-flip .mc'), cellH: h('#grid button.cell .mc'), bigH: h('#detailCard .mc'),
+                        pcH: h('#fan .pc-in'), artH: h('#detailCard .mc-art'), artW: (document.querySelector('#detailCard .mc-art') || {getBoundingClientRect: () => ({width: 0})}).getBoundingClientRect().width, faceH: h('#fan .pc.is-flip .mc'), cellH: h('#grid button.cell .mc'), bigH: h('#detailCard .mc'),
                         fighterH: h('#sideP .fighter .mc')}, g.state());
 }
 """
@@ -2788,6 +2788,8 @@ def run(live=False):
             if aa is not None and not (aa.get("cellH", 0) >= 100):
                 al_fail("album cards are not visible (cell card height %spx, expected ≥100)" % aa.get("cellH")); al_ok = False
             dt = al.get("detail")
+            if dt is not None and dt.get("artW") and not (dt.get("artH", 0) >= dt["artW"] * 0.6):
+                al_fail("the picture window on the big card is squashed (%sx%spx, expected height ≥ 60%% of width)" % (round(dt["artW"]), dt.get("artH"))); al_ok = False
             if dt is not None and not (dt.get("bigH", 0) >= 300):
                 al_fail("the big card is not visible (height %spx, expected ≥300)" % dt.get("bigH")); al_ok = False
             if dt is not None and not (dt.get("detailOpen") and dt.get("detail")):

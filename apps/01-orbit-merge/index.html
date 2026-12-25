@@ -60,7 +60,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.17.1">
+<link rel="stylesheet" href="style.css?v=1.18.0">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
 <script>
   /* v1.7.5 — ?mode=daily opens today's challenge directly. Tagging <html>
@@ -81,16 +81,16 @@
 
   <header class="hud">
     <div class="hud-block">
-      <span class="hud-label" id="scoreLabel">SCORE</span>
+      <span class="hud-label" id="scoreLabel">점수</span>
       <span class="hud-value" id="score">0</span>
     </div>
     <div class="hud-center">
-      <div class="chain" id="chain">COMBO ×0</div>
+      <div class="chain" id="chain">콤보 ×0</div>
       <div class="fever" aria-hidden="true"><div class="fever-fill" id="fever"></div></div>
     </div>
     <div class="hud-block hud-block--right">
       <div class="best">
-        <span class="hud-label">BEST</span>
+        <span class="hud-label" data-i18n="hud.best">최고</span>
         <span class="hud-value hud-value--sm" id="best">0</span>
       </div>
       <span class="lang-slot" data-lang-slot></span>
@@ -129,10 +129,10 @@
             </svg>
             <span class="st-brand-txt">
               <b>Mono<span>Mint</span></b>
-              <i data-i18n="brand.no">NO.01 · 별수없다</i>
+              <i data-i18n="brand.no">1번 · 별수없다</i>
             </span>
           </a>
-          <span class="st-ver">v1.17.1</span>
+          <span class="st-ver">v1.18.0</span>
         </div>
         <h1 class="title" data-i18n-html="title.h1">별수<span>없다</span></h1>
         <p class="tagline" data-i18n-html="tagline">같은 숫자끼리 붙이면 펑, 더 커져요.</p>
@@ -154,7 +154,7 @@
 
     <section class="overlay overlay--pause hidden" id="oscrPause" role="dialog" aria-modal="false" aria-labelledby="pauseTitle">
       <div class="panel">
-        <p class="eyebrow">PAUSED</p>
+        <p class="eyebrow" data-i18n="pause.eyebrow">잠시 멈춤</p>
         <h2 class="pause-title" id="pauseTitle" data-i18n="pause.title">일시정지</h2>
         <button class="btn btn--primary" id="resumeBtn" type="button" data-i18n="pause.resume">계속하기</button>
         <p class="pause-hint" data-i18n="pause.hint">P 또는 Esc로도 멈추고 이어 할 수 있어요</p>
@@ -166,7 +166,7 @@
          players do not see it. Never in the daily challenge. -->
     <section class="overlay overlay--pause overlay--rescue hidden" id="oscrRescue" role="dialog" aria-modal="false" aria-labelledby="rescueTitle">
       <div class="panel">
-        <p class="eyebrow" id="rescueEyebrow">RESCUE</p>
+        <p class="eyebrow" id="rescueEyebrow">도움</p>
         <h2 class="pause-title" id="rescueTitle" data-i18n="rescue.title">한 열이 꽉 찼어요</h2>
         <p class="pause-hint" id="rescueSub" data-i18n="rescue.sub">한 열이 더 차면 끝나요. 광고를 보고 도움을 받을까요?</p>
         <button class="btn btn--primary" id="rescueMainBtn" type="button" data-i18n="rescue.bomb">광고 보고 폭탄 · 높은 열 3칸 비우기</button>
@@ -178,9 +178,9 @@
     </section>
     <section class="overlay overlay--over hidden" id="oscrOver">
       <div class="panel">
-        <p class="eyebrow" id="overTitle" tabindex="-1">GAME OVER</p>
+        <p class="eyebrow" id="overTitle" tabindex="-1" data-i18n="over.title">게임 끝</p>
         <div class="final">
-          <div class="final-score"><span data-i18n="over.score">점수</span> <span id="finalScore">0</span> <span data-i18n="over.best">최고</span> <span id="finalBest">0</span><span class="badge hidden" id="newRecord">NEW</span></div>
+          <div class="final-score"><span data-i18n="over.score">점수</span> <span id="finalScore">0</span> <span data-i18n="over.best">최고</span> <span id="finalBest">0</span><span class="badge hidden" id="newRecord" data-i18n="over.newBadge">신기록</span></div>
         </div>
         <div class="over-primary">
           <button class="btn btn--primary" id="againBtn" type="button" style="min-height:44px;" data-i18n="over.again">다시 하기</button>
@@ -243,7 +243,7 @@
       <div class="sheet-panel">
         <div class="sheet-head">
           <div class="sheet-title-wrap">
-            <p class="eyebrow eyebrow--tight">MY RECORDS</p>
+            <p class="eyebrow eyebrow--tight" data-i18n="sheet.eyebrow">내 기록</p>
             <h2 class="sheet-title" id="statsTitle" data-i18n="sheet.records">기록</h2>
           </div>
           <button class="icon-btn" id="statsClose" type="button" aria-label="기록 닫기" data-i18n-aria-label="a11y.closeStats">
@@ -329,14 +329,13 @@
   </main>
 
   <div class="tray">
-    <button class="hold" id="holdBtn" type="button" aria-label="코어 보류 — 3회 남음" title="H · 코어 보류" data-i18n-title="tray.holdTitle">
-      <span class="tray-k">HOLD</span>
-      <span class="chip chip--hold is-empty" id="holdChip"><b id="holdLv">–</b></span>
-      <span class="tray-n" id="holdUses">3회</span>
+    <button class="hold" id="undoBtn" type="button" aria-label="되돌리기 — 3회 남음" title="H · 방금 놓은 1수 되돌리기" data-i18n-title="tray.undoTitle" disabled>
+      <span class="undo-ico" aria-hidden="true">↩</span>
+      <span class="tray-n" id="undoText">되돌리기 3회</span>
     </button>
     <div class="tray-tail">
       <div class="nexts" aria-label="다음에 떨어질 코어" data-i18n-aria-label="a11y.next">
-        <span class="tray-k">NEXT</span>
+        <span class="tray-k" data-i18n="hud.next">다음</span>
         <span class="chip chip--sm" id="nx1"><b id="nextLv1">1</b></span>
         <span class="chip chip--sm" id="nx2"><b id="nextLv2">1</b></span>
       </div>
@@ -359,18 +358,18 @@
       <a href="../../" data-offsite>← MonoMint</a>
       <span aria-hidden="true" data-offsite>·</span>
       <a href="guide.html" data-i18n="foot.guide">가이드·공략</a>
-      <span class="mm-foot-kb" aria-hidden="true" data-i18n="foot.kb">· 끌어서 놓기 / ← → Space · Space ×2 착지</span>
+      <span class="mm-foot-kb" aria-hidden="true" data-i18n="foot.kb">· 끌어서 놓기 / ← → 스페이스 · 스페이스 두 번이면 착지</span>
     </p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.17.1"></script>
+<script src="i18n.js?v=1.18.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
 <script src="../../assets/portal.js?v=1.1.0"></script>
-<script src="audio.js?v=1.17.1"></script>
+<script src="audio.js?v=1.18.0"></script>
 <script src="../../assets/mm-adgate.js?v=1.0.1"></script>
-<script src="rules.js?v=1.17.1"></script>
-<script src="game.js?v=1.17.1"></script>
+<script src="rules.js?v=1.18.0"></script>
+<script src="game.js?v=1.18.0"></script>
 <script src="../../assets/feel.js?v=1.0.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>

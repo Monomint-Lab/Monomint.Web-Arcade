@@ -1484,3 +1484,7 @@ html :focus-visible { outline-color: rgba(255, 201, 60, .8); }
 body.a11y-reduce .btn:active, body.a11y-reduce .icon-btn:active, body.a11y-reduce .hold:active,
 body.a11y-reduce .restart:active, body.a11y-reduce .over-copy:active { transform: none; }
 
+
+/* v1.18.0 — undo button */
+.hold .undo-ico{font-size:22px;line-height:1;}
+.hold#undoBtn .tray-n{font-size:13px;white-space:nowrap;}

@@ -40,6 +40,7 @@
   var LEFT_FRONT = 4 + CASTLE_W;          // enemy castle's front edge
   var RIGHT_FRONT = 390 - 4 - CASTLE_W;   // your castle's front edge
   var SPAWN_GAP = 10;
+  var SEP_GAP = 0.8, SEP_SPEED = 1.6, LANE_W = 64, CROWD = 40, STICK = 10;   /* sideways spread: lanes, lanes/s, px */
   var BODY = 9;                           // half body width used for "in range"
   var ROUND_S = 180;                      // 3 minutes
   var FOOD_START = 50;
@@ -738,7 +739,10 @@
       cool: 0.35, atkAnim: 0, hurt: 0, stun: 0, kb: 0, buff: 0,
       slow: 0, weak: 0, debT: 0, burn: 0, burnT: 0, healT: 0, walkT: 0, ambT: 0, chainT: 0, dead: false
     };
-    if (this.terr.file) u.lane = 2;   /* v1.6.0: the canyon road takes one file */
+    /* v1.23.1: the die above is only kept so later rolls do not move; the column comes from the muster order.
+       Swords fill from the middle, shooters from the wings. The canyon road keeps to its middle band. */
+    var rear = d.range >= RANGED ? 1 : 0, nth = (s.mustered || (s.mustered = [0, 0]))[rear]++;
+    u.lane = this.terr.file ? 2 : (rear ? [0, 4, 1, 3, 2] : [2, 1, 3, 0, 4])[nth % 5];
     this.units.push(u);
     s.deployed++;
     this.emit({ k: 'spawn', side: side, x: u.x, lane: u.lane, uid: u.uid, id: d.id, tier: d.tier });
@@ -812,6 +816,46 @@
     var castleGap = u.side === 0 ? (u.x - LEFT_FRONT) : (RIGHT_FRONT - u.x);
     if (best && bestD - BODY * 2 <= castleGap) return { unit: best, gap: Math.max(0, bestD - BODY * 2) };
     return { unit: null, gap: Math.max(0, castleGap) };
+  };
+
+  /* v1.23.1 sideways only: friends at the same depth push apart. Depth (x) is never touched, so march times stay. */
+  Battle.prototype.separate = function (dt) {
+    if (this.terr.file) return;   /* v1.6.0: the canyon road takes one file */
+    var lo = 0, hi = 4, list = this.units, step = SEP_SPEED * dt;
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i];
+      if (a.dead) continue;
+      for (var j = i + 1; j < list.length; j++) {
+        var b = list[j];
+        if (b.dead || b.side !== a.side || Math.abs(a.x - b.x) >= BODY * 2) continue;
+        var diff = a.lane - b.lane;
+        if (Math.abs(diff) >= SEP_GAP) continue;
+        var way = diff > 0 || (diff === 0 && a.uid > b.uid) ? 1 : -1;
+        a.lane = Math.max(lo, Math.min(hi, a.lane + way * step));
+        b.lane = Math.max(lo, Math.min(hi, b.lane - way * step));
+      }
+    }
+  };
+
+  /* v1.23.1: among the foes already within reach, take the closest on the field (depth and side), leaning away
+     from ones that friends are already on. Reach and marching still come from frontTarget. */
+  Battle.prototype.pickTarget = function (u, ft) {
+    if (!ft.unit) return null;
+    var reach = this.reachOf(u, ft), d = dir(u.side), best = ft.unit, bestS = Infinity;
+    for (var i = 0; i < this.units.length; i++) {
+      var o = this.units[i];
+      if (o.dead || o.side === u.side) continue;
+      var ahead = (o.x - u.x) * d;
+      if (ahead < -BODY || ahead - BODY * 2 > reach) continue;
+      var score = Math.hypot(ahead, (o.lane - u.lane) * LANE_W) - (o.uid === u.tgt ? STICK : 0);
+      for (var j = 0; j < this.units.length; j++) {
+        var f = this.units[j];
+        if (f !== u && !f.dead && f.side === u.side && f.tgt === o.uid) score += CROWD;
+      }
+      if (score < bestS) { bestS = score; best = o; }
+    }
+    u.tgt = best.uid;
+    return best;
   };
 
   /* v1.23.0 how close u must be to hit what is in front: its range for a soldier, at most SIEGE for a castle */
@@ -978,18 +1022,21 @@
       var ft = this.frontTarget(u);
       u.cool -= dt;
       if (ft.gap <= this.reachOf(u, ft)) {
+        var foe = this.pickTarget(u, ft);
+        /* a sword closes in sideways on the one it is fighting */
+        if (foe && d.range < RANGED && Math.abs(foe.lane - u.lane) > SEP_GAP) u.lane += (foe.lane > u.lane ? 1 : -1) * SEP_SPEED * dt;
         if (u.cool <= 0) {
           u.cool = d.rate;
           u.atkAnim = 0.22;
           if (d.range >= RANGED) {
-            var tx = ft.unit ? ft.unit.x : (u.side === 0 ? LEFT_FRONT : RIGHT_FRONT);
-            this.shots.push({ from: u, target: ft.unit, x: u.x, x0: u.x, tx: tx, side: u.side, lane: u.lane,
+            var tx = foe ? foe.x : (u.side === 0 ? LEFT_FRONT : RIGHT_FRONT);
+            this.shots.push({ from: u, target: foe, x: u.x, x0: u.x, tx: tx, side: u.side, lane: u.lane,
               kind: d.cls === 'strat' ? 'orb' : 'arrow', fire: d.id === 'zhouyu' || d.id === 'zhugeliang' });
             /* v1.6.0: the page draws the bow or fan going off, aimed at the target's column */
-            this.emit({ k: 'shoot', x: u.x, lane: u.lane, uid: u.uid, side: u.side, id: d.id, tl: ft.unit ? ft.unit.lane : u.lane });
+            this.emit({ k: 'shoot', x: u.x, lane: u.lane, uid: u.uid, side: u.side, id: d.id, tl: foe ? foe.lane : u.lane });
           } else {
-            this.strike(u, ft.unit);
-            this.emit({ k: 'swing', x: u.x, lane: u.lane, uid: u.uid, side: u.side, id: d.id, tl: ft.unit ? ft.unit.lane : u.lane });
+            this.strike(u, foe);
+            this.emit({ k: 'swing', x: u.x, lane: u.lane, uid: u.uid, side: u.side, id: d.id, tl: foe ? foe.lane : u.lane });
           }
         }
       } else if (this.terr.file && this.queued(u)) {
@@ -999,6 +1046,8 @@
         u.x += dir(u.side) * d.speed * (1 - u.slow) * this.speedMul(u) * dt;
       }
     }
+
+    this.separate(dt);
 
     /* projectiles */
     for (i = this.shots.length - 1; i >= 0; i--) {
@@ -1334,7 +1383,7 @@
   }
 
   return {
-    VERSION: '1.23.0',
+    VERSION: '1.23.1',
     MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
     missionsFor: missionsFor, missionStep: missionStep,
     pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor, trainCost: trainCost, trainCheck: trainCheck,

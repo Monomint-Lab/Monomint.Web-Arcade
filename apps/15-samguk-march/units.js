@@ -1505,7 +1505,7 @@
   }
 
   return {
-    VERSION: '1.23.0',
+    VERSION: '1.23.1',
     PALETTE: PALETTE, NATIONS: NATIONS, TIERS: TIERS, CLASSES: CLASSES, COUNTER: COUNTER,
     NATION_BONUS: NATION_BONUS, EFFECT: EFFECT, UNITS: UNITS, BY_ID: BY_ID,
     classMult: classMult, buildFrames: buildFrames, moves: moves, dps: dps,

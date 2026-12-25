@@ -2007,7 +2007,7 @@
   var LW = 390, LH = 470;
   var Y_TOP = 112, Y_BOT = 368;
   var K = (Y_BOT - Y_TOP) / (E.RIGHT_FRONT - E.LEFT_FRONT);
-  var LANE_X = 44;
+  var LANE_X = 64;
   var battle = null, stage = null, raf = 0, last = 0, acc = 0, paused = false, seedOverride = 0;
   var fx = [], shake = 0, flash = 0, cShake = [0, 0], cHit = [0, 0], wxp = [];
   var stopT = 0, stopAt = -1, streak = 0, streakT = -9;
@@ -2025,8 +2025,7 @@
     h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13;
     return ((h >>> 0) % 1000) / 1000 - 0.5;
   }
-  function spreadX() { return battle && battle.terr && battle.terr.file ? 64 : 22; }
-  function xAt(lane, uid) { return uid == null ? xOf(lane) : xOf(lane) + jit(uid, 1) * spreadX(); }
+  function xAt(lane, uid) { return uid == null ? xOf(lane) : xOf(lane) + jit(uid, 1) * 22; }
   function yJit(uid) { return uid == null ? 0 : jit(uid, 2) * 10; }
   function uxOf(u) {
     var x = xAt(u.lane, u.uid);

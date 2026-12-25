@@ -483,7 +483,8 @@
     detailId = id; back = false;
     renderDetail();
     $('detail').hidden = false;
-    $('detailClose').focus();
+    $('detail').querySelector('.sheet-in').scrollTop = 0;   // the card first, not the buttons
+    try { $('detailClose').focus({ preventScroll: true }); } catch (e) { $('detailClose').focus(); }
   }
   function renderDetail() {
     var c = C.BY_ID[detailId];

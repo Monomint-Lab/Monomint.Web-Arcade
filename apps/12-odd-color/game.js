@@ -47,7 +47,7 @@
   var MAX_N = 7;               // the biggest grid
   var GAP0 = 22;               // lightness gap (percentage points) on level 1
   var GAP_DECAY = 0.88;        // each level keeps this share of the gap
-  var GAP_MIN = 2.5;           // the gap never gets smaller than this
+  var GAP_MIN = 2;             // the gap never gets smaller than this
   var FEVER_AT = 5;            // this many correct taps in a row turns on FEVER
   var FEVER_BONUS = 500;       // every find while FEVER lasts gives this much time back
   var WRONG_MS = 380;          // the red stage flash after a wrong tile
@@ -363,7 +363,7 @@
     if (S.kind === 'shape') {
       S.oddLook.item = (item + 1 + Math.floor(rand() * (count - 1))) % count;
     } else if (S.kind === 'rotate') {
-      S.oddLook.deg = Math.round(Math.max(18, 90 * Math.pow(0.95, S.level))) * (rand() < 0.5 ? -1 : 1);
+      S.oddLook.deg = Math.round(Math.max(20, 90 * Math.pow(0.95, S.level))) * (rand() < 0.5 ? -1 : 1);
     } else if (S.kind === 'detail') {
       S.oddLook.plain = true;
     }

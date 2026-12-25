@@ -267,7 +267,12 @@
     var pk = $('packOpen').querySelector('.pack');
     $('packTip').hidden = true;
     if (SND) SND.tear();
-    if (pk) { pk.classList.add('is-shake'); pk.classList.add('is-torn'); }
+    if (pk) {
+      /* the light in the seam takes the colour of the best card inside */
+      var best = pack.res.cards[pack.res.cards.length - 1];
+      pk.style.setProperty('--glow', RC[C.BY_ID[best.id].r]);
+      pk.classList.add('is-shake'); pk.classList.add('is-torn');
+    }
     setTimeout(deal, reduce ? 60 : 520);
     return true;
   }

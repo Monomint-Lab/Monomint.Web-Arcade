@@ -67,7 +67,8 @@
   var FEVER_MS = 7000;
   var FEVER_PER_MERGE = 0.10;
   var CHAIN_SHOW_MS = 1500;
-  var HOLD_CHARGES = 3;         // core holds per run: a bad draw becomes a choice
+  var UNDO_CHARGES = 3;         // one-step undos per run
+  var END_DELAY_MS = 700;       // let the second lamp light before the result
   var DANGER_ROWS = ROWS - 1;   // a column this tall is one drop from full
   var MAX_FULL_COLS = 2;        // this many columns full to the ceiling end the run
 
@@ -217,10 +218,8 @@
   var chainEl = document.getElementById('chain');
   var feverEl = document.getElementById('fever');
   var soundBtn = document.getElementById('sound');
-  var holdBtn = document.getElementById('holdBtn');
-  var holdChip = document.getElementById('holdChip');
-  var holdLvEl = document.getElementById('holdLv');
-  var holdUsesEl = document.getElementById('holdUses');
+  var undoBtn = document.getElementById('undoBtn');
+  var undoTextEl = document.getElementById('undoText');
   var nx1El = document.getElementById('nx1');
   var nx2El = document.getElementById('nx2');
   var nextLv1El = document.getElementById('nextLv1');
@@ -304,9 +303,9 @@
     rng: null,           // seeded PRNG for the daily challenge, null = Math.random
     current: 1,
     queue: [1, 1],       // the next two cores; index 0 drops first
-    hold: null,          // core parked in the hold slot
-    holdLeft: HOLD_CHARGES,
-    holdLocked: false,   // the current core was already swapped once
+    undo: null,          // the board as it was before the last drop
+    undoLeft: UNDO_CHARGES,
+    endAt: 0,            // S.t at which a closed board shows the result
     dangerOn: false,     // ceiling warning already shown on this climb
     aim: 2,
     fall: null,          // { col, lvl, row, t0, dur, slam, p0, slamT0 } while a core is in the air
@@ -587,12 +586,16 @@
     return h >>> 0;
   }
   function mulberry32(a) {
-    return function () {
+    var f = function () {
       a = (a + 0x6D2B79F5) | 0;
       var t = Math.imul(a ^ (a >>> 15), 1 | a);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
+    /* v1.18.0 — undo rewinds the daily draw as well. */
+    f.get = function () { return a; };
+    f.set = function (v) { a = v; };
+    return f;
   }
   function dailyTarget(key) {
     return DAILY_TARGETS[hashSeed(key) % DAILY_TARGETS.length];
@@ -721,25 +724,12 @@
        them. The ladder then takes whatever width is left, stepping its chip
        diameter down instead of letting either end collide with it. */
     var fsR = Math.round(clamp(G.codexH * 0.4, 8, 10));
-    var fsF = Math.round(clamp(G.codexH * 0.42, 8, 10));
     var riseW = Math.round(stripTextWidth(t('canvas.riseWide'), fsR) + fsR * 1.35);
-    var fullLabel = t('canvas.fullLong') + '2/2';
-    var fullW = Math.round(stripTextWidth(fullLabel, fsF) + fsF * 1.45);
+    var lampR = Math.round(clamp(G.codexH * 0.24, 4, 6));
+    var fullW = Math.ceil(lampR * 4.7);
 
     var perD = MAX_LEVEL * 1.62 + 1.04;   // ladder width = d * perD
     var room = G.w - STRIP_PAD * 2 - riseW - fullW - STRIP_GAP * 2;
-
-    /* A very narrow viewport (280-300px with large system text): shorten the
-       full-column label and step its type down a notch before the ladder is
-       allowed to shrink below a readable chip. */
-    var compact = false;
-    if (room / perD < CODEX_MIN_D) {
-      compact = true;
-      fullLabel = t('canvas.fullShort') + '2/2';
-      fsF = Math.max(8, fsF - 1);
-      fullW = Math.round(stripTextWidth(fullLabel, fsF) + fsF * 1.35);
-      room = G.w - STRIP_PAD * 2 - riseW - fullW - STRIP_GAP * 2;
-    }
 
     var d = Math.max(CODEX_MIN_D, Math.min(clamp(G.codexH * 0.6, 12, 17), room / perD));
     var gap = d * 0.62;
@@ -759,7 +749,7 @@
     chips.push({ lvl: MAX_LEVEL, x: left + MAX_LEVEL * (d + gap) + burstD / 2, y: cy, r: burstD / 2, burst: true });
     G.codex = {
       h: G.codexH, y: cy, d: d, w: w, left: left, chips: chips,
-      riseW: riseW, fullW: fullW, fsR: fsR, fsF: fsF, fullCompact: compact
+      riseW: riseW, fullW: fullW, fsR: fsR, lampR: lampR
     };
   }
 
@@ -857,9 +847,9 @@
     S.multis = 0;
     S.maxLvl = 1;
     stage.classList.remove('is-fever');
-    S.hold = null;
-    S.holdLeft = HOLD_CHARGES;
-    S.holdLocked = false;
+    S.undo = null;
+    S.undoLeft = UNDO_CHARGES;
+    S.endAt = 0;
     S.dangerOn = false;
     S.fullCols = 0;
     S.riseIn = risePeriod();
@@ -1074,15 +1064,15 @@
          clear is legible from the HUD and not only from the number colour. */
       var cleared = !!(S.dailyRun && S.score >= S.dailyRun.target);
       scoreLabelEl.textContent = S.dailyRun
-        ? (cleared ? '\u2713 CLEAR / ' + fmt(S.dailyRun.target)
-                   : 'SCORE / ' + fmt(S.dailyRun.target))
-        : 'SCORE';
+        ? (cleared ? '\u2713 ' + t('hud.clear') + ' / ' + fmt(S.dailyRun.target)
+                   : t('hud.score') + ' / ' + fmt(S.dailyRun.target))
+        : t('hud.score');
       scoreLabelEl.classList.toggle('is-clear', cleared);
       scoreLabelEl.classList.toggle('is-tight', !!S.dailyRun);
     }
     scoreEl.classList.toggle('is-goal', !!(S.dailyRun && S.score >= S.dailyRun.target));
     bestEl.textContent = fmt(Math.max(S.best, S.score));
-    chainEl.textContent = 'COMBO \u00d7' + (S.chain >= 2 ? Math.min(S.chain, 9) : 0);
+    chainEl.textContent = t('hud.combo') + ' \u00d7' + (S.chain >= 2 ? Math.min(S.chain, 9) : 0);
     chainEl.classList.toggle('is-on', S.chain >= 2);
     feverEl.style.width = Math.round(S.feverGauge * 100) + '%';
     feverEl.classList.toggle('is-full', S.feverActive);
@@ -1156,17 +1146,12 @@
     if (nextLv2El) { nextLv2El.textContent = String(q[1]); }
     paintChip(nx1El, q[0], false);
     paintChip(nx2El, q[1], false);
-    if (holdLvEl) { holdLvEl.textContent = S.hold ? String(S.hold) : '\u2013'; }
-    paintChip(holdChip, S.hold, !S.hold);
-    if (holdUsesEl) { holdUsesEl.textContent = t('tray.holdUses', { n: S.holdLeft }); }
-    if (holdBtn) {
+    if (undoTextEl) { undoTextEl.textContent = t('tray.undo', { n: S.undoLeft }); }
+    if (undoBtn) {
       var playing = S.mode === 'playing';
-      var locked = playing && S.holdLocked;
-      var out = S.holdLeft <= 0;
-      var air = !!S.fall;
-      holdBtn.disabled = !playing || out || locked || air;
-      holdBtn.classList.toggle('is-locked', (locked || air) && !out);
-      holdBtn.setAttribute('aria-label', t('a11y.hold', { n: S.holdLeft }));
+      var none = !S.undo || S.undoLeft <= 0;
+      undoBtn.disabled = !playing || none || !!S.fall || !!S.endAt || !!S.reward;
+      undoBtn.setAttribute('aria-label', t('a11y.undo', { n: S.undoLeft }));
     }
   }
 
@@ -1176,7 +1161,7 @@
     S.feverGauge = 1;
     feverEl.classList.add('is-full');
     stage.classList.add('is-fever');
-    addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.42, 'FEVER', '#ffe08a', 26, true);
+    addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.42, t('fx.fever'), '#ffe08a', 26, true);
     S.flash = 0.4;
     if (window.Sfx) {
       Sfx.fever();
@@ -1302,7 +1287,7 @@
     addFloat(tx, ty - G.cell * 0.6, '+' + fmt(pts), '#ffffff', 20 + lvl, false, LEVELS[newLvl].g);
     addFloat(
       tx, ty - G.cell * 1.06,
-      kind === 'triple' ? 'TRIPLE MERGE \u00d72' : 'DOUBLE MERGE +50%',
+      kind === 'triple' ? t('fx.triple') : t('fx.double'),
       '#ffe08a', 16, true
     );
     addRing(tx, ty, '#ffe08a', G.cell * (1.15 + n * 0.28), 2.4);
@@ -1337,7 +1322,7 @@
         if (S.lastMerge) { punch(Rules.impact('chain', chain), S.lastMerge.x, S.lastMerge.y); }
         if (chain >= 3 && S.lastMerge) {
           var step = Math.min(chain, 9);
-          addFloat(S.lastMerge.x, S.lastMerge.y - G.cell * 0.64, '\u00d7' + step + ' COMBO', '#ffe6a0', 14 + step * 1.4, true);
+          addFloat(S.lastMerge.x, S.lastMerge.y - G.cell * 0.64, '\u00d7' + step + ' ' + t('hud.combo'), '#ffe6a0', 14 + step * 1.4, true);
           addRing(S.lastMerge.x, S.lastMerge.y, '#ffe6a0', G.cell * (2.0 + step * 0.12), 2.2);
           S.shake = Math.max(S.shake, 2 + step * 0.8);
         }
@@ -1411,10 +1396,10 @@
   function drop() {
     if (S.mode !== 'playing' || S.paused) { return; }
     if (S.fall) { slam(); return; }
+    if (S.endAt) { return; }
     var c = S.aim;
     if (S.cols[c].length >= ROWS) {
       S.shake = Math.max(S.shake, 6);
-      addFloat(colX(c), G.gy + G.cell * 0.7, 'FULL', '#ff6b7a', 15);
       if (window.Sfx) { Sfx.blocked(); }
       return;
     }
@@ -1430,8 +1415,8 @@
       dur = Math.round(clamp(FALL_MIN_MS + (ROWS - row) * FALL_CELL_MS, FALL_MIN_MS, FALL_MAX_MS));
     }
 
+    S.undo = takeSnapshot();
     S.fall = { col: c, lvl: S.current, row: row, t0: S.t, dur: dur, slam: false, p0: 0, slamT0: 0 };
-    S.holdLocked = false;
     if (window.Sfx) { Sfx.drop(); }
 
     /* The launcher and NEXT tray move on right away so the player can line up
@@ -1508,7 +1493,7 @@
     var ph = phaseOf(S.score);
     if (ph > S.phase) {
       S.phase = ph;
-      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.34, 'PHASE ' + (ph + 1), '#ffe6a0', 22, true);
+      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.34, t('fx.phase', { n: ph + 1 }), '#ffe6a0', 22, true);
       S.flash = Math.max(S.flash, 0.3);
       if (window.Sfx) { Sfx.phase(); }
     }
@@ -1522,14 +1507,15 @@
        below the ceiling keeps the run alive. */
     var fullNow = fullCols();
     if (fullNow > S.fullCols) {
-      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.2,
-        t('canvas.full', { n: fullNow, max: MAX_FULL_COLS }), '#ffc0c9', 16, true);
       if (window.Sfx && Sfx.warn) { Sfx.warn(); }
     }
     var fullBefore = S.fullCols;
     S.fullCols = fullNow;
     S.boardRev += 1;
-    if (fullNow >= MAX_FULL_COLS) { if (!offerRevive()) { gameOver(); } return; }
+    if (fullNow >= MAX_FULL_COLS) {
+      if (!offerRevive()) { S.endAt = S.t + END_DELAY_MS; updateTray(); }
+      return;
+    }
     if (fullNow > fullBefore && offerRescue()) { return; }
 
     /* v1.6.2 — the floor pushes up every few drops. The countdown is spent
@@ -1567,7 +1553,7 @@
     pointerDown = false;
     activePointerId = null;
     var revive = kind === 'revive';
-    if (rescueEyebrow) { rescueEyebrow.textContent = revive ? 'CONTINUE?' : 'RESCUE'; }
+    if (rescueEyebrow) { rescueEyebrow.textContent = t(revive ? 'fx.continue' : 'fx.rescue'); }
     setKey(rescueTitleEl, revive ? 'revive.title' : 'rescue.title');
     setKey(rescueSubEl, revive ? 'revive.sub' : 'rescue.sub');
     setKey(rescueSkipBtn, revive ? 'revive.skip' : 'rescue.skip');
@@ -1654,12 +1640,12 @@
       for (var c = 0; c < COLS; c++) {
         if (S.cols[c].length >= ROWS - 2) { clearTop(c, 3); }
       }
-      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.3, 'REVIVE', '#ffe6a0', 22, true);
+      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.3, t('fx.revive'), '#ffe6a0', 22, true);
     } else if (kind === 'bomb') {
       S.boost.bomb = 0;
       var tc = tallestCol();
       clearTop(tc, 3);
-      addFloat(colX(tc), G.gy + G.gridH * 0.3, 'BOMB', '#ffc0c9', 20, true);
+      addFloat(colX(tc), G.gy + G.gridH * 0.3, t('fx.bomb'), '#ffc0c9', 20, true);
       if (window.Sfx && Sfx.burst) { Sfx.burst(); }
     } else if (kind === 'swap') {
       S.boost.swap = Math.max(0, S.boost.swap - 1);
@@ -1669,7 +1655,7 @@
       var top = S.cols[sc][S.cols[sc].length - 1];
       S.current = top ? top.lvl : rollLevel();
       S.aim = sc;
-      addFloat(colX(sc), G.launchY - G.cell * 0.08, 'SWAP', '#ffe6a0', 16, true);
+      addFloat(colX(sc), G.launchY - G.cell * 0.08, t('fx.swap'), '#ffe6a0', 16, true);
       if (window.Sfx && Sfx.hold) { Sfx.hold(); }
     }
     settleAfterReward();
@@ -1678,6 +1664,7 @@
   /* One sheet at a time: the card steps aside while the ad sheet is open and
      comes back if the ad was not finished, so nothing is lost by a miss. */
   function takeReward(kind) {
+    S.undo = null;
     var h = HOOKS[kind];
     rescueScr.classList.add('hidden');
     MMAdGate.offer({
@@ -1711,29 +1698,54 @@
     });
   }
 
-  /* Park the falling core in the hold slot, or take the parked one back.
-     A run gets HOLD_CHARGES swaps and one core cannot be swapped twice in a
-     row — the same once-per-piece rule Tetris uses, so an unwanted draw is
-     deferred by a decision instead of rerolled for free. */
-  function useHold() {
-    if (S.mode !== 'playing' || S.paused || S.fall) { return; }
-    if (S.holdLeft <= 0 || S.holdLocked) {
-      if (window.Sfx) { Sfx.blocked(); }
-      return;
-    }
-    var outgoing = S.current;
-    if (S.hold == null) {
-      S.hold = outgoing;
-      S.current = S.queue.shift();
-      S.queue.push(rollLevel());
-    } else {
-      S.current = S.hold;
-      S.hold = outgoing;
-    }
-    S.holdLeft -= 1;
-    S.holdLocked = true;
+  /* v1.18.0 — one-step undo. drop() keeps a copy of everything a landing can
+     change (board, score, draw, countdown), and undo puts it back. Restoring
+     the queue and the seeded generator means the same cores come again, so it
+     is a way to re-aim, not to reroll. */
+  var UNDO_KEYS = ['score', 'chain', 'current', 'riseIn', 'drops', 'maxLvl', 'fullCols',
+    'phase', 'multis', 'dangerOn', 'feverGauge', 'feverActive'];
+  function takeSnapshot() {
+    var snap = {
+      cols: S.cols.map(function (col) { return col.map(function (k) { return k.lvl; }); }),
+      queue: S.queue.slice(),
+      run: { bestChain: S.run.bestChain, bursts: S.run.bursts },
+      rng: S.rng ? S.rng.get() : null,
+      chainAge: S.t - S.chainAt,
+      feverLeft: S.feverUntil - S.t
+    };
+    UNDO_KEYS.forEach(function (k) { snap[k] = S[k]; });
+    return snap;
+  }
+
+  function useUndo() {
+    var snap = S.undo;
+    if (S.mode !== 'playing' || S.paused || S.fall || S.endAt || S.reward) { return; }
+    if (!snap || S.undoLeft <= 0) { return; }
+    UNDO_KEYS.forEach(function (k) { S[k] = snap[k]; });
+    S.cols = snap.cols.map(function (col) {
+      return col.map(function (lvl) { return { lvl: lvl, t0: -9999, pop: false }; });
+    });
+    S.queue = snap.queue.slice();
+    S.run = { bestChain: snap.run.bestChain, bursts: snap.run.bursts };
+    if (S.rng) { S.rng.set(snap.rng); }
+    S.chainAt = S.t - snap.chainAge;
+    S.feverUntil = S.t + snap.feverLeft;
+    S.undo = null;
+    S.undoLeft -= 1;
+    S.boardRev += 1;
+    S.particles.length = 0;
+    S.floats.length = 0;
+    S.rings.length = 0;
+    S.lastMerge = null;
+    S.lastMulti = null;
+    S.shake = 0;
+    S.hitStop = 0;
+    S.flash = 0;
+    feverEl.style.width = (S.feverGauge * 100) + '%';
+    feverEl.classList.toggle('is-full', S.feverActive);
+    stage.classList.toggle('is-fever', S.feverActive);
+    if (window.Sfx && Sfx.setBgmFever) { Sfx.setBgmFever(S.feverActive); }
     AIM_FB.sig = '';
-    addFloat(colX(S.aim), G.launchY - G.cell * 0.08, 'HOLD', '#ffe6a0', 14, true);
     vibrate(8);
     if (window.Sfx && Sfx.hold) { Sfx.hold(); }
     updateHud();
@@ -1834,20 +1846,6 @@
           ctx.stroke();
           ctx.restore();
         }
-
-        /* The mark inside the cell the next core would fill. */
-        var mark = match ? '!!' : '!';
-        var mfs = Math.round(G.cell * 0.32);
-        ctx.save();
-        ctx.font = '900 ' + mfs + 'px ui-sans-serif, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.lineWidth = Math.max(2, mfs * 0.2);
-        ctx.strokeStyle = 'rgba(26,8,12,.72)';
-        ctx.strokeText(mark, x + G.cell / 2, top + G.cell * 0.54);
-        ctx.fillStyle = match ? 'rgba(255,196,206,.98)' : 'rgba(255,226,186,.98)';
-        ctx.fillText(mark, x + G.cell / 2, top + G.cell * 0.54);
-        ctx.restore();
       }
     }
   }
@@ -2005,7 +2003,7 @@
     var cx = G.gx + G.gridW / 2;
     var cy = G.gy + G.gridH * 0.28;
     bestWrap.classList.add('is-record');
-    addFloat(cx, cy, 'NEW BEST!', '#ffe08a', 24, true);
+    addFloat(cx, cy, t('fx.newBest'), '#ffe08a', 24, true);
     addRing(cx, cy, '#ffe08a', G.cell * 1.9, 2.2);
     burst(cx, cy + G.cell * 0.35, '#ffe08a', 26);
     burst(cx - G.cell * 0.9, cy + G.cell * 0.7, '#fff3c4', 10);
@@ -2023,7 +2021,7 @@
   function onDailyClear(justNewBest) {
     var cx = G.gx + G.gridW / 2;
     var cy = G.gy + G.gridH * (justNewBest ? 0.4 : 0.3);
-    addFloat(cx, cy, 'DAILY CLEAR!', '#ffc93c', 23, true);
+    addFloat(cx, cy, t('fx.dailyClear'), '#ffc93c', 23, true);
     addRing(cx, cy, '#ffc93c', G.cell * 2.1, 2.2);
     burst(cx - G.cell * 0.85, cy + G.cell * 0.55, '#ffc93c', 12);
     burst(cx + G.cell * 0.85, cy + G.cell * 0.55, '#ffe6a0', 12);
@@ -2118,6 +2116,7 @@
    * Update
    * ------------------------------------------------------------------ */
   function update(dt) {
+    if (S.endAt && S.t >= S.endAt) { S.endAt = 0; gameOver(); }
     S.shake = Math.max(0, S.shake - dt * 26);
     S.flash = Math.max(0, S.flash - dt * 2.2);
     updateBoardLabel();
@@ -2136,7 +2135,6 @@
       if (topNow >= DANGER_ROWS) {
         if (!S.dangerOn) {
           S.dangerOn = true;
-          addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.16, t('canvas.danger'), '#ff8b98', 17, true);
           vibrate(18);
           if (window.Sfx && Sfx.warn) { Sfx.warn(); }
         }
@@ -2399,43 +2397,37 @@
     ctx.restore();
   }
 
-  /* v1.6.1 — how close the ceiling is to ending the run: a small pill in the
-     strip above the board that reads `꽉 찬 열 1/2`. It appears only once a
-     column has reached the top (0 full columns keeps the everyday screen
-     clean) and sits beside the merge ladder, never on a grid cell. v1.7.1
-     draws it in the box `layoutCodex` reserved at the right end of the strip,
-     measured against the ladder, so the two can never overlap. */
-  function drawFullColsBadge() {
+  /* v1.18.0 — ceiling state as two signal lamps, no words. 0 full columns:
+     both dark glass. 1: the first lamp glows amber with a soft pulse. 2: the
+     second lamp lights red, then the run ends. */
+  function drawFullLamps() {
     if (S.mode !== 'playing') { return; }
-    var n = fullCols();
-    if (n < 1) { return; }
     var C = G.codex;
     if (!C) { return; }
-
-    var fs = C.fsF;
-    var label = (C.fullCompact ? t('canvas.fullShort') : t('canvas.fullLong')) + n + '/' + MAX_FULL_COLS;
-    ctx.save();
-    ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    var tw = ctx.measureText(label).width;
-    var pw = C.fullW;
-    var ph = Math.round(Math.min(fs * 1.9, Math.max(10, C.h - 4)));
-
-    /* Right end of the strip, clear of the ladder by construction. */
-    var bx = G.w - STRIP_PAD - pw;
-    var by = clamp(C.y - ph / 2, 2, Math.max(2, G.codexH - ph - 1));
-
-    var pulse = calm() ? 0 : 0.5 + 0.5 * Math.sin(S.t / 420);
-    rr(bx, by, pw, ph, ph / 2);
-    ctx.fillStyle = 'rgba(48,10,18,' + (0.72 + pulse * 0.08).toFixed(3) + ')';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,120,142,' + (0.42 + pulse * 0.2).toFixed(3) + ')';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(255,200,208,.92)';
-    ctx.fillText(label, bx + (pw - tw) / 2, by + ph / 2 + 0.5);
-    ctx.restore();
+    var n = fullCols();
+    var r = C.lampR;
+    var cy = clamp(C.y, r + 2, Math.max(r + 2, G.codexH - r - 1));
+    var pulse = calm() ? 0.5 : 0.5 + 0.5 * Math.sin(S.t / 420);
+    var on = ['#ffb02e', '#ff3b55'];
+    for (var i = 0; i < MAX_FULL_COLS; i++) {
+      var x = G.w - STRIP_PAD - r - (MAX_FULL_COLS - 1 - i) * r * 2.7;
+      var lit = n > i;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, cy, r, 0, Math.PI * 2);
+      if (lit) { ctx.shadowColor = on[i]; ctx.shadowBlur = r * (0.8 + pulse); }
+      ctx.fillStyle = lit ? on[i] : 'rgba(148,163,184,.14)';
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = lit ? 'rgba(255,255,255,.7)' : 'rgba(203,213,225,.42)';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x - r * 0.3, cy - r * 0.32, r * 0.22, 0, Math.PI * 2);
+      ctx.fillStyle = lit ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.22)';
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   /* v1.6.2 — a small countdown pill at the left end of the same strip:
@@ -3362,7 +3354,7 @@
     ctx.clearRect(0, 0, G.w, G.h);
     drawBackdrop();
     drawCodex();
-    drawFullColsBadge();
+    drawFullLamps();
     drawRiseBadge();
 
     var calmMode = calm();
@@ -3438,7 +3430,7 @@
 
   canvas.addEventListener('pointerdown', function (e) {
     if (window.Sfx) { Sfx.unlock(); }
-    if (holdBtn && document.activeElement === holdBtn) { holdBtn.blur(); }
+    if (undoBtn && document.activeElement === undoBtn) { undoBtn.blur(); }
     if (S.mode !== 'playing' || S.paused) { return; }
     if (activePointerId !== null) { e.preventDefault(); return; }
     activePointerId = e.pointerId;
@@ -3516,8 +3508,8 @@
     } else if (k === 'm' || k === 'M') {
       toggleSound();
       e.preventDefault();
-    } else if (k === 'h' || k === 'H') {
-      useHold();
+    } else if (k === 'h' || k === 'H' || k === 'z' || k === 'Z') {
+      useUndo();
       e.preventDefault();
     } else if (k === 'r' || k === 'R') {
       if (S.mode !== 'idle') { startGame(!!S.dailyRun); }
@@ -4026,11 +4018,11 @@
     });
   }
 
-  if (holdBtn) {
-    holdBtn.addEventListener('click', function (e) {
-      useHold();
+  if (undoBtn) {
+    undoBtn.addEventListener('click', function (e) {
+      useUndo();
       /* Pointer users keep Space for dropping; keyboard users keep the button. */
-      if (e.detail > 0) { holdBtn.blur(); }
+      if (e.detail > 0) { undoBtn.blur(); }
     });
   }
 
@@ -4298,7 +4290,7 @@
           rise: { x: STRIP_PAD, w: G.codex.riseW, fs: G.codex.fsR },
           ladder: { x: +G.codex.left.toFixed(1), w: +G.codex.w.toFixed(1) },
           full: { x: +(G.w - STRIP_PAD - G.codex.fullW).toFixed(1), w: G.codex.fullW,
-                  fs: G.codex.fsF, compact: !!G.codex.fullCompact },
+                  r: G.codex.lampR },
           gap: STRIP_GAP
         }
       } : null,
@@ -4308,8 +4300,8 @@
       }),
       rings: S.rings.length,
       particles: S.particles.length,
-      holdLeft: S.holdLeft,
-      holdLocked: S.holdLocked,
+      undoLeft: S.undoLeft,
+      canUndo: !!S.undo,
       queue: S.queue.slice(),
       current: S.current
     };

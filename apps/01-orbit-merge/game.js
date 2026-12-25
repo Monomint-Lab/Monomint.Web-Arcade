@@ -2075,7 +2075,8 @@
       life: rand(0.18, 0.36),
       max: 0.36,
       size: rand(1.35, 3.3),
-      color: Math.random() < 0.34 ? '#ffffff' : L.a
+      color: Math.random() < 0.34 ? '#ffffff' : L.a,
+      star: Math.random() < 0.4
     });
   }
 
@@ -2694,6 +2695,7 @@
     ctx.beginPath();
     ctx.moveTo(x + G.cell / 2, G.launchY + G.cell * 0.34);
     ctx.lineTo(x + G.cell / 2, G.gy + G.gridH);
+    ctx.globalAlpha = (full || still) ? 1 : 0.55;   // the meteors carry the lane
     ctx.strokeStyle = full
       ? (hi ? 'rgba(255,150,168,.9)' : 'rgba(255,110,130,.5)')
       : warn
@@ -2704,6 +2706,11 @@
     ctx.lineWidth = hi ? 1.9 : (warn ? 1.5 : 1.1);
     ctx.stroke();
     ctx.restore();
+
+    if (!full && !still) {
+      drawAimMeteors(x + G.cell / 2, G.launchY + G.cell * 0.5, rowY(info.row),
+        warn ? warnHue : (escape || merge ? '255,224,138' : '160,240,255'), hi);
+    }
 
     if (full) {
       /* Nothing can land here until a merge opens the column. */
@@ -2791,6 +2798,44 @@
     drawCore(cx, cy, G.cell * 0.37, S.current, merge
       ? (hi ? 0.56 : 0.34)
       : (hi ? 0.46 : 0.24), 0);
+  }
+
+  /* v1.17.0 — shooting stars run down the aimed lane to the landing spot:
+     a bright star head with a tapering tail. Colour follows the lane state. */
+  function drawAimMeteors(x, top, bot, hue, hi) {
+    var len = bot - top;
+    if (len < G.cell * 0.4) { return; }
+    var COUNT = 3;
+    ctx.save();
+    for (var i = 0; i < COUNT; i++) {
+      var k = ((S.t / 900) + i / COUNT) % 1;
+      var y = top + len * k;
+      var tail = Math.min(y - top, G.cell * 0.85);
+      var a = Math.min(1, Math.sin(Math.PI * k) * 1.5) * (hi ? 1 : 0.85);
+      var w = G.cell * (hi ? 0.07 : 0.055);
+      var g = ctx.createLinearGradient(0, y - tail, 0, y);
+      g.addColorStop(0, 'rgba(' + hue + ',0)');
+      g.addColorStop(1, 'rgba(' + hue + ',' + a.toFixed(3) + ')');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x, y - tail);
+      ctx.lineTo(x + w, y);
+      ctx.lineTo(x - w, y);
+      ctx.closePath();
+      ctx.fill();
+      var r = G.cell * 0.1;
+      var q = r * 0.26;
+      ctx.fillStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x + q, y - q); ctx.lineTo(x + r, y);
+      ctx.lineTo(x + q, y + q); ctx.lineTo(x, y + r);
+      ctx.lineTo(x - q, y + q); ctx.lineTo(x - r, y);
+      ctx.lineTo(x - q, y - q);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   /* Merge Link (v1.5.4): the held core's landing spot and every core it will
@@ -2999,13 +3044,15 @@
      through edge midpoints, so the tips and valleys are soft. `r` is kept as
      the old body radius (scaled to the star tip), so layout and hit sizes do
      not change; rules.js and the physics are untouched. */
+  var starSpin = 0;   // v1.17.0 — draw-only rotation of the falling star
+
   function starPath(cx, cy, r) {
     var tip = r * 1.18;
     var pts = [];
     var k, rad, a;
     for (k = 0; k < 10; k++) {
       rad = k % 2 === 0 ? tip : tip * 0.55;
-      a = -Math.PI / 2 + (k * Math.PI) / 5;
+      a = -Math.PI / 2 + starSpin + (k * Math.PI) / 5;
       pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]);
     }
     var last = pts[9];
@@ -3216,6 +3263,23 @@
       ctx.fillStyle = streak;
       ctx.fillRect(x - G.cell * 0.075, tailY, G.cell * 0.15, Math.max(0, y - tailY));
 
+      /* v1.17.0 — two thin side streaks that sway, like a shooting star. */
+      var sideLen = (y - tailY) * 1.25;
+      for (var side = -1; side <= 1; side += 2) {
+        var sway = Math.sin(S.t / 70 + side * 1.7) * G.cell * 0.05;
+        var sg = ctx.createLinearGradient(0, y - sideLen, 0, y);
+        sg.addColorStop(0, hexA(L.g, 0));
+        sg.addColorStop(1, hexA('#ffe9a8', 0.25 + p * 0.45));
+        ctx.strokeStyle = sg;
+        ctx.lineWidth = Math.max(1, G.cell * 0.028);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x + side * G.cell * 0.2 + sway, y - sideLen);
+        ctx.quadraticCurveTo(x + side * G.cell * 0.34, y - sideLen * 0.35,
+          x + side * G.cell * 0.3, y);
+        ctx.stroke();
+      }
+
       /* Faint after-images right behind the core keep the motion readable. */
       for (var i = TRAIL_STEPS; i >= 1; i--) {
         var pp = p - i * 0.042;
@@ -3231,7 +3295,11 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(1 - st * 0.6, 1 + st);
+    /* v1.17.0 — the falling star turns faster as it drops and comes to rest
+       point-up on contact (four fifth-turns = same outline). */
+    starSpin = calm() ? 0 : (f.col % 2 ? -1 : 1) * p * p * Math.PI * 1.6;
     drawCore(0, 0, G.cell * 0.37, f.lvl, 1, 0.35 + p * 0.75);
+    starSpin = 0;
     ctx.restore();
   }
 
@@ -3449,6 +3517,9 @@
     activePointerId = null;
     pointerDown = false;
   });
+
+  /* v1.17.0 — inside an embed a long press must not raise the browser menu. */
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   document.addEventListener('keydown', function (e) {
     if (e.repeat) { return; }

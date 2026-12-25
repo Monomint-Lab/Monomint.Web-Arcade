@@ -38,8 +38,8 @@ LIB_DIRS = (
 
 PAGES = (
     {"path": "", "label": "/", "pill": "v1.9.22"},
-    {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.16.1"},
-    {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.16.1"},
+    {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.17.0"},
+    {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.17.0"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.3.0"},
     {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.3.0"},
     {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.5.3"},

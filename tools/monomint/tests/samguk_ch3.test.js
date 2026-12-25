@@ -49,11 +49,12 @@ test('ch3: its own map of the Wei River valley, drawn in code, and no route line
     const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
     return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
   };
+  // v1.23.0: the road runs between the real castles (each map's own projection), and no button sits on it
+  const MAP = Function('"use strict"; return ' + G.match(/var MAP3 = (\{[\s\S]*?\n  \});/)[1])();
+  const GEO = Function('"use strict"; return ' + G.match(/var GEO = (\{[\s\S]*?\});/)[1])();
+  const spot = (st) => { const g = GEO[st.castle], p = MAP.proj; return [180 + (g[1] - p.lon) * p.k * Math.cos(p.lat * Math.PI / 180), 190 - (g[0] - p.lat) * p.k]; };
   for (let i = 1; i < CH3.length; i++) {
-    for (const o of CH3) {
-      if (o === CH3[i] || o === CH3[i - 1]) continue;
-      assert.ok(seg(o.at, CH3[i - 1].at, CH3[i].at) >= 34, 'route ' + CH3[i - 1].n + '-' + CH3[i].n + ' passes clear of ' + o.n);
-    }
+    for (const o of CH3) assert.ok(seg(o.at, spot(CH3[i - 1]), spot(CH3[i])) >= 26, 'route ' + CH3[i - 1].n + '-' + CH3[i].n + ' passes clear of button ' + o.n);
   }
 });
 

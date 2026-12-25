@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.22.0)
+/* MonoMint · NO.15 삼국 대행진 — Battle engine (v1.23.0)
    Pure logic, no DOM: the page draws what this file decides, and the node
    balance test (tools/monomint/tests/samguk_sim.test.js) runs the very same
    battles headless.
@@ -51,6 +51,9 @@
   var CANNON_FLY = 0.7;                   // v1.11.0: seconds the shells fly; the blast lands when they do, not when the gun fires
   var PROJ_SPEED = 320;                   // px per second
   var RANGED = 60;                        // range at or above this shoots a projectile
+  /* v1.23.0: against a castle a shooter walks up to SIEGE before it shoots. Before, a bow (range 110) stopped
+     at the middle of the field with nobody in front of it and shot the wall from there: it looked stuck. */
+  var SIEGE = 70;
   var CASTLE_HP = 3000;
   /* v1.6.0 keep (성채) in the middle of each castle, raised with coins between battles.
      v1.13.0: ten levels, each with its own castle shape: 목책 → 토성 → 돌성 → 망루 → 성문 → 이중 성벽 → 해자 → 누각 → 대성 → 황성.
@@ -811,12 +814,20 @@
     return { unit: null, gap: Math.max(0, castleGap) };
   };
 
+  /* v1.23.0 how close u must be to hit what is in front: its range for a soldier, at most SIEGE for a castle */
+  Battle.prototype.reachOf = function (u, ft) {
+    var r = this.rangeOf(u);
+    return ft.unit ? r : Math.min(r, SIEGE);
+  };
+
   /* v1.6.0 canyon: is a friend standing just ahead on the one-file road? */
   Battle.prototype.queued = function (u) {
     var d = dir(u.side), gapMax = this.terr.file;
     for (var i = 0; i < this.units.length; i++) {
       var o = this.units[i];
       if (o === u || o.dead || o.side !== u.side) continue;
+      /* v1.23.0: a shooter standing to shoot steps aside for a sword behind it; before, the sword waited behind it */
+      if (o.def.range >= RANGED && u.def.range < RANGED) continue;
       var gap = (o.x - u.x) * d;
       if (gap > 0 && gap < gapMax) return true;
       if (gap === 0 && o.uid < u.uid) return true;
@@ -966,7 +977,7 @@
 
       var ft = this.frontTarget(u);
       u.cool -= dt;
-      if (ft.gap <= this.rangeOf(u)) {
+      if (ft.gap <= this.reachOf(u, ft)) {
         if (u.cool <= 0) {
           u.cool = d.rate;
           u.atkAnim = 0.22;
@@ -1323,7 +1334,7 @@
   }
 
   return {
-    VERSION: '1.22.0',
+    VERSION: '1.23.0',
     MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
     missionsFor: missionsFor, missionStep: missionStep,
     pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor, trainCost: trainCost, trainCheck: trainCheck,

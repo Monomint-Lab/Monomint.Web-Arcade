@@ -13,6 +13,34 @@
   function h(n) { return Math.round(n * 10) / 10; }
 
   /* one shared drawing context per card (fill gradient, rim, eye colour) */
+  /* ---------- the cute kit: every creature is drawn with these, so 400 cards read as one set ----------
+     Chibi rule: head ≈ half of the figure, short round body, stubby limbs.
+     One soft plum outline, one eye, one blush, one mouth family. Flat soft fills, at most one
+     lighter belly/muzzle shape and one top highlight per form. */
+  var INK = '#4a2c3a', CREAM = '#fff6e6', PINK = '#ff8fa6';
+  function kEye(x, y, r, iris) {
+    return '<ellipse cx="' + h(x) + '" cy="' + h(y) + '" rx="' + h(r) + '" ry="' + h(r * 1.18) + '" fill="' + (iris || INK) + '"/>' +
+      '<circle cx="' + h(x + r * 0.32) + '" cy="' + h(y - r * 0.45) + '" r="' + h(r * 0.42) + '" fill="#fff"/>' +
+      '<circle cx="' + h(x - r * 0.38) + '" cy="' + h(y + r * 0.5) + '" r="' + h(r * 0.18) + '" fill="#fff"/>';
+  }
+  function kHappy(x, y, r) { return '<path d="M' + h(x - r) + ' ' + h(y + r * 0.3) + ' q' + h(r) + ' ' + h(-r * 1.3) + ' ' + h(r * 2) + ' 0" fill="none" stroke="' + INK + '" stroke-width="' + h(r * 0.55) + '" stroke-linecap="round"/>'; }
+  function kBlush(x, y, r) { return '<ellipse cx="' + h(x) + '" cy="' + h(y) + '" rx="' + h(r) + '" ry="' + h(r * 0.62) + '" fill="' + PINK + '" opacity=".6"/>'; }
+  /* type: smile (default) · open · cat · fang · o */
+  function kMouth(x, y, w, type) {
+    var line = ' fill="none" stroke="' + INK + '" stroke-width="' + h(Math.max(0.9, w * 0.2)) + '" stroke-linecap="round" stroke-linejoin="round"';
+    if (type === 'open') return '<path d="M' + h(x - w / 2) + ' ' + h(y) + ' q' + h(w / 2) + ' ' + h(w * 0.95) + ' ' + h(w) + ' 0 Z" fill="#8d2f4a" stroke="' + INK + '" stroke-width=".9" stroke-linejoin="round"/>';
+    if (type === 'cat') return '<path d="M' + h(x - w / 2) + ' ' + h(y) + ' q' + h(w / 4) + ' ' + h(w * 0.45) + ' ' + h(w / 2) + ' 0 q' + h(w / 4) + ' ' + h(w * 0.45) + ' ' + h(w / 2) + ' 0"' + line + '/>';
+    if (type === 'o') return '<circle cx="' + h(x) + '" cy="' + h(y + w * 0.2) + '" r="' + h(w * 0.28) + '" fill="#8d2f4a" stroke="' + INK + '" stroke-width=".9"/>';
+    var s = '<path d="M' + h(x - w / 2) + ' ' + h(y) + ' q' + h(w / 2) + ' ' + h(w * 0.6) + ' ' + h(w) + ' 0"' + line + '/>';
+    if (type === 'fang') s += '<path d="M' + h(x + w * 0.12) + ' ' + h(y + w * 0.26) + ' l' + h(w * 0.12) + ' ' + h(w * 0.26) + ' l' + h(w * 0.12) + ' ' + h(-w * 0.32) + ' Z" fill="#fff" stroke="' + INK + '" stroke-width=".5"/>';
+    return s;
+  }
+  /* candy tint of a card colour: keeps the hue, lifts dark ones so nothing looks muddy */
+  function kTint(hex, amt) {
+    var n = parseInt(String(hex).slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255];
+    return '#' + c.map(function (v) { return ('0' + Math.round(v + (255 - v) * amt).toString(16)).slice(-2); }).join('');
+  }
+
   function Ctx(card) {
     var id = card.id;
     this.id = id;
@@ -21,7 +49,7 @@
     this.acc = card.c[2];
     this.eye = card.c[3] || '#fff1b0';
   }
-  Ctx.prototype.rim = function (w) { return ' stroke="' + GOLD + '" stroke-width="' + (w || 1.3) + '" stroke-linejoin="round" stroke-linecap="round"'; };
+  Ctx.prototype.rim = function (w) { return ' stroke="' + INK + '" stroke-width="' + (w || 1.6) + '" stroke-linejoin="round" stroke-linecap="round"'; };
   Ctx.prototype.p = function (d, fill, w) { return '<path d="' + d + '" fill="' + (fill || this.F) + '"' + this.rim(w) + '/>'; };
   Ctx.prototype.e = function (cx, cy, rx, ry, fill, w) { return '<ellipse cx="' + h(cx) + '" cy="' + h(cy) + '" rx="' + h(rx) + '" ry="' + h(ry) + '" fill="' + (fill || this.F) + '"' + this.rim(w) + '/>'; };
   Ctx.prototype.c = function (cx, cy, r, fill, w) { return '<circle cx="' + h(cx) + '" cy="' + h(cy) + '" r="' + h(r) + '" fill="' + (fill || this.F) + '"' + this.rim(w) + '/>'; };
@@ -33,10 +61,7 @@
       '<path d="' + d + '" fill="none" stroke="' + this.F + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
   };
   /* glowing eye */
-  Ctx.prototype.eyeAt = function (x, y, r) {
-    r = r || 2;
-    return '<circle cx="' + h(x) + '" cy="' + h(y) + '" r="' + h(r * 2.4) + '" fill="' + this.eye + '" opacity=".22"/><circle cx="' + h(x) + '" cy="' + h(y) + '" r="' + h(r) + '" fill="' + this.eye + '"/><circle cx="' + h(x + r * 0.3) + '" cy="' + h(y - r * 0.35) + '" r="' + h(r * 0.35) + '" fill="#fff"/>';
-  };
+  Ctx.prototype.eyeAt = function (x, y, r) { return kEye(x, y, (r || 2) * 1.5); };
   Ctx.prototype.flame = function (x, y, s, fill) {
     s = s || 1;
     return '<path d="M' + h(x) + ' ' + h(y) + ' q' + h(-6 * s) + ' ' + h(-6 * s) + ' ' + h(-1 * s) + ' ' + h(-16 * s) + ' q' + h(1 * s) + ' ' + h(6 * s) + ' ' + h(5 * s) + ' ' + h(6 * s) + ' q' + h(2 * s) + ' ' + h(-5 * s) + ' 0 ' + h(-9 * s) + ' q' + h(10 * s) + ' ' + h(9 * s) + ' ' + h(2 * s) + ' ' + h(19 * s) + ' Z" fill="' + (fill || this.acc) + '" opacity=".9"/>';

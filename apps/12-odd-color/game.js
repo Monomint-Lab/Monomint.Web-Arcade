@@ -1,4 +1,4 @@
-/* MonoMint · NO.12 너만 다름 — Game logic (v2.1.0)
+/* MonoMint · NO.12 너만 다름 — Game logic (v2.2.0)
    100% vanilla JS, 0 dependencies, localStorage only.
    Loop: idle → count (3·2·1) → play (60 s) → over.
 
@@ -47,7 +47,7 @@
   var MAX_N = 7;               // the biggest grid
   var GAP0 = 22;               // lightness gap (percentage points) on level 1
   var GAP_DECAY = 0.88;        // each level keeps this share of the gap
-  var GAP_MIN = 2;             // the gap never gets smaller than this
+  var GAP_MIN = 2.5;           // the gap never gets smaller than this
   var FEVER_AT = 5;            // this many correct taps in a row turns on FEVER
   var FEVER_BONUS = 500;       // every find while FEVER lasts gives this much time back
   var WRONG_MS = 380;          // the red stage flash after a wrong tile
@@ -285,6 +285,42 @@
       [P('#7ee0d0', 'M26 16H74L94 40 50 92 6 40Z'), P('none', 'M6 40H94M26 16 38 40 50 92M74 16 62 40 50 92')],
       [P('#3fcf7f', 'M32 8H68L82 22V78L68 92H32L18 78V22Z'), P('#fff', 'M32 24H52L32 56Z')],
       [P('#c77dff', 'M50 90 10 46Q4 18 28 14Q42 14 50 30Q58 14 72 14Q96 18 90 46Z'), P('#fff', 'M22 28Q32 20 40 28L24 46Z')]
+    ],
+    [ /* sea */
+      [P('#ff9f43', 'M10 50Q34 18 66 40L92 24 86 52 92 78 66 62Q34 84 10 50Z'), P('#fff', 'M38 34Q52 50 38 68L48 68Q62 50 48 34Z')],
+      [P(PINK, 'M12 70Q8 20 56 18Q90 20 92 52L70 46 74 68 52 58 50 82 34 68Z'), P('none', 'M56 30 24 66M68 34 56 48M42 26 20 50')],
+      [P('#4fc3f7', 'M8 76Q20 26 58 24Q82 26 80 46Q62 38 56 52Q58 70 92 76Z'), C('#fff', 80, 18, 8) + C('#fff', 92, 34, 5)],
+      [P(RED, 'M24 56Q50 30 78 56Q68 84 50 82Q32 84 24 56Z') + P(RED, 'M26 46Q4 36 16 14L22 30 36 18Q42 36 26 46Z'), P(RED, 'M74 46Q88 40 84 22L78 34 68 28Q64 40 74 46Z')]
+    ],
+    [ /* weather */
+      [P('#dbe9ff', 'M20 70Q2 68 8 52Q12 40 26 44Q28 18 52 22Q70 24 70 44Q92 40 92 58Q92 72 76 70Z'), P('#4a90e2', 'M30 78 22 94H32L40 78ZM58 78 50 94H60L68 78Z')],
+      [P(GOLD, 'M54 4 18 54H44L32 96 84 38H56L74 4Z'), P('#fff', 'M52 14 34 40 44 40Z')],
+      [P('#c77dff', 'M62 8Q18 14 20 54Q26 94 70 92Q42 74 44 50Q44 24 62 8Z'), C(GOLD, 74, 34, 8) + C(GOLD, 84, 62, 5)],
+      [P(RED, 'M8 76Q10 20 50 20Q90 20 92 76H76Q74 36 50 36Q26 36 24 76Z') + P(GOLD, 'M24 76Q26 36 50 36Q74 36 76 76H62Q60 52 50 52Q40 52 38 76Z'), P('#fff', 'M66 80Q60 66 76 68Q86 58 92 72Q100 84 86 86H70Q60 86 66 80Z')]
+    ],
+    [ /* vehicle */
+      [P(RED, 'M6 70V52L22 48 34 28H66L80 48 94 54V70Z') + C('#333', 28, 72, 11) + C('#333', 74, 72, 11), P('#dbe9ff', 'M38 34H52V48H28Z')],
+      [P(CREAM, 'M50 8V62H14Z') + P('#4a90e2', 'M8 70H92L76 90H24Z'), P(RED, 'M50 8 80 18 50 30Z')],
+      [P('#dbe9ff', 'M6 56 90 10 62 92 46 64Z'), P('none', 'M46 64 90 10')],
+      [P(CREAM, 'M50 4Q74 24 68 66H32Q26 24 50 4Z') + P(RED, 'M32 48 14 78 34 70ZM68 48 86 78 66 70Z'), P(GOLD, 'M38 68H62L54 96 50 82 42 92Z')]
+    ],
+    [ /* drinks */
+      [P('#ffb347', 'M24 28H76L66 92H34Z'), P('none', 'M52 58 68 6H84')],
+      [P('#4a90e2', 'M14 38H72V66Q70 90 43 90Q16 90 14 66Z') + P('none', 'M72 46Q94 44 92 58Q88 74 70 70'), P('none', 'M30 28Q22 18 32 8M52 28Q44 18 54 8')],
+      [P('#7ee0d0', 'M40 8H56V26Q70 34 70 48V92H26V48Q26 34 40 26Z'), P(CREAM, 'M26 54H70V74H26Z')],
+      [P(CREAM, 'M22 26H78L68 94H32Z') + P(STEM, 'M27 52H73L70 72H30Z'), P(RED, 'M16 26 20 14H80L84 26Z')]
+    ],
+    [ /* veg */
+      [P('#ff8c2e', 'M62 26Q82 40 66 54L14 92Q8 88 14 78L44 34Q52 20 62 26Z'), P(LEAF, 'M62 28Q58 6 74 6Q74 16 72 18Q90 6 94 22Q82 32 68 34Z')],
+      [P('#9b59d0', 'M64 24Q92 48 70 76Q44 102 18 86Q4 70 30 62Q46 54 46 32Z'), P(LEAF, 'M40 34 48 18 58 20 60 6 70 10 66 22 80 28 70 40 58 30Z')],
+      [P(RED, 'M30 26Q64 16 70 40Q76 78 20 94Q48 70 40 56Q18 36 30 26Z'), P(LEAF, 'M36 28Q42 14 56 18L60 6 70 10 64 22Q72 28 68 36Z')],
+      [P(GOLD, 'M50 10Q76 24 70 66Q64 88 50 94Q36 88 30 66Q24 24 50 10Z') + P('none', 'M50 16V86M38 32 62 40M36 52 64 60'), P(LEAF, 'M48 96Q10 82 16 44Q42 58 48 96Z')]
+    ],
+    [ /* stationery */
+      [P(GOLD, 'M64 8 88 32 38 82 8 92 18 62Z') + P('#333', 'M8 92 12 78 22 88Z'), P(PINK, 'M64 8 74 2Q96 14 94 24L88 32Z')],
+      [P('#4a90e2', 'M18 8H80V92H18Z') + P('none', 'M30 8V92'), P(RED, 'M56 8H70V46L63 38 56 46Z')],
+      [P('none', 'M34 62 76 8M62 62 24 14') + C(RED, 26, 76, 15) + C(RED, 70, 76, 15), C(CREAM, 26, 76, 6) + C(CREAM, 70, 76, 6)],
+      [P(CREAM, 'M8 34H92V66H8Z'), P('none', 'M22 34V52M36 34V46M50 34V52M64 34V46M78 34V52')]
     ]
   ];
 

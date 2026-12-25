@@ -103,7 +103,7 @@ test('grid size and colour gap follow the guide table', () => {
 });
 
 test('each board has n×n tiles and exactly one odd one, in the wave\'s own way', () => {
-  const KINDS = ['color', 'shape', 'rotate', 'face'];
+  const KINDS = ['color', 'shape', 'rotate', 'detail'];
   const { C, board } = boot();
   C.setSeed(3);
   C.start();

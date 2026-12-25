@@ -17,7 +17,7 @@
   var I18N = window.MonoMintI18n || null;
   var KEY = 'monomint.cardalbum.v2';
   var OLD_KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.1.0';
+  var VERSION = '2.1.1';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -483,7 +483,8 @@
     detailId = id; back = false;
     renderDetail();
     $('detail').hidden = false;
-    $('detailClose').focus();
+    $('detail').querySelector('.sheet-in').scrollTop = 0;   // the card first, not the buttons
+    try { $('detailClose').focus({ preventScroll: true }); } catch (e) { $('detailClose').focus(); }
   }
   function renderDetail() {
     var c = C.BY_ID[detailId];

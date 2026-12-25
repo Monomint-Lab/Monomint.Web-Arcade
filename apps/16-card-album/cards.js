@@ -17,7 +17,7 @@
   var DATA = NODE ? require('./cards-data.js') : root.MM_CARD_DATA;
   var ART = NODE ? require('./art.js') : root.MMArt;
 
-  var VERSION = '2.1.0';
+  var VERSION = '2.1.1';
 
   /* ---------- rarity ---------- */
   /* rate: 기본 팩 (100) · prem: 황금 팩 (300). Both add up to 100%. Selling a

@@ -65,8 +65,8 @@ PAGES = (
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
     {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.22.0"},
     {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.22.0"},
-    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.1.0"},
-    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.1.0"},
+    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.1.1"},
+    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.1.1"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
     {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.0"},
     {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.4.2"},
@@ -466,10 +466,13 @@ JS_ALBUM = r"""
   const g = window.__cards;
   if (!g) return null;
   const vis = id => { const e = document.getElementById(id); return !!e && !e.hidden && e.getBoundingClientRect().height > 0; };
+  const h = sel => { const e = document.querySelector(sel); return e ? Math.round(e.getBoundingClientRect().height) : 0; };
   return Object.assign({version: g.version, home: vis('startScreen'), packScr: vis('packScreen'), albumScr: vis('albumScreen'),
                         mini: vis('playScreen'), panel: vis('resultPanel'), detailOpen: vis('detail'),
                         doneBtn: vis('packDoneBtn'), flipBtn: vis('flipAllBtn'),
-                        start: document.getElementById('startBtn').innerText.trim()}, g.state());
+                        start: document.getElementById('startBtn').innerText.trim(),
+                        pcH: h('#fan .pc-in'), faceH: h('#fan .pc.is-flip .mc'), cellH: h('#grid button.cell .mc'), bigH: h('#detailCard .mc'),
+                        fighterH: h('#sideP .fighter .mc')}, g.state());
 }
 """
 
@@ -2771,14 +2774,22 @@ def run(live=False):
             ad = al.get("dealt")
             if ad is not None and not (ad.get("fan") == 5 and ad.get("flipBtn") and not ad.get("doneBtn")):
                 al_fail("tearing the pack did not deal a stack of five face-down cards (%s)" % ad); al_ok = False
+            if ad is not None and not (ad.get("pcH", 0) >= 200):
+                al_fail("the dealt cards are not visible (stack card height %spx, expected ≥200)" % ad.get("pcH")); al_ok = False
             af = al.get("flipped")
             if af is not None and not (af.get("flipped") == 5 and af.get("doneBtn") and af.get("owned", 0) >= 1):
                 al_fail("모두 넘기기 did not reveal all five cards into the album (%s)" % af); al_ok = False
+            if af is not None and not (af.get("faceH", 0) >= 100):
+                al_fail("the revealed cards are not visible in the summary (card face height %spx, expected ≥100)" % af.get("faceH")); al_ok = False
             aa = al.get("album")
             if aa is not None and not (aa.get("screen") == "album" and aa.get("albumScr") and aa.get("cells") == aa.get("ownedRegion")
                                        and aa.get("cells", 0) + aa.get("missing", 0) == 40 and aa.get("pages") == 5):
                 al_fail("the album did not show collected cards plus empty sleeves for 40 slots on 5 pages (%s)" % aa); al_ok = False
+            if aa is not None and not (aa.get("cellH", 0) >= 100):
+                al_fail("album cards are not visible (cell card height %spx, expected ≥100)" % aa.get("cellH")); al_ok = False
             dt = al.get("detail")
+            if dt is not None and not (dt.get("bigH", 0) >= 300):
+                al_fail("the big card is not visible (height %spx, expected ≥300)" % dt.get("bigH")); al_ok = False
             if dt is not None and not (dt.get("detailOpen") and dt.get("detail")):
                 al_fail("tapping a collected card did not open it big (%s)" % dt); al_ok = False
             mi = al.get("mini")
@@ -2827,6 +2838,8 @@ def run(live=False):
             if fg is not None and not (fg.get("screen") == "battle" and (fg.get("battle") or {}).get("stage") == 1
                                        and (fg.get("battle") or {}).get("pAlive") == 5 and (fg.get("battle") or {}).get("eAlive") == 5):
                 al_fail("대결 시작 did not open stage 1 with five cards a side (%s)" % fg); al_ok = False
+            if fg is not None and not (fg.get("fighterH", 0) >= 150):
+                al_fail("the duel cards are not visible (front card height %spx, expected ≥150)" % fg.get("fighterH")); al_ok = False
             rd = al.get("round")
             if rd is not None and not ((rd.get("battle") or {}).get("turn", 0) >= 2):
                 al_fail("공격 did not play a round (%s)" % rd); al_ok = False

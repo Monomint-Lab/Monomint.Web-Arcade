@@ -268,3 +268,32 @@ html .mm-lang-btn .is-on { color: #b0214e; }
 @media (max-height: 700px) {
   .main:has(#banner:not([hidden])):has(#play:not([hidden])) .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+
+/* v1.8.0 입체: 판·칸·철벽·어장을 두께 있는 블록과 파인 물웅덩이로, 버튼은 눌리면 내려앉음 */
+#board.mmg { background: linear-gradient(180deg, #fff, #ffeef4); box-shadow: inset 0 2px 0 #fff, 0 6px 0 #eaa3bb, 0 12px 18px rgba(138, 26, 62, .2); }
+#board .mmg-cell { box-shadow: inset 0 2px 0 #fff, inset 0 -2px 3px rgba(138, 26, 62, .1), 0 4px 0 #efb4c8; }
+#board .po-rock { box-shadow: inset 0 4px 0 #e6dbe0, inset -4px 0 0 #a8949c, inset 0 0 0 2px #7d6a72, 0 5px 0 #66545c, 0 7px 6px rgba(61, 20, 40, .35); }
+#board .po-pit { box-shadow: inset 0 8px 8px #12365a, inset 0 0 0 2px #1d4a73, inset 0 -3px 0 #7cc0ff, 0 2px 0 #fff; }
+#board .po-can { box-shadow: inset 0 0 0 3px #7a3553, 0 4px 0 #efb4c8; }
+#board .po-me { box-shadow: inset 0 0 0 4px #c92a5c, 0 4px 0 #efb4c8; }
+#board .po-target { box-shadow: inset 0 0 0 4px #5a1836, 0 4px 0 #efb4c8; }
+#board .po-clang { box-shadow: inset 0 0 0 4px #c92a5c, 0 5px 0 #66545c; }
+.po-unit .po-face { filter: drop-shadow(0 3px 2px rgba(61, 20, 40, .3)); }
+.chip { box-shadow: 0 4px 0 #e59ab1; }
+.tool, .mini, .lose .mm-btn, .result .mm-btn, .share .btn { box-shadow: 0 4px 0 #d98aa3; }
+.chip, .tool, .mini, .go, .mm-btn, .share .btn { transition: transform .06s, box-shadow .06s; touch-action: manipulation; }
+.chip:active, .tool:active:not(:disabled), .mini:active, .go:active:not(:disabled), .lose .mm-btn:active, .result .mm-btn:active, .share .btn:active, .help .mm-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a1a3e; }
+.tool:disabled { box-shadow: 0 2px 0 #ead0d8; }
+/* 날짜 줄: 날짜·연속·턴은 덩어리째 줄바꿈(글자 중간에서 끊기거나 잘리지 않게) */
+.stat { flex: 1; min-width: 0; }
+.stat > * { white-space: nowrap; }
+/* 게임 설명 */
+.help-btn { font-size: 22px; font-weight: 900; }
+.help { width: min(420px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 20px 16px; border: 2px solid #e59ab1; border-radius: 20px; background: #fff; color: var(--mm-ink); box-shadow: 0 8px 0 #f3b6ca; overflow: auto; }
+.help::backdrop { background: rgba(61, 20, 40, .55); }
+.help h2 { margin: 0 0 8px; font-size: 22px; }
+.help ul { margin: 0; padding-left: 20px; font-size: 16px; line-height: 1.55; word-break: keep-all; }
+.help li + li { margin-top: 6px; }
+.help a { display: inline-flex; align-items: center; min-height: 44px; color: #b0214e; }
+.help .mm-btn { width: 100%; min-height: 52px; font-size: 16px; background: #c92a5c; border-color: #c92a5c; color: #fff; box-shadow: 0 4px 0 #8a1a3e; }
+@media (max-width: 359px) { .hud, .hud-right { gap: 2px; } }

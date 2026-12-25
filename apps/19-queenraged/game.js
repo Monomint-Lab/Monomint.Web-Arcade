@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.5.0
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.6.0
    로더·데일리 선택·칸 규칙·실수·힌트 단계기·결과·공유·adGate 연결 (1221-72 §1).
    튜토리얼·규칙 창·구역색·효과음은 ui.js, 규칙·힌트 계산은 engine.js, 판 그리기는 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 광고 버튼은 숨김)가 맡습니다. */
@@ -7,7 +7,7 @@
 
   var APP = '19-queenraged';
   var PACK_V = 'queens-pack-1.0.0';
-  var VER = '1.5.0';
+  var VER = '1.6.0';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
   var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI;
   var I18N = window.MonoMintI18n || null;
@@ -201,7 +201,8 @@
     var st = streakText();
     $('streakVal').textContent = st;
     $('streakWrap').hidden = !st;
-    $('missVal').textContent = t('stat.mistakes', { n: S.mistakes });
+    $('missVal').textContent = '✕ ' + S.mistakes;
+    $('missVal').setAttribute('aria-label', t('stat.mistakes', { n: S.mistakes }));
     $('timeVal').textContent = fmtTime(S.elapsed / 1000);
     var best = S.puzzle && S.mode !== 'archive' ? getBest() : null;
     $('bestVal').hidden = best === null;
@@ -318,7 +319,7 @@
   function startPuzzle(p, mode) {
     S.puzzle = p; S.mode = mode; S.over = false; S.started = false;
     S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false;
-    S.bankUsed = 0; S.bankNote = null;
+    S.bankUsed = 0; S.bankNote = null; S.combo = 0;
     P.gameplayStart();
     if (mode === 'daily') { S.level = 'daily'; }
     window.clearInterval(S.timer); S.running = false;
@@ -351,9 +352,12 @@
     endGuide();
     if ((how === 'tap' || how === 'drag') && !S.started) { S.started = true; startTimer(); }
     var why = null;
+    if (from === 'place' && to !== 'place') { S.combo = 0; }
     if (to === 'place' && how === 'tap') {
       why = UI.clashReason(S.puzzle.regions, stateGrid(), r, c);
       if (why) { S.mistakes += 1; renderStat(); say(t('why.' + why), true); }
+      S.combo = why ? 0 : S.combo + 1;
+      if (S.combo >= 2) { pop('👑×' + S.combo, S.grid.cellEl(r, c)); }
     }
     if (how === 'tap') {
       UI.play(why ? 'bad' : to === 'place' ? 'crown' : 'mark', E.crownCount(stateGrid()));
@@ -363,6 +367,15 @@
     refreshFlags();
     renderTools();
     if (E.solved(S.puzzle.regions, stateGrid())) { finish(); }
+  }
+
+  /* 글자 없는 콤보 표시: 부딪히지 않고 이어 놓은 왕관, 그리고 연속 클리어 */
+  function pop(text, at) {
+    var b = document.createElement('b'), box = at.getBoundingClientRect();
+    b.className = 'q-combo'; b.setAttribute('aria-hidden', 'true'); b.textContent = text;
+    b.style.left = (box.left + box.width / 2) + 'px'; b.style.top = box.top + 'px';
+    document.body.appendChild(b);
+    window.setTimeout(function () { b.remove(); }, 900);
   }
 
   /* ---------- 힌트 (무료 1번, 그다음 광고 보상 · 판당 최대 3) ---------- */
@@ -550,6 +563,9 @@
     if (S.mode === 'archive') { saveArchive(S.archDate, { time: time, mistakes: S.mistakes }); }
     S.bankNote = S.hints === 0 ? bankEarn() : null;
     UI.play('win'); UI.confetti();
+    /* 이 방문에서 실수 없이 이어 푼 판 수 */
+    S.clearRun = S.mistakes ? 0 : (S.clearRun || 0) + 1;
+    if (S.clearRun >= 2) { pop('🔥×' + S.clearRun, $('board')); }
     renderTools();
     var pid = S.puzzle.id;
     window.setTimeout(function () { if (S.over && S.puzzle.id === pid) { showResult(scored); $('resultTitle').focus({ preventScroll: true }); $('resultTitle').scrollIntoView({ block: 'nearest' }); } }, 1000);

@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=2.1.2">
+<link rel="stylesheet" href="style.css?v=2.2.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -91,6 +91,8 @@
 
     <div class="regions" id="regionList" role="group" aria-label="모음집 고르기" data-i18n-aria-label="a11y.regions"></div>
 
+    <button class="map-link" id="mapBtn" type="button" data-i18n="mapBtn">전시관 지도로 보기 ›</button>
+
     <button class="pack-hero" id="packHero" type="button" aria-label="한국 카드팩 열기"></button>
 
     <p class="home-line"><span id="homeName">한국 모음집</span> <b id="homeCount">0/40</b></p>
@@ -115,6 +117,20 @@
       </button>
     </div>
     <p class="foot-note" data-i18n="adNote">출시 때는 광고 1번을 보고 미니게임에 들어가요 · 지금은 광고 없이 무료</p>
+  </section>
+
+  <!-- 전시관 지도: 10개 지역을 길로 이은 고르기 화면 -->
+  <section class="screen screen--map" id="mapScreen" hidden>
+    <div class="bar">
+      <button class="chip-btn" id="mapBack" type="button" aria-label="홈으로" data-i18n-aria-label="a11y.back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 class="bar-title" data-i18n="mapTitle">전시관 지도</h2>
+    </div>
+    <div class="map">
+      <svg class="map-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="mapPath"/></svg>
+      <div class="map-list" id="mapList"></div>
+    </div>
   </section>
 
   <!-- 팩 개봉: 어두운 무대 · 윗부분을 밀어 뜯기 → 카드 더미 → 한 장씩 넘기기(가장 귀한 카드가 마지막) → 모아 보기 -->
@@ -219,10 +235,14 @@
       <h2 class="bar-title" data-i18n="miniTitle">달빛 타이밍</h2>
       <span class="wallet" id="walletMini" aria-label="코인 200개"><i class="coin" aria-hidden="true"></i><b id="coinMini">200</b></span>
     </div>
-    <p class="mini-how" data-i18n="miniHow">달빛 구슬이 금빛 칸에 들어오면 탭! 5번 중 몇 번 맞힐까요?</p>
+    <p class="mini-how" data-i18n="miniHow">달빛 구슬이 금빛 호에 들어오면 탭! 5번 중 몇 번 맞힐까요?</p>
     <div class="mini-dots" id="miniDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="track" id="track" aria-hidden="true">
-      <i class="zone" id="zone"></i>
+      <svg viewBox="0 0 100 100">
+        <circle class="ring-base" cx="50" cy="50" r="42" pathLength="360" stroke-dasharray="300 360" transform="rotate(120 50 50)"/>
+        <circle class="zone" id="zone" cx="50" cy="50" r="42" pathLength="360" stroke-dasharray="60 360"/>
+        <circle class="ring-moon" cx="50" cy="50" r="28"/><circle class="ring-dent" cx="41" cy="43" r="5"/><circle class="ring-dent" cx="59" cy="59" r="8"/>
+      </svg>
       <i class="nut" id="nut"></i>
     </div>
     <p class="mini-judge" id="miniJudge" aria-live="polite">&nbsp;</p>
@@ -326,20 +346,20 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v2.1.2</span>
+      <span class="mm-pill">v2.2.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 결제 없음 · 앨범은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=2.1.2"></script>
+<script src="i18n.js?v=2.2.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="art.js?v=2.1.2"></script>
-<script src="cards-data.js?v=2.1.2"></script>
-<script src="cards.js?v=2.1.2"></script>
-<script src="battle.js?v=2.1.2"></script>
-<script src="audio.js?v=2.1.2"></script>
-<script src="game.js?v=2.1.2"></script>
+<script src="art.js?v=2.2.0"></script>
+<script src="cards-data.js?v=2.2.0"></script>
+<script src="cards.js?v=2.2.0"></script>
+<script src="battle.js?v=2.2.0"></script>
+<script src="audio.js?v=2.2.0"></script>
+<script src="game.js?v=2.2.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

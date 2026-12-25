@@ -8,14 +8,14 @@
    turns tilt, sheen and flights off. Loaded after brand.css. */
 
 :root {
-  --bg: #08090a;
-  --bg2: #0f1011;
-  --raised: #161718;
-  --line: #23252a;
-  --line2: #383b3f;
+  --bg: #0d1020;
+  --bg2: #151a33;
+  --raised: #1c2142;
+  --line: #2c3157;
+  --line2: #4a4f7a;
   --ink: #f4f1ea;
   --sub: #d0d6e0;
-  --dim: #8a8f98;
+  --dim: #a5a3bd;
   --gold: #e2c27a;
   --gold2: #b8913f;
   --gold-ink: #241a06;
@@ -39,7 +39,7 @@ body {
   margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
   font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased;
-  background-image: radial-gradient(120% 60% at 50% -10%, #1a1712 0%, rgba(8, 9, 10, 0) 60%);
+  background-image: radial-gradient(120% 60% at 50% -5%, #2f3266 0%, rgba(13, 16, 32, 0) 65%);
   background-repeat: no-repeat;
 }
 button { font: inherit; color: inherit; }
@@ -379,9 +379,14 @@ b, strong { font-weight: 590; }
 .mini-dots i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line2); }
 .mini-dots i.hit { background: var(--gold); border-color: var(--gold); }
 .mini-dots i.miss { background: var(--coral); border-color: var(--coral); opacity: .7; }
-.track { position: relative; height: 64px; margin: 0 0 14px; border-radius: 16px; background: var(--bg2); border: 1px solid var(--line); overflow: hidden; }
-.track .zone { position: absolute; top: 0; bottom: 0; left: 40%; width: 20%; background: linear-gradient(180deg, rgba(226, 194, 122, .28), rgba(226, 194, 122, .12)); border-left: 1px solid rgba(226, 194, 122, .6); border-right: 1px solid rgba(226, 194, 122, .6); }
-.track .nut { position: absolute; top: 50%; left: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fffbe6, #e2c27a 55%, #8a6a2a); box-shadow: 0 0 18px rgba(255, 233, 168, .7); will-change: transform; }
+.track { position: relative; width: min(300px, 86%); aspect-ratio: 1; margin: 0 auto 14px; }
+.track svg { width: 100%; height: 100%; display: block; }
+.ring-base, .track .zone { fill: none; stroke-width: 7; stroke-linecap: round; }
+.ring-base { stroke: var(--line); }
+.track .zone { stroke: var(--gold); stroke-linecap: butt; }
+.ring-moon { fill: #ffe7ae; }
+.ring-dent { fill: #f0d48c; }
+.track .nut { position: absolute; top: 8%; left: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #bff4ff 55%, #4fa8d8); box-shadow: 0 0 18px rgba(143, 220, 255, .85); }
 .mini-judge { min-height: 28px; margin: 0 0 14px; text-align: center; font-size: 18px; font-weight: 590; }
 .btn-tap { min-height: 72px; font-size: 20px; }
 .screen--result { padding: 40px 0 10px; text-align: center; }
@@ -504,3 +509,132 @@ b, strong { font-weight: 590; }
   .pc.is-tell .pc-back { box-shadow: 0 0 0 3px var(--tc); }
   .rays { display: none; }
 }
+
+/* ---------- v2.2.0 · 박물관 야간 개장: full-art cards, 단청 red, 한지 ---------- */
+.btn-main { background: linear-gradient(#d84a32, #b93420); color: #fff8ee; border: 1px solid #f0a37c88; box-shadow: 0 5px 0 #6d180e, 0 14px 22px -10px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 210, 190, .55); margin-bottom: 5px; }
+.btn-main:active { transform: translateY(3px); box-shadow: 0 2px 0 #6d180e, inset 0 1px 0 rgba(255, 210, 190, .55); }
+.title { text-align: center; }
+.eyebrow, .lead { text-align: center; }
+.pack-hero { position: relative; isolation: isolate; }
+.pack-hero::before { content: ""; position: absolute; z-index: -1; inset: -12% -45%; background: radial-gradient(closest-side, rgba(255, 217, 138, .26) 0 58%, rgba(255, 217, 138, .12) 59% 78%, transparent 79%); pointer-events: none; }
+.pack-art { left: 0; right: 0; top: 0; height: 100%; opacity: 1; }
+.pack-art svg { display: block; }
+.pack-art .mc-svg { filter: none; }
+.pack-brand { z-index: 1; text-shadow: 0 1px 3px #000; }
+.pack-band { top: 66%; height: 17%; background: #150f1fe8; box-shadow: inset 0 1px 0 #e9c46a, inset 0 -1px 0 #e9c46a; }
+.pack-band span { color: #ffe2a0; font-family: "Nanum Myeongjo", "Noto Serif KR", serif; }
+.pack-meta { z-index: 1; text-shadow: 0 1px 3px #000; }
+.pack.is-gold .pack-art svg { filter: sepia(.55) saturate(1.3); }
+
+.mc-face { padding: 2.6cqw; }
+.mc-in, .mc.r-rainbow .mc-in, .mc.r-legend .mc-in, .mc--sm .mc-in { padding: 0; gap: 1.2cqw; justify-content: flex-end; overflow: hidden; background: #0d1020; color: #fff7e2; box-shadow: inset 0 0 0 .5cqw rgba(0, 0, 0, .35); }
+.mc-in::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; z-index: 1; background: linear-gradient(transparent, rgba(10, 12, 26, .88) 46%, rgba(10, 12, 26, .97)); pointer-events: none; }
+.mc .mc-art { position: absolute; inset: 0; aspect-ratio: auto; border-radius: inherit; box-shadow: none; }
+.mc-top, .mc-skill, .mc-stats, .mc-foot { position: relative; z-index: 2; margin-left: 4cqw; margin-right: 4cqw; }
+.mc-top { padding: 0; }
+.mc-name { font-size: 10.5cqw; font-weight: 700; line-height: 1.2; text-shadow: 0 1px 3px #000; }
+.mc-hp { display: none; }
+.mc-skill { flex: 0 1 auto; padding: 0; color: #e5dcc7; }
+.mc-skill b { color: #ffd98a; }
+.mc-skill span { color: #e5dcc7; }
+.mc-stats { padding: 0; }
+.mc-stats span { background: none; padding: 0; color: #ffb49a; font-size: 4.6cqw; font-weight: 590; }
+.mc-stats span + span { color: #a8e6d2; justify-content: flex-end; gap: 2cqw; }
+.mc-stats span:first-child { justify-content: flex-start; gap: 2cqw; }
+.mc-stats b { font-size: 7cqw; }
+.mc-foot { padding: 0; margin-bottom: 3cqw; color: #a9a6c4; }
+.mc .mc-type { position: absolute; z-index: 2; left: 3cqw; top: 3cqw; margin: 0; padding: 1cqw 3cqw; gap: 0; border-radius: 3cqw; background: var(--el, #888); color: #10101c; font-size: 6cqw; font-weight: 700; box-shadow: 0 0 0 .7cqw rgba(255, 255, 255, .55), 0 1cqw 2cqw rgba(0, 0, 0, .5); }
+.mc-type .pip, .mc-type .reg { display: none; }
+.mc.mc--sm .mc-type { display: flex; font-size: 9cqw; }
+.mc--sm .mc-top, .mc--sm .mc-foot { margin-left: 6cqw; margin-right: 6cqw; }
+.mc--sm .mc-name { font-size: 11.5cqw; }
+.mc--sm .mc-foot { margin-top: 0; font-size: 6.4cqw; }
+.mc--md .mc-name { font-size: 11cqw; }
+.mc.mc--md .mc-type { display: flex; font-size: 8cqw; }
+.mc--md .mc-stats span { font-size: 6cqw; }
+.mc--md .mc-stats b { font-size: 9cqw; }
+.mc--md .mc-stats { margin-bottom: 3cqw; }
+.reveal-tag b { font-size: 30px; }
+/* foil was tuned for a small art window: on full art it stays faint and the type sits above it */
+.mc-top, .mc-skill, .mc-stats, .mc-foot { z-index: 7; }
+.mc .mc-type { z-index: 7; }
+.mc-in::before { z-index: 3; }
+.mc.r-rare .mc-art .mc-foil { opacity: .12; }
+.mc.r-hero .mc-art .mc-foil { opacity: .16; }
+.mc.r-hero > .mc-face > .mc-foil { opacity: .06; }
+.mc.r-legend .mc-art .mc-foil { opacity: .18; }
+.mc.r-legend > .mc-face > .mc-foil { opacity: .1; }
+.mc.r-rainbow .mc-art .mc-foil { opacity: .2; }
+.mc.r-rainbow > .mc-face > .mc-foil { opacity: .14; }
+.mc.is-keep > .mc-face > .mc-foil { opacity: .14; }
+.mc.r-legend .mc-glitter, .mc.r-rainbow .mc-glitter { opacity: .35; }
+.mc-foot { white-space: nowrap; }
+.mc--sm .mc-foot { font-size: 5.6cqw; }
+.mc--sm .mc-rar { font-size: 6.4cqw; }
+.mc-in::before { height: 58%; background: linear-gradient(transparent, rgba(10, 12, 26, .72) 34%, rgba(10, 12, 26, .96) 72%); }
+.mc--sm .mc-in::before, .mc--md .mc-in::before { height: 44%; }
+.mc-skill { line-height: 1.3; }
+
+/* ---------- v2.2.0 · 앨범은 한지 책, 대결은 달밤 무대, 팩은 빛이 새는 틈 ---------- */
+.binder-page { background: linear-gradient(90deg, #cdb88d, #f3e8d0 7%, #f6ecd6 62%, #e5d5b2); border: 0; border-radius: 12px; box-shadow: 0 0 0 3px #7a4a2a, 0 14px 24px -10px rgba(0, 0, 0, .8); padding-left: 18px; }
+.binder { padding: 3px; }
+.binder-page::after { color: #66533b; }
+.binder .pocket { background: rgba(160, 130, 85, .16); box-shadow: inset 0 0 0 1.5px rgba(120, 94, 60, .45), inset 0 6px 12px rgba(90, 66, 36, .18); }
+.binder .pocket::after { display: none; }
+.binder .pocket .mc-svg { filter: brightness(0); opacity: .18; }
+.binder .pocket .no { color: #5f4d35; }
+
+.arena { padding: 10px; border-radius: 16px; overflow: hidden; background: #171332 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 480' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23150f38'/%3E%3Cstop offset='.6' stop-color='%234b2f82'/%3E%3Cstop offset='1' stop-color='%23171332'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='390' height='480' fill='url(%23s)'/%3E%3Ccircle cx='195' cy='170' r='92' fill='%23ffe7ae' opacity='.22'/%3E%3Ccircle cx='195' cy='170' r='62' fill='%23ffe7ae' opacity='.32'/%3E%3Cpath d='M0 290L40 250 80 280 130 225 185 285 240 240 290 282 345 232 390 270V480H0Z' fill='%23241c4e'/%3E%3Cpath d='M0 340L60 305 120 345 200 300 280 345 340 310 390 335V480H0Z' fill='%23171332'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='30' cy='40' r='1.5'/%3E%3Ccircle cx='110' cy='75' r='1'/%3E%3Ccircle cx='300' cy='35' r='1.6'/%3E%3Ccircle cx='355' cy='110' r='1'/%3E%3Ccircle cx='70' cy='150' r='1'/%3E%3Ccircle cx='255' cy='90' r='1'/%3E%3C/g%3E%3C/svg%3E") center / cover no-repeat; }
+.arena .side-info { background: rgba(11, 13, 29, .82); border: 1px solid rgba(233, 196, 106, .35); border-radius: 12px; padding: 10px; }
+.arena .clash { color: #fff; text-shadow: 0 1px 3px #000; }
+
+.pack.is-torn::after { content: ""; position: absolute; z-index: 3; left: -4%; right: -4%; top: 9%; height: 7px; border-radius: 7px; background: #fffbe8; box-shadow: 0 0 22px 10px var(--glow, #e2c27a), 0 0 56px 26px var(--glow, #e2c27a); animation: seam .7s var(--ease) both; }
+.pack.is-gone::after { display: none; }
+@keyframes seam { from { opacity: 0; transform: scaleX(0); } to { opacity: .9; transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .pack.is-torn::after { animation: none; } }
+
+/* ---------- 전시관 지도 ---------- */
+.map-link { display: block; margin: 0 auto; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--gold); font-size: 16px; cursor: pointer; }
+.map { position: relative; padding-bottom: 12px; }
+.map-path { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.map-path path { fill: none; stroke: var(--gold); stroke-width: 3; stroke-dasharray: 2 10; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .7; }
+.map-list { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 148px; }
+.stop { grid-column: 1; display: grid; justify-items: center; align-content: center; gap: 1px; padding: 0; border: 0; background: none; cursor: pointer; }
+.stop:nth-child(even) { grid-column: 2; }
+.stop-art { width: 84px; height: 84px; overflow: hidden; border-radius: 50%; box-shadow: 0 0 0 3px var(--gold), 0 10px 18px rgba(0, 0, 0, .6); }
+.stop-art svg { width: 100%; height: 130%; display: block; }
+.stop b { margin-top: 6px; font-size: 16px; font-family: "Nanum Myeongjo", "Noto Serif KR", serif; }
+.stop > .num { font-size: 13px; color: var(--dim); }
+.stop.is-empty .stop-art { filter: grayscale(1) brightness(.6); box-shadow: 0 0 0 3px var(--line2); }
+.stop.is-done > .num { color: var(--gold); }
+.stop[aria-current="true"] .stop-art { box-shadow: 0 0 0 3px var(--gold), 0 0 0 8px rgba(226, 194, 122, .3); }
+
+/* ---------- v2.2.0 · 귀염 스티커 카드: pastel art, cream name plate, one plum ink ---------- */
+.mc-face { font-family: ui-rounded, "SF Pro Rounded", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
+.mc-in, .mc.r-rainbow .mc-in, .mc.r-legend .mc-in, .mc--sm .mc-in { background: #ffe3c2; color: #4a2c3a; box-shadow: inset 0 0 0 .6cqw rgba(74, 44, 58, .35); }
+.mc-in::before, .mc--sm .mc-in::before, .mc--md .mc-in::before { left: 2.5cqw; right: 2.5cqw; bottom: 2.5cqw; height: 40%; border-radius: 5cqw; background: rgba(255, 249, 236, .96); box-shadow: 0 0 0 .7cqw rgba(74, 44, 58, .28); }
+.mc--sm .mc-in::before { height: 25%; }
+.mc--md .mc-in::before { height: 30%; }
+.mc-name { font-family: inherit; text-align: center; color: #4a2c3a; text-shadow: none; font-weight: 800; }
+.mc-skill { text-align: center; color: #6d4d5b; }
+.mc-skill b { color: #c2447a; }
+.mc-skill span { color: #6d4d5b; }
+.mc-stats { justify-content: center; }
+.mc-stats span { flex: 0 0 auto; color: #b8452f; }
+.mc-stats span + span { color: #17776a; margin-left: 5cqw; }
+.mc-foot { color: #9a7f8a; margin-bottom: 4cqw; }
+.mc .mc-type { border-radius: 99px; color: #4a2c3a; box-shadow: 0 0 0 .9cqw #fff, 0 1cqw 2cqw rgba(74, 44, 58, .35); }
+.mc--sm .mc-name { margin-bottom: 0; }
+/* the picture and the name plate are stacked, never on top of each other */
+.mc-in, .mc.r-rainbow .mc-in, .mc.r-legend .mc-in, .mc--sm .mc-in { background: #fff9ec; gap: .6cqw; }
+.mc-in::before, .mc--sm .mc-in::before, .mc--md .mc-in::before { content: none; }
+.mc .mc-art { position: relative; inset: auto; order: -1; flex: 1 1 0; min-height: 0; border-radius: 0; margin-bottom: 1cqw; }
+.mc .mc-art svg { position: absolute; left: 0; top: -12cqw; width: 100%; height: auto; aspect-ratio: 120 / 168; }
+.mc-name { font-size: 9.6cqw; line-height: 1.15; }
+.mc--sm .mc-name { font-size: 11cqw; }
+.mc-skill { font-size: 3.8cqw; }
+.mc-skill b { font-size: 4.4cqw; margin-bottom: 0; }
+.mc-foot { margin-bottom: 2.5cqw; }
+.mc-top, .mc-skill, .mc-stats { margin-top: 0; margin-bottom: 0; }
+.mc-foot { margin-top: 0; }
+.mc-stats { margin-bottom: 0; }

@@ -608,3 +608,33 @@ b, strong { font-weight: 590; }
 .stop.is-empty .stop-art { filter: grayscale(1) brightness(.6); box-shadow: 0 0 0 3px var(--line2); }
 .stop.is-done > .num { color: var(--gold); }
 .stop[aria-current="true"] .stop-art { box-shadow: 0 0 0 3px var(--gold), 0 0 0 8px rgba(226, 194, 122, .3); }
+
+/* ---------- v2.2.0 · 귀염 스티커 카드: pastel art, cream name plate, one plum ink ---------- */
+.mc-face { font-family: ui-rounded, "SF Pro Rounded", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
+.mc-in, .mc.r-rainbow .mc-in, .mc.r-legend .mc-in, .mc--sm .mc-in { background: #ffe3c2; color: #4a2c3a; box-shadow: inset 0 0 0 .6cqw rgba(74, 44, 58, .35); }
+.mc-in::before, .mc--sm .mc-in::before, .mc--md .mc-in::before { left: 2.5cqw; right: 2.5cqw; bottom: 2.5cqw; height: 40%; border-radius: 5cqw; background: rgba(255, 249, 236, .96); box-shadow: 0 0 0 .7cqw rgba(74, 44, 58, .28); }
+.mc--sm .mc-in::before { height: 25%; }
+.mc--md .mc-in::before { height: 30%; }
+.mc-name { font-family: inherit; text-align: center; color: #4a2c3a; text-shadow: none; font-weight: 800; }
+.mc-skill { text-align: center; color: #6d4d5b; }
+.mc-skill b { color: #c2447a; }
+.mc-skill span { color: #6d4d5b; }
+.mc-stats { justify-content: center; }
+.mc-stats span { flex: 0 0 auto; color: #b8452f; }
+.mc-stats span + span { color: #17776a; margin-left: 5cqw; }
+.mc-foot { color: #9a7f8a; margin-bottom: 4cqw; }
+.mc .mc-type { border-radius: 99px; color: #4a2c3a; box-shadow: 0 0 0 .9cqw #fff, 0 1cqw 2cqw rgba(74, 44, 58, .35); }
+.mc--sm .mc-name { margin-bottom: 0; }
+/* the picture and the name plate are stacked, never on top of each other */
+.mc-in, .mc.r-rainbow .mc-in, .mc.r-legend .mc-in, .mc--sm .mc-in { background: #fff9ec; gap: .6cqw; }
+.mc-in::before, .mc--sm .mc-in::before, .mc--md .mc-in::before { content: none; }
+.mc .mc-art { position: relative; inset: auto; order: -1; flex: 1 1 0; min-height: 0; border-radius: 0; margin-bottom: 1cqw; }
+.mc .mc-art svg { position: absolute; left: 0; top: -12cqw; width: 100%; height: auto; aspect-ratio: 120 / 168; }
+.mc-name { font-size: 9.6cqw; line-height: 1.15; }
+.mc--sm .mc-name { font-size: 11cqw; }
+.mc-skill { font-size: 3.8cqw; }
+.mc-skill b { font-size: 4.4cqw; margin-bottom: 0; }
+.mc-foot { margin-bottom: 2.5cqw; }
+.mc-top, .mc-skill, .mc-stats { margin-top: 0; margin-bottom: 0; }
+.mc-foot { margin-top: 0; }
+.mc-stats { margin-bottom: 0; }

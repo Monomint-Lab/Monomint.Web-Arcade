@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — KO/EN dictionary (v1.4.2)
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — KO/EN dictionary (v1.4.3)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup and in
    game.js fallbacks. Placeholders: {n} {date} {time} {hints} {mistakes} {streak} {left}. */
 window.MM_I18N = {

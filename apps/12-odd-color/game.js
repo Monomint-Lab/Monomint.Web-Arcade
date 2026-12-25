@@ -1,10 +1,10 @@
-/* MonoMint · NO.12 너만 다름 — Game logic (v2.0.1)
+/* MonoMint · NO.12 너만 다름 — Game logic (v2.1.0)
    100% vanilla JS, 0 dependencies, localStorage only.
    Loop: idle → count (3·2·1) → play (60 s) → over.
 
-   Each board is an n×n grid (2×2 up to 7×7) of little faces with exactly one
+   Each board is an n×n grid (2×2 up to 7×7) of little pictures with exactly one
    that differs. Every level takes the next wave kind: colour, shape, tilt,
-   face, so a board differs on exactly one axis. A wrong tile costs
+   detail, so a board differs on exactly one axis. A wrong tile costs
    3 seconds, every 10 found give 3 back, and after 10 seconds on one board
    the odd tile starts to pulse. 5 correct in a row turns on FEVER
    (+0.5 s per find) until a wrong tap. Score = tiles found.
@@ -240,30 +240,60 @@
 
   /* ---------- wave variants ---------- */
   /* each level takes the next kind, so colour is only one wave in four */
-  var KINDS = ['color', 'shape', 'rotate', 'face'];
+  var KINDS = ['color', 'shape', 'rotate', 'detail'];
   function kindFor(level) { return KINDS[(level - 1) % KINDS.length]; }
 
-  var SHAPES = [
-    '<circle cx="50" cy="50" r="38"/>',
-    '<rect x="14" y="14" width="72" height="72" rx="14"/>',
-    '<path d="M50 9 93 85H7Z" stroke-linejoin="round"/>',
-    '<path d="M50 6 94 50 50 94 6 50Z"/>'
-  ];
-  var EYES = '<circle cx="38" cy="47" r="5"/><circle cx="62" cy="47" r="5"/>';
-  function mouth(d) { return '<path d="' + d + '" fill="none" stroke="#111" stroke-width="6" stroke-linecap="round"/>'; }
-  var SMILE = 'M37 63Q50 75 63 63';
-  var FACES = [
-    EYES + mouth(SMILE),
-    EYES + mouth('M37 71Q50 59 63 71'),
-    EYES + mouth('M38 66H62'),
-    '<circle cx="38" cy="47" r="5"/>' + mouth('M56 47H68') + mouth(SMILE),
-    EYES + '<circle cx="50" cy="67" r="7"/>'
+  /* non-face picture themes, drawn here (no image files). Each item is
+     [body, detail]; a 'detail' board drops the detail from the odd tile.
+     No item is rotationally symmetric, so a tilt always shows. */
+  function P(fill, d) { return '<path fill="' + fill + '" d="' + d + '"/>'; }
+  function C(fill, x, y, r) { return '<circle fill="' + fill + '" cx="' + x + '" cy="' + y + '" r="' + r + '"/>'; }
+  var LEAF = '#3fae5a', STEM = '#7a4b25', CREAM = '#fff4d6', PINK = '#ff7fa8', GOLD = '#ffd23f', RED = '#e8433f';
+  var THEMES = [
+    [ /* fruit */
+      [P(RED, 'M50 34C30 20 10 34 14 58S36 94 50 84C64 94 82 82 86 58S70 20 50 34Z') + P(STEM, 'M47 34 50 12 57 13 53 34Z'), P(LEAF, 'M56 22Q68 4 86 12Q76 30 56 22Z')],
+      [P(GOLD, 'M22 18Q28 66 84 62Q92 66 86 76Q40 100 16 66Q8 42 14 20Z'), P(STEM, 'M13 8 25 7 23 20 13 21Z')],
+      [C(RED, 30, 68, 20) + C(RED, 72, 70, 18) + P('none', 'M30 48Q38 22 60 12M72 52Q70 30 60 12'), P(LEAF, 'M60 12Q78 0 92 16Q74 28 60 12Z')],
+      [P(RED, 'M14 36Q50 16 86 36Q80 74 50 94Q20 74 14 36Z') + P(LEAF, 'M26 28 40 24 36 8 52 20 68 10 62 26 78 30 50 40Z'), C(CREAM, 36, 52, 5) + C(CREAM, 62, 50, 5) + C(CREAM, 50, 70, 5)]
+    ],
+    [ /* dessert */
+      [P('#c98a4b', 'M24 56H76L68 92H32Z') + P(PINK, 'M18 58Q14 40 34 38Q34 16 52 18Q70 18 68 38Q88 42 82 58Z'), C(RED, 56, 14, 10)],
+      [P('#d99a52', 'M28 48H72L50 96Z') + C(PINK, 50, 34, 26), P(STEM, 'M60 4 74 10 62 34 50 26Z')],
+      [P(CREAM, 'M12 62 78 24 90 44V80H12Z') + P('none', 'M12 62H90'), C(RED, 70, 22, 11)],
+      [P('#d99a52', 'M24 8H72Q84 8 84 20V60H24Z') + P(STEM, 'M46 60H62V94H46Z'), P(CREAM, 'M36 8 62 8 24 48 24 22Z')]
+    ],
+    [ /* flower */
+      [P(LEAF, 'M46 52H54V96H46Z') + P(PINK, 'M24 16 38 32 50 10 62 32 76 16Q84 62 50 62Q16 62 24 16Z'), P(LEAF, 'M50 90Q72 90 82 66Q56 68 50 90Z')],
+      [P(LEAF, 'M46 56H54V96H46Z') + P('#fff', 'M50 40 34 8 62 10ZM50 40 78 14 90 40ZM50 40 88 56 66 72ZM50 40 40 74 16 60ZM50 40 10 40 20 16Z'), C(GOLD, 50, 40, 14)],
+      [P(LEAF, 'M46 56H54V96H46Z') + C(RED, 50, 36, 28) + P('none', 'M34 34Q50 16 64 32Q64 52 46 48Q40 34 54 34'), P(LEAF, 'M48 80Q26 84 16 62Q40 58 48 80Z')],
+      [P(LEAF, 'M46 56H54V96H46Z') + P(GOLD, 'M50 4 60 20 80 14 76 34 94 42 76 52 78 72 60 64 50 78 40 64 22 72 24 52 6 42 24 34 20 14 40 20Z') + C(STEM, 50, 42, 15), P(LEAF, 'M50 92Q74 96 86 76Q60 72 50 92Z')]
+    ],
+    [ /* plant */
+      [P(LEAF, 'M46 94V54Q14 62 8 24Q44 18 50 50Q52 20 92 12Q94 52 54 56V94Z'), P(STEM, 'M22 88H78V98H22Z')],
+      [P(LEAF, 'M38 94V24Q50 4 62 24V46H72V32Q82 22 88 32V60H62V94Z'), C(PINK, 38, 20, 11)],
+      [P(CREAM, 'M36 52H64L68 92H32Z') + P(RED, 'M8 56Q12 12 52 12Q92 14 92 56Z'), C(CREAM, 32, 36, 8) + C(CREAM, 62, 28, 7) + C(CREAM, 76, 46, 6)],
+      [P('none', 'M50 50Q50 80 70 94') + P(LEAF, 'M50 48Q20 46 24 26Q28 12 44 20Q44 4 58 8Q76 14 50 48ZM50 48Q52 18 72 24Q86 28 78 42Q94 46 90 60Q82 76 50 48ZM50 48Q48 78 28 74Q14 68 22 56Q6 52 10 40Q18 24 50 48Z'), C(GOLD, 50, 48, 9)]
+    ],
+    [ /* props */
+      [P('#4a90e2', 'M8 50Q12 12 50 12Q88 12 92 50Q78 40 64 50Q50 40 36 50Q22 40 8 50Z') + P('none', 'M50 46V84Q50 96 36 88'), C(GOLD, 50, 10, 8)],
+      [C(GOLD, 30, 32, 24) + P(GOLD, 'M40 48 52 40 90 82 82 92 72 82 66 88 58 78 62 72Z'), C('#333', 26, 28, 8)],
+      [P('#4a90e2', 'M18 30H70V74Q70 92 44 92Q18 92 18 74Z') + P('none', 'M70 44Q92 42 90 58Q86 74 68 70'), P('none', 'M32 20Q24 12 34 4M54 20Q46 12 56 4')],
+      [P(GOLD, 'M16 74Q28 66 28 42Q30 18 50 18Q70 18 72 42Q72 66 84 74Z') + C(STEM, 50, 84, 9), P(RED, 'M50 18 30 4V24ZM50 18 70 4V24Z')]
+    ],
+    [ /* gems */
+      [P('#4fc3f7', 'M50 6Q82 48 82 64A32 30 0 0 1 18 64Q18 48 50 6Z'), P('#fff', 'M32 58Q30 78 46 84Q38 72 40 58Z')],
+      [P('#7ee0d0', 'M26 16H74L94 40 50 92 6 40Z'), P('none', 'M6 40H94M26 16 38 40 50 92M74 16 62 40 50 92')],
+      [P('#3fcf7f', 'M32 8H68L82 22V78L68 92H32L18 78V22Z'), P('#fff', 'M32 24H52L32 56Z')],
+      [P('#c77dff', 'M50 90 10 46Q4 18 28 14Q42 14 50 30Q58 14 72 14Q96 18 90 46Z'), P('#fff', 'M22 28Q32 20 40 28L24 46Z')]
+    ]
   ];
 
-  function creature(shape, face, deg) {
-    return '<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(' + deg + ' 50 50)">' +
-      '<g fill="#fff" fill-opacity=".5">' + SHAPES[shape] + '</g>' +
-      '<g fill="#111">' + FACES[face] + '</g></g></svg>';
+  /* look = { theme, item, plain, deg }. fade keeps the tile colour readable */
+  function picture(look, fade) {
+    var art = THEMES[look.theme][look.item];
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(' + look.deg + ' 50 50)"' +
+      ' stroke="#111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"' + (fade ? ' opacity=".7"' : '') + '>' +
+      art[0] + (look.plain ? '' : art[1]) + '</g></svg>';
   }
 
   /* ---------- boards ---------- */
@@ -287,15 +317,19 @@
     S.oddL = oddL;
     S.odd = Math.floor(rand() * n * n);
     S.kind = kindFor(S.level);
-    var shape = Math.floor(rand() * SHAPES.length);
-    S.look = { shape: shape, face: 0, deg: 0 };
-    S.oddLook = { shape: shape, face: 0, deg: 0 };
+    /* the theme moves on every board, from a random start each round */
+    if (S.level === 1) S.themeStart = Math.floor(rand() * THEMES.length);
+    var theme = (S.themeStart + S.level - 1) % THEMES.length;
+    var count = THEMES[theme].length;
+    var item = Math.floor(rand() * count);
+    S.look = { theme: theme, item: item, plain: false, deg: 0 };
+    S.oddLook = { theme: theme, item: item, plain: false, deg: 0 };
     if (S.kind === 'shape') {
-      S.oddLook.shape = (shape + 1 + Math.floor(rand() * (SHAPES.length - 1))) % SHAPES.length;
+      S.oddLook.item = (item + 1 + Math.floor(rand() * (count - 1))) % count;
     } else if (S.kind === 'rotate') {
       S.oddLook.deg = Math.round(Math.max(18, 90 * Math.pow(0.95, S.level))) * (rand() < 0.5 ? -1 : 1);
-    } else if (S.kind === 'face') {
-      S.oddLook.face = 1 + Math.floor(rand() * (FACES.length - 1));
+    } else if (S.kind === 'detail') {
+      S.oddLook.plain = true;
     }
     S.boardElapsed = 0;
     S.hintShown = false;
@@ -639,7 +673,7 @@
       tile.setAttribute('aria-label', t('a11y.tile', { r: Math.floor(i / n) + 1, c: (i % n) + 1 }));
       tile.style.background = (i === S.odd && S.kind === 'color') ? oddColor : baseColor;
       var look = i === S.odd ? S.oddLook : S.look;
-      tile.innerHTML = creature(look.shape, look.face, look.deg);
+      tile.innerHTML = picture(look, S.kind === 'color');
       board.appendChild(tile);
     }
     board.classList.remove('is-new');

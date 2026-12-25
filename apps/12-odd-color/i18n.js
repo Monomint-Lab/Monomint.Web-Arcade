@@ -4,7 +4,7 @@
 window.MM_I18N = {
   ko: {
     'doc.title': '너만 다름 · MonoMint',
-    'doc.description': '너만 다름 — 똑같은 얼굴들 사이에서 색·모양·기울기·표정이 딱 하나 다른 칸을 60초 동안 몇 번이나 찾는지 겨루는 색감 테스트 게임. 5번 연속 맞히면 FEVER 보너스 시간, 칸은 2×2에서 7×7까지 늘고 색 차이는 점점 줄어듭니다. 틀리면 −3초, 결과는 색감 등급 카드로. 설치·회원가입 없음.',
+    'doc.description': '너만 다름 — 똑같은 그림들 사이에서 색·모양·기울기·꾸밈이 딱 하나 다른 칸을 60초 동안 몇 번이나 찾는지 겨루는 색감 테스트 게임. 5번 연속 맞히면 FEVER 보너스 시간, 칸은 2×2에서 7×7까지 늘고 색 차이는 점점 줄어듭니다. 틀리면 −3초, 결과는 색감 등급 카드로. 설치·회원가입 없음.',
     'og.locale': 'ko_KR',
     'meta.inLanguage': 'ko',
     'meta.appleTitle': '너만 다름',
@@ -31,7 +31,7 @@ window.MM_I18N = {
     'kind.color': '색',
     'kind.shape': '모양',
     'kind.rotate': '기울기',
-    'kind.face': '표정',
+    'kind.detail': '꾸밈',
     'sec': '초',
     'level': 'LV {n}',
     'bonus': '+3초',
@@ -90,7 +90,7 @@ window.MM_I18N = {
 
   en: {
     'doc.title': 'ODD ONE · MonoMint',
-    'doc.description': 'ODD ONE — find the one tile that differs in color, shape, tilt or face, as many times as you can in 60 seconds. 5 in a row turns on FEVER bonus time. The grid grows from 2×2 to 7×7. A wrong tap costs 3 seconds. Dare links for friends. No install, no sign-up.',
+    'doc.description': 'ODD ONE — find the one tile that differs in color, shape, tilt or detail, as many times as you can in 60 seconds. 5 in a row turns on FEVER bonus time. The grid grows from 2×2 to 7×7. A wrong tap costs 3 seconds. Dare links for friends. No install, no sign-up.',
     'og.locale': 'en_US',
     'meta.inLanguage': 'en',
     'meta.appleTitle': 'ODD ONE',
@@ -117,7 +117,7 @@ window.MM_I18N = {
     'kind.color': 'Color',
     'kind.shape': 'Shape',
     'kind.rotate': 'Tilt',
-    'kind.face': 'Face',
+    'kind.detail': 'Detail',
     'sec': 's',
     'level': 'LV {n}',
     'bonus': '+3 s',

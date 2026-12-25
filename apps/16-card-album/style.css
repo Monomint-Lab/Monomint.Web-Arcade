@@ -379,9 +379,14 @@ b, strong { font-weight: 590; }
 .mini-dots i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line2); }
 .mini-dots i.hit { background: var(--gold); border-color: var(--gold); }
 .mini-dots i.miss { background: var(--coral); border-color: var(--coral); opacity: .7; }
-.track { position: relative; height: 64px; margin: 0 0 14px; border-radius: 16px; background: var(--bg2); border: 1px solid var(--line); overflow: hidden; }
-.track .zone { position: absolute; top: 0; bottom: 0; left: 40%; width: 20%; background: linear-gradient(180deg, rgba(226, 194, 122, .28), rgba(226, 194, 122, .12)); border-left: 1px solid rgba(226, 194, 122, .6); border-right: 1px solid rgba(226, 194, 122, .6); }
-.track .nut { position: absolute; top: 50%; left: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fffbe6, #e2c27a 55%, #8a6a2a); box-shadow: 0 0 18px rgba(255, 233, 168, .7); will-change: transform; }
+.track { position: relative; width: min(300px, 86%); aspect-ratio: 1; margin: 0 auto 14px; }
+.track svg { width: 100%; height: 100%; display: block; }
+.ring-base, .track .zone { fill: none; stroke-width: 7; stroke-linecap: round; }
+.ring-base { stroke: var(--line); }
+.track .zone { stroke: var(--gold); stroke-linecap: butt; }
+.ring-moon { fill: #ffe7ae; }
+.ring-dent { fill: #f0d48c; }
+.track .nut { position: absolute; top: 8%; left: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #bff4ff 55%, #4fa8d8); box-shadow: 0 0 18px rgba(143, 220, 255, .85); }
 .mini-judge { min-height: 28px; margin: 0 0 14px; text-align: center; font-size: 18px; font-weight: 590; }
 .btn-tap { min-height: 72px; font-size: 20px; }
 .screen--result { padding: 40px 0 10px; text-align: center; }
@@ -587,3 +592,19 @@ b, strong { font-weight: 590; }
 .pack.is-gone::after { display: none; }
 @keyframes seam { from { opacity: 0; transform: scaleX(0); } to { opacity: .9; transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .pack.is-torn::after { animation: none; } }
+
+/* ---------- 전시관 지도 ---------- */
+.map-link { display: block; margin: 0 auto; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--gold); font-size: 16px; cursor: pointer; }
+.map { position: relative; padding-bottom: 12px; }
+.map-path { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.map-path path { fill: none; stroke: var(--gold); stroke-width: 3; stroke-dasharray: 2 10; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .7; }
+.map-list { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 148px; }
+.stop { grid-column: 1; display: grid; justify-items: center; align-content: center; gap: 1px; padding: 0; border: 0; background: none; cursor: pointer; }
+.stop:nth-child(even) { grid-column: 2; }
+.stop-art { width: 84px; height: 84px; overflow: hidden; border-radius: 50%; box-shadow: 0 0 0 3px var(--gold), 0 10px 18px rgba(0, 0, 0, .6); }
+.stop-art svg { width: 100%; height: 130%; display: block; }
+.stop b { margin-top: 6px; font-size: 16px; font-family: "Nanum Myeongjo", "Noto Serif KR", serif; }
+.stop > .num { font-size: 13px; color: var(--dim); }
+.stop.is-empty .stop-art { filter: grayscale(1) brightness(.6); box-shadow: 0 0 0 3px var(--line2); }
+.stop.is-done > .num { color: var(--gold); }
+.stop[aria-current="true"] .stop-art { box-shadow: 0 0 0 3px var(--gold), 0 0 0 8px rgba(226, 194, 122, .3); }

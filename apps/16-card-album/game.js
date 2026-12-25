@@ -65,7 +65,7 @@
   var AdGate = { enter: function (go) { go(); } };
 
   /* ---------- screens ---------- */
-  var SCREENS = { home: 'startScreen', pack: 'packScreen', album: 'albumScreen', mini: 'playScreen', result: 'resultPanel', deck: 'deckScreen', battle: 'battleScreen' };
+  var SCREENS = { home: 'startScreen', pack: 'packScreen', album: 'albumScreen', mini: 'playScreen', result: 'resultPanel', deck: 'deckScreen', battle: 'battleScreen', map: 'mapScreen' };
   var screen = 'home';
   var view = 'kr';           // region the album shows
   function show(name) {
@@ -76,6 +76,7 @@
     if (name === 'home') renderHome();
     if (name === 'album') renderAlbum();
     if (name === 'deck') renderDeck();
+    if (name === 'map') renderMap();
     renderWallets();
   }
 
@@ -131,6 +132,23 @@
     }).join('');
     var on = box.querySelector('[aria-pressed="true"]');
     if (on && box.scrollTo) { var x = on.offsetLeft - 16; box.scrollLeft = Math.max(0, x - (box.clientWidth - on.offsetWidth) / 2); }
+  }
+
+  /* ---------- 전시관 지도: the ten regions as stops along one path ---------- */
+  function renderMap() {
+    var path = 'M25 5';
+    $('mapList').innerHTML = C.REGIONS.map(function (r, i) {
+      var have = C.ownedCount(st, r.id), face = C.BY_REGION[r.id][C.REGION_SIZE - 1];
+      if (i) path += ' C' + ((i - 1) % 2 ? 75 : 25) + ' ' + (i * 10) + ' ' + (i % 2 ? 75 : 25) + ' ' + (i * 10 - 5) + ' ' + (i % 2 ? 75 : 25) + ' ' + (i * 10 + 5);
+      return '<button class="stop' + (have ? '' : ' is-empty') + (st.done[r.id] ? ' is-done' : '') + '" type="button" data-region="' + r.id + '" aria-current="' + (r.id === st.region) + '" aria-label="' +
+        esc(t('a11y.region', { name: regName(r.id), have: have, all: C.REGION_SIZE })) + '"><span class="stop-art">' + C.art(face.id) + '</span><b>' + esc(regName(r.id)) + '</b><span class="num">' + have + '/' + C.REGION_SIZE + '</span></button>';
+    }).join('');
+    $('mapPath').setAttribute('d', path);
+  }
+  function pickStop(e) {
+    var b = e.target.closest ? e.target.closest('[data-region]') : null;
+    if (!b) return;
+    C.setRegion(st, b.getAttribute('data-region')); view = st.region; save(); show('home');
   }
 
   /* ---------- home ---------- */
@@ -733,9 +751,17 @@
     mini.speed = 0.5 + mini.round * 0.13;
     mini.zone = 0.12 + rnd() * (0.76 - mini.w);
     var z = $('zone');
-    z.style.left = (mini.zone * 100) + '%'; z.style.width = (mini.w * 100) + '%';
+    z.setAttribute('stroke-dasharray', (mini.w * ARC) + ' 360');
+    z.setAttribute('transform', 'rotate(' + (ringDeg(mini.zone) - 90) + ' 50 50)');
   }
-  function placeNut() { $('nut').style.transform = 'translateX(' + Math.round(mini.x * $('track').clientWidth) + 'px)'; }
+  /* 0..1 along the ring: a 300° arc, open at the bottom; 0 degrees is the top */
+  var ARC = 300;
+  function ringDeg(x) { return x * ARC - ARC / 2; }
+  function placeNut() {
+    var a = ringDeg(mini.x) * Math.PI / 180, n = $('nut');
+    n.style.left = (50 + 42 * Math.sin(a)) + '%';
+    n.style.top = (50 - 42 * Math.cos(a)) + '%';
+  }
   function loop(ts) {
     if (!mini || mini.done || screen !== 'mini') return;
     if (!mini.last) mini.last = ts;
@@ -849,6 +875,9 @@
       else { view = id; C.setRegion(st, id); save(); renderAlbum(); }
     }
     $('regionList').addEventListener('click', pickRegion);
+    $('mapBtn').addEventListener('click', function () { show('map'); });
+    $('mapBack').addEventListener('click', function () { show('home'); });
+    $('mapList').addEventListener('click', pickStop);
     $('albumRegions').addEventListener('click', pickRegion);
     $('albumBtn').addEventListener('click', function () { view = st.region; show('album'); });
     $('miniBtn').addEventListener('click', function () { startMini(); });
@@ -949,7 +978,7 @@
     reset: function () { st = C.newState(); muted = false; save(); pack = null; mini = null; battle = null; view = st.region; $('migSheet').hidden = true; $('battleSheet').hidden = true; show('home'); },
     grant: function (n) { st.coins += n; save(); renderWallets(); if (screen === 'home') renderHome(); },
     buy: buy, buyPremium: function () { return buy('premium'); }, tear: tear, reveal: function () { tapCard(pack ? pack.top : 0); }, flipAll: flipAll, done: packDone,
-    home: function () { show('home'); }, album: function (reg) { if (reg && C.REG[reg]) view = reg; show('album'); },
+    home: function () { show('home'); }, map: function () { show('map'); }, album: function (reg) { if (reg && C.REG[reg]) view = reg; show('album'); },
     region: function (reg) { C.setRegion(st, reg); view = st.region; save(); if (screen === 'home') renderHome(); if (screen === 'album') renderAlbum(); },
     /* own every card of a region but one (QA: reach the completion flow quickly) */
     fillRegion: function (reg, leave) {

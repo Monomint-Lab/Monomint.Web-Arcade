@@ -1,11 +1,11 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.7.1
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.8.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.7.1';
+  var APP = '20-pushover', VER = '1.8.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   /* 연습 2판(밀기): 눈치 없는 친구를 도도 철벽에 박는다. 데일리·기본 판 팩과 따로 */
   var PUSH_LESSON = {
@@ -90,7 +90,7 @@
   function clockOn() { if (!S.since && !S.over && S.st) { S.since = Date.now(); } }
   function clockOff() { if (S.since) { S.elapsed += Date.now() - S.since; S.since = 0; } }
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { clockOff(); } else if (S.elapsed) { clockOn(); }
+    if (document.hidden) { clockOff(); } else if (S.elapsed && !$('helpDlg').open) { clockOn(); }
   });
 
   /* ---------- 판 그리기 ---------- */
@@ -885,6 +885,10 @@
   $('loseUndo').addEventListener('click', onLoseUndo);
   $('loseRestart').addEventListener('click', restart);
   $('sndBtn').addEventListener('click', toggleSound);
+  var helpClock = false;
+  $('helpBtn').addEventListener('click', function () { helpClock = !!S.since; clockOff(); $('helpDlg').showModal(); });
+  $('helpDlg').addEventListener('close', function () { if (helpClock) { clockOn(); } });
+  $('helpDlg').addEventListener('click', function (e) { if (e.target === this) { this.close(); } });
   renderSound();
   var duo = Chars.svg('her') + '<b>♥</b>' + Chars.svg('him', true);
   $('duo').innerHTML = duo; $('resultDuo').innerHTML = Chars.svg('her', true) + Chars.svg('him');
@@ -903,7 +907,7 @@
     window.scrollTo(0, 0);
   });
   document.addEventListener('keydown', function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || !S.st || $('play').hidden) { return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || !S.st || $('play').hidden || $('helpDlg').open) { return; }
     if (e.key === 'Escape' && S.ally && !S.busy && !S.over) { clearPick(); if (S.tut) { S.tut = 2; } render(); defaultSay(); }
     else if (e.key === 'z' || e.key === 'Z') { undo(); }
   });

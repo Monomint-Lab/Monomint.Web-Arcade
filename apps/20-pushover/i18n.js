@@ -1,10 +1,11 @@
-/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.7.1)
+/* MonoMint · NO.20 밀당 (Pushover) — KO/EN dictionary (v1.8.0)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup. */
 window.MM_I18N = {
   ko: {
     'doc.title': '썸 밀당 · MonoMint',
     'doc.description': '썸 밀당 — 눈치 없는 친구가 다음에 칠 칸을 미리 보고, 밀고 당기고 자리를 바꿔 피하는 한 손 전술 퍼즐. 매일 새 5×5 퍼즐과 5턴 버티기 기본 판. 설치·회원가입 없음.',
     'meta.appleTitle': '썸 밀당',
+    'a11y.help': '게임 설명', 'help.title': '게임 설명', 'help.goal': '빗금 칸은 훼방꾼이 이번 턴 끝에 끼어들 칸이에요. 피하거나 훼방꾼을 모두 보내세요.', 'help.act': '내 말을 누르고 대상을 고른 뒤 밀기 · 당기기 · 바꾸기 중 하나를 골라요.', 'help.go': '점선으로 결과를 확인하고 “고백!”을 누르면 움직여요.', 'help.rock': '철벽: 부딪히면 피해 1.', 'help.pit': '어장: 빠지면 바로 탈락.', 'help.more': '자세한 가이드 보기', 'help.close': '닫기',
     'a11y.portal': 'MonoMint 포털로 이동', 'a11y.sound': '소리', 'a11y.board': '썸 밀당 판', 'a11y.stat': '지금 상태', 'a11y.tools': '도구', 'a11y.acts': '행동',
     'h1': '썸 밀당', 'tagline': '끼어들 칸을 보고, 밀고 당겨 피하세요',
     'stat.base': '기본 판 {n}', 'stat.past': '{d} 지난 판', 'stat.tutorial': '처음 안내', 'stat.streak': '연속 {n}일', 'stat.streakNext': '연속 {n}일 · 오늘 하면 {m}일', 'stat.turn': '턴 {n}/{m}',
@@ -48,6 +49,7 @@ window.MM_I18N = {
     'doc.title': 'Crush Pushover — a one-hand push-and-pull tactics puzzle | MonoMint',
     'doc.description': 'Crush Pushover — see where the nosy friend will butt in, then push, pull or swap to dodge it. A new 5×5 puzzle every day plus 5-turn survival boards. No install, no sign-up.',
     'meta.appleTitle': 'Crush Pushover',
+    'a11y.help': 'How to play', 'help.title': 'How to play', 'help.goal': 'Striped tiles are where the blockers strike at the end of this turn. Dodge them or send every blocker away.', 'help.act': 'Tap your piece, pick a target, then choose push, pull or swap.', 'help.go': 'Check the dashed preview, then press the confirm button to move.', 'help.rock': 'Wall: crashing into it costs 1 health.', 'help.pit': 'Pond: fall in and you are out at once.', 'help.more': 'Read the full guide', 'help.close': 'Close',
     'a11y.portal': 'Go to the MonoMint portal', 'a11y.sound': 'Sound', 'a11y.board': 'Crush Pushover board', 'a11y.stat': 'Current status', 'a11y.tools': 'Tools', 'a11y.acts': 'Actions',
     'h1': 'Crush Pushover', 'tagline': 'See where they butt in, then push or pull',
     'stat.base': 'Board {n}', 'stat.past': 'Past · {d}', 'stat.tutorial': 'First steps', 'stat.streak': '{n}-day streak', 'stat.streakNext': '{n}-day streak · {m} if you play today', 'stat.turn': 'Turn {n}/{m}',

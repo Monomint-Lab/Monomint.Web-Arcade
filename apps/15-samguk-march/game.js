@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Game (v1.22.0)
+/* MonoMint · NO.15 삼국 대행진 — Game (v1.23.0)
    Screens: start (stage map + weather + 5-slot line-up) → line-up / codex
    (levels) → recruit (장수 모집) → battle (vertical) → result. The battle itself is engine.js (pure, also run by the node balance
    test); this file draws it on one <canvas> and wires the buttons.
@@ -51,69 +51,69 @@
        at = where the stage sits on its chapter map (viewBox 0 0 360 380), year = the year of the battle.
        Chapter 1, 중원에서 장강으로 (200-215). The five older stages are 1 허창, 2 관도, 7 장강 나루, 8 적벽, 12 합비 now
        (a record from before has its stars moved with them: STAR_MOVE) */
-    { n: 1, ch: 1, year: 200, at: [124, 92], castle: 'xuchang', field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun', 'dianwei'], foodMul: 0.8, enemyCastle: 2400, lv: 1, schemes: [] },
-    { n: 2, ch: 1, year: 200, at: [190, 40], castle: 'guandu', field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'yujin', 'yuejin', 'xuhuang'], foodMul: 0.85, enemyCastle: 2600, lv: 1, schemes: ['discord'] },
-    { n: 3, ch: 1, year: 201, at: [196, 150], castle: 'runan', field: 'gate', nation: 'wei', theirs: ['swordsman', 'archer', 'cavalry', 'caohong', 'lidian', 'caoren'], foodMul: 0.8, enemyCastle: 2600, lv: 1, schemes: ['supply'] },
-    { n: 4, ch: 1, year: 202, at: [66, 120], castle: 'bowang', field: 'canyon', nation: 'wei', theirs: ['spear', 'crossbow', 'cavalry', 'xiahoudun', 'yujin', 'lidian'], foodMul: 0.9, enemyCastle: 3000, lv: 1, schemes: ['feint'] },
-    { n: 5, ch: 1, year: 208, at: [96, 184], castle: 'xinye', field: 'night', nation: 'wei', theirs: ['pikeman', 'archer', 'lightcav', 'caoren', 'caohong', 'xuchu'], foodMul: 0.9, enemyCastle: 3000, lv: 2, schemes: ['morale'] },
-    { n: 6, ch: 1, year: 208, at: [36, 250], castle: 'changban', field: 'gate', nation: 'wei', theirs: ['lightcav', 'horsearcher', 'cavalry', 'caochun', 'xiahouyuan', 'zhangliao'], foodMul: 0.95, enemyCastle: 3000, lv: 2, schemes: ['feint'] },
-    { n: 7, ch: 1, year: 208, at: [292, 344], castle: 'chaisang', field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu', 'huanggai'], foodMul: 1.1, enemyCastle: 3200, lv: 2, schemes: ['supply'] },
-    { n: 8, ch: 1, year: 208, at: [214, 326], castle: 'wulin', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'caocao', 'xuchu', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3000, lv: 2, schemes: ['morale'] },
-    { n: 9, ch: 1, year: 208, at: [150, 346], castle: 'huarong', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'archer', 'cavalry', 'caocao', 'xuchu', 'zhangliao'], foodMul: 0.9, enemyCastle: 2800, lv: 3, schemes: ['feint'] },
-    { n: 10, ch: 1, year: 209, at: [96, 304], castle: 'jiangling', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'caoren', 'caohong', 'manchong'], foodMul: 0.9, enemyCastle: 3000, lv: 3, schemes: ['supply'] },
-    { n: 11, ch: 1, year: 213, at: [316, 262], castle: 'ruxu', field: 'sea', nation: 'wu', theirs: ['rattan', 'crossbow', 'horsearcher', 'sunquan', 'lumeng', 'ganning'], foodMul: 0.9, enemyCastle: 3200, lv: 3, schemes: ['discord'] },
-    { n: 12, ch: 1, year: 215, at: [286, 196], castle: 'hefei', field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun', 'xuhuang'], foodMul: 1.15, enemyCastle: 4000, lv: 3, schemes: ['feint'] },
+    { n: 1, ch: 1, year: 200, at: [177, 92], castle: 'xuchang', field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun', 'dianwei'], foodMul: 0.8, enemyCastle: 2400, lv: 1, schemes: [] },
+    { n: 2, ch: 1, year: 200, at: [119, 50], castle: 'guandu', field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'yujin', 'yuejin', 'xuhuang'], foodMul: 0.85, enemyCastle: 2600, lv: 1, schemes: ['discord'] },
+    { n: 3, ch: 1, year: 201, at: [156, 181], castle: 'runan', field: 'gate', nation: 'wei', theirs: ['swordsman', 'archer', 'cavalry', 'caohong', 'lidian', 'caoren'], foodMul: 0.8, enemyCastle: 2600, lv: 1, schemes: ['supply'] },
+    { n: 4, ch: 1, year: 202, at: [107, 111], castle: 'bowang', field: 'canyon', nation: 'wei', theirs: ['spear', 'crossbow', 'cavalry', 'xiahoudun', 'yujin', 'lidian'], foodMul: 0.9, enemyCastle: 3000, lv: 1, schemes: ['feint'] },
+    { n: 5, ch: 1, year: 208, at: [53, 155], castle: 'xinye', field: 'night', nation: 'wei', theirs: ['pikeman', 'archer', 'lightcav', 'caoren', 'caohong', 'xuchu'], foodMul: 0.9, enemyCastle: 3000, lv: 2, schemes: ['morale'] },
+    { n: 6, ch: 1, year: 208, at: [29, 237], castle: 'changban', field: 'gate', nation: 'wei', theirs: ['lightcav', 'horsearcher', 'cavalry', 'caochun', 'xiahouyuan', 'zhangliao'], foodMul: 0.95, enemyCastle: 3000, lv: 2, schemes: ['feint'] },
+    { n: 7, ch: 1, year: 208, at: [248, 292], castle: 'chaisang', field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu', 'huanggai'], foodMul: 1.1, enemyCastle: 3200, lv: 2, schemes: ['supply'] },
+    { n: 8, ch: 1, year: 208, at: [137, 331], castle: 'wulin', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'caocao', 'xuchu', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3000, lv: 2, schemes: ['morale'] },
+    { n: 9, ch: 1, year: 208, at: [81, 331], castle: 'huarong', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'archer', 'cavalry', 'caocao', 'xuchu', 'zhangliao'], foodMul: 0.9, enemyCastle: 2800, lv: 3, schemes: ['feint'] },
+    { n: 10, ch: 1, year: 209, at: [41, 292], castle: 'jiangling', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'caoren', 'caohong', 'manchong'], foodMul: 0.9, enemyCastle: 3000, lv: 3, schemes: ['supply'] },
+    { n: 11, ch: 1, year: 213, at: [330, 253], castle: 'ruxu', field: 'sea', nation: 'wu', theirs: ['rattan', 'crossbow', 'horsearcher', 'sunquan', 'lumeng', 'ganning'], foodMul: 0.9, enemyCastle: 3200, lv: 3, schemes: ['discord'] },
+    { n: 12, ch: 1, year: 215, at: [251, 200], castle: 'hefei', field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun', 'xuhuang'], foodMul: 1.15, enemyCastle: 4000, lv: 3, schemes: ['feint'] },
     /* v1.19.0 Chapter 2, 한중에서 이릉으로 (215-222): Liu Bei takes Hanzhong from Cao Cao, Guan Yu goes north to Fancheng
        and falls at Maicheng, and Liu Bei's march on Wu ends in the fire at Yiling. Its own map (MAP2) of the Han and the
        upper Yangtze. Enemy Lv 4 to 6, one step every four places; look = the foe keep's shape, picked for the place (passes get a gatehouse, Fancheng its moat, Yiling the great wall) */
-    { n: 13, ch: 2, year: 215, at: [150, 230], castle: 'wakou', field: 'canyon', nation: 'wei', theirs: ['spear', 'archer', 'lightcav', 'caohong', 'xuhuang', 'zhanghe'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['feint'], look: 2 },
-    { n: 14, ch: 2, year: 217, at: [40, 150], castle: 'yangping', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'xiahouba', 'zhanghe', 'xiahouyuan'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['supply'], look: 5 },
-    { n: 15, ch: 2, year: 218, at: [40, 50], castle: 'xiabian', field: 'snowfield', nation: 'wei', theirs: ['pikeman', 'horsearcher', 'ironcav', 'caoxiu', 'xuhuang', 'caohong'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['discord'], look: 1 },
-    { n: 16, ch: 2, year: 218, at: [104, 92], castle: 'tiandang', field: 'canyon', nation: 'wei', theirs: ['spear', 'firearrow', 'lightcav', 'xiahouba', 'xuhuang', 'zhanghe'], foodMul: 0.95, enemyCastle: 3600, lv: 4, schemes: ['supply'], look: 2 },
-    { n: 17, ch: 2, year: 219, at: [64, 210], castle: 'dingjun', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'crossbow', 'cavalry', 'zhanghe', 'xuhuang', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3800, lv: 5, schemes: ['feint'], look: 4 },
-    { n: 18, ch: 2, year: 219, at: [166, 150], castle: 'hanshui', field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'zhanghe', 'caocao'], foodMul: 1.0, enemyCastle: 3800, lv: 5, schemes: ['morale'], look: 6 },
-    { n: 19, ch: 2, year: 219, at: [176, 56], castle: 'xiegu', field: 'gate', nation: 'wei', theirs: ['halberdier', 'crossbow', 'ironcav', 'caozhang', 'xuchu', 'caocao'], foodMul: 0.95, enemyCastle: 4000, lv: 5, schemes: ['discord'], look: 5 },
-    { n: 20, ch: 2, year: 219, at: [246, 120], castle: 'shangyong', field: 'gate', nation: 'wei', theirs: ['swordsman', 'crossbow', 'lightcav', 'wenpin', 'manchong', 'caoxiu'], foodMul: 0.9, enemyCastle: 3800, lv: 5, schemes: ['supply'], look: 3 },
-    { n: 21, ch: 2, year: 219, at: [314, 176], castle: 'fancheng', field: 'sea', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'pangde', 'yujin', 'caoren'], foodMul: 0.95, enemyCastle: 4200, lv: 6, schemes: ['morale'], look: 7 },
-    { n: 22, ch: 2, year: 219, at: [276, 262], castle: 'maicheng', field: 'snowfield', nation: 'wu', theirs: ['rattan', 'archer', 'lightcav', 'panzhang', 'zhuran', 'lumeng'], foodMul: 0.95, enemyCastle: 4200, lv: 6, schemes: ['discord'], look: 3 },
-    { n: 23, ch: 2, year: 222, at: [110, 296], castle: 'xiaoting', field: 'canyon', nation: 'wu', theirs: ['shieldman', 'crossbow', 'horsearcher', 'sunhuan', 'handang', 'zhoutai'], foodMul: 0.9, enemyCastle: 4000, lv: 6, schemes: ['feint'], look: 4 },
-    { n: 24, ch: 2, year: 222, at: [200, 318], castle: 'yiling', field: 'night', nation: 'wu', theirs: ['rattan', 'firearrow', 'fireman', 'xusheng', 'zhuran', 'luxun'], foodMul: 1.1, enemyCastle: 4800, lv: 6, schemes: ['supply'], look: 9 },
-    { n: 25, ch: 3, year: 228, at: [126, 200], castle: 'qishan', field: 'canyon', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xiahouba', 'wenpin', 'chentai'], foodMul: 0.9, enemyCastle: 4000, lv: 7, schemes: ['feint'], look: 2 },
-    { n: 26, ch: 3, year: 228, at: [70, 170], castle: 'nanan', field: 'snowfield', nation: 'wei', theirs: ['shieldman', 'crossbow', 'lightcav', 'chentai', 'wangyi', 'xiahouba'], foodMul: 0.9, enemyCastle: 4000, lv: 7, schemes: ['supply'], look: 3 },
-    { n: 27, ch: 3, year: 228, at: [40, 96], castle: 'tianshui', field: 'gate', nation: 'wei', theirs: ['halberdier', 'archer', 'horsearcher', 'wangyi', 'chentai', 'wenpin'], foodMul: 0.85, enemyCastle: 4000, lv: 7, schemes: ['discord'], look: 5 },
-    { n: 28, ch: 3, year: 228, at: [116, 128], castle: 'jieting', field: 'canyon', nation: 'wei', theirs: ['spear', 'crossbow', 'ironcav', 'xiahouba', 'wenpin', 'zhanghe'], foodMul: 1.0, enemyCastle: 4200, lv: 7, schemes: ['feint'], look: 1 },
-    { n: 29, ch: 3, year: 228, at: [190, 64], castle: 'lieliu', field: 'gate', nation: 'wei', theirs: ['bigshield', 'archer', 'cavalry', 'wangyi', 'xiahouba', 'zhanghe'], foodMul: 0.9, enemyCastle: 4200, lv: 8, schemes: ['morale'], look: 3 },
-    { n: 30, ch: 3, year: 228, at: [250, 170], castle: 'chencang', field: 'snowfield', nation: 'wei', theirs: ['bigshield', 'crossbow', 'firearrow', 'haozhao', 'wangyi', 'chentai'], foodMul: 0.9, enemyCastle: 4400, lv: 8, schemes: ['supply'], look: 6 },
-    { n: 31, ch: 3, year: 229, at: [50, 300], castle: 'wudu', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'archer', 'lightcav', 'chentai', 'wenpin', 'xiahouba'], foodMul: 0.85, enemyCastle: 4400, lv: 8, schemes: ['discord'], look: 4 },
-    { n: 32, ch: 3, year: 229, at: [130, 336], castle: 'yinping', field: 'snowfield', nation: 'wei', theirs: ['pikeman', 'horsearcher', 'ironcav', 'wangyi', 'chentai', 'haozhao'], foodMul: 1.05, enemyCastle: 4400, lv: 8, schemes: ['feint'], look: 2 },
-    { n: 33, ch: 3, year: 231, at: [180, 150], castle: 'shanggui', field: 'night', nation: 'wei', theirs: ['spear', 'crossbow', 'cavalry', 'zhanghe', 'xiahouba', 'simayi'], foodMul: 1.05, enemyCastle: 4600, lv: 9, schemes: ['morale'], look: 8 },
-    { n: 34, ch: 3, year: 231, at: [210, 262], castle: 'mumen', field: 'canyon', nation: 'wei', theirs: ['halberdier', 'archer', 'ironcav', 'zhanghe', 'chentai', 'wangyi'], foodMul: 1.0, enemyCastle: 4600, lv: 9, schemes: ['feint'], look: 4 },
-    { n: 35, ch: 3, year: 234, at: [290, 250], castle: 'shangfang', field: 'night', nation: 'wei', theirs: ['bigshield', 'firearrow', 'ironcav', 'simayi', 'xiahouba', 'wangyi'], foodMul: 1.1, enemyCastle: 4800, lv: 9, schemes: ['supply'], look: 7 },
-    { n: 36, ch: 3, year: 234, at: [318, 170], castle: 'weishui', field: 'sea', nation: 'wei', theirs: ['halberdier', 'repeater', 'ironcav', 'simayi', 'xiahouba', 'chentai'], foodMul: 1.05, enemyCastle: 5000, lv: 9, schemes: ['discord'], look: 10 },
-    { n: 37, ch: 4, year: 240, at: [167, 116], castle: 'longxi', field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'chentai', 'wangyi', 'xiahouba'], foodMul: 0.86, enemyCastle: 4400, lv: 9, schemes: ['feint'], look: 3 },
-    { n: 38, ch: 4, year: 244, at: [320, 183], castle: 'xingshi', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'crossbow', 'lightcav', 'caohong', 'xiahouba', 'wenpin'], foodMul: 0.8, enemyCastle: 4400, lv: 9, schemes: ['supply'], look: 2 },
-    { n: 39, ch: 4, year: 247, at: [26, 144], castle: 'taohe', field: 'snowfield', nation: 'wei', theirs: ['halberdier', 'horsearcher', 'cavalry', 'xiahouba', 'chentai', 'wenpin'], foodMul: 0.81, enemyCastle: 4200, lv: 9, schemes: ['discord'], look: 4 },
-    { n: 40, ch: 4, year: 249, at: [62, 209], castle: 'qushan', field: 'snowfield', nation: 'wei', theirs: ['bigshield', 'archer', 'ironcav', 'chentai', 'wangyi', 'manchong'], foodMul: 0.85, enemyCastle: 4600, lv: 9, schemes: ['morale'], look: 6 },
-    { n: 41, ch: 4, year: 254, at: [136, 29], castle: 'didao', field: 'gate', nation: 'wei', theirs: ['spear', 'crossbow', 'lightcav', 'lidian', 'wenpin', 'wangyi'], foodMul: 0.96, enemyCastle: 4600, lv: 10, schemes: ['supply'], look: 5 },
-    { n: 42, ch: 4, year: 254, at: [220, 60], castle: 'xiangwu', field: 'night', nation: 'wei', theirs: ['pikeman', 'archer', 'cavalry', 'yuejin', 'chentai', 'lidian'], foodMul: 0.9, enemyCastle: 4600, lv: 10, schemes: ['feint'], look: 4 },
-    { n: 43, ch: 4, year: 255, at: [57, 89], castle: 'taoxi', field: 'sea', nation: 'wei', theirs: ['halberdier', 'crossbow', 'horsearcher', 'wangyi', 'manchong', 'caohong'], foodMul: 0.9, enemyCastle: 4600, lv: 10, schemes: ['discord'], look: 3 },
-    { n: 44, ch: 4, year: 256, at: [201, 227], castle: 'duangu', field: 'canyon', nation: 'wei', theirs: ['bigshield', 'firearrow', 'ironcav', 'chentai', 'jiaxu', 'wangyi'], foodMul: 1.0, enemyCastle: 4800, lv: 10, schemes: ['feint'], look: 1 },
-    { n: 45, ch: 4, year: 257, at: [328, 68], castle: 'changcheng', field: 'night', nation: 'wei', theirs: ['shieldman', 'repeater', 'cavalry', 'chentai', 'caoren', 'wangyi'], foodMul: 0.95, enemyCastle: 4800, lv: 10, schemes: ['supply'], look: 7 },
-    { n: 46, ch: 4, year: 262, at: [37, 282], castle: 'houhe', field: 'snowfield', nation: 'wei', theirs: ['spear', 'firearrow', 'ironcav', 'xuhuang', 'chentai', 'wangyi'], foodMul: 1.12, enemyCastle: 4800, lv: 10, schemes: ['morale'], look: 8 },
-    { n: 47, ch: 4, year: 263, at: [231, 284], castle: 'jiange', field: 'gate', nation: 'wei', theirs: ['bigshield', 'repeater', 'ironcav', 'xuhuang', 'caoren', 'jiaxu'], foodMul: 0.93, enemyCastle: 4800, lv: 10, schemes: ['discord'], look: 9 },
-    { n: 48, ch: 4, year: 263, at: [152, 326], castle: 'mianzhu', field: 'night', nation: 'wei', theirs: ['halberdier', 'firearrow', 'ironcav', 'xuhuang', 'chentai', 'wangyi'], foodMul: 1.1, enemyCastle: 5000, lv: 10, schemes: ['feint'], look: 10 },
-    { n: 49, ch: 5, year: 264, at: [56, 66], castle: 'yongan', field: 'gate', nation: 'wu', theirs: ['spear', 'archer', 'lightcav', 'dingfeng', 'zhuran', 'sunhuan'], foodMul: 0.9, enemyCastle: 4400, lv: 10, schemes: ['supply'], look: 3 },
-    { n: 50, ch: 5, year: 272, at: [127, 36], castle: 'xilingwei', field: 'canyon', nation: 'wu', theirs: ['shieldman', 'crossbow', 'horsearcher', 'luxun', 'dingfeng', 'zhuhuan'], foodMul: 0.92, enemyCastle: 4600, lv: 10, schemes: ['feint'], look: 2 },
-    { n: 51, ch: 5, year: 272, at: [189, 40], castle: 'dadi', field: 'sea', nation: 'wu', theirs: ['rattan', 'archer', 'cavalry', 'luxun', 'xusheng', 'chenwu'], foodMul: 0.85, enemyCastle: 4600, lv: 10, schemes: ['discord'], look: 7 },
-    { n: 52, ch: 5, year: 280, at: [78, 223], castle: 'danyang', field: 'snowfield', nation: 'wu', theirs: ['halberdier', 'crossbow', 'lightcav', 'zhoutai', 'jiangqin', 'sunshao'], foodMul: 0.83, enemyCastle: 4600, lv: 10, schemes: ['morale'], look: 4 },
-    { n: 53, ch: 5, year: 280, at: [56, 287], castle: 'tiesuo', field: 'night', nation: 'wu', theirs: ['rattan', 'firearrow', 'fireman', 'lingtong', 'dongxi', 'zhuzhi'], foodMul: 0.92, enemyCastle: 4400, lv: 10, schemes: ['supply'], look: 1 },
-    { n: 54, ch: 5, year: 280, at: [165, 243], castle: 'xiling', field: 'canyon', nation: 'wu', theirs: ['bigshield', 'crossbow', 'ironcav', 'zhoutai', 'xusheng', 'panzhang'], foodMul: 0.82, enemyCastle: 4800, lv: 10, schemes: ['feint'], look: 6 },
-    { n: 55, ch: 5, year: 280, at: [150, 333], castle: 'jingmen', field: 'gate', nation: 'wu', theirs: ['spear', 'repeater', 'cavalry', 'chengpu', 'handang', 'lingtong'], foodMul: 0.96, enemyCastle: 4800, lv: 10, schemes: ['discord'], look: 5 },
-    { n: 56, ch: 5, year: 280, at: [250, 318], castle: 'lexiang', field: 'night', nation: 'wu', theirs: ['pikeman', 'firearrow', 'horsearcher', 'ganning', 'zhuhuan', 'jiangqin'], foodMul: 1, enemyCastle: 4800, lv: 10, schemes: ['morale'], look: 8 },
-    { n: 57, ch: 5, year: 280, at: [194, 188], castle: 'xiakou', field: 'sea', nation: 'wu', theirs: ['rattan', 'repeater', 'lightcav', 'taishici', 'zhoutai', 'dongxi'], foodMul: 0.99, enemyCastle: 4800, lv: 10, schemes: ['supply'], look: 3 },
-    { n: 58, ch: 5, year: 280, at: [317, 309], castle: 'wuchang', field: 'snowfield', nation: 'wu', theirs: ['halberdier', 'firearrow', 'ironcav', 'lumeng', 'chengpu', 'xusheng'], foodMul: 1.05, enemyCastle: 4800, lv: 10, schemes: ['feint'], look: 9 },
-    { n: 59, ch: 5, year: 280, at: [281, 205], castle: 'banqiao', field: 'gate', nation: 'wu', theirs: ['bigshield', 'repeater', 'ironcav', 'zhangzhao', 'huanggai', 'zhoutai'], foodMul: 1.05, enemyCastle: 4800, lv: 10, schemes: ['discord'], look: 6 },
-    { n: 60, ch: 5, year: 280, at: [318, 119], castle: 'shitou', field: 'sea', nation: 'wu', theirs: ['rattan', 'firearrow', 'ironcav', 'sunquan', 'lumeng', 'ganning'], foodMul: 1.1, enemyCastle: 5000, lv: 10, schemes: ['morale'], look: 10 }
+    { n: 13, ch: 2, year: 215, at: [115, 278], castle: 'wakou', field: 'canyon', nation: 'wei', theirs: ['spear', 'archer', 'lightcav', 'caohong', 'xuhuang', 'zhanghe'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['feint'], look: 2 },
+    { n: 14, ch: 2, year: 217, at: [88, 117], castle: 'yangping', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'xiahouba', 'zhanghe', 'xiahouyuan'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['supply'], look: 5 },
+    { n: 15, ch: 2, year: 218, at: [64, 66], castle: 'xiabian', field: 'snowfield', nation: 'wei', theirs: ['pikeman', 'horsearcher', 'ironcav', 'caoxiu', 'xuhuang', 'caohong'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['discord'], look: 1 },
+    { n: 16, ch: 2, year: 218, at: [26, 107], castle: 'tiandang', field: 'canyon', nation: 'wei', theirs: ['spear', 'firearrow', 'lightcav', 'xiahouba', 'xuhuang', 'zhanghe'], foodMul: 0.95, enemyCastle: 3600, lv: 4, schemes: ['supply'], look: 2 },
+    { n: 17, ch: 2, year: 219, at: [58, 176], castle: 'dingjun', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'crossbow', 'cavalry', 'zhanghe', 'xuhuang', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3800, lv: 5, schemes: ['feint'], look: 4 },
+    { n: 18, ch: 2, year: 219, at: [124, 172], castle: 'hanshui', field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'zhanghe', 'caocao'], foodMul: 1.0, enemyCastle: 3800, lv: 5, schemes: ['morale'], look: 6 },
+    { n: 19, ch: 2, year: 219, at: [151, 89], castle: 'xiegu', field: 'gate', nation: 'wei', theirs: ['halberdier', 'crossbow', 'ironcav', 'caozhang', 'xuchu', 'caocao'], foodMul: 0.95, enemyCastle: 4000, lv: 5, schemes: ['discord'], look: 5 },
+    { n: 20, ch: 2, year: 219, at: [243, 167], castle: 'shangyong', field: 'gate', nation: 'wei', theirs: ['swordsman', 'crossbow', 'lightcav', 'wenpin', 'manchong', 'caoxiu'], foodMul: 0.9, enemyCastle: 3800, lv: 5, schemes: ['supply'], look: 3 },
+    { n: 21, ch: 2, year: 219, at: [306, 173], castle: 'fancheng', field: 'sea', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'pangde', 'yujin', 'caoren'], foodMul: 0.95, enemyCastle: 4200, lv: 6, schemes: ['morale'], look: 7 },
+    { n: 22, ch: 2, year: 219, at: [328, 264], castle: 'maicheng', field: 'snowfield', nation: 'wu', theirs: ['rattan', 'archer', 'lightcav', 'panzhang', 'zhuran', 'lumeng'], foodMul: 0.95, enemyCastle: 4200, lv: 6, schemes: ['discord'], look: 3 },
+    { n: 23, ch: 2, year: 222, at: [262, 300], castle: 'xiaoting', field: 'canyon', nation: 'wu', theirs: ['shieldman', 'crossbow', 'horsearcher', 'sunhuan', 'handang', 'zhoutai'], foodMul: 0.9, enemyCastle: 4000, lv: 6, schemes: ['feint'], look: 4 },
+    { n: 24, ch: 2, year: 222, at: [259, 241], castle: 'yiling', field: 'night', nation: 'wu', theirs: ['rattan', 'firearrow', 'fireman', 'xusheng', 'zhuran', 'luxun'], foodMul: 1.1, enemyCastle: 4800, lv: 6, schemes: ['supply'], look: 9 },
+    { n: 25, ch: 3, year: 228, at: [79, 193], castle: 'qishan', field: 'canyon', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xiahouba', 'wenpin', 'chentai'], foodMul: 0.9, enemyCastle: 4000, lv: 7, schemes: ['feint'], look: 2 },
+    { n: 26, ch: 3, year: 228, at: [43, 58], castle: 'nanan', field: 'snowfield', nation: 'wei', theirs: ['shieldman', 'crossbow', 'lightcav', 'chentai', 'wangyi', 'xiahouba'], foodMul: 0.9, enemyCastle: 4000, lv: 7, schemes: ['supply'], look: 3 },
+    { n: 27, ch: 3, year: 228, at: [104, 77], castle: 'tianshui', field: 'gate', nation: 'wei', theirs: ['halberdier', 'archer', 'horsearcher', 'wangyi', 'chentai', 'wenpin'], foodMul: 0.85, enemyCastle: 4000, lv: 7, schemes: ['discord'], look: 5 },
+    { n: 28, ch: 3, year: 228, at: [155, 52], castle: 'jieting', field: 'canyon', nation: 'wei', theirs: ['spear', 'crossbow', 'ironcav', 'xiahouba', 'wenpin', 'zhanghe'], foodMul: 1.0, enemyCastle: 4200, lv: 7, schemes: ['feint'], look: 1 },
+    { n: 29, ch: 3, year: 228, at: [212, 70], castle: 'lieliu', field: 'gate', nation: 'wei', theirs: ['bigshield', 'archer', 'cavalry', 'wangyi', 'xiahouba', 'zhanghe'], foodMul: 0.9, enemyCastle: 4200, lv: 8, schemes: ['morale'], look: 3 },
+    { n: 30, ch: 3, year: 228, at: [333, 173], castle: 'chencang', field: 'snowfield', nation: 'wei', theirs: ['bigshield', 'crossbow', 'firearrow', 'haozhao', 'wangyi', 'chentai'], foodMul: 0.9, enemyCastle: 4400, lv: 8, schemes: ['supply'], look: 6 },
+    { n: 31, ch: 3, year: 229, at: [158, 243], castle: 'wudu', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'archer', 'lightcav', 'chentai', 'wenpin', 'xiahouba'], foodMul: 0.85, enemyCastle: 4400, lv: 8, schemes: ['discord'], look: 4 },
+    { n: 32, ch: 3, year: 229, at: [27, 310], castle: 'yinping', field: 'snowfield', nation: 'wei', theirs: ['pikeman', 'horsearcher', 'ironcav', 'wangyi', 'chentai', 'haozhao'], foodMul: 1.05, enemyCastle: 4400, lv: 8, schemes: ['feint'], look: 2 },
+    { n: 33, ch: 3, year: 231, at: [172, 119], castle: 'shanggui', field: 'night', nation: 'wei', theirs: ['spear', 'crossbow', 'cavalry', 'zhanghe', 'xiahouba', 'simayi'], foodMul: 1.05, enemyCastle: 4600, lv: 9, schemes: ['morale'], look: 8 },
+    { n: 34, ch: 3, year: 231, at: [53, 143], castle: 'mumen', field: 'canyon', nation: 'wei', theirs: ['halberdier', 'archer', 'ironcav', 'zhanghe', 'chentai', 'wangyi'], foodMul: 1.0, enemyCastle: 4600, lv: 9, schemes: ['feint'], look: 4 },
+    { n: 35, ch: 3, year: 234, at: [280, 191], castle: 'shangfang', field: 'night', nation: 'wei', theirs: ['bigshield', 'firearrow', 'ironcav', 'simayi', 'xiahouba', 'wangyi'], foodMul: 1.1, enemyCastle: 4800, lv: 9, schemes: ['supply'], look: 7 },
+    { n: 36, ch: 3, year: 234, at: [294, 131], castle: 'weishui', field: 'sea', nation: 'wei', theirs: ['halberdier', 'repeater', 'ironcav', 'simayi', 'xiahouba', 'chentai'], foodMul: 1.05, enemyCastle: 5000, lv: 9, schemes: ['discord'], look: 10 },
+    { n: 37, ch: 4, year: 240, at: [115, 143], castle: 'longxi', field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'chentai', 'wangyi', 'xiahouba'], foodMul: 0.86, enemyCastle: 4400, lv: 9, schemes: ['feint'], look: 3 },
+    { n: 38, ch: 4, year: 244, at: [295, 221], castle: 'xingshi', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'crossbow', 'lightcav', 'caohong', 'xiahouba', 'wenpin'], foodMul: 0.8, enemyCastle: 4400, lv: 9, schemes: ['supply'], look: 2 },
+    { n: 39, ch: 4, year: 247, at: [33, 82], castle: 'taohe', field: 'snowfield', nation: 'wei', theirs: ['halberdier', 'horsearcher', 'cavalry', 'xiahouba', 'chentai', 'wenpin'], foodMul: 0.81, enemyCastle: 4200, lv: 9, schemes: ['discord'], look: 4 },
+    { n: 40, ch: 4, year: 249, at: [75, 182], castle: 'qushan', field: 'snowfield', nation: 'wei', theirs: ['bigshield', 'archer', 'ironcav', 'chentai', 'wangyi', 'manchong'], foodMul: 0.85, enemyCastle: 4600, lv: 9, schemes: ['morale'], look: 6 },
+    { n: 41, ch: 4, year: 254, at: [90, 34], castle: 'didao', field: 'gate', nation: 'wei', theirs: ['spear', 'crossbow', 'lightcav', 'lidian', 'wenpin', 'wangyi'], foodMul: 0.96, enemyCastle: 4600, lv: 10, schemes: ['supply'], look: 5 },
+    { n: 42, ch: 4, year: 254, at: [139, 63], castle: 'xiangwu', field: 'night', nation: 'wei', theirs: ['pikeman', 'archer', 'cavalry', 'yuejin', 'chentai', 'lidian'], foodMul: 0.9, enemyCastle: 4600, lv: 10, schemes: ['feint'], look: 4 },
+    { n: 43, ch: 4, year: 255, at: [35, 26], castle: 'taoxi', field: 'sea', nation: 'wei', theirs: ['halberdier', 'crossbow', 'horsearcher', 'wangyi', 'manchong', 'caohong'], foodMul: 0.9, enemyCastle: 4600, lv: 10, schemes: ['discord'], look: 3 },
+    { n: 44, ch: 4, year: 256, at: [190, 87], castle: 'duangu', field: 'canyon', nation: 'wei', theirs: ['bigshield', 'firearrow', 'ironcav', 'chentai', 'jiaxu', 'wangyi'], foodMul: 1.0, enemyCastle: 4800, lv: 10, schemes: ['feint'], look: 1 },
+    { n: 45, ch: 4, year: 257, at: [315, 111], castle: 'changcheng', field: 'night', nation: 'wei', theirs: ['shieldman', 'repeater', 'cavalry', 'chentai', 'caoren', 'wangyi'], foodMul: 0.95, enemyCastle: 4800, lv: 10, schemes: ['supply'], look: 7 },
+    { n: 46, ch: 4, year: 262, at: [40, 138], castle: 'houhe', field: 'snowfield', nation: 'wei', theirs: ['spear', 'firearrow', 'ironcav', 'xuhuang', 'chentai', 'wangyi'], foodMul: 1.12, enemyCastle: 4800, lv: 10, schemes: ['morale'], look: 8 },
+    { n: 47, ch: 4, year: 263, at: [191, 240], castle: 'jiange', field: 'gate', nation: 'wei', theirs: ['bigshield', 'repeater', 'ironcav', 'xuhuang', 'caoren', 'jiaxu'], foodMul: 0.93, enemyCastle: 4800, lv: 10, schemes: ['discord'], look: 9 },
+    { n: 48, ch: 4, year: 263, at: [69, 328], castle: 'mianzhu', field: 'night', nation: 'wei', theirs: ['halberdier', 'firearrow', 'ironcav', 'xuhuang', 'chentai', 'wangyi'], foodMul: 1.1, enemyCastle: 5000, lv: 10, schemes: ['feint'], look: 10 },
+    { n: 49, ch: 5, year: 264, at: [27, 175], castle: 'yongan', field: 'gate', nation: 'wu', theirs: ['spear', 'archer', 'lightcav', 'dingfeng', 'zhuran', 'sunhuan'], foodMul: 0.9, enemyCastle: 4400, lv: 10, schemes: ['supply'], look: 3 },
+    { n: 50, ch: 5, year: 272, at: [93, 155], castle: 'xilingwei', field: 'canyon', nation: 'wu', theirs: ['shieldman', 'crossbow', 'horsearcher', 'luxun', 'dingfeng', 'zhuhuan'], foodMul: 0.92, enemyCastle: 4600, lv: 10, schemes: ['feint'], look: 2 },
+    { n: 51, ch: 5, year: 272, at: [141, 244], castle: 'dadi', field: 'sea', nation: 'wu', theirs: ['rattan', 'archer', 'cavalry', 'luxun', 'xusheng', 'chenwu'], foodMul: 0.85, enemyCastle: 4600, lv: 10, schemes: ['discord'], look: 7 },
+    { n: 52, ch: 5, year: 280, at: [47, 122], castle: 'danyang', field: 'snowfield', nation: 'wu', theirs: ['halberdier', 'crossbow', 'lightcav', 'zhoutai', 'jiangqin', 'sunshao'], foodMul: 0.83, enemyCastle: 4600, lv: 10, schemes: ['morale'], look: 4 },
+    { n: 53, ch: 5, year: 280, at: [26, 231], castle: 'tiesuo', field: 'night', nation: 'wu', theirs: ['rattan', 'firearrow', 'fireman', 'lingtong', 'dongxi', 'zhuzhi'], foodMul: 0.92, enemyCastle: 4400, lv: 10, schemes: ['supply'], look: 1 },
+    { n: 54, ch: 5, year: 280, at: [82, 234], castle: 'xiling', field: 'canyon', nation: 'wu', theirs: ['bigshield', 'crossbow', 'ironcav', 'zhoutai', 'xusheng', 'panzhang'], foodMul: 0.82, enemyCastle: 4800, lv: 10, schemes: ['feint'], look: 6 },
+    { n: 55, ch: 5, year: 280, at: [138, 188], castle: 'jingmen', field: 'gate', nation: 'wu', theirs: ['spear', 'repeater', 'cavalry', 'chengpu', 'handang', 'lingtong'], foodMul: 0.96, enemyCastle: 4800, lv: 10, schemes: ['discord'], look: 5 },
+    { n: 56, ch: 5, year: 280, at: [103, 286], castle: 'lexiang', field: 'night', nation: 'wu', theirs: ['pikeman', 'firearrow', 'horsearcher', 'ganning', 'zhuhuan', 'jiangqin'], foodMul: 1, enemyCastle: 4800, lv: 10, schemes: ['morale'], look: 8 },
+    { n: 57, ch: 5, year: 280, at: [197, 243], castle: 'xiakou', field: 'sea', nation: 'wu', theirs: ['rattan', 'repeater', 'lightcav', 'taishici', 'zhoutai', 'dongxi'], foodMul: 0.99, enemyCastle: 4800, lv: 10, schemes: ['supply'], look: 3 },
+    { n: 58, ch: 5, year: 280, at: [199, 183], castle: 'wuchang', field: 'snowfield', nation: 'wu', theirs: ['halberdier', 'firearrow', 'ironcav', 'lumeng', 'chengpu', 'xusheng'], foodMul: 1.05, enemyCastle: 4800, lv: 10, schemes: ['feint'], look: 9 },
+    { n: 59, ch: 5, year: 280, at: [277, 148], castle: 'banqiao', field: 'gate', nation: 'wu', theirs: ['bigshield', 'repeater', 'ironcav', 'zhangzhao', 'huanggai', 'zhoutai'], foodMul: 1.05, enemyCastle: 4800, lv: 10, schemes: ['discord'], look: 6 },
+    { n: 60, ch: 5, year: 280, at: [333, 143], castle: 'shitou', field: 'sea', nation: 'wu', theirs: ['rattan', 'firearrow', 'ironcav', 'sunquan', 'lumeng', 'ganning'], foodMul: 1.1, enemyCastle: 5000, lv: 10, schemes: ['morale'], look: 10 }
   ];
   /* v1.16.0: where the stars of the five older stages went (old number -> new number); a record with mapV 1 is already moved */
   var STAR_MOVE = { 1: 1, 2: 7, 3: 2, 4: 12, 5: 8 };
@@ -125,20 +125,20 @@
      still the player's own. All foes are Shu, Wei or Wu armies already in the game (원소·오환 need new armies,
      so 관도·업성·백랑산 wait for those). Winning the last battle of a route the first time gives one ticket. */
   var EV_STAGES = [
-    { n: 501, ev: 'wei', i: 1, year: 208, at: [40, 244], castle: 'changban', field: 'gate', nation: 'shu', theirs: ['spear', 'archer', 'lightcav', 'zhangfei', 'guanping', 'zhaoyun'], foodMul: 0.9, enemyCastle: 3000, lv: 3, schemes: ['feint'], look: 5 },
-    { n: 502, ev: 'wei', i: 2, year: 208, at: [222, 330], castle: 'chibi', field: 'sea', nation: 'wu', theirs: ['spear', 'archer', 'firearrow', 'chengpu', 'huanggai', 'zhouyu'], foodMul: 0.95, enemyCastle: 3200, lv: 3, schemes: ['supply'], look: 6 },
-    { n: 503, ev: 'wei', i: 3, year: 213, at: [316, 262], castle: 'ruxu', field: 'sea', nation: 'wu', theirs: ['rattan', 'crossbow', 'archer', 'dongxi', 'lumeng', 'sunquan'], foodMul: 0.9, enemyCastle: 3200, lv: 3, schemes: ['discord'], look: 7 },
-    { n: 504, ev: 'wei', i: 4, year: 215, at: [286, 196], castle: 'xiaoyao', field: 'gate', nation: 'wu', theirs: ['swordsman', 'archer', 'cavalry', 'lingtong', 'ganning', 'sunquan'], foodMul: 0.95, enemyCastle: 3400, lv: 4, schemes: ['morale'], look: 7 },
-    { n: 505, ev: 'wei', i: 5, year: 219, at: [24, 190], castle: 'dingjun', field: 'canyon', nation: 'shu', theirs: ['pikeman', 'crossbow', 'lightcav', 'fazheng', 'yanyan', 'huangzhong'], foodMul: 1.05, enemyCastle: 3400, lv: 4, schemes: ['feint'], look: 8 },
-    { n: 506, ev: 'wei', i: 6, year: 219, at: [86, 200], castle: 'fancheng', field: 'sea', nation: 'shu', theirs: ['pikeman', 'crossbow', 'cavalry', 'liaohua', 'guanping', 'guanyu'], foodMul: 0.95, enemyCastle: 3600, lv: 4, schemes: ['morale'], look: 9 },
-    { n: 507, ev: 'wei', i: 7, year: 228, at: [30, 120], castle: 'jieting', field: 'canyon', nation: 'shu', theirs: ['shieldman', 'crossbow', 'lightcav', 'masu', 'wangping', 'zhugeliang'], foodMul: 1.0, enemyCastle: 3800, lv: 4, schemes: ['discord'], look: 10 },
-    { n: 601, ev: 'wu', i: 1, year: 208, at: [214, 326], castle: 'wulin', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'yujin', 'xuchu', 'caocao'], foodMul: 0.95, enemyCastle: 3000, lv: 3, schemes: ['morale'], look: 5 },
-    { n: 602, ev: 'wu', i: 2, year: 209, at: [96, 300], castle: 'jiangling', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'manchong', 'caohong', 'caoren'], foodMul: 0.8, enemyCastle: 3200, lv: 3, schemes: ['supply'], look: 6 },
-    { n: 603, ev: 'wu', i: 3, year: 213, at: [300, 236], castle: 'caoying', field: 'sea', nation: 'wei', theirs: ['spear', 'crossbow', 'horsearcher', 'xuchu', 'zhangliao', 'caocao'], foodMul: 1.05, enemyCastle: 3200, lv: 3, schemes: ['feint'], look: 7 },
-    { n: 604, ev: 'wu', i: 4, year: 215, at: [282, 168], castle: 'hefei', field: 'night', nation: 'wei', theirs: ['shieldman', 'archer', 'cavalry', 'lidian', 'yuejin', 'zhangliao'], foodMul: 0.95, enemyCastle: 3400, lv: 4, schemes: ['discord'], look: 8 },
-    { n: 605, ev: 'wu', i: 5, year: 219, at: [140, 352], castle: 'gongan', field: 'night', nation: 'shu', theirs: ['spear', 'archer', 'cavalry', 'liaohua', 'guanping', 'guanyu'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['morale'], look: 8 },
-    { n: 606, ev: 'wu', i: 6, year: 222, at: [30, 296], castle: 'yiling', field: 'canyon', nation: 'shu', theirs: ['rattan', 'archer', 'lightcav', 'wuban', 'huangquan', 'liubei'], foodMul: 0.9, enemyCastle: 3600, lv: 4, schemes: ['supply'], look: 9 },
-    { n: 607, ev: 'wu', i: 7, year: 228, at: [236, 250], castle: 'shiting', field: 'gate', nation: 'wei', theirs: ['spear', 'crossbow', 'ironcav', 'wenpin', 'manchong', 'caoxiu'], foodMul: 1.0, enemyCastle: 3800, lv: 4, schemes: ['feint'], look: 10 }
+    { n: 501, ev: 'wei', i: 1, year: 208, at: [151, 242], castle: 'changban', field: 'gate', nation: 'shu', theirs: ['spear', 'archer', 'lightcav', 'zhangfei', 'guanping', 'zhaoyun'], foodMul: 0.9, enemyCastle: 3000, lv: 3, schemes: ['feint'], look: 5 },
+    { n: 502, ev: 'wei', i: 2, year: 208, at: [203, 281], castle: 'chibi', field: 'sea', nation: 'wu', theirs: ['spear', 'archer', 'firearrow', 'chengpu', 'huanggai', 'zhouyu'], foodMul: 0.95, enemyCastle: 3200, lv: 3, schemes: ['supply'], look: 6 },
+    { n: 503, ev: 'wei', i: 3, year: 213, at: [334, 202], castle: 'ruxu', field: 'sea', nation: 'wu', theirs: ['rattan', 'crossbow', 'archer', 'dongxi', 'lumeng', 'sunquan'], foodMul: 0.9, enemyCastle: 3200, lv: 3, schemes: ['discord'], look: 7 },
+    { n: 504, ev: 'wei', i: 4, year: 215, at: [285, 175], castle: 'xiaoyao', field: 'gate', nation: 'wu', theirs: ['swordsman', 'archer', 'cavalry', 'lingtong', 'ganning', 'sunquan'], foodMul: 0.95, enemyCastle: 3400, lv: 4, schemes: ['morale'], look: 7 },
+    { n: 505, ev: 'wei', i: 5, year: 219, at: [42, 172], castle: 'dingjun', field: 'canyon', nation: 'shu', theirs: ['pikeman', 'crossbow', 'lightcav', 'fazheng', 'yanyan', 'huangzhong'], foodMul: 1.05, enemyCastle: 3400, lv: 4, schemes: ['feint'], look: 8 },
+    { n: 506, ev: 'wei', i: 6, year: 219, at: [191, 162], castle: 'fancheng', field: 'sea', nation: 'shu', theirs: ['pikeman', 'crossbow', 'cavalry', 'liaohua', 'guanping', 'guanyu'], foodMul: 0.95, enemyCastle: 3600, lv: 4, schemes: ['morale'], look: 9 },
+    { n: 507, ev: 'wei', i: 7, year: 228, at: [56, 96], castle: 'jieting', field: 'canyon', nation: 'shu', theirs: ['shieldman', 'crossbow', 'lightcav', 'masu', 'wangping', 'zhugeliang'], foodMul: 1.0, enemyCastle: 3800, lv: 4, schemes: ['discord'], look: 10 },
+    { n: 601, ev: 'wu', i: 1, year: 208, at: [166, 239], castle: 'wulin', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'yujin', 'xuchu', 'caocao'], foodMul: 0.95, enemyCastle: 3000, lv: 3, schemes: ['morale'], look: 5 },
+    { n: 602, ev: 'wu', i: 2, year: 209, at: [53, 235], castle: 'jiangling', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'manchong', 'caohong', 'caoren'], foodMul: 0.8, enemyCastle: 3200, lv: 3, schemes: ['supply'], look: 6 },
+    { n: 603, ev: 'wu', i: 3, year: 213, at: [321, 195], castle: 'caoying', field: 'sea', nation: 'wei', theirs: ['spear', 'crossbow', 'horsearcher', 'xuchu', 'zhangliao', 'caocao'], foodMul: 1.05, enemyCastle: 3200, lv: 3, schemes: ['feint'], look: 7 },
+    { n: 604, ev: 'wu', i: 4, year: 215, at: [298, 122], castle: 'hefei', field: 'night', nation: 'wei', theirs: ['shieldman', 'archer', 'cavalry', 'lidian', 'yuejin', 'zhangliao'], foodMul: 0.95, enemyCastle: 3400, lv: 4, schemes: ['discord'], look: 8 },
+    { n: 605, ev: 'wu', i: 5, year: 219, at: [106, 252], castle: 'gongan', field: 'night', nation: 'shu', theirs: ['spear', 'archer', 'cavalry', 'liaohua', 'guanping', 'guanyu'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['morale'], look: 8 },
+    { n: 606, ev: 'wu', i: 6, year: 222, at: [36, 173], castle: 'yiling', field: 'canyon', nation: 'shu', theirs: ['rattan', 'archer', 'lightcav', 'wuban', 'huangquan', 'liubei'], foodMul: 0.9, enemyCastle: 3600, lv: 4, schemes: ['supply'], look: 9 },
+    { n: 607, ev: 'wu', i: 7, year: 228, at: [268, 232], castle: 'shiting', field: 'gate', nation: 'wei', theirs: ['spear', 'crossbow', 'ironcav', 'wenpin', 'manchong', 'caoxiu'], foodMul: 1.0, enemyCastle: 3800, lv: 4, schemes: ['feint'], look: 10 }
   ];
   var EV_BY = {}; EV_STAGES.forEach(function (st) { EV_BY[st.n] = st; });
   var ROUTES = { wei: { first: 501, last: 507, from: 208, to: 228, lead: 'caocao' }, wu: { first: 601, last: 607, from: 208, to: 228, lead: 'zhouyu' } };
@@ -647,8 +647,9 @@
     $('admField').value = ADMIN.field;
     $('admKeep').value = String(rec.keep);
   }
-  /* v1.16.0 역사 지도 (SVG, drawn in code, no picture files): paper, the Yellow River, the Han, the Huai and
-     the Yangtze, three lakes, hills, and the march route from stage to stage (solid where cleared) */
+  /* v1.16.0 역사 지도 (SVG, drawn in code, no picture files): paper, rivers, lakes, hills, and the march route
+     (solid where cleared). v1.23.0: every map is a real projection (proj), each place is a small castle on its
+     real spot (GEO), the route joins the castles and a dotted pin joins each castle to its button */
   var SVGNS = 'http://www.w3.org/2000/svg', mapDrawn = 0;
   function sv(tag, at) { var e = document.createElementNS(SVGNS, tag); for (var k in at) e.setAttribute(k, at[k]); return e; }
   function smooth(pts) {   // a soft line through the points (Catmull-Rom as cubic Béziers)
@@ -660,76 +661,149 @@
     }
     return d;
   }
-  var MAP1 = {
+  var MAP1 = {   // v1.23.0 chapter 1: the Central Plain from Guandu down to the Yangtze, Chibi and Hefei
+    proj: { lon: 114.87, lat: 32.215, k: 49.12 },
     rivers: [
-      { w: 7, pts: [[0, 30], [60, 22], [120, 20], [170, 14], [230, 16], [290, 6], [312, 0]] },              // 황하
-      { w: 4, pts: [[0, 196], [44, 210], [80, 226], [112, 252], [140, 288], [172, 318], [204, 338]] },      // 한수
-      { w: 4, pts: [[96, 178], [150, 188], [200, 184], [246, 176], [300, 160], [360, 150]] },               // 회수
-      { w: 9, pts: [[0, 290], [50, 302], [96, 320], [150, 334], [204, 340], [250, 324], [280, 330], [304, 318], [324, 286], [342, 262], [360, 252]] } // 장강
+      { w: 7, pts: [[-6, -70], [-2, 4], [-10, 70], [27, 65], [61, 61], [102, 56], [131, 57], [160, 58], [185, 38], [227, 9], [269, -25]] },   // 황하
+      { w: 4, pts: [[115, 181], [144, 181], [169, 178], [198, 176], [235, 169], [260, 156], [285, 154], [310, 147], [335, 137], [360, 132]] },   // 회수
+      { w: 5, pts: [[-35, 165], [-6, 164], [27, 171], [44, 178], [67, 198], [77, 220], [86, 242], [100, 262], [123, 269], [155, 271]] },   // 한수
+      { w: 9, pts: [[-27, 246], [-8, 248], [7, 258], [19, 259], [31, 264], [38, 279], [52, 284], [69, 285], [79, 311], [98, 309], [109, 325], [127, 306], [144, 287], [156, 271], [181, 280], [190, 289], [210, 306], [227, 313], [252, 299], [271, 274], [302, 255], [325, 232], [331, 215], [342, 197], [370, 190]] }    // 장강
     ],
-    lakes: [[122, 372, 40, 13], [322, 372, 30, 11], [304, 226, 16, 8]],                                        // 동정호 · 파양호 · 소호
-    hills: [[20, 64], [44, 56], [30, 90], [150, 228], [172, 240], [236, 262], [252, 250], [268, 270], [18, 344], [44, 356], [340, 330]]
+    lakes: [[98, 336, 17, 14], [237, 343, 12, 19], [291, 223, 9, 5]],
+    hills: [[27, 117], [61, 124], [102, 176], [119, 188], [165, 220], [169, 232], [202, 245], [221, 250], [239, 255]],
+    fields: [[185, 102, 54, 27], [86, 269, 25, 15], [277, 186, 25, 15]],
+    names: [['river.he', 235, 26], ['river.huai', 325, 119], ['river.han', 105, 241], ['river.jiang', 330, 196]]
   };
-  MAP1.fields = [[60, 60, 120, 70], [250, 110, 140, 90], [170, 260, 160, 70]];
-  MAP1.names = [['river.he', 74, 44], ['river.huai', 196, 200], ['river.han', 124, 250], ['river.jiang', 304, 308]];
-  /* v1.19.0 chapter 2: the west — the Hanzhong basin under the Qinling ridge, the Han flowing east past Shangyong to
-     Fancheng and south to the Yangtze, and the Yangtze leaving the Three Gorges at Xiaoting and Yiling */
-  var MAP2 = {
+  var MAP2 = {   // v1.23.0 chapter 2: Hanzhong under the Qinling, the Han down to Fancheng, the Yangtze out of the Three Gorges
+    proj: { lon: 108.945, lat: 32.315, k: 47.4 },
     rivers: [
-      { w: 5, pts: [[0, 124], [50, 118], [100, 128], [150, 126], [204, 140], [250, 158], [292, 186], [318, 222], [326, 262], [340, 300], [360, 322]] },  // 한수
-      { w: 3, pts: [[96, 0], [92, 40], [70, 80], [60, 116]] },                                                                                      // 포수(야곡 골짜기)
-      { w: 4, pts: [[0, 196], [20, 236], [26, 280], [12, 330], [0, 360]] },                                                                         // 가릉강
-      { w: 9, pts: [[0, 344], [50, 334], [90, 344], [140, 340], [180, 326], [226, 334], [270, 350], [316, 352], [360, 340]] }                        // 장강
+      { w: 7, pts: [[238, -56], [242, 15], [234, 79], [270, 75], [302, 70], [342, 65], [370, 67]] },   // 황하
+      { w: 4, pts: [[354, 186], [382, 186]] },   // 회수
+      { w: 5, pts: [[70, 148], [90, 153], [102, 154], [126, 153], [154, 165], [182, 173], [210, 171], [238, 169], [270, 176], [286, 184], [308, 203], [318, 224], [326, 245], [340, 264], [362, 271], [394, 273]] },   // 한수
+      { w: 9, pts: [[6, 357], [38, 352], [62, 328], [84, 321], [118, 313], [142, 286], [158, 262], [182, 252], [202, 251], [218, 249], [236, 251], [250, 260], [262, 261], [274, 267], [280, 281], [294, 286], [310, 286], [320, 312], [338, 309], [348, 325], [366, 307], [382, 288]] },   // 장강
+      { w: 6, pts: [[-18, 58], [6, 63], [22, 70], [34, 75], [50, 84], [78, 91], [108, 93], [132, 97], [150, 101], [170, 94], [202, 86], [234, 82]] },   // 위수
+      { w: 5, pts: [[82, 108], [78, 129], [68, 142], [60, 165], [55, 185], [54, 191], [59, 218], [62, 226], [66, 262], [73, 300], [84, 321]] },   // 가릉강
+      { w: 3, pts: [[30, 101], [42, 115], [52, 128], [68, 142]] },   // 서한수
+      { w: 3, pts: [[-22, 110], [-3, 121], [19, 139], [18, 158], [34, 176], [54, 191]] },   // 백룡강
+      { w: 3, pts: [[138, 205], [122, 229], [106, 252], [94, 276], [78, 295], [73, 300]] },   // 거강
+      { w: 3, pts: [[-18, 319], [6, 357]] },   // 민강
+      { w: 3, pts: [[10, 186], [10, 229], [22, 252], [46, 276], [73, 300]] }    // 부강
     ],
-    lakes: [[330, 378, 34, 10]],                                                                                                                    // 동정호 끝자락
-    hills: [[136, 24], [152, 16], [212, 30], [228, 20], [276, 54], [294, 44], [326, 70], [16, 98], [132, 182], [200, 206], [218, 220], [236, 200],
-      [24, 272], [70, 268], [90, 252], [236, 276], [300, 120]],
-    fields: [[100, 132, 110, 26], [290, 226, 70, 60], [160, 322, 120, 30]],
-    names: [['river.han', 206, 182], ['river.jialing', 40, 300], ['river.jiang', 252, 372], ['mount.qinling', 236, 92]]
+    lakes: [[338, 335, 17, 13]],
+    hills: [[134, 120], [154, 120], [174, 120], [202, 117], [230, 115], [146, 203], [166, 210], [190, 212], [214, 214], [206, 240], [270, 124], [302, 131], [334, 136], [342, 181], [26, 198]],
+    fields: [[326, 271, 24, 14], [166, 90, 28, 8], [-14, 267, 20, 17], [106, 152, 16, 8]],
+    names: [['river.han', 182, 197], ['river.jialing', 82, 341], ['river.jiang', 182, 238], ['mount.qinling', 250, 89]]
   };
-  var MAP3 = {   // v1.20.0: the Wei River valley, Qishan and the Qinling over Hanzhong
+  var MAP3 = {   // v1.23.0 chapter 3: the Wei River valley from Longxi to Wuzhangyuan, Qishan and the Qinling
+    proj: { lon: 106.135, lat: 34, k: 103.97 },
     rivers: [
-      { w: 7, pts: [[0, 60], [60, 64], [120, 80], [180, 92], [240, 104], [300, 112], [360, 118]] },                       // 위수
-      { w: 3, pts: [[0, 196], [26, 220], [20, 262], [6, 300]] },                                                         // 위수로 드는 작은 물(농서)
-      { w: 4, pts: [[0, 318], [40, 330], [80, 350], [110, 362], [150, 370]] },                                           // 서한수
-      { w: 6, pts: [[150, 370], [200, 360], [250, 366], [300, 376], [360, 372]] }                                        // 한수(한중)
-    ],
-    lakes: [],
-    hills: [[96, 222], [104, 238], [150, 236], [160, 220], [176, 238], [196, 206], [232, 214], [262, 206], [300, 204], [334, 216],
-      [176, 292], [246, 296], [270, 310], [322, 292], [20, 150], [86, 290], [100, 160], [150, 40], [244, 50], [300, 44]],
-    fields: [[196, 130, 110, 18], [64, 120, 44, 16], [250, 346, 80, 12]],
-    names: [['river.wei', 80, 54], ['river.han', 236, 352], ['mount.qishan', 82, 262], ['mount.qinling', 332, 312]]
-  };
-  var MAP4 = {   // v1.21.0: Longxi and the Tao River in the west, the Wei to the north, Jianmen and the Jialing in the south
-    rivers: [
-      { w: 5, pts: [[96, 380], [104, 320], [92, 260], [104, 200], [96, 140], [108, 80], [100, 0]] },                    // 조수(洮水)
-      { w: 7, pts: [[108, 150], [170, 160], [230, 140], [290, 128], [360, 120]] },                                     // 위수
-      { w: 5, pts: [[360, 232], [320, 260], [290, 300], [250, 330], [210, 352], [190, 380]] }                          // 가릉강
+      { w: 5, pts: [[186, 273], [229, 284], [255, 287], [306, 284], [367, 310], [427, 327]] },   // 한수
+      { w: 6, pts: [[-4, 76], [48, 86], [82, 102], [108, 112], [143, 133], [203, 148], [267, 152], [319, 161], [358, 169], [401, 156]] },   // 위수
+      { w: 5, pts: [[211, 185], [203, 232], [181, 260], [164, 310], [154, 353], [151, 367], [162, 426]] },   // 가릉강
+      { w: 3, pts: [[99, 169], [125, 200], [147, 230], [181, 260]] },   // 서한수
+      { w: 3, pts: [[-13, 190], [28, 213], [75, 252], [74, 294], [108, 336], [151, 367]] },   // 백룡강
+      { w: 3, pts: [[56, 356], [56, 450]] }    // 부강
     ],
     lakes: [],
-    hills: [[140, 250], [156, 262], [172, 248], [256, 236], [272, 248], [290, 240], [176, 300], [196, 296], [270, 196], [290, 210],
-      [228, 176], [248, 188], [20, 210], [130, 76], [276, 30], [300, 36], [20, 340], [86, 346]],
-    fields: [[150, 66, 50, 14], [120, 176, 60, 14], [282, 150, 60, 14]],
-    names: [['river.tao', 100, 250], ['river.wei', 306, 152], ['river.jialing', 292, 332], ['mount.jianmen', 290, 262]]
+    hills: [[48, 190], [115, 190], [137, 190], [160, 190], [186, 197], [211, 204], [237, 211], [324, 211], [345, 211], [220, 356], [242, 362], [263, 367], [285, 372], [13, 356], [190, 34], [137, 368], [160, 362]],
+    fields: [[392, 146, 60, 12], [263, 281, 34, 8]],
+    names: [['river.wei', 179, 166], ['river.han', 318, 313], ['mount.qishan', 128, 202], ['mount.qinling', 325, 241]]
   };
-  var MAP5 = {   // v1.22.0: the Yangtze from the Three Gorges down to Jianye, the Han joining at Xiakou, Lake Dongting
+  var MAP4 = {   // v1.23.0 chapter 4: Longxi and the Tao in the west, Hanzhong in the east, Jiange and Mianzhu in the south
+    proj: { lon: 105.775, lat: 33.36, k: 63.2 },
     rivers: [
-      { w: 5, pts: [[232, 0], [222, 50], [232, 110], [214, 168], [204, 230]] },                                          // 한수
-      { w: 9, pts: [[0, 150], [30, 168], [60, 186], [100, 196], [132, 212], [164, 216], [204, 230], [232, 250], [266, 262], [300, 250], [320, 214], [332, 170], [344, 130], [360, 104]] }  // 장강
+      { w: 7, pts: [[49, 29], [76, 17], [113, -15]] },   // 황하
+      { w: 5, pts: [[202, 200], [229, 206], [245, 208], [276, 206], [313, 222], [350, 233], [387, 230]] },   // 한수
+      { w: 9, pts: [[266, 420], [297, 383], [319, 352], [350, 339], [377, 337]] },   // 장강
+      { w: 6, pts: [[86, 80], [118, 86], [139, 96], [155, 102], [176, 115], [213, 124], [253, 126], [284, 132], [308, 137], [334, 129], [377, 118]] },   // 위수
+      { w: 5, pts: [[218, 146], [213, 175], [200, 192], [189, 222], [183, 249], [181, 257], [188, 293], [192, 304], [197, 352], [206, 402]] },   // 가릉강
+      { w: 5, pts: [[44, 112], [65, 118], [88, 122], [86, 93], [81, 71], [79, 61], [60, 39], [49, 29]] },   // 조수
+      { w: 3, pts: [[150, 137], [165, 156], [179, 174], [200, 192]] },   // 서한수
+      { w: 3, pts: [[81, 150], [106, 163], [135, 187], [134, 213], [155, 238], [181, 257]] },   // 백룡강
+      { w: 3, pts: [[292, 276], [271, 308], [250, 339], [234, 371], [213, 396]] },   // 거강
+      { w: 3, pts: [[65, 282], [66, 339], [76, 377], [86, 428]] },   // 민강
+      { w: 3, pts: [[123, 251], [123, 308], [139, 339], [171, 371], [206, 402]] }    // 부강
     ],
-    lakes: [[206, 366, 30, 9]],                                                                                          // 동정호
-    hills: [[14, 118], [30, 108], [46, 120], [24, 340], [96, 340], [272, 40], [290, 52], [306, 40],
-      [104, 284], [120, 292], [260, 120]],
-    fields: [[96, 100, 56, 14], [260, 86, 60, 14], [212, 284, 50, 12]],
-    names: [['river.jiang', 290, 278], ['river.han', 252, 104], ['mount.wushan', 44, 146], ['lake.dongting', 206, 350]]
+    lakes: [],
+    hills: [[164, 150], [187, 150], [210, 156], [234, 162], [260, 162], [287, 162], [313, 162], [340, 162], [224, 251], [250, 257], [276, 263], [303, 273], [329, 282], [81, 219], [97, 251], [205, 55], [144, 266]],
+    fields: [[329, 123, 37, 8], [92, 358, 26, 22], [250, 205, 21, 8]],
+    names: [['river.tao', 4, 113], ['river.wei', 253, 104], ['river.jialing', 204, 370], ['mount.jianmen', 207, 284]]
   };
-  var MAPS = { 1: MAP1, 2: MAP2, 3: MAP3, 4: MAP4, 5: MAP5 };
+  var MAP5 = {   // v1.23.0 chapter 5: the Yangtze from Baidi (Yong'an) down to Jianye
+    proj: { lon: 114.16, lat: 31.11, k: 32.57 },
+    rivers: [
+      { w: 7, pts: [[75, -18], [78, 31], [72, 75], [97, 71], [120, 68], [148, 65], [167, 66], [187, 67], [203, 54], [231, 34], [259, 11]] },   // 황하
+      { w: 4, pts: [[156, 148], [176, 148], [192, 146], [212, 145], [237, 140], [254, 132], [270, 130], [287, 125], [304, 119], [321, 115]] },   // 회수
+      { w: 5, pts: [[-20, 126], [-3, 125], [17, 133], [36, 139], [56, 138], [75, 137], [97, 141], [109, 146], [124, 159], [131, 174], [136, 189], [146, 202], [162, 207], [183, 208]] },   // 한수
+      { w: 9, pts: [[-32, 240], [-9, 235], [8, 216], [19, 200], [36, 194], [50, 193], [61, 191], [74, 193], [84, 199], [92, 199], [100, 203], [104, 213], [114, 216], [125, 217], [132, 234], [145, 233], [152, 243], [164, 231], [176, 218], [184, 208], [201, 214], [206, 220], [220, 231], [231, 235], [248, 226], [261, 210], [282, 197], [297, 182], [301, 171], [309, 159], [328, 154], [351, 161], [371, 169]] },   // 장강
+      { w: 6, pts: [[-15, 84], [1, 87], [14, 89], [28, 85], [50, 80], [72, 76]] }    // 위수
+    ],
+    lakes: [[145, 251, 12, 9], [238, 255, 8, 12], [275, 176, 6, 4]],
+    hills: [[70, 99], [58, 168], [97, 106], [120, 111], [142, 114], [148, 145], [170, 161], [240, 197]],
+    fields: [[203, 96, 36, 18], [136, 207, 17, 10], [25, 82, 20, 8], [265, 151, 17, 10]],
+    names: [['river.jiang', 274, 226], ['river.han', 102, 121], ['mount.wushan', 44, 268], ['lake.dongting', 175, 275]]
+  };
+  var MAPEW = {   // v1.23.0 Wei's road (세력 사건): Changban, Chibi and Ruxu in the east, Dingjun and Jieting in the west
+    proj: { lon: 111.85, lat: 32.465, k: 24.87 },
+    rivers: [
+      { w: 7, pts: [[1, 105], [11, 100], [26, 87], [57, 65], [99, 52], [150, 65], [152, 102], [147, 136], [166, 133], [183, 131], [204, 128], [219, 129], [234, 129], [246, 119], [267, 105], [288, 87]] },   // 황하
+      { w: 4, pts: [[210, 192], [225, 192], [238, 190], [252, 189], [271, 185], [284, 179], [296, 178], [309, 174], [322, 169], [334, 167]] },   // 회수
+      { w: 5, pts: [[61, 172], [72, 174], [78, 175], [91, 174], [106, 180], [120, 185], [135, 184], [150, 183], [166, 187], [175, 190], [186, 200], [192, 212], [196, 223], [203, 233], [215, 236], [231, 237]] },   // 한수
+      { w: 9, pts: [[28, 281], [45, 279], [57, 266], [69, 262], [87, 258], [99, 244], [108, 231], [120, 226], [131, 226], [139, 225], [149, 226], [156, 230], [162, 231], [168, 234], [172, 241], [179, 244], [187, 244], [193, 258], [202, 256], [207, 264], [217, 255], [225, 245], [231, 237], [244, 242], [248, 246], [259, 255], [267, 258], [280, 251], [289, 239], [305, 229], [317, 218], [320, 209], [325, 200], [339, 196], [357, 202], [372, 208]] },   // 장강
+      { w: 6, pts: [[15, 124], [28, 127], [36, 131], [43, 133], [51, 138], [66, 142], [81, 143], [94, 145], [103, 147], [114, 144], [131, 139], [147, 137]] },   // 위수
+      { w: 5, pts: [[68, 151], [66, 162], [60, 168], [56, 180], [54, 191], [53, 194], [56, 208], [57, 213], [59, 231], [63, 251], [69, 262]] },   // 가릉강
+      { w: 5, pts: [[-2, 137], [7, 139], [16, 141], [15, 129], [13, 121], [12, 117], [5, 108], [1, 105]] },   // 조수
+      { w: 3, pts: [[40, 147], [47, 154], [52, 161], [60, 168]] },   // 서한수
+      { w: 3, pts: [[13, 152], [23, 157], [35, 167], [34, 177], [43, 187], [53, 194]] },   // 백룡강
+      { w: 3, pts: [[97, 202], [89, 214], [80, 226], [74, 239], [66, 249], [63, 251]] },   // 거강
+      { w: 3, pts: [[7, 204], [7, 226], [11, 241], [15, 261], [28, 281]] },   // 민강
+      { w: 3, pts: [[30, 192], [30, 214], [36, 226], [49, 239], [63, 251]] }    // 부강
+    ],
+    lakes: [[202, 270, 9, 7], [272, 274, 6, 9], [300, 213, 6, 4]],
+    hills: [[74, 157], [95, 157], [116, 157], [145, 154], [70, 192], [91, 197], [112, 204], [137, 207], [152, 212], [221, 202], [236, 212], [238, 218], [254, 224], [273, 229], [19, 192]],
+    fields: [[246, 152, 27, 14], [196, 236, 16, 8], [112, 141, 16, 8], [17, 234, 16, 9], [80, 174, 16, 8], [292, 194, 16, 8]],
+    names: [['river.jiang', 31, 305], ['river.han', 225, 223], ['river.wei', 131, 117], ['river.huai', 329, 146]]
+  };
+  var MAPEU = {   // v1.23.0 Wu's road (세력 사건): Chibi, Jiangling, Ruxu, Hefei, Gong'an, Yiling and Shiting
+    proj: { lon: 114.615, lat: 30.905, k: 44.73 },
+    rivers: [
+      { w: 7, pts: [[22, -38], [14, 22], [49, 18], [80, 14], [118, 9], [145, 10], [172, 11], [195, -7], [233, -33]] },   // 황하
+      { w: 4, pts: [[130, 123], [156, 123], [179, 121], [206, 119], [241, 112], [264, 101], [287, 99], [310, 92], [333, 83], [356, 78]] },   // 회수
+      { w: 5, pts: [[-35, 111], [-9, 109], [18, 107], [49, 114], [64, 121], [85, 139], [95, 159], [103, 179], [116, 197], [137, 204], [167, 205]] },   // 한수
+      { w: 9, pts: [[-16, 184], [-1, 183], [16, 184], [30, 193], [41, 194], [52, 199], [59, 213], [72, 217], [87, 218], [97, 242], [114, 239], [124, 254], [141, 237], [156, 219], [168, 205], [191, 213], [199, 222], [218, 237], [233, 243], [256, 230], [273, 208], [302, 190], [324, 170], [329, 154], [340, 138], [366, 131], [398, 141]] },   // 장강
+      { w: 6, pts: [[-16, 29], [14, 25]] }    // 위수
+    ],
+    lakes: [[114, 264, 16, 13], [243, 271, 12, 17], [293, 161, 8, 4]],
+    hills: [[49, 65], [80, 72], [110, 76], [118, 119], [133, 130], [149, 141], [176, 159], [179, 170], [210, 181], [245, 190]],
+    fields: [[195, 52, 50, 25], [103, 204, 23, 13], [279, 128, 23, 13]],
+    names: [['river.jiang', 221, 262], ['river.han', 30, 88], ['river.huai', 190, 106], ['lake.dongting', 144, 288]]
+  };
+  var MAPS = { 1: MAP1, 2: MAP2, 3: MAP3, 4: MAP4, 5: MAP5, evwei: MAPEW, evwu: MAPEU };
+  /* v1.23.0 where each place really is, [latitude, longitude] on today's map. Each map above has its own
+     projection (proj: centre and pixels per degree, the same scale both ways), so a castle is drawn where it stood */
+  var GEO = {
+    xuchang: [34.04, 113.85], guandu: [34.72, 114], runan: [33, 114.36], bowang: [33.22, 113.05], xinye: [32.52, 112.36], changban: [30.82, 111.79],
+    chaisang: [29.71, 116], wulin: [29.95, 113.5], huarong: [29.85, 112.9], jiangling: [30.35, 112.19], ruxu: [31.33, 117.95], hefei: [31.86, 117.28],
+    wakou: [31, 106.95], yangping: [33.18, 106.5], xiabian: [33.75, 105.75], tiandang: [33, 106.5], dingjun: [33.1, 106.68], hanshui: [33.1, 106.98],
+    xiegu: [34.1, 107.6], shangyong: [32.22, 110.23], fancheng: [32.05, 112.14], maicheng: [30.67, 111.88], xiaoting: [30.53, 111.42], yiling: [30.7, 111.28],
+    qishan: [34.13, 105.25], nanan: [35, 104.65], tianshui: [34.78, 105.3], jieting: [35.05, 105.75], lieliu: [35, 106.2], chencang: [34.37, 107.15],
+    wudu: [33.75, 105.72], yinping: [32.95, 104.68], shanggui: [34.58, 105.72], mumen: [34.38, 105.55], shangfang: [34.25, 107.5], weishui: [34.32, 107.62],
+    longxi: [34.95, 104.35], xingshi: [33.22, 107.55], taohe: [35, 103.88], qushan: [34.43, 104.03], didao: [35.38, 103.86], xiangwu: [35, 104.63],
+    taoxi: [35.38, 103.62], duangu: [34.72, 104.88], changcheng: [34.15, 108.2], houhe: [34.69, 103.35], jiange: [32.28, 105.52], mianzhu: [31.34, 104.2],
+    yongan: [31.04, 109.57], xilingwei: [30.76, 111.24], dadi: [30.35, 112.19], danyang: [30.95, 110.7], tiesuo: [30.85, 111.05], xiling: [30.69, 111.3],
+    jingmen: [30.4, 111.45], lexiang: [30.17, 111.76], xiakou: [30.55, 114.27], wuchang: [30.39, 114.89], banqiao: [31.72, 118.37], shitou: [32.05, 118.75],
+    chibi: [29.88, 113.62], xiaoyao: [31.87, 117.3], caoying: [31.4, 117.95], gongan: [30.06, 112.23], shiting: [30.6, 116.6]
+  };
+  function spot(m, st) {   // the castle's pixel on map m
+    var g = GEO[st.castle], p = m.proj;
+    return [Math.round(180 + (g[1] - p.lon) * p.k * Math.cos(p.lat * Math.PI / 180)), Math.round(190 - (g[0] - p.lat) * p.k)];
+  }
   function drawHistMap(ch, list, color) {
     var svg = $('mapSvg');
+    var m = MAPS[ch] || MAP1;   // v1.23.0: each 세력 사건 road has its own map too (evwei, evwu)
     if (mapDrawn !== ch + lang()) {
       mapDrawn = ch + lang();
       svg.textContent = '';
-      var m = MAPS[ch] || MAP1;   // a 세력 사건 route is drawn on the chapter-1 map
       svg.appendChild(sv('rect', { x: 0, y: 0, width: 360, height: 380, fill: '#F3E3BE' }));
       m.fields.forEach(function (b) {   // soft patches of farmland
         svg.appendChild(sv('ellipse', { cx: b[0], cy: b[1], rx: b[2], ry: b[3], fill: '#EBD8AC', opacity: '.7' }));
@@ -764,11 +838,28 @@
     g.textContent = '';
     /* v1.18.0: a 세력 사건 route draws its own line, in that side's colour */
     var on = list || STAGES.filter(function (st) { return st.ch === ch; }), lineC = color || '#B03A2E';
+    /* v1.23.0 the road runs from castle to castle where they really stood */
+    var real = on.map(function (st) { return spot(m, st); });
     for (var i = 0; i < on.length - 1; i++) {
-      var a = on[i].at, b = on[i + 1].at, done = (rec.stars[on[i + 1].n] || 0) > 0;
+      var a = real[i], b = real[i + 1], done = (rec.stars[on[i + 1].n] || 0) > 0;
       g.appendChild(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: done ? lineC : '#7A6444',
         'stroke-width': done ? 4 : 3, 'stroke-dasharray': done ? 'none' : '7 6', 'stroke-linecap': 'round', opacity: done ? '.9' : '.55' }));
     }
+    /* a thin pin from each castle to its numbered button, then the small castles on top */
+    on.forEach(function (st, j) {
+      g.appendChild(sv('line', { x1: real[j][0], y1: real[j][1], x2: st.at[0], y2: st.at[1], stroke: '#5A4630', 'stroke-width': 1.5, 'stroke-dasharray': '2 3', opacity: '.8' }));
+    });
+    on.forEach(function (st, j) { if (st.n !== stageSel) g.appendChild(castleIcon(real[j], rec.stars[st.n] > 0, false)); });
+    on.forEach(function (st, j) { if (st.n === stageSel) g.appendChild(castleIcon(real[j], rec.stars[st.n] > 0, true)); });
+  }
+  /* v1.23.0 a small castle (14 x 11) on the place itself: brown until cleared, red once taken, ringed when picked */
+  function castleIcon(p, done, on) {
+    var c = sv('g', { transform: 'translate(' + p[0] + ' ' + p[1] + ')' });
+    if (on) c.appendChild(sv('circle', { r: 11, fill: '#FFF8E6', stroke: '#B03A2E', 'stroke-width': 2 }));
+    c.appendChild(sv('path', { d: 'M-7 5 V-3 H-5 V-6 H-2 V-3 H2 V-6 H5 V-3 H7 V5 Z', fill: done ? '#B03A2E' : '#8A7350',
+      stroke: '#3A2A1A', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }));
+    c.appendChild(sv('path', { d: 'M-2 5 V2 A2 2 0 0 1 2 2 V5 Z', fill: '#3A2A1A' }));
+    return c;
   }
   /* ---------- v1.18.0 세력 사건 tabs and side pick ---------- */
   function setTab(tb) {
@@ -869,6 +960,7 @@
     var mn = $('mapNote'); mn.textContent = '';
     mn.appendChild(el('b', '', stNo(sel.n) + '. ' + t('stage.' + sel.n)));
     mn.appendChild(document.createTextNode(' · ' + t('mapNote', { y: sel.year, note: t('stage.' + sel.n + '.note') })));
+    mn.appendChild(el('span', 'map-real', t('mapReal', { p: t('real.' + sel.castle) })));   // v1.23.0 where it is today
     renderChNav(ev || picking ? null : chap);
     var allClear = shown.every(function (st) { return rec.stars[st.n]; }), lastN = shown[shown.length - 1].n;
     var doneTxt = ev ? t('evAllClear') : t(CHAPTERS[chap.n] ? 'allClearNext' : chap.to >= 280 ? 'allClearEnd' : 'allClear', { n: chap.n, m: chap.n + 1 });
@@ -4284,17 +4376,18 @@
     rr(mx, my, mw, mh, 18); g.fillStyle = '#F3E3BE'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#2B2118'; g.stroke();
     var chap = st.ev ? EV_STAGES.filter(function (q) { return q.ev === st.ev; }) : STAGES.filter(function (q) { return q.ch === st.ch; });
     var lineC = st.ev ? U.NATIONS[st.ev].A : '#B03A2E';
+    var sm = MAPS[st.ev ? 'ev' + st.ev : st.ch] || MAP1, sp = chap.map(function (q) { return spot(sm, q); });   // v1.23.0 real places
     g.lineWidth = 5; g.lineCap = 'round';
     for (var i = 1; i < chap.length; i++) {
-      var a = chap[i - 1], b = chap[i];
-      g.setLineDash(rec.stars[b.n] ? [] : [8, 8]); g.strokeStyle = rec.stars[b.n] ? lineC : '#7A6444';
-      g.beginPath(); g.moveTo(mx + a.at[0] * k, my + a.at[1] * k); g.lineTo(mx + b.at[0] * k, my + b.at[1] * k); g.stroke();
+      var a = sp[i - 1], b = sp[i];
+      g.setLineDash(rec.stars[chap[i].n] ? [] : [8, 8]); g.strokeStyle = rec.stars[chap[i].n] ? lineC : '#7A6444';
+      g.beginPath(); g.moveTo(mx + a[0] * k, my + a[1] * k); g.lineTo(mx + b[0] * k, my + b[1] * k); g.stroke();
     }
     g.setLineDash([]);
     var chapN = st.ev ? ROUTES[st.ev] : CHAPTERS[st.ch - 1];
     txt((st.ev ? t('ev.route.' + st.ev) : t('chapter.' + st.ch)) + ' · ' + chapN.from + '~' + chapN.to, mx + mw / 2, my + mh + 30, 18, '#6B5640', 'center', 800, mw);
-    chap.forEach(function (q) {
-      var x = mx + q.at[0] * k, y = my + q.at[1] * k, on = q.n === r.stage;
+    chap.forEach(function (q, j) {
+      var x = mx + sp[j][0] * k, y = my + sp[j][1] * k, on = q.n === r.stage;
       g.beginPath(); g.arc(x, y, on ? 15 : 10, 0, Math.PI * 2);
       g.fillStyle = on ? '#B3261E' : rec.stars[q.n] ? '#FFE39A' : '#EADBB8'; g.fill();
       g.lineWidth = 3; g.strokeStyle = '#2B2118'; g.stroke();

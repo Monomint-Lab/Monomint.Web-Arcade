@@ -550,6 +550,8 @@ test('v1.6.0 canyon single file and night sight', () => {
         /* v1.8.0: a friend knocked back into us this step was pushed, nobody walked through it */
         const po = before.get(o);
         if (po && (o.x - po.x) * d < 0) continue;
+        /* v1.23.0: a shooter standing to shoot steps aside for a sword behind it */
+        if (o.def.range >= 60 && u.def.range < 60) continue;
         if (gap > 0 && gap < F - 3) cut++;
       }
     }

@@ -52,11 +52,12 @@ test('ch4: its own map of Longxi and Jiange, drawn in code, and no route line cr
     const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
     return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
   };
+  // v1.23.0: the road runs between the real castles (each map's own projection), and no button sits on it
+  const MAP = Function('"use strict"; return ' + G.match(/var MAP4 = (\{[\s\S]*?\n  \});/)[1])();
+  const GEO = Function('"use strict"; return ' + G.match(/var GEO = (\{[\s\S]*?\});/)[1])();
+  const spot = (st) => { const g = GEO[st.castle], p = MAP.proj; return [180 + (g[1] - p.lon) * p.k * Math.cos(p.lat * Math.PI / 180), 190 - (g[0] - p.lat) * p.k]; };
   for (let i = 1; i < CH4.length; i++) {
-    for (const o of CH4) {
-      if (o === CH4[i] || o === CH4[i - 1]) continue;
-      assert.ok(seg(o.at, CH4[i - 1].at, CH4[i].at) >= 34, 'route ' + CH4[i - 1].n + '-' + CH4[i].n + ' passes clear of ' + o.n);
-    }
+    for (const o of CH4) assert.ok(seg(o.at, spot(CH4[i - 1]), spot(CH4[i])) >= 26, 'route ' + CH4[i - 1].n + '-' + CH4[i].n + ' passes clear of button ' + o.n);
   }
 });
 

@@ -28,8 +28,8 @@ function run(cfg) {
 }
 
 test('ch5: version 1.22.0 and chapter 5 runs 264-280 over stages 49-60', () => {
-  assert.strictEqual(E.VERSION, '1.22.0');
-  assert.strictEqual(U.VERSION, '1.22.0');
+  assert.ok(/^1\.(2[2-9]|[3-9]\d)\./.test(E.VERSION), 'v1.22.0 or later');
+  assert.strictEqual(U.VERSION, E.VERSION);
   assert.deepStrictEqual(CHAPTERS[4], { n: 5, from: 264, to: 280, first: 49, last: 60 });
   assert.strictEqual(CHAPTERS.length, 5, 'the story ends in 280, so chapter 5 is the last');
   assert.deepStrictEqual(CH5.map((st) => st.n), [49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60]);
@@ -45,7 +45,7 @@ test('ch5: version 1.22.0 and chapter 5 runs 264-280 over stages 49-60', () => {
 
 test('ch5: its own map of the Yangtze, drawn in code, and no route line crosses another place', () => {
   assert.ok(/var MAP5 = \{/.test(G) && /var MAPS = \{ 1: MAP1, 2: MAP2, 3: MAP3, 4: MAP4, 5: MAP5[,\s}]/.test(G));
-  const names = G.match(/names: \[\['river\.jiang', 290[^\n]*/)[0];
+  const names = G.match(/names: \[\['river\.jiang', \d+[^\n]*/)[0];
   for (const k of ['river.jiang', 'river.han', 'mount.wushan', 'lake.dongting']) assert.ok(names.includes("'" + k + "'"), k);
   assert.ok(!/\.(png|jpe?g|webp|gif)/.test(G.slice(G.indexOf('var MAP5 = {'), G.indexOf('var MAPS = {'))), 'no picture files');
   for (const st of CH5) assert.ok(st.at[0] >= 22 && st.at[0] <= 338 && st.at[1] >= 22 && st.at[1] <= 358, st.n + ' inside the map');
@@ -55,11 +55,12 @@ test('ch5: its own map of the Yangtze, drawn in code, and no route line crosses 
     const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
     return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
   };
+  // v1.23.0: the road runs between the real castles (each map's own projection), and no button sits on it
+  const MAP = Function('"use strict"; return ' + G.match(/var MAP5 = (\{[\s\S]*?\n  \});/)[1])();
+  const GEO = Function('"use strict"; return ' + G.match(/var GEO = (\{[\s\S]*?\});/)[1])();
+  const spot = (st) => { const g = GEO[st.castle], p = MAP.proj; return [180 + (g[1] - p.lon) * p.k * Math.cos(p.lat * Math.PI / 180), 190 - (g[0] - p.lat) * p.k]; };
   for (let i = 1; i < CH5.length; i++) {
-    for (const o of CH5) {
-      if (o === CH5[i] || o === CH5[i - 1]) continue;
-      assert.ok(seg(o.at, CH5[i - 1].at, CH5[i].at) >= 34, 'route ' + CH5[i - 1].n + '-' + CH5[i].n + ' passes clear of ' + o.n);
-    }
+    for (const o of CH5) assert.ok(seg(o.at, spot(CH5[i - 1]), spot(CH5[i])) >= 26, 'route ' + CH5[i - 1].n + '-' + CH5[i].n + ' passes clear of button ' + o.n);
   }
 });
 

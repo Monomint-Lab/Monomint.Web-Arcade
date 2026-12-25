@@ -17,7 +17,7 @@
   var I18N = window.MonoMintI18n || null;
   var KEY = 'monomint.cardalbum.v2';
   var OLD_KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.1.2';
+  var VERSION = '2.2.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -105,7 +105,7 @@
     return '<div class="pack' + (kind === 'premium' ? ' is-gold' : '') + '" style="--pk:' + col[0] + ';--pk2:' + col[1] + '">' +
       '<div class="pack-top"></div><div class="pack-body">' +
       '<span class="pack-brand">MONOMINT · MYTHIC</span>' +
-      '<div class="pack-art">' + C.art(sec.id, true) + '</div>' +
+      '<div class="pack-art">' + C.art(sec.id) + '</div>' +
       '<div class="pack-band"><span>' + esc(regName(reg)) + '</span></div>' +
       '<div class="pack-meta"><span>' + C.REG[reg].code + '</span><span>' + (kind === 'premium' ? 'GOLD · ' : '') + '5 CARDS</span></div>' +
       '</div></div>';

@@ -638,14 +638,78 @@
     return { defs: defs, body: body };
   }
 
+  /* v2.2.0 full card: a 120×168 night scene (sky by element, big moon,
+     clouds, ridges) that fills the whole card; the name plate sits on top. */
+  var SKY = {
+    fire: ['#3a0d18', '#a8321f', '#f59a45'], water: ['#081a3a', '#17507f', '#6cc3d4'], spirit: ['#150f38', '#4b2f82', '#c987c2'],
+    earth: ['#241a14', '#6f4f2a', '#d9ad62'], storm: ['#0b2230', '#246070', '#a3dcc9']
+  };
+  function scene(card) {
+    var c = SKY[card.el] || SKY.spirit, id = card.id, rnd = mulberry32(card.no * 7919 + card.reg.charCodeAt(0) * 131 + 13), i;
+    var defs = '<linearGradient id="cs' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset=".55" stop-color="' + c[1] + '"/><stop offset=".85" stop-color="' + c[2] + '"/></linearGradient>' +
+      '<radialGradient id="cm' + id + '"><stop offset="0" stop-color="#fffbe6"/><stop offset=".6" stop-color="#ffe7ae"/><stop offset=".62" stop-color="#ffe7ae" stop-opacity=".3"/><stop offset="1" stop-color="#ffe7ae" stop-opacity="0"/></radialGradient>';
+    var body = '<rect width="120" height="168" fill="url(#cs' + id + ')"/>';
+    for (i = 0; i < 16; i++) body += '<circle cx="' + h(rnd() * 120) + '" cy="' + h(rnd() * 80) + '" r="' + h(0.25 + rnd() * 0.6) + '" fill="#fff" opacity="' + h(0.35 + rnd() * 0.55) + '"/>';
+    body += '<circle cx="60" cy="62" r="56" fill="url(#cm' + id + ')" opacity=".9"/><g transform="translate(0 4)">' + ornament(card.reg, rnd) + '</g>';
+    var cloud = 'h24 a4.8 4.8 0 1 0 -4.8 -4.8 a6.4 6.4 0 0 0 -12 -1.6 a4 4 0 0 0 -5.6 4 M9 4 h28 M-8 4 h9';
+    body += '<g fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".32"><path d="M8 34 ' + cloud + '"/><path d="M84 46 ' + cloud + '"/></g>';
+    [[116, 26, c[1], '.75'], [130, 20, c[0], '.7'], [146, 12, c[0], '1']].forEach(function (r) {
+      var d = 'M0 168 V' + r[0];
+      for (var x = 0; x < 120; x += 10) d += ' Q' + (x + 5) + ' ' + h(r[0] - r[1] * rnd()) + ' ' + (x + 10) + ' ' + h(r[0] - r[1] * 0.4 * rnd());
+      body += '<path d="' + d + ' V168 Z" fill="' + r[2] + '" opacity="' + r[3] + '"/>';
+    });
+    return { defs: defs, body: body };
+  }
+
+  /* 구미호 — drawn by hand on a 300×420 sheet (the 신화 card of 한국) */
+  function gumiho(id) {
+    var defs = '<linearGradient id="ct' + id + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-170"><stop offset="0" stop-color="#c9482b"/><stop offset=".6" stop-color="#f08a45"/><stop offset="1" stop-color="#ffc977"/></linearGradient>' +
+      '<linearGradient id="cb' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6a35a"/><stop offset="1" stop-color="#d9582f"/></linearGradient>' +
+      '<radialGradient id="co' + id + '"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#bff4ff"/><stop offset="1" stop-color="#6fc8ff" stop-opacity="0"/></radialGradient>';
+    var f = '';
+    [-4, 4, -3, 3, -2, 2, -1, 1, 0].forEach(function (k) {
+      var L = 172 - Math.abs(k) * 7;
+      function y(m) { return -h(L * m); }
+      f += '<g transform="translate(150 318) rotate(' + (k * 21) + ')">' +
+        '<path d="M0 0C-34-40-32 ' + y(0.62) + ' -10 ' + y(0.86) + 'Q0 ' + y(0.97) + ' 14 ' + y(1) + 'Q12 ' + y(0.86) + ' 22 ' + y(0.7) + 'C34 ' + y(0.46) + ' 22-30 0 0Z" fill="url(#ct' + id + ')" stroke="#7a2b1c" stroke-width="1.6"/>' +
+        '<path d="M-14 ' + y(0.8) + 'Q-2 ' + y(0.94) + ' 14 ' + y(1) + 'Q12 ' + y(0.86) + ' 21 ' + y(0.72) + 'Q12 ' + y(0.66) + ' 8 ' + y(0.76) + 'Q2 ' + y(0.66) + ' -4 ' + y(0.77) + 'Q-9 ' + y(0.7) + ' -14 ' + y(0.8) + 'Z" fill="#fff8ea"/>' +
+        '<path d="M0-22C-12-60-10-90 2 ' + y(0.62) + '" fill="none" stroke="#b4482c" stroke-width="1.6" opacity=".55"/></g>';
+    });
+    f += '<g stroke="#7a2b1c" stroke-width="1.6" stroke-linejoin="round">' +
+      '<path d="M150 214C116 226 104 270 103 312Q100 344 116 350H184Q200 344 197 312C196 270 184 226 150 214Z" fill="url(#cb' + id + ')"/>' +
+      '<path d="M150 232C130 238 126 268 132 292Q140 286 143 298Q150 290 157 298Q160 286 168 292C174 268 170 238 150 232Z" fill="#fff8ea" stroke="none"/>' +
+      '<path d="M128 290Q126 330 122 350H146Q148 320 147 298M172 290Q174 330 178 350H154Q152 320 153 298" fill="#e87a3f"/>' +
+      '<path d="M122 350Q122 338 130 337T146 350ZM178 350Q178 338 170 337T154 350Z" fill="#4a1c18"/>' +
+      '<path d="M112 186L104 128Q128 140 138 164ZM188 186L196 128Q172 140 162 164Z" fill="url(#cb' + id + ')"/>' +
+      '<path d="M115 174L110 141Q124 150 131 164ZM185 174L190 141Q176 150 169 164Z" fill="#4a1c18" stroke="none"/>' +
+      '<path d="M150 154C126 154 108 170 104 196Q116 202 124 214Q136 236 150 240Q164 236 176 214Q184 202 196 196C192 170 174 154 150 154Z" fill="#f29a52"/></g>' +
+      '<path d="M104 196Q122 194 134 204Q144 212 150 206Q156 212 166 204Q178 194 196 196Q184 202 176 214Q164 236 150 240Q136 236 124 214Q116 202 104 196Z" fill="#fff8ea"/>' +
+      '<path d="M120 193Q130 183 142 197Q130 200 120 193ZM180 193Q170 183 158 197Q170 200 180 193Z" fill="#2a0f14"/>' +
+      '<path d="M119 193Q130 180 143 197M181 193Q170 180 157 197" stroke="#d8432f" stroke-width="2.4" fill="none"/>' +
+      '<circle cx="131" cy="192" r="2.4" fill="#ffd76a"/><circle cx="169" cy="192" r="2.4" fill="#ffd76a"/>' +
+      '<path d="M150 162q-7 9 0 18q7-9 0-18z" fill="#d8432f"/><circle cx="139" cy="172" r="2" fill="#d8432f"/><circle cx="161" cy="172" r="2" fill="#d8432f"/>' +
+      '<path d="M144 225h12l-6 7z" fill="#2a0f14"/><path d="M130 219l-26 3M131 224l-22 9M170 219l26 3M169 224l22 9" stroke="#7a2b1c" stroke-width="1" fill="none"/>' +
+      '<circle cx="150" cy="268" r="34" fill="url(#co' + id + ')"/><circle cx="150" cy="268" r="9" fill="#f4fdff"/>';
+    return { defs: defs, body: f };
+  }
+
   /* draw(card) → full picture; draw(card, true) → creature only (album silhouette) */
   function draw(card, bare) {
-    var K = new Ctx(card), fn = ARCH[card.a] || beast, f = feats(card.f), fig = '';
-    try { fig = fn(K, f); } catch (e) { fig = ''; }
-    var defs = '<linearGradient id="cf' + card.id + '" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="' + card.c[0] + '"/><stop offset="1" stop-color="' + card.c[1] + '"/></linearGradient>' +
-      '<linearGradient id="cg' + card.id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + card.c[1] + '"/><stop offset="1" stop-color="' + card.c[0] + '" stop-opacity=".85"/></linearGradient>';
-    var bg = bare ? { defs: '', body: '' } : backdrop(card);
-    return '<svg class="mc-svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><defs>' + defs + bg.defs + '</defs>' + bg.body + '<g>' + fig + '</g></svg>';
+    var K = new Ctx(card), fn = ARCH[card.a] || beast, f = feats(card.f), fig = '', defs = '';
+    var own = card.id === 'kr40' ? gumiho(card.id) : null;
+    if (own) {
+      defs = own.defs;
+      fig = '<g transform="' + (bare ? 'translate(0 60) scale(.4) translate(0 -248)' : 'translate(0 -16) scale(.4)') + '">' + own.body + '</g>';
+    } else {
+      try { fig = fn(K, f); } catch (e) { fig = ''; }
+      defs = '<linearGradient id="cf' + card.id + '" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="' + card.c[0] + '"/><stop offset="1" stop-color="' + card.c[1] + '"/></linearGradient>' +
+        '<linearGradient id="cg' + card.id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + card.c[1] + '"/><stop offset="1" stop-color="' + card.c[0] + '" stop-opacity=".85"/></linearGradient>';
+      if (!bare) fig = '<ellipse cx="60" cy="121" rx="40" ry="6" fill="#000" opacity=".35"/><g transform="translate(60 66) scale(1.04) translate(-60 -60)">' + fig + '</g>';
+      else fig = '<g>' + fig + '</g>';
+    }
+    if (bare) return '<svg class="mc-svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><defs>' + defs + '</defs>' + fig + '</svg>';
+    var bg = scene(card);
+    return '<svg class="mc-svg" viewBox="0 0 120 168" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs>' + defs + bg.defs + '</defs>' + bg.body + fig + '</svg>';
   }
 
   /* the card back — the same for every card, like a real deck */

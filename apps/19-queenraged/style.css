@@ -85,6 +85,8 @@ button { font: inherit; }
 .q-sym { position: absolute; left: 9%; top: 9%; width: 20%; height: 20%; opacity: .8; pointer-events: none; }
 .q-pulse { animation: q-glow 1.3s ease-in-out infinite; }
 #board .q-pulse, .q-try .q-pulse { box-shadow: inset 0 0 0 3px var(--mm-ink); }
+.q-combo { position: fixed; z-index: 30; pointer-events: none; transform: translate(-50%, -60%); white-space: nowrap; font-size: 24px; font-weight: 900; line-height: 1; padding: 6px 10px; border-radius: 8px 14px 9px 12px; background: var(--q-red); color: #fff; box-shadow: 2px 3px 0 var(--q-red-sh); animation: q-combo .9s ease-out both; }
+@keyframes q-combo { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); } 25% { opacity: 1; transform: translate(-50%, -90%) scale(1.2); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -150%); } }
 @keyframes q-pop { from { transform: scale(.55); } to { transform: scale(1); } }
 @keyframes q-win { 35% { transform: translateY(-12%) scale(1.22) rotate(-6deg); } 65% { transform: scale(.96) rotate(3deg); } 100% { transform: none; } }
 .q-confetti { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
@@ -224,6 +226,8 @@ button:focus-visible { outline: 3px solid var(--mm-mint); outline-offset: 2px; }
   .result-why, .share, .again, .share-msg, .result-next { grid-column: 2; } .cross { grid-column: 1 / -1; }
 }
 @media (min-width: 640px) and (max-width: 1000px) and (min-aspect-ratio: 5/4) and (max-height: 880px) { .tool svg { display: none; } }
+.chips b { font-size: 20px; line-height: 1; }
+.chips .q-empty { width: 20px; height: 20px; border: 2px dashed var(--mm-soft); border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* 1223-21 K2 — 안내 줄과 판이 함께 보일 때(친구 링크 등)는 소개 줄과 탭 순서 줄을 접어 도구 줄을 위로 */

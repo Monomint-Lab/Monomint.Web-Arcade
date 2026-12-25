@@ -276,11 +276,17 @@
   }
   $('tray').addEventListener('pointerdown', function (e) {
     var b = e.target.closest('.pc');
-    if (!b || won) { return; }
+    if (!b || won || drag || !e.isPrimary) { return; }
     var i = +b.getAttribute('data-i'), r = b.querySelector('svg').getBoundingClientRect();
     var gx = Math.floor((e.clientX - r.left) / trayM), gy = Math.floor((e.clientY - r.top) / trayM), grab = null;
     P[i].shape.forEach(function (c, k) { if (c[0] === gx && c[1] === gy) { grab = k; } });
-    drag = { i: i, x: e.clientX, y: e.clientY, grab: grab == null ? 0 : grab, ghost: null, id: e.pointerId };
+    drag = { i: i, x: e.clientX, y: e.clientY, grab: grab == null ? 0 : grab, ghost: null, id: e.pointerId, fromBoard: false };
+  });
+  /* 상자 안 고양이도 끌어서 꺼낸다. 10px 전에 놓으면 탭(click)으로 꺼낸다 */
+  $('board').addEventListener('pointerdown', function (e) {
+    var g = e.target.closest && e.target.closest('[data-p]');
+    if (!g || won || drag || !e.isPrimary) { return; }
+    drag = { i: +g.getAttribute('data-p'), x: e.clientX, y: e.clientY, grab: 0, ghost: null, id: e.pointerId, fromBoard: true };
   });
   window.addEventListener('pointermove', function (e) {
     if (!drag || e.pointerId !== drag.id) { return; }
@@ -294,16 +300,33 @@
     drag.ghost.style.left = (e.clientX - (c[0] + 0.5) * n) + 'px';
     drag.ghost.style.top = (e.clientY - (c[1] + 0.5) * n - 40) + 'px';
   });
+  function cancelDrag() {
+    if (!drag) { return; }
+    var d = drag; drag = null;
+    if (d.ghost) { d.ghost.remove(); skipClick = true; setTimeout(function () { skipClick = false; }, 50); }
+  }
   function drop(e) {
     if (!drag || e.pointerId !== drag.id) { return; }
     var d = drag; drag = null;
     if (!d.ghost) { return; }
     d.ghost.remove(); skipClick = true; setTimeout(function () { skipClick = false; }, 50);
-    var at = e.type === 'pointerup' && cellUnder(e.clientX, e.clientY - 40);
-    if (at) { put(d.i, at[0], at[1], d.grab, e.clientX, e.clientY - 40); }
+    /* 취소(pointercancel)는 아무것도 바꾸지 않는다 */
+    if (e.type !== 'pointerup') { return; }
+    var at = cellUnder(e.clientX, e.clientY - 40);
+    if (!d.fromBoard) { if (at) { put(d.i, at[0], at[1], d.grab, e.clientX, e.clientY - 40); } return; }
+    /* 상자 안 고양이: 먼저 빼 두고, 놓을 자리가 안 맞으면 원래 자리로 되돌린다 */
+    var keep = placed[d.i], keepOrder = order.slice();
+    placed[d.i] = null; order = order.filter(function (j) { return j !== d.i; });
+    if (at && E.fitAt(st.W, st.H, placed, P[d.i].shape, at[0], at[1], d.grab)) { put(d.i, at[0], at[1], d.grab, e.clientX, e.clientY - 40); return; }
+    if (at) { placed[d.i] = keep; order = keepOrder; refuse(e.clientX, e.clientY - 40); render(); return; }
+    /* 상자 밖에 놓으면 바구니로 나와 선택된다 */
+    sel = d.i; flagged = -1; save(); render();
   }
   window.addEventListener('pointerup', drop);
   window.addEventListener('pointercancel', drop);
+  /* 끄는 중 앱 전환·Esc: 놓지 않은 것으로 되돌린다 */
+  window.addEventListener('blur', cancelDrag);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { cancelDrag(); } });
 
   function onCell(el, px, py) {
     if (sel === null || won) { return; }
@@ -332,7 +355,7 @@
   });
   $('stageSel').addEventListener('change', function (e) { load(+e.target.value); persist(); });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { closeSheets(); return; }
+    if (e.key === 'Escape') { cancelDrag(); closeSheets(); return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('cell')) {
       e.preventDefault();
       var r = e.target.getBoundingClientRect();

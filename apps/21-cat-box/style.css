@@ -21,7 +21,7 @@ button:focus-visible, a:focus-visible, .cell:focus-visible { outline: 3px solid 
 .tabs button[aria-pressed="true"] { background: var(--cb-ink); border-color: var(--cb-ink); color: #fff; font-weight: 700; }
 .stat { font-weight: 700; min-height: 22px; text-align: center; }
 #board { background: var(--cb-box); padding: 8px; border-radius: 18px; border: 4px solid var(--cb-line); }
-#board svg { display: block; background: var(--cb-hole); border-radius: 10px; overflow: visible; touch-action: manipulation; }
+#board svg { display: block; background: var(--cb-hole); border-radius: 10px; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; }
 .cell { fill: rgba(255, 255, 255, .08); cursor: pointer; }
 .shake { animation: shiver .1s linear 4; }
 .acts { display: flex; width: 100%; gap: 6px; }

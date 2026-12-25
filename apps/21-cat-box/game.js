@@ -73,7 +73,7 @@
     $('stat').textContent = t('left', { n: rest }) + (mode === 0 && streak ? ' · ' + t('streak', { n: streak }) : '');
     $('turnBtn').hidden = !st.rotate;
     $('dayBtn').setAttribute('aria-pressed', mode === 0);
-    $('stageSel').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(function (m) {
+    $('stageSel').innerHTML = [0].concat(E.STAGES.map(function (s) { return s.id; })).map(function (m) {
       return '<option value="' + m + '"' + (m === mode ? ' selected' : '') + (m ? '' : ' disabled') + '>' + (m ? t('tab.stage', { n: m }) : t('tab.pick')) + '</option>';
     }).join('');
     $('outBtn').disabled = !order.length || !!won;
@@ -191,7 +191,7 @@
     $('winLine').textContent = t('win.line', { n: P.length, t: timeText(won) });
     $('nextBtn').hidden = mode === 0;
     $('nextBtn').textContent = t('win.next');
-    $('stageBtn').hidden = mode === 6;
+    $('stageBtn').hidden = mode === E.STAGES.length;
     $('stageBtn').textContent = t('win.stage');
     Kit.shareBar($('shareBar'), function () {
       var name = mode ? t('tab.stage', { n: mode }) : t('tab.daily') + ' ' + runKey.slice(1);
@@ -372,6 +372,12 @@
 
   var timer;
   window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(render, 100); });
-  window.addEventListener('monomint:langchange', render);
-  load(typeof store.mode === 'number' && store.mode >= 0 && store.mode <= 6 ? store.mode : 0);
+  /* 열려 있는 결과·힌트 창과 말풍선도 새 언어로 다시 그린다 */
+  window.addEventListener('monomint:langchange', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('.say'), function (e) { e.remove(); });
+    render();
+    if (won && !$('win').hidden) { showWin(); }
+    if (!$('hsheet').hidden) { openHints(); }
+  });
+  load(typeof store.mode === 'number' && store.mode >= 0 && store.mode <= E.STAGES.length ? store.mode : 0);
 }());

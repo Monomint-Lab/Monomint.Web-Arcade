@@ -32,17 +32,20 @@
   var DEMO = ['AABB', 'CABB', 'CCDB', 'CDDD'];
   var DEMO_SOL = [[0, 1], [1, 3], [2, 0], [3, 2]];
 
+  /* 3×3 도해: L자 구역(A) 하나와 나머지 두 색 */
+  var DEMO3 = ['ABB', 'ACB', 'AAA'];
+
   function miniSvg(crowns, bad) {
     var s = '<svg class="q-mini' + (bad ? ' is-bad' : '') + '" viewBox="0 0 100 100" aria-hidden="true" focusable="false">', r, c;
-    for (r = 0; r < 4; r++) {
-      for (c = 0; c < 4; c++) {
-        s += '<rect x="' + (c * 25 + 1.5) + '" y="' + (r * 25 + 1.5) + '" width="22" height="22" rx="5" fill="' + PAPER[idx(DEMO[r].charAt(c))] + '"/>';
+    for (r = 0; r < 3; r++) {
+      for (c = 0; c < 3; c++) {
+        s += '<rect x="' + (c * 33.3 + 1.5) + '" y="' + (r * 33.3 + 1.5) + '" width="30" height="30" rx="6" fill="' + PAPER[idx(DEMO3[r].charAt(c))] + '"/>';
       }
     }
     crowns.forEach(function (p) {
-      var x = p[1] * 25, y = p[0] * 25;
-      if (bad) { s += '<rect x="' + (x + 2.5) + '" y="' + (y + 2.5) + '" width="20" height="20" rx="4" fill="none" stroke="#8a1006" stroke-width="3"/>'; }
-      s += '<g transform="translate(' + (x + 4) + ' ' + (y + 4) + ') scale(.7)">' + CROWN_PATHS + '</g>';
+      var x = p[1] * 33.3, y = p[0] * 33.3;
+      if (bad) { s += '<rect x="' + (x + 3.5) + '" y="' + (y + 3.5) + '" width="26" height="26" rx="5" fill="none" stroke="#8a1006" stroke-width="3"/>'; }
+      s += '<g transform="translate(' + (x + 9.3) + ' ' + (y + 9.3) + ') scale(.6)">' + CROWN_PATHS + '</g>';
     });
     return s + '</svg>';
   }
@@ -100,7 +103,7 @@
     var d = dialog();
     d.innerHTML = '<div class="q-sheet"><h2 id="helpTitle" tabindex="-1">' + t('rules.title') + '</h2>' +
       '<h3>1. ' + t('rules.one') + '</h3><div class="q-figs three">' +
-        figure(DEMO_SOL, false, t('fig.ok')) + figure([[0, 0], [0, 3]], true, t('fig.row')) + figure([[0, 2], [2, 3]], true, t('fig.region')) + '</div>' +
+        figure([[0, 1], [2, 0]], false, t('fig.ok')) + figure([[0, 0], [0, 2]], true, t('fig.row')) + figure([[0, 0], [2, 2]], true, t('fig.region')) + '</div>' +
       '<h3>2. ' + t('rules.touch') + '</h3><div class="q-figs">' +
         ringFig([[1, 1]], [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]], true, t('fig.ring')) +
         ringFig([[0, 0], [2, 2]], [], false, t('fig.far')) + '</div>' +
@@ -130,8 +133,8 @@
 
     function draw() {
       if (step === 0) {
-        frame(title('tour.1') + '<div class="q-figs three">' + figure(DEMO_SOL, false, t('fig.ok')) +
-          figure([[0, 0], [0, 3]], true, t('fig.row')) + figure([[0, 2], [2, 3]], true, t('fig.region')) + '</div>');
+        frame(title('tour.1') + '<div class="q-figs three">' + figure([[0, 1], [2, 0]], false, t('fig.ok')) +
+          figure([[0, 0], [0, 2]], true, t('fig.row')) + figure([[0, 0], [2, 2]], true, t('fig.region')) + '</div>');
       } else if (step === 1) {
         frame(title('tour.2') + '<div class="q-figs">' +
           ringFig([[1, 1]], [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]], true, t('fig.ring')) +

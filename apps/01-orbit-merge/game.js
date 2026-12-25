@@ -2695,7 +2695,6 @@
     ctx.beginPath();
     ctx.moveTo(x + G.cell / 2, G.launchY + G.cell * 0.34);
     ctx.lineTo(x + G.cell / 2, G.gy + G.gridH);
-    ctx.globalAlpha = (full || still) ? 1 : 0.55;   // the meteors carry the lane
     ctx.strokeStyle = full
       ? (hi ? 'rgba(255,150,168,.9)' : 'rgba(255,110,130,.5)')
       : warn
@@ -2706,11 +2705,6 @@
     ctx.lineWidth = hi ? 1.9 : (warn ? 1.5 : 1.1);
     ctx.stroke();
     ctx.restore();
-
-    if (!full && !still) {
-      drawAimMeteors(x + G.cell / 2, G.launchY + G.cell * 0.5, rowY(info.row),
-        warn ? warnHue : (escape || merge ? '255,224,138' : '160,240,255'), hi);
-    }
 
     if (full) {
       /* Nothing can land here until a merge opens the column. */
@@ -2798,44 +2792,6 @@
     drawCore(cx, cy, G.cell * 0.37, S.current, merge
       ? (hi ? 0.56 : 0.34)
       : (hi ? 0.46 : 0.24), 0);
-  }
-
-  /* v1.17.0 — shooting stars run down the aimed lane to the landing spot:
-     a bright star head with a tapering tail. Colour follows the lane state. */
-  function drawAimMeteors(x, top, bot, hue, hi) {
-    var len = bot - top;
-    if (len < G.cell * 0.4) { return; }
-    var COUNT = 3;
-    ctx.save();
-    for (var i = 0; i < COUNT; i++) {
-      var k = ((S.t / 900) + i / COUNT) % 1;
-      var y = top + len * k;
-      var tail = Math.min(y - top, G.cell * 0.85);
-      var a = Math.min(1, Math.sin(Math.PI * k) * 1.5) * (hi ? 1 : 0.85);
-      var w = G.cell * (hi ? 0.07 : 0.055);
-      var g = ctx.createLinearGradient(0, y - tail, 0, y);
-      g.addColorStop(0, 'rgba(' + hue + ',0)');
-      g.addColorStop(1, 'rgba(' + hue + ',' + a.toFixed(3) + ')');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(x, y - tail);
-      ctx.lineTo(x + w, y);
-      ctx.lineTo(x - w, y);
-      ctx.closePath();
-      ctx.fill();
-      var r = G.cell * 0.1;
-      var q = r * 0.26;
-      ctx.fillStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')';
-      ctx.beginPath();
-      ctx.moveTo(x, y - r);
-      ctx.lineTo(x + q, y - q); ctx.lineTo(x + r, y);
-      ctx.lineTo(x + q, y + q); ctx.lineTo(x, y + r);
-      ctx.lineTo(x - q, y + q); ctx.lineTo(x - r, y);
-      ctx.lineTo(x - q, y - q);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
   }
 
   /* Merge Link (v1.5.4): the held core's landing spot and every core it will

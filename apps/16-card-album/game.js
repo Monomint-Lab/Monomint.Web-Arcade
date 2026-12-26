@@ -26,7 +26,7 @@
   })();
   var KEY = DEV ? 'monomint.cardalbum.dev' : 'monomint.cardalbum.v2';   /* 개발자 모드 keeps its own save */
   var OLD_KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.14.0';
+  var VERSION = '2.15.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -92,6 +92,8 @@
     if (name === 'run') renderRun();
     if (name === 'poker') renderPoker();
     renderWallets();
+    renderGoalEntry();
+    if (name !== 'pack') goalCheck();   /* never over the pack reveal: it waits for the next screen */
   }
 
   /* ---------- card markup (printed trading card) ---------- */
@@ -192,7 +194,11 @@
     pb.setAttribute('aria-label', pb.disabled ? t('premiumNeed', { n: fmt(C.PREMIUM_PRICE - st.coins) }) : t('a11y.premium', { p: fmt(C.PREMIUM_PRICE) }));
     renderAtt();
     var dp = P && P.dailyPlan(today());
-    if (dp) $('runSub').textContent = P.dailyOpen(st, today()) ? t('runSubDaily', { reg: regName(dp.reg) }) : t('runSub');
+    if (dp) {
+      var dOpen = P.dailyOpen(st, today()), wOpen = P.weekendOpen(st, wkToday());
+      $('runSub').textContent = dOpen && wOpen ? t('runSubBoth') : wOpen ? t('runSubWk', { reg: regName(P.weekendPlan(P.weekendKey(wkToday())).reg) })
+        : dOpen ? t('runSubDaily', { reg: regName(dp.reg) }) : t('runSub');
+    }
     homeExtras();
   }
   /* home extras: "something waiting" badges, a first-session guide and a wallet bump.
@@ -214,9 +220,10 @@
   function homeExtras() {
     /* badges: today's expedition, duplicates the album can sell (up to 영웅, like 겹친 카드 팔기) */
     var d = today(), dupes = 0;
-    tileBadge($('runBtn'), !!(P && P.dailyOpen(st, d)), t('hbRun'));
+    tileBadge($('runBtn'), !!(P && (P.dailyOpen(st, d) || P.weekendOpen(st, wkToday()))), t('hbRun'));
     C.REGIONS.forEach(function (r) { dupes += C.bulkPreview(st, r.id).cards; });
     tileBadge($('albumBtn'), dupes, t('hbDupes', { n: dupes }));
+    renderGoalEntry();
     /* first session only: no pack opened and no card owned when the guide starts */
     var old = $('coachTip'), step = 0, fresh = st.packs === 0 && C.ownedCount(st) === 0, mark = coachGet();
     if (old && old.parentNode) old.parentNode.removeChild(old);
@@ -262,6 +269,90 @@
     var btn = $('attBtn');
     if (res.coins) { coinsFly(btn, 8); renderWallets(); renderHome(); $('liveText').textContent = t('attGot', { n: res.coins }); return; }
     if (res.pack) { flash(); showPack(res.pack, 'premium'); }
+  }
+
+  /* ---------- 도감 목표: 30 goals, a badge and 50–300 coins each (rules in cards.js) ---------- */
+  var glSeen = null;   /* ready count at the last screen change; a rise shows the toast once */
+  function goalName(id) { return t('goal.' + id); }
+  function renderGoalEntry() {
+    var ready = C.goalsReady(st).length, got = C.goalsClaimed(st), all = C.GOALS.length;
+    var sub = $('glSub'); if (sub) sub.textContent = t('goal.tileSub', { n: got, all: all });
+    tileBadge($('glBtn'), ready, t('goal.ready', { n: ready }));
+    var pill = $('glAlbumBtn');
+    if (pill) pill.innerHTML = esc(t('goal.pill', { n: got })) + (ready ? '<i class="gl-dot" aria-hidden="true"></i><span class="sr-only">' + esc(t('goal.ready', { n: ready })) + '</span>' : '');
+  }
+  function goalCheck() {
+    var n = C.goalsReady(st).length;
+    if (glSeen !== null && n > glSeen) goalToast();
+    glSeen = n;
+  }
+  function goalToast() {
+    var old = document.querySelector('.gl-toast'); if (old && old.parentNode) old.parentNode.removeChild(old);
+    var b = document.createElement('p'); b.className = 'gl-toast' + (reduce ? ' is-still' : ''); b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = '<span>' + esc(t('goal.toast')) + '</span>';
+    document.body.appendChild(b); kill(b, 2600);
+    $('liveText').textContent = t('goal.toast');
+  }
+  function goalBadge() {
+    return '<span class="gl-badge" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="gl-rib" d="M10 2h12l-3.5 9h-5z"/><circle class="gl-disc" cx="16" cy="20" r="10"/>' +
+      '<path class="gl-star" d="M16 14.6l1.7 3.4 3.8.5-2.8 2.6.7 3.7-3.4-1.8-3.4 1.8.7-3.7-2.8-2.6 3.8-.5z"/></svg></span>';
+  }
+  function goalRank(g) { return st.ach[g.id] ? 2 : C.goalProgress(st, g).done ? 0 : 1; }
+  function goalRow(g) {
+    var p = C.goalProgress(st, g), got = !!st.ach[g.id], ready = p.done && !got, nm = goalName(g.id);
+    return '<li class="gl-row' + (got ? ' is-got' : ready ? ' is-ready' : '') + '" data-id="' + g.id + '">' + goalBadge() +
+      '<span class="gl-main"><b class="gl-name">' + esc(nm) + '</b>' +
+      '<span class="gl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + p.need + '" aria-valuenow="' + p.have + '" aria-label="' + esc(nm) + '"><i style="width:' + (p.have / p.need * 100) + '%"></i></span>' +
+      '<span class="gl-meta"><span class="num">' + fmt(p.have) + '/' + fmt(p.need) + '</span><span class="gl-coin num"><i class="coin" aria-hidden="true"></i>' + fmt(g.coins) + '</span></span></span>' +
+      (ready ? '<button class="btn-ghost btn-ghost--gold gl-claim" type="button" data-id="' + g.id + '" aria-label="' + esc(t('goal.claim') + ' · ' + nm + ' · ' + t('goal.coins', { n: fmt(g.coins) })) + '">' + esc(t('goal.claim')) + '</button>'
+        : got ? '<span class="gl-done">' + esc(t('goal.claimed')) + '</span>' : '') + '</li>';
+  }
+  function goalGroupHead(k) {
+    var list = C.GOALS.filter(function (g) { return g.group === k; }), got = list.filter(function (g) { return st.ach[g.id]; }).length;
+    return '<span>' + esc(t('goal.g.' + k)) + '</span><span class="num">' + got + '/' + list.length + '</span>';
+  }
+  /* grouped; inside a group ready first, then in progress, then earned; groups with a ready goal come first */
+  function renderGoals() {
+    var keys = [], by = {};
+    C.GOALS.forEach(function (g, i) { if (!by[g.group]) { by[g.group] = []; keys.push(g.group); } by[g.group].push({ g: g, i: i, r: goalRank(g) }); });
+    var groups = keys.map(function (k, i) {
+      var list = by[k].sort(function (a, b) { return a.r - b.r || a.i - b.i; });
+      return { k: k, i: i, list: list, top: list[0].r };
+    }).sort(function (a, b) { return a.top - b.top || a.i - b.i; });
+    $('glList').innerHTML = groups.map(function (o) {
+      return '<section class="gl-group" data-group="' + o.k + '"><h3 class="gl-h">' + goalGroupHead(o.k) + '</h3><ol class="gl-rows">' +
+        o.list.map(function (x) { return goalRow(x.g); }).join('') + '</ol></section>';
+    }).join('');
+  }
+  function openGoals() {
+    renderGoals();
+    $('glSheet').hidden = false;
+    var b = $('glList').querySelector('.gl-claim') || $('glClose');
+    try { b.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function closeGoals() { $('glSheet').hidden = true; renderGoalEntry(); }
+  function claimGoalUi(id) {
+    var btn = $('glList').querySelector('.gl-claim[data-id="' + id + '"]');
+    var n = C.claimGoal(st, id, today());
+    if (!n) return 0;
+    save();
+    if (SND) SND.coin();
+    buzz(12);
+    if (btn) coinsFly(btn, 8);
+    renderWallets();
+    var li = btn && btn.closest('.gl-row');
+    if (li) {
+      var box = document.createElement('ol'); box.innerHTML = goalRow(C.GOAL[id]);
+      var row = box.firstChild; if (!reduce) row.classList.add('gl-pop');
+      li.parentNode.replaceChild(row, li);
+      var sec = row.closest('.gl-group'); if (sec) sec.querySelector('.gl-h').innerHTML = goalGroupHead(sec.getAttribute('data-group'));
+    }
+    $('liveText').textContent = t('goal.got', { name: goalName(id), n: fmt(n) });
+    glSeen = C.goalsReady(st).length;
+    renderGoalEntry();
+    var next = $('glList').querySelector('.gl-claim') || $('glClose');
+    try { next.focus({ preventScroll: true }); } catch (e) {}
+    return n;
   }
 
   /* ---------- effects (≤ 60 particles live, transform/opacity only) ---------- */
@@ -450,6 +541,14 @@
     fan.addEventListener('contextmenu', function (e) { if (hold) e.preventDefault(); });
     fan.addEventListener('keydown', function () { holdEat = false; });
   })();
+  /* 주말 보스 day: today, or in 개발자 모드 the Saturday that the dev button made today count as */
+  var WK_DEV_KEY = 'monomint.cardalbum.devwk';
+  function wkToday() {
+    var d = today();
+    if (!DEV) return d;
+    try { var o = JSON.parse(localStorage.getItem(WK_DEV_KEY) || 'null'); if (o && o.real === d && P && P.weekendKey(o.as)) return o.as; } catch (e) {}
+    return d;
+  }
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function buy(kind) {
     kind = kind === 'premium' ? 'premium' : 'basic';
@@ -805,6 +904,7 @@
     var bp = C.bulkPreview(st, reg), sb = $('sellAllBtn');
     sb.disabled = bp.cards < 1;
     sb.textContent = bp.cards < 1 ? t('sellAllNone') : t('sellAll', { p: fmt(bp.coins) });
+    shRender(reg);
     var shown = list.filter(function (c) {
       var have = st.owned[c.id] || 0;
       if (fRar && c.r !== fRar) return false;
@@ -819,7 +919,7 @@
         var have = st.owned[c.id] || 0, nw = isFresh(c.id);
         if (nw) fresh++;
         if (have > 0) html += '<button class="cell' + (nw ? ' is-fresh' : '') + '" type="button" data-id="' + c.id + '" aria-label="' + esc(t('a11y.card', { name: nameOf(c), rar: rar(c) }) + (nw ? ', ' + t('a11y.fresh') : '')) + '">' + cardHTML(c.id, { sm: true }) + (have > 1 ? '<span class="qty num">×' + have + '</span>' : '') + (nw ? '<i class="cell-new" aria-hidden="true"></i>' : '') + '</button>';
-        else html += '<div class="pocket miss" role="img" aria-label="' + esc(t('a11y.missing', { no: pad3(c.n) })) + '">' + C.art(c.id, true) + '<span class="no">No.' + pad3(c.n) + '</span></div>';
+        else html += '<button class="pocket miss" type="button" data-id="' + c.id + '" aria-label="' + esc(t('a11y.missing', { no: pad3(c.n) })) + '">' + C.art(c.id, true) + '<span class="no">No.' + pad3(c.n) + '</span></button>';
       });
       html += '</div>';
     }
@@ -845,10 +945,72 @@
       $('liveText').textContent = t('sold', { p: fmt(got.coins) });
     });
   }
+  /* ---------- 카드 교환소: 중복 → 조각 → 고른 카드 ---------- */
+  var shJust = null;
+  function shRender(reg) {
+    var pill = $('shPill'), n = st.shards || 0;
+    pill.textContent = t('shPill', { n: fmt(n) });
+    pill.setAttribute('aria-label', t('shPillA11y', { n: fmt(n) }));
+    var sp = C.shardPreview(st, reg), b = $('shAllBtn');
+    b.disabled = sp.cards < 1;
+    b.textContent = sp.cards < 1 ? t('shAllNone') : t('shAll', { n: fmt(sp.shards) });
+  }
+  function shBump() {
+    var pill = $('shPill');
+    if (reduce || !pill) return;
+    pill.classList.remove('is-bump'); void pill.offsetWidth; pill.classList.add('is-bump');
+  }
+  function shardAll() {
+    var sp = C.shardPreview(st, view);
+    if (sp.cards < 1) return;
+    confirmAsk(t('shAllConfirm', { n: sp.cards, s: fmt(sp.shards) }), function () {
+      var got = C.shardAllDupes(st, view);
+      save(); renderAlbum(); shBump();
+      if (SND) SND.flip(2);
+      $('liveText').textContent = t('shGot', { n: fmt(got.shards) });
+    }, 'shYes');
+  }
+  function tryShard() {
+    var c = C.BY_ID[detailId];
+    if (!c || c.keep || C.dupes(st, c.id) < 1) return;
+    var n = C.SHARD_GET[c.tier];
+    if (c.tier >= C.R_INDEX.legend) confirmAsk(t('shOneConfirm', { rar: rar(c), name: nameOf(c), n: fmt(n) }), doShard, 'shYes');
+    else doShard();
+  }
+  function doShard() {
+    var got = C.toShardOne(st, detailId);
+    if (!got) return;
+    save(); renderDetail();
+    if (screen === 'album') renderAlbum();
+    if (SND) SND.flip(1);
+    $('liveText').textContent = t('shGot', { n: fmt(got) });
+  }
+  function tryCraft() {
+    var id = detailId, c = C.BY_ID[id];
+    if (!c || !C.canCraft(st, id)) return;
+    var res = C.craft(st, id, today());
+    if (!res) return;
+    save(); markSeen(id);
+    shJust = id; back = false;
+    navIds = navFor(id);
+    renderDetail(); renderWallets();
+    if (screen === 'album') renderAlbum();
+    var dc = $('detailCard'), fx = TIER_FX[c.tier].c || TIER_FX[1].c;
+    if (!reduce) { void dc.offsetWidth; dc.classList.add('sh-reveal'); }
+    if (SND) SND.flip(c.tier);
+    buzz(c.tier >= 3 ? [20, 40, 30] : 18);
+    var p = centerOf(dc); burst(p.x, p.y, 10 + c.tier * 6, fx, 150);
+    $('liveText').textContent = t('shMade', { name: nameOf(c) });
+    if (res.completed) setTimeout(function () {
+      if (detailId === id) closeDetail();
+      showDone(c.reg);
+    }, reduce ? 0 : 900);
+  }
   var confirmGo = null;
-  function confirmAsk(text, go) {
+  function confirmAsk(text, go, yesKey) {
     confirmGo = go;
     $('confirmText').textContent = text;
+    $('confirmYes').textContent = t(yesKey || 'sellYes');
     $('confirmSheet').hidden = false;
     $('confirmNo').focus();
   }
@@ -898,13 +1060,41 @@
     m.textContent = t(taleOpen ? 'taleLess' : 'taleMore');
     m.setAttribute('aria-expanded', String(taleOpen));
   }
+  /* a card not collected yet: only its sleeve, its rarity and what it costs in shards */
+  function renderMissing(c) {
+    var dc = $('detailCard');
+    dc.className = 'detail-card sh-miss';
+    dc.style.transform = '';
+    dc.innerHTML = '<div class="pocket sh-pocket">' + C.art(c.id, true) + '<span class="no">No.' + pad3(c.n) + '</span></div>';
+    $('detailNav').hidden = true;
+    $('detailPos').textContent = '';
+    $('detailTip').textContent = t('shMissHint');
+    $('detailName').textContent = t('shMissName');
+    $('detailEn').textContent = '';
+    var R = C.RARITIES[c.tier];
+    $('detailMeta').innerHTML = '<span class="tag tag--rar" style="--rc:' + RC[c.r] + '">' + esc(rar(c)) + ' · ' + R.code + ' ' + R.mark + '</span>' +
+      '<span class="tag">' + esc(regName(c.reg)) + ' · No.' + pad3(c.n) + '</span>';
+    $('detailTale').hidden = true; $('detailLore').hidden = true; $('detailSkill').hidden = true;
+    $('detailOwn').innerHTML = '<p class="own-n">' + esc(t('shPillA11y', { n: fmt(st.shards || 0) })) + '</p>';
+    $('sellBtn').hidden = true; $('shOneBtn').hidden = true;
+    var cost = C.craftCost(c.id), short = cost - (st.shards || 0), cb = $('shCraftBtn'), note = $('shNote');
+    cb.hidden = false;
+    cb.disabled = short > 0;
+    cb.textContent = t('shCraft', { n: fmt(cost) });
+    note.hidden = short <= 0;
+    note.textContent = short > 0 ? t('shShort', { n: fmt(short) }) : '';
+  }
   function renderDetail() {
     var c = C.BY_ID[detailId];
     if (!c) return;
+    if (!c.keep && !(st.owned[c.id] > 0)) { renderMissing(c); return; }
+    $('detailTale').hidden = false; $('detailSkill').hidden = false;
+    $('sellBtn').hidden = false; $('shCraftBtn').hidden = true; $('shNote').hidden = true;
     var dc = $('detailCard');
     dc.className = 'detail-card' + (back ? ' is-back' : '');
     dc.style.transform = '';
-    dc.innerHTML = '<div class="flipper">' + cardHTML(c.id) + backHTML() + '</div>';
+    var just = shJust === c.id; shJust = null;
+    dc.innerHTML = '<div class="flipper">' + cardHTML(c.id, { isNew: just }) + backHTML() + '</div>';
     var pos = navIds.indexOf(c.id), many = navIds.length > 1 && pos >= 0;
     $('detailNav').hidden = !many;
     $('detailPos').textContent = many ? t('navPos', { i: pos + 1, n: navIds.length }) : '';
@@ -932,6 +1122,9 @@
     if (c.keep) { sb.disabled = true; sb.textContent = t('keepNoSell'); }
     else if (have < 2) { sb.disabled = true; sb.textContent = t('sellNo'); }
     else { sb.disabled = false; sb.textContent = t('sellOne', { p: fmt(C.sellPrice(c.id)) }); }
+    var ob = $('shOneBtn');
+    ob.hidden = c.keep || have < 2;
+    if (!ob.hidden) ob.textContent = t('shOne', { n: fmt(C.SHARD_GET[c.tier]) });
   }
   function closeDetail() { $('detail').hidden = true; detailId = null; if (screen === 'album') renderAlbum(); }
   function trySell() {
@@ -1689,6 +1882,8 @@
     if (screen === 'poker') renderPoker();
     if (detailId) renderDetail();
     renderWallets();
+    renderGoalEntry();
+    if (!$('glSheet').hidden) renderGoals();
   }
 
   /* ---------- 신화 원정 + 족보 배틀 ---------- */
@@ -1784,12 +1979,13 @@
       $('runBoss').innerHTML = '<div class="run-boss-card">' + cardHTML(boss.id, { sm: true }) + '</div><p><b>' + esc(t('runBossLine', { name: nameOf(boss) })) + '</b>' +
         esc(t('runDiffLine', { d: d + 1 })) + '<br>' + esc(t('runRewardLine', { n: fmt(P.runReward(d, first)) })) + (first ? ' · ' + esc(t('runFirst')) : '') + '</p>';
       renderDaily();
+      renderWk();
       return;
     }
     wireRoad();
     var fresh = seenRun !== run;
     if (fresh) { seenRun = run; seenGold = run.gold; seenRelics = run.relics.slice(); }
-    $('runTitle').textContent = run.daily ? t('dailyOn', { reg: regName(run.reg) }) : t('runOn', { reg: regName(run.reg) });
+    $('runTitle').textContent = run.weekend ? t('wkOn', { reg: regName(run.reg) }) : run.daily ? t('dailyOn', { reg: regName(run.reg) }) : t('runOn', { reg: regName(run.reg) });
     var g0 = seenGold; seenGold = run.gold;
     countTo($('runGold'), g0, run.gold, road);
     if (!fresh && !$('runScreen').hidden) goldPop($('runGold'), run.gold - g0);
@@ -1917,6 +2113,36 @@
     if (!P || (run && !run.over)) return;
     var r = P.newDailyRun(st, today());
     if (!r) { renderDaily(); return; }
+    run = r; stepping = false; save(); saveRun(); renderRun();
+    if (SND) SND.slide();
+  }
+  /* 주말 보스 card: Saturday and Sunday only, the same region 신화 for everyone, one try a day */
+  function josaGa(w) { var c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가'; }
+  function wkDays(sat) { var p = sat.split('-'), sun = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + 1)).toISOString().slice(0, 10); return dateLabel(sat) + ' ~ ' + dateLabel(sun); }
+  function renderWk() {
+    var box = $('wkBox'); if (!box || !P) return;
+    var d = wkToday(), wk = P.weekendKey(d), sat = wk || P.nextWeekend(d), p = P.weekendPlan(sat), boss = C.BY_ID[p.boss];
+    var open = P.weekendOpen(st, d), w = wk && st.weekend && st.weekend.wk === wk ? st.weekend : null, nm = nameOf(boss), v = { reg: regName(p.reg), name: nm, j: en() ? '' : josaGa(nm) };
+    var status, btn;
+    if (!wk) {
+      var left = Math.round((Date.parse(sat) - Date.parse(d)) / 86400000);
+      status = t('wkReward'); btn = left <= 1 ? t('wkLocked1') : t('wkLocked', { n: left });
+    } else if (open) { status = t('wkReward'); btn = t('wkStart'); }
+    else if (w && w.won) { status = t('wkWonLine'); btn = t('wkNextWk'); }
+    else if (w && (w.tries || 0) >= P.WEEKEND_TRIES) { status = t('wkOutLine'); btn = t('wkNextWk'); }
+    else if (d === wk) { status = t('wkTriedLine'); btn = t('wkTomorrow'); }
+    else { status = t('wkTriedDone'); btn = t('wkNextWk'); }
+    box.classList.toggle('wk-off', !wk);
+    box.innerHTML = '<div class="daily-card wk-card">' + cardHTML(boss.id, { sm: true, plain: true }) + '</div><div class="daily-txt">' +
+      '<p class="daily-h wk-h">' + esc(t('wkTitle')) + ' <span>' + esc(wkDays(sat)) + '</span></p>' +
+      '<p class="daily-b">' + esc(t(wk ? 'wkLine' : 'wkSoonLine', v)) + '</p>' +
+      '<p class="daily-r">' + esc(status) + '</p>' +
+      '<button class="btn-ghost wk-btn daily-btn" id="wkStart" type="button"' + (open ? '' : ' disabled') + '>' + esc(btn) + '</button></div>';
+  }
+  function startWk() {
+    if (!P || (run && !run.over)) return;
+    var r = P.newWeekendRun(st, wkToday());
+    if (!r) { renderWk(); return; }
     run = r; stepping = false; save(); saveRun(); renderRun();
     if (SND) SND.slide();
   }
@@ -2117,7 +2343,7 @@
     if (reduce) return;
     var foe = C.BY_ID[r.foe], rule = r.rule ? P.RULES[[5, 10, 15, 20, 25, 30].filter(function (k) { return P.RULES[k].id === r.rule; })[0]] : null;
     var o = document.createElement('div'); o.id = 'bossIntro'; o.className = 'boss-intro'; o.setAttribute('aria-hidden', 'true');
-    o.innerHTML = '<div class="bi-in"><p class="bi-kicker">' + esc(t('bossCome')) + '</p><div class="bi-card">' + cardHTML(foe.id, { md: true, plain: true }) + '</div>' +
+    o.innerHTML = '<div class="bi-in">' + (run && run.weekend ? '<p class="bi-kicker wk-kicker">' + esc(t('wkKicker')) + '</p>' : '') + '<p class="bi-kicker">' + esc(t('bossCome')) + '</p><div class="bi-card">' + cardHTML(foe.id, { md: true, plain: true }) + '</div>' +
       '<p class="bi-name">' + esc(nameOf(foe)) + '</p><p class="bi-hp">' + esc(t('hpLeft', { n: fmt(r.hp), m: fmt(r.maxHp) })) + '</p>' +
       (rule ? '<p class="bi-rule">' + esc(t('bossRule', { r: en() ? rule.en : rule.ko })) + '</p>' : '') + '</div>';
     document.body.appendChild(o);
@@ -2322,11 +2548,17 @@
     pBusy = false;
     if (!rd || !run) return;
     if (!rd.over) { renderPoker(); return; }
-    var out = P.afterFight(st, run, rd);
+    var out = P.afterFight(st, run, rd, rnd);
     save(); saveRun();
     if (out.lost) {
       showRunEnd(t('runLostT'), t('runLostB', { name: nameOf(C.BY_ID[rd.foe]) }), false);
       if (SND) SND.miss();
+    } else if (out.weekend) {
+      wkPack = out.pack;
+      showRunEnd(t('wkWonT'), out.pack ? t('wkWonB') : '', true, rd.foe);
+      if (SND) SND.fanfare();
+      flash();
+      renderWallets();
     } else if (out.daily) {
       var dcard = out.card ? C.BY_ID[out.card.id] : null;
       showRunEnd(t('dailyWonT'), t('dailyWonB', { n: fmt(out.coins), name: dcard ? nameOf(dcard) : '' }) + (out.card && out.card.isNew ? ' ' + t('dailyNewCard') : ''), true, out.card ? out.card.id : null);
@@ -2349,11 +2581,12 @@
     var r = run;
     $('runEndCard').innerHTML = won && cardId ? cardHTML(cardId, { md: true }) : '';
     if (won) confetti();
-    shareText = r && r.daily ? t('shareDaily', { date: dateLabel(r.daily), reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() })
+    shareText = r && r.weekend ? t('shareWk', { date: dateLabel(r.weekend), reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() })
+      : r && r.daily ? t('shareDaily', { date: dateLabel(r.daily), reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() })
       : r ? t('shareRun', { reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), d: r.d || 0, n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() }) : '';
     $('runEndBest').textContent = r && r.best ? t('runBest', { n: fmt(r.best), hand: r.bestHand ? handName(r.bestHand) : '' }) : '';
     $('runEndCopy').hidden = !shareText; $('runEndCopy').textContent = t('copyResult');
-    $('runEndAgain').hidden = !(r && !r.daily);
+    $('runEndAgain').hidden = !(r && !r.daily && !r.weekend);
     $('runEndSheet').hidden = false; $('runEndOk').focus();
   }
   /* paper strips fall across the whole screen after a cleared expedition */
@@ -2386,7 +2619,11 @@
     }
     try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, old); else old(); } catch (e) { old(); }
   }
-  function closeRunEnd() { $('runEndSheet').hidden = true; rd = null; run = null; saveRun(); show('run'); }
+  var wkPack = null;   /* the 주말 보스 gold pack, opened when the win sheet closes */
+  function closeRunEnd() {
+    $('runEndSheet').hidden = true; rd = null; run = null; saveRun(); show('run');
+    if (wkPack) { var res = wkPack; wkPack = null; flash(); showPack(res, 'premium'); }
+  }
   function openHands() {
     $('handsTable').innerHTML = '<thead><tr><th>' + esc(t('handsCol')) + '</th><th>' + esc(t('handsWhen')) + '</th><th>' + esc(t('handsMult')) + '</th></tr></thead><tbody>' +
       P.HANDS.slice().reverse().map(function (H) { return '<tr><td>' + esc(handName(H.id)) + '</td><td>' + esc(en() ? H.ed : H.kd) + '</td><td>×' + H.mult + '</td></tr>'; }).join('') + '</tbody>';
@@ -2436,6 +2673,7 @@
     $('shopDone').addEventListener('click', function () { P.leaveShop(run); saveRun(); $('shopSheet').hidden = true; renderRun(); });
     $('runEndOk').addEventListener('click', closeRunEnd);
     $('dailyBox').addEventListener('click', function (e) { if (e.target.closest('#dailyStart')) startDaily(); });
+    $('wkBox').addEventListener('click', function (e) { if (e.target.closest('#wkStart')) startWk(); });
     $('attBox').addEventListener('click', function (e) { if (e.target.closest('#attBtn')) claimAtt(); });
     $('runEndCopy').addEventListener('click', function () { if (shareText) copyText(shareText, $('runEndCopy')); });
     $('runEndAgain').addEventListener('click', function () { var reg = run && run.reg; closeRunEnd(); if (reg) { runReg = reg; startRun(); } });
@@ -2444,6 +2682,11 @@
     $('swapBtn').addEventListener('click', doSwap);
     $('pokerHelp').addEventListener('click', openHands);
     $('handsClose').addEventListener('click', function () { $('handsSheet').hidden = true; });
+    $('glBtn').addEventListener('click', openGoals);
+    $('glAlbumBtn').addEventListener('click', openGoals);
+    $('glClose').addEventListener('click', closeGoals);
+    $('glSheet').addEventListener('click', function (e) { if (e.target === this) closeGoals(); });
+    $('glList').addEventListener('click', function (e) { var b = e.target.closest('.gl-claim'); if (b) claimGoalUi(b.getAttribute('data-id')); });
     $('hubBack').addEventListener('click', function () { show('home'); });
     $('miniTiming').addEventListener('click', startMini);
     $('miniMemory').addEventListener('click', startMemory);
@@ -2497,7 +2740,10 @@
     var segs = document.querySelectorAll('.seg-btn[data-filter]');
     for (var i = 0; i < segs.length; i++) segs[i].addEventListener('click', function () { filter = this.getAttribute('data-filter'); renderAlbum(); });
     $('sellAllBtn').addEventListener('click', sellAll);
-    function cellClick(e) { var b = e.target.closest('button.cell'); if (b) openDetail(b.getAttribute('data-id')); }
+    $('shAllBtn').addEventListener('click', shardAll);
+    $('shOneBtn').addEventListener('click', tryShard);
+    $('shCraftBtn').addEventListener('click', tryCraft);
+    function cellClick(e) { var b = e.target.closest('button.cell, button.miss'); if (b) openDetail(b.getAttribute('data-id')); }
     $('grid').addEventListener('click', cellClick);
     $('keepSlot').addEventListener('click', cellClick);
     $('detailClose').addEventListener('click', closeDetail);
@@ -2602,11 +2848,11 @@
   function devUi() {
     var K = en() ? { t: 'Developer mode', s: 'Separate save · your real album is untouched', cards: 'Cards & coins', all: 'Open all 400 cards', coin: 'Coins +10,000', reset: 'Reset this save',
       pack: 'Pack opening (top card of this tier)', frame: 'Frame by rarity (opens the big card)', mini: 'Mini games', duel: 'Card duel stage', go: 'Start', run: 'Myth expedition', diff: 'Level', start: 'New expedition', boss: 'Straight to boss',
-      daily: 'Daily rewards', attNext: 'Check-in: next day', dailyReset: 'Reopen today\'s expedition', lv5: 'All owned ×5 (silver)', lv9: 'All owned ×9 (gold)',
+      daily: 'Daily rewards', attNext: 'Check-in: next day', dailyReset: 'Reopen today\'s expedition', wkOpen: 'Open weekend boss', lv5: 'All owned ×5 (silver)', lv9: 'All owned ×9 (gold)',
       poker: 'Hand battle stage', off: 'Turn developer mode off', close: 'Close', badge: 'DEV', note: 'Region: the one picked on the home screen' }
       : { t: '개발자 모드', s: '저장은 따로 · 진짜 앨범은 그대로예요', cards: '카드 · 코인', all: '400장 모두 열기', coin: '코인 +10,000', reset: '이 저장 초기화',
       pack: '팩 뜯기 연출 (이 등급이 맨 위에)', frame: '등급별 액자 (큰 카드로 열기)', mini: '미니게임', duel: '카드 대결 스테이지', go: '시작', run: '신화 원정', diff: '난이도', start: '새 원정', boss: '보스 바로',
-      daily: '매일 보상', attNext: '출석 하루 넘기기', dailyReset: '오늘의 원정 다시 열기', lv5: '가진 카드 5장씩 (은빛)', lv9: '가진 카드 9장씩 (금빛)',
+      daily: '매일 보상', attNext: '출석 하루 넘기기', dailyReset: '오늘의 원정 다시 열기', wkOpen: '주말 보스 열기', lv5: '가진 카드 5장씩 (은빛)', lv9: '가진 카드 9장씩 (금빛)',
       poker: '족보 배틀 스테이지', off: '개발자 모드 끄기', close: '닫기', badge: 'DEV', note: '지역은 첫 화면에서 고른 지역이에요' };
     var tiers = C.RARITIES.map(function (r, i) { return '<button class="btn-ghost dev-b" type="button" data-dev="%" data-n="' + i + '">' + esc(en() ? r.en : r.ko) + '</button>'; }).join('');
     var html = '<div class="sheet-in dev-in" role="dialog" aria-modal="true" aria-labelledby="devTitle">' +
@@ -2617,7 +2863,7 @@
       '<h3 class="dev-h">' + K.mini + '</h3><div class="dev-row"><button class="btn-ghost dev-b" type="button" data-dev="m1">' + esc(t('miniTitle')) + '</button><button class="btn-ghost dev-b" type="button" data-dev="m2">' + esc(t('memTitle')) + '</button><button class="btn-ghost dev-b" type="button" data-dev="m3">' + esc(t('quizTitle')) + '</button></div>' +
       '<h3 class="dev-h">' + K.duel + '</h3><div class="dev-row"><input class="dev-num" id="devDuelN" type="number" min="1" max="30" value="1" aria-label="' + K.duel + '"><button class="btn-ghost dev-b" type="button" data-dev="duel">' + K.go + '</button></div>' +
       '<h3 class="dev-h">' + K.run + '</h3><div class="dev-row"><label class="dev-lab">' + K.diff + ' <input class="dev-num" id="devRunD" type="number" min="0" max="9" value="0"></label><button class="btn-ghost dev-b" type="button" data-dev="run">' + K.start + '</button><button class="btn-ghost dev-b" type="button" data-dev="boss">' + K.boss + '</button></div>' +
-      '<h3 class="dev-h">' + K.daily + '</h3><div class="dev-row"><button class="btn-ghost dev-b" type="button" data-dev="attNext">' + K.attNext + '</button><button class="btn-ghost dev-b" type="button" data-dev="dailyReset">' + K.dailyReset + '</button><button class="btn-ghost dev-b" type="button" data-dev="lv5">' + K.lv5 + '</button><button class="btn-ghost dev-b" type="button" data-dev="lv9">' + K.lv9 + '</button></div>' +
+      '<h3 class="dev-h">' + K.daily + '</h3><div class="dev-row"><button class="btn-ghost dev-b" type="button" data-dev="attNext">' + K.attNext + '</button><button class="btn-ghost dev-b" type="button" data-dev="dailyReset">' + K.dailyReset + '</button><button class="btn-ghost dev-b" type="button" data-dev="wkOpen">' + K.wkOpen + '</button><button class="btn-ghost dev-b" type="button" data-dev="lv5">' + K.lv5 + '</button><button class="btn-ghost dev-b" type="button" data-dev="lv9">' + K.lv9 + '</button></div>' +
       '<h3 class="dev-h">' + K.poker + '</h3><div class="dev-row"><input class="dev-num" id="devPokerN" type="number" min="1" max="30" value="1" aria-label="' + K.poker + '"><button class="btn-ghost dev-b" type="button" data-dev="poker">' + K.go + '</button></div>' +
       '<div class="dev-row dev-end"><button class="btn-ghost dev-b" type="button" data-dev="off">' + K.off + '</button><button class="btn-ghost btn-ghost--gold dev-b" type="button" data-dev="close">' + K.close + '</button></div></div>';
     var sheet = document.createElement('div'); sheet.className = 'sheet'; sheet.id = 'devSheet'; sheet.hidden = true; sheet.innerHTML = html;
@@ -2644,6 +2890,7 @@
       else if (k === 'poker') devFight(+$('devPokerN').value);
       else if (k === 'attNext') { if (st.att) st.att.last = ''; save(); devClose(); show('home'); }
       else if (k === 'dailyReset') { st.daily = null; save(); devClose(); show('run'); }
+      else if (k === 'wkOpen') { var dn = today(); try { localStorage.setItem(WK_DEV_KEY, JSON.stringify({ real: dn, as: P.nextWeekend(dn) })); } catch (e) {} st.weekend = null; save(); devClose(); show('run'); }
       else if (k === 'lv5' || k === 'lv9') { var m = k === 'lv9' ? 9 : 5; for (var id in st.owned) if (st.owned[id] > 0 && C.BY_ID[id] && !C.BY_ID[id].keep) st.owned[id] = Math.max(st.owned[id], m); save(); devClose(); view = st.region; show('album'); }
       else if (k === 'off') devOff();
       else devClose();
@@ -2688,6 +2935,8 @@
     /* finish the duel on the rules alone (QA: no waiting on animations) */
     resolve: function (kind) { if (!battle) return null; var k = 0; while (!battle.over && k++ < 300) B.round(battle, kind || 'attack', rnd); bBusy = false; renderBattle(); endFight(); return battle.over; },
     stageTo: function (n) { st.stage = Math.max(0, Math.min(B.STAGES, n)); save(); },
+    goals: function () { return { ready: C.goalsReady(st), claimed: C.goalsClaimed(st), ach: JSON.parse(JSON.stringify(st.ach)), rows: $('glList').querySelectorAll('.gl-row').length, open: !$('glSheet').hidden }; },
+    openGoals: openGoals, closeGoals: closeGoals, claimGoal: claimGoalUi,
     state: function () {
       var reg = st.region;
       return {

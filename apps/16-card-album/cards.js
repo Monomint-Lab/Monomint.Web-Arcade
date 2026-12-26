@@ -18,7 +18,7 @@
   var LORE = (NODE ? require('./cards-lore.js') : root.MM_CARD_LORE) || {};   /* one more line per card; optional */
   var ART = NODE ? require('./art.js') : root.MMArt;
 
-  var VERSION = '2.14.0';
+  var VERSION = '2.15.0';
 
   /* ---------- rarity ---------- */
   /* rate: 기본 팩 (100) · prem: 황금 팩 (300). Both add up to 100%. Selling a
@@ -179,7 +179,8 @@
   function newState() {
     var s = { v: 2, coins: START_COINS, owned: {}, seen: {}, packs: 0, plays: 0, sold: 0, region: 'kr', sinceNew: {}, done: {}, refund: 0,
       stage: 0, wins: 0, battles: 0, deck: [], runClear: {}, runs: 0, pokerBest: 0,
-      att: { n: 0, last: '' }, daily: null };
+      att: { n: 0, last: '' }, daily: null,
+      shards: 0, crafted: 0, ach: {}, weekend: null, weekendWins: 0, dailyWins: 0 };
     REGIONS.forEach(function (r) { s.sinceNew[r.id] = 0; });
     return s;
   }
@@ -194,6 +195,16 @@
     s.runs = num(raw.runs); s.pokerBest = num(raw.pokerBest);
     if (raw.att && typeof raw.att === 'object') s.att = { n: Math.min(ATT_DAYS - 1, num(raw.att.n)), last: typeof raw.att.last === 'string' ? raw.att.last.slice(0, 10) : '' };
     if (raw.daily && typeof raw.daily === 'object' && typeof raw.daily.date === 'string') s.daily = { date: raw.daily.date.slice(0, 10), best: num(raw.daily.best), won: !!raw.daily.won };
+    s.shards = Math.min(999999, num(raw.shards)); s.crafted = num(raw.crafted);
+    s.weekendWins = num(raw.weekendWins); s.dailyWins = num(raw.dailyWins);
+    /* goals reached: id → the day it was claimed (the goal list itself lives in game rules) */
+    if (raw.ach && typeof raw.ach === 'object') Object.keys(raw.ach).slice(0, 80).forEach(function (k) {
+      if (/^[a-z0-9_]{1,24}$/.test(k) && typeof raw.ach[k] === 'string') s.ach[k] = raw.ach[k].slice(0, 10);
+    });
+    /* 주말 보스: wk is that weekend's Saturday, last the day of the latest try */
+    if (raw.weekend && typeof raw.weekend === 'object' && typeof raw.weekend.wk === 'string') s.weekend = {
+      wk: raw.weekend.wk.slice(0, 10), tries: Math.min(9, num(raw.weekend.tries)),
+      last: typeof raw.weekend.last === 'string' ? raw.weekend.last.slice(0, 10) : '', won: !!raw.weekend.won };
     if (raw.runClear && typeof raw.runClear === 'object') REGIONS.forEach(function (r) { var v = Math.min(9, num(raw.runClear[r.id])); if (v) s.runClear[r.id] = v; });
     if (Array.isArray(raw.deck)) raw.deck.slice(0, 5).forEach(function (id) { if (BY_ID[id] && !BY_ID[id].keep && s.deck.indexOf(id) < 0) s.deck.push(id); });
     if (raw.owned && typeof raw.owned === 'object') for (var k in raw.owned) if (BY_ID[k] && !BY_ID[k].keep && num(raw.owned[k]) > 0) s.owned[k] = Math.min(999, num(raw.owned[k]));
@@ -336,9 +347,119 @@
     s.coins += got.coins;
     return got;
   }
+  /* 카드 교환소: a duplicate becomes shards, shards make one missing card.
+     Up to 영웅 can go in bulk; 전설·신화 one at a time from the card. */
+  var SHARD_GET = [1, 3, 8, 20, 60, 200];
+  var SHARD_COST = [5, 15, 40, 100, 300, 1000];
+  var SHARD_MAX = 999999;
+  function toShardOne(s, id) {
+    var c = BY_ID[id];
+    if (!c || c.keep || dupes(s, id) < 1) return 0;
+    s.owned[id] -= 1;
+    var n = SHARD_GET[c.tier];
+    s.shards = Math.min(SHARD_MAX, (s.shards || 0) + n);
+    return n;
+  }
+  function shardPreview(s, reg) {
+    var shards = 0, cards = 0;
+    cardsOf(reg || s.region).forEach(function (c) {
+      if (c.tier > R_INDEX.hero) return;
+      var d = dupes(s, c.id);
+      shards += d * SHARD_GET[c.tier]; cards += d;
+    });
+    return { shards: shards, cards: cards };
+  }
+  function shardAllDupes(s, reg) {
+    reg = reg || s.region;
+    var got = shardPreview(s, reg);
+    cardsOf(reg).forEach(function (c) {
+      if (c.tier > R_INDEX.hero) return;
+      var d = dupes(s, c.id);
+      if (d > 0) s.owned[c.id] -= d;
+    });
+    s.shards = Math.min(SHARD_MAX, (s.shards || 0) + got.shards);
+    return got;
+  }
+  function craftCost(id) { var c = BY_ID[id]; return c && !c.keep ? SHARD_COST[c.tier] : 0; }
+  function canCraft(s, id) {
+    var c = BY_ID[id];
+    return !!c && !c.keep && !(s.owned[id] > 0) && (s.shards || 0) >= SHARD_COST[c.tier];
+  }
+  function craft(s, id, today) {
+    if (!canCraft(s, id)) return null;
+    s.shards -= SHARD_COST[BY_ID[id].tier];
+    s.crafted = (s.crafted || 0) + 1;
+    return giveCard(s, id, today);
+  }
   function miniReward(hits) {
     hits = Math.max(0, Math.min(5, Math.floor(hits) || 0));
     return { coins: MINI_REWARD[hits], grade: MINI_GRADE[hits] };
+  }
+
+  /* ---------- 도감 목표: 30 small goals, each a badge and 50–300 coins ----------
+     k says what is counted; every count reads a field the save already keeps.
+     Labels live in i18n.js as goal.<id>, group names as goal.g.<group>.
+     A claimed goal is s.ach[id] = the day it was claimed. */
+  var GOALS = [
+    { id: 'p1', group: 'pack', k: 'packs', need: 1, coins: 50 },
+    { id: 'p10', group: 'pack', k: 'packs', need: 10, coins: 80 },
+    { id: 'p50', group: 'pack', k: 'packs', need: 50, coins: 150 },
+    { id: 'p100', group: 'pack', k: 'packs', need: 100, coins: 250 },
+    { id: 'own10', group: 'own', k: 'own', need: 10, coins: 50 },
+    { id: 'own50', group: 'own', k: 'own', need: 50, coins: 80 },
+    { id: 'own100', group: 'own', k: 'own', need: 100, coins: 120 },
+    { id: 'own200', group: 'own', k: 'own', need: 200, coins: 180 },
+    { id: 'own300', group: 'own', k: 'own', need: 300, coins: 240 },
+    { id: 'own400', group: 'own', k: 'own', need: 400, coins: 300 },
+    { id: 'rare1', group: 'tier', k: 'tier', tier: 2, need: 1, coins: 50 },
+    { id: 'hero1', group: 'tier', k: 'tier', tier: 3, need: 1, coins: 80 },
+    { id: 'legend1', group: 'tier', k: 'tier', tier: 4, need: 1, coins: 150 },
+    { id: 'myth1', group: 'tier', k: 'tier', tier: 5, need: 1, coins: 250 },
+    { id: 'reg1', group: 'album', k: 'done', need: 1, coins: 150 },
+    { id: 'reg3', group: 'album', k: 'done', need: 3, coins: 200 },
+    { id: 'reg5', group: 'album', k: 'done', need: 5, coins: 250 },
+    { id: 'reg10', group: 'album', k: 'done', need: 10, coins: 300 },
+    { id: 'duel1', group: 'duel', k: 'stage', need: 1, coins: 50 },
+    { id: 'duel10', group: 'duel', k: 'stage', need: 10, coins: 100 },
+    { id: 'duel20', group: 'duel', k: 'stage', need: 20, coins: 180 },
+    { id: 'duel30', group: 'duel', k: 'stage', need: 30, coins: 300 },
+    { id: 'run1', group: 'run', k: 'runReg', need: 1, coins: 80 },
+    { id: 'run5', group: 'run', k: 'runReg', need: 5, coins: 180 },
+    { id: 'run10', group: 'run', k: 'runReg', need: 10, coins: 300 },
+    { id: 'day1', group: 'event', k: 'dailyWins', need: 1, coins: 60 },
+    { id: 'day7', group: 'event', k: 'dailyWins', need: 7, coins: 200 },
+    { id: 'wk1', group: 'event', k: 'weekendWins', need: 1, coins: 150 },
+    { id: 'craft1', group: 'play', k: 'crafted', need: 1, coins: 60 },
+    { id: 'mini10', group: 'play', k: 'plays', need: 10, coins: 60 }
+  ];
+  var GOAL = {};
+  GOALS.forEach(function (g) { GOAL[g.id] = g; });
+  function goalCount(s, g) {
+    switch (g.k) {
+      case 'own': return ownedCount(s);
+      case 'tier': var n = 0; for (var id in s.owned) if (s.owned[id] > 0 && BY_ID[id] && !BY_ID[id].keep && BY_ID[id].tier === g.tier) n++; return n;
+      case 'done': return Object.keys(s.done || {}).length;
+      case 'runReg': return Object.keys(s.runClear || {}).filter(function (r) { return s.runClear[r] > 0; }).length;
+      default: return num(s[g.k]);
+    }
+  }
+  function goalProgress(s, g) {
+    g = typeof g === 'string' ? GOAL[g] : g;
+    var have = Math.min(g.need, goalCount(s, g));
+    return { have: have, need: g.need, done: have >= g.need };
+  }
+  function goalClaimed(s, id) { return !!(s.ach && s.ach[id]); }
+  function goalsReady(s) {
+    return GOALS.filter(function (g) { return !goalClaimed(s, g.id) && goalProgress(s, g).done; }).map(function (g) { return g.id; });
+  }
+  function goalsClaimed(s) { return GOALS.filter(function (g) { return goalClaimed(s, g.id); }).length; }
+  function claimGoal(s, id, today) {
+    var g = GOAL[id];
+    if (!g || goalClaimed(s, id) || !goalProgress(s, g).done) return 0;
+    s.ach = s.ach || {};
+    s.ach[id] = (today || new Date().toISOString()).slice(0, 10);
+    s.coins += g.coins;
+    return g.coins;
   }
 
   /* art(id) → full picture; art(id, true) → silhouette only (album).
@@ -364,7 +485,10 @@
     cardsOf: cardsOf, ownedCount: ownedCount, rarityCount: rarityCount, isDone: isDone, dupes: dupes, packsToGuarantee: packsToGuarantee,
     priceOf: priceOf, setRegion: setRegion, openPack: openPack, giveCard: giveCard,
     ATT_DAYS: ATT_DAYS, ATT_COINS: ATT_COINS, canAttend: canAttend, attend: attend, sellPrice: sellPrice, sellOne: sellOne,
-    bulkPreview: bulkPreview, sellAllDupes: sellAllDupes, miniReward: miniReward, art: art, frame: frame, back: back
+    bulkPreview: bulkPreview, sellAllDupes: sellAllDupes, miniReward: miniReward,
+    SHARD_GET: SHARD_GET, SHARD_COST: SHARD_COST, toShardOne: toShardOne, shardPreview: shardPreview, shardAllDupes: shardAllDupes,
+    craftCost: craftCost, canCraft: canCraft, craft: craft, art: art, frame: frame, back: back,
+    GOALS: GOALS, GOAL: GOAL, goalProgress: goalProgress, goalsReady: goalsReady, goalsClaimed: goalsClaimed, claimGoal: claimGoal
   };
   if (NODE) module.exports = API;
   else root.MMCards = API;

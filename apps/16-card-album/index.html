@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=2.14.0">
+<link rel="stylesheet" href="style.css?v=2.15.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -121,6 +121,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 15.3A7 7 0 0 1 15.5 3.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
         <b data-i18n="mini">미니게임</b><span data-i18n="miniSub">세 가지 · 코인 최대 25</span>
       </button>
+      <button class="tile tile--wide gl-tile" id="glBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1.5 6h-5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="15" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 12.4l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z" fill="currentColor"/></svg>
+        <b data-i18n="goal.title">도감 목표</b><span id="glSub">배지 0/30</span>
+      </button>
     </div>
     <p class="foot-note" data-i18n="adNote">출시 때는 광고 1번을 보고 미니게임에 들어가요 · 지금은 광고 없이 무료</p>
   </section>
@@ -168,10 +172,11 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <h2 class="bar-title" data-i18n="album">앨범</h2>
+      <button class="gl-pill" id="glAlbumBtn" type="button">배지 0개</button>
       <span class="wallet" id="walletAlbum" aria-label="코인 200개"><i class="coin" aria-hidden="true"></i><b id="coinAlbum">200</b></span>
     </div>
     <div class="regions" id="albumRegions" role="group" aria-label="모음집 고르기" data-i18n-aria-label="a11y.regions"></div>
-    <div class="album-head"><h3 id="albumName">한국 모음집</h3><span id="albumCount">0/40</span></div>
+    <div class="album-head"><h3 id="albumName">한국 모음집</h3><span class="sh-pill num" id="shPill" aria-label="카드 조각 0개">조각 0</span><span id="albumCount">0/40</span></div>
     <div class="meter" aria-hidden="true"><i id="albumBar"></i></div>
     <p class="hint" id="albumLeft">완성까지 40장</p>
     <div class="rar-row" id="rarRow" role="group" aria-label="희귀도로 고르기" data-i18n-aria-label="a11y.rarRow"></div>
@@ -186,6 +191,7 @@
     </div>
     <div class="el-row" id="elRow" role="group" aria-label="속성으로 고르기" data-i18n-aria-label="a11y.elRow"></div>
     <button class="btn-ghost btn-sellall" id="sellAllBtn" type="button" disabled>팔 중복 카드가 없어요</button>
+    <button class="btn-ghost btn-sellall sh-allbtn" id="shAllBtn" type="button" disabled>조각으로 바꿀 중복이 없어요</button>
     <div class="album-shown" id="albumShown" hidden><span id="albumShownText" aria-live="polite"></span><button class="shown-clear" id="filterClear" type="button" data-i18n="filterClear">조건 지우기</button></div>
     <p class="album-fresh" id="albumFresh" hidden></p>
     <div class="binder" id="grid"></div>
@@ -247,6 +253,7 @@
     </div>
     <div id="runPick">
       <div class="daily" id="dailyBox"></div>
+      <div class="daily wk-box" id="wkBox"></div>
       <p class="mini-how" data-i18n="runHow">지역을 골라 갈림길을 지나고, 끝에서 그 지역 신화 카드와 싸워요. 지면 원정이 끝나고 보상은 없어요.</p>
       <div class="regions" id="runRegions" role="group" aria-label="모음집 고르기" data-i18n-aria-label="a11y.regions"></div>
       <div class="run-boss" id="runBoss"></div>
@@ -407,6 +414,9 @@
       <div class="detail-skill" id="detailSkill"></div>
       <div class="detail-own" id="detailOwn"></div>
       <button class="btn-ghost" id="sellBtn" type="button">1장 팔기</button>
+      <button class="btn-ghost btn-ghost--gold sh-btn" id="shOneBtn" type="button" hidden>조각으로 바꾸기</button>
+      <button class="btn-ghost btn-ghost--gold sh-btn" id="shCraftBtn" type="button" hidden>조각으로 만들기</button>
+      <p class="sh-note" id="shNote" hidden></p>
       <button class="btn-main" id="detailClose" type="button" data-i18n="close">닫기</button>
     </div>
   </div>
@@ -448,6 +458,15 @@
       <p class="event-body" data-i18n="handsHow">칩 × 배수만큼 상대 체력이 깎여요. 족보를 이룬 카드만 칩이 들어가요. 등급이 숫자, 속성과 지역이 무늬예요.</p>
       <table class="odds-table hands-table" id="handsTable"></table>
       <button class="btn-main" id="handsClose" type="button" data-i18n="close">닫기</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="glSheet" hidden>
+    <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="glTitle">
+      <p class="done-title" id="glTitle" data-i18n="goal.title">도감 목표</p>
+      <p class="event-body gl-how" id="glHow" data-i18n="goal.how">작은 목표를 이루면 배지와 코인을 받아요. 받기를 눌러 보상을 챙겨요.</p>
+      <div class="gl-list" id="glList"></div>
+      <button class="btn-main" id="glClose" type="button" data-i18n="goal.close">닫기</button>
     </div>
   </div>
 
@@ -523,22 +542,22 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v2.14.0</span>
+      <span class="mm-pill">v2.15.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 결제 없음 · 앨범은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=2.14.0"></script>
+<script src="i18n.js?v=2.15.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="art.js?v=2.14.0"></script>
-<script src="cards-data.js?v=2.14.0"></script>
-<script src="cards-lore.js?v=2.14.0"></script>
-<script src="cards.js?v=2.14.0"></script>
-<script src="poker.js?v=2.14.0"></script>
-<script src="battle.js?v=2.14.0"></script>
-<script src="audio.js?v=2.14.0"></script>
-<script src="game.js?v=2.14.0"></script>
+<script src="art.js?v=2.15.0"></script>
+<script src="cards-data.js?v=2.15.0"></script>
+<script src="cards-lore.js?v=2.15.0"></script>
+<script src="cards.js?v=2.15.0"></script>
+<script src="poker.js?v=2.15.0"></script>
+<script src="battle.js?v=2.15.0"></script>
+<script src="audio.js?v=2.15.0"></script>
+<script src="game.js?v=2.15.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

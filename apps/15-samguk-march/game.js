@@ -438,6 +438,12 @@
       if (nc.hasAttribute('data-unit')) continue;   // still loading or failed: keep the pixel one
       olds[i].parentNode.replaceChild(nc, olds[i]);
     }
+    var faces = document.querySelectorAll('canvas[data-portrait]');   // a new look (level-up) may still be loading
+    for (var j = 0; j < faces.length; j++) {
+      var f = faces[j].getAttribute('data-portrait').split('|');
+      var nf = portrait(f[0], f[1], +f[2], f[3]);
+      if (!nf.hasAttribute('data-portrait')) faces[j].parentNode.replaceChild(nf, faces[j]);
+    }
     if (battle) draw();
   }
   function toonPreload() {
@@ -446,17 +452,21 @@
       var nats = d.nation === 'any' ? ['shu', 'wei', 'wu'] : [d.nation];
       /* v1.15.0: 20 soldiers now, so the three dress-up looks are drawn ahead only for soldiers in hand (the others when first seen) */
       var looks = d.tier !== 'soldier' ? [3] : rec.owned[d.id] || FREE_SOLDIERS.indexOf(d.id) >= 0 ? [1, 2, 3] : [1];
+      if (awake(d.id)) looks = d.tier !== 'soldier' ? [4] : looks.concat(4);
       nats.forEach(function (n) { looks.forEach(function (lk) { TOON.unit(d.id, n, lk); }); });
     });
     ['gate', 'canyon', 'night', 'snow'].forEach(function (f) { TOON.ground(f, LW, LH); });
     TOON.onLoad(toonArrived);
   }
-  /* soldiers dress up with level (1-3 plain, 4-6 veteran, 7+ elite); heroes always full gear */
-  function lookOf(lv) { return lv >= 7 ? 3 : lv >= 4 ? 2 : 1; }
+  /* soldiers dress up with level (1-3 plain, 4-6 veteran, 7+ elite); heroes always full gear.
+     Look 4 is 각성, the max level, for both. */
+  function lookOf(lv) { return lv >= E.LV_MAX ? 4 : lv >= 7 ? 3 : lv >= 4 ? 2 : 1; }
+  function awake(id) { return lvOf(id) >= E.LV_MAX; }
   function toonImg(id, nation, look) {
     if (!TOON) return null;
     var d = U.BY_ID[id];
-    var lk = d.tier === 'soldier' ? (look || lookOf(lvOf(id))) : 3;
+    var lk = look || lookOf(lvOf(id));
+    if (d.tier !== 'soldier') lk = lk === 4 ? 4 : 3;
     var im = TOON.unit(id, nation, lk);
     return TOON.ready(im) ? im : null;
   }
@@ -580,7 +590,7 @@
       b.type = 'button';
       if (id) {
         var d = U.BY_ID[id];
-        b.className = 'slot nat-' + d.nation;
+        b.className = 'slot nat-' + d.nation + (awake(id) ? ' is-awake' : '');
         b.appendChild(unitCanvas(id, natOf(id, team), 'idle', true));
         var s = document.createElement('b'); s.textContent = nm(d); b.appendChild(s);
         var lv = document.createElement('i'); lv.className = 'slot-lv'; lv.textContent = t('lv', { n: lvOf(id) }); b.appendChild(lv);
@@ -1136,7 +1146,7 @@
       b.type = 'button';
       var inTeam = draft.indexOf(d.id) >= 0;
       var have = !!rec.owned[d.id];
-      b.className = 'u-card nat-' + d.nation + (inTeam ? ' is-in' : '') + (pick === d.id ? ' is-pick' : '') + (have ? '' : ' is-locked');
+      b.className = 'u-card nat-' + d.nation + (inTeam ? ' is-in' : '') + (pick === d.id ? ' is-pick' : '') + (have ? '' : ' is-locked') + (have && awake(d.id) ? ' is-awake' : '');
       b.setAttribute('aria-pressed', pick === d.id ? 'true' : 'false');
       b.appendChild(unitCanvas(d.id, d.nation === 'any' ? natOf(d.id, draft.length ? draft : rec.team) : d.nation, 'idle', true));
       var name = document.createElement('b'); name.textContent = nm(d); b.appendChild(name);
@@ -1151,7 +1161,8 @@
         b.appendChild(mk);
       }
       if (!have) { var lk = document.createElement('span'); lk.className = 'lock-mark'; lk.textContent = t('notOwned'); b.appendChild(lk); }
-      b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + (have ? ', ' + t('lv', { n: lvOf(d.id) }) : ', ' + t('notOwned')) + (inTeam ? ', ' + (draft.indexOf(d.id) + 1) : ''));
+      else if (awake(d.id)) b.appendChild(el('span', 'awake-mark', t('awake')));
+      b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + (have ? ', ' + t('lv', { n: lvOf(d.id) }) + (awake(d.id) ? ' ' + t('awake') : '') : ', ' + t('notOwned')) + (inTeam ? ', ' + (draft.indexOf(d.id) + 1) : ''));
       b.addEventListener('click', function () { pick = d.id; rosterNote = ''; renderRoster(); });
       tipOn(b, function () { return unitTip(d.id, d.nation === 'any' ? natOf(d.id, draft.length ? draft : rec.team) : d.nation); });
       stagger(b, di);
@@ -1240,8 +1251,43 @@
     if (lv >= E.LV_MAX) return;
     if (rec.coins < c.coins || (rec.shards[id] || 0) < c.shards) { rosterNote = t(rec.coins < c.coins ? 'noCoins' : 'noShards'); sfx('no'); renderDetail(); return; }
     rec.coins -= c.coins; rec.shards[id] -= c.shards; rec.lv[id] = lv + 1;
+    spriteCache = {};   // the figure may have changed its look
     saveRec(); sfx('levelUp'); rosterNote = t('leveled', { name: nm(U.BY_ID[id]), n: lv + 1 });
     renderRoster();
+    if (lv + 1 === E.LV_MAX) showAwaken(id);
+  }
+  /* 각성: shown once, at the moment a unit reaches the max level (a level is only gained once) */
+  function showAwaken(id) {
+    var back = document.activeElement;
+    var ov = el('div', 'aw-ov');
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'awTitle');
+    var card = el('div', 'aw-card'), art = el('div', 'aw-art');
+    art.appendChild(el('i', 'aw-rays'));
+    if (TOON) {
+      var img = el('img'); img.alt = '';
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TOON.unitSvg(id, natOf(id, rec.team), 4));
+      art.appendChild(img);
+    } else art.appendChild(unitCanvas(id, natOf(id, rec.team), 'idle', false, 2, true));
+    card.appendChild(art);
+    var h = el('b', 'aw-title', t('awakeTitle', { name: nm(U.BY_ID[id]) })); h.id = 'awTitle'; card.appendChild(h);
+    card.appendChild(el('p', 'aw-sub', t('awakeSub', { n: E.LV_MAX })));
+    var ok = el('button', 'lv-btn aw-ok', t('awakeOk')); ok.type = 'button'; card.appendChild(ok);
+    ov.appendChild(card);
+    function close() {
+      document.removeEventListener('keydown', key, true);
+      ov.remove();
+      var again = document.querySelector('#detail .d-go');   // the level button is disabled now
+      if (again) again.focus(); else if (back && back.focus) back.focus();
+    }
+    function key(e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      else if (e.key === 'Tab') { e.preventDefault(); ok.focus(); }
+    }
+    ok.addEventListener('click', close);
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(ov);
+    ok.focus();
+    sfx('reveal', 'legend'); buzz(60);
   }
   /* v1.6.0 성채, v1.13.0 ten levels: each level-up changes the castle's shape. The picture in the card is the
      same drawing the battle uses (toon.js), and it grows into the new shape when bought. */
@@ -1769,7 +1815,7 @@
       b.setAttribute('data-drop', 'slot:' + i);
       if (id) {
         var d = U.BY_ID[id];
-        b.className = 'slot nat-' + d.nation + (prepSel === 'h:' + id ? ' is-pick' : '');
+        b.className = 'slot nat-' + d.nation + (prepSel === 'h:' + id ? ' is-pick' : '') + (awake(id) ? ' is-awake' : '');
         b.appendChild(unitCanvas(id, natOf(id, rec.team), 'idle', true));
         b.appendChild(el('b', '', nm(d)));
         b.appendChild(el('i', 'slot-lv', t('lv', { n: lvOf(id) })));
@@ -2076,6 +2122,13 @@
     buildDeploy();
     buildSpecial();
     buildSchemes();
+    /* draw both line-ups ahead at their levels, so an awakened foe does not arrive in pixel art first */
+    if (TOON) battle.sides.forEach(function (sd, side) {
+      sd.slots.forEach(function (sl) {
+        var lk = lookOf(battle.levelOf(side, sl.def));
+        TOON.unit(sl.id, sl.nation, sl.def.tier === 'soldier' || lk === 4 ? lk : 3);
+      });
+    });
     if (rec.auto && autoOpen()) battle.setAuto(0, true);
     reflectRun();
     show('play');
@@ -2144,7 +2197,7 @@
     battle.sides[0].slots.forEach(function (sl, i) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'd-btn nat-' + sl.def.nation;
+      b.className = 'd-btn nat-' + sl.def.nation + (awake(sl.id) ? ' is-awake' : '');
       /* v1.5.0: the name stays on the card in every state (waiting, too poor), so a crowded line-up still reads */
       var name = document.createElement('span'); name.className = 'd-name'; name.textContent = nm(sl.def); b.appendChild(name);
       b.appendChild(unitCanvas(sl.id, sl.nation, 'idle', false));
@@ -2201,6 +2254,7 @@
     c.style.width = cssW + 'px'; c.style.height = cssH + 'px';
     c.setAttribute('aria-hidden', 'true');
     var im = toonImg(id, nation);
+    if (!im && TOON) c.setAttribute('data-portrait', [id, nation, cssW, kind].join('|'));
     if (im) {
       var g = c.getContext('2d'), k = c.width / w.w;
       g.imageSmoothingEnabled = true;
@@ -2523,7 +2577,7 @@
     if (!d) return null;
     var have = !!rec.owned[id], lv = lvOf(id), mul = 1 + E.LV_STEP * (lv - 1);
     var nat = nation || d.nation, artNat = nat === 'any' ? 'shu' : nat;
-    var card = el('div', 'hc hc--' + d.tier + ' nat-' + artNat);
+    var card = el('div', 'hc hc--' + d.tier + ' nat-' + artNat + (have && lv >= E.LV_MAX ? ' is-awake' : ''));
     var top = el('div', 'hc-top');
     var art = el('div', 'hc-art');
     art.appendChild(portrait(id, artNat, 78, 'bust'));
@@ -2533,6 +2587,7 @@
     var body = el('div', 'hc-body');
     var name = el('b', 'hc-name', nm(d));
     if (have) name.appendChild(el('em', 'hc-lv', t('lv', { n: lv })));
+    if (have && lv >= E.LV_MAX) name.appendChild(el('em', 'hc-awake', t('awake')));
     body.appendChild(name);
     var chips = el('div', 'hc-chips');
     if (nat !== 'any') chips.appendChild(el('span', 'hc-chip hc-chip--nat', lbl(U.NATIONS[nat] || {})));
@@ -3728,6 +3783,10 @@
         blob(g, s, ux, uy + 8, 18, 6, u.side === 0 ? '#3FCB6A' : '#F0473A');
       }
       blob(g, s, ux, uy + 8, 12, 4, 'rgba(30, 24, 18, .35)');
+      if (look === 4 && !u.dead) {   // 각성: a still golden ring outside the team disc (no blur, no timer: cheap on slow phones)
+        rect(g, s, ux - 24, uy + 7, 5, 3, '#FFD24A'); rect(g, s, ux + 19, uy + 7, 5, 3, '#FFD24A');
+        rect(g, s, ux - 11, uy + 15, 22, 2, '#FFD24A');
+      }
       var dw = img.width, dh = img.height;
       if (u.hurt > 0 && !u.dead && !REDUCED) { dw = Math.round(img.width * 1.1); dh = Math.round(img.height * 0.9); }
       if (boss) { dw = Math.round(dw * BOSS_SCALE); dh = Math.round(dh * BOSS_SCALE); }
@@ -3860,7 +3919,7 @@
     g.fillStyle = f.boost ? 'rgba(217, 164, 0, .92)' : mine ? 'rgba(84, 52, 160, .9)' : 'rgba(150, 30, 26, .9)';
     g.fill();
     g.lineWidth = Math.max(2, Math.round(3 * s)); g.strokeStyle = INK; g.stroke();
-    var im = toonImg(f.id, d.nation === 'any' ? 'shu' : d.nation);
+    var im = toonImg(f.id, d.nation === 'any' ? 'shu' : d.nation, mine ? 0 : lookOf(stage.lv || 1));   // the foe's hero wears the foe's level
     var fx0 = mine ? 70 : LW - 70;
     if (im) {
       g.save();

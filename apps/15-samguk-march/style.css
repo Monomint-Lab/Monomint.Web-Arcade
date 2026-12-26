@@ -1605,6 +1605,27 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   pointer-events: none;
 }
 
+/* ---------- 각성 (max level): still gold trim on cards; the one moving part is the one-time celebration ---------- */
+.u-card.is-awake, .slot.is-awake, .d-btn.is-awake { border-color: #C98A12; box-shadow: inset 0 0 0 2px #FFD24A, 0 0 9px rgba(255, 176, 0, .85); }
+.u-card.is-awake { background: linear-gradient(#FFF0B8, var(--card) 70%); }
+.u-card.is-awake.is-pick { box-shadow: 0 0 0 3px var(--red), inset 0 0 0 2px #FFD24A; }
+.u-card .awake-mark { position: absolute; top: 4px; right: 4px; padding: 0 5px; border: 1.5px solid var(--ink); border-radius: 6px; background: #FFD24A; color: var(--ink); font-size: 11px; font-weight: 900; }
+.slot.is-awake .slot-lv, .d-btn.is-awake .lv { background: #FFD24A; color: var(--ink); }
+.hc.is-awake .hc-art { box-shadow: inset 0 0 0 3px #FFD24A, inset 0 0 18px rgba(255, 176, 0, .8); }
+.hc-awake { margin-left: 6px; padding: 0 7px; border: 1.5px solid var(--ink); border-radius: 999px; background: #FFD24A; color: var(--ink); font-size: 12px; font-style: normal; font-weight: 900; }
+.aw-ov { position: fixed; inset: 0; z-index: 90; display: flex; padding: 16px; overflow: auto; background: rgba(30, 18, 6, .78); }
+.aw-card { width: min(320px, 100%); margin: auto; padding: 16px; border: 3px solid #C98A12; border-radius: 18px; background: #FFF8E6; color: var(--ink); text-align: center; animation: aw-pop .45s ease-out; }
+.aw-art { position: relative; height: 220px; overflow: hidden; border-radius: 12px; background: #3A2410; }
+.aw-art img, .aw-art canvas { position: relative; display: block; height: 210px; margin: 5px auto 0; }
+.aw-art img { width: 100%; }
+.aw-rays { position: absolute; left: 50%; top: 50%; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 210, 74, .45) 0 9deg, transparent 9deg 24deg); animation: aw-spin 2.4s ease-out 1 both; }
+.aw-title { display: block; margin-top: 12px; font-size: 22px; font-weight: 900; word-break: keep-all; }
+.aw-sub { margin: 6px 0 12px; font-size: 16px; line-height: 1.4; word-break: keep-all; }
+.aw-ok { min-width: 140px; }
+@keyframes aw-pop { from { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.05); opacity: 1; } }
+@keyframes aw-spin { from { transform: rotate(0) scale(.3); opacity: 0; } 30% { opacity: 1; } to { transform: rotate(90deg) scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .aw-card, .aw-rays { animation: none; } }
+
 /* ---------- v1.11.0: the gacha film (lever → roll → grade steps → pop → entrance) ----------
    Everything moves with transform and opacity only, so it stays smooth on slow phones. */
 .g-machine.is-rolling { padding-bottom: 92px; }

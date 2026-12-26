@@ -1075,8 +1075,30 @@
       }).join('') + '</li>';
     }
     $('road').innerHTML = html;
+    drawLinks();
     var nx = $('road').querySelector('.node.is-next');
     if (nx) setTimeout(function () { try { nx.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); nx.focus({ preventScroll: true }); } catch (e) {} }, 60);
+  }
+  /* the paths between nodes, drawn behind them; the ones you can take now are gold */
+  function drawLinks() {
+    var box = $('road'), br = box.getBoundingClientRect(), lines = '';
+    if (!br.width) return;
+    function at(r, i) { var e = box.querySelector('.node[data-row="' + r + '"][data-col="' + i + '"]'); if (!e) return null; var q = e.getBoundingClientRect(); return { x: q.left - br.left + q.width / 2, y: q.top - br.top + q.height / 2 }; }
+    run.map.forEach(function (row, r) {
+      row.forEach(function (node, i) {
+        var a = at(r, i);
+        node.next.forEach(function (j) {
+          var b = at(r + 1, j); if (!a || !b) return;
+          var hot = r === run.row && i === run.col, done = r < run.row;
+          lines += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" class="' + (hot ? 'hot' : done ? 'done' : '') + '"/>';
+        });
+      });
+    });
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'road-links'); svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('width', br.width); svg.setAttribute('height', br.height);
+    svg.innerHTML = lines;
+    box.insertBefore(svg, box.firstChild);
   }
   var NODE_ICON = { fight: '⚔', event: '?', shop: '◈', spring: '♨', boss: '♛' };
   function startRun() {

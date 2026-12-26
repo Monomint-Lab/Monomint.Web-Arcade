@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=2.3.0">
+<link rel="stylesheet" href="style.css?v=2.4.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -99,8 +99,8 @@
     <div class="meter" aria-hidden="true"><i id="homeBar"></i></div>
 
     <button class="btn-main has-price" id="startBtn" type="button" data-price="100"><span data-i18n="openPack">카드팩 열기</span></button>
-    <p class="hint" id="packHint">새 카드 보장까지 10팩</p>
-    <button class="btn-ghost btn-ghost--gold has-price" id="premiumBtn" type="button" data-price="300" aria-label="황금 팩 열기 · 300코인" disabled><span data-i18n="openPremium">황금 팩</span></button>
+    <p class="hint" id="packHint">10팩 안에 새 카드가 꼭 나와요</p>
+    <button class="btn-ghost btn-ghost--gold has-price" id="premiumBtn" type="button" data-price="300" aria-label="황금 팩 열기 · 300코인" disabled><span>황금 팩</span></button>
 
     <div class="home-row">
       <button class="tile tile--wide" id="battleBtn" type="button">
@@ -174,7 +174,7 @@
       <div class="seg" role="group" aria-label="보기" data-i18n-aria-label="a11y.filter">
         <button class="seg-btn is-on" type="button" data-filter="all" data-i18n="fAll">전체</button>
         <button class="seg-btn" type="button" data-filter="dup" data-i18n="fDup">중복</button>
-        <button class="seg-btn" type="button" data-filter="miss" data-i18n="fMiss">못 모음</button>
+        <button class="seg-btn" type="button" data-filter="miss" data-i18n="fMiss">아직 없음</button>
       </div>
     </div>
     <button class="btn-ghost btn-sellall" id="sellAllBtn" type="button" disabled>팔 중복 카드가 없어요</button>
@@ -320,6 +320,7 @@
       <p class="detail-en" id="detailEn"></p>
       <div class="detail-meta" id="detailMeta"></div>
       <p class="detail-story" id="detailStory"></p>
+      <p class="detail-lore" id="detailLore" hidden><b data-i18n="loreTitle">신화 노트</b><span id="detailLoreText"></span></p>
       <div class="detail-skill" id="detailSkill"></div>
       <p class="detail-own" id="detailOwn"></p>
       <button class="btn-ghost" id="sellBtn" type="button">1장 팔기</button>
@@ -396,20 +397,21 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v2.3.0</span>
+      <span class="mm-pill">v2.4.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 결제 없음 · 앨범은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=2.3.0"></script>
+<script src="i18n.js?v=2.4.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="art.js?v=2.3.0"></script>
-<script src="cards-data.js?v=2.3.0"></script>
-<script src="cards.js?v=2.3.0"></script>
-<script src="battle.js?v=2.3.0"></script>
-<script src="audio.js?v=2.3.0"></script>
-<script src="game.js?v=2.3.0"></script>
+<script src="art.js?v=2.4.0"></script>
+<script src="cards-data.js?v=2.4.0"></script>
+<script src="cards-lore.js?v=2.4.0"></script>
+<script src="cards.js?v=2.4.0"></script>
+<script src="battle.js?v=2.4.0"></script>
+<script src="audio.js?v=2.4.0"></script>
+<script src="game.js?v=2.4.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

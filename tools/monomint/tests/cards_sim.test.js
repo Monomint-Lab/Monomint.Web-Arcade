@@ -184,6 +184,11 @@ test('v1 album → coins: old coins plus every old copy at its old price', () =>
   assert.strictEqual(s.plays, 4);
 });
 
+test('every card has a myth note in Korean and English', () => {
+  const missing = C.ALL.filter((c) => !c.lko || !c.len).map((c) => c.id);
+  assert.deepStrictEqual(missing, []);
+});
+
 test('mini game reward table', () => {
   assert.deepStrictEqual([0, 1, 2, 3, 4, 5].map((h) => C.miniReward(h).coins), [0, 0, 10, 15, 20, 25]);   // 0–1 points pay nothing
 });

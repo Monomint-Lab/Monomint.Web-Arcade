@@ -15,9 +15,10 @@
 
   var NODE = typeof module === 'object' && module.exports;
   var DATA = NODE ? require('./cards-data.js') : root.MM_CARD_DATA;
+  var LORE = (NODE ? require('./cards-lore.js') : root.MM_CARD_LORE) || {};   /* one more line per card; optional */
   var ART = NODE ? require('./art.js') : root.MMArt;
 
-  var VERSION = '2.3.0';
+  var VERSION = '2.4.0';
 
   /* ---------- rarity ---------- */
   /* rate: 기본 팩 (100) · prem: 황금 팩 (300). Both add up to 100%. Selling a
@@ -111,14 +112,14 @@
   REGIONS.forEach(function (rg) {
     var list = BY_REGION[rg.id] = [];
     (DATA[rg.id] || []).forEach(function (row, i) {
-      var tier = tierOf(i), sk = row[6];
+      var tier = tierOf(i), sk = row[6], lore = (LORE[rg.id] || [])[i] || ['', ''];
       var id = rg.id + (i < 9 ? '0' : '') + (i + 1);
       var budget = BUDGET[tier] * (0.95 + (hash(id) % 1000) / 1000 * 0.1);
       var atk = Math.round(budget * SKILLS[sk].share);
       var c = {
         id: id, reg: rg.id, n: i + 1, no: rg.i * REGION_SIZE + i + 1, r: RARITIES[tier].id, tier: tier,
         ko: row[0], en: row[1], el: row[2], a: row[3], f: row[4], c: PAL[row[5]] || PAL.ivory, pal: row[5],
-        skill: sk, sko: row[7], sen: row[8], dko: row[9], den: row[10],
+        skill: sk, sko: row[7], sen: row[8], dko: row[9], den: row[10], lko: lore[0], len: lore[1],
         atk: atk, hp: Math.round(budget - atk) + 20
       };
       BY_ID[id] = c; list.push(c); ALL.push(c);

@@ -17,7 +17,7 @@
   var I18N = window.MonoMintI18n || null;
   var KEY = 'monomint.cardalbum.v2';
   var OLD_KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.3.0';
+  var VERSION = '2.4.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -172,7 +172,10 @@
       : (n === C.REGION_SIZE ? t('guaranteeDone') : t('guarantee', { n: C.packsToGuarantee(st, reg) }));
     var pb = $('premiumBtn');
     pb.disabled = st.coins < C.PREMIUM_PRICE;
-    pb.setAttribute('aria-label', t('a11y.premium', { p: fmt(C.PREMIUM_PRICE) }));
+    /* say why it is greyed out instead of leaving a dead button */
+    pb.firstElementChild.textContent = pb.disabled ? t('premiumNeed', { n: fmt(C.PREMIUM_PRICE - st.coins) }) : t('openPremium');
+    pb.classList.toggle('has-price', !pb.disabled);
+    pb.setAttribute('aria-label', pb.disabled ? t('premiumNeed', { n: fmt(C.PREMIUM_PRICE - st.coins) }) : t('a11y.premium', { p: fmt(C.PREMIUM_PRICE) }));
   }
 
   /* ---------- effects (≤ 60 particles live, transform/opacity only) ---------- */
@@ -197,6 +200,8 @@
       kill(p, dur + 60);
     }
   }
+  /* a short buzz on phones that have it (never with reduced motion) */
+  function buzz(p) { try { if (!reduce && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
   function flash() {
     if (reduce) return;
     var f = document.createElement('i'); f.className = 'flash';
@@ -220,6 +225,41 @@
       kill(p, d + 40);
     }
   }
+  /* tearing: foil scraps fly off the strip and a beam of light rises from the seam */
+  function shards(pk, glow) {
+    var fx = $('fx'), r = pk.getBoundingClientRect(), y = r.top + r.height * 0.07;
+    var beam = document.createElement('i'); beam.className = 'seam-beam';
+    beam.style.left = r.left + 'px'; beam.style.width = r.width + 'px'; beam.style.top = (y - r.height * 0.9) + 'px'; beam.style.height = (r.height * 0.9) + 'px';
+    beam.style.setProperty('--glow', glow);
+    fx.appendChild(beam); kill(beam, 1100);
+    var n = Math.min(14, FX_MAX - fx.childElementCount), cols = ['#fff8e6', '#e9d9b0', '#c9d6e3', glow];
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('i'), x = r.left + r.width * (0.08 + 0.84 * i / Math.max(1, n - 1));
+      p.className = 'shard';
+      p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.background = cols[i % cols.length];
+      fx.appendChild(p);
+      var dx = (Math.random() - 0.3) * 120, dy = -60 - Math.random() * 110, rot = Math.round(Math.random() * 540 - 270), dur = 650 + Math.random() * 450;
+      if (p.animate) p.animate([
+        { transform: 'translate(-50%,-50%) rotate(0deg)', opacity: 1 },
+        { transform: 'translate(calc(-50% + ' + Math.round(dx) + 'px), calc(-50% + ' + Math.round(dy) + 'px)) rotate(' + rot + 'deg)', opacity: 1, offset: .55 },
+        { transform: 'translate(calc(-50% + ' + Math.round(dx * 1.3) + 'px), calc(-50% + ' + Math.round(dy * 0.4 + 90) + 'px)) rotate(' + (rot * 1.6) + 'deg)', opacity: 0 }
+      ], { duration: dur, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+      kill(p, dur + 60);
+    }
+  }
+  /* a ring of light from the card (SR and up) and a banner across the stage (UR, SEC) */
+  function wave(x, y, col) {
+    var w = document.createElement('i'); w.className = 'ring-wave';
+    w.style.left = x + 'px'; w.style.top = y + 'px'; w.style.color = col;
+    $('fx').appendChild(w); kill(w, 900);
+  }
+  function banner(c) {
+    var old = $('packStage').querySelector('.pull-banner'); if (old) old.parentNode.removeChild(old);
+    var b = document.createElement('p'); b.className = 'pull-banner t-' + c.r; b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = '<span>' + esc(t(c.tier >= 5 ? 'pull.sec' : 'pull.ur')) + '</span>';
+    $('packStage').appendChild(b); kill(b, 1700);
+  }
+
   /* one bright centre per reveal; at most one flash (≤ 3 flashes a second) */
   var TIER_FX = [
     { n: 0 }, { n: 8, c: ['#eef3f8', '#c9d6e3'] }, { n: 22, c: ['#fff1c0', '#e2c27a', '#ffffff'] },
@@ -292,6 +332,9 @@
       var best = pack.res.cards[pack.res.cards.length - 1];
       pk.style.setProperty('--glow', RC[C.BY_ID[best.id].r]);
       pk.classList.add('is-shake'); pk.classList.add('is-torn');
+      if (C.BY_ID[best.id].tier >= 4) pk.classList.add('is-hot');   /* something big inside: the pack trembles harder */
+      if (!reduce) shards(pk, RC[C.BY_ID[best.id].r]);
+      buzz(C.BY_ID[best.id].tier >= 4 ? [20, 60, 30] : 15);
     }
     setTimeout(deal, reduce ? 60 : 520);
     return true;
@@ -344,8 +387,13 @@
       if (SND) SND.flip(c.tier);
       setTag(c);
       $('rays').className = 'rays' + (fx.rays ? ' on t-' + c.r : '');
-      if (fx.n) { var p = centerOf(pc); burst(p.x, p.y, fx.n, fx.c, 120 + c.tier * 30); }
+      var p = centerOf(pc);
+      if (fx.n) burst(p.x, p.y, fx.n, fx.c, 120 + c.tier * 30);
       if (fx.flash) flash();
+      if (!reduce && c.tier >= 3) wave(p.x, p.y, RC[c.r]);
+      if (!reduce && c.tier >= 4) banner(c);
+      if (c.tier >= 3) buzz(c.tier >= 4 ? [15, 50, 15, 50, 40] : 20);
+      pc.classList.toggle('is-big', c.tier >= 4);
       $('liveText').textContent = nameOf(c) + ' · ' + rar(c);
     }
     if (quick || reduce || c.tier < 2) { doFlip(); return; }
@@ -523,6 +571,9 @@
     $('detailMeta').innerHTML = '<span class="tag tag--rar" style="--rc:' + RC[c.r] + '">' + esc(rar(c)) + ' · ' + R.code + ' ' + R.mark + '</span>' +
       '<span class="tag">' + elName(c.el) + '</span><span class="tag">' + esc(regName(c.reg)) + (c.keep ? '' : ' · No.' + pad3(c.n)) + '</span>';
     $('detailStory').textContent = lineOf(c);
+    var lore = en() ? c.len : c.lko;
+    $('detailLore').hidden = !lore;
+    $('detailLoreText').textContent = lore || '';
     $('detailSkill').innerHTML = '<b>' + t('skill') + ' · ' + esc(skillName(c)) + '</b>' + esc(skillDesc(c)) + ' · ' + t('atk') + ' ' + c.atk + ' · ' + t('hp') + ' ' + c.hp;
     var have = st.owned[c.id] || 0;
     $('detailOwn').textContent = t('own', { n: have });

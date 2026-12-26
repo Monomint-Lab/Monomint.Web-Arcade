@@ -688,3 +688,54 @@ b, strong { font-weight: 590; }
   .mem-in, .timebar i { transition: none; }
   .quiz-art.is-shown { animation: none; }
 }
+
+/* ---------- v2.4.0: 팩 뜯기·희귀 카드 등장 ---------- */
+/* the crimp strip is silver foil (it used to take the region colour, which clashed with the full-art pack) */
+.pack-top { background:
+  linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .7) calc(var(--mx, 40%) - 4%), rgba(255, 255, 255, 0) calc(var(--mx, 40%) + 10%)),
+  repeating-linear-gradient(90deg, rgba(255, 255, 255, .25) 0 1px, rgba(0, 0, 0, .06) 1px 3px),
+  linear-gradient(180deg, #f6f3ec, #c9c4ba 55%, #9e978a); }
+.pack-top::after { border-top-color: rgba(60, 50, 40, .45); }
+.pack.is-gold .pack-top { background:
+  linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .7) calc(var(--mx, 40%) - 4%), rgba(255, 255, 255, 0) calc(var(--mx, 40%) + 10%)),
+  repeating-linear-gradient(90deg, rgba(255, 255, 255, .25) 0 1px, rgba(0, 0, 0, .06) 1px 3px),
+  linear-gradient(180deg, #fff0c2, #e2b24f 55%, #9a6516); }
+/* the region band sits low so it no longer covers the creature */
+.pack-band { top: 78%; height: 10.5%; background: rgba(21, 15, 31, .78); }
+.pack-meta { bottom: 3.5%; }
+.pack.is-hot.is-shake { animation: pk-hot .5s var(--ease) 1; }
+@keyframes pk-hot { 15% { transform: rotate(-2.6deg) scale(1.02) } 35% { transform: rotate(2.2deg) } 55% { transform: rotate(-1.6deg) scale(1.03) } 80% { transform: rotate(.8deg) } }
+.shard { position: absolute; width: 9px; height: 6px; clip-path: polygon(0 0, 100% 30%, 70% 100%, 10% 80%); box-shadow: 0 0 6px rgba(255, 255, 255, .8); will-change: transform, opacity; }
+.seam-beam { position: absolute; opacity: 0; background: linear-gradient(0deg, var(--glow, #e2c27a), rgba(255, 255, 255, 0)); -webkit-mask: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); mask: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); animation: beam 1s ease-out 1; }
+@keyframes beam { 0% { opacity: 0; transform: scaleY(.2); transform-origin: bottom; } 25% { opacity: .55; transform: scaleY(1); } 100% { opacity: 0; transform: scaleY(1.1); } }
+.ring-wave { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 3px solid currentColor; box-shadow: 0 0 18px currentColor, inset 0 0 12px currentColor; opacity: 0; animation: wave .85s cubic-bezier(.2, .8, .2, 1) 1; }
+@keyframes wave { 0% { opacity: .95; transform: scale(.6); } 100% { opacity: 0; transform: scale(9); } }
+.pull-banner { position: absolute; z-index: 40; left: 0; right: 0; top: 16%; margin: 0; display: flex; justify-content: center; pointer-events: none; }
+.pull-banner span { padding: 8px 28px; border-radius: 999px; font-family: "Nanum Myeongjo", "Noto Serif KR", serif; font-size: 26px; font-weight: 800; letter-spacing: .06em; color: #2a1e06; background: linear-gradient(100deg, #b8913f, #fff2c4 35%, #ffd98a 55%, #b8913f); box-shadow: 0 0 0 2px #fff6dc, 0 8px 24px rgba(0, 0, 0, .5), 0 0 40px rgba(255, 217, 138, .6); animation: banner 1.6s var(--ease) 1 both; }
+.pull-banner.t-rainbow span { color: #1e1636; background: linear-gradient(100deg, #ff9ab4, #ffd27a 25%, #9be3a8 50%, #8fc8ff 75%, #c7b2ff); box-shadow: 0 0 0 2px #fff, 0 8px 24px rgba(0, 0, 0, .5), 0 0 44px rgba(199, 178, 255, .7); }
+@keyframes banner { 0% { opacity: 0; transform: translateX(-60px) scale(.9); } 18% { opacity: 1; transform: none; } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(60px); } }
+.pc.is-flip.is-big .mc { animation: bigPop .6s var(--ease) 1; }
+@keyframes bigPop { 0% { transform: scale(.92); } 45% { transform: scale(1.06); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pack.is-hot.is-shake, .pc.is-flip.is-big .mc { animation: none; }
+}
+/* 신화 노트: one more line about where the tale is told, under the story */
+.detail-lore { display: grid; gap: 4px; margin: -4px 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(226, 194, 122, .3); background: linear-gradient(180deg, rgba(226, 194, 122, .08), rgba(226, 194, 122, .02)); color: var(--sub); font-size: 16px; line-height: 1.65; }
+.detail-lore[hidden] { display: none; }
+.detail-lore b { color: var(--gold); font-size: 14px; font-weight: 590; letter-spacing: .04em; }
+
+/* ---------- v2.4.0: buttons ---------- */
+.btn-main, .btn-ghost, .tile, .game-tile, .chip-btn, .seg-btn { -webkit-tap-highlight-color: transparent; }
+.btn-main:focus-visible, .btn-ghost:focus-visible, .tile:focus-visible, .chip-btn:focus-visible, .seg-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+/* the main button gets one sweep of light when you point at it, not a loop */
+.btn-main { position: relative; overflow: hidden; }
+.btn-main::before { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .32), rgba(255, 255, 255, 0)); transform: skewX(-18deg); pointer-events: none; opacity: 0; }
+@media (hover: hover) { .btn-main:hover::before { opacity: 1; animation: sweep .7s var(--ease) 1; } }
+@keyframes sweep { from { left: -60%; } to { left: 120%; } }
+.btn-ghost:active { background-color: rgba(255, 255, 255, .06); }
+.tile { transition: transform .16s var(--ease), border-color .16s; }
+.tile:active { transform: translateY(1px) scale(.985); }
+@media (hover: hover) { .tile:hover { border-color: rgba(226, 194, 122, .55); } }
+.btn-main:disabled, .btn-ghost:disabled { opacity: .6; cursor: not-allowed; filter: saturate(.4); }
+#premiumBtn:disabled span { font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .btn-main:hover::before { animation: none; opacity: 0; } }

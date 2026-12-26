@@ -858,11 +858,13 @@ b, strong { font-weight: 590; }
 
 /* ---------- v2.9.0 손맛: 점수가 한 박자씩 쌓이고 크게 터져요 ---------- */
 .screen--poker { position: relative; }
-.hc.is-play { transform: translateY(-22px) rotate(var(--tilt, 0deg)) scale(1.04); z-index: 5; }
+.screen--poker .hand { padding-top: 22px; }
+.screen--poker .combo { min-height: 60px; }
+.hc.is-play { transform: translateY(-12px) rotate(var(--tilt, 0deg)) scale(1.04); z-index: 5; }
 .hc.is-play .mc { box-shadow: 0 0 0 2px rgba(255, 233, 168, .85), 0 14px 22px rgba(0, 0, 0, .55); }
 .hc.is-beat { animation: hcBeat .28s cubic-bezier(.34, 1.56, .64, 1); }
 .hc.is-play.is-gone { transform: translateY(-60px) rotate(var(--tilt, 0deg)) scale(.86); opacity: 0; }
-@keyframes hcBeat { 0% { transform: translateY(-22px) rotate(var(--tilt, 0deg)) scale(1.04); } 45% { transform: translateY(-34px) rotate(calc(var(--tilt, 0deg) * -1)) scale(1.16); } 100% { transform: translateY(-22px) rotate(var(--tilt, 0deg)) scale(1.04); } }
+@keyframes hcBeat { 0% { transform: translateY(-12px) rotate(var(--tilt, 0deg)) scale(1.04); } 45% { transform: translateY(-20px) rotate(calc(var(--tilt, 0deg) * -1)) scale(1.14); } 100% { transform: translateY(-12px) rotate(var(--tilt, 0deg)) scale(1.04); } }
 #comboCalc em { font-style: normal; font-weight: 800; display: inline-block; padding: 0 6px; border-radius: 6px; }
 #comboCalc em.ch { color: #8fd3ff; background: rgba(60, 150, 230, .18); }
 #comboCalc em.mu { color: #ff9c8f; background: rgba(230, 80, 70, .18); }

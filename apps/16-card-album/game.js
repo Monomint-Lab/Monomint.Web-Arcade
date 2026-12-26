@@ -1271,7 +1271,7 @@
     if (reduce || !el) return;
     var p = el.getBoundingClientRect(), b = document.createElement('i');
     b.className = 'float-num ' + bit; b.textContent = text;
-    b.style.left = (p.left + p.width / 2) + 'px'; b.style.top = (p.top + 6) + 'px';
+    b.style.left = (p.left + p.width / 2) + 'px'; b.style.top = (p.top + p.height * 0.4) + 'px';
     $('fx').appendChild(b); kill(b, 900);
   }
   /* the total rolls up like a counter and overshoots a little, bigger hits roll longer */

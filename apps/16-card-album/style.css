@@ -739,3 +739,32 @@ b, strong { font-weight: 590; }
 .btn-main:disabled, .btn-ghost:disabled { opacity: .6; cursor: not-allowed; filter: saturate(.4); }
 #premiumBtn:disabled span { font-size: 16px; }
 @media (prefers-reduced-motion: reduce) { .btn-main:hover::before { animation: none; opacity: 0; } }
+
+/* ---------- v2.5.0: the art deco frame moves ----------
+   A band of light runs round the frame and the glints on it twinkle. It
+   grows faster and brighter with rarity; 영웅 and up twinkle, 신화 runs a
+   rainbow. To stay light on phones it runs only where one card is in focus
+   (the big card and the card just turned over in a pack), never on a whole
+   album page, and not at all with reduced motion. */
+.mc-rim { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; padding: 3.8% 5.2%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, .9) 50%, rgba(255, 255, 255, 0) 58%) 150% 0 / 300% 100% no-repeat; }
+.mc.r-common { --rim-t: 7s; --rim-o: .35; }
+.mc.r-shiny { --rim-t: 6s; --rim-o: .5; }
+.mc.r-rare, .mc.is-keep { --rim-t: 5s; --rim-o: .7; }
+.mc.r-hero { --rim-t: 4s; --rim-o: .8; }
+.mc.r-legend { --rim-t: 3.2s; --rim-o: 1; }
+.mc.r-rainbow { --rim-t: 2.6s; --rim-o: 1; }
+.mc.r-rainbow .mc-rim { background-image: linear-gradient(115deg, rgba(255, 255, 255, 0) 36%, #ff9ab4 42%, #ffe27a 46%, #fff 50%, #8ff0c0 54%, #7ac8ff 58%, rgba(255, 255, 255, 0) 64%); }
+.detail-card .mc-rim, #fan .pc.is-flip .mc-rim { opacity: var(--rim-o, .5); animation: rim var(--rim-t, 6s) linear infinite; }
+@keyframes rim { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.mc-art .cgl { transform-box: fill-box; transform-origin: center; }
+.detail-card .mc.r-hero .cgl, .detail-card .mc.r-legend .cgl, .detail-card .mc.r-rainbow .cgl,
+#fan .pc.is-flip .mc.r-hero .cgl, #fan .pc.is-flip .mc.r-legend .cgl, #fan .pc.is-flip .mc.r-rainbow .cgl { animation: twinkle 2.4s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.detail-card .mc.r-rainbow .cgl, #fan .pc.is-flip .mc.r-rainbow .cgl { animation-duration: 1.8s; }
+@keyframes twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .25; transform: scale(.55); } }
+@media (prefers-reduced-motion: reduce) {
+  .detail-card .mc-rim, #fan .pc.is-flip .mc-rim, .mc-art .cgl { animation: none !important; }
+  .detail-card .mc-rim, #fan .pc.is-flip .mc-rim { opacity: 0; }
+}

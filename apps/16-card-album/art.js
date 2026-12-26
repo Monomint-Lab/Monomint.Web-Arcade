@@ -1015,9 +1015,9 @@
      sticker style stays the same: a gold halo ring with a dotted outer ring,
      soft light rays for 희귀 and up, the region's own motif printed on the
      front hill, gold four-point sparkles (more for rarer cards), a faint
-     vignette, and gold filigree in the four corners. STYLE 'frame' is the
-     other look offered to the person: an arched window with a jewel. */
-  var STYLE = 'gold';
+     vignette, and gold filigree in the four corners. With STYLE 'deco' (the
+     default since v2.5.0) the art deco frame below replaces the filigree. */
+  var STYLE = 'deco';
   var MOTIF = {
     kr: function (x, y) { return 'M' + x + ' ' + y + ' q4 -6 8 0 q4 -6 8 0 M' + (x + 4) + ' ' + (y + 3) + ' q4 3 8 0'; },
     jp: function (x, y) { return 'M' + (x - 8) + ' ' + y + ' a8 8 0 0 1 16 0 M' + (x - 4) + ' ' + y + ' a4 4 0 0 1 8 0'; },
@@ -1063,79 +1063,47 @@
     return { defs: defs, body: o };
   }
   var GEM = ['#cfc8bb', '#dfe8f2', '#ffd36a', '#ff9e5a', '#ffe08a', '#c9b2ff'];
-  /* stained glass border: pastel glass panes in gold leading, glossy shine */
-  var GLASS = ['#ffd1dc', '#cde8ff', '#fff0b3', '#d9f5e3', '#e6dcff', '#ffe0c2'];
-  function glassFrame(card) {
-    var id = card.id, tier = card.tier || 0, o = '', w = 9, i;
-    var defs = '<linearGradient id="cfm' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8741f"/><stop offset=".3" stop-color="#fff1c0"/><stop offset=".5" stop-color="#d9a63e"/><stop offset=".75" stop-color="#ffe9a6"/><stop offset="1" stop-color="#9a6516"/></linearGradient>';
-    var panes = [];
-    for (i = 0; i < 6; i++) panes.push([i * 20, 0, 20, w]), panes.push([i * 20, 168 - w, 20, w]);
-    for (i = 0; i < 8; i++) panes.push([0, w + i * 18.75, w, 18.75]), panes.push([120 - w, w + i * 18.75, w, 18.75]);
-    panes.forEach(function (p, k) {
-      o += '<rect x="' + h(p[0]) + '" y="' + h(p[1]) + '" width="' + h(p[2]) + '" height="' + h(p[3]) + '" fill="' + GLASS[(k + tier) % GLASS.length] + '"/>' +
-        '<path d="M' + h(p[0] + 1.5) + ' ' + h(p[1] + p[3] - 2) + ' L' + h(p[0] + p[2] * 0.45) + ' ' + h(p[1] + 1.5) + '" stroke="#fff" stroke-width="1.2" opacity=".8" stroke-linecap="round"/>' +
-        '<rect x="' + h(p[0]) + '" y="' + h(p[1]) + '" width="' + h(p[2]) + '" height="' + h(p[3]) + '" fill="none" stroke="url(#cfm' + id + ')" stroke-width="1.2"/>';
-    });
-    o += '<rect x="' + w + '" y="' + w + '" width="' + (120 - 2 * w) + '" height="' + (168 - 2 * w) + '" fill="none" stroke="url(#cfm' + id + ')" stroke-width="2.2"/>' +
-      '<rect x=".8" y=".8" width="118.4" height="166.4" fill="none" stroke="url(#cfm' + id + ')" stroke-width="1.6"/>';
-    [[w, w], [120 - w, w], [w, 168 - w], [120 - w, 168 - w]].forEach(function (c) { o += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="5" fill="' + GEM[tier] + '" stroke="url(#cfm' + id + ')" stroke-width="1.8"/><circle cx="' + (c[0] - 1.4) + '" cy="' + (c[1] - 1.4) + '" r="1.3" fill="#fff"/>'; });
-    [[w, 58, 4], [120 - w, 120, 3.6], [60, 168 - w, 3.4]].forEach(function (g) { o += star4(g[0], g[1], g[2] * 1.7, '#fff', 0.35) + star4(g[0], g[1], g[2], '#fff'); });
-    return { defs: defs, body: o };
-  }
-  /* art deco: stepped gold border, fine double lines, a sunburst fan top and bottom */
+  /* v2.5.0 frame — art deco (the person picked D): a stepped metal border,
+     fine double lines and a sunburst fan top and bottom. The metal changes
+     with rarity and grows richer as it climbs: bronze (일반), silver (고급),
+     gold (희귀), rose gold with rubies (영웅), radiant gold with sapphire
+     light and a second fan ring (전설), and a full holographic prism with
+     the most glints (신화). Keepsakes are pure gold. */
+  var DECO = [
+    { m: ['#5a3518', '#d9a172', '#fbe2c8', '#9c6235', '#e7b98d', '#6b4020'], line: '#ffe6cc', gem: '#c98b5a', glints: 2 },
+    { m: ['#5d6670', '#dfe6ee', '#ffffff', '#8b96a3', '#eef3f8', '#6a7480'], line: '#ffffff', gem: '#bfe3ff', glints: 3 },
+    { m: ['#9a6516', '#ffeaa8', '#fffaf0', '#d49a32', '#ffe08a', '#a06a18'], line: '#fff3c8', gem: '#ffd36a', glints: 4 },
+    { m: ['#7a1f2e', '#ff9eb0', '#fff0f3', '#e0556e', '#ffc2cf', '#8c2638'], line: '#fff0ea', gem: '#ff4d6d', glints: 5 },
+    { m: ['#8a5a0c', '#fff0b0', '#ffffff', '#f2b630', '#fff4c8', '#3a6fd8'], line: '#ffffff', gem: '#4a8dff', glints: 6, ring: true },
+    { m: ['#ff7aa8', '#ffe27a', '#8ff0c0', '#7ac8ff', '#c9a2ff', '#ff9ad0'], line: '#ffffff', gem: '#ffffff', glints: 8, ring: true, holo: true }
+  ];
   function decoFrame(card) {
-    var id = card.id, tier = card.tier || 0, o = '';
-    var defs = '<linearGradient id="cfm' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a6516"/><stop offset=".2" stop-color="#ffeaa8"/><stop offset=".32" stop-color="#fffaf0"/><stop offset=".5" stop-color="#d49a32"/><stop offset=".72" stop-color="#ffe08a"/><stop offset="1" stop-color="#a06a18"/></linearGradient>';
+    var id = card.id, tier = card.keep ? 2 : (card.tier || 0), P = DECO[tier], o = '', i;
+    var stops = P.m.map(function (col, k) { return '<stop offset="' + (k / (P.m.length - 1)).toFixed(2) + '" stop-color="' + col + '"/>'; }).join('');
+    var defs = '<linearGradient id="cfm' + id + '" x1="0" y1="0" x2="1" y2="1"' + (P.holo ? ' gradientTransform="rotate(8)"' : '') + '>' + stops + '</linearGradient>';
+    if (P.holo) defs += '<linearGradient id="cfh' + id + '" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".75"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>';
     var G = 'url(#cfm' + id + ')';
     var step = 'M0 0H120V168H0Z M6 18 H14 V10 H22 V6 H98 V10 H106 V18 H114 V150 H106 V158 H98 V162 H22 V158 H14 V150 H6 Z';
-    o += '<path d="' + step + '" fill="' + G + '" fill-rule="evenodd"/>' +
-      '<path d="M9 20 H17 V13 H24 V9 H96 V13 H103 V20 H111 V148 H103 V155 H96 V159 H24 V155 H17 V148 H9 Z" fill="none" stroke="#fff3c8" stroke-width=".7"/>' +
-      '<path d="M12 22 H19 V16 H26 V12 H94 V16 H101 V22 H108 V146 H101 V152 H94 V156 H26 V152 H19 V146 H12 Z" fill="none" stroke="' + G + '" stroke-width=".9"/>';
+    o += '<path d="' + step + '" fill="' + G + '" fill-rule="evenodd"/>';
+    if (P.holo) o += '<path d="' + step + '" fill="url(#cfh' + id + ')" fill-rule="evenodd"/>';
+    o += '<path d="M9 20 H17 V13 H24 V9 H96 V13 H103 V20 H111 V148 H103 V155 H96 V159 H24 V155 H17 V148 H9 Z" fill="none" stroke="' + P.line + '" stroke-width=".7"/>' +
+      '<path d="M12 22 H19 V16 H26 V12 H94 V16 H101 V22 H108 V146 H101 V152 H94 V156 H26 V152 H19 V146 H12 Z" fill="none" stroke="' + G + '" stroke-width="' + (tier >= 3 ? 1.3 : 0.9) + '"/>' +
+      '<rect x=".6" y=".6" width="118.8" height="166.8" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1"/>';
+    /* from 영웅 up, small studs run along the side bands */
+    if (tier >= 3) for (i = 0; i < 9; i++) { var y = 34 + i * 12.5; o += '<circle cx="3" cy="' + h(y) + '" r="1" fill="' + P.line + '"/><circle cx="117" cy="' + h(y) + '" r="1" fill="' + P.line + '"/>'; }
     function fan(cx, cy, dir) {
-      var f = '';
-      for (var i = 0; i <= 8; i++) { var a = Math.PI * (i / 8), x = cx + Math.cos(a) * 16, y = cy + dir * Math.sin(a) * 16; f += 'M' + cx + ' ' + cy + ' L' + h(x) + ' ' + h(y) + ' '; }
-      return '<path d="' + f + '" stroke="' + G + '" stroke-width="1.1"/><path d="M' + (cx - 16) + ' ' + cy + ' A16 16 0 0 ' + (dir > 0 ? 0 : 1) + ' ' + (cx + 16) + ' ' + cy + '" fill="none" stroke="' + G + '" stroke-width="1.4"/><circle cx="' + cx + '" cy="' + cy + '" r="3.6" fill="' + GEM[tier] + '" stroke="' + G + '" stroke-width="1.4"/>';
+      var f = '', n = tier >= 4 ? 12 : 8, r = tier >= 4 ? 18 : 16;
+      for (var k = 0; k <= n; k++) { var a = Math.PI * (k / n), x = cx + Math.cos(a) * r, yy = cy + dir * Math.sin(a) * r; f += 'M' + cx + ' ' + cy + ' L' + h(x) + ' ' + h(yy) + ' '; }
+      var arc = function (rr, w) { return '<path d="M' + (cx - rr) + ' ' + cy + ' A' + rr + ' ' + rr + ' 0 0 ' + (dir > 0 ? 0 : 1) + ' ' + (cx + rr) + ' ' + cy + '" fill="none" stroke="' + G + '" stroke-width="' + w + '"/>'; };
+      return '<path d="' + f + '" stroke="' + G + '" stroke-width="1.1"/>' + arc(r, 1.4) + (P.ring ? arc(r + 4, 0.9) : '') +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="' + (tier >= 4 ? 4.4 : 3.6) + '" fill="' + P.gem + '" stroke="' + G + '" stroke-width="1.4"/><circle cx="' + (cx - 1.2) + '" cy="' + (cy + dir * 1.2) + '" r="1.1" fill="#fff"/>';
     }
     o += fan(60, 6, 1) + fan(60, 162, -1);
-    [[6, 60, 4], [114, 110, 3.6], [22, 6, 3], [98, 162, 3.4]].forEach(function (g) { o += star4(g[0], g[1], g[2] * 1.7, '#fff', 0.35) + star4(g[0], g[1], g[2], '#fff'); });
-    return { defs: defs, body: o };
-  }
-  /* shiny gold frame (the person asked for more glitter on A): a metallic
-     border round the whole picture, light glints, and from level 2 a jewel
-     in each corner; level 3 adds a bead row and a crest at the top. */
-  function goldFrame(card, level) {
-    var id = card.id, tier = card.tier || 0, gem = GEM[tier], o = '';
-    var defs = '<linearGradient id="cfm' + id + '" x1="0" y1="0" x2="1" y2="1">' +
-      '<stop offset="0" stop-color="#9a6516"/><stop offset=".18" stop-color="#ffe9a6"/><stop offset=".3" stop-color="#fffaf0"/><stop offset=".42" stop-color="#e2ab3c"/>' +
-      '<stop offset=".62" stop-color="#8f5d12"/><stop offset=".78" stop-color="#ffe08a"/><stop offset=".86" stop-color="#fff6dc"/><stop offset="1" stop-color="#b37a20"/></linearGradient>';
-    var w = level >= 3 ? 7 : 5;
-    o += '<path d="M0 0H120V168H0Z M' + w + ' ' + w + 'V' + (168 - w) + 'H' + (120 - w) + 'V' + w + 'Z" fill="url(#cfm' + id + ')" fill-rule="evenodd"/>' +
-      '<rect x="' + (w + 0.8) + '" y="' + (w + 0.8) + '" width="' + (120 - 2 * w - 1.6) + '" height="' + (168 - 2 * w - 1.6) + '" rx="2" fill="none" stroke="#fff3c8" stroke-width=".8"/>' +
-      '<rect x=".6" y=".6" width="118.8" height="166.8" fill="none" stroke="#6e4410" stroke-width="1" opacity=".6"/>';
-    if (level >= 3) {
-      for (var i = 0; i < 13; i++) { var x = 8 + i * 8.7; o += '<circle cx="' + h(x) + '" cy="3.5" r="1.1" fill="#fff6d8"/><circle cx="' + h(x) + '" cy="164.5" r="1.1" fill="#fff6d8"/>'; }
-      for (var j = 0; j < 18; j++) { var y = 9 + j * 8.8; o += '<circle cx="3.5" cy="' + h(y) + '" r="1.1" fill="#fff6d8"/><circle cx="116.5" cy="' + h(y) + '" r="1.1" fill="#fff6d8"/>'; }
-      o += '<path d="M44 0 Q60 16 76 0 Z" fill="url(#cfm' + id + ')" stroke="#6e4410" stroke-width=".6"/><circle cx="60" cy="6.5" r="4" fill="' + gem + '" stroke="#fff3c8" stroke-width="1"/><circle cx="58.8" cy="5.3" r="1.2" fill="#fff"/>';
-    }
-    var cg = '<path d="M' + w + ' ' + (w + 20) + ' V' + (w + 4) + ' Q' + w + ' ' + w + ' ' + (w + 4) + ' ' + w + ' H' + (w + 20) + '" fill="none" stroke="#fff3c8" stroke-width="1.2" stroke-linecap="round"/>' +
-      '<path d="M' + (w + 3) + ' ' + (w + 3) + ' q8 0 8 8 q-6 0 -8 -8 Z" fill="url(#cfm' + id + ')" stroke="#7a4c10" stroke-width=".4"/>';
-    if (level >= 2) cg += '<circle cx="' + (w + 2.5) + '" cy="' + (w + 2.5) + '" r="3.6" fill="' + gem + '" stroke="url(#cfm' + id + ')" stroke-width="1.6"/><circle cx="' + (w + 1.6) + '" cy="' + (w + 1.6) + '" r="1.1" fill="#fff"/>';
-    o += cg + '<g transform="translate(120 0) scale(-1 1)">' + cg + '</g><g transform="translate(0 168) scale(1 -1)">' + cg + '</g><g transform="translate(120 168) scale(-1 -1)">' + cg + '</g>';
-    /* glints: bright four-point stars sitting on the frame */
-    var gl = level >= 2 ? [[w, 40, 4.6], [120 - w, 112, 4], [36, w, 3.6], [96, 168 - w, 4.2], [120 - w, 26, 3]] : [[w, 44, 3.6], [120 - w, 118, 3.4], [92, 168 - w, 3]];
-    gl.forEach(function (g) { o += star4(g[0], g[1], g[2] * 1.7, '#fff', 0.35) + star4(g[0], g[1], g[2], '#fff'); });
-    if (level >= 2) o += '<path d="M0 46 L46 0 L54 0 L0 54 Z" fill="#fff" opacity=".18"/><path d="M66 168 L120 114 L120 120 L72 168 Z" fill="#fff" opacity=".14"/>';
-    return { defs: defs, body: o };
-  }
-  function archFrame(card, c) {
-    var id = card.id, tier = card.tier || 0, arch = 'M12 150 V64 A48 48 0 0 1 108 64 V150 Z';
-    var defs = '<clipPath id="cx' + id + '"><path d="M0 0H120V168H0Z ' + arch + '" clip-rule="evenodd"/></clipPath>' +
-      '<linearGradient id="cj' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2140"/><stop offset="1" stop-color="#3b2a4e"/></linearGradient>';
-    var lat = '';
-    for (var i = -168; i < 168; i += 10) lat += 'M' + i + ' 0 L' + (i + 168) + ' 168 M' + (i + 168) + ' 0 L' + i + ' 168 ';
-    var o = '<g clip-path="url(#cx' + id + ')"><rect width="120" height="168" fill="url(#cj' + id + ')"/><path d="' + lat + '" stroke="' + GILT + '" stroke-width=".4" opacity=".45"/></g>' +
-      '<path d="' + arch + '" fill="none" stroke="' + GILT + '" stroke-width="2.4"/><path d="M15 150 V64 A45 45 0 0 1 105 64 V150" fill="none" stroke="' + GILT2 + '" stroke-width=".7"/>' +
-      '<circle cx="60" cy="16" r="5" fill="' + GEM[tier] + '" stroke="' + GILT + '" stroke-width="1.4"/><circle cx="58.4" cy="14.4" r="1.4" fill="#fff" opacity=".8"/>';
+    /* side jewels at the steps from 희귀 up */
+    if (tier >= 2) [[14, 18], [106, 18], [14, 150], [106, 150]].forEach(function (c) { o += '<path d="M' + c[0] + ' ' + (c[1] - 3.4) + ' l3 3.4 l-3 3.4 l-3 -3.4 Z" fill="' + P.gem + '" stroke="' + P.line + '" stroke-width=".6"/>'; });
+    var spots = [[6, 60, 4], [114, 110, 3.6], [22, 6, 3], [98, 162, 3.4], [114, 40, 3], [6, 128, 3.2], [40, 162, 2.8], [80, 6, 2.8]];
+    /* each glint is its own group so the page can make it twinkle (see .cgl in style.css) */
+    for (i = 0; i < P.glints; i++) { var g = spots[i]; o += '<g class="cgl" style="--d:' + (i * 0.37).toFixed(2) + 's">' + star4(g[0], g[1], g[2] * 1.7, '#fff', 0.35) + star4(g[0], g[1], g[2], '#fff') + '</g>'; }
     return { defs: defs, body: o };
   }
 
@@ -1167,9 +1135,8 @@
     }
     if (bare) return '<svg class="mc-svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><defs>' + defs + '</defs>' + fig + '</svg>';
     var bg = scene(card), style = arguments[2] || STYLE, c = SKY[card.el] || SKY.spirit, dr = style === 'plain' ? { defs: '', body: '' } : dressUp(card, c);
-    var lv = /^gold([123])$/.exec(style);
-    var top = style === 'frame' ? archFrame(card, c) : lv ? goldFrame(card, +lv[1]) : style === 'glass' ? glassFrame(card) : style === 'deco' ? decoFrame(card) : { defs: '', body: '' };
-    if (style !== 'gold' && style !== 'plain') dr.body = dr.body.replace(/<path d="M3 30[\s\S]*$/, '');   /* the frame replaces the corner filigree */
+    var top = style === 'deco' ? decoFrame(card) : { defs: '', body: '' };
+    if (style === 'deco') dr.body = dr.body.replace(/<path d="M3 30[\s\S]*$/, '');   /* the frame replaces the corner filigree */
     return '<svg class="mc-svg" viewBox="0 0 120 168" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs>' + defs + bg.defs + dr.defs + top.defs + '</defs>' + bg.body + dr.body + top.body + fig + '</svg>';
   }
 

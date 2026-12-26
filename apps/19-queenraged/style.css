@@ -87,6 +87,9 @@ button { font: inherit; }
 #board .q-pulse, .q-try .q-pulse { box-shadow: inset 0 0 0 3px var(--mm-ink); }
 .q-combo { position: fixed; z-index: 30; pointer-events: none; transform: translate(-50%, -60%); white-space: nowrap; font-size: 24px; font-weight: 900; line-height: 1; padding: 6px 10px; border-radius: 8px 14px 9px 12px; background: var(--q-red); color: #fff; box-shadow: 2px 3px 0 var(--q-red-sh); animation: q-combo .9s ease-out both; }
 @keyframes q-combo { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); } 25% { opacity: 1; transform: translate(-50%, -90%) scale(1.2); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -150%); } }
+.frame.q-shake { animation: q-shake .32s ease-in-out; }
+@keyframes q-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+#missVal { color: var(--q-red); font-size: 18px; letter-spacing: 1px; }
 @keyframes q-pop { from { transform: scale(.55); } to { transform: scale(1); } }
 @keyframes q-win { 35% { transform: translateY(-12%) scale(1.22) rotate(-6deg); } 65% { transform: scale(.96) rotate(3deg); } 100% { transform: none; } }
 .q-confetti { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
@@ -198,7 +201,7 @@ button:focus-visible { outline: 3px solid var(--mm-mint); outline-offset: 2px; }
 @media (max-height: 760px) and (max-aspect-ratio: 5/4) {
   .main { gap: 6px; } .tagline { font-size: 15px; } .tool { min-height: 48px; } .tool svg { display: none; }
   .result { padding: 14px 12px; gap: 6px; } .result-big { font-size: 44px; }
-  .frame { width: min(100%, max(248px, calc(100svh - 372px))); }
+  .frame { width: min(100%, max(248px, calc(100svh - 380px))); }
 }
 @media (max-height: 600px) and (max-aspect-ratio: 5/4) {
   .tagline { display: none; } .hud { min-height: 44px; } .levels { padding: 2px; } .statline { min-height: 26px; }

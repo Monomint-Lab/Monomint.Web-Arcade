@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.6.1
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.7.0
    로더·데일리 선택·칸 규칙·실수·힌트 단계기·결과·공유·adGate 연결 (1221-72 §1).
    튜토리얼·규칙 창·구역색·효과음은 ui.js, 규칙·힌트 계산은 engine.js, 판 그리기는 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 광고 버튼은 숨김)가 맡습니다. */
@@ -7,11 +7,12 @@
 
   var APP = '19-queenraged';
   var PACK_V = 'queens-pack-1.0.0';
-  var VER = '1.6.1';
+  var VER = '1.7.0';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
   var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI;
   var I18N = window.MonoMintI18n || null;
   var DAY_MS = 86400000;
+  var HEARTS = 3;
 
   function t(key, vars) {
     var s;
@@ -201,8 +202,9 @@
     var st = streakText();
     $('streakVal').textContent = st;
     $('streakWrap').hidden = !st;
-    $('missVal').textContent = '✕ ' + S.mistakes;
-    $('missVal').setAttribute('aria-label', t('stat.mistakes', { n: S.mistakes }));
+    var h = S.hearts == null ? HEARTS : S.hearts;
+    $('missVal').textContent = '♥♥♥'.slice(0, h) + '♡♡♡'.slice(h);
+    $('missVal').setAttribute('aria-label', t('stat.hearts', { a: h, n: S.mistakes }));
     $('timeVal').textContent = fmtTime(S.elapsed / 1000);
     var best = S.puzzle && S.mode !== 'archive' ? getBest() : null;
     $('bestVal').hidden = best === null;
@@ -250,10 +252,10 @@
     S.level = 'daily'; route();
   }
 
-  /* 아직 한 판도 안 끝낸 사람. 첫 판을 끝낼 때까지 상태줄을 숨긴다(도중에 켜면 판이 밀려 다음 탭이 빗나간다) */
+  /* 아직 한 판도 안 끝낸 사람: 첫 칸을 짚어 준다. 하트가 보여야 하므로 상태줄은 처음부터 켠다 */
   function firstRun() { return !store('best') && !store('arch') && log.plays() === 0; }
   function setPlayVisible(on) {
-    $('stage').hidden = !on; $('tools').hidden = !on; $('statline').hidden = firstRun();
+    $('stage').hidden = !on; $('tools').hidden = !on; $('statline').hidden = false;
     $('hook').hidden = !on && $('result').hidden;
   }
 
@@ -294,14 +296,14 @@
     pauseTimer();
     S.stash = {
       id: S.puzzle.id, snap: S.grid.snapshot(), elapsed: S.elapsed, mistakes: S.mistakes, hints: S.hints,
-      reveals: S.reveals, hintRows: S.hintRows, cleared: S.cleared, bankUsed: S.bankUsed
+      reveals: S.reveals, hintRows: S.hintRows, cleared: S.cleared, bankUsed: S.bankUsed, hearts: S.hearts || HEARTS
     };
   }
   function unstash() {
     var k = S.stash;
     S.stash = null;
     if (!k || S.mode !== 'daily' || k.id !== S.puzzle.id) { return; }
-    S.elapsed = k.elapsed; S.mistakes = k.mistakes; S.hints = k.hints; S.reveals = k.reveals; S.hintRows = k.hintRows; S.cleared = k.cleared; S.bankUsed = k.bankUsed || 0;
+    S.elapsed = k.elapsed; S.mistakes = k.mistakes; S.hints = k.hints; S.reveals = k.reveals; S.hintRows = k.hintRows; S.cleared = k.cleared; S.bankUsed = k.bankUsed || 0; S.hearts = k.hearts;
     S.started = true;
     clearHint(); endGuide();
     S.grid.restore(k.snap); refreshFlags();
@@ -319,7 +321,7 @@
   function startPuzzle(p, mode) {
     S.puzzle = p; S.mode = mode; S.over = false; S.started = false;
     S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false;
-    S.bankUsed = 0; S.bankNote = null; S.combo = 0;
+    S.bankUsed = 0; S.bankNote = null; S.combo = 0; S.hearts = HEARTS;
     P.gameplayStart();
     if (mode === 'daily') { S.level = 'daily'; }
     window.clearInterval(S.timer); S.running = false;
@@ -339,7 +341,10 @@
 
   function refreshFlags() {
     S.grid.clearFlags('conflict');
-    S.grid.flag(E.conflicts(S.puzzle.regions, stateGrid()), 'conflict');
+    var st = stateGrid();
+    var wrong = [];
+    st.forEach(function (row, r) { row.forEach(function (v, c) { if (v === 'place' && S.puzzle.solution[r] !== c) { wrong.push([r, c]); } }); });
+    S.grid.flag(E.conflicts(S.puzzle.regions, st).concat(wrong), 'conflict');
     decorate();
   }
   function decorate() { if (S.grid && S.puzzle && S.grid.size === S.puzzle.size) { UI.decorate(S.grid, S.puzzle.regions, stateGrid(), S.auto, t('auto.cell')); } }
@@ -351,22 +356,45 @@
     if (S.over) { return; }
     endGuide();
     if ((how === 'tap' || how === 'drag') && !S.started) { S.started = true; startTimer(); }
-    var why = null;
+    var bad = false;
     if (from === 'place' && to !== 'place') { S.combo = 0; }
     if (to === 'place' && how === 'tap') {
-      why = UI.clashReason(S.puzzle.regions, stateGrid(), r, c);
-      if (why) { S.mistakes += 1; renderStat(); say(t('why.' + why), true); }
-      S.combo = why ? 0 : S.combo + 1;
-      if (S.combo >= 2) { pop('👑×' + S.combo, S.grid.cellEl(r, c)); }
+      /* 정답 자리가 아니면 오답: 지금 부딪히지 않아도 하트가 줄어든다 */
+      bad = S.puzzle.solution[r] !== c;
+      if (bad) { S.combo = 0; loseHeart(UI.clashReason(S.puzzle.regions, stateGrid(), r, c)); }
+      else {
+        S.combo += 1;
+        if (S.combo >= 2) { pop('👑×' + S.combo, S.grid.cellEl(r, c)); }
+        if (S.combo >= 3) { say(t('combo.nice')); }
+      }
     }
     if (how === 'tap') {
-      UI.play(why ? 'bad' : to === 'place' ? 'crown' : 'mark', E.crownCount(stateGrid()));
-      if (to === 'place' && UI.soundOn() && navigator.vibrate) { try { navigator.vibrate(why ? [20, 40, 20] : 15); } catch (e) { /* 무시 */ } }
+      UI.play(bad ? 'bad' : to === 'place' ? 'crown' : 'mark', E.crownCount(stateGrid()));
+      if (to === 'place' && UI.soundOn() && navigator.vibrate) { try { navigator.vibrate(bad ? [20, 40, 20] : 15); } catch (e) { /* 무시 */ } }
     }
     renderCrowns();
     refreshFlags();
     renderTools();
     if (E.solved(S.puzzle.regions, stateGrid())) { finish(); }
+  }
+
+  /* 오답: 하트 -1, 판 흔들기, 도발 한 줄(부딪힌 이유가 있으면 이어서). 0개면 잠깐 보여 준 뒤 판을 비운다 */
+  function loseHeart(why) {
+    S.mistakes += 1;
+    S.hearts = Math.max(0, S.hearts - 1);
+    renderStat();
+    var frame = $('board').parentNode;
+    frame.classList.remove('q-shake'); void frame.offsetWidth; frame.classList.add('q-shake');
+    if (S.hearts > 0) { say(t('taunt.' + (S.mistakes % 3)) + (why ? ' ' + t('why.' + why) : ''), true); return; }
+    say(t('heart.out'), true);
+    var p = S.puzzle;
+    window.setTimeout(function () { refill(p); }, 1200);
+  }
+  /* 시간·실수·힌트 기록은 그대로 두고 판과 하트만 새로 */
+  function refill(p) {
+    if (S.over || S.puzzle !== p || S.hearts > 0) { return; }
+    S.grid.clear(); S.cleared = null; S.combo = 0; S.hearts = HEARTS;
+    S.ctx = null; refreshFlags(); renderStat(); renderTools();
   }
 
   /* 글자 없는 콤보 표시: 부딪히지 않고 이어 놓은 왕관, 그리고 연속 클리어 */
@@ -395,17 +423,17 @@
   }
 
   function revealStage(stage) {
-    var h = S.ctx.h, cells, i;
+    var h = S.ctx.h, cells, i, rule = h.type === 'step' && h.step.rule;
     S.hints += 1; S.reveals += 1;
     S.grid.clearFlags('hint');
     if (stage === 1) {
       cells = h.type === 'fix' ? h.cells : h.step.group;
       S.grid.flag(cells, 'hint'); decorate();
-      say(t(h.type === 'fix' ? 'hint.whereCell' : 'hint.where'));
+      say(t('hint.snark', { why: rule === 'R2' || rule === 'R3' ? t('hint.first.' + rule) : reasonText(h) }));
     } else if (stage === 2) {
       cells = h.type === 'fix' ? h.cells : h.step.cells;
       S.grid.flag(cells, 'hint'); decorate();
-      say(reasonText(h));
+      say(t(h.type === 'fix' ? (h.why === 'wrongCrown' ? 'hint.wrongCrown' : 'hint.sureCrown') : (h.step.act === 'place' ? 'hint.sureCrown' : 'hint.sureMark')));
       cells.forEach(function (p) { S.hintRows[p[0]] = true; });
     } else {
       cells = h.type === 'fix' ? h.cells : h.step.cells;
@@ -475,7 +503,7 @@
     Gate.offer({
       app: APP, placement: 'mistake_undo', limit: 1,
       give: { ko: t('ad.mistakeGive'), en: t('ad.mistakeGive') },
-      onReward: function () { S.mistakes = Math.max(0, S.mistakes - 1); renderStat(); }
+      onReward: function () { S.mistakes = Math.max(0, S.mistakes - 1); S.hearts = Math.min(HEARTS, S.hearts + 1); renderStat(); }
     }).then(function () { resumeTimer(); renderTools(); });
   }
 
@@ -660,7 +688,7 @@
       $('statline').hidden = true;
       return;
     }
-    $('statline').hidden = firstRun();
+    $('statline').hidden = false;
     var params = new URLSearchParams(window.location.search);
     var pick = pickBoard(S.pack, S.now, params);
     /* v1.3.0 도전 링크(1223-4 규격): t는 친구가 푼 시간(초). 숫자가 아니면 무시하고, 다른 안내가 없을 때만 한 줄 띄운다 */

@@ -805,6 +805,7 @@
     var bp = C.bulkPreview(st, reg), sb = $('sellAllBtn');
     sb.disabled = bp.cards < 1;
     sb.textContent = bp.cards < 1 ? t('sellAllNone') : t('sellAll', { p: fmt(bp.coins) });
+    shRender(reg);
     var shown = list.filter(function (c) {
       var have = st.owned[c.id] || 0;
       if (fRar && c.r !== fRar) return false;
@@ -819,7 +820,7 @@
         var have = st.owned[c.id] || 0, nw = isFresh(c.id);
         if (nw) fresh++;
         if (have > 0) html += '<button class="cell' + (nw ? ' is-fresh' : '') + '" type="button" data-id="' + c.id + '" aria-label="' + esc(t('a11y.card', { name: nameOf(c), rar: rar(c) }) + (nw ? ', ' + t('a11y.fresh') : '')) + '">' + cardHTML(c.id, { sm: true }) + (have > 1 ? '<span class="qty num">×' + have + '</span>' : '') + (nw ? '<i class="cell-new" aria-hidden="true"></i>' : '') + '</button>';
-        else html += '<div class="pocket miss" role="img" aria-label="' + esc(t('a11y.missing', { no: pad3(c.n) })) + '">' + C.art(c.id, true) + '<span class="no">No.' + pad3(c.n) + '</span></div>';
+        else html += '<button class="pocket miss" type="button" data-id="' + c.id + '" aria-label="' + esc(t('a11y.missing', { no: pad3(c.n) })) + '">' + C.art(c.id, true) + '<span class="no">No.' + pad3(c.n) + '</span></button>';
       });
       html += '</div>';
     }
@@ -845,10 +846,72 @@
       $('liveText').textContent = t('sold', { p: fmt(got.coins) });
     });
   }
+  /* ---------- 카드 교환소: 중복 → 조각 → 고른 카드 ---------- */
+  var shJust = null;
+  function shRender(reg) {
+    var pill = $('shPill'), n = st.shards || 0;
+    pill.textContent = t('shPill', { n: fmt(n) });
+    pill.setAttribute('aria-label', t('shPillA11y', { n: fmt(n) }));
+    var sp = C.shardPreview(st, reg), b = $('shAllBtn');
+    b.disabled = sp.cards < 1;
+    b.textContent = sp.cards < 1 ? t('shAllNone') : t('shAll', { n: fmt(sp.shards) });
+  }
+  function shBump() {
+    var pill = $('shPill');
+    if (reduce || !pill) return;
+    pill.classList.remove('is-bump'); void pill.offsetWidth; pill.classList.add('is-bump');
+  }
+  function shardAll() {
+    var sp = C.shardPreview(st, view);
+    if (sp.cards < 1) return;
+    confirmAsk(t('shAllConfirm', { n: sp.cards, s: fmt(sp.shards) }), function () {
+      var got = C.shardAllDupes(st, view);
+      save(); renderAlbum(); shBump();
+      if (SND) SND.flip(2);
+      $('liveText').textContent = t('shGot', { n: fmt(got.shards) });
+    }, 'shYes');
+  }
+  function tryShard() {
+    var c = C.BY_ID[detailId];
+    if (!c || c.keep || C.dupes(st, c.id) < 1) return;
+    var n = C.SHARD_GET[c.tier];
+    if (c.tier >= C.R_INDEX.legend) confirmAsk(t('shOneConfirm', { rar: rar(c), name: nameOf(c), n: fmt(n) }), doShard, 'shYes');
+    else doShard();
+  }
+  function doShard() {
+    var got = C.toShardOne(st, detailId);
+    if (!got) return;
+    save(); renderDetail();
+    if (screen === 'album') renderAlbum();
+    if (SND) SND.flip(1);
+    $('liveText').textContent = t('shGot', { n: fmt(got) });
+  }
+  function tryCraft() {
+    var id = detailId, c = C.BY_ID[id];
+    if (!c || !C.canCraft(st, id)) return;
+    var res = C.craft(st, id, today());
+    if (!res) return;
+    save(); markSeen(id);
+    shJust = id; back = false;
+    navIds = navFor(id);
+    renderDetail(); renderWallets();
+    if (screen === 'album') renderAlbum();
+    var dc = $('detailCard'), fx = TIER_FX[c.tier].c || TIER_FX[1].c;
+    if (!reduce) { void dc.offsetWidth; dc.classList.add('sh-reveal'); }
+    if (SND) SND.flip(c.tier);
+    buzz(c.tier >= 3 ? [20, 40, 30] : 18);
+    var p = centerOf(dc); burst(p.x, p.y, 10 + c.tier * 6, fx, 150);
+    $('liveText').textContent = t('shMade', { name: nameOf(c) });
+    if (res.completed) setTimeout(function () {
+      if (detailId === id) closeDetail();
+      showDone(c.reg);
+    }, reduce ? 0 : 900);
+  }
   var confirmGo = null;
-  function confirmAsk(text, go) {
+  function confirmAsk(text, go, yesKey) {
     confirmGo = go;
     $('confirmText').textContent = text;
+    $('confirmYes').textContent = t(yesKey || 'sellYes');
     $('confirmSheet').hidden = false;
     $('confirmNo').focus();
   }
@@ -898,13 +961,41 @@
     m.textContent = t(taleOpen ? 'taleLess' : 'taleMore');
     m.setAttribute('aria-expanded', String(taleOpen));
   }
+  /* a card not collected yet: only its sleeve, its rarity and what it costs in shards */
+  function renderMissing(c) {
+    var dc = $('detailCard');
+    dc.className = 'detail-card sh-miss';
+    dc.style.transform = '';
+    dc.innerHTML = '<div class="pocket sh-pocket">' + C.art(c.id, true) + '<span class="no">No.' + pad3(c.n) + '</span></div>';
+    $('detailNav').hidden = true;
+    $('detailPos').textContent = '';
+    $('detailTip').textContent = t('shMissHint');
+    $('detailName').textContent = t('shMissName');
+    $('detailEn').textContent = '';
+    var R = C.RARITIES[c.tier];
+    $('detailMeta').innerHTML = '<span class="tag tag--rar" style="--rc:' + RC[c.r] + '">' + esc(rar(c)) + ' · ' + R.code + ' ' + R.mark + '</span>' +
+      '<span class="tag">' + esc(regName(c.reg)) + ' · No.' + pad3(c.n) + '</span>';
+    $('detailTale').hidden = true; $('detailLore').hidden = true; $('detailSkill').hidden = true;
+    $('detailOwn').innerHTML = '<p class="own-n">' + esc(t('shPillA11y', { n: fmt(st.shards || 0) })) + '</p>';
+    $('sellBtn').hidden = true; $('shOneBtn').hidden = true;
+    var cost = C.craftCost(c.id), short = cost - (st.shards || 0), cb = $('shCraftBtn'), note = $('shNote');
+    cb.hidden = false;
+    cb.disabled = short > 0;
+    cb.textContent = t('shCraft', { n: fmt(cost) });
+    note.hidden = short <= 0;
+    note.textContent = short > 0 ? t('shShort', { n: fmt(short) }) : '';
+  }
   function renderDetail() {
     var c = C.BY_ID[detailId];
     if (!c) return;
+    if (!c.keep && !(st.owned[c.id] > 0)) { renderMissing(c); return; }
+    $('detailTale').hidden = false; $('detailSkill').hidden = false;
+    $('sellBtn').hidden = false; $('shCraftBtn').hidden = true; $('shNote').hidden = true;
     var dc = $('detailCard');
     dc.className = 'detail-card' + (back ? ' is-back' : '');
     dc.style.transform = '';
-    dc.innerHTML = '<div class="flipper">' + cardHTML(c.id) + backHTML() + '</div>';
+    var just = shJust === c.id; shJust = null;
+    dc.innerHTML = '<div class="flipper">' + cardHTML(c.id, { isNew: just }) + backHTML() + '</div>';
     var pos = navIds.indexOf(c.id), many = navIds.length > 1 && pos >= 0;
     $('detailNav').hidden = !many;
     $('detailPos').textContent = many ? t('navPos', { i: pos + 1, n: navIds.length }) : '';
@@ -932,6 +1023,9 @@
     if (c.keep) { sb.disabled = true; sb.textContent = t('keepNoSell'); }
     else if (have < 2) { sb.disabled = true; sb.textContent = t('sellNo'); }
     else { sb.disabled = false; sb.textContent = t('sellOne', { p: fmt(C.sellPrice(c.id)) }); }
+    var ob = $('shOneBtn');
+    ob.hidden = c.keep || have < 2;
+    if (!ob.hidden) ob.textContent = t('shOne', { n: fmt(C.SHARD_GET[c.tier]) });
   }
   function closeDetail() { $('detail').hidden = true; detailId = null; if (screen === 'album') renderAlbum(); }
   function trySell() {
@@ -2497,7 +2591,10 @@
     var segs = document.querySelectorAll('.seg-btn[data-filter]');
     for (var i = 0; i < segs.length; i++) segs[i].addEventListener('click', function () { filter = this.getAttribute('data-filter'); renderAlbum(); });
     $('sellAllBtn').addEventListener('click', sellAll);
-    function cellClick(e) { var b = e.target.closest('button.cell'); if (b) openDetail(b.getAttribute('data-id')); }
+    $('shAllBtn').addEventListener('click', shardAll);
+    $('shOneBtn').addEventListener('click', tryShard);
+    $('shCraftBtn').addEventListener('click', tryCraft);
+    function cellClick(e) { var b = e.target.closest('button.cell, button.miss'); if (b) openDetail(b.getAttribute('data-id')); }
     $('grid').addEventListener('click', cellClick);
     $('keepSlot').addEventListener('click', cellClick);
     $('detailClose').addEventListener('click', closeDetail);

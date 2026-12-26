@@ -171,7 +171,7 @@
       <span class="wallet" id="walletAlbum" aria-label="코인 200개"><i class="coin" aria-hidden="true"></i><b id="coinAlbum">200</b></span>
     </div>
     <div class="regions" id="albumRegions" role="group" aria-label="모음집 고르기" data-i18n-aria-label="a11y.regions"></div>
-    <div class="album-head"><h3 id="albumName">한국 모음집</h3><span id="albumCount">0/40</span></div>
+    <div class="album-head"><h3 id="albumName">한국 모음집</h3><span class="sh-pill num" id="shPill" aria-label="카드 조각 0개">조각 0</span><span id="albumCount">0/40</span></div>
     <div class="meter" aria-hidden="true"><i id="albumBar"></i></div>
     <p class="hint" id="albumLeft">완성까지 40장</p>
     <div class="rar-row" id="rarRow" role="group" aria-label="희귀도로 고르기" data-i18n-aria-label="a11y.rarRow"></div>
@@ -186,6 +186,7 @@
     </div>
     <div class="el-row" id="elRow" role="group" aria-label="속성으로 고르기" data-i18n-aria-label="a11y.elRow"></div>
     <button class="btn-ghost btn-sellall" id="sellAllBtn" type="button" disabled>팔 중복 카드가 없어요</button>
+    <button class="btn-ghost btn-sellall sh-allbtn" id="shAllBtn" type="button" disabled>조각으로 바꿀 중복이 없어요</button>
     <div class="album-shown" id="albumShown" hidden><span id="albumShownText" aria-live="polite"></span><button class="shown-clear" id="filterClear" type="button" data-i18n="filterClear">조건 지우기</button></div>
     <p class="album-fresh" id="albumFresh" hidden></p>
     <div class="binder" id="grid"></div>
@@ -407,6 +408,9 @@
       <div class="detail-skill" id="detailSkill"></div>
       <div class="detail-own" id="detailOwn"></div>
       <button class="btn-ghost" id="sellBtn" type="button">1장 팔기</button>
+      <button class="btn-ghost btn-ghost--gold sh-btn" id="shOneBtn" type="button" hidden>조각으로 바꾸기</button>
+      <button class="btn-ghost btn-ghost--gold sh-btn" id="shCraftBtn" type="button" hidden>조각으로 만들기</button>
+      <p class="sh-note" id="shNote" hidden></p>
       <button class="btn-main" id="detailClose" type="button" data-i18n="close">닫기</button>
     </div>
   </div>

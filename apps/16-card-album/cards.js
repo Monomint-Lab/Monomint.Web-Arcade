@@ -347,6 +347,50 @@
     s.coins += got.coins;
     return got;
   }
+  /* 카드 교환소: a duplicate becomes shards, shards make one missing card.
+     Up to 영웅 can go in bulk; 전설·신화 one at a time from the card. */
+  var SHARD_GET = [1, 3, 8, 20, 60, 200];
+  var SHARD_COST = [5, 15, 40, 100, 300, 1000];
+  var SHARD_MAX = 999999;
+  function toShardOne(s, id) {
+    var c = BY_ID[id];
+    if (!c || c.keep || dupes(s, id) < 1) return 0;
+    s.owned[id] -= 1;
+    var n = SHARD_GET[c.tier];
+    s.shards = Math.min(SHARD_MAX, (s.shards || 0) + n);
+    return n;
+  }
+  function shardPreview(s, reg) {
+    var shards = 0, cards = 0;
+    cardsOf(reg || s.region).forEach(function (c) {
+      if (c.tier > R_INDEX.hero) return;
+      var d = dupes(s, c.id);
+      shards += d * SHARD_GET[c.tier]; cards += d;
+    });
+    return { shards: shards, cards: cards };
+  }
+  function shardAllDupes(s, reg) {
+    reg = reg || s.region;
+    var got = shardPreview(s, reg);
+    cardsOf(reg).forEach(function (c) {
+      if (c.tier > R_INDEX.hero) return;
+      var d = dupes(s, c.id);
+      if (d > 0) s.owned[c.id] -= d;
+    });
+    s.shards = Math.min(SHARD_MAX, (s.shards || 0) + got.shards);
+    return got;
+  }
+  function craftCost(id) { var c = BY_ID[id]; return c && !c.keep ? SHARD_COST[c.tier] : 0; }
+  function canCraft(s, id) {
+    var c = BY_ID[id];
+    return !!c && !c.keep && !(s.owned[id] > 0) && (s.shards || 0) >= SHARD_COST[c.tier];
+  }
+  function craft(s, id, today) {
+    if (!canCraft(s, id)) return null;
+    s.shards -= SHARD_COST[BY_ID[id].tier];
+    s.crafted = (s.crafted || 0) + 1;
+    return giveCard(s, id, today);
+  }
   function miniReward(hits) {
     hits = Math.max(0, Math.min(5, Math.floor(hits) || 0));
     return { coins: MINI_REWARD[hits], grade: MINI_GRADE[hits] };
@@ -375,7 +419,9 @@
     cardsOf: cardsOf, ownedCount: ownedCount, rarityCount: rarityCount, isDone: isDone, dupes: dupes, packsToGuarantee: packsToGuarantee,
     priceOf: priceOf, setRegion: setRegion, openPack: openPack, giveCard: giveCard,
     ATT_DAYS: ATT_DAYS, ATT_COINS: ATT_COINS, canAttend: canAttend, attend: attend, sellPrice: sellPrice, sellOne: sellOne,
-    bulkPreview: bulkPreview, sellAllDupes: sellAllDupes, miniReward: miniReward, art: art, frame: frame, back: back
+    bulkPreview: bulkPreview, sellAllDupes: sellAllDupes, miniReward: miniReward,
+    SHARD_GET: SHARD_GET, SHARD_COST: SHARD_COST, toShardOne: toShardOne, shardPreview: shardPreview, shardAllDupes: shardAllDupes,
+    craftCost: craftCost, canCraft: canCraft, craft: craft, art: art, frame: frame, back: back
   };
   if (NODE) module.exports = API;
   else root.MMCards = API;

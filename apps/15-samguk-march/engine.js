@@ -48,9 +48,11 @@
      The page takes all three from paceFor(stage). */
   var VANGUARD_CD = 0.25;
   var SALLY_AT = 0.5;
-  /* numbers set with bot battles: stage 1 stays easy, later chapters stay close to where they were */
+  /* numbers set with bot battles (all 65 places): four free soldiers swung later places to 0% or near 100%, so
+     only the two opening places get the full rush; elsewhere one soldier is free and the enemy opens as before */
   function paceFor(st) {
-    return { vanguard: 4, foeVanguard: st.ev || st.ch === 2 ? 3 : 2, sally: st.n <= 2 ? 0.35 : 0.6 };
+    if (st.n <= 2) return { vanguard: 4, foeVanguard: 2, sally: 0.35 };
+    return { vanguard: 1, foeVanguard: 0, sally: 1 };
   }
   var SEP_GAP = 0.8, SEP_SPEED = 1.6, LANE_W = 64, CROWD = 40, STICK = 10;   /* sideways spread: lanes, lanes/s, px */
   var BODY = 9;                           // half body width used for "in range"
@@ -1495,7 +1497,7 @@
   }
 
   return {
-    VERSION: '1.23.1',
+    VERSION: '1.24.0',
     REVIVE_AT: REVIVE_AT, REVIVE_S: REVIVE_S,
     MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
     missionsFor: missionsFor, missionStep: missionStep,

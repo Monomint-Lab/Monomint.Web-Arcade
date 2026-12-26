@@ -278,6 +278,7 @@
     return out;
   }
 
+  var REVIVE_AT = 0.3, REVIVE_S = 60;
   function farmRate(lv) { return FOOD_RATE * (1 + 0.2 * (lv - 1)); }
   function farmCost(lv) { return 40 * lv; }          // Lv2 → 3 costs 80 (plan mockup)
   function foodCap(lv) { return 300 + 150 * lv; }
@@ -750,6 +751,7 @@
     u.lane = this.terr.file ? 2 : (rear ? [0, 4, 1, 3, 2] : [2, 1, 3, 0, 4])[nth % 5];
     this.units.push(u);
     s.deployed++;
+    (s.byCls || (s.byCls = {}))[d.cls] = (s.byCls[d.cls] || 0) + 1;   // for the defeat tip
     this.emit({ k: 'spawn', side: side, x: u.x, lane: u.lane, uid: u.uid, id: d.id, tier: d.tier });
     return u;
   };
@@ -1168,6 +1170,22 @@
     }
   };
 
+  /* 부활: once per battle, after a defeat that left the enemy castle at REVIVE_AT or less. My castle goes back to half,
+     food fills up, and there is at least REVIVE_S more on the clock. No die is rolled, so a seed still replays the same. */
+  Battle.prototype.canRevive = function () {
+    var foe = this.sides[1];
+    return this.over && this.winner === 1 && this.endCause !== 'quit' && !this.revived && foe.castle / foe.castleMax <= REVIVE_AT;
+  };
+  Battle.prototype.revive = function () {
+    if (!this.canRevive()) return false;
+    var me = this.sides[0];
+    me.castle = Math.round(me.castleMax * 0.5);
+    me.food = foodCap(me.farm);
+    this.roundS = Math.max(this.roundS, this.t + REVIVE_S);
+    this.over = false; this.winner = -1; this.endCause = ''; this.revived = true;
+    return true;
+  };
+
   Battle.prototype.finish = function (winner, cause) {
     this.over = true;
     this.winner = winner;
@@ -1415,6 +1433,7 @@
 
   return {
     VERSION: '1.23.1',
+    REVIVE_AT: REVIVE_AT, REVIVE_S: REVIVE_S,
     MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
     missionsFor: missionsFor, missionStep: missionStep,
     pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor, trainCost: trainCost, trainCheck: trainCheck,

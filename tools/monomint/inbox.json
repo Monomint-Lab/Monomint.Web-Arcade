@@ -1950,10 +1950,10 @@
   {
     "id": "20261226-090021-187",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-26T09:00:21",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-26T09:01:14",
+    "result": "점검 정상 · 17-mind-tests (36/39) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Services/apps/17-mind-tests/\n[주의] 사이트맵 못 읽음: https://monomint-lab.github.io/Monomint.ReviewReply/sitemap.xml (사이트맵을 못 읽었다: https://monomint-lab.github.io/Monomint.ReviewReply/sitemap.xml (HTTP Error 404: Not Found))\n[주의] 사이트맵 못 읽음: https://monomint-lab.github.io/Monomint.ClipBrief/sitemap.xml (사이트맵을 못 읽었다: https://monomint-lab.github.io/Monomint.ClipBrief/sitemap.xml (HTTP Error 404: Not Found))\n[주의] 사이트맵 못 읽음: https://monomint-lab.github.io/Monomint.MintDungeon/sitemap.xml (사이트맵을 못 읽었다: https://monomint-lab.github.io/Monomint.MintDungeon/sitemap.xml (HTTP Error 404: Not Found))",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-26T09:01:08"

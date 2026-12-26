@@ -191,6 +191,7 @@
         <span class="cx-head"><b data-i18n="codexHead">장수 도감</b><em id="codexCount">0 / 27</em></span>
         <i class="cx-track" aria-hidden="true"><i id="codexFill"></i></i>
         <span class="cx-tiers" id="codexTiers"></span>
+        <span class="cx-bonus" id="codexBonus"></span>
       </span>
       <span class="cx-go" aria-hidden="true">›</span>
     </button>
@@ -232,6 +233,10 @@
       <span class="bar-count" id="slotCount">6/27</span>
     </div>
     <p class="hint" id="rosterHint" data-i18n="rosterHint">카드를 눌러 살펴보고, 조각과 엽전으로 레벨을 올려요.</p>
+    <div class="collect">
+      <i class="cx-track" aria-hidden="true"><i id="rosterFill"></i></i>
+      <p id="rosterBonus"></p>
+    </div>
     <div class="codex" id="codex"></div>
     <div class="detail" id="detail" aria-live="polite"></div>
     <button class="btn-main" id="rosterDone" type="button" data-i18n="done">돌아가기</button>
@@ -256,10 +261,10 @@
     </button>
     <div class="g-btns">
       <button class="btn-ghost g-pull" id="pull1" type="button"><span class="g-pn" data-i18n="pull1n">1회 모집</span><span class="g-pc"><i class="g-coin" aria-hidden="true"></i><b id="pull1Cost">100</b></span></button>
-      <button class="btn-main g-pull" id="pull10" type="button"><span class="g-pn" data-i18n="pull10n">10회 모집</span><span class="g-pc"><i class="g-coin" aria-hidden="true"></i><b id="pull10Cost">900</b></span><em class="g-bonus" data-i18n="pull10b">영웅 1명 약속</em></button>
+      <button class="btn-main g-pull" id="pull10" type="button"><span class="g-pn" data-i18n="pull10n">10회 모집</span><span class="g-pc"><i class="g-coin" aria-hidden="true"></i><b id="pull10Cost">900</b></span><em class="g-bonus" id="pull10Bonus" data-i18n="pull10first">첫 10회 전설 확정</em></button>
     </div>
     <p class="g-rates" data-i18n="rates">일반 60% · 희귀 30% · 영웅 9.4% · 전설 0.6%</p>
-    <p class="g-rates" data-i18n="ratesNote">10회 모집에는 영웅 이상 1명 · 30회마다 영웅 이상 뽑기권 1장(전설 5%)</p>
+    <p class="g-rates" data-i18n="ratesNote">10회 모집에는 영웅 이상 1명(첫 10회는 전설 1명 확정, 한 번만) · 30회마다 영웅 이상 뽑기권 1장(전설 5%)</p>
     <p class="g-rates" data-i18n="gachaNow">아직 일반·희귀 등급 장수가 없어서, 일반은 병사 조각 1개, 희귀는 장수 조각 2개로 나와요.</p>
     <p class="fine" data-i18n="gachaFine">돈을 내는 뽑기와 광고는 없어요 · 엽전은 전투로만 모아요</p>
     <div class="g-flash" id="gFlash" hidden aria-hidden="true"></div>

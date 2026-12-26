@@ -737,6 +737,8 @@
     var hpMul = ((s.bonus === 'shu' && d.nation === 'shu') ? 1 + U.NATION_BONUS.shu.hp : 1) * lvMul;
     var atkMul = ((s.bonus === 'wei' && d.nation === 'wei') ? 1 + U.NATION_BONUS.wei.atk : 1) * lvMul;
     hpMul *= 1 + (s.bondHp[d.id] || 0); atkMul *= 1 + (s.bondAtk[d.id] || 0);   /* v1.7.0 인연 */
+    var own = side === 0 ? Math.max(0, Math.min(COLLECT_MAX, this.cfg.myBonus || 0)) : 0;   /* 도감 모음 보너스 */
+    hpMul *= 1 + own; atkMul *= 1 + own;
     var u = {
       uid: this.nextId++, side: side, def: d, nation: sl.nation, lv: lv,
       x: side === 0 ? RIGHT_FRONT - SPAWN_GAP : LEFT_FRONT + SPAWN_GAP,
@@ -1320,6 +1322,10 @@
   var SHARDS = { common: 1, rare: 2, hero: 5, legend: 10 };  // what a pull gives when it is not a new face
   var RECRUIT = { common: 3, rare: 6, hero: 10, legend: 20 }; // shards that recruit someone you do not have yet
   var LV_MAX = 10;
+  /* 도감 모음 보너스: every COLLECT_EVERY units held give my side COLLECT_STEP more 체력·공격, up to COLLECT_MAX.
+     Only a battle given cfg.myBonus has it; the enemy never does. */
+  var COLLECT_EVERY = 20, COLLECT_STEP = 0.01, COLLECT_MAX = 0.05;
+  function collectBonus(held) { return Math.min(Math.round(COLLECT_MAX / COLLECT_STEP), Math.floor((held || 0) / COLLECT_EVERY)) * COLLECT_STEP; }
   /* v1.15.0: soldiers never come from 장수 모집, so they level with coins only (before, a soldier stopped at Lv4
      because Lv5 asked for shards no pull could give). A soldier step costs a little more coin instead. */
   function levelCost(lv, tier) {
@@ -1357,12 +1363,14 @@
     if (mode === 'ticket') tier = r < TICKET_LEGEND ? 'legend' : 'hero';
     else {
       st.pity = (st.pity || 0) + 1;
-      if (r < RATES.legend) tier = 'legend';
+      if (mode === 'legend' || r < RATES.legend) tier = 'legend';
       else if (mode === 'hero' || r < RATES.legend + RATES.hero) tier = 'hero';
       else if (r < RATES.legend + RATES.hero + RATES.rare) tier = 'rare';
       else tier = 'common';
     }
     var pool = ofTier(tier);   // v1.14.0: every grade now has its own faces (rare 18 · common 48)
+    /* the promised legend of the first ten is one you do not have yet, while there is one */
+    if (mode === 'legend') { var fresh = pool.filter(function (x) { return !st.owned[x]; }); if (fresh.length) pool = fresh; }
     var id = pool[Math.floor(rand() * pool.length)];
     var isNew = !st.owned[id];
     if (isNew) st.owned[id] = true;
@@ -1373,14 +1381,18 @@
     else if (st.pity >= TICKET_EVERY) { st.pity -= TICKET_EVERY; st.tickets = (st.tickets || 0) + 1; out.earned = true; }
     return out;
   }
-  /* n pulls; ten at once always hold at least one hero or legend */
+  /* n pulls; ten at once always hold at least one hero or legend. The very first ten of a record
+     (st.firstTen not set yet) holds a legend for sure, once: the flag is then set for good. */
   function pullMany(rand, st, n) {
-    var out = [], good = false;
+    var out = [], good = false, legend = false, first = n >= 10 && !st.firstTen;
     for (var i = 0; i < n; i++) {
-      var res = pull(rand, st, n >= 10 && i === n - 1 && !good ? 'hero' : '');
+      var last = n >= 10 && i === n - 1;
+      var res = pull(rand, st, last && first && !legend ? 'legend' : last && !good ? 'hero' : '');
       if (res.tier === 'hero' || res.tier === 'legend') good = true;
+      if (res.tier === 'legend') legend = true;
       out.push(res);
     }
+    if (first) st.firstTen = true;
     return out;
   }
   /* spend one ticket */
@@ -1439,6 +1451,7 @@
     pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor, trainCost: trainCost, trainCheck: trainCheck,
     RATES: RATES, TICKET_EVERY: TICKET_EVERY, TICKET_LEGEND: TICKET_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
+    collectBonus: collectBonus, COLLECT_EVERY: COLLECT_EVERY, COLLECT_STEP: COLLECT_STEP, COLLECT_MAX: COLLECT_MAX,
     Battle: Battle,
     SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
     leadsOf: leadsOf, STYLES: STYLES, STYLE_IDS: STYLE_IDS, pickStyle: pickStyle, SKILL_SLOTS: SKILL_SLOTS, SKILL2_FILL: SKILL2_FILL, TEAM_MAX: TEAM_MAX,

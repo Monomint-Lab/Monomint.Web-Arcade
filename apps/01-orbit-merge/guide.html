@@ -9,12 +9,12 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="별수없다 가이드·공략 — 조작법부터 고득점 전략까지">
+<meta data-i18n-content="og.title" property="og:title" content="별수없다 가이드·공략 — 조작법부터 고득점 전략까지">
 <meta property="og:description" content="5×8 보드 규칙, 코어 1~6등급과 6+6 폭발, 동시 합체·연쇄·되돌리기·FEVER 공략, 일일 챌린지와 기록, FAQ.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/guide.html">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="별수없다 가이드·공략 — 조작법부터 고득점 전략까지">
+<meta data-i18n-content="og.title" name="twitter:title" content="별수없다 가이드·공략 — 조작법부터 고득점 전략까지">
 <meta name="twitter:description" content="5×8 보드 규칙, 코어 1~6등급과 6+6 폭발, 동시 합체·연쇄·되돌리기·FEVER 공략, 일일 챌린지와 기록, FAQ.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <title>별수없다 가이드·공략 · MonoMint</title>
@@ -535,7 +535,7 @@
 </head>
 <body>
 
-<a class="skip" href="#main">본문으로</a>
+<a data-i18n="g.0" class="skip" href="#main">본문으로</a>
 
 <header class="mm-top">
   <div class="mm-top-in">
@@ -552,137 +552,132 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.19.0</span>
-      <a class="mm-navlink mm-navlink--mint" href="./">플레이</a>
+      <span class="mm-pill">v1.19.0</span><span data-lang-slot></span>
+      <a data-i18n="g.1" class="mm-navlink mm-navlink--mint" href="./">플레이</a>
     </div>
   </div>
 </header>
 
 <div class="wrap">
 <main id="main">
-  <!-- Shown only to an English visitor: the guide itself is still Korean. -->
-  <div id="enNotice" hidden style="margin:0 0 18px;padding:11px 14px;border:1px solid rgba(255,201,60,.35);border-left:3px solid #ffc93c;border-radius:10px;background:rgba(255,201,60,.07);color:#cfe9e2;font-size:12.5px;line-height:1.6;">
-    This guide is written in Korean for now. <a href="./" style="display:flex;align-items:center;min-height:44px;width:fit-content;">Back to the game →</a>
-  </div>
-
   <p class="eyebrow mm-cap mm-cap--tint">GUIDE · STARSTUCK</p>
-  <h1 class="mm-h1">별수없다 <span>가이드 &amp; 공략</span></h1>
-  <p class="lede mm-body">
+  <h1 data-i18n-html="g.2" class="mm-h1">별수없다 <span>가이드 &amp; 공략</span></h1>
+  <p data-i18n="g.3" class="lede mm-body">
     5칸 × 8줄 보드에 코어를 떨어뜨려 같은 등급끼리 합치는 게임입니다.
     이 페이지 한 장이면 조작법부터 동시 합체·연쇄·FEVER 공략, 일일 챌린지, 기록·사운드·접근성까지 전부 확인할 수 있습니다.
     설치도 회원가입도 필요 없고, 점수 기록은 이 기기 안에만 남습니다.
   </p>
 
-  <div class="cta-row">
+  <div data-i18n-html="g.4" class="cta-row">
     <a class="btn btn--primary mm-btn" href="./">▶ 별수없다 바로 플레이</a>
     <a class="btn mm-btn mm-btn--ghost" href="../../">MonoMint 홈</a>
   </div>
 
-  <nav aria-label="목차">
+  <nav data-i18n-aria-label="g.5" aria-label="목차">
     <ul class="toc">
-      <li><a href="#play">조작법</a></li>
-      <li><a href="#cores">코어 등급</a></li>
-      <li><a href="#score">고득점 공략</a></li>
-      <li><a href="#daily">일일 챌린지</a></li>
+      <li data-i18n-html="g.6"><a href="#play">조작법</a></li>
+      <li data-i18n-html="g.7"><a href="#cores">코어 등급</a></li>
+      <li data-i18n-html="g.8"><a href="#score">고득점 공략</a></li>
+      <li data-i18n-html="g.9"><a href="#daily">일일 챌린지</a></li>
       <li><a href="#faq">FAQ</a></li>
     </ul>
   </nav>
 
   <!-- ============ 01 ============ -->
   <section class="card mm-card" id="play">
-    <h2 class="mm-h2"><span class="num">01</span>게임 소개와 조작법</h2>
-    <p>
+    <h2 data-i18n-html="g.10" class="mm-h2"><span class="num">01</span>게임 소개와 조작법</h2>
+    <p data-i18n-html="g.11">
       보드는 가로 5칸, 세로 8줄입니다. 위에서 코어가 한 개씩 내려오고, 놓은 자리에서 <b>같은 등급의 코어가 위·아래·좌·우로 맞닿으면</b>
       둘이 합쳐져 한 단계 위 등급의 코어 하나가 됩니다. 합쳐진 코어는 옆에 있는 같은 등급 코어와 다시 합쳐질 수 있어,
       한 번의 낙하로 여러 단계가 연달아 터지는 <b>연쇄</b>가 일어납니다.
       게임이 끝나는 조건은 <b>꽉 찬 열 두 개</b>입니다. 5개 열 중 <b>2개 열이 맨 위(8칸)까지 차면</b> 그 판이 끝납니다.
       한 열이 가득 차도 다른 열에 자리가 있으면 계속 플레이할 수 있고, 화면 위 2칸 신호등의 첫 칸이 켜져 남은 여유를 알려 줍니다.
     </p>
-    <p>
+    <p data-i18n-html="g.12">
       여기에 더해 <b>바닥이 일정 수마다 한 줄씩 솟아오릅니다</b>. 처음에는 낙하 <b>10수</b>마다, 점수가 오르면 <b>9수·8수</b>마다로 조금씩 빨라집니다.
       상승하면 다섯 열이 한 칸씩 위로 밀리므로 위쪽 여유가 곧 판의 수명이고, 보드 위 <b>상승 N수</b> 카운터가 다음 상승까지 남은 낙하 수를 알려 줍니다.
       아래에서 새로 들어오는 코어는 <b>바로 위 코어·왼쪽 열의 맨 아래 코어</b>와 등급이 겹치지 않게 골라지므로, 저절로 합쳐져 점수가 새지 않습니다.
     </p>
 
-    <h3 class="mm-h3">터치 조작 <span class="tag">모바일</span></h3>
+    <h3 data-i18n-html="g.13" class="mm-h3">터치 조작 <span class="tag">모바일</span></h3>
     <ul>
-      <li><b>끌어서 조준</b> — 보드를 좌우로 끌면 조준 열이 손끝을 따라옵니다. 끌고 있는 동안 착지 칸과 합체될 코어가 미리 표시됩니다.</li>
-      <li><b>손을 떼면 낙하</b> — 조준한 열에 코어가 떨어집니다.</li>
-      <li><b>두 번째 탭 = 슬램</b> — 코어가 떠 있는 동안 한 번 더 탭하면 남은 거리를 빠르게 마저 내려 바로 착지합니다. 이미 어떤 코어가 떨어지고 있을 때의 탭은 새 코어를 놓지 않고 슬램으로만 이어집니다.</li>
+      <li data-i18n-html="g.14"><b>끌어서 조준</b> — 보드를 좌우로 끌면 조준 열이 손끝을 따라옵니다. 끌고 있는 동안 착지 칸과 합체될 코어가 미리 표시됩니다.</li>
+      <li data-i18n-html="g.15"><b>손을 떼면 낙하</b> — 조준한 열에 코어가 떨어집니다.</li>
+      <li data-i18n-html="g.16"><b>두 번째 탭 = 슬램</b> — 코어가 떠 있는 동안 한 번 더 탭하면 남은 거리를 빠르게 마저 내려 바로 착지합니다. 이미 어떤 코어가 떨어지고 있을 때의 탭은 새 코어를 놓지 않고 슬램으로만 이어집니다.</li>
     </ul>
-    <p class="note">드롭 직후 아주 짧은 순간(약 0.12초)의 입력은 손이 미끄러진 것으로 보고 무시합니다. 그래서 낙하 버튼을 세게 눌러도 코어가 곧바로 꽂히지 않습니다.</p>
+    <p data-i18n="g.17" class="note">드롭 직후 아주 짧은 순간(약 0.12초)의 입력은 손이 미끄러진 것으로 보고 무시합니다. 그래서 낙하 버튼을 세게 눌러도 코어가 곧바로 꽂히지 않습니다.</p>
 
-    <h3 class="mm-h3">키보드 조작 <span class="tag">데스크톱</span></h3>
+    <h3 data-i18n-html="g.18" class="mm-h3">키보드 조작 <span class="tag">데스크톱</span></h3>
     <div class="scroll-x">
       <table>
         <thead>
-          <tr><th>키</th><th>동작</th></tr>
+          <tr><th data-i18n="g.19">키</th><th data-i18n="g.20">동작</th></tr>
         </thead>
         <tbody>
-          <tr><td><code>1</code> ~ <code>5</code></td><td>1~5번째 열로 바로 조준</td></tr>
-          <tr><td><code>←</code> <code>→</code> · <code>A</code> <code>D</code></td><td>조준 열을 한 칸씩 이동</td></tr>
-          <tr><td><code>Space</code> · <code>Enter</code> · <code>↓</code> · <code>S</code></td><td>코어 낙하 / 낙하 중이면 슬램</td></tr>
-          <tr><td><code>H</code></td><td>방금 놓은 1수 되돌리기 (판당 3회, <code>Z</code>도 가능)</td></tr>
-          <tr><td><code>M</code></td><td>전체 소리 켜기 / 끄기 (효과음 + 배경음악)</td></tr>
-          <tr><td><code>R</code></td><td>즉시 재시작 (이번 판 점수가 최고 기록이면 BEST에 남음)</td></tr>
-          <tr><td><code>P</code> · <code>Esc</code></td><td>게임 중 일시정지 / 계속하기 (화면 아래 ⏸ 버튼과 같음)</td></tr>
-          <tr><td><code>Esc</code></td><td>기록·설정 시트가 열려 있으면 먼저 닫기</td></tr>
+          <tr><td><code>1</code> ~ <code>5</code></td><td data-i18n="g.21">1~5번째 열로 바로 조준</td></tr>
+          <tr><td><code>←</code> <code>→</code> · <code>A</code> <code>D</code></td><td data-i18n="g.22">조준 열을 한 칸씩 이동</td></tr>
+          <tr><td><code>Space</code> · <code>Enter</code> · <code>↓</code> · <code>S</code></td><td data-i18n="g.23">코어 낙하 / 낙하 중이면 슬램</td></tr>
+          <tr><td><code>H</code></td><td data-i18n-html="g.24">방금 놓은 1수 되돌리기 (판당 3회, <code>Z</code>도 가능)</td></tr>
+          <tr><td><code>M</code></td><td data-i18n="g.25">전체 소리 켜기 / 끄기 (효과음 + 배경음악)</td></tr>
+          <tr><td><code>R</code></td><td data-i18n="g.26">즉시 재시작 (이번 판 점수가 최고 기록이면 BEST에 남음)</td></tr>
+          <tr><td><code>P</code> · <code>Esc</code></td><td data-i18n="g.27">게임 중 일시정지 / 계속하기 (화면 아래 ⏸ 버튼과 같음)</td></tr>
+          <tr><td><code>Esc</code></td><td data-i18n="g.28">기록·설정 시트가 열려 있으면 먼저 닫기</td></tr>
         </tbody>
       </table>
     </div>
 
-    <h3 class="mm-h3">한 판의 흐름</h3>
+    <h3 data-i18n="g.29" class="mm-h3">한 판의 흐름</h3>
     <ul>
-      <li><b>시작하기</b> — 일반 모드. 최고 점수와 최근 기록이 함께 갱신됩니다.</li>
-      <li><b>오늘의 챌린지</b> — 목표 점수가 정해진 일일 모드. 아래 4장에서 자세히 설명합니다.</li>
-      <li>보드 오른쪽 위 <b>막대 그래프 버튼</b>을 누르면 기록·설정 시트가 열립니다. 플레이 중에는 트레이 오른쪽 <b>↻</b> 버튼으로 재시작할 수 있습니다(한 번 누우면 대기, 한 번 더 누르면 실행).</li>
+      <li data-i18n-html="g.30"><b>시작하기</b> — 일반 모드. 최고 점수와 최근 기록이 함께 갱신됩니다.</li>
+      <li data-i18n-html="g.31"><b>오늘의 챌린지</b> — 목표 점수가 정해진 일일 모드. 아래 4장에서 자세히 설명합니다.</li>
+      <li data-i18n-html="g.32">보드 오른쪽 위 <b>막대 그래프 버튼</b>을 누르면 기록·설정 시트가 열립니다. 플레이 중에는 트레이 오른쪽 <b>↻</b> 버튼으로 재시작할 수 있습니다(한 번 누우면 대기, 한 번 더 누르면 실행).</li>
     </ul>
   </section>
 
   <!-- ============ 02 ============ -->
   <section class="card mm-card" id="cores">
-    <h2 class="mm-h2"><span class="num">02</span>코어 1~6등급과 6+6 폭발</h2>
-    <p>
+    <h2 data-i18n-html="g.33" class="mm-h2"><span class="num">02</span>코어 1~6등급과 6+6 폭발</h2>
+    <p data-i18n-html="g.34">
       코어는 모두 둥근 <b>별(★)</b> 모양이며, 1등급부터 6등급까지 여섯 종류입니다. 등급마다 <b>색</b>과 <b>문양</b>이 다르고, 코어 안쪽에 숫자와 함께
       고유 문양(원·이중 원·삼각형·다이아몬드·오각형·육각형)이 그려집니다. 색이 잘 구분되지 않는 환경에서도 모양만으로 등급을 읽을 수 있습니다.
     </p>
 
     <ul class="ladder">
-      <li><span class="core l1">1</span>1등급 · 원</li>
-      <li><span class="core l2">2</span>2등급 · 이중 원</li>
-      <li><span class="core l3">3</span>3등급 · 삼각형</li>
-      <li><span class="core l4">4</span>4등급 · 다이아몬드</li>
-      <li><span class="core l5">5</span>5등급 · 오각형</li>
-      <li><span class="core l6">6</span>6등급 · 육각형</li>
+      <li data-i18n-html="g.35"><span class="core l1">1</span>1등급 · 원</li>
+      <li data-i18n-html="g.36"><span class="core l2">2</span>2등급 · 이중 원</li>
+      <li data-i18n-html="g.37"><span class="core l3">3</span>3등급 · 삼각형</li>
+      <li data-i18n-html="g.38"><span class="core l4">4</span>4등급 · 다이아몬드</li>
+      <li data-i18n-html="g.39"><span class="core l5">5</span>5등급 · 오각형</li>
+      <li data-i18n-html="g.40"><span class="core l6">6</span>6등급 · 육각형</li>
     </ul>
 
     <div class="scroll-x">
       <table>
         <thead>
-          <tr><th>등급</th><th>문양</th><th>코어 색</th><th>합체 기본 점수</th></tr>
+          <tr><th data-i18n="g.41">등급</th><th data-i18n="g.42">문양</th><th data-i18n="g.43">코어 색</th><th data-i18n="g.44">합체 기본 점수</th></tr>
         </thead>
         <tbody>
-          <tr><td>1</td><td>원</td><td>시안</td><td class="num">10점</td></tr>
-          <tr><td>2</td><td>이중 원</td><td>블루</td><td class="num">16점</td></tr>
-          <tr><td>3</td><td>삼각형</td><td>바이올렛</td><td class="num">24점</td></tr>
-          <tr><td>4</td><td>다이아몬드</td><td>핑크</td><td class="num">37점</td></tr>
-          <tr><td>5</td><td>오각형</td><td>오렌지</td><td class="num">58점</td></tr>
-          <tr><td>6</td><td>육각형</td><td>골드</td><td class="num">6+6 폭발 600점</td></tr>
+          <tr><td>1</td><td data-i18n="g.45">원</td><td data-i18n="g.46">시안</td><td data-i18n="g.47" class="num">10점</td></tr>
+          <tr><td>2</td><td data-i18n="g.48">이중 원</td><td data-i18n="g.49">블루</td><td data-i18n="g.50" class="num">16점</td></tr>
+          <tr><td>3</td><td data-i18n="g.51">삼각형</td><td data-i18n="g.52">바이올렛</td><td data-i18n="g.53" class="num">24점</td></tr>
+          <tr><td>4</td><td data-i18n="g.54">다이아몬드</td><td data-i18n="g.55">핑크</td><td data-i18n="g.56" class="num">37점</td></tr>
+          <tr><td>5</td><td data-i18n="g.57">오각형</td><td data-i18n="g.58">오렌지</td><td data-i18n="g.59" class="num">58점</td></tr>
+          <tr><td>6</td><td data-i18n="g.60">육각형</td><td data-i18n="g.61">골드</td><td data-i18n="g.62" class="num">6+6 폭발 600점</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="note">
+    <p data-i18n="g.63" class="note">
       표의 점수는 합체 한 번에 들어오는 기본값입니다. 여기에 연쇄 배수(최대 ×5)와 FEVER(×2)가 곱해지므로,
       같은 합체라도 어디에 끼워 넣느냐에 따라 점수가 크게 달라집니다. 등급이 높을수록 기본 점수도 가파르게 올라갑니다.
     </p>
 
-    <h3 class="mm-h3">6+6 코어 폭발 <span class="tag">최고 등급</span></h3>
-    <p>
+    <h3 data-i18n-html="g.64" class="mm-h3">6+6 코어 폭발 <span class="tag">최고 등급</span></h3>
+    <p data-i18n-html="g.65">
       6등급은 최고 등급이라 더 합쳐지지 않습니다. 대신 <b>6 두 개가 맞닿으면 새 코어가 생기지 않고 둘이 함께 사라지며</b>
       600점(연쇄 배수 적용)이 들어옵니다. 화면에는 금빛 충격파와 파편이 크게 터집니다.
       높은 등급 두 개를 한꺼번에 비우는 유일한 수단이라, 천장이 가까워질 때 판을 숨통 트이게 하는 비상구로 쓰입니다.
     </p>
-    <div class="callout">
+    <div data-i18n-html="g.66" class="callout">
       <b>주의</b> — 6은 폭발만 하므로 6이 쌓이는 순간 그 열은 사실상 막힌 열이 됩니다.
       6이 하나 보이면 다음 6이 올 자리를 미리 비워 두고, 폭발로 두 칸을 한 번에 지우는 계획을 세우세요.
     </div>
@@ -690,46 +685,46 @@
 
   <!-- ============ 03 ============ -->
   <section class="card mm-card" id="score">
-    <h2 class="mm-h2"><span class="num">03</span>고득점 공략</h2>
-    <p>
+    <h2 data-i18n-html="g.67" class="mm-h2"><span class="num">03</span>고득점 공략</h2>
+    <p data-i18n-html="g.68">
       점수를 가르는 것은 크게 네 가지입니다. <b>동시 합체</b>로 한 번에 여러 개를 흡수하고,
       <b>연쇄</b>로 배수를 쌓고, <b>FEVER</b>로 7초 동안 두 배를 받고, <b>천장</b>을 넘기지 않고 판을 오래 유지하는 것.
     </p>
 
-    <h3 class="mm-h3">① 끼워 넣어 동시 합체 <span class="tag">DOUBLE · TRIPLE</span></h3>
-    <p>
+    <h3 data-i18n-html="g.69" class="mm-h3">① 끼워 넣어 동시 합체 <span class="tag">DOUBLE · TRIPLE</span></h3>
+    <p data-i18n-html="g.70">
       떨어뜨린 코어가 착지한 자리에서 <b>같은 등급 코어 두 개 이상과 동시에 닿으면</b>, 그 코어들을 한꺼번에 흡수해
       한 등급 위 코어 하나로 합쳐집니다. 이때 보통 점수 위에 보너스가 붙습니다.
     </p>
     <ul>
-      <li><b>DOUBLE MERGE</b> — 이웃 2개와 동시 합체. 기본 점수의 <b>+50%</b>.</li>
-      <li><b>TRIPLE MERGE</b> — 이웃 3개와 동시 합체. 기본 점수의 <b>×2</b>.</li>
-      <li>동시 합체로 시작한 낙하는 연쇄 <b>1단계</b>로 계산됩니다. 바로 뒤따르는 합체가 2단계(×2)부터 시작한다는 뜻입니다.</li>
-      <li>6등급은 폭발만 하므로 동시 합체 대상이 아닙니다.</li>
+      <li data-i18n-html="g.71"><b>DOUBLE MERGE</b> — 이웃 2개와 동시 합체. 기본 점수의 <b>+50%</b>.</li>
+      <li data-i18n-html="g.72"><b>TRIPLE MERGE</b> — 이웃 3개와 동시 합체. 기본 점수의 <b>×2</b>.</li>
+      <li data-i18n-html="g.73">동시 합체로 시작한 낙하는 연쇄 <b>1단계</b>로 계산됩니다. 바로 뒤따르는 합체가 2단계(×2)부터 시작한다는 뜻입니다.</li>
+      <li data-i18n="g.74">6등급은 폭발만 하므로 동시 합체 대상이 아닙니다.</li>
     </ul>
 
     <div class="figs">
       <figure>
-        <div class="mini" role="img" aria-label="도식: 같은 등급 코어 두 개 사이 빈칸에 코어를 떨어뜨리면 세 개가 한꺼번에 합쳐지는 더블 합체">
+        <div data-i18n-aria-label="g.75" class="mini" role="img" aria-label="도식: 같은 등급 코어 두 개 사이 빈칸에 코어를 떨어뜨리면 세 개가 한꺼번에 합쳐지는 더블 합체">
           <span class="gap"></span><span class="gap"></span><span class="gap"></span>
           <span class="gap"></span><span class="c2 drop">2</span><span class="gap"></span>
           <span class="c2">2</span><span class="c2">2</span><span class="gap"></span>
         </div>
-        <figcaption>양옆에 <b>같은 등급</b>이 있는 빈칸에 떨어뜨리면 <b>DOUBLE MERGE +50%</b></figcaption>
+        <figcaption data-i18n-html="g.76">양옆에 <b>같은 등급</b>이 있는 빈칸에 떨어뜨리면 <b>DOUBLE MERGE +50%</b></figcaption>
       </figure>
       <figure>
-        <div class="mini" role="img" aria-label="도식: 왼쪽·오른쪽·아래에 같은 등급이 있는 자리에 코어를 떨어뜨리면 네 개가 한꺼번에 합쳐지는 트리플 합체">
+        <div data-i18n-aria-label="g.77" class="mini" role="img" aria-label="도식: 왼쪽·오른쪽·아래에 같은 등급이 있는 자리에 코어를 떨어뜨리면 네 개가 한꺼번에 합쳐지는 트리플 합체">
           <span class="gap"></span><span class="gap"></span><span class="gap"></span>
           <span class="gap"></span><span class="c3 drop">3</span><span class="gap"></span>
           <span class="c3">3</span><span class="c3">3</span><span class="c3">3</span>
         </div>
-        <figcaption>세 방향에서 감싸면 <b>TRIPLE MERGE ×2</b></figcaption>
+        <figcaption data-i18n-html="g.78">세 방향에서 감싸면 <b>TRIPLE MERGE ×2</b></figcaption>
       </figure>
     </div>
-    <p class="note">그림은 이해를 돕기 위한 도식입니다. 실제로는 위에서 코어가 떨어져 착지한 자리를 기준으로 위·아래·좌·우 네 방향의 같은 등급을 확인합니다.</p>
+    <p data-i18n="g.79" class="note">그림은 이해를 돕기 위한 도식입니다. 실제로는 위에서 코어가 떨어져 착지한 자리를 기준으로 위·아래·좌·우 네 방향의 같은 등급을 확인합니다.</p>
 
-    <h3 class="mm-h3">② 연쇄 콤보와 예상 배지 <span class="tag">COMBO</span></h3>
-    <p>
+    <h3 data-i18n-html="g.80" class="mm-h3">② 연쇄 콤보와 예상 배지 <span class="tag">COMBO</span></h3>
+    <p data-i18n-html="g.81">
       한 번의 낙하로 이어지는 합체 수가 곧 연쇄입니다. 2연쇄는 ×2, 3연쇄는 ×3처럼 <b>최대 ×5</b>까지 배수가 붙고,
       화면 위 COMBO 표시와 코어 위의 <code>×N COMBO</code> 문구로 확인할 수 있습니다.
       COMBO 표시 아래의 가는 막대는 콤보 표시가 남은 시간(1.5초)만큼 줄어듭니다(v1.11.0).
@@ -737,8 +732,8 @@
       합체될 코어로 <b>금빛 점선 연결선</b>이 그려집니다. 배지가 높은 열부터 고르는 것이 가장 확실한 점수 상향입니다.
     </p>
 
-    <h3 class="mm-h3">위기 구조 · 이어 하기 <span class="tag">RESCUE</span></h3>
-    <p>
+    <h3 data-i18n-html="g.82" class="mm-h3">위기 구조 · 이어 하기 <span class="tag">RESCUE</span></h3>
+    <p data-i18n-html="g.83">
       보상형 광고용으로 준비해 둔 기능입니다. <b>지금은 광고가 연결되어 있지 않아 이 카드가 나오지 않고</b>, 두 열이 꽉 차면 바로 끝납니다. 광고가 연결되면 이렇게 움직입니다.<br>
       일반 모드에서 한 열이 꽉 차면 <b>위기 구조</b> 카드가 뜨고 게임이 잠시 멈춥니다.
       <b>폭탄</b>은 가장 높은 열의 위 3칸을 비우고, <b>코어 교체</b>는 지금 코어를 가장 높은 열 꼭대기와 같은 숫자로 바꿔 그 열에 조준해 줍니다. 폭탄은 판당 1번, 코어 교체는 판당 2번(버튼에 남은 횟수 표시)이고, <b>그냥 계속</b>을 눌러도 됩니다.
@@ -746,55 +741,55 @@
       광고는 버튼을 눌렀을 때만 열리고, 끝까지 봐야 보상을 받으며, 중간에 닫으면 횟수가 줄지 않습니다. <b>오늘의 도전에서는 나오지 않습니다</b>(모두 같은 조건으로 겨루기 위해서).
     </p>
 
-    <h3 class="mm-h3">③ 되돌리기 3회 <span class="tag">↩</span></h3>
-    <p>
+    <h3 data-i18n-html="g.84" class="mm-h3">③ 되돌리기 3회 <span class="tag">↩</span></h3>
+    <p data-i18n-html="g.85">
       방금 놓은 자리가 아쉬우면 트레이 왼쪽 <b>↩ 되돌리기</b>를 누르세요. 보드·점수·바닥 상승 카운트가 직전 드롭 전으로 돌아갑니다. 판당 <b>3회</b>, 직전 <b>1수</b>만 가능합니다.
       나올 코어 순서는 그대로라서, 다른 열에 다시 놓아 보는 용도입니다. 게임이 끝난 뒤에는 되돌릴 수 없습니다.
     </p>
 
-    <h3 class="mm-h3">④ 두 수 미리보기 <span class="tag">NEXT</span></h3>
-    <p>
+    <h3 data-i18n-html="g.86" class="mm-h3">④ 두 수 미리보기 <span class="tag">NEXT</span></h3>
+    <p data-i18n-html="g.87">
       트레이 오른쪽에는 <b>다음에 떨어질 코어 두 개</b>가 항상 보입니다. 지금 코어까지 세 개를 한 묶음으로 보고,
       같은 등급이 연달아 오면 세로로 쌓아 2연쇄·3연쇄를 만드는 식으로 미리 자리를 비워 두세요.
     </p>
 
-    <h3 class="mm-h3">⑤ FEVER 게이지 <span class="tag">×2 · 7초</span></h3>
-    <p>
+    <h3 data-i18n-html="g.88" class="mm-h3">⑤ FEVER 게이지 <span class="tag">×2 · 7초</span></h3>
+    <p data-i18n-html="g.89">
       연쇄가 일어날 때마다 게이지가 찹니다(연쇄 1단계당 10%, 게이지 10단계). 게이지가 가득 차면 <b>7초 동안 FEVER</b>가 켜지고,
       그동안 모든 합체 점수가 <b>×2</b>가 됩니다. 연쇄 배수와도 곱해지므로 5연쇄 + FEVER는 최대 ×10까지 붙습니다.
       FEVER 중에는 보드에 금빛 오라가 돌고 HUD 게이지가 가득 찬 상태로 표시됩니다.
     </p>
-    <div class="callout callout--gold">
+    <div data-i18n-html="g.90" class="callout callout--gold">
       <b>FEVER를 노리는 법</b> — 3연쇄 한 번이면 게이지의 30%가 찹니다. 3연쇄 세 번에 1연쇄를 한 번 더 얹으면(10단계)
       정확히 가득 차고, 5연쇄 두 번도 마찬가지입니다. 한 수에서 연쇄를 길게 뽑을수록 게이지가 빨리 차므로,
       낮은 등급 코어를 쌓아 두었다가 한 번에 터뜨리는 판을 만드는 편이 꾸준히 한 개씩 합치는 것보다 훨씬 이득입니다.
     </div>
 
-    <h3 class="mm-h3">⑥ 천장 신호등 대처 <span class="tag">7칸</span></h3>
-    <p>
+    <h3 data-i18n-html="g.91" class="mm-h3">⑥ 천장 신호등 대처 <span class="tag">7칸</span></h3>
+    <p data-i18n-html="g.92">
       한 열이 <b>7칸</b>까지 차면 그 열 천장에 <b>호박색 경고 테두리</b>가 뜨고, 이미 꽉 찬 열이 하나 있으면 <b>빨간 이중 테두리</b>로 바뀝니다.
       보드 위 <b>2칸 신호등</b>은 꽉 찬 열이 없으면 둘 다 꺼져 있고, 1개면 첫 칸이 주황색, 2개면 둘째 칸이 빨간색으로 켜지며 게임이 끝납니다.
       경고가 뜬 열은 다음 수부터 피해서 쓰세요.
     </p>
     <ul>
-      <li>경고 열 옆에서 <b>6+6 폭발</b>을 만들면 두 칸이 한 번에 비워집니다.</li>
-      <li>7칸 열의 낮은 등급 코어를 <b>동시 합체</b>로 흡수하면 높이가 한 번에 줄어듭니다.</li>
-      <li>잘못 놓은 수는 되돌리고, 다른 열에서 연쇄를 만들어 경고 열을 정리할 시간을 벌 수 있습니다.</li>
+      <li data-i18n-html="g.93">경고 열 옆에서 <b>6+6 폭발</b>을 만들면 두 칸이 한 번에 비워집니다.</li>
+      <li data-i18n-html="g.94">7칸 열의 낮은 등급 코어를 <b>동시 합체</b>로 흡수하면 높이가 한 번에 줄어듭니다.</li>
+      <li data-i18n="g.95">잘못 놓은 수는 되돌리고, 다른 열에서 연쇄를 만들어 경고 열을 정리할 시간을 벌 수 있습니다.</li>
     </ul>
 
-    <h3 class="mm-h3">⑦ 바닥 상승 타이밍 <span class="tag">8~10수</span></h3>
-    <p>
+    <h3 data-i18n-html="g.96" class="mm-h3">⑦ 바닥 상승 타이밍 <span class="tag">8~10수</span></h3>
+    <p data-i18n-html="g.97">
       바닥은 처음 <b>10수</b>마다, 점수가 오르면 <b>9수·8수</b>마다 한 줄씩 솟아오릅니다(최소 8수). 보드 위 왼쪽의 <b>상승 N수</b>가 다음 상승까지 남은 낙하 수입니다.
       <b>2수</b> 이하로 줄면 주황빛으로 바뀌고, 마지막 <b>1수</b>에는 보드 바닥에 붉은 점선과 위쪽 화살표가 떠서 한 줄이 곧 깔릴 자리를 보여 줍니다.
     </p>
     <ul>
-      <li><b>상승 전에는 가장 높은 열부터 정리하세요.</b> 7칸 열은 상승 한 번에 8칸이 되어 꽉 찬 열이 됩니다. 이미 꽉 찬 열이 하나 있다면, 다른 7칸 열이 밀려 올라가는 순간 그 판이 끝납니다.</li>
-      <li>이미 꽉 찬 열은 더 밀리지 않고 제자리에 머뭅니다. 대신 위쪽으로 열린 칸이 없어 새 코어를 놓을 수 없으니, 합체로 높이를 내려야 다시 쓸 수 있습니다.</li>
-      <li>상승 카운터가 1~2수일 때는 6+6 폭발이나 동시 합체처럼 <b>한 수로 두 칸을 비우는 수</b>가 가장 값어치가 큽니다.</li>
-      <li>상승으로 새로 깔린 낮은 등급 코어는 바로 위·왼쪽과 등급이 달라 저절로 합쳐지지 않습니다. 다음 낙하의 재료로 쓰세요.</li>
+      <li data-i18n-html="g.98"><b>상승 전에는 가장 높은 열부터 정리하세요.</b> 7칸 열은 상승 한 번에 8칸이 되어 꽉 찬 열이 됩니다. 이미 꽉 찬 열이 하나 있다면, 다른 7칸 열이 밀려 올라가는 순간 그 판이 끝납니다.</li>
+      <li data-i18n="g.99">이미 꽉 찬 열은 더 밀리지 않고 제자리에 머뭅니다. 대신 위쪽으로 열린 칸이 없어 새 코어를 놓을 수 없으니, 합체로 높이를 내려야 다시 쓸 수 있습니다.</li>
+      <li data-i18n-html="g.100">상승 카운터가 1~2수일 때는 6+6 폭발이나 동시 합체처럼 <b>한 수로 두 칸을 비우는 수</b>가 가장 값어치가 큽니다.</li>
+      <li data-i18n="g.101">상승으로 새로 깔린 낮은 등급 코어는 바로 위·왼쪽과 등급이 달라 저절로 합쳐지지 않습니다. 다음 낙하의 재료로 쓰세요.</li>
     </ul>
 
-    <div class="callout">
+    <div data-i18n-html="g.102" class="callout">
       <b>점수 공식 요약</b><br>
       일반 합체 = 기본 점수 × 연쇄 배수(최대 ×5) × (FEVER ×2)<br>
       동시 합체 = 기본 점수 × 1.5(더블) 또는 ×2(트리플) × (FEVER ×2)<br>
@@ -804,10 +799,10 @@
 
   <!-- ============ 04 ============ -->
   <section class="card mm-card" id="daily">
-    <h2 class="mm-h2"><span class="num">04</span>일일 챌린지 · 기록 · 사운드 · 접근성</h2>
+    <h2 data-i18n-html="g.103" class="mm-h2"><span class="num">04</span>일일 챌린지 · 기록 · 사운드 · 접근성</h2>
 
-    <h3 class="mm-h3">오늘의 챌린지</h3>
-    <p>
+    <h3 data-i18n="g.104" class="mm-h3">오늘의 챌린지</h3>
+    <p data-i18n-html="g.105">
       시작 화면의 <b>오늘의 챌린지</b>는 매일 자정(기기 시간 기준)에 새로 열립니다. 날짜에서 뽑은 시드로 코어 순서가 정해져
       <b>같은 날에는 누구나 같은 순서로 플레이</b>하고, 목표 점수도 날짜에 따라 <b>3,000 · 3,400 · 3,800 · 4,200 · 4,600 · 5,000점</b> 중 하나로 정해집니다.
       목표는 지금 규칙(꽉 찬 열 2개 게임오버 + 8~10수마다 바닥 상승)에서 실제 플레이를 측정해 정한 값이라,
@@ -815,53 +810,53 @@
       목표를 넘기면 클리어, 하루도 빠지지 않고 클리어하면 <b>연속 클리어 일수</b>가 올라갑니다.
     </p>
     <ul>
-      <li><b>목표를 넘는 순간, 판이 끝나기 전에 바로 알려 줍니다</b>(v1.7.6). 목표 점수를 넘으면 민트색 <code>DAILY CLEAR!</code> 배너와 링이 보드 위에 뜨고 짧은 클리어 팡파레가 울리며, HUD 점수 라벨이 <code>SCORE / 목표</code>에서 <code>✓ CLEAR / 목표</code>로 바뀌고 점수 숫자가 금색으로 물듭니다. 같은 낙하에서 최고 점수 갱신(<code>NEW BEST!</code>)도 같이 터지면 두 배너는 위아래로 나뉘어 겹치지 않습니다. 기기 설정에서 모션 줄이기를 켰으면 배너·링·파티클의 움직임 없이 글자와 HUD 표시로만 알려 줍니다.</li>
-      <li>기록 시트의 <b>최근 7일 스트립</b>에서 이번 주 클리어 수(<code>N/7</code>)와 연속 일수를 확인할 수 있습니다.</li>
-      <li>일일 결과는 기기에 최근 21일까지 보관됩니다.</li>
-      <li>목표를 넘지 못하면 결과 화면에 <code>목표까지 N점 부족 · 오늘 목표 N</code>처럼 <b>남은 점수</b>가 먼저 나와, 다음 판에 얼마를 더 모으면 되는지 바로 보입니다.</li>
-      <li>포털의 별수없다 카드에는 최고 점수·오늘 상태(<code>오늘 미완료 · 목표 N</code> / <code>✓ 오늘 클리어</code>)에 더해 <b>연속 클리어 일수</b>(오늘 아직 안 했으면 <code>3일 연속 중</code>, 했으면 <code>3일 연속</code>), <b>이번 주 N/7</b>, <b>누적 판수</b>가 같은 기기 기록으로 표시됩니다.</li>
-      <li>결과 화면의 <b>결과 공유</b>는 오늘의 목표·연속 일수·이번 주 진척까지 한 번에 담아 공유합니다.</li>
-      <li>결과 화면에는 점수·최고 점수 아래에 <b>이번 판 요약</b> 세 칸이 붙습니다(v1.7.3) — <code>최고 콤보 ×N</code> · <code>코어 폭발 N회</code> · <code>놓은 횟수 N번</code>. 콤보는 게임 중 HUD의 <code>COMBO ×N</code>과 같은 기준(2연쇄부터)이라, 방금 그 판에서 얼마나 이어 붙였는지·폭발을 몇 번 냈는지·몇 수를 버텼는지가 공유 문구를 열지 않아도 바로 보입니다. 0인 칸은 흐리게 나옵니다.</li>
-      <li>결과 화면 맨 아래 카드에 <b>이번 점수 복사</b> 버튼과 <b>합성 표</b>가 있습니다(v1.9.1). 버튼을 한 번 누르면 <code>별수없다 · 이번 판 1,234점 · 최고 3,456점</code> 한 줄이 클립보드에 복사되고(복사가 막힌 브라우저는 결과 칸에 글자를 띄워 직접 복사), 아래 표는 <code>1+1 → 2</code>부터 <code>6+6 → 폭발</code>까지 여섯 칸을 한눈에 보여 줍니다. 보드 위쪽 띠의 등급 사다리와 같은 규칙입니다.</li>
-      <li>복사 버튼 옆 <b>점수 카드 저장</b>을 누르면 점수·최고 점수·최고 콤보·코어 폭발(오늘의 챌린지면 목표 결과까지)을 담은 1200×630 그림이 기기에 저장됩니다(v1.10.0). 카드 글자는 지금 화면 언어(한국어/영어)를 따릅니다. 휴대폰에서 <b>결과 공유</b>를 누르면 공유 창이 그림을 받을 수 있을 때 이 카드가 글과 함께 붙습니다. 그림은 기기 안에서만 만들고 어디에도 보내지 않습니다.</li>
-      <li>게임오버 화면에서 <b>일반 모드와 오늘의 챌린지를 버튼 하나로 갈아탈 수 있습니다</b>(v1.7.4). 일반 모드로 끝났으면 <code>다시 하기</code> 아래 버튼이 <code>오늘의 챌린지 · 목표 N</code>(그날 이미 클리어했으면 <code>오늘의 챌린지 · ✓ 클리어</code>)로, 오늘의 챌린지로 끝났으면 <code>일반 모드로 플레이</code>로 바뀝니다. 아케이드로 나갔다 돌아오거나 새로고침할 필요 없이 그 자리에서 새 판이 시작됩니다.</li>
-      <li><b>오늘의 챌린지로 바로 들어오는 링크</b>가 있습니다(v1.7.5). 주소 끝에 <code>?mode=daily</code>를 붙인 <code>apps/01-orbit-merge/?mode=daily</code>로 열면 시작 화면 없이 <b>오늘의 챌린지 판이 바로 시작</b>되고, 포털의 별수없다 카드 아래 <b>오늘의 챌린지</b> 버튼이 그 링크입니다(오늘 클리어했으면 <code>✓ 오늘 챌린지</code>). 일일 챌린지 판에서 <b>결과 공유</b>를 하면 공유 링크에도 <code>?mode=daily</code>가 붙어, 받은 사람이 링크를 열면 같은 날의 챌린지로 바로 들어갑니다. 일반 판 공유는 기존 주소 그대로입니다.</li>
-      <li><b>친구 점수 넘기기</b>(v1.13.1) — 공유 링크 끝에 <code>t=점수</code>가 붙습니다. 받은 사람은 시작 화면에 「친구 점수 N점 · 넘겨 보세요」 한 줄을 보고, 오늘의 챌린지 링크라면 첫 코어를 놓기 전 판 위에 같은 줄이 뜹니다. 링크에는 점수 숫자만 들어가고 이름·기기 정보는 들어가지 않습니다. 숫자가 아닌 값은 무시합니다.</li>
+      <li data-i18n-html="g.106"><b>목표를 넘는 순간, 판이 끝나기 전에 바로 알려 줍니다</b>(v1.7.6). 목표 점수를 넘으면 민트색 <code>DAILY CLEAR!</code> 배너와 링이 보드 위에 뜨고 짧은 클리어 팡파레가 울리며, HUD 점수 라벨이 <code>SCORE / 목표</code>에서 <code>✓ CLEAR / 목표</code>로 바뀌고 점수 숫자가 금색으로 물듭니다. 같은 낙하에서 최고 점수 갱신(<code>NEW BEST!</code>)도 같이 터지면 두 배너는 위아래로 나뉘어 겹치지 않습니다. 기기 설정에서 모션 줄이기를 켰으면 배너·링·파티클의 움직임 없이 글자와 HUD 표시로만 알려 줍니다.</li>
+      <li data-i18n-html="g.107">기록 시트의 <b>최근 7일 스트립</b>에서 이번 주 클리어 수(<code>N/7</code>)와 연속 일수를 확인할 수 있습니다.</li>
+      <li data-i18n="g.108">일일 결과는 기기에 최근 21일까지 보관됩니다.</li>
+      <li data-i18n-html="g.109">목표를 넘지 못하면 결과 화면에 <code>목표까지 N점 부족 · 오늘 목표 N</code>처럼 <b>남은 점수</b>가 먼저 나와, 다음 판에 얼마를 더 모으면 되는지 바로 보입니다.</li>
+      <li data-i18n-html="g.110">포털의 별수없다 카드에는 최고 점수·오늘 상태(<code>오늘 미완료 · 목표 N</code> / <code>✓ 오늘 클리어</code>)에 더해 <b>연속 클리어 일수</b>(오늘 아직 안 했으면 <code>3일 연속 중</code>, 했으면 <code>3일 연속</code>), <b>이번 주 N/7</b>, <b>누적 판수</b>가 같은 기기 기록으로 표시됩니다.</li>
+      <li data-i18n-html="g.111">결과 화면의 <b>결과 공유</b>는 오늘의 목표·연속 일수·이번 주 진척까지 한 번에 담아 공유합니다.</li>
+      <li data-i18n-html="g.112">결과 화면에는 점수·최고 점수 아래에 <b>이번 판 요약</b> 세 칸이 붙습니다(v1.7.3) — <code>최고 콤보 ×N</code> · <code>코어 폭발 N회</code> · <code>놓은 횟수 N번</code>. 콤보는 게임 중 HUD의 <code>COMBO ×N</code>과 같은 기준(2연쇄부터)이라, 방금 그 판에서 얼마나 이어 붙였는지·폭발을 몇 번 냈는지·몇 수를 버텼는지가 공유 문구를 열지 않아도 바로 보입니다. 0인 칸은 흐리게 나옵니다.</li>
+      <li data-i18n-html="g.113">결과 화면 맨 아래 카드에 <b>이번 점수 복사</b> 버튼과 <b>합성 표</b>가 있습니다(v1.9.1). 버튼을 한 번 누르면 <code>별수없다 · 이번 판 1,234점 · 최고 3,456점</code> 한 줄이 클립보드에 복사되고(복사가 막힌 브라우저는 결과 칸에 글자를 띄워 직접 복사), 아래 표는 <code>1+1 → 2</code>부터 <code>6+6 → 폭발</code>까지 여섯 칸을 한눈에 보여 줍니다. 보드 위쪽 띠의 등급 사다리와 같은 규칙입니다.</li>
+      <li data-i18n-html="g.114">복사 버튼 옆 <b>점수 카드 저장</b>을 누르면 점수·최고 점수·최고 콤보·코어 폭발(오늘의 챌린지면 목표 결과까지)을 담은 1200×630 그림이 기기에 저장됩니다(v1.10.0). 카드 글자는 지금 화면 언어(한국어/영어)를 따릅니다. 휴대폰에서 <b>결과 공유</b>를 누르면 공유 창이 그림을 받을 수 있을 때 이 카드가 글과 함께 붙습니다. 그림은 기기 안에서만 만들고 어디에도 보내지 않습니다.</li>
+      <li data-i18n-html="g.115">게임오버 화면에서 <b>일반 모드와 오늘의 챌린지를 버튼 하나로 갈아탈 수 있습니다</b>(v1.7.4). 일반 모드로 끝났으면 <code>다시 하기</code> 아래 버튼이 <code>오늘의 챌린지 · 목표 N</code>(그날 이미 클리어했으면 <code>오늘의 챌린지 · ✓ 클리어</code>)로, 오늘의 챌린지로 끝났으면 <code>일반 모드로 플레이</code>로 바뀝니다. 아케이드로 나갔다 돌아오거나 새로고침할 필요 없이 그 자리에서 새 판이 시작됩니다.</li>
+      <li data-i18n-html="g.116"><b>오늘의 챌린지로 바로 들어오는 링크</b>가 있습니다(v1.7.5). 주소 끝에 <code>?mode=daily</code>를 붙인 <code>apps/01-orbit-merge/?mode=daily</code>로 열면 시작 화면 없이 <b>오늘의 챌린지 판이 바로 시작</b>되고, 포털의 별수없다 카드 아래 <b>오늘의 챌린지</b> 버튼이 그 링크입니다(오늘 클리어했으면 <code>✓ 오늘 챌린지</code>). 일일 챌린지 판에서 <b>결과 공유</b>를 하면 공유 링크에도 <code>?mode=daily</code>가 붙어, 받은 사람이 링크를 열면 같은 날의 챌린지로 바로 들어갑니다. 일반 판 공유는 기존 주소 그대로입니다.</li>
+      <li data-i18n-html="g.117"><b>친구 점수 넘기기</b>(v1.13.1) — 공유 링크 끝에 <code>t=점수</code>가 붙습니다. 받은 사람은 시작 화면에 「친구 점수 N점 · 넘겨 보세요」 한 줄을 보고, 오늘의 챌린지 링크라면 첫 코어를 놓기 전 판 위에 같은 줄이 뜹니다. 링크에는 점수 숫자만 들어가고 이름·기기 정보는 들어가지 않습니다. 숫자가 아닌 값은 무시합니다.</li>
     </ul>
 
-    <h3 class="mm-h3">기록 시트</h3>
-    <p>
+    <h3 data-i18n="g.118" class="mm-h3">기록 시트</h3>
+    <p data-i18n-html="g.119">
       보드 오른쪽 위 버튼(또는 기록 시트)에서 <b>플레이 횟수, 최고 점수, 최고 콤보, 코어 폭발 횟수</b>를 볼 수 있고,
       그 아래에 <b>최근 7판 점수 추이 막대 그래프와 평균</b>이 표시됩니다. 가장 최근 판은 금빛으로 강조되며,
       각 막대 위에 점수가 늘 적혀 있어 오르고 있는지 한눈에 알 수 있습니다.
     </p>
-    <p>
+    <p data-i18n-html="g.120">
       그 아래 <b>점수 분포</b>는 지금까지 끝낸 모든 판을 다섯 구간(<code>~999</code> · <code>1k~</code> · <code>3k~</code> · <code>5k~</code> · <code>8k+</code>)으로
       나눠 구간마다 판수를 막대로 보여 줍니다. 막대 높이는 가장 많은 구간을 기준으로 한 상대 비율이고, 막대 위에 그 구간의 판수가 적혀 있어
       내 기록이 낮은 구간에 몰려 있는지 5,000점 이상으로 올라가고 있는지 한눈에 보입니다.
     </p>
-    <p>
+    <p data-i18n-html="g.121">
       작은 화면에서도 시트는 <b>한 번에 다 보입니다</b>(v1.7.2). 360×740 · 320×640 같은 폰에서는 여백과 글자 크기를 한 단계 줄인 밀도 높은 배치로
       바뀌어 사운드·접근성 토글까지 스크롤 없이 들어오고, 그보다 더 짧은 화면(가로 모드 포함)에서는 패널이 화면 안에 머물고 내용만 안쪽에서 스크롤됩니다.
     </p>
 
-    <h3 class="mm-h3">사운드</h3>
+    <h3 data-i18n="g.122" class="mm-h3">사운드</h3>
     <ul>
-      <li><b>배경음악 (코지 로파이 BGM)</b> — 기록·설정 시트의 <b>사운드</b> 영역에서 켜고 끕니다(기본 켜짐). 게임을 시작하면 자동으로 흘러나오고, 게임오버·탭 숨김·화면 잠금에서 바로 멈춥니다. 설정은 이 기기에만 저장됩니다(<code>orbitmerge.bgm</code>).</li>
-      <li>배경음악은 <b>런타임에 직접 합성한 오리지널 코지 로파이</b>입니다. 따뜻한 패드와 부드러운 아르페지오의 4마디 루프를 두 가지 변주로 번갈아 반복하고, <b>FEVER</b> 동안에는 템포가 76 → 88 BPM으로 빨라지며 높은 옥타브 음이 더해집니다. 음원 파일·네트워크 요청은 없습니다.</li>
-      <li><b>소리 버튼(M)</b>은 효과음과 배경음악을 <b>한 번에</b> 끄는 전체 음소거입니다. 배경음악만 끄려면 위 토글을 쓰세요.</li>
+      <li data-i18n-html="g.123"><b>배경음악 (코지 로파이 BGM)</b> — 기록·설정 시트의 <b>사운드</b> 영역에서 켜고 끕니다(기본 켜짐). 게임을 시작하면 자동으로 흘러나오고, 게임오버·탭 숨김·화면 잠금에서 바로 멈춥니다. 설정은 이 기기에만 저장됩니다(<code>orbitmerge.bgm</code>).</li>
+      <li data-i18n-html="g.124">배경음악은 <b>런타임에 직접 합성한 오리지널 코지 로파이</b>입니다. 따뜻한 패드와 부드러운 아르페지오의 4마디 루프를 두 가지 변주로 번갈아 반복하고, <b>FEVER</b> 동안에는 템포가 76 → 88 BPM으로 빨라지며 높은 옥타브 음이 더해집니다. 음원 파일·네트워크 요청은 없습니다.</li>
+      <li data-i18n-html="g.125"><b>소리 버튼(M)</b>은 효과음과 배경음악을 <b>한 번에</b> 끄는 전체 음소거입니다. 배경음악만 끄려면 위 토글을 쓰세요.</li>
     </ul>
 
-    <h3 class="mm-h3">접근성</h3>
+    <h3 data-i18n="g.126" class="mm-h3">접근성</h3>
     <ul>
-      <li><b>색약 대비 강화</b> — 등급 문양의 알파와 선 두께가 올라가고, 조준 열 안내광·점선 가이드·착지 칸 테두리·고스트 코어가 훨씬 또렷해집니다. 등급별 점 표시도 함께 나옵니다.</li>
-      <li><b>모션 줄이기</b> — 화면 흔들림·플래시·파티클·회전과 CSS 애니메이션을 끕니다. 기기의 OS 설정과 무관하게 앱 안 토글 하나로만 동작하고, 설정은 기기에 기억됩니다.</li>
-      <li><b>스크린리더 보드 요약</b> — 보드의 읽기 설명에 지금 조준한 열, 내려오는 코어 등급, 가장 높은 열의 높이, 바닥 상승까지 남은 수(<code>바닥 상승까지 3수</code>), 꽉 찬 열이 있을 때는 <code>꽉 찬 열 1/2</code>, 한 수만 더 놓으면 꽉 차는 7칸 열이 있을 때는 <code>위험 열 1개</code>(꽉 찬 열이 함께 있으면 <code>한 열만 더 차면 끝나요</code>)가 담깁니다. 게임이 끝나면 점수와 최고 점수를 덧붙입니다. 바닥이 올라올 때와 게임이 끝났을 때는 묻지 않아도 소리 내어 알려 줍니다.</li>
-      <li><b>키보드만으로 플레이</b> — 1~5, 화살표, Space/Enter, H, M, R로 모든 조작이 가능합니다.</li>
+      <li data-i18n-html="g.127"><b>색약 대비 강화</b> — 등급 문양의 알파와 선 두께가 올라가고, 조준 열 안내광·점선 가이드·착지 칸 테두리·고스트 코어가 훨씬 또렷해집니다. 등급별 점 표시도 함께 나옵니다.</li>
+      <li data-i18n-html="g.128"><b>모션 줄이기</b> — 화면 흔들림·플래시·파티클·회전과 CSS 애니메이션을 끕니다. 기기의 OS 설정과 무관하게 앱 안 토글 하나로만 동작하고, 설정은 기기에 기억됩니다.</li>
+      <li data-i18n-html="g.129"><b>스크린리더 보드 요약</b> — 보드의 읽기 설명에 지금 조준한 열, 내려오는 코어 등급, 가장 높은 열의 높이, 바닥 상승까지 남은 수(<code>바닥 상승까지 3수</code>), 꽉 찬 열이 있을 때는 <code>꽉 찬 열 1/2</code>, 한 수만 더 놓으면 꽉 차는 7칸 열이 있을 때는 <code>위험 열 1개</code>(꽉 찬 열이 함께 있으면 <code>한 열만 더 차면 끝나요</code>)가 담깁니다. 게임이 끝나면 점수와 최고 점수를 덧붙입니다. 바닥이 올라올 때와 게임이 끝났을 때는 묻지 않아도 소리 내어 알려 줍니다.</li>
+      <li data-i18n-html="g.130"><b>키보드만으로 플레이</b> — 1~5, 화살표, Space/Enter, H, M, R로 모든 조작이 가능합니다.</li>
     </ul>
 
-    <h3 class="mm-h3">저장되는 것</h3>
-    <p>
+    <h3 data-i18n="g.131" class="mm-h3">저장되는 것</h3>
+    <p data-i18n-html="g.132">
       점수·기록·설정은 브라우저의 <code>localStorage</code>에만 저장됩니다. 여기에는 효과음 음소거(<code>orbitmerge.muted</code>),
       배경음악 토글(<code>orbitmerge.bgm</code>), 접근성 설정(<code>orbitmerge.a11y</code>)이 포함됩니다. 서버로 보내는 개인정보는 없고,
       접속 통계는 익명 집계(GA4)만 받습니다. 시크릿 모드나 브라우저 데이터 삭제, 다른 브라우저로 열면 기록은 이어지지 않습니다.
@@ -870,49 +865,49 @@
 
   <!-- ============ 05 ============ -->
   <section class="card mm-card" id="faq">
-    <h2 class="mm-h2"><span class="num">05</span>자주 묻는 질문</h2>
+    <h2 data-i18n-html="g.133" class="mm-h2"><span class="num">05</span>자주 묻는 질문</h2>
 
     <details>
-      <summary>점수가 잘 안 올라요.</summary>
-      <p>한 개씩 합치는 것만으로는 점수가 선형으로밖에 늘지 않습니다. 낮은 등급 코어를 미리 쌓아 두었다가 <b>동시 합체로 3연쇄 이상</b>을 터뜨리고, 그 흐름으로 <b>FEVER</b>를 켜는 것이 핵심입니다. 조준할 때 뜨는 예상 배지(×2, ×3)가 높은 열을 우선 고르세요.</p>
+      <summary data-i18n="g.134">점수가 잘 안 올라요.</summary>
+      <p data-i18n-html="g.135">한 개씩 합치는 것만으로는 점수가 선형으로밖에 늘지 않습니다. 낮은 등급 코어를 미리 쌓아 두었다가 <b>동시 합체로 3연쇄 이상</b>을 터뜨리고, 그 흐름으로 <b>FEVER</b>를 켜는 것이 핵심입니다. 조준할 때 뜨는 예상 배지(×2, ×3)가 높은 열을 우선 고르세요.</p>
     </details>
 
     <details>
-      <summary>바닥이 왜 갑자기 올라오나요?</summary>
-      <p>일정 수마다 <b>바닥이 한 줄씩 솟아오릅니다</b>. 처음에는 낙하 10수마다, 점수가 오르면 9수·8수마다로 짧아집니다. 보드 위 <b>상승 N수</b> 카운터가 남은 낙하 수를 알려 주고, 마지막 1수에는 바닥에 붉은 점선이 뜹니다. 상승하면 다섯 열이 모두 한 칸씩 올라가므로 가장 높은 열이 7칸이면 곧바로 꽉 찬 열이 됩니다. 아래에서 들어오는 코어는 위·왼쪽 코어와 등급이 겹치지 않아 저절로 합쳐지지 않습니다.</p>
+      <summary data-i18n="g.136">바닥이 왜 갑자기 올라오나요?</summary>
+      <p data-i18n-html="g.137">일정 수마다 <b>바닥이 한 줄씩 솟아오릅니다</b>. 처음에는 낙하 10수마다, 점수가 오르면 9수·8수마다로 짧아집니다. 보드 위 <b>상승 N수</b> 카운터가 남은 낙하 수를 알려 주고, 마지막 1수에는 바닥에 붉은 점선이 뜹니다. 상승하면 다섯 열이 모두 한 칸씩 올라가므로 가장 높은 열이 7칸이면 곧바로 꽉 찬 열이 됩니다. 아래에서 들어오는 코어는 위·왼쪽 코어와 등급이 겹치지 않아 저절로 합쳐지지 않습니다.</p>
     </details>
 
     <details>
-      <summary>한 열이 꽉 찼는데 계속 플레이할 수 있나요?</summary>
-      <p>네, 하지만 여유는 한 열뿐입니다. 가득 찬 열에는 새 코어를 놓을 수 없고, <b>5개 열 중 2개 열이 맨 위(8칸)까지 차면</b> 그 판이 끝납니다. 한 열이 꽉 찬 뒤에는 화면 위 신호등 첫 칸이 주황색으로 켜져 남은 여유를 알려 줍니다. 꽉 찬 열도 합체로 7칸 이하까지 내려가면 다시 여유가 생기므로, 2번째 열이 차기 전에 정리하는 것이 핵심입니다.</p>
+      <summary data-i18n="g.138">한 열이 꽉 찼는데 계속 플레이할 수 있나요?</summary>
+      <p data-i18n-html="g.139">네, 하지만 여유는 한 열뿐입니다. 가득 찬 열에는 새 코어를 놓을 수 없고, <b>5개 열 중 2개 열이 맨 위(8칸)까지 차면</b> 그 판이 끝납니다. 한 열이 꽉 찬 뒤에는 화면 위 신호등 첫 칸이 주황색으로 켜져 남은 여유를 알려 줍니다. 꽉 찬 열도 합체로 7칸 이하까지 내려가면 다시 여유가 생기므로, 2번째 열이 차기 전에 정리하는 것이 핵심입니다.</p>
     </details>
 
     <details>
-      <summary>기록이 사라졌어요.</summary>
-      <p>기록은 서버가 아니라 이 브라우저의 저장소에만 있습니다. 시크릿(비공개) 모드, 브라우저 데이터 삭제, 기기 변경, 다른 브라우저 사용 시에는 이어지지 않습니다. 홈 화면에 추가해 앱처럼 열면 같은 브라우저 저장소를 그대로 씁니다.</p>
+      <summary data-i18n="g.140">기록이 사라졌어요.</summary>
+      <p data-i18n="g.141">기록은 서버가 아니라 이 브라우저의 저장소에만 있습니다. 시크릿(비공개) 모드, 브라우저 데이터 삭제, 기기 변경, 다른 브라우저 사용 시에는 이어지지 않습니다. 홈 화면에 추가해 앱처럼 열면 같은 브라우저 저장소를 그대로 씁니다.</p>
     </details>
 
     <details>
-      <summary>설치나 회원가입이 필요한가요?</summary>
-      <p>아니요. 링크만 열면 바로 플레이됩니다. 광고 시청이나 결제 없이 시작할 수 있고, 브라우저 메뉴의 <b>홈 화면에 추가</b>를 쓰면 앱처럼 전체 화면으로 열 수 있습니다.</p>
+      <summary data-i18n="g.142">설치나 회원가입이 필요한가요?</summary>
+      <p data-i18n-html="g.143">아니요. 링크만 열면 바로 플레이됩니다. 광고 시청이나 결제 없이 시작할 수 있고, 브라우저 메뉴의 <b>홈 화면에 추가</b>를 쓰면 앱처럼 전체 화면으로 열 수 있습니다.</p>
     </details>
 
     <details>
-      <summary>오프라인에서도 되나요?</summary>
-      <p>한 번 열어 본 뒤에는 브라우저 캐시로 열릴 수 있지만, 오프라인 실행을 보장하는 설치형 앱은 아닙니다(서비스 워커를 사용하지 않습니다). 네트워크가 있을 때 접속해 주세요.</p>
+      <summary data-i18n="g.144">오프라인에서도 되나요?</summary>
+      <p data-i18n="g.145">한 번 열어 본 뒤에는 브라우저 캐시로 열릴 수 있지만, 오프라인 실행을 보장하는 설치형 앱은 아닙니다(서비스 워커를 사용하지 않습니다). 네트워크가 있을 때 접속해 주세요.</p>
     </details>
 
     <details>
-      <summary>6등급보다 위가 있나요?</summary>
-      <p>6등급이 최고입니다. 6 두 개를 맞대면 더 높은 코어가 아니라 <b>폭발</b>이 일어나 둘이 사라지고 600점이 들어옵니다.</p>
+      <summary data-i18n="g.146">6등급보다 위가 있나요?</summary>
+      <p data-i18n-html="g.147">6등급이 최고입니다. 6 두 개를 맞대면 더 높은 코어가 아니라 <b>폭발</b>이 일어나 둘이 사라지고 600점이 들어옵니다.</p>
     </details>
   </section>
 
-  <p class="note" style="margin-top:22px;text-align:center">
+  <p data-i18n-html="g.148" class="note" style="margin-top:22px;text-align:center">
     이 가이드는 <b>별수없다 v1.19.0</b> 기준입니다. 게임이 업데이트되면 이 페이지도 함께 갱신됩니다.
   </p>
 
-  <div class="mm-dock">
+  <div data-i18n-html="g.149" class="mm-dock">
     <a class="mm-btn" href="./">▶ 지금 플레이</a>
   </div>
 
@@ -920,9 +915,9 @@
 </div>
 
 <footer class="mm-foot">
-  <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
-  <p class="mm-foot-note">STARSTUCK GUIDE v1.19.0 · 외부 라이브러리 0 · 이 페이지는 기기에 아무것도 저장하지 않습니다.</p>
-  <p class="mm-foot-links">
+  <p data-i18n-html="g.150" class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
+  <p data-i18n="g.151" class="mm-foot-note">STARSTUCK GUIDE v1.19.0 · 외부 라이브러리 0 · 이 페이지는 기기에 아무것도 저장하지 않습니다.</p>
+  <p data-i18n-html="g.152" class="mm-foot-links">
     <a href="../../privacy.html">개인정보처리방침</a>
     <span aria-hidden="true">·</span>
     <a href="../../terms.html">이용약관</a>
@@ -937,18 +932,7 @@
   </p>
 </footer>
 
+<script src="guide-i18n.js?v=1.19.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script>
-  /* English visitors arrive from the app's English UI; say plainly why the
-     guide is Korean instead of leaving them to guess. */
-  (function () {
-    try {
-      if (window.MonoMintI18n && window.MonoMintI18n.lang === 'en') {
-        var n = document.getElementById('enNotice');
-        if (n) { n.hidden = false; }
-      }
-    } catch (e) { /* no banner is better than a broken page */ }
-  })();
-</script>
 </body>
 </html>

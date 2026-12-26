@@ -94,7 +94,7 @@
 | 14 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 14 앱 버전 |
 | 15 앱·15 가이드 pill | `v1.23.1` | 15 앱 버전 |
 | 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` · `toon.js?v=` | `1.23.1` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
-| 16 앱·16 가이드 pill | `v2.12.0` | 16 앱 버전 |
+| 16 앱·16 가이드 pill | `v2.13.0` | 16 앱 버전 |
 | 16 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `art.js?v=` · `cards-data.js?v=` · `cards.js?v=` · `battle.js?v=` | `2.2.0` | 16 앱 버전(`cards.js`·`game.js`의 `VERSION`과 같게) |
 | 19 앱·19 가이드 pill | `v1.8.0` | 19 앱 버전 |
 | 19 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `ui.js?v=` · `fx`·`habit`·`collection`·`journey`·`share`·`comfort`(`.js`·`.css`)`?v=` | `1.8.0` | 19 앱 버전 |

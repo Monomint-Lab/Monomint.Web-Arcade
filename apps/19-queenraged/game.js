@@ -11,6 +11,7 @@
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
   var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI, FX = window.QueenFX, Habit = window.QueenHabit;
   var I18N = window.MonoMintI18n || null;
+  var Dex = window.QueenDex || null;
   var DAY_MS = 86400000;
   var HEARTS = 3;
 
@@ -327,7 +328,7 @@
 
   function startPuzzle(p, mode) {
     S.puzzle = p; S.mode = mode; S.over = false; S.started = false;
-    S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false;
+    S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false; S.reward = null;
     S.bankUsed = 0; S.bankNote = null; S.combo = 0; S.hearts = HEARTS;
     P.gameplayStart();
     FX.reset();
@@ -586,6 +587,13 @@
     d.hintRows.forEach(function (r) { S.hintRows[r] = true; });
   }
 
+  /* 성깔 여왕 도감(collection.js): 같은 날 같은 판은 한 번만 주므로 여러 번 불러도 된다 */
+  function dexClaim() {
+    if (!Dex) { return null; }
+    var daily = S.mode === 'daily';
+    return Dex.claim({ id: S.puzzle.id, daily: daily, day: Kit.dayKeyKST(daily ? S.now : Date.now()), mistakes: S.mistakes, hints: S.hints });
+  }
+
   function finish() {
     if (S.over) { return; }
     pauseTimer(); S.over = true; S.running = false;
@@ -610,6 +618,7 @@
       });
     }
     UI.play('win'); FX.win({ lang: lang(), mistakes: S.mistakes, hints: S.hints });
+    S.reward = dexClaim();
     /* 이 방문에서 실수 없이 이어 푼 판 수 */
     S.clearRun = S.mistakes ? 0 : (S.clearRun || 0) + 1;
     if (S.clearRun >= 2) { pop('🔥×' + S.clearRun, $('board')); }
@@ -649,6 +658,10 @@
       left(); S.countdown = window.setInterval(left, 1000); nx.hidden = false;
     } else { nx.hidden = true; }
     if (Habit) { Habit.result(); }
+    if (Dex) {
+      /* 방금 푼 판은 받은 그대로, 새로고침 뒤 다시 보는 오늘 판은 저장된 여왕(도감 전에 푼 판이면 지금 드림) */
+      Dex.showReward($('dexReward'), S.reward || dexClaim(), lang());
+    }
     $('result').hidden = false;
     setPlayVisible(false);
     renderHook(); renderLevels();
@@ -725,7 +738,7 @@
     if (pick.mode === 'shared') { S.level = levelOf(pick.puzzle.size); startPuzzle(pick.puzzle, 'practice'); dareLine(); return; }
     if (pick.mode === 'done') {
       S.level = 'daily';
-      S.puzzle = pick.puzzle; S.mode = 'daily'; S.over = true; S.bankNote = null;
+      S.puzzle = pick.puzzle; S.mode = 'daily'; S.over = true; S.bankNote = null; S.reward = null;
       useSavedDaily();
       showResult(true);
       /* v1.3.3 오늘 판을 이미 푼 사람이 친구 링크로 오면, 다시 못 푸니 두 기록을 나란히 */
@@ -796,6 +809,7 @@
   S.auto = store('auto') !== 0; renderAuto();
   $('autoBtn').addEventListener('click', toggleAuto);
   $('archBtn').addEventListener('click', showArchive);
+  if (Dex) { $('dexBtn').addEventListener('click', function () { pauseTimer(); Dex.openBook(lang(), resumeTimer); }); }
   $('archBtn2').addEventListener('click', showArchive);
   $('saveBtn').addEventListener('click', function () { pngOf(shareParts().card).then(saveBlob); });
   $('shareBtn').addEventListener('click', shareResult);

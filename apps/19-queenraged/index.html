@@ -64,6 +64,7 @@
 <link rel="stylesheet" href="style.css?v=1.7.0">
 <link rel="stylesheet" href="fx.css?v=1.8.0">
 <link rel="stylesheet" href="habit.css?v=1.8.0">
+<link rel="stylesheet" href="collection.css?v=1.8.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -81,6 +82,7 @@
       <span class="hud-title">Mono<span>Mint</span></span>
     </a>
     <div class="hud-right">
+      <button class="icon-btn" id="dexBtn" type="button" aria-label="여왕 도감"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.500h13.500v17H6.500a1.500 1.500 0 0 1-1.500-1.500zM8.500 14l-.5-6 2.500 2.500L12 7l1.500 3.500L16 8l-.5 6z"/></svg></button>
       <button class="icon-btn" id="sndBtn" type="button" aria-pressed="true" aria-label="소리" data-i18n-aria-label="a11y.sound">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="snd-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="snd-off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
       </button>
@@ -152,6 +154,7 @@
           <p class="result-line result-bank" id="resultBank" hidden></p>
         </div>
       </div>
+      <div id="dexReward" class="dex-reward" hidden></div>
       <p class="result-why" id="gradeWhy"></p>
       <div class="share" id="shareBar">
         <button class="mm-btn" id="shareBtn" type="button" data-i18n="share.share">공유하기</button>
@@ -190,6 +193,7 @@
 <script src="ui.js?v=1.7.0"></script>
 <script src="fx.js?v=1.8.0"></script>
 <script src="habit.js?v=1.8.0"></script>
+<script src="collection.js?v=1.8.0"></script>
 <script src="game.js?v=1.7.0"></script>
 <script src="../../assets/feel.js?v=1.0.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>

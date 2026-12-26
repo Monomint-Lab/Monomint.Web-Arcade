@@ -17,7 +17,7 @@
   var I18N = window.MonoMintI18n || null;
   var KEY = 'monomint.cardalbum.v2';
   var OLD_KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.2.0';
+  var VERSION = '2.3.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -65,13 +65,15 @@
   var AdGate = { enter: function (go) { go(); } };
 
   /* ---------- screens ---------- */
-  var SCREENS = { home: 'startScreen', pack: 'packScreen', album: 'albumScreen', mini: 'playScreen', result: 'resultPanel', deck: 'deckScreen', battle: 'battleScreen', map: 'mapScreen' };
+  var SCREENS = { home: 'startScreen', pack: 'packScreen', album: 'albumScreen', mini: 'playScreen', result: 'resultPanel', deck: 'deckScreen', battle: 'battleScreen', map: 'mapScreen',
+    hub: 'miniHub', mem: 'memScreen', quiz: 'quizScreen' };
   var screen = 'home';
   var view = 'kr';           // region the album shows
   function show(name) {
     screen = name;
     for (var k in SCREENS) $(SCREENS[k]).hidden = (k !== name);
     $('app').classList.toggle('is-pack', name === 'pack');
+    $('app').setAttribute('data-screen', name);   /* the odds table and links show on home and album only */
     try { window.scrollTo(0, 0); } catch (e) {}
     if (name === 'home') renderHome();
     if (name === 'album') renderAlbum();
@@ -114,11 +116,11 @@
 
   /* ---------- wallet ---------- */
   function renderWallets() {
-    ['coinHome', 'coinAlbum', 'coinMini', 'coinDeck'].forEach(function (id) { var e = $(id); if (e) e.textContent = fmt(st.coins); });
-    ['walletHome', 'walletAlbum', 'walletMini', 'walletDeck'].forEach(function (id) { var e = $(id); if (e) e.setAttribute('aria-label', t('a11y.wallet', { n: fmt(st.coins) })); });
+    ['coinHome', 'coinAlbum', 'coinMini', 'coinDeck', 'coinHub'].forEach(function (id) { var e = $(id); if (e) e.textContent = fmt(st.coins); });
+    ['walletHome', 'walletAlbum', 'walletMini', 'walletDeck', 'walletHub'].forEach(function (id) { var e = $(id); if (e) e.setAttribute('aria-label', t('a11y.wallet', { n: fmt(st.coins) })); });
   }
   function walletEl() {
-    var ids = { home: 'coinHome', album: 'coinAlbum', mini: 'coinMini', result: 'coinMini', deck: 'coinDeck' };
+    var ids = { home: 'coinHome', album: 'coinAlbum', mini: 'coinMini', result: 'coinMini', deck: 'coinDeck', hub: 'coinHub' };
     var e = $(ids[screen] || 'coinHome');
     return e && e.offsetParent ? e : null;
   }
@@ -231,7 +233,7 @@
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function buy(kind) {
     kind = kind === 'premium' ? 'premium' : 'basic';
-    if (st.coins < C.priceOf(kind)) { if (kind === 'basic') startMini(); return null; }
+    if (st.coins < C.priceOf(kind)) { if (kind === 'basic') show('hub'); return null; }
     var res = C.openPack(st, rnd, st.region, kind, today());
     if (!res) return null;
     lastKind = kind;
@@ -793,27 +795,151 @@
     mini.round += 1;
     setTimeout(function () {
       if (!mini) return;
-      if (mini.round >= 5) { finishMini(mini.hits); return; }
+      if (mini.round >= 5) { finishMini(mini.hits, 'timing'); return; }
       newRound(); mini.wait = false;
       j.textContent = '\u00a0';
     }, reduce ? 150 : 650);
   }
-  function finishMini(hits) {
+  /* every mini game ends here with a score of 0–5 (C.miniReward) */
+  var lastGame = 'timing';
+  function finishMini(hits, game) {
     if (mini) mini.done = true;
     cancelAnimationFrame(raf);
-    var r = C.miniReward(hits);
+    game = game || 'timing'; lastGame = game;
+    var r = C.miniReward(hits), fail = r.coins === 0;
     st.coins += r.coins; st.plays += 1; save();
     $('resultGrade').textContent = t('grade.' + r.grade);
-    $('resultHits').textContent = t('hits', { n: hits });
-    $('resultCoins').textContent = '+' + r.coins;
-    $('resultNext').textContent = st.coins >= C.PACK_PRICE ? t('nextPackReady') : t('nextPack', { n: fmt(C.PACK_PRICE - st.coins) });
-    mini = null;
+    $('resultHits').textContent = t('score', { n: hits });
+    $('resultCoins').textContent = fail ? t('noCoins') : '+' + r.coins;
+    $('resultCoins').parentNode.classList.toggle('is-fail', fail);
+    $('resultNext').textContent = fail ? t('failNote') : st.coins >= C.PACK_PRICE ? t('nextPackReady') : t('nextPack', { n: fmt(C.PACK_PRICE - st.coins) });
+    $('againBtn').textContent = t(fail ? 'backHome' : 'collect');
+    mini = null; mem = null; quiz = null;
     show('result');
-    if (SND) SND.coin();
-    var p = centerOf($('resultCoins'));
-    burst(p.x, p.y, 16, ['#ffe9a8', '#e2c27a', '#b8913f'], 110);
-    $('againBtn').focus();
+    if (!fail) {
+      if (SND) SND.coin();
+      var p = centerOf($('resultCoins'));
+      burst(p.x, p.y, 16, ['#ffe9a8', '#e2c27a', '#b8913f'], 110);
+    } else if (SND) SND.miss();
+    (fail ? $('miniAgainBtn') : $('againBtn')).focus();
   }
+  function startGame(game) { (game === 'memory' ? startMemory : game === 'quiz' ? startQuiz : startMini)(); }
+
+  /* ---------- 신수 짝 맞추기: 12 face-down cards, 6 pairs, 50 seconds ---------- */
+  var mem = null, memTimer = 0, MEM_TIME = 50;
+  function startMemory() {
+    AdGate.enter(function () {
+      var pool = C.ALL.slice(), pick = [];
+      for (var i = 0; i < 6; i++) pick.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0].id);
+      var deck = pick.concat(pick);
+      for (var j = deck.length - 1; j > 0; j--) { var k = Math.floor(rnd() * (j + 1)), tmp = deck[j]; deck[j] = deck[k]; deck[k] = tmp; }
+      mem = { deck: deck, open: [], done: {}, pairs: 0, misses: 0, left: MEM_TIME, busy: false, over: false };
+      $('memGrid').innerHTML = deck.map(function (id, n) {
+        return '<button class="mem-card" type="button" data-n="' + n + '" aria-label="' + esc(t('a11y.memCard', { i: n + 1 })) + '"><span class="mem-in"><span class="mem-back">' + C.back() + '</span><span class="mem-face">' + C.art(id) + '</span></span></button>';
+      }).join('');
+      $('memJudge').textContent = '\u00a0';
+      memInfo();
+      show('mem');
+      clearInterval(memTimer);
+      memTimer = setInterval(function () {
+        if (!mem || mem.over || screen !== 'mem') { clearInterval(memTimer); return; }
+        mem.left -= 1; memInfo();
+        if (mem.left <= 0) endMemory();
+      }, 1000);
+    });
+  }
+  function memInfo() {
+    $('memInfo').textContent = mem.pairs + '/6';
+    $('memTime').style.width = Math.max(0, mem.left / MEM_TIME * 100) + '%';
+    $('memTime').classList.toggle('low', mem.left <= 10);
+  }
+  /* score: all six pairs in time → 5 minus one point for every 3 misses (at least 2); time out → 0 */
+  function memScore() { return mem.pairs < 6 ? 0 : Math.max(2, 5 - Math.floor(mem.misses / 3)); }
+  function endMemory() {
+    if (!mem || mem.over) return;
+    mem.over = true; clearInterval(memTimer);
+    var s = memScore();
+    setTimeout(function () { finishMini(s, 'memory'); }, reduce ? 100 : 600);
+  }
+  function memTap(n) {
+    if (!mem || mem.over || mem.busy || mem.done[n] || mem.open.indexOf(n) >= 0) return;
+    var b = $('memGrid').children[n];
+    b.classList.add('is-open'); if (SND) SND.flip(0);
+    mem.open.push(n);
+    if (mem.open.length < 2) return;
+    var a = mem.open[0], c = mem.open[1], ba = $('memGrid').children[a];
+    if (mem.deck[a] === mem.deck[c]) {
+      mem.done[a] = mem.done[c] = 1; mem.pairs += 1; mem.open = [];
+      ba.classList.add('is-done'); b.classList.add('is-done');
+      $('memJudge').textContent = t('memPair', { name: nameOf(C.BY_ID[mem.deck[a]]) });
+      if (SND) SND.hit();
+      var p = centerOf(b); burst(p.x, p.y, 10, ['#fff4c8', '#e2c27a'], 70);
+      memInfo();
+      if (mem.pairs === 6) endMemory();
+    } else {
+      mem.misses += 1; mem.busy = true;
+      $('memJudge').textContent = t('memMiss', { n: mem.misses });
+      setTimeout(function () {
+        if (!mem) return;
+        ba.classList.remove('is-open'); b.classList.remove('is-open');
+        mem.open = []; mem.busy = false;
+      }, reduce ? 300 : 750);
+    }
+  }
+
+  /* ---------- 그림자 맞히기: 5 silhouettes, pick the name out of three ---------- */
+  var quiz = null;
+  function startQuiz() {
+    AdGate.enter(function () {
+      var pool = C.ALL.slice(), qs = [];
+      for (var i = 0; i < 5; i++) {
+        var ans = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+        var same = C.cardsOf(ans.reg).filter(function (c) { return c.id !== ans.id; }), opts = [ans.id];
+        while (opts.length < 3) { var o = same[Math.floor(rnd() * same.length)].id; if (opts.indexOf(o) < 0) opts.push(o); }
+        for (var j = opts.length - 1; j > 0; j--) { var k = Math.floor(rnd() * (j + 1)), tmp = opts[j]; opts[j] = opts[k]; opts[k] = tmp; }
+        qs.push({ ans: ans.id, opts: opts });
+      }
+      quiz = { qs: qs, i: 0, right: 0, busy: false };
+      var dots = $('quizDots').children;
+      for (var d = 0; d < dots.length; d++) dots[d].className = '';
+      show('quiz');
+      quizShow();
+    });
+  }
+  function quizShow() {
+    var q = quiz.qs[quiz.i], c = C.BY_ID[q.ans];
+    $('quizInfo').textContent = (quiz.i + 1) + '/5';
+    $('quizArt').className = 'quiz-art';
+    $('quizArt').innerHTML = C.art(q.ans, true);
+    $('quizHint').textContent = t('quizHint', { reg: regName(c.reg), el: elName(c.el) });
+    $('quizJudge').textContent = '\u00a0';
+    $('quizChoices').innerHTML = q.opts.map(function (id) { return '<button class="btn-ghost quiz-opt" type="button" data-id="' + id + '">' + esc(nameOf(C.BY_ID[id])) + '</button>'; }).join('');
+    quiz.busy = false;
+  }
+  function quizPick(id) {
+    if (!quiz || quiz.busy) return;
+    quiz.busy = true;
+    var q = quiz.qs[quiz.i], ok = id === q.ans, dot = $('quizDots').children[quiz.i];
+    if (ok) quiz.right += 1;
+    dot.className = ok ? 'hit' : 'miss';
+    $('quizArt').className = 'quiz-art is-shown';
+    $('quizArt').innerHTML = C.art(q.ans);
+    var btns = $('quizChoices').children;
+    for (var i = 0; i < btns.length; i++) {
+      var bid = btns[i].getAttribute('data-id');
+      btns[i].classList.toggle('is-right', bid === q.ans);
+      btns[i].classList.toggle('is-wrong', bid === id && !ok);
+      btns[i].disabled = true;
+    }
+    $('quizJudge').textContent = ok ? t('hit') : t('quizWas', { name: nameOf(C.BY_ID[q.ans]) });
+    if (SND) (ok ? SND.hit : SND.miss)();
+    setTimeout(function () {
+      if (!quiz) return;
+      quiz.i += 1;
+      if (quiz.i >= 5) finishMini(quiz.right, 'quiz'); else quizShow();
+    }, reduce ? 400 : 1100);
+  }
+
   function collect() {
     var from = $('resultCoins'), a = from ? centerOf(from) : null;
     show('home');
@@ -854,10 +980,10 @@
   function wire() {
     $('startBtn').addEventListener('click', function () {
       if (SND) SND.unlock();
-      if ($('startBtn').getAttribute('data-mode') === 'mini') startMini(); else buy('basic');
+      if ($('startBtn').getAttribute('data-mode') === 'mini') show('hub'); else buy('basic');
     });
     $('premiumBtn').addEventListener('click', function () { if (SND) SND.unlock(); buy('premium'); });
-    $('packHero').addEventListener('click', function () { if (SND) SND.unlock(); if (st.coins >= C.PACK_PRICE) buy('basic'); else startMini(); });
+    $('packHero').addEventListener('click', function () { if (SND) SND.unlock(); if (st.coins >= C.PACK_PRICE) buy('basic'); else show('hub'); });
     $('packHero').addEventListener('pointermove', function (e) {
       var pk = this.querySelector('.pack');
       if (!pk || reduce) return;
@@ -880,7 +1006,16 @@
     $('mapList').addEventListener('click', pickStop);
     $('albumRegions').addEventListener('click', pickRegion);
     $('albumBtn').addEventListener('click', function () { view = st.region; show('album'); });
-    $('miniBtn').addEventListener('click', function () { startMini(); });
+    $('miniBtn').addEventListener('click', function () { show('hub'); });
+    $('hubBack').addEventListener('click', function () { show('home'); });
+    $('miniTiming').addEventListener('click', startMini);
+    $('miniMemory').addEventListener('click', startMemory);
+    $('miniQuiz').addEventListener('click', startQuiz);
+    $('memBack').addEventListener('click', function () { if (mem) mem.over = true; clearInterval(memTimer); mem = null; show('hub'); });
+    $('quizBack').addEventListener('click', function () { quiz = null; show('hub'); });
+    $('memGrid').addEventListener('click', function (e) { var b = e.target.closest('.mem-card'); if (b) memTap(+b.getAttribute('data-n')); });
+    $('quizChoices').addEventListener('click', function (e) { var b = e.target.closest('.quiz-opt'); if (b) quizPick(b.getAttribute('data-id')); });
+    $('toHubBtn').addEventListener('click', function () { show('hub'); });
     $('battleBtn').addEventListener('click', openDeck);
     $('deckBack').addEventListener('click', function () { show('home'); });
     $('stagePrev').addEventListener('click', function () { if (deckStage > 1) { deckStage--; renderDeck(); } });
@@ -917,11 +1052,11 @@
     $('packDoneBtn').addEventListener('click', packDone);
     $('packAgainBtn').addEventListener('click', function () { buy(lastKind); });
     $('albumBack').addEventListener('click', function () { show('home'); });
-    $('miniBack').addEventListener('click', function () { mini = null; cancelAnimationFrame(raf); show('home'); });
+    $('miniBack').addEventListener('click', function () { mini = null; cancelAnimationFrame(raf); show('hub'); });
     $('tapBtn').addEventListener('click', function () { miniTap(); });
     $('track').addEventListener('pointerdown', function () { miniTap(); });
     $('againBtn').addEventListener('click', collect);
-    $('miniAgainBtn').addEventListener('click', startMini);
+    $('miniAgainBtn').addEventListener('click', function () { startGame(lastGame); });
     var segs = document.querySelectorAll('.seg-btn[data-filter]');
     for (var i = 0; i < segs.length; i++) segs[i].addEventListener('click', function () { filter = this.getAttribute('data-filter'); renderAlbum(); });
     $('sellAllBtn').addEventListener('click', sellAll);
@@ -988,7 +1123,9 @@
     guaranteeNext: function () { st.sinceNew[st.region] = C.GUARANTEE_EVERY - 1; save(); },
     filter: function (f) { filter = f; renderAlbum(); },
     detail: openDetail, close: closeDetail, sell: trySell, confirm: function () { $('confirmYes').click(); },
-    sellAll: sellAll, mini: startMini, tap: miniTap, finishMini: finishMini,
+    sellAll: sellAll, mini: startMini, tap: miniTap, finishMini: finishMini, hub: function () { show('hub'); },
+    memory: startMemory, memTap: memTap, memSolve: function () { if (!mem) return; var seen = {}; mem.deck.forEach(function (id, n) { if (seen[id] !== undefined) { memTap(seen[id]); memTap(n); } else seen[id] = n; }); },
+    quiz: startQuiz, quizAnswer: function (right) { if (!quiz) return; var q = quiz.qs[quiz.i]; quizPick(right ? q.ans : q.opts.filter(function (x) { return x !== q.ans; })[0]); },
     deck: openDeck, autoDeck: autoDeck, fight: startFight, move: move,
     /* finish the duel on the rules alone (QA: no waiting on animations) */
     resolve: function (kind) { if (!battle) return null; var k = 0; while (!battle.over && k++ < 300) B.round(battle, kind || 'attack', rnd); bBusy = false; renderBattle(); endFight(); return battle.over; },
@@ -1006,6 +1143,7 @@
         pages: $('grid').querySelectorAll('.binder-page').length, regions: $('regionList').children.length,
         detail: detailId, detailOpen: !$('detail').hidden, confirm: !$('confirmSheet').hidden, doneSheet: !$('doneSheet').hidden,
         migOpen: !$('migSheet').hidden, refund: st.refund, round: mini ? mini.round : null, fx: $('fx').childElementCount,
+        memPairs: mem ? mem.pairs : null, memCards: $('memGrid').children.length, quizI: quiz ? quiz.i : null, quizRight: quiz ? quiz.right : null, hubTiles: $('miniHub').querySelectorAll('.game-tile').length,
         deck: st.deck.slice(), stage: st.stage, deckStage: deckStage, fightOff: $('fightBtn').disabled, battles: st.battles, wins: st.wins,
         battle: battle ? { stage: battle.stage, turn: battle.turn, over: battle.over, pAlive: B.alive(battle.p), eAlive: B.alive(battle.e) } : null,
         battleSheet: !$('battleSheet').hidden, picks: $('pickGrid').children.length

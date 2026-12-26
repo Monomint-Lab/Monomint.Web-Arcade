@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=2.2.0">
+<link rel="stylesheet" href="style.css?v=2.3.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -113,7 +113,7 @@
       </button>
       <button class="tile" id="miniBtn" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 15.3A7 7 0 0 1 15.5 3.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-        <b data-i18n="mini">미니게임</b><span data-i18n="miniSub">코인 5~25</span>
+        <b data-i18n="mini">미니게임</b><span data-i18n="miniSub">세 가지 · 코인 최대 25</span>
       </button>
     </div>
     <p class="foot-note" data-i18n="adNote">출시 때는 광고 1번을 보고 미니게임에 들어가요 · 지금은 광고 없이 무료</p>
@@ -226,6 +226,55 @@
     </div>
   </section>
 
+  <!-- 미니게임 고르기: 세 가지 (모두 5점 만점 · 0~1점은 코인 없음) -->
+  <section class="screen screen--hub" id="miniHub" hidden>
+    <div class="bar">
+      <button class="chip-btn" id="hubBack" type="button" aria-label="홈으로" data-i18n-aria-label="a11y.back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 class="bar-title" data-i18n="mini">미니게임</h2>
+      <span class="wallet" id="walletHub" aria-label="코인 200개"><i class="coin" aria-hidden="true"></i><b id="coinHub">200</b></span>
+    </div>
+    <p class="mini-how" data-i18n="hubHow">세 가지 중 하나를 골라요 · 5점 만점에 2점부터 코인을 받아요</p>
+    <div class="hub-list">
+      <button class="game-tile" id="miniTiming" type="button"><span class="gt-art gt-moon" aria-hidden="true"></span><b data-i18n="miniTitle">달빛 타이밍</b><span data-i18n="miniTimingSub">금빛 호에 구슬이 들어오면 탭</span></button>
+      <button class="game-tile" id="miniMemory" type="button"><span class="gt-art gt-pair" aria-hidden="true"><i></i><i></i></span><b data-i18n="memTitle">신수 짝 맞추기</b><span data-i18n="memSub">뒤집힌 카드 12장에서 같은 그림 6쌍 찾기</span></button>
+      <button class="game-tile" id="miniQuiz" type="button"><span class="gt-art gt-shadow" aria-hidden="true"></span><b data-i18n="quizTitle">그림자 맞히기</b><span data-i18n="quizSub">그림자만 보고 이름 고르기 · 5문제</span></button>
+    </div>
+    <p class="foot-note" data-i18n="miniTable">2점 10 · 3점 15 · 4점 20 · 5점 25코인 · 0~1점은 코인 없음</p>
+  </section>
+
+  <!-- 신수 짝 맞추기 -->
+  <section class="screen screen--mem" id="memScreen" hidden>
+    <div class="bar">
+      <button class="chip-btn" id="memBack" type="button" aria-label="미니게임 고르기로" data-i18n-aria-label="a11y.toHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 class="bar-title" data-i18n="memTitle">신수 짝 맞추기</h2>
+      <span class="turn num" id="memInfo">0/6</span>
+    </div>
+    <div class="timebar" aria-hidden="true"><i id="memTime"></i></div>
+    <p class="mini-how" id="memHow" data-i18n="memHow">50초 안에 6쌍을 모두 찾아요 · 틀린 횟수가 적을수록 점수가 높아요</p>
+    <div class="mem-grid" id="memGrid"></div>
+    <p class="mini-judge" id="memJudge" aria-live="polite">&nbsp;</p>
+  </section>
+
+  <!-- 그림자 맞히기 -->
+  <section class="screen screen--quiz" id="quizScreen" hidden>
+    <div class="bar">
+      <button class="chip-btn" id="quizBack" type="button" aria-label="미니게임 고르기로" data-i18n-aria-label="a11y.toHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 class="bar-title" data-i18n="quizTitle">그림자 맞히기</h2>
+      <span class="turn num" id="quizInfo">1/5</span>
+    </div>
+    <div class="mini-dots" id="quizDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="quiz-art" id="quizArt" role="img" aria-label="그림자"></div>
+    <p class="mini-how" id="quizHint"></p>
+    <div class="quiz-choices" id="quizChoices"></div>
+    <p class="mini-judge" id="quizJudge" aria-live="polite">&nbsp;</p>
+  </section>
+
   <!-- 미니게임: 달빛 타이밍 (5번 중 몇 번 금빛 칸에 멈추나) -->
   <section class="screen screen--mini" id="playScreen" hidden>
     <div class="bar">
@@ -247,7 +296,7 @@
     </div>
     <p class="mini-judge" id="miniJudge" aria-live="polite">&nbsp;</p>
     <button class="btn-main btn-tap" id="tapBtn" type="button" data-i18n="tap">탭!</button>
-    <p class="foot-note" data-i18n="miniTable">0~1번 5 · 2번 10 · 3번 15 · 4번 20 · 5번 25코인</p>
+    <p class="foot-note" data-i18n="miniTable">2점 10 · 3점 15 · 4점 20 · 5점 25코인 · 0~1점은 코인 없음</p>
   </section>
 
   <section class="screen screen--result" id="resultPanel" hidden>
@@ -256,7 +305,8 @@
     <p class="result-coins"><i class="coin coin--big" aria-hidden="true"></i><b id="resultCoins">+15</b></p>
     <p class="result-next" id="resultNext"></p>
     <button class="btn-main" id="againBtn" type="button" data-i18n="collect">코인 받기</button>
-    <button class="btn-ghost" id="miniAgainBtn" type="button" data-i18n="miniAgain">미니게임 한 판 더</button>
+    <button class="btn-ghost" id="miniAgainBtn" type="button" data-i18n="miniAgain">한 판 더</button>
+    <button class="btn-ghost" id="toHubBtn" type="button" data-i18n="otherGame">다른 미니게임</button>
   </section>
 
   <div data-mm-cross data-mm-cross-watch="resultPanel" hidden></div>
@@ -346,20 +396,20 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v2.2.0</span>
+      <span class="mm-pill">v2.3.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 결제 없음 · 앨범은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=2.2.0"></script>
+<script src="i18n.js?v=2.3.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="art.js?v=2.2.0"></script>
-<script src="cards-data.js?v=2.2.0"></script>
-<script src="cards.js?v=2.2.0"></script>
-<script src="battle.js?v=2.2.0"></script>
-<script src="audio.js?v=2.2.0"></script>
-<script src="game.js?v=2.2.0"></script>
+<script src="art.js?v=2.3.0"></script>
+<script src="cards-data.js?v=2.3.0"></script>
+<script src="cards.js?v=2.3.0"></script>
+<script src="battle.js?v=2.3.0"></script>
+<script src="audio.js?v=2.3.0"></script>
+<script src="game.js?v=2.3.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

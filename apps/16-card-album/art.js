@@ -1011,6 +1011,134 @@
     return { defs: defs, body: body };
   }
 
+  /* v2.3.0 dress-up, drawn over the scene and under the creature, so the
+     sticker style stays the same: a gold halo ring with a dotted outer ring,
+     soft light rays for 희귀 and up, the region's own motif printed on the
+     front hill, gold four-point sparkles (more for rarer cards), a faint
+     vignette, and gold filigree in the four corners. STYLE 'frame' is the
+     other look offered to the person: an arched window with a jewel. */
+  var STYLE = 'gold';
+  var MOTIF = {
+    kr: function (x, y) { return 'M' + x + ' ' + y + ' q4 -6 8 0 q4 -6 8 0 M' + (x + 4) + ' ' + (y + 3) + ' q4 3 8 0'; },
+    jp: function (x, y) { return 'M' + (x - 8) + ' ' + y + ' a8 8 0 0 1 16 0 M' + (x - 4) + ' ' + y + ' a4 4 0 0 1 8 0'; },
+    cn: function (x, y) { return 'M' + x + ' ' + y + ' h6 v-6 h6 v6 h4'; },
+    sea: function (x, y) { return 'M' + x + ' ' + y + ' q4 -5 8 0 t8 0'; },
+    gr: function (x, y) { return 'M' + x + ' ' + y + ' v-7 h10 v5 h-5 v-2'; },
+    nor: function (x, y) { return 'M' + x + ' ' + y + ' q6 -7 12 0 q-6 7 -12 0 Z'; },
+    bri: function (x, y) { return 'M' + x + ' ' + y + ' a4 4 0 1 1 4 4 a4 4 0 1 0 -4 4'; },
+    sla: function (x, y) { return 'M' + x + ' ' + (y - 5) + ' l5 5 l-5 5 l-5 -5 Z'; },
+    mid: function (x, y) { return 'M' + x + ' ' + (y - 5) + ' l2 3.5 h4 l-3.2 2.6 l1.2 4 l-4 -2.4 l-4 2.4 l1.2 -4 l-3.2 -2.6 h4 Z'; },
+    ame: function (x, y) { return 'M' + x + ' ' + y + ' v-8 h8 v5 h-4 v-2'; }
+  };
+  function star4(x, y, r, c, o) {
+    return '<path d="M' + h(x) + ' ' + h(y - r) + 'Q' + h(x + r * 0.18) + ' ' + h(y - r * 0.18) + ' ' + h(x + r) + ' ' + h(y) + 'Q' + h(x + r * 0.18) + ' ' + h(y + r * 0.18) + ' ' + h(x) + ' ' + h(y + r) +
+      'Q' + h(x - r * 0.18) + ' ' + h(y + r * 0.18) + ' ' + h(x - r) + ' ' + h(y) + 'Q' + h(x - r * 0.18) + ' ' + h(y - r * 0.18) + ' ' + h(x) + ' ' + h(y - r) + 'Z" fill="' + c + '"' + (o ? ' opacity="' + o + '"' : '') + '/>';
+  }
+  var GILT = '#e9bf57', GILT2 = '#fff0c2';
+  function corner() {
+    return '<path d="M3 30 V10 Q3 3 10 3 H30" fill="none" stroke="' + GILT + '" stroke-width="1.3" stroke-linecap="round"/>' +
+      '<path d="M7 24 V12 Q7 7 12 7 H24" fill="none" stroke="' + GILT2 + '" stroke-width=".6" opacity=".9"/>' +
+      '<path d="M10 10 q6 0 6 6 q-4 0 -6 -6 Z" fill="' + GILT + '"/><circle cx="30" cy="3" r="1.3" fill="' + GILT + '"/><circle cx="3" cy="30" r="1.3" fill="' + GILT + '"/>';
+  }
+  function dressUp(card, c) {
+    var id = card.id, tier = card.tier || 0, rnd = mulberry32(card.no * 131 + 7), i, o = '', defs = '';
+    defs += '<radialGradient id="cv' + id + '" cx="50%" cy="42%" r="70%"><stop offset=".6" stop-color="' + c[3] + '" stop-opacity="0"/><stop offset="1" stop-color="' + c[3] + '" stop-opacity=".45"/></radialGradient>';
+    if (tier >= 2) {
+      var n = 16, rays = '';
+      for (i = 0; i < n; i += 2) {
+        var a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
+        rays += 'M60 62 L' + h(60 + Math.cos(a0) * 110) + ' ' + h(62 + Math.sin(a0) * 110) + ' L' + h(60 + Math.cos(a1) * 110) + ' ' + h(62 + Math.sin(a1) * 110) + 'Z ';
+      }
+      o += '<path d="' + rays + '" fill="#fff" opacity="' + (0.12 + tier * 0.03) + '"/>';
+    }
+    o += '<circle cx="60" cy="62" r="40" fill="none" stroke="' + GILT + '" stroke-width=".9" opacity=".75"/>' +
+      '<circle cx="60" cy="62" r="45" fill="none" stroke="' + GILT + '" stroke-width="1" stroke-dasharray=".1 3.6" stroke-linecap="round" opacity=".9"/>';
+    var mf = MOTIF[card.reg] || MOTIF.kr, m = '';
+    for (i = 0; i < 6; i++) m += mf(Math.round(6 + i * 20 + (i % 2) * 4), 146 + (i % 2) * 8) + ' ';
+    o += '<path d="' + m + '" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>';
+    for (i = 0; i < 3 + tier; i++) o += star4(8 + rnd() * 104, 10 + rnd() * 84, 1.6 + rnd() * (1.4 + tier * 0.3), i % 2 ? GILT2 : GILT, 0.95);
+    o += '<rect width="120" height="168" fill="url(#cv' + id + ')"/>';
+    var g = corner();
+    o += g + '<g transform="translate(120 0) scale(-1 1)">' + g + '</g><g transform="translate(0 168) scale(1 -1)">' + g + '</g><g transform="translate(120 168) scale(-1 -1)">' + g + '</g>';
+    return { defs: defs, body: o };
+  }
+  var GEM = ['#cfc8bb', '#dfe8f2', '#ffd36a', '#ff9e5a', '#ffe08a', '#c9b2ff'];
+  /* stained glass border: pastel glass panes in gold leading, glossy shine */
+  var GLASS = ['#ffd1dc', '#cde8ff', '#fff0b3', '#d9f5e3', '#e6dcff', '#ffe0c2'];
+  function glassFrame(card) {
+    var id = card.id, tier = card.tier || 0, o = '', w = 9, i;
+    var defs = '<linearGradient id="cfm' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8741f"/><stop offset=".3" stop-color="#fff1c0"/><stop offset=".5" stop-color="#d9a63e"/><stop offset=".75" stop-color="#ffe9a6"/><stop offset="1" stop-color="#9a6516"/></linearGradient>';
+    var panes = [];
+    for (i = 0; i < 6; i++) panes.push([i * 20, 0, 20, w]), panes.push([i * 20, 168 - w, 20, w]);
+    for (i = 0; i < 8; i++) panes.push([0, w + i * 18.75, w, 18.75]), panes.push([120 - w, w + i * 18.75, w, 18.75]);
+    panes.forEach(function (p, k) {
+      o += '<rect x="' + h(p[0]) + '" y="' + h(p[1]) + '" width="' + h(p[2]) + '" height="' + h(p[3]) + '" fill="' + GLASS[(k + tier) % GLASS.length] + '"/>' +
+        '<path d="M' + h(p[0] + 1.5) + ' ' + h(p[1] + p[3] - 2) + ' L' + h(p[0] + p[2] * 0.45) + ' ' + h(p[1] + 1.5) + '" stroke="#fff" stroke-width="1.2" opacity=".8" stroke-linecap="round"/>' +
+        '<rect x="' + h(p[0]) + '" y="' + h(p[1]) + '" width="' + h(p[2]) + '" height="' + h(p[3]) + '" fill="none" stroke="url(#cfm' + id + ')" stroke-width="1.2"/>';
+    });
+    o += '<rect x="' + w + '" y="' + w + '" width="' + (120 - 2 * w) + '" height="' + (168 - 2 * w) + '" fill="none" stroke="url(#cfm' + id + ')" stroke-width="2.2"/>' +
+      '<rect x=".8" y=".8" width="118.4" height="166.4" fill="none" stroke="url(#cfm' + id + ')" stroke-width="1.6"/>';
+    [[w, w], [120 - w, w], [w, 168 - w], [120 - w, 168 - w]].forEach(function (c) { o += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="5" fill="' + GEM[tier] + '" stroke="url(#cfm' + id + ')" stroke-width="1.8"/><circle cx="' + (c[0] - 1.4) + '" cy="' + (c[1] - 1.4) + '" r="1.3" fill="#fff"/>'; });
+    [[w, 58, 4], [120 - w, 120, 3.6], [60, 168 - w, 3.4]].forEach(function (g) { o += star4(g[0], g[1], g[2] * 1.7, '#fff', 0.35) + star4(g[0], g[1], g[2], '#fff'); });
+    return { defs: defs, body: o };
+  }
+  /* art deco: stepped gold border, fine double lines, a sunburst fan top and bottom */
+  function decoFrame(card) {
+    var id = card.id, tier = card.tier || 0, o = '';
+    var defs = '<linearGradient id="cfm' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a6516"/><stop offset=".2" stop-color="#ffeaa8"/><stop offset=".32" stop-color="#fffaf0"/><stop offset=".5" stop-color="#d49a32"/><stop offset=".72" stop-color="#ffe08a"/><stop offset="1" stop-color="#a06a18"/></linearGradient>';
+    var G = 'url(#cfm' + id + ')';
+    var step = 'M0 0H120V168H0Z M6 18 H14 V10 H22 V6 H98 V10 H106 V18 H114 V150 H106 V158 H98 V162 H22 V158 H14 V150 H6 Z';
+    o += '<path d="' + step + '" fill="' + G + '" fill-rule="evenodd"/>' +
+      '<path d="M9 20 H17 V13 H24 V9 H96 V13 H103 V20 H111 V148 H103 V155 H96 V159 H24 V155 H17 V148 H9 Z" fill="none" stroke="#fff3c8" stroke-width=".7"/>' +
+      '<path d="M12 22 H19 V16 H26 V12 H94 V16 H101 V22 H108 V146 H101 V152 H94 V156 H26 V152 H19 V146 H12 Z" fill="none" stroke="' + G + '" stroke-width=".9"/>';
+    function fan(cx, cy, dir) {
+      var f = '';
+      for (var i = 0; i <= 8; i++) { var a = Math.PI * (i / 8), x = cx + Math.cos(a) * 16, y = cy + dir * Math.sin(a) * 16; f += 'M' + cx + ' ' + cy + ' L' + h(x) + ' ' + h(y) + ' '; }
+      return '<path d="' + f + '" stroke="' + G + '" stroke-width="1.1"/><path d="M' + (cx - 16) + ' ' + cy + ' A16 16 0 0 ' + (dir > 0 ? 0 : 1) + ' ' + (cx + 16) + ' ' + cy + '" fill="none" stroke="' + G + '" stroke-width="1.4"/><circle cx="' + cx + '" cy="' + cy + '" r="3.6" fill="' + GEM[tier] + '" stroke="' + G + '" stroke-width="1.4"/>';
+    }
+    o += fan(60, 6, 1) + fan(60, 162, -1);
+    [[6, 60, 4], [114, 110, 3.6], [22, 6, 3], [98, 162, 3.4]].forEach(function (g) { o += star4(g[0], g[1], g[2] * 1.7, '#fff', 0.35) + star4(g[0], g[1], g[2], '#fff'); });
+    return { defs: defs, body: o };
+  }
+  /* shiny gold frame (the person asked for more glitter on A): a metallic
+     border round the whole picture, light glints, and from level 2 a jewel
+     in each corner; level 3 adds a bead row and a crest at the top. */
+  function goldFrame(card, level) {
+    var id = card.id, tier = card.tier || 0, gem = GEM[tier], o = '';
+    var defs = '<linearGradient id="cfm' + id + '" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#9a6516"/><stop offset=".18" stop-color="#ffe9a6"/><stop offset=".3" stop-color="#fffaf0"/><stop offset=".42" stop-color="#e2ab3c"/>' +
+      '<stop offset=".62" stop-color="#8f5d12"/><stop offset=".78" stop-color="#ffe08a"/><stop offset=".86" stop-color="#fff6dc"/><stop offset="1" stop-color="#b37a20"/></linearGradient>';
+    var w = level >= 3 ? 7 : 5;
+    o += '<path d="M0 0H120V168H0Z M' + w + ' ' + w + 'V' + (168 - w) + 'H' + (120 - w) + 'V' + w + 'Z" fill="url(#cfm' + id + ')" fill-rule="evenodd"/>' +
+      '<rect x="' + (w + 0.8) + '" y="' + (w + 0.8) + '" width="' + (120 - 2 * w - 1.6) + '" height="' + (168 - 2 * w - 1.6) + '" rx="2" fill="none" stroke="#fff3c8" stroke-width=".8"/>' +
+      '<rect x=".6" y=".6" width="118.8" height="166.8" fill="none" stroke="#6e4410" stroke-width="1" opacity=".6"/>';
+    if (level >= 3) {
+      for (var i = 0; i < 13; i++) { var x = 8 + i * 8.7; o += '<circle cx="' + h(x) + '" cy="3.5" r="1.1" fill="#fff6d8"/><circle cx="' + h(x) + '" cy="164.5" r="1.1" fill="#fff6d8"/>'; }
+      for (var j = 0; j < 18; j++) { var y = 9 + j * 8.8; o += '<circle cx="3.5" cy="' + h(y) + '" r="1.1" fill="#fff6d8"/><circle cx="116.5" cy="' + h(y) + '" r="1.1" fill="#fff6d8"/>'; }
+      o += '<path d="M44 0 Q60 16 76 0 Z" fill="url(#cfm' + id + ')" stroke="#6e4410" stroke-width=".6"/><circle cx="60" cy="6.5" r="4" fill="' + gem + '" stroke="#fff3c8" stroke-width="1"/><circle cx="58.8" cy="5.3" r="1.2" fill="#fff"/>';
+    }
+    var cg = '<path d="M' + w + ' ' + (w + 20) + ' V' + (w + 4) + ' Q' + w + ' ' + w + ' ' + (w + 4) + ' ' + w + ' H' + (w + 20) + '" fill="none" stroke="#fff3c8" stroke-width="1.2" stroke-linecap="round"/>' +
+      '<path d="M' + (w + 3) + ' ' + (w + 3) + ' q8 0 8 8 q-6 0 -8 -8 Z" fill="url(#cfm' + id + ')" stroke="#7a4c10" stroke-width=".4"/>';
+    if (level >= 2) cg += '<circle cx="' + (w + 2.5) + '" cy="' + (w + 2.5) + '" r="3.6" fill="' + gem + '" stroke="url(#cfm' + id + ')" stroke-width="1.6"/><circle cx="' + (w + 1.6) + '" cy="' + (w + 1.6) + '" r="1.1" fill="#fff"/>';
+    o += cg + '<g transform="translate(120 0) scale(-1 1)">' + cg + '</g><g transform="translate(0 168) scale(1 -1)">' + cg + '</g><g transform="translate(120 168) scale(-1 -1)">' + cg + '</g>';
+    /* glints: bright four-point stars sitting on the frame */
+    var gl = level >= 2 ? [[w, 40, 4.6], [120 - w, 112, 4], [36, w, 3.6], [96, 168 - w, 4.2], [120 - w, 26, 3]] : [[w, 44, 3.6], [120 - w, 118, 3.4], [92, 168 - w, 3]];
+    gl.forEach(function (g) { o += star4(g[0], g[1], g[2] * 1.7, '#fff', 0.35) + star4(g[0], g[1], g[2], '#fff'); });
+    if (level >= 2) o += '<path d="M0 46 L46 0 L54 0 L0 54 Z" fill="#fff" opacity=".18"/><path d="M66 168 L120 114 L120 120 L72 168 Z" fill="#fff" opacity=".14"/>';
+    return { defs: defs, body: o };
+  }
+  function archFrame(card, c) {
+    var id = card.id, tier = card.tier || 0, arch = 'M12 150 V64 A48 48 0 0 1 108 64 V150 Z';
+    var defs = '<clipPath id="cx' + id + '"><path d="M0 0H120V168H0Z ' + arch + '" clip-rule="evenodd"/></clipPath>' +
+      '<linearGradient id="cj' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2140"/><stop offset="1" stop-color="#3b2a4e"/></linearGradient>';
+    var lat = '';
+    for (var i = -168; i < 168; i += 10) lat += 'M' + i + ' 0 L' + (i + 168) + ' 168 M' + (i + 168) + ' 0 L' + i + ' 168 ';
+    var o = '<g clip-path="url(#cx' + id + ')"><rect width="120" height="168" fill="url(#cj' + id + ')"/><path d="' + lat + '" stroke="' + GILT + '" stroke-width=".4" opacity=".45"/></g>' +
+      '<path d="' + arch + '" fill="none" stroke="' + GILT + '" stroke-width="2.4"/><path d="M15 150 V64 A45 45 0 0 1 105 64 V150" fill="none" stroke="' + GILT2 + '" stroke-width=".7"/>' +
+      '<circle cx="60" cy="16" r="5" fill="' + GEM[tier] + '" stroke="' + GILT + '" stroke-width="1.4"/><circle cx="58.4" cy="14.4" r="1.4" fill="#fff" opacity=".8"/>';
+    return { defs: defs, body: o };
+  }
+
   /* 구미호 — drawn by hand on a 300×420 sheet (the 신화 card of 한국) */
   function gumiho(id) {
     var K = new Ctx({ id: id, c: ['#f7a052', '#f5924a', '#fff8ea', '#bff0ff'] });
@@ -1038,8 +1166,11 @@
       else fig = '<g>' + fig + '</g>';
     }
     if (bare) return '<svg class="mc-svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><defs>' + defs + '</defs>' + fig + '</svg>';
-    var bg = scene(card);
-    return '<svg class="mc-svg" viewBox="0 0 120 168" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs>' + defs + bg.defs + '</defs>' + bg.body + fig + '</svg>';
+    var bg = scene(card), style = arguments[2] || STYLE, c = SKY[card.el] || SKY.spirit, dr = style === 'plain' ? { defs: '', body: '' } : dressUp(card, c);
+    var lv = /^gold([123])$/.exec(style);
+    var top = style === 'frame' ? archFrame(card, c) : lv ? goldFrame(card, +lv[1]) : style === 'glass' ? glassFrame(card) : style === 'deco' ? decoFrame(card) : { defs: '', body: '' };
+    if (style !== 'gold' && style !== 'plain') dr.body = dr.body.replace(/<path d="M3 30[\s\S]*$/, '');   /* the frame replaces the corner filigree */
+    return '<svg class="mc-svg" viewBox="0 0 120 168" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs>' + defs + bg.defs + dr.defs + top.defs + '</defs>' + bg.body + dr.body + top.body + fig + '</svg>';
   }
 
   /* the card back — the same for every card, like a real deck */
@@ -1059,7 +1190,7 @@
       '<text x="50" y="38" text-anchor="middle" font-size="4.4" font-weight="500" fill="#e8cf8a" letter-spacing="1.6" opacity=".85">MYTHIC CARDS</text></svg>';
   }
 
-  var API = { draw: draw, back: back, feats: feats, ARCH: ARCH, mulberry32: mulberry32, REGION_BG: REGION_BG };
+  var API = { draw: draw, back: back, feats: feats, ARCH: ARCH, mulberry32: mulberry32, REGION_BG: REGION_BG, setStyle: function (v) { STYLE = v; } };
   if (typeof module === 'object' && module.exports) module.exports = API;
   else root.MMArt = API;
 })(typeof window !== 'undefined' ? window : this);

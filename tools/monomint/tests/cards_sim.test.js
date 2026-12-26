@@ -185,7 +185,7 @@ test('v1 album → coins: old coins plus every old copy at its old price', () =>
 });
 
 test('mini game reward table', () => {
-  assert.deepStrictEqual([0, 1, 2, 3, 4, 5].map((h) => C.miniReward(h).coins), [5, 5, 10, 15, 20, 25]);
+  assert.deepStrictEqual([0, 1, 2, 3, 4, 5].map((h) => C.miniReward(h).coins), [0, 0, 10, 15, 20, 25]);   // 0–1 points pay nothing
 });
 
 test('versions agree: cards.js, page pill and ?v= queries', () => {

@@ -1,0 +1,57 @@
+/* MonoMint · NO.19 킹받는 퀸 — fx.css (v1.8.0) 손맛 연출. 전부 한 번만 재생, 입력을 막지 않는다. */
+
+/* 왕관 착지: 위에서 떨어져 납작해졌다가 튀어 오른다 (완성 연출은 style.css 것을 그대로) */
+#board.mmg:not(.mmg-done) .mmg-s-place .mmg-glyph { animation: fx-squash .38s ease-out; transform-origin: 50% 90%; }
+@keyframes fx-squash {
+  0% { transform: translateY(-45%) scale(.7, 1.25); }
+  40% { transform: translateY(0) scale(1.35, .68); }
+  65% { transform: translateY(-8%) scale(.88, 1.14); }
+  85% { transform: scale(1.06, .95); }
+  100% { transform: none; }
+}
+
+/* 줄·열·색 구역 휩쓸기 */
+.fx-wave { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; background: rgba(255,255,255,.75); animation: fx-wave .36s ease-out both; }
+.fx-wave.fx-own { background: rgba(255,210,31,.8); }
+@keyframes fx-wave { 0% { opacity: 0; transform: scale(.4); } 40% { opacity: 1; transform: scale(1.06); } 100% { opacity: 0; transform: none; } }
+
+.fx-burst, .fx-heart, .fx-rain, .fx-queen, .fx-win { position: fixed; pointer-events: none; }
+.fx-burst { z-index: 31; width: 0; height: 0; }
+.fx-burst span { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; animation: fx-fly .65s cubic-bezier(.15,.7,.4,1) both; }
+.fx-bit { display: block; width: 100%; height: 100%; }
+.fx-burst i { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border: 3px solid #ffd21f; border-radius: 50%; animation: fx-ring .45s ease-out both; }
+@keyframes fx-fly { 0% { opacity: 1; transform: scale(.4); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
+@keyframes fx-ring { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.7); } }
+
+.fx-combo.fx-t2 { font-size: 28px; background: #2f6b3a; box-shadow: 2px 3px 0 #1f4a28; }
+.fx-combo.fx-t3 { font-size: 32px; background: #ffd21f; color: #2b1d12; box-shadow: 3px 4px 0 #b07d12; }
+
+/* 하트 깨짐 */
+.fx-heart { z-index: 33; width: 0; height: 0; }
+.fx-heart svg { position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; overflow: visible; fill: #c93a27; stroke: #fff8ea; stroke-width: 1.2; stroke-linejoin: round; }
+.fx-heart path { transform-origin: 12px 18px; animation: fx-break-l .8s ease-in both; }
+.fx-heart path.r { animation-name: fx-break-r; }
+@keyframes fx-break-l { 0% { opacity: 0; transform: scale(.4); } 20% { opacity: 1; transform: scale(1.2); } 40% { transform: none; } 100% { opacity: 0; transform: translate(-9px, 12px) rotate(-35deg); } }
+@keyframes fx-break-r { 0% { opacity: 0; transform: scale(.4); } 20% { opacity: 1; transform: scale(1.2); } 40% { transform: none; } 100% { opacity: 0; transform: translate(9px, 12px) rotate(35deg); } }
+#missVal.fx-hit { display: inline-block; animation: fx-hit .45s ease-out; }
+@keyframes fx-hit { 20% { transform: scale(1.6) rotate(-8deg); } 50% { transform: scale(.9) rotate(6deg); } 100% { transform: none; } }
+
+/* 얄미운 여왕 말풍선 */
+.fx-queen { z-index: 32; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: min(calc(100% - 16px), 440px); display: flex; align-items: center; gap: 6px; animation: fx-peek 1.8s ease-out both; }
+.fx-queen .fx-face { width: 58px; height: 58px; flex: none; filter: drop-shadow(2px 3px 0 rgba(70,45,20,.35)); }
+.fx-queen p { margin: 0; padding: 9px 13px; min-width: 0; font-size: 16px; font-weight: 800; line-height: 1.35; color: #2b1d12; background: #fff8ea; border: 2px solid #2b1d12; border-radius: 6px 16px 14px 16px; box-shadow: 3px 4px 0 rgba(70,45,20,.35); word-break: keep-all; }
+@keyframes fx-peek { 0% { opacity: 0; transform: translateY(14px) scale(.7); } 10% { opacity: 1; transform: translateY(-4px) scale(1.06) rotate(-2deg); } 18%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
+
+/* 완성 축하: 왕관 비 + 분해하는 여왕 */
+.fx-rain { inset: 0; z-index: 60; overflow: hidden; }
+.fx-rain span { position: absolute; top: -40px; width: var(--s); height: var(--s); opacity: 0; animation: fx-rain 2.1s cubic-bezier(.3,.2,.6,1) both; }
+.fx-rain path[fill="#ffd21f"] { fill: var(--c); }
+@keyframes fx-rain { 0% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), 100vh) rotate(var(--r)); } }
+.fx-win { z-index: 61; left: 0; right: 0; top: 16%; margin: 0 auto; width: min(calc(100% - 32px), 340px); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 16px 16px; text-align: center; color: #2b1d12; background: #fff8ea; border: 3px solid #2b1d12; border-radius: 10px 26px 12px 24px; box-shadow: 6px 9px 0 rgba(70,45,20,.4); animation: fx-slam 2.4s ease-out both; }
+.fx-win .fx-face { width: 88px; height: 88px; }
+.fx-win b { font-size: 26px; font-weight: 900; line-height: 1.2; color: #c93a27; word-break: keep-all; }
+.fx-win--perfect { background: #ffe9a3; }
+.fx-win p { margin: 0; font-size: 16px; font-weight: 800; line-height: 1.4; word-break: keep-all; }
+@keyframes fx-slam { 0% { opacity: 0; transform: scale(1.7) rotate(-8deg); } 12% { opacity: 1; transform: scale(.94) rotate(2deg); } 20%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-24px); } }
+
+/* 움직임 줄이기: style.css가 애니메이션을 모두 끈다. 말풍선·축하 카드는 그대로 잠깐 보였다 사라진다 */

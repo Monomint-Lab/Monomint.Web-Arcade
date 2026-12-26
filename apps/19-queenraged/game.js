@@ -9,7 +9,7 @@
   var PACK_V = 'queens-pack-1.0.0';
   var VER = '1.7.0';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
-  var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI;
+  var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI, FX = window.QueenFX;
   var I18N = window.MonoMintI18n || null;
   var DAY_MS = 86400000;
   var HEARTS = 3;
@@ -323,6 +323,7 @@
     S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false;
     S.bankUsed = 0; S.bankNote = null; S.combo = 0; S.hearts = HEARTS;
     P.gameplayStart();
+    FX.reset();
     if (mode === 'daily') { S.level = 'daily'; }
     window.clearInterval(S.timer); S.running = false;
     window.clearInterval(S.countdown);
@@ -364,7 +365,6 @@
       if (bad) { S.combo = 0; loseHeart(UI.clashReason(S.puzzle.regions, stateGrid(), r, c)); }
       else {
         S.combo += 1;
-        if (S.combo >= 2) { pop('👑×' + S.combo, S.grid.cellEl(r, c)); }
         if (S.combo >= 3) { say(t('combo.nice')); }
       }
     }
@@ -375,6 +375,11 @@
     renderCrowns();
     refreshFlags();
     renderTools();
+    /* 손맛 연출(fx.js): 완성 순간은 finish의 축하에 맡긴다 */
+    if (to === 'place' && how === 'tap') {
+      if (bad) { FX.mistake({ cell: S.grid.cellEl(r, c), lang: lang(), hearts: S.hearts }); }
+      else { FX.correct({ grid: S.grid, regions: S.puzzle.regions, r: r, c: c, combo: S.combo, left: S.puzzle.size - E.crownCount(stateGrid()), lang: lang() }); }
+    }
     if (E.solved(S.puzzle.regions, stateGrid())) { finish(); }
   }
 
@@ -393,7 +398,7 @@
   /* 시간·실수·힌트 기록은 그대로 두고 판과 하트만 새로 */
   function refill(p) {
     if (S.over || S.puzzle !== p || S.hearts > 0) { return; }
-    S.grid.clear(); S.cleared = null; S.combo = 0; S.hearts = HEARTS;
+    S.grid.clear(); S.cleared = null; S.combo = 0; S.hearts = HEARTS; FX.reset();
     S.ctx = null; refreshFlags(); renderStat(); renderTools();
   }
 
@@ -430,6 +435,7 @@
       cells = h.type === 'fix' ? h.cells : h.step.group;
       S.grid.flag(cells, 'hint'); decorate();
       say(t('hint.snark', { why: rule === 'R2' || rule === 'R3' ? t('hint.first.' + rule) : reasonText(h) }));
+      FX.hint(lang());
     } else if (stage === 2) {
       cells = h.type === 'fix' ? h.cells : h.step.cells;
       S.grid.flag(cells, 'hint'); decorate();
@@ -590,7 +596,7 @@
     if (S.mode === 'daily' || S.mode === 'practice') { S.newBest = saveBest(time); }
     if (S.mode === 'archive') { saveArchive(S.archDate, { time: time, mistakes: S.mistakes }); }
     S.bankNote = S.hints === 0 ? bankEarn() : null;
-    UI.play('win'); UI.confetti();
+    UI.play('win'); FX.win({ lang: lang(), mistakes: S.mistakes, hints: S.hints });
     /* 이 방문에서 실수 없이 이어 푼 판 수 */
     S.clearRun = S.mistakes ? 0 : (S.clearRun || 0) + 1;
     if (S.clearRun >= 2) { pop('🔥×' + S.clearRun, $('board')); }

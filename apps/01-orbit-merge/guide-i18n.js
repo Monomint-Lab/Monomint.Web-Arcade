@@ -118,7 +118,7 @@ window.MM_I18N = {
     "g.110": "포털의 별수없다 카드에는 최고 점수·오늘 상태(<code>오늘 미완료 · 목표 N</code> / <code>✓ 오늘 클리어</code>)에 더해 <b>연속 클리어 일수</b>(오늘 아직 안 했으면 <code>3일 연속 중</code>, 했으면 <code>3일 연속</code>), <b>이번 주 N/7</b>, <b>누적 판수</b>가 같은 기기 기록으로 표시됩니다.",
     "g.111": "결과 화면의 <b>결과 공유</b>는 오늘의 목표·연속 일수·이번 주 진척까지 한 번에 담아 공유합니다.",
     "g.112": "결과 화면에는 점수·최고 점수 아래에 <b>이번 판 요약</b> 세 칸이 붙습니다(v1.7.3) — <code>최고 콤보 ×N</code> · <code>코어 폭발 N회</code> · <code>놓은 횟수 N번</code>. 콤보는 게임 중 HUD의 <code>COMBO ×N</code>과 같은 기준(2연쇄부터)이라, 방금 그 판에서 얼마나 이어 붙였는지·폭발을 몇 번 냈는지·몇 수를 버텼는지가 공유 문구를 열지 않아도 바로 보입니다. 0인 칸은 흐리게 나옵니다.",
-    "g.113": "결과 화면 맨 아래 카드에 <b>이번 점수 복사</b> 버튼과 <b>합성 표</b>가 있습니다(v1.9.1). 버튼을 한 번 누르면 <code>별수없다 · 이번 판 1,234점 · 최고 3,456점</code> 한 줄이 클립보드에 복사되고(복사가 막힌 브라우저는 결과 칸에 글자를 띄워 직접 복사), 아래 표는 <code>1+1 → 2</code>부터 <code>6+6 → 폭발</code>까지 여섯 칸을 한눈에 보여 줍니다. 보드 위쪽 띠의 등급 사다리와 같은 규칙입니다.",
+    "g.113": "결과 화면 맨 아래 카드에 <b>이번 점수 복사</b> 버튼과 <b>합성 표</b>가 있습니다(v1.9.1). 버튼을 한 번 누르면 점수·콤보·클리어(또는 플레이) 시간·한 줄 농담·링크가 담긴 카드가 클립보드에 복사되고(복사가 막힌 브라우저는 결과 칸에 글자를 띄워 직접 복사), 아래 표는 <code>1+1 → 2</code>부터 <code>6+6 → 폭발</code>까지 여섯 칸을 한눈에 보여 줍니다. 보드 위쪽 띠의 등급 사다리와 같은 규칙입니다.",
     "g.114": "복사 버튼 옆 <b>점수 카드 저장</b>을 누르면 점수·최고 점수·최고 콤보·코어 폭발(오늘의 챌린지면 목표 결과까지)을 담은 1200×630 그림이 기기에 저장됩니다(v1.10.0). 카드 글자는 지금 화면 언어(한국어/영어)를 따릅니다. 휴대폰에서 <b>결과 공유</b>를 누르면 공유 창이 그림을 받을 수 있을 때 이 카드가 글과 함께 붙습니다. 그림은 기기 안에서만 만들고 어디에도 보내지 않습니다.",
     "g.115": "게임오버 화면에서 <b>일반 모드와 오늘의 챌린지를 버튼 하나로 갈아탈 수 있습니다</b>(v1.7.4). 일반 모드로 끝났으면 <code>다시 하기</code> 아래 버튼이 <code>오늘의 챌린지 · 목표 N</code>(그날 이미 클리어했으면 <code>오늘의 챌린지 · ✓ 클리어</code>)로, 오늘의 챌린지로 끝났으면 <code>일반 모드로 플레이</code>로 바뀝니다. 아케이드로 나갔다 돌아오거나 새로고침할 필요 없이 그 자리에서 새 판이 시작됩니다.",
     "g.116": "<b>오늘의 챌린지로 바로 들어오는 링크</b>가 있습니다(v1.7.5). 주소 끝에 <code>?mode=daily</code>를 붙인 <code>apps/01-orbit-merge/?mode=daily</code>로 열면 시작 화면 없이 <b>오늘의 챌린지 판이 바로 시작</b>되고, 포털의 별수없다 카드 아래 <b>오늘의 챌린지</b> 버튼이 그 링크입니다(오늘 클리어했으면 <code>✓ 오늘 챌린지</code>). 일일 챌린지 판에서 <b>결과 공유</b>를 하면 공유 링크에도 <code>?mode=daily</code>가 붙어, 받은 사람이 링크를 열면 같은 날의 챌린지로 바로 들어갑니다. 일반 판 공유는 기존 주소 그대로입니다.",
@@ -153,10 +153,10 @@ window.MM_I18N = {
     "g.145": "한 번 열어 본 뒤에는 브라우저 캐시로 열릴 수 있지만, 오프라인 실행을 보장하는 설치형 앱은 아닙니다(서비스 워커를 사용하지 않습니다). 네트워크가 있을 때 접속해 주세요.",
     "g.146": "6등급보다 위가 있나요?",
     "g.147": "6등급이 최고입니다. 6 두 개를 맞대면 더 높은 코어가 아니라 <b>폭발</b>이 일어나 둘이 사라지고 600점이 들어옵니다.",
-    "g.148": "이 가이드는 <b>별수없다 v1.19.1</b> 기준입니다. 게임이 업데이트되면 이 페이지도 함께 갱신됩니다.",
+    "g.148": "이 가이드는 <b>별수없다 v1.20.0</b> 기준입니다. 게임이 업데이트되면 이 페이지도 함께 갱신됩니다.",
     "g.149": "<a class=\"mm-btn\" href=\"./\">▶ 지금 플레이</a>",
     "g.150": "<b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음",
-    "g.151": "STARSTUCK GUIDE v1.19.1 · 외부 라이브러리 0 · 이 페이지는 기기에 아무것도 저장하지 않습니다.",
+    "g.151": "STARSTUCK GUIDE v1.20.0 · 외부 라이브러리 0 · 이 페이지는 기기에 아무것도 저장하지 않습니다.",
     "g.152": "<a href=\"../../privacy.html\">개인정보처리방침</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">이용약관</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/LEGAL.md\" target=\"_blank\" rel=\"noopener\">LEGAL</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/CHANGELOG.md\" target=\"_blank\" rel=\"noopener\">CHANGELOG</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade\" target=\"_blank\" rel=\"noopener\">GitHub</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">포털</a>"
   },
   en: {
@@ -277,7 +277,7 @@ window.MM_I18N = {
     "g.110": "The STARSTUCK card on the portal shows your best score and today's status (<code>Not done today · target N</code> / <code>✓ Cleared today</code>), plus your <b>clear streak</b> (<code>3-day streak going</code> if you haven't played today, <code>3-day streak</code> if you have), <b>N/7 this week</b> and <b>total games</b>, all from records on this device.",
     "g.111": "<b>Share result</b> on the result screen bundles today's target, your streak and this week's progress.",
     "g.112": "Below the score and best score, the result screen shows a <b>three-part game summary</b> (v1.7.3): <code>Best combo ×N</code> · <code>N core explosions</code> · <code>N drops</code>. Combo counts the same way as the in-game <code>COMBO ×N</code> (from a 2-chain), so you can see how much you linked, how often you exploded and how many moves you lasted without opening the share text. Zero values are dimmed.",
-    "g.113": "The card at the bottom of the result screen has a <b>Copy this score</b> button and a <b>merge table</b> (v1.9.1). One press copies a line like <code>STARSTUCK · this game 1,234 pts · best 3,456 pts</code> to your clipboard (if the browser blocks copying, the text is shown for you to copy), and the table shows all six steps from <code>1+1 → 2</code> to <code>6+6 → explosion</code> at a glance, following the same rules as the tier ladder above the board.",
+    "g.113": "The card at the bottom of the result screen has a <b>Copy this score</b> button and a <b>merge table</b> (v1.9.1). One press copies a card with your score, combo, clear (or play) time, a one-line joke and the link to your clipboard (if the browser blocks copying, the text is shown for you to copy), and the table shows all six steps from <code>1+1 → 2</code> to <code>6+6 → explosion</code> at a glance, following the same rules as the tier ladder above the board.",
     "g.114": "<b>Save score card</b> next to the copy button saves a 1200×630 image to your device with your score, best score, best combo and core explosions (plus the target result for the daily challenge) (v1.10.0). The card follows the current screen language (Korean or English). On phones, <b>Share result</b> attaches the card to the text when the share sheet accepts images. The image is made on your device and isn't sent anywhere.",
     "g.115": "On the game over screen you can <b>switch between normal mode and the daily challenge with one button</b> (v1.7.4). After a normal game, the button under <code>Play again</code> reads <code>Daily challenge · target N</code> (or <code>Daily challenge · ✓ cleared</code>); after a daily challenge it reads <code>Play normal mode</code>. A new game starts right there, with no trip to the arcade or refresh.",
     "g.116": "There's a <b>direct link into the daily challenge</b> (v1.7.5). Opening <code>apps/01-orbit-merge/?mode=daily</code>, with <code>?mode=daily</code> at the end, <b>starts today's challenge immediately</b> without the start screen, and the <b>Daily challenge</b> button under the STARSTUCK card on the portal is that link (<code>✓ Today's challenge</code> once cleared). <b>Sharing a result</b> from a daily game also adds <code>?mode=daily</code> to the link, so whoever opens it goes straight to that day's challenge. Normal game shares use the plain address.",
@@ -312,10 +312,10 @@ window.MM_I18N = {
     "g.145": "After one visit it may open from the browser cache, but it isn't an installed app that guarantees offline play (no service worker is used). Please play while connected.",
     "g.146": "Is there anything above tier 6?",
     "g.147": "Tier 6 is the top. Two 6s touching don't make a higher core; they <b>explode</b>, both vanish and you get 600 points.",
-    "g.148": "This guide matches <b>STARSTUCK v1.19.1</b>. It's updated along with the game.",
+    "g.148": "This guide matches <b>STARSTUCK v1.20.0</b>. It's updated along with the game.",
     "g.149": "<a class=\"mm-btn\" href=\"./\">▶ Play now</a>",
     "g.150": "<b>MonoMint</b> — 100% original code · no server · no personal data collected",
-    "g.151": "STARSTUCK GUIDE v1.19.1 · zero external libraries · this page stores nothing on your device.",
+    "g.151": "STARSTUCK GUIDE v1.20.0 · zero external libraries · this page stores nothing on your device.",
     "g.152": "<a href=\"../../privacy.html\">Privacy Policy</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">Terms of Use</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/LEGAL.md\" target=\"_blank\" rel=\"noopener\">LEGAL</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/CHANGELOG.md\" target=\"_blank\" rel=\"noopener\">CHANGELOG</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade\" target=\"_blank\" rel=\"noopener\">GitHub</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">Portal</a>"
   },
 };

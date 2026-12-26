@@ -1166,6 +1166,9 @@
     }, gap);
   }
   function endFight() {
+    /* a fight pays out once: an animation timer still in flight must not settle it a second time */
+    if (!battle || battle.ended) return;
+    battle.ended = true;
     var b = battle, win = b.over === 'win', first = win && b.stage > st.stage, got = 0;
     var turns = b.turn - 1, stars = win ? duelStars(turns) : 0, was = duelStreak;
     if (win) {

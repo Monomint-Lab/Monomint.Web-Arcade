@@ -47,6 +47,8 @@
     track('app_error', { app_id: APP, message: m });
   });
 
+  /* v1.10.0 연출·도감·공유(fx.js·album.js·share.js)는 이 알림만 듣는다 */
+  function emit(name, detail) { document.dispatchEvent(new CustomEvent('pushover:' + name, { detail: detail || {} })); }
   function calm() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
 
   var P = window.MMPortal || { onPortal: false, pageUrl: null, gameplayStart: function () {}, gameplayStop: function () {}, hideOffsite: function () {} };
@@ -90,7 +92,7 @@
   function clockOn() { if (!S.since && !S.over && S.st) { S.since = Date.now(); } }
   function clockOff() { if (S.since) { S.elapsed += Date.now() - S.since; S.since = 0; } }
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { clockOff(); } else if (S.elapsed && !$('helpDlg').open) { clockOn(); }
+    if (document.hidden) { clockOff(); } else if (S.elapsed && !document.querySelector('dialog[open]')) { clockOn(); }
   });
 
   /* ---------- 판 그리기 ---------- */
@@ -416,6 +418,7 @@
     if (S.tut && S.tut < 3) { S.tut = 3; }
     defaultSay(); render();
   }
+  function emitPick(id) { var u = S.st.units[id]; if (!E.isAlly(id) && !S.tut) { emit('pick', { cell: cellAt([u.r, u.c]) }); } }
 
   function onCell(r, c) {
     if (S.busy || S.over || !S.st) { return; }
@@ -429,7 +432,7 @@
     }
     if (id === S.ally) { clearPick(); if (S.tut) { S.tut = 2; } defaultSay(); render(); return; }
     var can = S.ally && legal().some(function (a) { return a.u === S.ally && a.t === id; });
-    if (can) { S.target = id; S.act = null; if (S.tut) { S.tut = 3; } defaultSay(); render(); return; }
+    if (can) { S.target = id; S.act = null; if (S.tut) { S.tut = 3; } defaultSay(); render(); emitPick(id); return; }
     if (E.isAlly(id)) { pickAlly(id); return; }
     /* 닿지 않는 적: 무엇을 하는 적인지 읽어 준다 */
     S.target = S.act = null;
@@ -466,6 +469,7 @@
     bump: [[180, 90, 0, 0.12, 'square', 0.08], [120, 70, 0.05, 0.12, 'triangle', 0.12]],
     clang: [[140, 55, 0, 0.16, 'square', 0.14], [1250, 880, 0, 0.09, 'square', 0.05], [1870, 1500, 0.03, 0.14, 'triangle', 0.06]],
     splash: [[900, 300, 0, 0.18, 'sine', 0.08], [500, 180, 0.06, 0.22, 'sine', 0.06]],
+    combo: [[659, 880, 0, 0.09, 'triangle', 0.1], [988, 1319, 0.08, 0.14, 'triangle', 0.1]],
     lose: [[330, 247, 0, 0.2, 'triangle', 0.1], [247, 165, 0.18, 0.3, 'triangle', 0.1]],
     win: [[523, 523, 0, 0.3, 'triangle', 0.1], [659, 659, 0.09, 0.3, 'triangle', 0.1], [784, 784, 0.18, 0.3, 'triangle', 0.1], [1047, 1047, 0.27, 0.36, 'triangle', 0.1]]
   };
@@ -506,6 +510,15 @@
     clearPick();
     renderActs(); renderTools();
     draw(mid, { moves: moves, act: act });
+    if (window.PushAlbum) {
+      var walls = moves.filter(function (m) { return wallDir(from, act, m); }).map(function (m) { return m.id; });
+      var info = window.PushAlbum.analyze(E, from, act, out, walls);
+      S.combo = window.PushAlbum.nextCombo(S.combo, info);
+      var tu = act.t && from.units[act.t], end = moves.filter(function (m) { return m.id === act.t; })[0];
+      var hpOf = function (st) { return E.ids(st, true).reduce(function (n, id) { return n + st.units[id].hp; }, 0); };
+      emit('turn', { act: act, info: info, combo: S.combo, allyHurt: hpOf(out.state) < hpOf(from), play: play,
+        targetCell: tu ? cellAt([tu.r, tu.c]) : null, endCell: end ? cellAt(end.to) : tu ? cellAt([tu.r, tu.c]) : null });
+    }
     /* v1.5.0 말이 도착할 때쯤 부딪힘 「쿵」·어장 「풍덩」 소리 */
     var clang = moves.some(function (m) { return wallDir(from, act, m); });
     var hold = clang ? 280 : 0;        /* 히트스톱: 부딪힌 그림이 보일 만큼 다음 진행을 늦춘다 */
@@ -549,7 +562,7 @@
     if (!s) { return; }
     if (S.over) { P.gameplayStart(); } /* 끝난 판(stop을 보낸 판)을 이어 할 때만 */
     S.undos += 1; S.over = null; S.busy = false; S.run += 1;
-    S.st = s.st; S.skill = s.skill; S.hurt = s.hurt;
+    S.st = s.st; S.skill = s.skill; S.hurt = s.hurt; S.combo = 0; emit('start');
     clearPick(); $('lose').hidden = true;
     if (S.tut) { S.tut = 2; }
     render(); defaultSay(); clockOn();
@@ -571,7 +584,7 @@
   function restart() {
     if (S.busy || !S.puzzle) { return; }
     if (S.over) { P.gameplayStart(); }
-    S.run += 1; S.over = null; S.saves = []; S.hurt = false;
+    S.run += 1; S.over = null; S.saves = []; S.hurt = false; S.combo = 0; emit('start');
     $('lose').hidden = true;
     S.st = E.create(S.puzzle);
     S.skill = S.pool ? E.skillFor(S.st, S.pool) : null;
@@ -612,6 +625,7 @@
     render();
     track('game_over', { app: APP, mode: S.mode, result: result, undos: S.undos, hints: S.hints });
     if (result === 'lose') {
+      emitFinish(result);
       say(S.cause === 'turns' ? t('lose.turns', { n: E.ids(S.st, false).length }) : t('lose.' + S.cause), true);
       renderLose();
       $('lose').hidden = false;
@@ -620,6 +634,7 @@
     }
     /* 연습 1(당기기)을 마치면 결과 화면 없이 바로 연습 2(밀기) */
     if (S.tut && S.lesson === 1) {
+      emitFinish(result);
       say(t('tut.pull.done'), true);
       wait(1100, function () { start(PUSH_LESSON, 'tutorial', true, true); });
       return;
@@ -629,12 +644,19 @@
     if (S.mode === 'daily') { var first = log.finishDaily({ time: Math.round(S.elapsed / 1000), hints: S.hints }, S.now); S.won = { turns: S.st.turn, undos: S.undos, last: S.lastAct }; if (first) { saveWon(); } }
     /* 지난 판은 기록·연속에 넣지 않고 이번 결과만 들고 있는다 */
     if (S.mode === 'past') { S.pastWon = { turns: S.st.turn, undos: S.undos, last: S.lastAct }; }
+    emitFinish(result);
     say(t('say.win'), true);
     /* v1.5.0 고백 성공: 우리 편 말 위로 하트 3개 */
     if (!calm()) {
       E.ids(S.st, true).forEach(function (id) { var u = S.st.units[id]; cellAt([u.r, u.c]).appendChild(el('po-hearts', '<i>♥</i><i>♥</i><i>♥</i>')); });
     }
     wait(600, function () { showResult(); $('resultTitle').focus({ preventScroll: true }); });
+  }
+
+  function emitFinish(result) {
+    var scored = S.mode === 'daily' || S.mode === 'past' || S.mode === 'base';
+    emit('finish', { mode: S.mode, result: result, cause: S.cause, rank: result === 'win' && scored ? rank() : '',
+      turn: S.st.turn, turns: S.st.turns, hour: new Date(Date.now() + 9 * 3600000).getUTCHours() });
   }
 
   /* 지면: 무료 되돌리기 → 광고 이어하기(1) → 광고 되돌리기. 처음부터는 늘 무료 */
@@ -706,13 +728,23 @@
     var streak = daily ? t('stat.streak', { n: log.streakInfo(S.now).count }) : '';
     var url = P.onPortal ? (P.pageUrl || '') : BASE_URL + (dated ? '?d=' + date + '&t=' + w.turns : '?b=' + S.puzzle.id);
     var big = dated ? w.turns + '/' + S.puzzle.par : S.st.turn + '/' + S.st.turns;
-    return {
+    var parts = {
       id: APP, app: t('share.app'), title: dated ? date : t('stat.base', { n: S.baseNo }),
       big: big, size: 'og',
       draw: function (canvas) { Chars.card(canvas, head, big, [statLine()].concat(streak ? [streak] : []), url); },
       lines: [statLine()].concat(streak ? [streak] : []),
       /* 도전 문장은 오늘·지난 판만. 기본 판(?b=) 공유에는 넣지 않는다 */
       shareText: (dated ? t('share.dare', { n: w.turns }) + '\n' : '') + 'MonoMint ' + head + '\n' + rankLine() + '\n' + statLine() + (streak ? ' · ' + streak : '') + (url ? '\n' + url : ''), url: url
+    };
+    return window.PushShare ? window.PushShare.decorate(parts, shareInfo(url)) : parts;
+  }
+  function shareInfo(url) {
+    var w = wonNow(), a = window.PushAlbum, k = rank();
+    return {
+      mode: S.mode, en: lang() === 'en', date: S.mode === 'past' ? S.pastDate : Kit.dayKeyKST(S.now), board: S.baseNo,
+      turns: w.turns, par: S.mode === 'base' ? S.st.turns : S.puzzle.par, undos: w.undos, hurt: S.hurt,
+      rank: t('rank.' + k), ending: a ? a.ENDINGS.filter(function (e) { return e[0] === k; })[0][1] : '',
+      streak: log.streakInfo(S.now).count, found: a ? a.count() : 0, total: a ? a.TOTAL : 0, url: url
     };
   }
 
@@ -754,6 +786,8 @@
       };
       tickLeft(); S.countdown = window.setInterval(tickLeft, 1000);
     }
+    var dare = /^\d{1,2}$/.test(new URLSearchParams(window.location.search).get('t') || '') ? Number(new URLSearchParams(window.location.search).get('t')) : 0;
+    emit('result', { info: daily || base ? shareInfo(shareParts().url) : null, dare: dare > S.st.turns && !base ? 0 : dare });
   }
 
   /* ---------- 온보딩 (연습 1: 당기기 2탭 → 연습 2: 밀기 4탭) ---------- */
@@ -774,7 +808,7 @@
   function start(puzzle, mode, tut, quiet) {
     S.run += 1;
     window.clearInterval(S.countdown);
-    S.puzzle = puzzle; S.mode = mode; S.over = null; S.busy = false; S.saves = [];
+    S.puzzle = puzzle; S.mode = mode; S.over = null; S.busy = false; S.saves = []; S.combo = 0; emit('start');
     S.undos = 0; S.hints = 0; S.hurt = false; S.elapsed = 0; S.since = 0; S.tut = tut ? 2 : 0; S.lesson = tut ? (puzzle === PUSH_LESSON ? 2 : 1) : 0;
     S.maxHp = {};
     puzzle.units.forEach(function (u) { S.maxHp[u.id] = u.hp || 1; });
@@ -931,6 +965,9 @@
   $('helpBtn').addEventListener('click', function () { helpClock = !!S.since; clockOff(); $('helpDlg').showModal(); });
   $('helpDlg').addEventListener('close', function () { if (helpClock) { clockOn(); } });
   $('helpDlg').addEventListener('click', function (e) { if (e.target === this) { this.close(); } });
+  var albumClock = false;
+  document.addEventListener('pushover:pause', function () { albumClock = !!S.since; clockOff(); });
+  document.addEventListener('pushover:resume', function () { if (albumClock) { clockOn(); } });
   renderSound();
   var duo = Chars.svg('her') + '<b>♥</b>' + Chars.svg('him', true);
   $('duo').innerHTML = duo; $('resultDuo').innerHTML = Chars.svg('her', true) + Chars.svg('him');
@@ -950,7 +987,7 @@
     window.scrollTo(0, 0);
   });
   document.addEventListener('keydown', function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || !S.st || $('play').hidden || $('helpDlg').open) { return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || !S.st || $('play').hidden || document.querySelector('dialog[open]')) { return; }
     if (e.key === 'Escape' && S.ally && !S.busy && !S.over) { clearPick(); if (S.tut) { S.tut = 2; } render(); defaultSay(); }
     else if (e.key === 'z' || e.key === 'Z') { undo(); }
   });

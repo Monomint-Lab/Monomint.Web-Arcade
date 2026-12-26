@@ -50,6 +50,11 @@
   var CANNON_DMG = 140;
   var CANNON_KB = 30;
   var CANNON_FLY = 0.7;                   // v1.11.0: seconds the shells fly; the blast lands when they do, not when the gun fires
+  /* 영웅 위기 넉백: the first time a hero (not a soldier) drops to half HP it is pushed back and cannot be hurt for a moment.
+     Two marks (2/3, 1/3) with a longer push lifted the five-legend team's win rate against the combo by about 6 points. */
+  var HERO_BRACE = [0.5], BRACE_KB = 8, BRACE_S = 0.4;
+  /* 결사의 충격파: once a battle, when a castle first drops to 30%, every foe on the field is pushed back (no damage) */
+  var LAST_STAND_AT = 0.3, LAST_STAND_KB = 70, LAST_STAND_SIDES = [0, 1];
   var PROJ_SPEED = 320;                   // px per second
   var RANGED = 60;                        // range at or above this shoots a projectile
   /* v1.23.0: against a castle a shooter walks up to SIEGE before it shoots. Before, a bow (range 110) stopped
@@ -737,7 +742,7 @@
       lane: Math.floor(this.rand() * 5),   /* the dice still roll in the canyon, so the rest of the battle stays the same */
       hp: Math.round(d.hp * hpMul), maxHp: Math.round(d.hp * hpMul), atkMul: atkMul,
       cool: 0.35, atkAnim: 0, hurt: 0, stun: 0, kb: 0, buff: 0,
-      slow: 0, weak: 0, debT: 0, burn: 0, burnT: 0, healT: 0, walkT: 0, ambT: 0, chainT: 0, dead: false
+      slow: 0, weak: 0, debT: 0, burn: 0, burnT: 0, healT: 0, walkT: 0, ambT: 0, chainT: 0, invT: 0, braced: 0, dead: false
     };
     /* v1.23.1: the die above is only kept so later rolls do not move; the column comes from the muster order.
        Swords fill from the middle, shooters from the wings. The canyon road keeps to its middle band. */
@@ -886,7 +891,7 @@
 
   /* counter: the blow had the class advantage (the page draws it big and gold); sp: from a special */
   Battle.prototype.damage = function (from, to, amount, bySide, sp, counter) {
-    if (to.dead) return 0;
+    if (to.dead || to.invT > 0) return 0;
     if (to.ambT > 0) amount *= 1 + SCHEMES.feint.amb;   /* v1.7.0 거짓퇴각: caught chasing */
     var dmg = Math.max(1, Math.round(amount));
     to.hp -= dmg;
@@ -901,8 +906,32 @@
       to.deadT = 0;
       this.sides[bySide].kills++;
       this.emit({ k: 'down', side: to.side, x: to.x, lane: to.lane, uid: to.uid });
-    }
+    } else if (to.def.tier !== 'soldier') this.brace(to);
     return dmg;
+  };
+
+  /* one push for each mark crossed; a blow that crosses several spends them all at once */
+  Battle.prototype.brace = function (u) {
+    var n = u.braced || 0, was = n;
+    while (n < HERO_BRACE.length && u.hp <= u.maxHp * HERO_BRACE[n]) n++;
+    if (n === was) return;
+    u.braced = n;
+    u.invT = BRACE_S;
+    this.knock(u, BRACE_KB);
+    this.emit({ k: 'brace', side: u.side, x: u.x, lane: u.lane, uid: u.uid });
+  };
+
+  Battle.prototype.lastStand = function () {
+    for (var q = 0; q < LAST_STAND_SIDES.length; q++) {
+      var k = LAST_STAND_SIDES[q], s = this.sides[k];
+      if (s.stood || s.castle <= 0 || s.castle > s.castleMax * LAST_STAND_AT) continue;
+      s.stood = true;
+      for (var i = 0; i < this.units.length; i++) {
+        var u = this.units[i];
+        if (!u.dead && u.side !== k) this.knock(u, LAST_STAND_KB);
+      }
+      this.emit({ k: 'lastStand', side: k });
+    }
   };
 
   Battle.prototype.applyMove = function (u, fx, target, dealt) {
@@ -999,6 +1028,7 @@
       if (u.dead) { u.deadT += dt; continue; }
       d = u.def;
       if (u.hurt > 0) u.hurt -= dt;
+      if (u.invT > 0) u.invT -= dt;
       if (u.atkAnim > 0) u.atkAnim -= dt;
       if (u.debT > 0) { u.debT -= dt; if (u.debT <= 0) { u.weak = 0; u.slow = 0; } }
       if (u.ambT > 0) u.ambT -= dt;
@@ -1126,6 +1156,7 @@
     this.stepKeep(dt);
     if (this.shellsDue && this.shellsDue.length) this.landShells();
     this.stepUnits(dt);
+    this.lastStand();
 
     var mine = this.sides[0], theirs = this.sides[1];
     if (theirs.castle <= 0) this.finish(0, 'castle');

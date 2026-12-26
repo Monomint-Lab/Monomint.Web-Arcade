@@ -67,6 +67,7 @@
 <link rel="stylesheet" href="collection.css?v=1.8.0">
 <link rel="stylesheet" href="journey.css?v=1.8.0">
 <link rel="stylesheet" href="share.css?v=1.8.0">
+<link rel="stylesheet" href="comfort.css?v=1.8.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -132,6 +133,7 @@
 
     <section class="stage" id="stage" aria-label="퍼즐 판" data-i18n-aria-label="a11y.stage">
       <div class="frame"><div id="board"></div></div>
+      <div class="q-cx" id="cxRow" hidden><button class="mm-btn mm-btn--ghost q-line" id="cxBtn" type="button" data-i18n="cx.btn">실수 취소 (판마다 1번)</button></div>
       <p class="chips" id="chips"><span><i>1</i><b role="img" aria-label="× 표시" data-i18n-aria-label="chip.mark">✕</b></span><span><i>2</i><b role="img" aria-label="왕관" data-i18n-aria-label="chip.crown">👑</b></span><span><i>3</i><em class="q-empty" role="img" aria-label="비움" data-i18n-aria-label="chip.empty"></em></span></p>
       <p class="hintline" id="hintLine" role="status" aria-live="polite"></p>
     </section>
@@ -192,6 +194,7 @@
 <dialog class="q-dlg" id="helpDlg" aria-labelledby="helpTitle"></dialog>
 
 <script src="i18n.js?v=1.7.0"></script>
+<script src="comfort.js?v=1.8.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
 <script src="../../assets/mm-kit.js?v=1.2.0"></script>
 <script src="../../assets/mm-adgate.js?v=1.0.1"></script>

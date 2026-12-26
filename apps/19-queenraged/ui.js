@@ -113,7 +113,7 @@
     show(d);
   }
 
-  function openTour(t, onEnd) {
+  function openTour(t, onEnd, onEasy) {
     var d = dialog(), step = 0;
     if (onEnd) { d.addEventListener('close', onEnd, { once: true }); }
 
@@ -122,7 +122,10 @@
         [0, 1, 2].map(function (i) { return '<i' + (i === step ? ' class="on"' : '') + '></i>'; }).join('') + '</p>' +
         '<button class="q-skip" type="button" data-q="skip">' + t('btn.skip') + '</button></div>' + body +
         '<div class="q-btns">' + (step ? '<button class="mm-btn mm-btn--ghost" type="button" data-q="prev">' + t('btn.prev') + '</button>' : '') +
-        '<button class="mm-btn" type="button" data-q="next">' + t(last ? 'btn.start' : 'btn.next') + '</button></div></div>';
+        '<button class="mm-btn" type="button" data-q="next">' + t(last ? 'btn.start' : 'btn.next') + '</button></div>' +
+        (last && onEasy ? '<div class="q-btns"><button class="mm-btn mm-btn--ghost q-line" type="button" data-q="easy">' + t('btn.easyFirst') + '</button></div>' : '') + '</div>';
+      var easy = d.querySelector('[data-q="easy"]');
+      if (easy) { easy.addEventListener('click', function () { d.close(); onEasy(); }); }
       d.querySelector('[data-q="skip"]').addEventListener('click', function () { d.close(); });
       d.querySelector('[data-q="next"]').addEventListener('click', function () { if (last) { d.close(); } else { step += 1; draw(); } });
       var p = d.querySelector('[data-q="prev"]');
@@ -205,6 +208,7 @@
       row.split('').forEach(function (ch, c) {
         var el = grid.cellEl(r, c);
         el.style.setProperty('--mmg-bg', PAPER[idx(ch)]);
+        el.setAttribute('data-reg', idx(ch));
         el.insertAdjacentHTML('beforeend', symSvg(ch));
       });
     });
@@ -240,9 +244,9 @@
   /* 크기마다 목표 시간(초). 제목 아래 도발 문구와 같은 값 */
   var GOAL = { 5: 30, 6: 60, 7: 120, 8: 180 };
   /* 목표 안·실수 0 = 그랜드마스터, 2배 안·실수 1까지 = S, 4배 안·실수 3까지 = A, 그 밖 = 클리어 */
-  function grade(size, time, mistakes) {
+  function grade(size, time, mistakes, canceled) {
     var g = GOAL[size] || 180;
-    if (time <= g && mistakes === 0) { return 'gm'; }
+    if (time <= g && mistakes === 0) { return canceled ? 's' : 'gm'; }   /* 실수 취소를 쓴 판은 S까지 */
     if (time <= g * 2 && mistakes <= 1) { return 's'; }
     if (time <= g * 4 && mistakes <= 3) { return 'a'; }
     return 'c';

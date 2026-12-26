@@ -9,6 +9,7 @@
   var PACK_V = 'queens-pack-1.0.0';
   var VER = '1.7.0';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
+  var Comfort = window.QueenComfort;
   var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI, FX = window.QueenFX, Habit = window.QueenHabit, J = window.QueenJourney, Share = window.QueenShare;
   var I18N = window.MonoMintI18n || null;
   var Dex = window.QueenDex || null;
@@ -57,6 +58,7 @@
     countdown: 0, level: 'daily', stash: null, cleared: null, newBest: false, archDate: null, auto: true,
     bankUsed: 0, bankNote: null, dare: null, stage: null, rules: null, friend: null, card: null
   };
+  function fouls() { return S.mistakes + (S.canceled ? 1 : 0); }
   function maxHearts() { return S.mode === 'journey' ? S.rules.hearts : HEARTS; }
 
   /* ---------- 날짜·판 고르기 ---------- */
@@ -290,6 +292,7 @@
       onChange: onCellChange
     });
     S.grid.size = S.puzzle.size;
+    Comfort.reset();
     UI.dressBoard(S.grid, S.puzzle.regions);
     if (snap) { S.grid.restore(snap); }
     refreshFlags();
@@ -299,7 +302,7 @@
   function firstGuide() {
     var one = firstRun() ? UI.singles(S.puzzle.regions) : [];
     one.forEach(function (p) { S.grid.cellEl(p[0], p[1]).classList.add('q-pulse'); });
-    $('hintLine').textContent = t(one.length ? 'first.pulse' : 'first.tap');
+    $('hintLine').textContent = t(one.length ? 'first.pulse' : firstRun() ? 'first.stuck' : 'first.tap');
   }
   function endGuide() {
     Array.prototype.forEach.call(document.querySelectorAll('#board .q-pulse'), function (el) { el.classList.remove('q-pulse'); });
@@ -311,7 +314,7 @@
     pauseTimer();
     S.stash = {
       id: S.puzzle.id, snap: S.grid.snapshot(), elapsed: S.elapsed, mistakes: S.mistakes, hints: S.hints,
-      reveals: S.reveals, hintRows: S.hintRows, cleared: S.cleared, bankUsed: S.bankUsed, hearts: S.hearts || HEARTS
+      reveals: S.reveals, hintRows: S.hintRows, cleared: S.cleared, canceled: S.canceled, lastMiss: S.lastMiss, bankUsed: S.bankUsed, hearts: S.hearts || HEARTS
     };
   }
   function unstash() {
@@ -322,7 +325,9 @@
     S.started = true;
     clearHint(); endGuide();
     S.grid.restore(k.snap); refreshFlags();
+    S.canceled = k.canceled; S.lastMiss = k.lastMiss; renderCancel();
     resumeTimer(); renderStat(); renderTools();
+    refill(S.puzzle);
   }
   function goLevel(lv) {
     if (!S.pack || (lv === S.level && !S.over)) { return; }
@@ -337,6 +342,7 @@
     S.puzzle = p; S.mode = mode; S.over = false; S.started = false;
     S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false; S.reward = null;
     S.bankUsed = 0; S.bankNote = null; S.combo = 0; S.hearts = maxHearts();
+    S.canceled = false; S.lastMiss = null; renderCancel();
     P.gameplayStart();
     FX.reset();
     if (mode === 'daily') { S.level = 'daily'; }
@@ -374,6 +380,8 @@
     if (how !== 'hint') { clearHint(); }
     if (S.over) { return; }
     endGuide();
+    if (S.lastMiss && how !== 'undo') { S.lastMiss.fresh = false; }
+    if (to === 'mark' && how === 'tap') { Comfort.marked(r, c, Date.now()); }
     if ((how === 'tap' || how === 'drag') && !S.started) {
       S.started = true; startTimer();
       if (friendNow()) { track('challenge_start', { app_id: APP }); }
@@ -383,7 +391,7 @@
     if (to === 'place' && how === 'tap') {
       /* 정답 자리가 아니면 오답: 지금 부딪히지 않아도 하트가 줄어든다 */
       bad = S.puzzle.solution[r] !== c;
-      if (bad) { S.combo = 0; loseHeart(UI.clashReason(S.puzzle.regions, stateGrid(), r, c)); }
+      if (bad) { S.combo = 0; S.lastMiss = { r: r, c: c, from: from, fresh: true }; loseHeart(UI.clashReason(S.puzzle.regions, stateGrid(), r, c)); }
       else {
         S.combo += 1;
         if (S.combo >= 3) { say(t('combo.nice')); }
@@ -401,6 +409,7 @@
       if (bad) { FX.mistake({ cell: S.grid.cellEl(r, c), lang: lang(), hearts: S.hearts }); }
       else { FX.correct({ grid: S.grid, regions: S.puzzle.regions, r: r, c: c, combo: S.combo, left: S.puzzle.size - E.crownCount(stateGrid()), lang: lang() }); }
     }
+    renderCancel();
     if (E.solved(S.puzzle.regions, stateGrid())) { finish(); }
   }
 
@@ -413,14 +422,29 @@
     frame.classList.remove('q-shake'); void frame.offsetWidth; frame.classList.add('q-shake');
     if (S.hearts > 0) { say((S.mode === 'journey' && S.stage.boss ? J.chapter(S.stage, lang()).miss : t('taunt.' + (S.mistakes % 3))) + (why ? ' ' + t('why.' + why) : ''), true); return; }
     say(t('heart.out'), true);
-    var p = S.puzzle;
-    window.setTimeout(function () { refill(p); }, 1200);
+    /* 실수 취소가 남아 있으면 누를 시간을 더 준다. 그동안 판은 잠근다 */
+    var p = S.puzzle, at = S.mistakes;
+    S.grid.lock(true); renderCancel();
+    window.setTimeout(function () { if (S.mistakes === at) { refill(p); } }, S.canceled ? 1200 : 4000);
+  }
+  /* 판마다 1번 무료 「실수 취소」: 마지막 오답 왕관을 되돌리고 하트·실수를 돌려준다. 대신 그 판의 등급은 S까지 */
+  function renderCancel() { $('cxRow').hidden = S.over || S.canceled || !S.lastMiss; }
+  function cancelMistake() {
+    var m = S.lastMiss;
+    if (S.over || S.canceled || !m) { return; }
+    S.canceled = true; S.lastMiss = null;
+    S.mistakes = Math.max(0, S.mistakes - 1); S.hearts = Math.min(maxHearts(), S.hearts + 1);
+    S.grid.lock(false); clearHint();
+    if (S.grid.get(m.r, m.c) === 'place') {
+      if (m.fresh && S.grid.canUndo()) { S.grid.undo(); } else { S.grid.set(m.r, m.c, m.from, 'api'); }
+    }
+    renderCancel(); renderStat(); renderTools(); say(t('cx.done'));
   }
   /* 시간·실수·힌트 기록은 그대로 두고 판과 하트만 새로 */
   function refill(p) {
     if (S.over || S.puzzle !== p || S.hearts > 0) { return; }
     S.grid.clear(); S.cleared = null; S.combo = 0; S.hearts = maxHearts(); FX.reset();
-    S.ctx = null; refreshFlags(); renderStat(); renderTools();
+    S.ctx = null; S.lastMiss = null; S.grid.lock(false); renderCancel(); refreshFlags(); renderStat(); renderTools();
   }
 
   /* 글자 없는 콤보 표시: 부딪히지 않고 이어 놓은 왕관, 그리고 연속 클리어 */
@@ -537,7 +561,8 @@
 
   /* ---------- 끝났을 때 ---------- */
 
-  function gradeNow() { return UI.grade(S.puzzle.size, Math.round(S.elapsed / 1000), S.mistakes); }
+  function gradeNow() { return UI.grade(S.puzzle.size, Math.round(S.elapsed / 1000), S.mistakes, S.canceled); }
+  function canceledDays() { var m = store('cx'); return m && typeof m === 'object' ? m : {}; }
   /* 지금 판에 걸린 친구 기록(도전 링크로 연 바로 그 판에서만) */
   function friendNow() { return S.dare && S.puzzle && S.dare.id === S.puzzle.id ? S.dare : null; }
   /* 공유 글·카드의 재료. 정답(solution)은 넣지 않는다 */
@@ -546,7 +571,7 @@
     var date = arch ? S.archDate : Kit.dayKeyKST(S.now), time = Math.round(S.elapsed / 1000), friend = friendNow();
     var o = {
       lang: lang(), n: S.puzzle.size, name: daily || arch ? dayLabel(date) : boardName(),
-      time: time, hints: S.hints, mistakes: S.mistakes, streak: daily ? log.streakInfo(S.now).count : 0,
+      time: time, hints: S.hints, mistakes: fouls(), streak: daily ? log.streakInfo(S.now).count : 0,
       grade: gradeNow(), gradeName: t('grade.' + gradeNow()), regions: S.puzzle.regions, hintRows: S.hintRows,
       board: daily || arch ? 'd=' + date : 'b=' + S.puzzle.id, friend: friend, reply: !!friend,
       /* 포털에서는 github.io 주소 대신 포털 게임 페이지(모르면 주소 없이) */
@@ -640,13 +665,14 @@
     var d = log.daily(S.now);
     S.elapsed = d.time * 1000; S.hints = d.hints; S.mistakes = d.mistakes; S.hintRows = {};
     d.hintRows.forEach(function (r) { S.hintRows[r] = true; });
+    S.canceled = !!canceledDays()[Kit.dayKeyKST(S.now)]; S.lastMiss = null; renderCancel();
   }
 
   /* 성깔 여왕 도감(collection.js): 같은 날 같은 판은 한 번만 주므로 여러 번 불러도 된다 */
   function dexClaim() {
     if (!Dex) { return null; }
     var daily = S.mode === 'daily';
-    return Dex.claim({ id: S.puzzle.id, daily: daily, day: Kit.dayKeyKST(daily ? S.now : Date.now()), mistakes: S.mistakes, hints: S.hints });
+    return Dex.claim({ id: S.puzzle.id, daily: daily, day: Kit.dayKeyKST(daily ? S.now : Date.now()), mistakes: fouls(), hints: S.hints });
   }
 
   function finish() {
@@ -658,26 +684,28 @@
     S.grid.done(cells);
     var time = Math.round(S.elapsed / 1000);
     var scored = S.mode === 'daily';
+    S.lastMiss = null; renderCancel();
+    if (scored && S.canceled) { var cx = canceledDays(); cx[Kit.dayKeyKST(S.now)] = 1; store('cx', cx); }
     track('game_over', { app: APP, mode: S.mode, size: S.puzzle.size, hints: S.hints, mistakes: S.mistakes });
     if (scored) {
       log.finishDaily({ time: time, hints: S.hints, mistakes: S.mistakes, hintRows: Object.keys(S.hintRows).map(Number) }, S.now);
       useSavedDaily();
     }
     if (S.mode === 'daily' || S.mode === 'practice') { S.newBest = saveBest(time); }
-    if (S.mode === 'archive') { saveArchive(S.archDate, { time: time, mistakes: S.mistakes }); }
+    if (S.mode === 'archive') { saveArchive(S.archDate, { time: time, mistakes: S.mistakes, cx: S.canceled ? 1 : 0 }); }
     if (S.mode === 'journey') { saveJourney(time); }
     S.bankNote = S.hints === 0 ? bankEarn() : null;
     if (Habit) {
       Habit.finish({
         mode: S.mode, date: Kit.dayKeyKST(scored ? S.now : Date.now()), puzzleDate: S.mode === 'archive' ? S.archDate : null,
-        size: S.puzzle.size, time: time, hints: S.hints, mistakes: S.mistakes, goal: UI.goal[S.puzzle.size]
+        size: S.puzzle.size, time: time, hints: S.hints, mistakes: fouls(), goal: UI.goal[S.puzzle.size]
       });
     }
-    UI.play('win'); FX.win({ lang: lang(), mistakes: S.mistakes, hints: S.hints });
+    UI.play('win'); FX.win({ lang: lang(), mistakes: fouls(), hints: S.hints });
     S.reward = dexClaim();
     if (friendNow()) { track('challenge_finish', { app_id: APP, outcome: Share.verdict(time, S.dare.time).k }); }
     /* 이 방문에서 실수 없이 이어 푼 판 수 */
-    S.clearRun = S.mistakes ? 0 : (S.clearRun || 0) + 1;
+    S.clearRun = S.mistakes || S.canceled ? 0 : (S.clearRun || 0) + 1;
     if (S.clearRun >= 2) { pop('🔥×' + S.clearRun, $('board')); }
     renderTools();
     var pid = S.puzzle.id;
@@ -691,7 +719,8 @@
     $('gradeBadge').className = 'grade grade--' + g;
     $('gradeBadge').innerHTML = UI.crownSvg() + '<span></span>';
     $('gradeBadge').lastChild.textContent = t('grade.' + g);
-    $('gradeWhy').textContent = g === 'gm' ? '' : t(g === 's' ? 'grade.next0' : 'grade.next', { g: t('grade.' + { s: 'gm', a: 's', c: 'a' }[g]), time: fmtTime(UI.goal[S.puzzle.size] * { s: 1, a: 2, c: 4 }[g]), m: { s: 0, a: 1, c: 3 }[g] });
+    $('gradeWhy').textContent = g === 'gm' ? '' : S.canceled && g === 's' ? t('cx.cap') : t(g === 's' ? 'grade.next0' : 'grade.next', { g: t('grade.' + { s: 'gm', a: 's', c: 'a' }[g]), time: fmtTime(UI.goal[S.puzzle.size] * { s: 1, a: 2, c: 4 }[g]), m: { s: 0, a: 1, c: 3 }[g] });
+    if (S.canceled) { $('gradeWhy').textContent = t('cx.used') + ($('gradeWhy').textContent ? ' · ' + $('gradeWhy').textContent : ''); }
     renderChallenge(); prepareCard();
     if ($('banner').classList.contains('q-dare')) { hideBanner(); }
     $('shareMsg').textContent = ''; $('shareText').hidden = true;
@@ -747,7 +776,7 @@
     var today = Kit.dayKeyKST(Date.now());
     UI.openArchive(t, Object.keys(S.pack.byDate).filter(function (d) { return d < today; }).sort().reverse().map(function (d) {
       var x = doneOn(d), n = S.pack.byDate[d].size;
-      return { date: d, label: dayLabel(d), size: n, done: x && { time: fmtTime(x.time), grade: t('grade.' + UI.grade(n, x.time, x.mistakes || 0)) } };
+      return { date: d, label: dayLabel(d), size: n, done: x && { time: fmtTime(x.time), grade: t('grade.' + UI.grade(n, x.time, x.mistakes || 0, x.hints === undefined ? x.cx : canceledDays()[d])) } };
     }), function (d) { stashDaily(); hideBanner(); startArchive(d); });
   }
   function startArchive(date) { S.archDate = date; S.level = 'archive'; startPuzzle(S.pack.byDate[date], 'archive'); }
@@ -897,7 +926,8 @@
     if (Share.parseDare(new URLSearchParams(window.location.search))) { return; }
     if (store('tour') || log.plays() > 0) { return; }
     store('tour', 1);
-    UI.openTour(t);
+    /* 첫 방문에 오늘 판이 6×6 이상이면 쉬운 판부터 시작하는 길을 함께 준다 */
+    UI.openTour(t, null, S.mode === 'daily' && S.puzzle.size > 5 ? function () { goLevel('easy'); } : null);
   }
 
   /* ---------- 이벤트 ---------- */
@@ -913,6 +943,8 @@
   }
 
   $('crownIcon').innerHTML = UI.crownSvg();
+  Comfort.mount({ t: t, get: function (r, c) { return S.grid && S.grid.get(r, c); }, say: function (m) { say(m); }, pause: pauseTimer });
+  $('cxBtn').addEventListener('click', cancelMistake);
   $('levels').addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (b) { goLevel(b.getAttribute('data-lv')); }

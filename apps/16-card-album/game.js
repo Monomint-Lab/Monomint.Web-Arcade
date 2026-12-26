@@ -194,7 +194,11 @@
     pb.setAttribute('aria-label', pb.disabled ? t('premiumNeed', { n: fmt(C.PREMIUM_PRICE - st.coins) }) : t('a11y.premium', { p: fmt(C.PREMIUM_PRICE) }));
     renderAtt();
     var dp = P && P.dailyPlan(today());
-    if (dp) $('runSub').textContent = P.dailyOpen(st, today()) ? t('runSubDaily', { reg: regName(dp.reg) }) : t('runSub');
+    if (dp) {
+      var dOpen = P.dailyOpen(st, today()), wOpen = P.weekendOpen(st, wkToday());
+      $('runSub').textContent = dOpen && wOpen ? t('runSubBoth') : wOpen ? t('runSubWk', { reg: regName(P.weekendPlan(P.weekendKey(wkToday())).reg) })
+        : dOpen ? t('runSubDaily', { reg: regName(dp.reg) }) : t('runSub');
+    }
     homeExtras();
   }
   /* home extras: "something waiting" badges, a first-session guide and a wallet bump.
@@ -216,7 +220,7 @@
   function homeExtras() {
     /* badges: today's expedition, duplicates the album can sell (up to 영웅, like 겹친 카드 팔기) */
     var d = today(), dupes = 0;
-    tileBadge($('runBtn'), !!(P && P.dailyOpen(st, d)), t('hbRun'));
+    tileBadge($('runBtn'), !!(P && (P.dailyOpen(st, d) || P.weekendOpen(st, wkToday()))), t('hbRun'));
     C.REGIONS.forEach(function (r) { dupes += C.bulkPreview(st, r.id).cards; });
     tileBadge($('albumBtn'), dupes, t('hbDupes', { n: dupes }));
     renderGoalEntry();
@@ -537,6 +541,14 @@
     fan.addEventListener('contextmenu', function (e) { if (hold) e.preventDefault(); });
     fan.addEventListener('keydown', function () { holdEat = false; });
   })();
+  /* 주말 보스 day: today, or in 개발자 모드 the Saturday that the dev button made today count as */
+  var WK_DEV_KEY = 'monomint.cardalbum.devwk';
+  function wkToday() {
+    var d = today();
+    if (!DEV) return d;
+    try { var o = JSON.parse(localStorage.getItem(WK_DEV_KEY) || 'null'); if (o && o.real === d && P && P.weekendKey(o.as)) return o.as; } catch (e) {}
+    return d;
+  }
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function buy(kind) {
     kind = kind === 'premium' ? 'premium' : 'basic';
@@ -1967,12 +1979,13 @@
       $('runBoss').innerHTML = '<div class="run-boss-card">' + cardHTML(boss.id, { sm: true }) + '</div><p><b>' + esc(t('runBossLine', { name: nameOf(boss) })) + '</b>' +
         esc(t('runDiffLine', { d: d + 1 })) + '<br>' + esc(t('runRewardLine', { n: fmt(P.runReward(d, first)) })) + (first ? ' · ' + esc(t('runFirst')) : '') + '</p>';
       renderDaily();
+      renderWk();
       return;
     }
     wireRoad();
     var fresh = seenRun !== run;
     if (fresh) { seenRun = run; seenGold = run.gold; seenRelics = run.relics.slice(); }
-    $('runTitle').textContent = run.daily ? t('dailyOn', { reg: regName(run.reg) }) : t('runOn', { reg: regName(run.reg) });
+    $('runTitle').textContent = run.weekend ? t('wkOn', { reg: regName(run.reg) }) : run.daily ? t('dailyOn', { reg: regName(run.reg) }) : t('runOn', { reg: regName(run.reg) });
     var g0 = seenGold; seenGold = run.gold;
     countTo($('runGold'), g0, run.gold, road);
     if (!fresh && !$('runScreen').hidden) goldPop($('runGold'), run.gold - g0);
@@ -2100,6 +2113,36 @@
     if (!P || (run && !run.over)) return;
     var r = P.newDailyRun(st, today());
     if (!r) { renderDaily(); return; }
+    run = r; stepping = false; save(); saveRun(); renderRun();
+    if (SND) SND.slide();
+  }
+  /* 주말 보스 card: Saturday and Sunday only, the same region 신화 for everyone, one try a day */
+  function josaGa(w) { var c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가'; }
+  function wkDays(sat) { var p = sat.split('-'), sun = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + 1)).toISOString().slice(0, 10); return dateLabel(sat) + ' ~ ' + dateLabel(sun); }
+  function renderWk() {
+    var box = $('wkBox'); if (!box || !P) return;
+    var d = wkToday(), wk = P.weekendKey(d), sat = wk || P.nextWeekend(d), p = P.weekendPlan(sat), boss = C.BY_ID[p.boss];
+    var open = P.weekendOpen(st, d), w = wk && st.weekend && st.weekend.wk === wk ? st.weekend : null, nm = nameOf(boss), v = { reg: regName(p.reg), name: nm, j: en() ? '' : josaGa(nm) };
+    var status, btn;
+    if (!wk) {
+      var left = Math.round((Date.parse(sat) - Date.parse(d)) / 86400000);
+      status = t('wkReward'); btn = left <= 1 ? t('wkLocked1') : t('wkLocked', { n: left });
+    } else if (open) { status = t('wkReward'); btn = t('wkStart'); }
+    else if (w && w.won) { status = t('wkWonLine'); btn = t('wkNextWk'); }
+    else if (w && (w.tries || 0) >= P.WEEKEND_TRIES) { status = t('wkOutLine'); btn = t('wkNextWk'); }
+    else if (d === wk) { status = t('wkTriedLine'); btn = t('wkTomorrow'); }
+    else { status = t('wkTriedDone'); btn = t('wkNextWk'); }
+    box.classList.toggle('wk-off', !wk);
+    box.innerHTML = '<div class="daily-card wk-card">' + cardHTML(boss.id, { sm: true, plain: true }) + '</div><div class="daily-txt">' +
+      '<p class="daily-h wk-h">' + esc(t('wkTitle')) + ' <span>' + esc(wkDays(sat)) + '</span></p>' +
+      '<p class="daily-b">' + esc(t(wk ? 'wkLine' : 'wkSoonLine', v)) + '</p>' +
+      '<p class="daily-r">' + esc(status) + '</p>' +
+      '<button class="btn-ghost wk-btn daily-btn" id="wkStart" type="button"' + (open ? '' : ' disabled') + '>' + esc(btn) + '</button></div>';
+  }
+  function startWk() {
+    if (!P || (run && !run.over)) return;
+    var r = P.newWeekendRun(st, wkToday());
+    if (!r) { renderWk(); return; }
     run = r; stepping = false; save(); saveRun(); renderRun();
     if (SND) SND.slide();
   }
@@ -2300,7 +2343,7 @@
     if (reduce) return;
     var foe = C.BY_ID[r.foe], rule = r.rule ? P.RULES[[5, 10, 15, 20, 25, 30].filter(function (k) { return P.RULES[k].id === r.rule; })[0]] : null;
     var o = document.createElement('div'); o.id = 'bossIntro'; o.className = 'boss-intro'; o.setAttribute('aria-hidden', 'true');
-    o.innerHTML = '<div class="bi-in"><p class="bi-kicker">' + esc(t('bossCome')) + '</p><div class="bi-card">' + cardHTML(foe.id, { md: true, plain: true }) + '</div>' +
+    o.innerHTML = '<div class="bi-in">' + (run && run.weekend ? '<p class="bi-kicker wk-kicker">' + esc(t('wkKicker')) + '</p>' : '') + '<p class="bi-kicker">' + esc(t('bossCome')) + '</p><div class="bi-card">' + cardHTML(foe.id, { md: true, plain: true }) + '</div>' +
       '<p class="bi-name">' + esc(nameOf(foe)) + '</p><p class="bi-hp">' + esc(t('hpLeft', { n: fmt(r.hp), m: fmt(r.maxHp) })) + '</p>' +
       (rule ? '<p class="bi-rule">' + esc(t('bossRule', { r: en() ? rule.en : rule.ko })) + '</p>' : '') + '</div>';
     document.body.appendChild(o);
@@ -2505,11 +2548,17 @@
     pBusy = false;
     if (!rd || !run) return;
     if (!rd.over) { renderPoker(); return; }
-    var out = P.afterFight(st, run, rd);
+    var out = P.afterFight(st, run, rd, rnd);
     save(); saveRun();
     if (out.lost) {
       showRunEnd(t('runLostT'), t('runLostB', { name: nameOf(C.BY_ID[rd.foe]) }), false);
       if (SND) SND.miss();
+    } else if (out.weekend) {
+      wkPack = out.pack;
+      showRunEnd(t('wkWonT'), out.pack ? t('wkWonB') : '', true, rd.foe);
+      if (SND) SND.fanfare();
+      flash();
+      renderWallets();
     } else if (out.daily) {
       var dcard = out.card ? C.BY_ID[out.card.id] : null;
       showRunEnd(t('dailyWonT'), t('dailyWonB', { n: fmt(out.coins), name: dcard ? nameOf(dcard) : '' }) + (out.card && out.card.isNew ? ' ' + t('dailyNewCard') : ''), true, out.card ? out.card.id : null);
@@ -2532,11 +2581,12 @@
     var r = run;
     $('runEndCard').innerHTML = won && cardId ? cardHTML(cardId, { md: true }) : '';
     if (won) confetti();
-    shareText = r && r.daily ? t('shareDaily', { date: dateLabel(r.daily), reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() })
+    shareText = r && r.weekend ? t('shareWk', { date: dateLabel(r.weekend), reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() })
+      : r && r.daily ? t('shareDaily', { date: dateLabel(r.daily), reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() })
       : r ? t('shareRun', { reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), d: r.d || 0, n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() }) : '';
     $('runEndBest').textContent = r && r.best ? t('runBest', { n: fmt(r.best), hand: r.bestHand ? handName(r.bestHand) : '' }) : '';
     $('runEndCopy').hidden = !shareText; $('runEndCopy').textContent = t('copyResult');
-    $('runEndAgain').hidden = !(r && !r.daily);
+    $('runEndAgain').hidden = !(r && !r.daily && !r.weekend);
     $('runEndSheet').hidden = false; $('runEndOk').focus();
   }
   /* paper strips fall across the whole screen after a cleared expedition */
@@ -2569,7 +2619,11 @@
     }
     try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, old); else old(); } catch (e) { old(); }
   }
-  function closeRunEnd() { $('runEndSheet').hidden = true; rd = null; run = null; saveRun(); show('run'); }
+  var wkPack = null;   /* the 주말 보스 gold pack, opened when the win sheet closes */
+  function closeRunEnd() {
+    $('runEndSheet').hidden = true; rd = null; run = null; saveRun(); show('run');
+    if (wkPack) { var res = wkPack; wkPack = null; flash(); showPack(res, 'premium'); }
+  }
   function openHands() {
     $('handsTable').innerHTML = '<thead><tr><th>' + esc(t('handsCol')) + '</th><th>' + esc(t('handsWhen')) + '</th><th>' + esc(t('handsMult')) + '</th></tr></thead><tbody>' +
       P.HANDS.slice().reverse().map(function (H) { return '<tr><td>' + esc(handName(H.id)) + '</td><td>' + esc(en() ? H.ed : H.kd) + '</td><td>×' + H.mult + '</td></tr>'; }).join('') + '</tbody>';
@@ -2619,6 +2673,7 @@
     $('shopDone').addEventListener('click', function () { P.leaveShop(run); saveRun(); $('shopSheet').hidden = true; renderRun(); });
     $('runEndOk').addEventListener('click', closeRunEnd);
     $('dailyBox').addEventListener('click', function (e) { if (e.target.closest('#dailyStart')) startDaily(); });
+    $('wkBox').addEventListener('click', function (e) { if (e.target.closest('#wkStart')) startWk(); });
     $('attBox').addEventListener('click', function (e) { if (e.target.closest('#attBtn')) claimAtt(); });
     $('runEndCopy').addEventListener('click', function () { if (shareText) copyText(shareText, $('runEndCopy')); });
     $('runEndAgain').addEventListener('click', function () { var reg = run && run.reg; closeRunEnd(); if (reg) { runReg = reg; startRun(); } });
@@ -2793,11 +2848,11 @@
   function devUi() {
     var K = en() ? { t: 'Developer mode', s: 'Separate save · your real album is untouched', cards: 'Cards & coins', all: 'Open all 400 cards', coin: 'Coins +10,000', reset: 'Reset this save',
       pack: 'Pack opening (top card of this tier)', frame: 'Frame by rarity (opens the big card)', mini: 'Mini games', duel: 'Card duel stage', go: 'Start', run: 'Myth expedition', diff: 'Level', start: 'New expedition', boss: 'Straight to boss',
-      daily: 'Daily rewards', attNext: 'Check-in: next day', dailyReset: 'Reopen today\'s expedition', lv5: 'All owned ×5 (silver)', lv9: 'All owned ×9 (gold)',
+      daily: 'Daily rewards', attNext: 'Check-in: next day', dailyReset: 'Reopen today\'s expedition', wkOpen: 'Open weekend boss', lv5: 'All owned ×5 (silver)', lv9: 'All owned ×9 (gold)',
       poker: 'Hand battle stage', off: 'Turn developer mode off', close: 'Close', badge: 'DEV', note: 'Region: the one picked on the home screen' }
       : { t: '개발자 모드', s: '저장은 따로 · 진짜 앨범은 그대로예요', cards: '카드 · 코인', all: '400장 모두 열기', coin: '코인 +10,000', reset: '이 저장 초기화',
       pack: '팩 뜯기 연출 (이 등급이 맨 위에)', frame: '등급별 액자 (큰 카드로 열기)', mini: '미니게임', duel: '카드 대결 스테이지', go: '시작', run: '신화 원정', diff: '난이도', start: '새 원정', boss: '보스 바로',
-      daily: '매일 보상', attNext: '출석 하루 넘기기', dailyReset: '오늘의 원정 다시 열기', lv5: '가진 카드 5장씩 (은빛)', lv9: '가진 카드 9장씩 (금빛)',
+      daily: '매일 보상', attNext: '출석 하루 넘기기', dailyReset: '오늘의 원정 다시 열기', wkOpen: '주말 보스 열기', lv5: '가진 카드 5장씩 (은빛)', lv9: '가진 카드 9장씩 (금빛)',
       poker: '족보 배틀 스테이지', off: '개발자 모드 끄기', close: '닫기', badge: 'DEV', note: '지역은 첫 화면에서 고른 지역이에요' };
     var tiers = C.RARITIES.map(function (r, i) { return '<button class="btn-ghost dev-b" type="button" data-dev="%" data-n="' + i + '">' + esc(en() ? r.en : r.ko) + '</button>'; }).join('');
     var html = '<div class="sheet-in dev-in" role="dialog" aria-modal="true" aria-labelledby="devTitle">' +
@@ -2808,7 +2863,7 @@
       '<h3 class="dev-h">' + K.mini + '</h3><div class="dev-row"><button class="btn-ghost dev-b" type="button" data-dev="m1">' + esc(t('miniTitle')) + '</button><button class="btn-ghost dev-b" type="button" data-dev="m2">' + esc(t('memTitle')) + '</button><button class="btn-ghost dev-b" type="button" data-dev="m3">' + esc(t('quizTitle')) + '</button></div>' +
       '<h3 class="dev-h">' + K.duel + '</h3><div class="dev-row"><input class="dev-num" id="devDuelN" type="number" min="1" max="30" value="1" aria-label="' + K.duel + '"><button class="btn-ghost dev-b" type="button" data-dev="duel">' + K.go + '</button></div>' +
       '<h3 class="dev-h">' + K.run + '</h3><div class="dev-row"><label class="dev-lab">' + K.diff + ' <input class="dev-num" id="devRunD" type="number" min="0" max="9" value="0"></label><button class="btn-ghost dev-b" type="button" data-dev="run">' + K.start + '</button><button class="btn-ghost dev-b" type="button" data-dev="boss">' + K.boss + '</button></div>' +
-      '<h3 class="dev-h">' + K.daily + '</h3><div class="dev-row"><button class="btn-ghost dev-b" type="button" data-dev="attNext">' + K.attNext + '</button><button class="btn-ghost dev-b" type="button" data-dev="dailyReset">' + K.dailyReset + '</button><button class="btn-ghost dev-b" type="button" data-dev="lv5">' + K.lv5 + '</button><button class="btn-ghost dev-b" type="button" data-dev="lv9">' + K.lv9 + '</button></div>' +
+      '<h3 class="dev-h">' + K.daily + '</h3><div class="dev-row"><button class="btn-ghost dev-b" type="button" data-dev="attNext">' + K.attNext + '</button><button class="btn-ghost dev-b" type="button" data-dev="dailyReset">' + K.dailyReset + '</button><button class="btn-ghost dev-b" type="button" data-dev="wkOpen">' + K.wkOpen + '</button><button class="btn-ghost dev-b" type="button" data-dev="lv5">' + K.lv5 + '</button><button class="btn-ghost dev-b" type="button" data-dev="lv9">' + K.lv9 + '</button></div>' +
       '<h3 class="dev-h">' + K.poker + '</h3><div class="dev-row"><input class="dev-num" id="devPokerN" type="number" min="1" max="30" value="1" aria-label="' + K.poker + '"><button class="btn-ghost dev-b" type="button" data-dev="poker">' + K.go + '</button></div>' +
       '<div class="dev-row dev-end"><button class="btn-ghost dev-b" type="button" data-dev="off">' + K.off + '</button><button class="btn-ghost btn-ghost--gold dev-b" type="button" data-dev="close">' + K.close + '</button></div></div>';
     var sheet = document.createElement('div'); sheet.className = 'sheet'; sheet.id = 'devSheet'; sheet.hidden = true; sheet.innerHTML = html;
@@ -2835,6 +2890,7 @@
       else if (k === 'poker') devFight(+$('devPokerN').value);
       else if (k === 'attNext') { if (st.att) st.att.last = ''; save(); devClose(); show('home'); }
       else if (k === 'dailyReset') { st.daily = null; save(); devClose(); show('run'); }
+      else if (k === 'wkOpen') { var dn = today(); try { localStorage.setItem(WK_DEV_KEY, JSON.stringify({ real: dn, as: P.nextWeekend(dn) })); } catch (e) {} st.weekend = null; save(); devClose(); show('run'); }
       else if (k === 'lv5' || k === 'lv9') { var m = k === 'lv9' ? 9 : 5; for (var id in st.owned) if (st.owned[id] > 0 && C.BY_ID[id] && !C.BY_ID[id].keep) st.owned[id] = Math.max(st.owned[id], m); save(); devClose(); view = st.region; show('album'); }
       else if (k === 'off') devOff();
       else devClose();

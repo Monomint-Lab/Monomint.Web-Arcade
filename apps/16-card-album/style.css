@@ -1401,3 +1401,15 @@ b, strong { font-weight: 590; }
 @keyframes glToast { 0% { transform: translateY(-16px); opacity: 0; } 12%, 85% { transform: none; opacity: 1; } 100% { transform: translateY(-8px); opacity: 0; } }
 @media (max-width: 360px) { .gl-row { grid-template-columns: 32px minmax(0, 1fr) auto; column-gap: 10px; } .gl-badge { width: 32px; height: 32px; } }
 @media (prefers-reduced-motion: reduce) { .gl-pop .gl-badge, .gl-toast span { animation: none; } }
+
+/* ---------- agent: weekend ---------- */
+/* 주말 보스: the daily card's layout, in a deeper red and violet glow */
+.wk-box { border-color: rgba(255, 122, 107, .6); background: linear-gradient(135deg, rgba(255, 122, 107, .16), rgba(199, 178, 255, .12) 60%, rgba(13, 16, 32, .4)); box-shadow: 0 0 22px rgba(255, 90, 70, .22), inset 0 0 18px rgba(120, 30, 60, .35); }
+.wk-h { color: var(--coral); text-shadow: 0 0 12px rgba(255, 90, 70, .45); letter-spacing: .02em; }
+.wk-card .mc { box-shadow: 0 0 16px rgba(199, 178, 255, .45), 0 0 4px rgba(255, 122, 107, .6); }
+.wk-btn { border-color: rgba(255, 122, 107, .7); color: var(--ink); background: linear-gradient(180deg, rgba(255, 122, 107, .18), rgba(199, 178, 255, .08)); }
+.wk-btn:disabled { color: var(--sub); }
+.wk-off { border-color: var(--line2); box-shadow: none; background: linear-gradient(135deg, rgba(199, 178, 255, .08), rgba(13, 16, 32, .3)); }
+.wk-off .wk-h { color: var(--c-rainbow); text-shadow: none; }
+.wk-off .wk-card .mc { filter: grayscale(.9) brightness(.5); box-shadow: none; }
+.wk-kicker { color: var(--c-rainbow); text-shadow: 0 0 14px rgba(199, 178, 255, .8); margin-bottom: 4px; }

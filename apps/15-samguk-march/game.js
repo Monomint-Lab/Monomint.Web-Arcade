@@ -2011,6 +2011,8 @@
   var battle = null, stage = null, raf = 0, last = 0, acc = 0, paused = false, seedOverride = 0;
   var fx = [], shake = 0, flash = 0, cShake = [0, 0], cHit = [0, 0], wxp = [];
   var stopT = 0, stopAt = -1, streak = 0, streakT = -9;
+  var vshake = 0, vshakeDur = 0, vshakeAmp = 0, critAt = -9, bossId = null, bossCalled = false;   // 손맛: 세로 흔들림 · 적 대장
+  var BOSS_SCALE = 1.18;
   var deployBtns = [], lastUi = {};
   var STEP = 1 / 30;
   var FX_MAX = 180;   // v1.9.0: room for the specials' own pictures
@@ -2048,6 +2050,7 @@
       myNation: stage.ev || 'shu' });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};
     stopT = 0; stopAt = -1; streak = 0; streakT = -9; spBanner = null;
+    vshake = 0; critAt = -9; bossId = pickBoss(stage.theirs); bossCalled = false;
     makeWeather();
     $('pauseOv').hidden = true;
     $('coachOv').hidden = true;
@@ -2691,11 +2694,32 @@
     sfx('swing', kind);
   }
   function kick(n) { if (!REDUCED) shake = Math.max(shake, n); }
+  /* 손맛: a damped up-and-down jolt for a blow on a castle or the enemy commander's entry (drawing only).
+     A lighter jolt never cuts into a stronger one that is still going, so a siege does not buzz on and on. */
+  function jolt(amp, dur) {
+    if (REDUCED) return;
+    if (lowFx()) amp *= 0.6;
+    if (vshake > 0 && amp <= vshakeAmp * (vshake / vshakeDur) + 1) return;
+    vshake = vshakeDur = dur; vshakeAmp = amp;
+  }
+  function lowFx() { return qCap < 3; }   // the auto quality has stepped down on this phone
+  /* the stage's enemy commander: a legend if the line-up has one, else its dearest hero */
+  function pickBoss(ids) {
+    var best = null, score = 0;
+    (ids || []).forEach(function (id) {
+      var d = U.BY_ID[id];
+      var v = !d ? 0 : d.tier === 'legend' ? 2000 + d.cost : d.tier === 'hero' ? 1000 + d.cost : 0;
+      if (v > score) { score = v; best = id; }
+    });
+    return best;
+  }
+  function isBoss(u) { return u.side === 1 && u.def.id === bossId; }
   /* hit-stop: the field holds still for a moment on a heavy blow, so the blow is felt.
      It only pauses drawing time (frame), never the engine maths, and never twice in a crowd. */
-  function hold(sec) {
+  function hold(sec, always) {
     if (REDUCED || !battle) return;
-    if (battle.t - stopAt < 0.3 && sec < 0.08) return;
+    if (!always && lowFx() && sec < 0.08) return;   // a slow phone skips the small ones
+    if (!always && battle.t - stopAt < 0.3 && sec < 0.08) return;
     stopAt = battle.t;
     stopT = Math.max(stopT, sec);
   }
@@ -2738,7 +2762,9 @@
           sparks(ex, ey - 30 + (e.side === 0 ? -14 : 14), '#BFE0FF', 4, 90);
           sfx('block');
         }
-        if (big) { hold(0.035); kick(0.08); }
+        if (big) { hold(0.045); kick(0.08); }
+        /* 손맛: a class-advantage blow (the crit) stops for a beat too, at most once every 1.2s */
+        else if (e.counter && e.n >= BIG_HIT / 2 && battle.t - critAt >= 1.2) { critAt = battle.t; hold(0.04); }
         sfx('hit', big);
       } else if (e.k === 'heal') {
         add({ k: 'heal', x: ex, y: ey - 50, n: e.n, life: 0.8 });
@@ -2760,6 +2786,16 @@
         if (e.tier === 'legend') add({ k: 'pillar', x: ex, y: ey + 8, col: '255, 210, 74', life: 0.7 });
         else if (e.tier === 'hero') add({ k: 'pillar', x: ex, y: ey + 8, col: '181, 140, 255', life: 0.55 });
         if (e.side === 0) sfx('land');
+        else if (e.id === bossId && !bossCalled) {   // 손맛: the enemy commander's entry, once a battle
+          bossCalled = true;
+          var bt = t('bossIn', { name: nm(U.BY_ID[e.id]) });
+          spBanner = { text: bt, until: battle.t + 2.8, mine: false, boss: true };
+          add({ k: 'pillar', x: ex, y: ey + 8, col: '214, 64, 50', life: 0.9 });
+          add({ k: 'ring', x: ex, y: ey + 8, r: 46, life: 0.6 });
+          jolt(9, 0.45);
+          sfx('event');
+          say(bt);
+        }
       } else if (e.k === 'down') {
         add({ k: 'puff', x: ex, y: ey - 12, life: 0.5 });
         add({ k: 'soul', x: ex, y: ey - 30, life: 0.9 });
@@ -2810,6 +2846,7 @@
               life: 0.6, sz: 3 + Math.floor(Math.random() * 3) });
           }
         }
+        if (heavy) jolt(e.side === 0 ? 10 : 7, 0.34); else jolt(e.side === 0 ? 5 : 3, 0.22);
         if (heavy) { kick(0.18); hold(0.06); sfx('castleBig'); if (e.side === 0) buzz(45); } else sfx('castle');
       } else if (e.k === 'cannon') {
         /* v1.6.0: the muzzle flash at the castle, a shell arcing to every foe, then a fireball, smoke and a shake as each lands */
@@ -2873,7 +2910,7 @@
           for (var gi = 0; gi < battle.units.length; gi++) { var gu = battle.units[gi]; if (gu.side === e.side && !gu.dead) add({ k: 'dome', x: uxOf(gu), y: yOf(gu.x) + yJit(gu.uid) - 22, life: 0.9 }); }
         }
         add({ k: 'wave', x: 195, y: e.side === 0 ? Y_BOT : Y_TOP, life: 0.6 });
-        flash = e.boost ? 0.25 : 0.15; kick(e.boost ? 0.3 : 0.2); hold(0.08);
+        flash = e.boost ? 0.25 : 0.15; kick(e.boost ? 0.3 : 0.2); hold(0.06, true);
         if (e.side === 0) buzz(e.boost ? 40 : 25);
         sfx('special', e.side === 0 && e.boost);
         say(spT);
@@ -2894,7 +2931,7 @@
           else if (e.id === 'feint' && su.side === e.side) add({ k: 'dust', x: sx, y: sy + 8, life: 0.4 });
           else if ((e.id === 'morale' || e.id === 'supply') && su.side === e.side) sparks(sx, sy - 24, e.id === 'morale' ? '#FF8A6A' : '#FFD24A', 3, 60);
         }
-        flash = 0.12; kick(0.15); hold(0.06);
+        flash = 0.12; kick(0.15); hold(0.06, true);
         if (mine) buzz(20);
         sfx('special', false);
         say(scT);
@@ -3068,6 +3105,7 @@
       if (f.t >= f.life) fx.splice(i, 1);
     }
     if (shake > 0) shake = Math.max(0, shake - dt);
+    if (vshake > 0) vshake = Math.max(0, vshake - dt);
     if (flash > 0) flash = Math.max(0, flash - dt);
     for (var c = 0; c < 2; c++) { cShake[c] = Math.max(0, cShake[c] - dt); cHit[c] = Math.max(0, cHit[c] - dt); }
   }
@@ -3573,6 +3611,7 @@
     var m = Math.min(1, shake / 0.2);
     var sx = shake > 0 ? Math.round((Math.random() - 0.5) * 10 * m * s) : 0;
     var sy = shake > 0 ? Math.round((Math.random() - 0.5) * 8 * m * s) : 0;
+    if (vshake > 0) sy += Math.round(Math.sin((vshakeDur - vshake) * 52) * vshakeAmp * (vshake / vshakeDur) * s);
     g.fillStyle = (GROUND[weather.id] || GROUND.clear).g[0]; g.fillRect(0, 0, w, h);
     g.translate(sx, sy);
     g.drawImage(ground(w, h, s), 0, 0);
@@ -3626,6 +3665,14 @@
         if (u.hurt > 0) { var hq = u.hurt / 0.12; rot -= 0.16 * hq; }
       }
       var feet = uy + 10 + lunge;   // the 96×68 frame keeps two rows under the boots
+      var boss = isBoss(u);
+      if (boss) tall += img.toon ? 14 : 10;
+      /* 손맛: the commander stands on a red double ring (it breathes unless motion is reduced or the phone is slow) */
+      if (boss && !u.dead) {
+        var bp = REDUCED || lowFx() ? 0 : Math.sin(battle.t * 5) * 2;
+        blob(g, s, ux, uy + 8, Math.round(30 + bp), 11, 'rgba(214, 64, 50, .55)');
+        blob(g, s, ux, uy + 8, 24, 9, 'rgba(255, 210, 74, .8)');
+      }
       /* ground mark: a coloured ring under each unit tells the sides apart at a glance */
       /* v1.5.0: an ink-edged team disc (green = yours, red = theirs) that still reads when units crowd */
       if (u.def.tier === 'legend' && !u.dead) blob(g, s, ux, uy + 8, 24, 8, 'rgba(255, 210, 74, ' + (0.35 + 0.2 * Math.sin(battle.t * 6 + u.uid)).toFixed(2) + ')');
@@ -3636,6 +3683,7 @@
       blob(g, s, ux, uy + 8, 12, 4, 'rgba(30, 24, 18, .35)');
       var dw = img.width, dh = img.height;
       if (u.hurt > 0 && !u.dead && !REDUCED) { dw = Math.round(img.width * 1.1); dh = Math.round(img.height * 0.9); }
+      if (boss) { dw = Math.round(dw * BOSS_SCALE); dh = Math.round(dh * BOSS_SCALE); }
       var dx = Math.round(ux * s - dw / 2);
       var dy = Math.round((feet - lift) * s) - dh;
       if (smooth) {
@@ -3659,8 +3707,8 @@
         continue;
       } else g.drawImage(img, dx, dy, dw, dh);
       /* HP bar only once hurt: green = yours, red = enemy */
-      if (u.hp < u.maxHp) {
-        var bw = 26, bx = ux - 13, bY = uy - 60 - tall + lunge - lift;
+      if (u.hp < u.maxHp || boss) {
+        var bw = boss ? 40 : 26, bx = ux - bw / 2, bY = uy - 60 - tall + lunge - lift;
         rect(g, s, bx - 1, bY - 1, bw + 2, 5, INK);
         rect(g, s, bx, bY, Math.max(1, bw * Math.max(0, u.hp / u.maxHp)), 3, u.side === 0 ? '#40C060' : '#E8402F');
       }
@@ -4260,7 +4308,7 @@
       bn.hidden = !ev && !spOn;
       if (spOn) {
         bn.textContent = spBanner.text;
-        bn.className = 'event-banner ' + (spBanner.wx ? 'is-good is-mine' : spBanner.mine ? 'is-good is-mine' : 'is-bad is-theirs');
+        bn.className = 'event-banner ' + (spBanner.boss ? 'is-boss' : spBanner.wx ? 'is-good is-mine' : spBanner.mine ? 'is-good is-mine' : 'is-bad is-theirs');
       } else if (ev) {
         bn.textContent = eventText(ev) + ' · ' + t('sec', { n: Math.max(0, Math.ceil(ev.until - battle.t)) });
         bn.className = 'event-banner ' + (E.EVENTS[ev.type].good ? 'is-good' : 'is-bad') + (ev.side === 0 ? ' is-mine' : ' is-theirs');

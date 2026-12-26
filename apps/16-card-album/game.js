@@ -1178,7 +1178,9 @@
     $('playBtn').disabled = !ok || rd.plays < 1; $('swapBtn').disabled = !ok || rd.swaps < 1;
     $('playBtn').textContent = t('playBtn', { n: rd.plays }); $('swapBtn').textContent = t('swapBtn', { n: rd.swaps });
     if (!picked.length) { $('comboName').textContent = t('pickCards'); $('comboCalc').textContent = ''; return; }
-    var s = P.score(st, rd, picked.map(function (i) { return rd.hand[i]; }));
+    var picks = picked.map(function (i) { return rd.hand[i]; }).filter(Boolean);
+    if (!picks.length) { picked = []; return; }
+    var s = P.score(st, rd, picks);
     $('comboName').textContent = handName(s.hand);
     $('comboCalc').textContent = t('calc', { c: fmt(s.chips), m: s.mult, n: fmt(s.total) });
   }
@@ -1199,8 +1201,8 @@
   function doPlay() {
     if (pBusy || !picked.length || rd.plays < 1) return;
     pBusy = true;
-    var idx = picked.slice().sort(function (a, b) { return a - b; });
-    var res = P.play(st, rd, idx);
+    var idx = picked.slice().sort(function (a, b) { return a - b; }).filter(function (i) { return i < rd.hand.length; });
+    var me = rd, res = P.play(st, rd, idx);
     picked = [];
     if (!res) { pBusy = false; return; }
     /* count it up: each scoring card, then skills and charms, then the hit */
@@ -1211,6 +1213,7 @@
     $('playBtn').disabled = true; $('swapBtn').disabled = true;
     if (SND) SND.tell(Math.min(4, Math.floor(P.HAND[res.hand].rank / 3)));
     function tick() {
+      if (rd !== me) return;   /* the battle was left or reset while counting */
       if (k < steps.length && !reduce) {
         var s = steps[k++];
         if (s.chips) chips += s.chips;
@@ -1222,7 +1225,7 @@
       }
       $('comboCalc').textContent = t('calc', { c: fmt(res.chips), m: res.mult, n: fmt(res.total) });
       hitFoe(res.total);
-      setTimeout(afterPlay, reduce ? 200 : 900);
+      setTimeout(function () { if (rd === me) afterPlay(); }, reduce ? 200 : 900);
     }
     setTimeout(tick, reduce ? 0 : 260);
   }
@@ -1240,6 +1243,7 @@
   }
   function afterPlay() {
     pBusy = false;
+    if (!rd || !run) return;
     if (!rd.over) { renderPoker(); return; }
     var out = P.afterFight(st, run, rd);
     save(); saveRun();
@@ -1418,7 +1422,7 @@
   window.__cards = {
     version: VERSION,
     setSeed: function (n) { rnd = C.mulberry32(n >>> 0); },
-    reset: function () { st = C.newState(); muted = false; save(); pack = null; mini = null; battle = null; view = st.region; $('migSheet').hidden = true; $('battleSheet').hidden = true; show('home'); },
+    reset: function () { st = C.newState(); muted = false; save(); pack = null; mini = null; battle = null; run = null; rd = null; picked = []; pBusy = false; saveRun(); view = st.region; $('migSheet').hidden = true; $('battleSheet').hidden = true; show('home'); },
     grant: function (n) { st.coins += n; save(); renderWallets(); if (screen === 'home') renderHome(); },
     buy: buy, buyPremium: function () { return buy('premium'); }, tear: tear, reveal: function () { tapCard(pack ? pack.top : 0); }, flipAll: flipAll, done: packDone,
     home: function () { show('home'); }, map: function () { show('map'); }, album: function (reg) { if (reg && C.REG[reg]) view = reg; show('album'); },
@@ -1451,7 +1455,7 @@
         pages: $('grid').querySelectorAll('.binder-page').length, regions: $('regionList').children.length,
         detail: detailId, detailOpen: !$('detail').hidden, confirm: !$('confirmSheet').hidden, doneSheet: !$('doneSheet').hidden,
         migOpen: !$('migSheet').hidden, refund: st.refund, round: mini ? mini.round : null, fx: $('fx').childElementCount,
-        runRow: run ? run.row : null, runOver: run ? run.over : null, handN: rd ? rd.hand.length : 0, foeHp: rd ? rd.hp : null, nextNodes: $('road').querySelectorAll('.node.is-next').length,
+        runRow: run ? run.row : null, runOver: run ? run.over : null, handN: rd && rd.hand ? rd.hand.length : 0, foeHp: rd ? rd.hp : null, nextNodes: $('road').querySelectorAll('.node.is-next').length,
         memPairs: mem ? mem.pairs : null, memCards: $('memGrid').children.length, quizI: quiz ? quiz.i : null, quizRight: quiz ? quiz.right : null, hubTiles: $('miniHub').querySelectorAll('.game-tile').length,
         deck: st.deck.slice(), stage: st.stage, deckStage: deckStage, fightOff: $('fightBtn').disabled, battles: st.battles, wins: st.wins,
         battle: battle ? { stage: battle.stage, turn: battle.turn, over: battle.over, pAlive: B.alive(battle.p), eAlive: B.alive(battle.e) } : null,

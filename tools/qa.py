@@ -2727,13 +2727,13 @@ def run(live=False):
                 al["run"] = page.evaluate(JS_ALBUM)
                 page.locator("#road .node.is-next").first.click()
                 page.wait_for_timeout(400)
-                al["fight"] = page.evaluate(JS_ALBUM)
+                al["runFight"] = page.evaluate(JS_ALBUM)
                 for i in range(3):
                     page.locator("#hand .hc").nth(i).click()
                 page.locator("#playBtn").click()
-                page.wait_for_timeout(2500)
-                al["played"] = page.evaluate(JS_ALBUM)
-                page.evaluate("() => localStorage.removeItem('monomint.cardalbum.run')")
+                page.wait_for_function("() => { const s = window.__cards.state(); return s.screen !== 'poker' || !document.getElementById('playBtn').disabled; }", timeout=8000)
+                al["runPlayed"] = page.evaluate(JS_ALBUM)
+                page.evaluate("() => { window.__cards.reset(); }")
                 # completing a region: all of 한국 but one, the guarantee due, 100 coins more
                 page.evaluate("() => { const g = window.__cards; g.reset(); g.setSeed(16); g.fillRegion('kr', 1); g.guaranteeNext(); g.grant(100); }")
                 page.locator("#startBtn").click()
@@ -2844,7 +2844,7 @@ def run(live=False):
                 al_fail("그림자 맞히기 did not open (%s)" % qz); al_ok = False
             if qr is not None and not (qr.get("screen") == "result" and qr.get("coins") == 150 and qr.get("plays") == 3 and "+" not in qr.get("coinText", "+")):
                 al_fail("0 of 5 in 그림자 맞히기 should pay no coins (%s)" % qr); al_ok = False
-            ru, fi, pl = al.get("run"), al.get("fight"), al.get("played")
+            ru, fi, pl = al.get("run"), al.get("runFight"), al.get("runPlayed")
             if ru is not None and not (ru.get("screen") == "run" and ru.get("runRow") == -1 and ru.get("nextNodes") == 1):
                 al_fail("신화 원정 did not start on its map (%s)" % ru); al_ok = False
             if fi is not None and not (fi.get("screen") == "poker" and fi.get("pokerScr") and fi.get("handN") == 8 and fi.get("handH", 0) >= 60):

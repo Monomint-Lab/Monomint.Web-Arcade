@@ -76,7 +76,7 @@ WEB_META_RES = [
     re.compile(r'[ \t]*<meta (?:property|name)="(?:og:url|og:image|twitter:image)"[^>]*>[ \t]*\n?'),
 ]
 # 01 rescue section describes ads the Toss build does not have
-RESCUE_RE = re.compile(r'[ \t]*<h3 class="mm-h3">위기 구조.*?</p>[ \t]*\n', re.S)
+RESCUE_RE = re.compile(r'[ \t]*<h3\b[^>]*\bclass="mm-h3"[^>]*>위기 구조.*?</p>[ \t]*\n', re.S)
 # short screens: the tagline and the tap legend give their room to the 8x8 board
 TOSS_CSS = {
     "19": "\n@media (max-height: 760px) and (max-aspect-ratio: 5/4) {\n  .tagline, .chips { display: none; }\n"
@@ -93,7 +93,11 @@ def _sub(game, name, text, old, new):
 
 
 def toss_entries(game, entries):
-    files = {n: b for n, b in entries}
+    # the Toss build is Korean only: no guide dictionary (it would restore the web wording)
+    files = {n: b for n, b in entries if n != "guide-i18n.js"}
+    files["guide.html"] = re.sub(r'<script src="guide-i18n\.js[^"]*"></script>\s*<script>.*?</script>', "",
+                                 files["guide.html"].decode("utf-8"), flags=re.S).replace(
+                                     "<span data-lang-slot></span>", "").encode("utf-8")
     text = {n: b.decode("utf-8") for n, b in files.items() if n.endswith((".html", ".js", ".css"))}
     for name, old, new in REPLACE[game]:
         text[name] = _sub(game, name, text[name], old, new)

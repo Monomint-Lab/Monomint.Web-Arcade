@@ -40,19 +40,19 @@ GAMES = {
     "01": {
         "dir": "01-orbit-merge", "zip": "orbit-merge-itch.zip",
         "app": ["index.html", "guide.html", "style.css", "audio.js", "rules.js", "game.js",
-                "i18n.js", "manifest.webmanifest"],
+                "i18n.js", "guide-i18n.js", "manifest.webmanifest"],
         "assets": ["brand.css", "i18n.js", "portal.js", "mm-adgate.js", "feel.js"] + ICONS,
     },
     "19": {
         "dir": "19-queenraged", "zip": "queenraged-itch.zip",
         "app": ["index.html", "guide.html", "style.css", "engine.js", "ui.js", "game.js",
-                "i18n.js", "puzzles.json", "manifest.webmanifest"],
+                "i18n.js", "guide-i18n.js", "puzzles.json", "manifest.webmanifest"],
         "assets": ["brand.css", "i18n.js", "portal.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js", "feel.js"] + ICONS,
     },
     "20": {
         "dir": "20-pushover", "zip": "pushover-itch.zip",
         "app": ["index.html", "guide.html", "style.css", "chars.js", "engine.js", "game.js",
-                "i18n.js", "puzzles.json", "boards.json", "manifest.webmanifest"],
+                "i18n.js", "guide-i18n.js", "puzzles.json", "boards.json", "manifest.webmanifest"],
         "assets": ["brand.css", "i18n.js", "portal.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js", "feel.js"] + ICONS,
     },
 }
@@ -170,6 +170,15 @@ def script_clean(out):
     return out
 
 
+# The guide dictionary puts its own markup back with innerHTML, so the links cut
+# from guide.html would return at run time. Clean the strings before i18n.js reads
+# them; guide-i18n.js itself stays byte for byte.
+GUIDE_DICT_RE = re.compile(r'<script src="guide-i18n\.js[^"]*"></script>')
+GUIDE_DICT_CLEAN = r'''<script>Object.values(window.MM_I18N).forEach(function (d) {
+  for (var k in d) d[k] = d[k].replace(/<a\b[^>]*href="(?:\.\.\/|https?:)[^>]*>[\s\S]*?<\/a>/g, '').replace(/href="\.\/"/g, 'href="index.html"');
+});</script>'''
+
+
 def rewritten(name, text):
     if name.endswith(".webmanifest"):
         # icon src entries sit inside the one level the zip serves as its root
@@ -181,7 +190,8 @@ def rewritten(name, text):
     out = text
     for pattern, repl in HTML_REWRITES:
         out = re.sub(pattern, repl, out)
-    return portal_clean(out)
+    out = portal_clean(out)
+    return GUIDE_DICT_RE.sub(lambda m: m.group(0) + "\n" + GUIDE_DICT_CLEAN, out)
 
 
 def files_of(game):
@@ -303,6 +313,9 @@ def verify_entries(entries):
     def js(name, text):
         # script URLs resolve against the page, and every page is at the root
         text = COMMENT_RE.sub('', text)
+        if name == "guide-i18n.js":
+            # GUIDE_DICT_CLEAN drops these anchors before the page uses them
+            text = re.sub(r'<a\s[^>]*href=\\"https?:[^>]*>.*?</a>', '', text)
         urls = [m.group(1) or m.group(2) or m.group(3) for m in JS_LOAD_RE.finditer(text)]
         urls += [m.group(1) for m in JS_FILE_RE.finditer(text)]
         for url in sorted(set(u for u in urls if u)):

@@ -9,12 +9,12 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="썸 밀당 — 하는 법·친구 읽기·스킬·연속 기록 (가이드·FAQ) | MonoMint">
+<meta data-i18n-content="og.title" property="og:title" content="썸 밀당 — 하는 법·친구 읽기·스킬·연속 기록 (가이드·FAQ) | MonoMint">
 <meta property="og:description" content="하는 법, 행동 네 가지, 친구 읽는 법, 오늘의 퍼즐과 기본 판 스킬, FAQ.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/guide.html">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="썸 밀당 — 하는 법·친구 읽기·스킬·연속 기록 (가이드·FAQ) | MonoMint">
+<meta data-i18n-content="og.title" name="twitter:title" content="썸 밀당 — 하는 법·친구 읽기·스킬·연속 기록 (가이드·FAQ) | MonoMint">
 <meta name="twitter:description" content="하는 법, 행동 네 가지, 친구 읽는 법, 오늘의 퍼즐과 기본 판 스킬, FAQ.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <title>썸 밀당 — 하는 법·친구 읽기·스킬·연속 기록 (가이드·FAQ) | MonoMint</title>
@@ -208,7 +208,6 @@
   a { color: #a01d47; }
   .mm-body, .mm-body li, .mm-foot-line, .mm-foot-note { color: #6b2a46; }
   .mm-body b, .mm-foot-line b, .mm-h1, .mm-h2 { color: #5a1836; }
-  #enNotice { color: #6b2a46 !important; border-color: #e59ab1 !important; background: #fff !important; }
   .mm-top { background: #ffe3ee; }
   .mm-pill { background: #fff; border-color: #e59ab1; color: #7a3553; }
   .mm-navlink--mint, .mm-navlink--mint:hover { background: #fff; border-color: #e59ab1; color: #a01d47; }
@@ -241,117 +240,112 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.8.0</span>
-      <a class="mm-navlink mm-navlink--mint" href="./">지금 하기</a>
+      <span class="mm-pill">v1.8.0</span><span data-lang-slot></span>
+      <a data-i18n="g.0" class="mm-navlink mm-navlink--mint" href="./">지금 하기</a>
     </div>
   </div>
 </header>
 
 <main class="wrap">
-  <!-- Shown only to an English visitor: the guide itself is Korean for now. -->
-  <div id="enNotice" hidden style="margin:0 0 18px;padding:11px 14px;border:1px solid rgba(56,242,199,.35);border-left:3px solid #38f2c7;border-radius:10px;background:rgba(56,242,199,.07);color:#cfe9e2;font-size:14px;line-height:1.6">
-    This guide is written in Korean for now. <a href="./" style="display:inline-flex;align-items:center;min-height:44px">Back to the game →</a>
-  </div>
-
   <div class="hero">
-    <p class="mm-cap mm-cap--tint">GUIDE · 썸 밀당</p>
-    <h1 class="mm-h1">썸 밀당 — 친구가 끼어들 칸을 미리 보고, 밀고 당겨 피하기</h1>
-    <p class="mm-body">눈치 없는 친구가 <b>다음에 칠 칸이 모두 보이는</b> 한 손 전술 퍼즐입니다. 내 말로 직접 때리는 대신, 옆에 있는 말을 밀거나 당기거나 자리를 바꿔서 공격을 피하고, 친구를 어장에 빠뜨리거나 친구끼리 부딪치게 만듭니다. 한 판은 1~5턴으로 짧고, 매일 새 퍼즐이 한 판 나옵니다.</p>
+    <p data-i18n="g.1" class="mm-cap mm-cap--tint">GUIDE · 썸 밀당</p>
+    <h1 data-i18n="g.2" class="mm-h1">썸 밀당 — 친구가 끼어들 칸을 미리 보고, 밀고 당겨 피하기</h1>
+    <p data-i18n-html="g.3" class="mm-body">눈치 없는 친구가 <b>다음에 칠 칸이 모두 보이는</b> 한 손 전술 퍼즐입니다. 내 말로 직접 때리는 대신, 옆에 있는 말을 밀거나 당기거나 자리를 바꿔서 공격을 피하고, 친구를 어장에 빠뜨리거나 친구끼리 부딪치게 만듭니다. 한 판은 1~5턴으로 짧고, 매일 새 퍼즐이 한 판 나옵니다.</p>
   </div>
 
   <section>
-    <h2 class="mm-h2">01 · 하는 법</h2>
+    <h2 data-i18n="g.4" class="mm-h2">01 · 하는 법</h2>
     <ol class="mm-body">
-      <li><b>빗금 칸</b>을 봅니다. 눈치 없는 친구가 이번 턴 끝에 끼어들 칸입니다. 맞을 사람에게는 느낌표가 붙습니다.</li>
-      <li><b>썸녀</b>나 <b>썸남</b>을 누르면 닿을 수 있는 대상에 테두리가 켜집니다.</li>
-      <li>대상을 누르고 <b>밀기 · 당기기 · 바꾸기</b> 가운데 하나를 고릅니다. 결과가 점선으로 먼저 보입니다.</li>
-      <li><b>고백!</b>을 누르거나 같은 행동을 한 번 더 누르면 움직입니다. 그다음 친구가 예고한 칸을 칩니다.</li>
+      <li data-i18n-html="g.5"><b>빗금 칸</b>을 봅니다. 눈치 없는 친구가 이번 턴 끝에 끼어들 칸입니다. 맞을 사람에게는 느낌표가 붙습니다.</li>
+      <li data-i18n-html="g.6"><b>썸녀</b>나 <b>썸남</b>을 누르면 닿을 수 있는 대상에 테두리가 켜집니다.</li>
+      <li data-i18n-html="g.7">대상을 누르고 <b>밀기 · 당기기 · 바꾸기</b> 가운데 하나를 고릅니다. 결과가 점선으로 먼저 보입니다.</li>
+      <li data-i18n-html="g.8"><b>고백!</b>을 누르거나 같은 행동을 한 번 더 누르면 움직입니다. 그다음 친구가 예고한 칸을 칩니다.</li>
     </ol>
-    <p class="mm-body">다른 칸을 누르면 고르기가 취소됩니다. 키보드로는 방향키로 칸을 옮기고 Enter로 고르며, Tab으로 행동 버튼에 가고, Esc는 취소, Z는 되돌리기입니다.</p>
+    <p data-i18n="g.9" class="mm-body">다른 칸을 누르면 고르기가 취소됩니다. 키보드로는 방향키로 칸을 옮기고 Enter로 고르며, Tab으로 행동 버튼에 가고, Esc는 취소, Z는 되돌리기입니다.</p>
   </section>
 
   <section>
-    <h2 class="mm-h2">02 · 행동 네 가지</h2>
+    <h2 data-i18n="g.10" class="mm-h2">02 · 행동 네 가지</h2>
     <ul class="mm-body">
-      <li><b>밀기</b> — 바로 옆 말을 한 칸 밉니다. 판 밖이나 철벽에 부딪히면 피해 1, 다른 말과 부딪히면 둘 다 피해 1입니다.</li>
-      <li><b>당기기</b> — 한 줄로 2~4칸 떨어진 말을 한 칸 끌어옵니다. 사이에 철벽이 있으면 못 당깁니다.</li>
-      <li><b>바꾸기</b> — 한 줄로 3칸 안에 있는 말과 자리를 바꿉니다. 맞을 자리를 친구에게 넘길 수 있습니다.</li>
-      <li><b>기다리기</b> — 아무것도 하지 않고 턴을 넘깁니다. 누르면 바로 친구 차례입니다.</li>
+      <li data-i18n-html="g.11"><b>밀기</b> — 바로 옆 말을 한 칸 밉니다. 판 밖이나 철벽에 부딪히면 피해 1, 다른 말과 부딪히면 둘 다 피해 1입니다.</li>
+      <li data-i18n-html="g.12"><b>당기기</b> — 한 줄로 2~4칸 떨어진 말을 한 칸 끌어옵니다. 사이에 철벽이 있으면 못 당깁니다.</li>
+      <li data-i18n-html="g.13"><b>바꾸기</b> — 한 줄로 3칸 안에 있는 말과 자리를 바꿉니다. 맞을 자리를 친구에게 넘길 수 있습니다.</li>
+      <li data-i18n-html="g.14"><b>기다리기</b> — 아무것도 하지 않고 턴을 넘깁니다. 누르면 바로 친구 차례입니다.</li>
     </ul>
-    <p class="mm-body">밀리거나 끌려간 칸이 <b>어장</b>이면 체력과 상관없이 떨어져 사라집니다. 우리 편도 마찬가지이고, 우리 편끼리도 밀고 당기고 바꿀 수 있습니다.</p>
-    <p class="mm-body"><b>철벽</b>(가운데 흰 방패가 있는 벽돌 칸)은 친구의 한 줄 공격을 네 방향 모두 막습니다. 막힌 쪽 벽 가장자리에 흰 불꽃이 보입니다. 대신 말을 철벽이나 판 끝으로 밀면 「쿵! −1」, 체력이 1 줄어듭니다. 철벽은 깨지지 않습니다. 고백 전 점선 미리보기에 「쿵! −1」이 먼저 뜨니, 확정하기 전에 확인할 수 있습니다.</p>
+    <p data-i18n-html="g.15" class="mm-body">밀리거나 끌려간 칸이 <b>어장</b>이면 체력과 상관없이 떨어져 사라집니다. 우리 편도 마찬가지이고, 우리 편끼리도 밀고 당기고 바꿀 수 있습니다.</p>
+    <p data-i18n-html="g.16" class="mm-body"><b>철벽</b>(가운데 흰 방패가 있는 벽돌 칸)은 친구의 한 줄 공격을 네 방향 모두 막습니다. 막힌 쪽 벽 가장자리에 흰 불꽃이 보입니다. 대신 말을 철벽이나 판 끝으로 밀면 「쿵! −1」, 체력이 1 줄어듭니다. 철벽은 깨지지 않습니다. 고백 전 점선 미리보기에 「쿵! −1」이 먼저 뜨니, 확정하기 전에 확인할 수 있습니다.</p>
   </section>
 
   <section>
-    <h2 class="mm-h2">03 · 눈치 없는 친구 읽는 법</h2>
+    <h2 data-i18n="g.17" class="mm-h2">03 · 눈치 없는 친구 읽는 법</h2>
     <ul class="mm-body">
-      <li><b>긴 화살표를 단 친구</b> — 바라보는 쪽으로 네 칸까지 한 줄을 칩니다. 그 줄에서 가장 먼저 만나는 말 하나가 맞습니다.</li>
-      <li><b>세모 표시를 단 친구</b> — 바로 옆 한 칸만 칩니다.</li>
-      <li><b>아래 점</b> — 남은 체력입니다. 한 번 맞을 때마다 하나씩 비워집니다.</li>
+      <li data-i18n-html="g.18"><b>긴 화살표를 단 친구</b> — 바라보는 쪽으로 네 칸까지 한 줄을 칩니다. 그 줄에서 가장 먼저 만나는 말 하나가 맞습니다.</li>
+      <li data-i18n-html="g.19"><b>세모 표시를 단 친구</b> — 바로 옆 한 칸만 칩니다.</li>
+      <li data-i18n-html="g.20"><b>아래 점</b> — 남은 체력입니다. 한 번 맞을 때마다 하나씩 비워집니다.</li>
     </ul>
-    <p class="mm-body">공격은 편을 가리지 않습니다. 친구를 다른 친구의 빗금 칸으로 옮기면 <b>친구끼리 부딪칩니다</b>.</p>
+    <p data-i18n-html="g.21" class="mm-body">공격은 편을 가리지 않습니다. 친구를 다른 친구의 빗금 칸으로 옮기면 <b>친구끼리 부딪칩니다</b>.</p>
   </section>
 
   <section>
-    <h2 class="mm-h2">04 · 오늘의 퍼즐과 연속 기록</h2>
-    <p class="mm-body">5×5 판이고 1턴, 2턴, 3턴 퍼즐이 차례로 돌아옵니다. 목표는 「훼방꾼을 모두 보내기」 또는 「정해진 턴 동안 방해받지 않기」이고, 판 위에 적혀 있습니다. 「방해받지 않기」(버티기) 판은 훼방꾼을 다 보내지 않아도 되고, 처음 만날 때 화면에 한 줄로 알려 줍니다. 우리 편이 <b>한 번이라도 맞거나 빠지면 실패</b>입니다. 퍼즐은 <b>한국 시간 자정</b>에 바뀌며, 풀면 연속 일수가 1 늘어납니다. 되돌리기와 힌트는 판마다 무료로 1번씩이고, 처음부터 다시 하기는 늘 무료입니다.</p>
-    <p class="mm-body"><b>공유 주소</b> — 오늘의 퍼즐 결과를 공유하면 주소에 날짜와 쓴 턴 수가 들어가서, 받은 사람 화면 위에 「친구는 2턴에 풀었어요 · 같은 턴 안에 풀어 보세요」 한 줄이 뜹니다. 날짜가 지난 주소는 그날 퍼즐을 <b>연습으로</b> 열고 기록·연속에는 넣지 않습니다. 그날 퍼즐이 없으면 이유를 한 줄로 알리고 「오늘의 퍼즐로」 버튼을 보여 줍니다. 기본 판 결과 주소는 같은 판을 열고, 그 판을 마치면 받은 사람 자신의 기본 판 순서로 돌아갑니다. 처음 온 사람은 처음 안내를 먼저 하고 그 판으로 넘어갑니다.</p>
+    <h2 data-i18n="g.22" class="mm-h2">04 · 오늘의 퍼즐과 연속 기록</h2>
+    <p data-i18n-html="g.23" class="mm-body">5×5 판이고 1턴, 2턴, 3턴 퍼즐이 차례로 돌아옵니다. 목표는 「훼방꾼을 모두 보내기」 또는 「정해진 턴 동안 방해받지 않기」이고, 판 위에 적혀 있습니다. 「방해받지 않기」(버티기) 판은 훼방꾼을 다 보내지 않아도 되고, 처음 만날 때 화면에 한 줄로 알려 줍니다. 우리 편이 <b>한 번이라도 맞거나 빠지면 실패</b>입니다. 퍼즐은 <b>한국 시간 자정</b>에 바뀌며, 풀면 연속 일수가 1 늘어납니다. 되돌리기와 힌트는 판마다 무료로 1번씩이고, 처음부터 다시 하기는 늘 무료입니다.</p>
+    <p data-i18n-html="g.24" class="mm-body"><b>공유 주소</b> — 오늘의 퍼즐 결과를 공유하면 주소에 날짜와 쓴 턴 수가 들어가서, 받은 사람 화면 위에 「친구는 2턴에 풀었어요 · 같은 턴 안에 풀어 보세요」 한 줄이 뜹니다. 날짜가 지난 주소는 그날 퍼즐을 <b>연습으로</b> 열고 기록·연속에는 넣지 않습니다. 그날 퍼즐이 없으면 이유를 한 줄로 알리고 「오늘의 퍼즐로」 버튼을 보여 줍니다. 기본 판 결과 주소는 같은 판을 열고, 그 판을 마치면 받은 사람 자신의 기본 판 순서로 돌아갑니다. 처음 온 사람은 처음 안내를 먼저 하고 그 판으로 넘어갑니다.</p>
   </section>
 
   <section>
-    <h2 class="mm-h2">05 · 기본 판과 스킬</h2>
-    <p class="mm-body">6×6 판에서 <b>5턴을 버티면</b> 이깁니다. 훼방꾼을 모두 보내면 그 자리에서 끝납니다. 우리 편 체력은 2이고, 세모를 단 친구는 끼어든 뒤 한 칸씩 다가오며 모든 친구가 가까운 우리 편을 다시 겨눕니다. 턴마다 스킬이 하나 나오고, 기본 행동 <b>대신</b> 쓸 수 있습니다.</p>
+    <h2 data-i18n="g.25" class="mm-h2">05 · 기본 판과 스킬</h2>
+    <p data-i18n-html="g.26" class="mm-body">6×6 판에서 <b>5턴을 버티면</b> 이깁니다. 훼방꾼을 모두 보내면 그 자리에서 끝납니다. 우리 편 체력은 2이고, 세모를 단 친구는 끼어든 뒤 한 칸씩 다가오며 모든 친구가 가까운 우리 편을 다시 겨눕니다. 턴마다 스킬이 하나 나오고, 기본 행동 <b>대신</b> 쓸 수 있습니다.</p>
     <ul class="mm-body">
-      <li><b>세게 밀기</b> — 바로 옆 말을 두 칸까지 밉니다. 첫 판부터 나옵니다.</li>
-      <li><b>막기</b> — 고른 말이 이번 턴 공격을 한 번 막습니다. 어장은 막지 못합니다. 둘째 판부터 나옵니다.</li>
-      <li><b>방향 틀기</b> — 한 줄로 세 칸 안에 있는 친구의 끼어들기 방향을 돌립니다. 우리 편이 둘인 판에서 나옵니다.</li>
+      <li data-i18n-html="g.27"><b>세게 밀기</b> — 바로 옆 말을 두 칸까지 밉니다. 첫 판부터 나옵니다.</li>
+      <li data-i18n-html="g.28"><b>막기</b> — 고른 말이 이번 턴 공격을 한 번 막습니다. 어장은 막지 못합니다. 둘째 판부터 나옵니다.</li>
+      <li data-i18n-html="g.29"><b>방향 틀기</b> — 한 줄로 세 칸 안에 있는 친구의 끼어들기 방향을 돌립니다. 우리 편이 둘인 판에서 나옵니다.</li>
     </ul>
-    <p class="mm-body">같은 판의 같은 턴에는 늘 같은 스킬이 나오므로, 되돌려도 스킬이 바뀌지 않습니다.</p>
+    <p data-i18n="g.30" class="mm-body">같은 판의 같은 턴에는 늘 같은 스킬이 나오므로, 되돌려도 스킬이 바뀌지 않습니다.</p>
   </section>
 
   <section id="faq">
-    <h2 class="mm-h2">06 · 자주 묻는 질문</h2>
+    <h2 data-i18n="g.31" class="mm-h2">06 · 자주 묻는 질문</h2>
     <details>
-      <summary>썸 밀당은 어떻게 하나요?</summary>
-      <p>썸녀나 썸남을 누르고, 테두리가 켜진 대상을 누른 뒤 밀기·당기기·바꾸기 가운데 하나를 고릅니다. 결과가 점선으로 먼저 보이고, 「고백!」을 누르면 움직인 다음 친구가 예고한 칸을 칩니다. 한 턴에 행동은 한 번입니다.</p>
+      <summary data-i18n="g.32">썸 밀당은 어떻게 하나요?</summary>
+      <p data-i18n="g.33">썸녀나 썸남을 누르고, 테두리가 켜진 대상을 누른 뒤 밀기·당기기·바꾸기 가운데 하나를 고릅니다. 결과가 점선으로 먼저 보이고, 「고백!」을 누르면 움직인 다음 친구가 예고한 칸을 칩니다. 한 턴에 행동은 한 번입니다.</p>
     </details>
     <details>
-      <summary>빗금 칸은 무엇인가요?</summary>
-      <p>눈치 없는 친구가 이번 턴 끝에 끼어들 칸입니다. 화살표는 공격이 날아오는 방향이고, 그 칸에 말이 있으면 느낌표가 붙습니다. 긴 화살표를 단 친구는 네 칸까지 한 줄로, 세모를 단 친구는 바로 옆 한 칸만 칩니다. 철벽은 공격을 막습니다.</p>
+      <summary data-i18n="g.34">빗금 칸은 무엇인가요?</summary>
+      <p data-i18n="g.35">눈치 없는 친구가 이번 턴 끝에 끼어들 칸입니다. 화살표는 공격이 날아오는 방향이고, 그 칸에 말이 있으면 느낌표가 붙습니다. 긴 화살표를 단 친구는 네 칸까지 한 줄로, 세모를 단 친구는 바로 옆 한 칸만 칩니다. 철벽은 공격을 막습니다.</p>
     </details>
     <details>
-      <summary>되돌리기와 힌트는 몇 번 쓸 수 있나요?</summary>
-      <p>되돌리기는 판마다 무료로 1번입니다. 힌트는 오늘의 퍼즐에서만 판마다 무료로 1번 쓸 수 있고, 지금 상태에서 이기는 첫 수를 알려 줍니다. 처음부터 다시 하기는 횟수 제한 없이 무료지만, 이미 쓴 되돌리기와 힌트 횟수는 돌아오지 않습니다.</p>
+      <summary data-i18n="g.36">되돌리기와 힌트는 몇 번 쓸 수 있나요?</summary>
+      <p data-i18n="g.37">되돌리기는 판마다 무료로 1번입니다. 힌트는 오늘의 퍼즐에서만 판마다 무료로 1번 쓸 수 있고, 지금 상태에서 이기는 첫 수를 알려 줍니다. 처음부터 다시 하기는 횟수 제한 없이 무료지만, 이미 쓴 되돌리기와 힌트 횟수는 돌아오지 않습니다.</p>
     </details>
     <details>
-      <summary>오늘의 퍼즐과 기본 판은 무엇이 다른가요?</summary>
-      <p>오늘의 퍼즐은 5×5 판에서 1~3턴 안에 푸는 고정 퍼즐이고, 우리 편이 한 번 맞으면 실패입니다. 기본 판은 6×6 판에서 5턴을 버티면 이기며, 우리 편 체력이 2이고 턴마다 스킬이 하나 나옵니다. 친구도 움직입니다.</p>
+      <summary data-i18n="g.38">오늘의 퍼즐과 기본 판은 무엇이 다른가요?</summary>
+      <p data-i18n="g.39">오늘의 퍼즐은 5×5 판에서 1~3턴 안에 푸는 고정 퍼즐이고, 우리 편이 한 번 맞으면 실패입니다. 기본 판은 6×6 판에서 5턴을 버티면 이기며, 우리 편 체력이 2이고 턴마다 스킬이 하나 나옵니다. 친구도 움직입니다.</p>
     </details>
     <details>
-      <summary>새 퍼즐은 언제 나오나요?</summary>
-      <p>한국 시간(UTC+9) 자정에 바뀝니다. 1턴, 2턴, 3턴 퍼즐이 차례로 돌아옵니다. 오늘의 퍼즐을 풀면 연속 일수가 1 늘어나고, 기본 판과 처음 안내는 연속 기록에 들어가지 않습니다.</p>
+      <summary data-i18n="g.40">새 퍼즐은 언제 나오나요?</summary>
+      <p data-i18n="g.41">한국 시간(UTC+9) 자정에 바뀝니다. 1턴, 2턴, 3턴 퍼즐이 차례로 돌아옵니다. 오늘의 퍼즐을 풀면 연속 일수가 1 늘어나고, 기본 판과 처음 안내는 연속 기록에 들어가지 않습니다.</p>
     </details>
     <details>
-      <summary>소리를 끌 수 있나요?</summary>
-      <p>화면 위쪽 스피커 버튼으로 끄고 켭니다. 다음에 열어도 그대로 유지됩니다. 진동을 지원하는 휴대폰에서는 행동을 확정하거나 맞았을 때 짧게 울리며, 소리를 꺼도 진동은 남습니다.</p>
+      <summary data-i18n="g.42">소리를 끌 수 있나요?</summary>
+      <p data-i18n="g.43">화면 위쪽 스피커 버튼으로 끄고 켭니다. 다음에 열어도 그대로 유지됩니다. 진동을 지원하는 휴대폰에서는 행동을 확정하거나 맞았을 때 짧게 울리며, 소리를 꺼도 진동은 남습니다.</p>
     </details>
     <details>
-      <summary>결과를 공유하면 정답이 드러나나요?</summary>
-      <p>아닙니다. 공유 글에는 날짜, 쓴 턴 수, 되돌리기 수, 연속 일수와 주소만 들어갑니다. 어떤 말을 어디로 움직였는지는 들어가지 않습니다.</p>
+      <summary data-i18n="g.44">결과를 공유하면 정답이 드러나나요?</summary>
+      <p data-i18n="g.45">아닙니다. 공유 글에는 날짜, 쓴 턴 수, 되돌리기 수, 연속 일수와 주소만 들어갑니다. 어떤 말을 어디로 움직였는지는 들어가지 않습니다.</p>
     </details>
     <details>
-      <summary>기록은 어디에 저장되나요?</summary>
-      <p>걸린 시간과 연속 일수, 기본 판 진행, 소리 설정은 이 기기 브라우저의 localStorage(mm.kit.20-pushover, mm.kit.20-pushover.p, mm.kit.20-pushover.snd)에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다.</p>
+      <summary data-i18n="g.46">기록은 어디에 저장되나요?</summary>
+      <p data-i18n="g.47">걸린 시간과 연속 일수, 기본 판 진행, 소리 설정은 이 기기 브라우저의 localStorage(mm.kit.20-pushover, mm.kit.20-pushover.p, mm.kit.20-pushover.snd)에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다.</p>
     </details>
     <details>
-      <summary>결제나 광고가 있나요?</summary>
-      <p>결제는 없습니다. 사이트 공통 광고가 화면에 보일 수 있습니다. 광고를 보고 보상을 받는 버튼은 보상형 광고가 연결된 뒤에만 나타나며, 지금은 연결되어 있지 않습니다.</p>
+      <summary data-i18n="g.48">결제나 광고가 있나요?</summary>
+      <p data-i18n="g.49">결제는 없습니다. 사이트 공통 광고가 화면에 보일 수 있습니다. 광고를 보고 보상을 받는 버튼은 보상형 광고가 연결된 뒤에만 나타나며, 지금은 연결되어 있지 않습니다.</p>
     </details>
   </section>
 
   <section>
-    <h2 class="mm-h2">함께 하는 게임</h2>
-    <div class="more-grid">
+    <h2 data-i18n="g.50" class="mm-h2">함께 하는 게임</h2>
+    <div data-i18n-html="g.51" class="more-grid">
       <a class="more-card" href="../12-odd-color/">
         <b>다른 색 찾기</b>
         <span>딱 하나 다른 색을 60초 동안 찾는 색감 게임</span>
@@ -363,15 +357,15 @@
     </div>
   </section>
 
-  <div class="mm-dock">
+  <div data-i18n-html="g.52" class="mm-dock">
     <a class="mm-btn" href="./">▶ 지금 하기</a>
   </div>
 </main>
 
 <footer class="mm-foot">
-  <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 결제 없음 · 개인정보 수집 없음</p>
-  <p class="mm-foot-note">썸 밀당 GUIDE v1.8.0 · 기록은 기기에만 저장됩니다. 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널입니다.</p>
-  <p class="mm-foot-links">
+  <p data-i18n-html="g.53" class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 결제 없음 · 개인정보 수집 없음</p>
+  <p data-i18n="g.54" class="mm-foot-note">썸 밀당 GUIDE v1.8.0 · 기록은 기기에만 저장됩니다. 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널입니다.</p>
+  <p data-i18n-html="g.55" class="mm-foot-links">
     <a href="../../privacy.html">개인정보처리방침</a>
     <span aria-hidden="true">·</span>
     <a href="../../terms.html">이용약관</a>
@@ -380,18 +374,7 @@
   </p>
 </footer>
 
+<script src="guide-i18n.js?v=1.8.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script>
-  /* English visitors land here from the game's English UI; say so plainly
-     instead of letting them guess why the page is Korean. */
-  (function () {
-    try {
-      if (window.MonoMintI18n && window.MonoMintI18n.lang === 'en') {
-        var n = document.getElementById('enNotice');
-        if (n) { n.hidden = false; }
-      }
-    } catch (e) { /* no banner is better than a broken page */ }
-  })();
-</script>
 </body>
 </html>

@@ -9,12 +9,12 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="너만 다름 게임 — 색감 테스트 (규칙·색 차이 표·요령·FAQ) | MonoMint">
+<meta data-i18n-content="og.title" property="og:title" content="너만 다름 게임 — 색감 테스트 (규칙·색 차이 표·요령·FAQ) | MonoMint">
 <meta property="og:description" content="딱 하나 다른 하나를 60초 동안 찾는 색감 테스트. 판 크기·색 차이 표, 콤보·FEVER, 규칙, 색감 등급표, 요령, FAQ.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/12-odd-color/guide.html">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="너만 다름 게임 — 색감 테스트 (규칙·색 차이 표·요령·FAQ) | MonoMint">
+<meta data-i18n-content="og.title" name="twitter:title" content="너만 다름 게임 — 색감 테스트 (규칙·색 차이 표·요령·FAQ) | MonoMint">
 <meta name="twitter:description" content="딱 하나 다른 하나를 60초 동안 찾는 색감 테스트. 판 크기·색 차이 표, 콤보·FEVER, 규칙, 색감 등급표, 요령, FAQ.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <title>너만 다름 게임 — 색감 테스트 (규칙·색 차이 표·요령·FAQ) | MonoMint</title>
@@ -231,171 +231,166 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v2.2.0</span>
-      <a class="mm-navlink mm-navlink--mint" href="./">지금 하기</a>
+      <span class="mm-pill">v2.2.0</span><span data-lang-slot></span>
+      <a data-i18n="g.0" class="mm-navlink mm-navlink--mint" href="./">지금 하기</a>
     </div>
   </div>
 </header>
 
 <main class="wrap">
-  <!-- Shown only to an English visitor: the guide itself is Korean for now. -->
-  <div id="enNotice" hidden style="margin:0 0 18px;padding:11px 14px;border:1px solid rgba(56,242,199,.35);border-left:3px solid #38f2c7;border-radius:10px;background:rgba(56,242,199,.07);color:#cfe9e2;font-size:12.5px;line-height:1.6;">
-    This guide is written in Korean for now. <a href="./">Back to the game →</a>
-  </div>
-
   <div class="hero">
-    <p class="mm-cap mm-cap--tint">GUIDE · 너만 다름</p>
-    <h1 class="mm-h1">너만 다름 — 60초 다른 하나 찾기 게임</h1>
-    <p class="mm-body">똑같은 그림들 사이에 <b>딱 하나만 다른 칸</b>이 있습니다. 판마다 <b>색 → 모양 → 기울기 → 꾸밈</b> 순서로 달라지는 점이 바뀝니다. 그 칸을 누르면 2×2에서 7×7까지 커지는 다음 판이 나오고, 60초 동안 찾은 수가 점수입니다. 5번 연속 맞히면 <b>FEVER</b> 보너스 시간이 붙고, 틀리면 3초가 줄며 콤보가 끊깁니다. 10개 찾을 때마다 3초가 늘어납니다.</p>
+    <p data-i18n="g.1" class="mm-cap mm-cap--tint">GUIDE · 너만 다름</p>
+    <h1 data-i18n="g.2" class="mm-h1">너만 다름 — 60초 다른 하나 찾기 게임</h1>
+    <p data-i18n-html="g.3" class="mm-body">똑같은 그림들 사이에 <b>딱 하나만 다른 칸</b>이 있습니다. 판마다 <b>색 → 모양 → 기울기 → 꾸밈</b> 순서로 달라지는 점이 바뀝니다. 그 칸을 누르면 2×2에서 7×7까지 커지는 다음 판이 나오고, 60초 동안 찾은 수가 점수입니다. 5번 연속 맞히면 <b>FEVER</b> 보너스 시간이 붙고, 틀리면 3초가 줄며 콤보가 끊깁니다. 10개 찾을 때마다 3초가 늘어납니다.</p>
   </div>
 
   <section>
-    <h2 class="mm-h2">01 · 하는 법</h2>
+    <h2 data-i18n="g.4" class="mm-h2">01 · 하는 법</h2>
     <div class="card">
-      <p><b>시작하기</b>를 누르면 3·2·1 카운트다운 동안 판이 흐려졌다가 60초가 흐르기 시작합니다.</p>
-      <p>칸 하나만 색, 모양, 기울기, 꾸밈(잎·장식 같은 작은 부분이 빠짐) 중 하나가 다릅니다. 그림은 과일·디저트·꽃·식물·소품·보석·바다·날씨·탈것·음료·채소·학용품 12가지 테마가 판마다 바뀝니다. 한 판에서는 한 가지만 다릅니다. 화면 위 작은 칩이 이번 판의 종류를 알려 줍니다.</p>
-      <p>시간이 끝나면 마지막 판에서 달랐던 칸에 금빛 테두리와 “정답” 딱지가 붙고, 결과 화면에는 색감 등급 카드(최고 레벨·최고 콤보·최소 색 차이)와 가장 큰 판 크기가 나옵니다.</p>
+      <p data-i18n-html="g.5"><b>시작하기</b>를 누르면 3·2·1 카운트다운 동안 판이 흐려졌다가 60초가 흐르기 시작합니다.</p>
+      <p data-i18n="g.6">칸 하나만 색, 모양, 기울기, 꾸밈(잎·장식 같은 작은 부분이 빠짐) 중 하나가 다릅니다. 그림은 과일·디저트·꽃·식물·소품·보석·바다·날씨·탈것·음료·채소·학용품 12가지 테마가 판마다 바뀝니다. 한 판에서는 한 가지만 다릅니다. 화면 위 작은 칩이 이번 판의 종류를 알려 줍니다.</p>
+      <p data-i18n="g.7">시간이 끝나면 마지막 판에서 달랐던 칸에 금빛 테두리와 “정답” 딱지가 붙고, 결과 화면에는 색감 등급 카드(최고 레벨·최고 콤보·최소 색 차이)와 가장 큰 판 크기가 나옵니다.</p>
     </div>
   </section>
 
   <section>
-    <h2 class="mm-h2">02 · 시간 규칙</h2>
-    <div class="card">
-      <table>
-        <thead>
-          <tr><th>일</th><th>시간</th></tr>
-        </thead>
-        <tbody>
-          <tr><td class="mint">한 판</td><td>60초 (시작 전 3초 카운트다운)</td></tr>
-          <tr><td class="coral">틀린 칸</td><td>−3초, 판은 그대로, 콤보는 0으로</td></tr>
-          <tr><td class="mint">10개 찾기</td><td>+3초 (20·30개째마다 또)</td></tr>
-          <tr><td class="mint">연속 콤보</td><td>틀리지 않고 맞힐 때마다 +1 (5콤보부터 FEVER)</td></tr>
-          <tr><td class="mint">FEVER</td><td>찾을 때마다 +0.5초, 무대가 금빛으로 타오름</td></tr>
-          <tr><td class="mint">한 판에 10초</td><td>다른 칸이 살짝 움찔거리는 힌트</td></tr>
-          <tr><td class="coral">마지막 5초</td><td>시계가 빨개지고 째깍 소리</td></tr>
-        </tbody>
-      </table>
-      <p style="margin-top:10px">남은 시간이 3초보다 적을 때 틀리면 그 자리에서 끝나고 무대가 빨갛게 번쩍입니다. 새 판이 뜬 직후 0.14초 안의 두 번째 탭은 앞 판을 누르던 손가락으로 보고 무시하므로, 빠르게 두 번 눌러 엉뚱한 칸이 틀리는 일은 없습니다. 다른 탭으로 옮겨 가면 시계도 멈춥니다. 보너스로 늘어나는 시간은 60초를 넘지 않습니다.</p>
-    </div>
-  </section>
-
-  <section>
-    <h2 class="mm-h2">03 · 레벨별 판 크기와 색 판의 차이</h2>
+    <h2 data-i18n="g.8" class="mm-h2">02 · 시간 규칙</h2>
     <div class="card">
       <table>
         <thead>
-          <tr><th>레벨</th><th>판 크기</th><th>색 차이</th></tr>
+          <tr><th data-i18n="g.9">일</th><th data-i18n="g.10">시간</th></tr>
         </thead>
         <tbody>
-          <tr><td class="mint">LV 1</td><td>2×2 (4칸)</td><td>22.0%</td></tr>
-          <tr><td class="mint">LV 2</td><td>3×3 (9칸)</td><td>19.4%</td></tr>
-          <tr><td class="mint">LV 4</td><td>4×4 (16칸)</td><td>15.0%</td></tr>
-          <tr><td class="mint">LV 6</td><td>5×5 (25칸)</td><td>11.6%</td></tr>
-          <tr><td class="mint">LV 8</td><td>6×6 (36칸)</td><td>9.0%</td></tr>
-          <tr><td class="mint">LV 10</td><td>7×7 (49칸)</td><td>7.0%</td></tr>
-          <tr><td class="mint">LV 12</td><td>7×7 (49칸)</td><td>5.4%</td></tr>
-          <tr><td class="mint">LV 15</td><td>7×7 (49칸)</td><td>3.7%</td></tr>
-          <tr><td class="mint">LV 20</td><td>7×7 (49칸)</td><td>2.0%</td></tr>
-          <tr><td class="mint">LV 25</td><td>7×7 (49칸)</td><td>2.0%</td></tr>
-          <tr><td class="mint">LV 30</td><td>7×7 (49칸)</td><td>2.0%</td></tr>
+          <tr><td data-i18n="g.11" class="mint">한 판</td><td data-i18n="g.12">60초 (시작 전 3초 카운트다운)</td></tr>
+          <tr><td data-i18n="g.13" class="coral">틀린 칸</td><td data-i18n="g.14">−3초, 판은 그대로, 콤보는 0으로</td></tr>
+          <tr><td data-i18n="g.15" class="mint">10개 찾기</td><td data-i18n="g.16">+3초 (20·30개째마다 또)</td></tr>
+          <tr><td data-i18n="g.17" class="mint">연속 콤보</td><td data-i18n="g.18">틀리지 않고 맞힐 때마다 +1 (5콤보부터 FEVER)</td></tr>
+          <tr><td class="mint">FEVER</td><td data-i18n="g.19">찾을 때마다 +0.5초, 무대가 금빛으로 타오름</td></tr>
+          <tr><td data-i18n="g.20" class="mint">한 판에 10초</td><td data-i18n="g.21">다른 칸이 살짝 움찔거리는 힌트</td></tr>
+          <tr><td data-i18n="g.22" class="coral">마지막 5초</td><td data-i18n="g.23">시계가 빨개지고 째깍 소리</td></tr>
         </tbody>
       </table>
-      <p style="margin-top:10px">색 차이는 다른 칸과 나머지 칸의 HSL 밝기 차이입니다. 1레벨 22%에서 시작해 레벨마다 12%씩 줄고, 가장 작을 때도 2%는 남겨 둡니다. 판은 두 레벨마다 한 줄씩 커져 10레벨부터 7×7(49칸)에 머뭅니다. 색 차이 표는 5판에 한 번 나오는 색 판(LV 1·6·11…)에 적용되며, 표의 다른 레벨 값은 차이가 줄어드는 속도를 보여 줍니다. 기울기 판의 각도도 레벨이 오를수록 작아져 최소 20도입니다. 390px 폰에서 7×7 칸 하나는 44px 안팎입니다.</p>
+      <p data-i18n="g.24" style="margin-top:10px">남은 시간이 3초보다 적을 때 틀리면 그 자리에서 끝나고 무대가 빨갛게 번쩍입니다. 새 판이 뜬 직후 0.14초 안의 두 번째 탭은 앞 판을 누르던 손가락으로 보고 무시하므로, 빠르게 두 번 눌러 엉뚱한 칸이 틀리는 일은 없습니다. 다른 탭으로 옮겨 가면 시계도 멈춥니다. 보너스로 늘어나는 시간은 60초를 넘지 않습니다.</p>
     </div>
   </section>
 
   <section>
-    <h2 class="mm-h2">04 · 색감 등급표와 결과 카드</h2>
+    <h2 data-i18n="g.25" class="mm-h2">03 · 레벨별 판 크기와 색 판의 차이</h2>
     <div class="card">
       <table>
         <thead>
-          <tr><th>찾은 개수</th><th>등급</th></tr>
+          <tr><th data-i18n="g.26">레벨</th><th data-i18n="g.27">판 크기</th><th data-i18n="g.28">색 차이</th></tr>
         </thead>
         <tbody>
-          <tr><td class="mint">30개 이상</td><td>절대색감. 색을 해독하는 눈</td></tr>
-          <tr><td class="mint">22개 이상</td><td>매의 눈. 픽셀까지 보여요</td></tr>
-          <tr><td class="mint">15개 이상</td><td>컬러리스트. 미묘한 색 차이를 읽어요</td></tr>
-          <tr><td class="mint">8개 이상</td><td>디자이너. 색감이 좋은 편</td></tr>
-          <tr><td>4개 이상</td><td>평범한 눈</td></tr>
-          <tr><td class="coral">4개 미만</td><td>눈이 조금 피곤해요</td></tr>
+          <tr><td class="mint">LV 1</td><td data-i18n="g.29">2×2 (4칸)</td><td>22.0%</td></tr>
+          <tr><td class="mint">LV 2</td><td data-i18n="g.30">3×3 (9칸)</td><td>19.4%</td></tr>
+          <tr><td class="mint">LV 4</td><td data-i18n="g.31">4×4 (16칸)</td><td>15.0%</td></tr>
+          <tr><td class="mint">LV 6</td><td data-i18n="g.32">5×5 (25칸)</td><td>11.6%</td></tr>
+          <tr><td class="mint">LV 8</td><td data-i18n="g.33">6×6 (36칸)</td><td>9.0%</td></tr>
+          <tr><td class="mint">LV 10</td><td data-i18n="g.34">7×7 (49칸)</td><td>7.0%</td></tr>
+          <tr><td class="mint">LV 12</td><td data-i18n="g.34">7×7 (49칸)</td><td>5.4%</td></tr>
+          <tr><td class="mint">LV 15</td><td data-i18n="g.34">7×7 (49칸)</td><td>3.7%</td></tr>
+          <tr><td class="mint">LV 20</td><td data-i18n="g.34">7×7 (49칸)</td><td>2.0%</td></tr>
+          <tr><td class="mint">LV 25</td><td data-i18n="g.34">7×7 (49칸)</td><td>2.0%</td></tr>
+          <tr><td class="mint">LV 30</td><td data-i18n="g.34">7×7 (49칸)</td><td>2.0%</td></tr>
         </tbody>
       </table>
-      <p style="margin-top:10px">결과 카드에는 등급 배지(S+~D)와 등급 이름, 그리고 이번 판의 <b>최고 레벨</b>, <b>최고 콤보</b>, <b>최소 색 차이</b>, <b>가장 큰 판</b>이 나옵니다. 화면 위 점수 줄에는 <b>최고</b> 기록, <b>판 수</b>, 지금까지의 <b>누적 찾음</b>, <b>최고 콤보</b>가 나옵니다.</p>
-      <p>플레이 중 내 최고 기록을 처음 넘어서는 순간 <b>NEW BEST!</b> 도장이 실시간으로 튀어 오르고 팡파르가 울립니다. 판이 끝났을 때 최고 기록을 새로 세우면 결과 화면에 NEW BEST 표시가 뜨고, 두 번째 판부터는 색종이도 날립니다.</p>
+      <p data-i18n="g.35" style="margin-top:10px">색 차이는 다른 칸과 나머지 칸의 HSL 밝기 차이입니다. 1레벨 22%에서 시작해 레벨마다 12%씩 줄고, 가장 작을 때도 2%는 남겨 둡니다. 판은 두 레벨마다 한 줄씩 커져 10레벨부터 7×7(49칸)에 머뭅니다. 색 차이 표는 5판에 한 번 나오는 색 판(LV 1·6·11…)에 적용되며, 표의 다른 레벨 값은 차이가 줄어드는 속도를 보여 줍니다. 기울기 판의 각도도 레벨이 오를수록 작아져 최소 20도입니다. 390px 폰에서 7×7 칸 하나는 44px 안팎입니다.</p>
     </div>
   </section>
 
   <section>
-    <h2 class="mm-h2">05 · 더 잘 찾는 요령 5가지</h2>
+    <h2 data-i18n="g.36" class="mm-h2">04 · 색감 등급표와 결과 카드</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th data-i18n="g.37">찾은 개수</th><th data-i18n="g.38">등급</th></tr>
+        </thead>
+        <tbody>
+          <tr><td data-i18n="g.39" class="mint">30개 이상</td><td data-i18n="g.40">절대색감. 색을 해독하는 눈</td></tr>
+          <tr><td data-i18n="g.41" class="mint">22개 이상</td><td data-i18n="g.42">매의 눈. 픽셀까지 보여요</td></tr>
+          <tr><td data-i18n="g.43" class="mint">15개 이상</td><td data-i18n="g.44">컬러리스트. 미묘한 색 차이를 읽어요</td></tr>
+          <tr><td data-i18n="g.45" class="mint">8개 이상</td><td data-i18n="g.46">디자이너. 색감이 좋은 편</td></tr>
+          <tr><td data-i18n="g.47">4개 이상</td><td data-i18n="g.48">평범한 눈</td></tr>
+          <tr><td data-i18n="g.49" class="coral">4개 미만</td><td data-i18n="g.50">눈이 조금 피곤해요</td></tr>
+        </tbody>
+      </table>
+      <p data-i18n-html="g.51" style="margin-top:10px">결과 카드에는 등급 배지(S+~D)와 등급 이름, 그리고 이번 판의 <b>최고 레벨</b>, <b>최고 콤보</b>, <b>최소 색 차이</b>, <b>가장 큰 판</b>이 나옵니다. 화면 위 점수 줄에는 <b>최고</b> 기록, <b>판 수</b>, 지금까지의 <b>누적 찾음</b>, <b>최고 콤보</b>가 나옵니다.</p>
+      <p data-i18n-html="g.52">플레이 중 내 최고 기록을 처음 넘어서는 순간 <b>NEW BEST!</b> 도장이 실시간으로 튀어 오르고 팡파르가 울립니다. 판이 끝났을 때 최고 기록을 새로 세우면 결과 화면에 NEW BEST 표시가 뜨고, 두 번째 판부터는 색종이도 날립니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-i18n="g.53" class="mm-h2">05 · 더 잘 찾는 요령 5가지</h2>
     <div class="card">
       <ul>
-        <li><b>1. 화면 밝기를 올리기.</b> 어두운 화면에서는 2~3% 차이가 거의 보이지 않습니다. 밝기를 최대로 올리고, 화면에 조명이 비치지 않게 하세요.</li>
-        <li><b>2. 한 칸을 보지 말고 판 전체를 보기.</b> 눈의 초점을 판 가운데에 두고 넓게 보면, 혼자 튀는 칸이 먼저 눈에 걸립니다. 칸을 하나씩 훑으면 오히려 느립니다.</li>
-        <li><b>3. 눈을 살짝 가늘게 뜨기.</b> 경계가 흐려지면 밝기 차이만 남아서 다른 칸이 더 잘 보일 때가 있습니다.</li>
-        <li><b>4. 모르겠으면 찍지 말고 기다리기.</b> 틀리면 3초가 줄고 콤보도 끊기지만, 10초를 기다리면 힌트가 나옵니다. 마지막 몇 초가 아니라면 찍기보다 한 번 더 보는 편이 낫습니다.</li>
-        <li><b>5. 급해도 정확하게.</b> 5번 연속 맞히면 FEVER가 켜져 찾을 때마다 +0.5초가 붙고, 한 번 틀리면 처음부터 다시 쌓아야 합니다.</li>
+        <li data-i18n-html="g.54"><b>1. 화면 밝기를 올리기.</b> 어두운 화면에서는 2~3% 차이가 거의 보이지 않습니다. 밝기를 최대로 올리고, 화면에 조명이 비치지 않게 하세요.</li>
+        <li data-i18n-html="g.55"><b>2. 한 칸을 보지 말고 판 전체를 보기.</b> 눈의 초점을 판 가운데에 두고 넓게 보면, 혼자 튀는 칸이 먼저 눈에 걸립니다. 칸을 하나씩 훑으면 오히려 느립니다.</li>
+        <li data-i18n-html="g.56"><b>3. 눈을 살짝 가늘게 뜨기.</b> 경계가 흐려지면 밝기 차이만 남아서 다른 칸이 더 잘 보일 때가 있습니다.</li>
+        <li data-i18n-html="g.57"><b>4. 모르겠으면 찍지 말고 기다리기.</b> 틀리면 3초가 줄고 콤보도 끊기지만, 10초를 기다리면 힌트가 나옵니다. 마지막 몇 초가 아니라면 찍기보다 한 번 더 보는 편이 낫습니다.</li>
+        <li data-i18n-html="g.58"><b>5. 급해도 정확하게.</b> 5번 연속 맞히면 FEVER가 켜져 찾을 때마다 +0.5초가 붙고, 한 번 틀리면 처음부터 다시 쌓아야 합니다.</li>
       </ul>
     </div>
   </section>
 
   <section>
-    <h2 class="mm-h2">06 · 합성 사운드와 음소거</h2>
+    <h2 data-i18n="g.59" class="mm-h2">06 · 합성 사운드와 음소거</h2>
     <div class="card">
-      <p>소리는 전부 브라우저의 Web Audio API로 그 자리에서 합성하며 외부 음원 파일을 쓰지 않습니다. 정답을 찾으면 음계가 한 칸씩 올라가고, 콤보·FEVER·10개 보너스·마지막 5초 째깍·오답·신기록 팡파르가 상황에 맞게 울립니다.</p>
-      <p>오른쪽 위 스피커 버튼으로 소리를 끄고 켤 수 있고, 설정은 이 기기에 저장됩니다. 화면 동작 줄이기(운영체제 접근성 설정)를 켜 두면 파티클·번짐 애니메이션 없이 정적인 피드백만 보입니다.</p>
+      <p data-i18n="g.60">소리는 전부 브라우저의 Web Audio API로 그 자리에서 합성하며 외부 음원 파일을 쓰지 않습니다. 정답을 찾으면 음계가 한 칸씩 올라가고, 콤보·FEVER·10개 보너스·마지막 5초 째깍·오답·신기록 팡파르가 상황에 맞게 울립니다.</p>
+      <p data-i18n="g.61">오른쪽 위 스피커 버튼으로 소리를 끄고 켤 수 있고, 설정은 이 기기에 저장됩니다. 화면 동작 줄이기(운영체제 접근성 설정)를 켜 두면 파티클·번짐 애니메이션 없이 정적인 피드백만 보입니다.</p>
     </div>
   </section>
 
   <section>
-    <h2 class="mm-h2">07 · 친구에게 도전장 보내기</h2>
+    <h2 data-i18n="g.62" class="mm-h2">07 · 친구에게 도전장 보내기</h2>
     <div class="card">
-      <p>결과 화면의 <b>도전장 보내기</b>를 누르면, 휴대폰에서는 공유 창이 열리고 PC에서는 내 기록이 담긴 링크가 복사됩니다. 친구가 그 링크로 들어오면 화면 위에 "친구의 ○○개를 넘어 보세요"라는 도전장이 뜨고, 판이 끝나면 결과 화면에 이겼는지, 비겼는지, 몇 개가 모자랐는지가 나옵니다. 같은 기기, 같은 밝기에서 겨루면 더 공정합니다.</p>
+      <p data-i18n-html="g.63">결과 화면의 <b>도전장 보내기</b>를 누르면, 휴대폰에서는 공유 창이 열리고 PC에서는 내 기록이 담긴 링크가 복사됩니다. 친구가 그 링크로 들어오면 화면 위에 "친구의 ○○개를 넘어 보세요"라는 도전장이 뜨고, 판이 끝나면 결과 화면에 이겼는지, 비겼는지, 몇 개가 모자랐는지가 나옵니다. 같은 기기, 같은 밝기에서 겨루면 더 공정합니다.</p>
     </div>
   </section>
 
   <section id="faq">
-    <h2 class="mm-h2">08 · 자주 묻는 질문</h2>
+    <h2 data-i18n="g.64" class="mm-h2">08 · 자주 묻는 질문</h2>
     <details>
-      <summary>시력 검사나 색약 검사인가요?</summary>
-      <p>아니요. 재미로 하는 게임이며 의학적인 검사가 아닙니다. 점수는 화면 밝기, 기기의 색 표현, 주변 조명, 그날의 피로에 따라 크게 달라집니다. 눈 건강이 걱정되면 안과에서 검사를 받으세요.</p>
+      <summary data-i18n="g.65">시력 검사나 색약 검사인가요?</summary>
+      <p data-i18n="g.66">아니요. 재미로 하는 게임이며 의학적인 검사가 아닙니다. 점수는 화면 밝기, 기기의 색 표현, 주변 조명, 그날의 피로에 따라 크게 달라집니다. 눈 건강이 걱정되면 안과에서 검사를 받으세요.</p>
     </details>
     <details>
-      <summary>점수는 어떻게 매기나요?</summary>
-      <p>60초 동안 다른 칸을 찾은 개수가 점수입니다. 하나 찾을 때마다 레벨이 1 오르고, 다음 판은 달라지는 종류가 바뀌고 칸은 점점 많아집니다.</p>
+      <summary data-i18n="g.67">점수는 어떻게 매기나요?</summary>
+      <p data-i18n="g.68">60초 동안 다른 칸을 찾은 개수가 점수입니다. 하나 찾을 때마다 레벨이 1 오르고, 다음 판은 달라지는 종류가 바뀌고 칸은 점점 많아집니다.</p>
     </details>
     <details>
-      <summary>틀리면 어떻게 되나요?</summary>
-      <p>다른 칸을 누르면 남은 시간이 3초 줄고 판이 흔들리며 무대가 빨갛게 번쩍입니다. 콤보는 0으로 돌아갑니다. 판은 그대로라서 같은 판에서 다시 찾으면 됩니다. 남은 시간이 3초보다 적을 때 틀리면 그 자리에서 끝납니다.</p>
+      <summary data-i18n="g.69">틀리면 어떻게 되나요?</summary>
+      <p data-i18n="g.70">다른 칸을 누르면 남은 시간이 3초 줄고 판이 흔들리며 무대가 빨갛게 번쩍입니다. 콤보는 0으로 돌아갑니다. 판은 그대로라서 같은 판에서 다시 찾으면 됩니다. 남은 시간이 3초보다 적을 때 틀리면 그 자리에서 끝납니다.</p>
     </details>
     <details>
-      <summary>색 차이 %는 무슨 뜻인가요?</summary>
-      <p>다른 칸이 나머지 칸보다 얼마나 밝거나 어두운지를 HSL 밝기(0~100%) 차이로 나타낸 값입니다. 1레벨은 22%로 한눈에 보이고, 레벨마다 12%씩 줄어 20레벨 무렵부터는 가장 작은 2%에 머뭅니다. 색상(빨강·파랑 같은)과 채도는 같은 판 안에서 모두 같습니다.</p>
+      <summary data-i18n="g.71">색 차이 %는 무슨 뜻인가요?</summary>
+      <p data-i18n="g.72">다른 칸이 나머지 칸보다 얼마나 밝거나 어두운지를 HSL 밝기(0~100%) 차이로 나타낸 값입니다. 1레벨은 22%로 한눈에 보이고, 레벨마다 12%씩 줄어 20레벨 무렵부터는 가장 작은 2%에 머뭅니다. 색상(빨강·파랑 같은)과 채도는 같은 판 안에서 모두 같습니다.</p>
     </details>
     <details>
-      <summary>콤보와 FEVER는 뭔가요?</summary>
-      <p>틀리지 않고 맞힐 때마다 콤보가 1 오릅니다. 2콤보부터 콤보 칩이 보이고, 5콤보에 닿으면 FEVER가 켜져 무대 테두리가 금빛이 됩니다. FEVER 동안에는 찾을 때마다 0.5초가 더해지며, 틀린 칸을 누르면 콤보는 0으로 돌아갑니다.</p>
+      <summary data-i18n="g.73">콤보와 FEVER는 뭔가요?</summary>
+      <p data-i18n="g.74">틀리지 않고 맞힐 때마다 콤보가 1 오릅니다. 2콤보부터 콤보 칩이 보이고, 5콤보에 닿으면 FEVER가 켜져 무대 테두리가 금빛이 됩니다. FEVER 동안에는 찾을 때마다 0.5초가 더해지며, 틀린 칸을 누르면 콤보는 0으로 돌아갑니다.</p>
     </details>
     <details>
-      <summary>시간을 늘리는 방법이 있나요?</summary>
-      <p>10개를 찾을 때마다 3초가 늘어납니다(10·20·30개째). 5콤보부터 켜지는 FEVER 동안에는 찾을 때마다 0.5초가 더해집니다. 한 판에 10초가 지나도 못 찾으면 다른 칸이 살짝 커졌다 작아지며 힌트를 줍니다. 남은 시간은 60초를 넘지 않습니다.</p>
+      <summary data-i18n="g.75">시간을 늘리는 방법이 있나요?</summary>
+      <p data-i18n="g.76">10개를 찾을 때마다 3초가 늘어납니다(10·20·30개째). 5콤보부터 켜지는 FEVER 동안에는 찾을 때마다 0.5초가 더해집니다. 한 판에 10초가 지나도 못 찾으면 다른 칸이 살짝 커졌다 작아지며 힌트를 줍니다. 남은 시간은 60초를 넘지 않습니다.</p>
     </details>
     <details>
-      <summary>등급은 어떻게 나뉘고 결과 카드에 뭐가 나오나요?</summary>
-      <p>찾은 개수에 따라 전대색감(30개 이상), 매의 눈(22개 이상), 컬러리스트(15개 이상), 디자이너(8개 이상), 평범한 눈(4개 이상), 눈이 조금 피곤해요(4개 미만) 6단계로 나뉩니다. 결과 카드에는 등급과 함께 이번 판의 최고 레벨, 최고 콤보, 최소 색 차이, 가장 큰 판 크기가 나옵니다.</p>
+      <summary data-i18n="g.77">등급은 어떻게 나뉘고 결과 카드에 뭐가 나오나요?</summary>
+      <p data-i18n="g.78">찾은 개수에 따라 전대색감(30개 이상), 매의 눈(22개 이상), 컬러리스트(15개 이상), 디자이너(8개 이상), 평범한 눈(4개 이상), 눈이 조금 피곤해요(4개 미만) 6단계로 나뉩니다. 결과 카드에는 등급과 함께 이번 판의 최고 레벨, 최고 콤보, 최소 색 차이, 가장 큰 판 크기가 나옵니다.</p>
     </details>
     <details>
-      <summary>소리를 끌 수 있나요?</summary>
-      <p>네. 오른쪽 위 스피커 버튼을 누르면 정답 음계, 콤보·FEVER, 오답, 마지막 5초 째깍 소리, 신기록 팡파르가 모두 꺼지고 음소거 설정이 이 기기에 저장됩니다. 소리는 Web Audio 합성으로 만들어 외부 음원 파일을 쓰지 않습니다.</p>
+      <summary data-i18n="g.79">소리를 끌 수 있나요?</summary>
+      <p data-i18n="g.80">네. 오른쪽 위 스피커 버튼을 누르면 정답 음계, 콤보·FEVER, 오답, 마지막 5초 째깍 소리, 신기록 팡파르가 모두 꺼지고 음소거 설정이 이 기기에 저장됩니다. 소리는 Web Audio 합성으로 만들어 외부 음원 파일을 쓰지 않습니다.</p>
     </details>
     <details>
-      <summary>기록은 어디에 저장되나요?</summary>
-      <p>최고 기록, 판 수, 누적 찾은 수, 최고 콤보, 음소거 설정이 이 기기 브라우저의 localStorage(monomint.oddcolor.v1)에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다.</p>
+      <summary data-i18n="g.81">기록은 어디에 저장되나요?</summary>
+      <p data-i18n="g.82">최고 기록, 판 수, 누적 찾은 수, 최고 콤보, 음소거 설정이 이 기기 브라우저의 localStorage(monomint.oddcolor.v1)에만 저장됩니다. 서버로 보내지 않으며, 브라우저의 사이트 데이터를 지우면 함께 사라집니다.</p>
     </details>
   </section>
 
   <section>
-    <h2 class="mm-h2">함께 하는 게임</h2>
-    <div class="more-grid">
+    <h2 data-i18n="g.83" class="mm-h2">함께 하는 게임</h2>
+    <div data-i18n-html="g.84" class="more-grid">
       <a class="more-card" href="../11-chosung-speed/">
         <b>초성 스피드 60초</b>
         <span>주제와 초성만 보고 60초 동안 단어를 맞히는 초성 퀴즈</span>
@@ -407,15 +402,15 @@
     </div>
   </section>
 
-  <div class="mm-dock">
+  <div data-i18n-html="g.85" class="mm-dock">
     <a class="mm-btn" href="./">▶ 지금 하기</a>
   </div>
 </main>
 
 <footer class="mm-foot">
-  <p class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
-  <p class="mm-foot-note">너만 다름 GUIDE v2.2.0 · 기록은 기기에만 저장됩니다.</p>
-  <p class="mm-foot-links">
+  <p data-i18n-html="g.86" class="mm-foot-line"><b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음</p>
+  <p data-i18n="g.87" class="mm-foot-note">너만 다름 GUIDE v2.2.0 · 기록은 기기에만 저장됩니다.</p>
+  <p data-i18n-html="g.88" class="mm-foot-links">
     <a href="../../privacy.html">개인정보처리방침</a>
     <span aria-hidden="true">·</span>
     <a href="../../terms.html">이용약관</a>
@@ -424,18 +419,7 @@
   </p>
 </footer>
 
+<script src="guide-i18n.js?v=2.2.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script>
-  /* English visitors land here from the game's English UI; say so plainly
-     instead of letting them guess why the page is Korean. */
-  (function () {
-    try {
-      if (window.MonoMintI18n && window.MonoMintI18n.lang === 'en') {
-        var n = document.getElementById('enNotice');
-        if (n) { n.hidden = false; }
-      }
-    } catch (e) { /* no banner is better than a broken page */ }
-  })();
-</script>
 </body>
 </html>

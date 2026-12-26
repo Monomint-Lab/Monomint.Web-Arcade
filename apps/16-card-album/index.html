@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=2.12.0">
+<link rel="stylesheet" href="style.css?v=2.13.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -174,7 +174,7 @@
     <div class="album-head"><h3 id="albumName">한국 모음집</h3><span id="albumCount">0/40</span></div>
     <div class="meter" aria-hidden="true"><i id="albumBar"></i></div>
     <p class="hint" id="albumLeft">완성까지 40장</p>
-    <div class="rar-row" id="rarRow"></div>
+    <div class="rar-row" id="rarRow" role="group" aria-label="희귀도로 고르기" data-i18n-aria-label="a11y.rarRow"></div>
     <p class="stamp" id="doneStamp" hidden></p>
     <div class="keep-slot" id="keepSlot"></div>
     <div class="filters">
@@ -184,7 +184,10 @@
         <button class="seg-btn" type="button" data-filter="miss" data-i18n="fMiss">아직 없음</button>
       </div>
     </div>
+    <div class="el-row" id="elRow" role="group" aria-label="속성으로 고르기" data-i18n-aria-label="a11y.elRow"></div>
     <button class="btn-ghost btn-sellall" id="sellAllBtn" type="button" disabled>팔 중복 카드가 없어요</button>
+    <div class="album-shown" id="albumShown" hidden><span id="albumShownText" aria-live="polite"></span><button class="shown-clear" id="filterClear" type="button" data-i18n="filterClear">조건 지우기</button></div>
+    <p class="album-fresh" id="albumFresh" hidden></p>
     <div class="binder" id="grid"></div>
     <p class="foot-note" data-i18n="sellNote">전설·신화는 실수로 팔지 않게 카드를 열어 한 장씩, 확인 뒤에만 팔아요</p>
   </section>
@@ -350,6 +353,7 @@
         <circle class="ring-moon" cx="50" cy="50" r="28"/><circle class="ring-dent" cx="41" cy="43" r="5"/><circle class="ring-dent" cx="59" cy="59" r="8"/>
       </svg>
       <i class="nut" id="nut"></i>
+      <b class="mini-combo" id="miniCombo" aria-hidden="true"></b>
     </div>
     <p class="mini-judge" id="miniJudge" aria-live="polite">&nbsp;</p>
     <button class="btn-main btn-tap" id="tapBtn" type="button" data-i18n="tap">탭!</button>
@@ -357,6 +361,7 @@
   </section>
 
   <section class="screen screen--result" id="resultPanel" hidden>
+    <p class="result-stars" id="resultStars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></p>
     <p class="result-grade" id="resultGrade">잘했어요</p>
     <p class="result-hits" id="resultHits">5번 중 3번</p>
     <p class="result-coins"><i class="coin coin--big" aria-hidden="true"></i><b id="resultCoins">+15</b></p>
@@ -372,14 +377,23 @@
   <div class="sheet" id="detail" hidden>
     <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="detailName">
       <div class="detail-card" id="detailCard" role="button" tabindex="0" aria-label="카드 앞뒤 뒤집기" data-i18n-aria-label="a11y.flip"></div>
-      <p class="detail-tip" data-i18n="holoTip">카드를 기울이면 빛이 따라 움직여요 · 누르면 뒷면</p>
+      <div class="detail-nav" id="detailNav" hidden>
+        <button class="chip-btn" id="detailPrev" type="button" aria-label="이전 카드" data-i18n-aria-label="a11y.prevCard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span class="detail-pos num" id="detailPos"></span>
+        <button class="chip-btn" id="detailNext" type="button" aria-label="다음 카드" data-i18n-aria-label="a11y.nextCard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <p class="detail-tip" id="detailTip">카드를 기울이면 빛이 따라 움직여요 · 누르면 뒷면</p>
       <h3 class="detail-name" id="detailName"></h3>
       <p class="detail-en" id="detailEn"></p>
       <div class="detail-meta" id="detailMeta"></div>
-      <p class="detail-story" id="detailStory"></p>
+      <div class="detail-tale" id="detailTale">
+        <p class="tale-title" data-i18n="taleTitle">신화 이야기</p>
+        <p class="detail-story" id="detailStory"></p>
+        <button class="tale-more" id="taleMore" type="button" aria-expanded="false" aria-controls="detailStory" hidden>더 보기</button>
+      </div>
       <p class="detail-lore" id="detailLore" hidden><b data-i18n="loreTitle">신화 노트</b><span id="detailLoreText"></span></p>
       <div class="detail-skill" id="detailSkill"></div>
-      <p class="detail-own" id="detailOwn"></p>
+      <div class="detail-own" id="detailOwn"></div>
       <button class="btn-ghost" id="sellBtn" type="button">1장 팔기</button>
       <button class="btn-main" id="detailClose" type="button" data-i18n="close">닫기</button>
     </div>
@@ -445,7 +459,10 @@
   <div class="sheet" id="battleSheet" hidden>
     <div class="sheet-in sheet-in--small" role="dialog" aria-modal="true" aria-labelledby="bResTitle">
       <p class="done-title" id="bResTitle">이겼어요!</p>
+      <p class="b-stars" id="bResStars" role="img" hidden></p>
+      <p class="b-star-hint" id="bResStarHint" hidden></p>
       <p class="done-body" id="bResBody"></p>
+      <p class="b-streak" id="bResStreak" hidden></p>
       <button class="btn-main" id="bResNext" type="button" data-i18n="nextStage">다음 스테이지</button>
       <button class="btn-ghost" id="bResAgain" type="button" data-i18n="retry">다시 하기</button>
       <button class="btn-ghost" id="bResDeck" type="button" data-i18n="toDeck">편성으로</button>
@@ -493,22 +510,22 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v2.12.0</span>
+      <span class="mm-pill">v2.13.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 결제 없음 · 앨범은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=2.12.0"></script>
+<script src="i18n.js?v=2.13.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="art.js?v=2.12.0"></script>
-<script src="cards-data.js?v=2.12.0"></script>
-<script src="cards-lore.js?v=2.12.0"></script>
-<script src="cards.js?v=2.12.0"></script>
-<script src="poker.js?v=2.12.0"></script>
-<script src="battle.js?v=2.12.0"></script>
-<script src="audio.js?v=2.12.0"></script>
-<script src="game.js?v=2.12.0"></script>
+<script src="art.js?v=2.13.0"></script>
+<script src="cards-data.js?v=2.13.0"></script>
+<script src="cards-lore.js?v=2.13.0"></script>
+<script src="cards.js?v=2.13.0"></script>
+<script src="poker.js?v=2.13.0"></script>
+<script src="battle.js?v=2.13.0"></script>
+<script src="audio.js?v=2.13.0"></script>
+<script src="game.js?v=2.13.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

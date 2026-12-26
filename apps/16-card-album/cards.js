@@ -18,7 +18,7 @@
   var LORE = (NODE ? require('./cards-lore.js') : root.MM_CARD_LORE) || {};   /* one more line per card; optional */
   var ART = NODE ? require('./art.js') : root.MMArt;
 
-  var VERSION = '2.12.0';
+  var VERSION = '2.13.0';
 
   /* ---------- rarity ---------- */
   /* rate: 기본 팩 (100) · prem: 황금 팩 (300). Both add up to 100%. Selling a

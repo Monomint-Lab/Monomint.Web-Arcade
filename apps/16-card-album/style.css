@@ -770,3 +770,5 @@ b, strong { font-weight: 590; }
   .detail-card .mc-rim, #fan .pc.is-flip .mc-rim, .cgl { animation: none !important; }
   .detail-card .mc-rim, #fan .pc.is-flip .mc-rim { opacity: 0; }
 }
+/* the frame's stepped corners sit over the bottom corners: keep the card number and rarity clear of them */
+.mc .mc-foot { margin-left: 7.5cqw; margin-right: 7.5cqw; }

@@ -971,9 +971,10 @@
     var doneTxt = ev ? t('evAllClear') : t(CHAPTERS[chap.n] ? 'allClearNext' : chap.to >= 280 ? 'allClearEnd' : 'allClear', { n: chap.n, m: chap.n + 1 });
     $('mapNext').textContent = (allClear && stageSel === lastN && rec.stars[lastN] === 3 ? doneTxt
       : t(ev ? 'ev.next' : 'next', { n: stNo(stageSel), name: t('stage.' + stageSel + '.foe') })) + ' · ' + t('enemyLv', { n: sel.lv });
-    ['histMap', 'mapNote', 'mapScene', 'mapNext', 'wxLine', 'fieldLine'].forEach(function (id) { $(id).hidden = picking; });
+    ['histMap', 'mapNote', 'mapScene', 'mapNext', 'mapVs', 'wxLine', 'fieldLine'].forEach(function (id) { $(id).hidden = picking; });
     if (picking) $('mapCh').textContent = t('ev.tabEv');
     $('startBtn').disabled = picking;
+    renderVs($('mapVs'), sel);
     $('wxLine').textContent = weatherIcon(weather.id) + ' ' + t('weatherLine', { name: t('weather.' + weather.id), desc: weatherDesc() });
     var fld = fieldPick(stageSel), cmb = E.COMBOS[weather.id + '|' + fld];
     $('fieldLine').textContent = FIELD_ICON[fld] + ' ' + t('fieldLine', { name: t('field.' + fld), desc: t('field.' + fld + '.desc') }) +
@@ -1739,14 +1740,15 @@
     rec.team.splice(i, 1); prepNote = ''; syncLeads(true); saveRec(); sfx('tap'); return true;
   }
   function benchCard(id, i) {
-    var d = U.BY_ID[id], at = rec.team.indexOf(id);
-    var b = el('button', 'u-card u-card--bench nat-' + d.nation + (at >= 0 ? ' is-in' : '') + (prepSel === 'h:' + id ? ' is-pick' : ''));
+    var d = U.BY_ID[id], at = rec.team.indexOf(id), rc = d.cls === pickClass(foeClass(stg(stageSel)));
+    var b = el('button', 'u-card u-card--bench nat-' + d.nation + (at >= 0 ? ' is-in' : '') + (rc ? ' is-rec' : '') + (prepSel === 'h:' + id ? ' is-pick' : ''));
     b.type = 'button';
     b.appendChild(unitCanvas(id, natOf(id, rec.team), 'idle', true));
     b.appendChild(el('b', '', nm(d)));
     b.appendChild(el('span', 'tier tier--' + d.tier, lbl(U.TIERS[d.tier]) + ' · ' + t('lv', { n: lvOf(id) })));
     if (at >= 0) b.appendChild(el('span', 'in-mark', String(at + 1)));
-    b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + ', ' + t('lv', { n: lvOf(id) }) + (at >= 0 ? ', ' + t('a11y.inSlot', { n: at + 1 }) : ''));
+    if (rc) b.appendChild(el('span', 'rec-mark', t('recMark')));
+    b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + ', ' + t('lv', { n: lvOf(id) }) + (at >= 0 ? ', ' + t('a11y.inSlot', { n: at + 1 }) : '') + (rc ? ', ' + t('recMark') : ''));
     b.setAttribute('data-hero', id);
     dragOn(b, { hero: id });
     b.addEventListener('click', function () { if (dragJust()) return; popHero(id, b); });
@@ -1755,7 +1757,8 @@
   }
   function renderPrep() {
     $('prepCount').textContent = rec.team.length + '/' + E.TEAM_MAX;
-    var bn = E.bonusNation(rec.team);
+    var bn = E.bonusNation(rec.team), good = pickClass(foeClass(stg(stageSel)));
+    renderVs($('prepVs'), stg(stageSel));
     $('prepHint').textContent = t('prepHint');   // the how-to stays; the nation bonus goes with the bonds
     /* heroes: six slots, 3 × 2 */
     var box = $('prepSlots');
@@ -1771,7 +1774,8 @@
         b.appendChild(el('b', '', nm(d)));
         b.appendChild(el('i', 'slot-lv', t('lv', { n: lvOf(id) })));
         if (rec.leads.indexOf(id) >= 0) b.appendChild(el('span', 'slot-sp', t('slotSp')));
-        b.setAttribute('aria-label', t('a11y.slot', { n: i + 1, name: nm(d) }));
+        if (d.cls === good) b.appendChild(el('span', 'rec-mark rec-mark--slot', '▲'));
+        b.setAttribute('aria-label', t('a11y.slot', { n: i + 1, name: nm(d) }) + (d.cls === good ? ', ' + t('recMark') : ''));
         dragOn(b, { hero: id, from: i });
         (function (uid, node) { b.addEventListener('click', function () { if (dragJust()) return; popHero(uid, node); }); })(id, b);
       } else {
@@ -2058,7 +2062,7 @@
       schemes: rec.slots.slice(), enemySchemes: stage.schemes, bonds: true, leads: rec.leads.slice(),
       myNation: stage.ev || 'shu' });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};
-    stopT = 0; stopAt = -1; streak = 0; streakT = -9; spBanner = null;
+    stopT = 0; stopAt = -1; streak = 0; streakT = -9; spBanner = null; ctrAt = -9;
     vshake = 0; critAt = -9; bossId = pickBoss(stage.theirs); bossCalled = false;
     makeWeather();
     $('pauseOv').hidden = true;
@@ -2462,6 +2466,35 @@
     var strong = Object.keys(U.COUNTER[d.cls] || {}).map(function (c) { return lbl(U.CLASSES[c]); });
     return strong.length ? t('counterLine', { cls: lbl(U.CLASSES[d.cls]), strong: strong.join(', ') }) : t('counterNone', { cls: lbl(U.CLASSES[d.cls]) });
   }
+  /* 상성 안내: the stage's main enemy class (most units; a tie goes to the costlier group) and the one class that counters it */
+  var CLS_ICO = {
+    inf: '<path d="M5 19 15 9" stroke="#6B4A1E" stroke-width="2.6" stroke-linecap="round"/><path d="M13 7l8-4-4 8z" fill="#DCE3EA" stroke="#2B2118" stroke-width="1.6" stroke-linejoin="round"/>',
+    cav: '<path d="M7 21v-5l3-4-5 1-2-3 7-6V2l4 3c4 2 6 6 6 10v6z" fill="#A3683A" stroke="#2B2118" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="8.5" r="1.2" fill="#2B2118"/>',
+    bow: '<path d="M7 3c11 3 11 15 0 18" fill="none" stroke="#6B4A1E" stroke-width="2.4" stroke-linecap="round"/><path d="M7 3v18M3 12h18M18 9l3 3-3 3" fill="none" stroke="#2B2118" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    strat: '<path d="M12 16 3 8c3-6 15-6 18 0z" fill="#FFF1D2" stroke="#2B2118" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 16 8 5M12 16l4-11M12 16v6" stroke="#2B2118" stroke-width="1.5" stroke-linecap="round"/>',
+    guard: '<path d="M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5z" fill="#8FB4E8" stroke="#2B2118" stroke-width="1.7" stroke-linejoin="round"/>'
+  };
+  function foeClass(st) {
+    var n = {}, cost = {}, best = null;
+    st.theirs.forEach(function (id) { var d = U.BY_ID[id]; n[d.cls] = (n[d.cls] || 0) + 1; cost[d.cls] = (cost[d.cls] || 0) + d.cost; });
+    Object.keys(n).forEach(function (c) { if (!best || n[c] > n[best] || (n[c] === n[best] && cost[c] > cost[best])) best = c; });
+    return best;
+  }
+  function pickClass(foe) { return Object.keys(U.COUNTER).filter(function (c) { return U.COUNTER[c][foe]; })[0]; }
+  function clsChip(cls, tag, kind) {
+    var c = el('span', 'vs-chip vs-chip--' + kind);
+    c.appendChild(el('small', '', tag));
+    c.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true">' + CLS_ICO[cls] + '</svg>');
+    c.appendChild(el('b', '', lbl(U.CLASSES[cls])));
+    return c;
+  }
+  function renderVs(box, st) {
+    var foe = foeClass(st), mine = pickClass(foe);
+    box.textContent = '';
+    box.appendChild(clsChip(foe, t('vsFoe'), 'foe'));
+    box.appendChild(clsChip(mine, t('vsPick'), 'mine'));
+    box.setAttribute('aria-label', t('a11y.vs', { foe: lbl(U.CLASSES[foe]), mine: lbl(U.CLASSES[mine]) }));
+  }
   /* v1.10.0: the class edge as chips: ▲ beats, ▼ beaten by, and one line on the class's job */
   function counterRow(d) {
     var w = el('div', 'hc-ctr');
@@ -2751,6 +2784,7 @@
     add({ k: 'ring', x: x, y: y + 22, r: 30, fire: true, wait: wait, life: 0.45 });
     if (n < 6) for (var d = 0; d < 3; d++) add({ k: 'debris', x: x, y: y + 18, vx: (Math.random() - 0.5) * 160, vy: -80 - Math.random() * 90, col: Math.random() < 0.5 ? '#8E7A5C' : '#5A4A38', wait: wait, life: 0.6, sz: 3 + Math.floor(Math.random() * 3) });
   }
+  var ctrAt = -9;   // battle time of the last "상성!" cue (one every few seconds, so it stays a hint)
   var spBanner = null;   // {text, until}: a special or a weather change, shown in the event banner for a moment
   function eat(evs) {
     /* v1.9.0: when the cannon fires, its hits wait for the shells to land */
@@ -2761,6 +2795,10 @@
         var big = e.n >= BIG_HIT;
         var hw = 0;   // v1.11.0: cannon hits now arrive when the shells land, so nothing waits
         add({ k: 'num', x: ex + (Math.random() - 0.5) * 18, y: ey - 52, n: e.n, wait: hw, life: big ? 0.9 : 0.75, side: e.side, big: big, ctr: !!e.counter });
+        if (e.counter && e.side === 1 && battle.t - ctrAt >= 3) {   // my blow had the class edge
+          ctrAt = battle.t;
+          add({ k: 'ctr', x: Math.max(40, Math.min(350, ex)), y: Math.max(30, ey - 100), life: 0.9 });
+        }
         /* v1.5.0: a burst you can actually see — an ink-edged starburst on the body, then the old flash */
         add({ k: 'impact', x: ex + (Math.random() - 0.5) * 10, y: ey - 30 + (Math.random() - 0.5) * 10, big: big || !!e.counter, side: e.side, rot: Math.random(), wait: hw, life: big ? 0.32 : 0.24 });
         add({ k: 'star', x: ex + (Math.random() - 0.5) * 8, y: ey - 30 + (Math.random() - 0.5) * 8, big: big, life: big ? 0.2 : 0.15 });
@@ -4097,6 +4135,10 @@
           g.lineWidth = Math.max(1, (bw ? 3 : 9) * s);
           g.stroke();
         }
+        g.globalAlpha = 1;
+      } else if (f.k === 'ctr') {
+        g.globalAlpha = p > 0.7 ? Math.max(0, 1 - (p - 0.7) / 0.3) : 1;
+        popText(g, s, t('ctrCue'), f.x, f.y - (REDUCED ? 0 : p * 10), 17, '#FFD24A', 1);
         g.globalAlpha = 1;
       } else if (f.k === 'streak') {
         g.globalAlpha = p > 0.7 ? Math.max(0, 1 - (p - 0.7) / 0.3) : 1;

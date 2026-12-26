@@ -196,6 +196,7 @@
          count past that turns into a ticket, so nobody loses the pulls they made toward the old sure legend */
       pity: Math.max(0, +r.pity || 0) % E.TICKET_EVERY,
       tickets: Math.max(0, +r.tickets || 0) + Math.floor(Math.max(0, +r.pity || 0) / E.TICKET_EVERY),
+      perk: perkRead(r.perk),
       pulls: +r.pulls || 0, daily: typeof r.daily === 'string' ? r.daily : '',
       /* v1.17.0: battle speed (×1 or ×2), auto battle on cleared places, and today's missions (same key, more fields) */
       spd: r.spd === 2 ? 2 : 1, auto: !!r.auto, dm: dmRead(r.dm),
@@ -214,6 +215,10 @@
     var out = Array.isArray(list) ? E.leadsOf(team, list) : [];
     if (!Array.isArray(list)) team.forEach(function (id) { if (out.length < E.SKILL_SLOTS && E.SPECIALS[id]) out.push(id); });
     return out;
+  }
+  /* free revive / double reward used today (only counted while no rewarded-ad provider is registered) */
+  function perkRead(p) {
+    return { day: p && typeof p.day === 'string' ? p.day : '', revive: Math.max(0, p && +p.revive || 0), double: Math.max(0, p && +p.double || 0) };
   }
   function schemesOwned(list) {
     var o = { supply: true };
@@ -1698,7 +1703,11 @@
   $('pull10').addEventListener('click', function () { doPull(10); });
 
   /* v1.12.0: the codex only looks, levels up and recruits; the line-up is made on 출전 준비 */
-  function closeRoster() { if (rosterFrom === 'prep') openPrep(); else show('start'); }
+  function closeRoster() {
+    if (rosterFrom === 'prep') openPrep();
+    else if (rosterFrom === 'result') { reflectRecruit(); show('result'); }   // coins may have been spent
+    else show('start');
+  }
   $('rosterDone').addEventListener('click', closeRoster);
   $('rosterBack').addEventListener('click', closeRoster);
 
@@ -4275,9 +4284,12 @@
     draw();
     var won = battle.winner === 0;
     var stars = battle.stars();
-    rec.plays++;
+    /* a revived battle ends twice: the second end only adds what the first one has not paid or counted */
+    var prior = battle.settled;
+    if (!prior) rec.plays++;
     var first = won && !rec.stars[stage.n];
-    var gain = battle.endCause === 'quit' ? 0 : E.coinsFor(won, stars, first);
+    var reward = battle.endCause === 'quit' ? 0 : E.coinsFor(won, stars, first);
+    var gain = prior ? Math.max(0, reward - prior.gain) : reward;
     var daily = won && battle.endCause !== 'quit' && dailyOpen() ? DAILY_BONUS : 0;
     if (daily) rec.daily = dayKey();
     rec.coins += gain + daily;
@@ -4290,11 +4302,13 @@
     if (gift) rec.tickets = (rec.tickets || 0) + 1;
     var me = battle.sides[0];
     /* v1.17.0: today's missions move with this battle (a retreat counts for nothing) */
-    var dg = dmAdd({ won: won, stars: stars, quit: battle.endCause === 'quit', deployed: me.deployed, kills: me.kills,
-      cannons: me.cannons, specials: me.specials, schemes: me.schemesUsed, farm: me.farm });
+    var was = prior || { gain: 0, deployed: 0, kills: 0, cannons: 0, specials: 0, schemes: 0 };
+    var dg = dmAdd({ won: won, stars: stars, quit: battle.endCause === 'quit', deployed: me.deployed - was.deployed, kills: me.kills - was.kills,
+      cannons: me.cannons - was.cannons, specials: me.specials - was.specials, schemes: me.schemesUsed - was.schemes, farm: me.farm });
+    battle.settled = { gain: was.gain + gain, deployed: me.deployed, kills: me.kills, cannons: me.cannons, specials: me.specials, schemes: me.schemesUsed };
     saveRec();
     rollWeather();
-    lastResult = { won: won, stars: stars, cause: battle.endCause, stage: stage.n, deployed: me.deployed, kills: me.kills, t: battle.t, coins: gain, daily: daily, field: battle.field };
+    lastResult = { won: won, stars: stars, cause: battle.endCause, stage: stage.n, deployed: me.deployed, kills: me.kills, t: battle.t, coins: gain, reward: reward, daily: daily, field: battle.field };
     var cause = battle.endCause;
     $('resultEnd').textContent = cause === 'quit' ? t('endQuit') : cause === 'castle' ? t(won ? 'endCastle' : 'endLost') : t(won ? 'endTimeWin' : 'endTimeLose');
     $('resultStars').textContent = won ? starText(stars) : '';
@@ -4314,11 +4328,15 @@
     $('resultDm').hidden = !dg.coins;
     $('shareMsg').textContent = '';
     $('shareBtn').hidden = battle.endCause === 'quit';
-    /* enough coins for a recruit? one tap takes you there */
-    var rb = $('recruitBtn');
-    rb.hidden = rec.coins < E.PULL_COST;
-    rb.textContent = t('recruitGo', { n: rec.coins.toLocaleString() });
-    $('resultTip').textContent = won ? (stars < 3 ? t('tipWin') : t('tipStars', { n: rec.stars[stage.n] })) : t('tipLose');
+    reflectRecruit();
+    $('resultTip').textContent = won ? (stars < 3 ? t('tipWin') : t('tipStars', { n: rec.stars[stage.n] })) : loseTip();
+    var foe = battle.sides[1], left = foe.castle / foe.castleMax;
+    var near = !won && battle.endCause !== 'quit' && left <= NEAR_MISS;
+    $('resultNear').textContent = near ? t('nearMiss', { n: Math.ceil(left * 100) }) : '';
+    $('resultNear').hidden = !near;
+    $('strengthenBtn').hidden = won;
+    perkBusy = false;
+    reflectPerks();
     var next = $('nextBtn');
     var hasNext = won && (rt ? stage.n < rt.last : stage.n < LAST);
     next.textContent = t(hasNext ? 'nextStage' : 'again');
@@ -4330,6 +4348,39 @@
     show('result');
   }
   var nextStageN = 1;
+  /* enough coins for a recruit? one tap takes you there */
+  function reflectRecruit() {
+    var rb = $('recruitBtn');
+    rb.hidden = rec.coins < E.PULL_COST;
+    rb.textContent = t('recruitGo', { n: rec.coins.toLocaleString() });
+  }
+  /* defeat: one tip taken from what happened in this battle, the most useful one first */
+  var NEAR_MISS = 0.3;
+  function loseTip() {
+    if (battle.endCause === 'quit') return t('tipLose');
+    var me = battle.sides[0], theirs = battle.sides[1].byCls || {}, mine = me.byCls || {};
+    var main = Object.keys(theirs).sort(function (a, b) { return theirs[b] - theirs[a]; })[0];
+    if (main && theirs[main] >= 3) {
+      var strong = Object.keys(U.COUNTER).filter(function (c) { return U.COUNTER[c][main]; });
+      if (strong.length && !strong.some(function (c) { return mine[c]; })) {
+        return t('tip.counter', { foe: lbl(U.CLASSES[main]), mine: strong.map(function (c) { return lbl(U.CLASSES[c]); }).join('·') });
+      }
+    }
+    if (me.schemes.length && !me.schemesUsed && battle.t >= 20) return t('tip.scheme', { name: t('scheme.' + me.schemes[0].id) });
+    if (!me.specials && me.gauges.some(function (g) { return g >= 1; })) return t('tip.special');
+    if (!me.cannons && me.cannon >= 1) return t('tip.cannon');
+    if (me.farm === 1 && battle.t >= 60) return t('tip.farm');
+    return t('tipLose');
+  }
+  /* defeat shortcut: the codex, opened on the line-up hero that can level up now (the lowest level first) */
+  function strengthen() {
+    var can = rec.team.filter(function (id) {
+      var lv = lvOf(id), c = E.levelCost(lv, U.BY_ID[id].tier);
+      return lv < E.LV_MAX && rec.coins >= c.coins && (rec.shards[id] || 0) >= c.shards;
+    }).sort(function (a, b) { return lvOf(a) - lvOf(b); });
+    openRoster(can[0] || rec.team[0], 'result');
+  }
+  $('strengthenBtn').addEventListener('click', strengthen);
   /* v1.7.0: the coin reward counts up once, so the gain is felt (shown whole under reduced motion) */
   var rollT = 0;
   function rollNum(el, to, fmt) {
@@ -4342,6 +4393,70 @@
       if (k < 1) rollT = requestAnimationFrame(step);
     })(t0);
   }
+  /* ---------- result extras: 부활 (close defeat) · 보상 2배 (victory) ----------
+     Rewarded-ad hook. This game ships no ad SDK. A wrapper that has one registers, before the result screen:
+       window.SamgukAds = { show: function (cb, placement) { ... cb(true) once the reward is earned, cb(false) otherwise } };
+     placement is 'revive' or 'double'. With a provider the buttons say they show an ad and pay only on cb(true).
+     Without one they are free, PERK_DAILY times a day each. */
+  var PERK_DAILY = 3, perkBusy = false;
+  function adOn() { return !!(window.SamgukAds && typeof window.SamgukAds.show === 'function'); }
+  function perkLeft(kind) { return rec.perk.day === dayKey() ? Math.max(0, PERK_DAILY - rec.perk[kind]) : PERK_DAILY; }
+  function perkSpend(kind) {
+    if (rec.perk.day !== dayKey()) rec.perk = { day: dayKey(), revive: 0, double: 0 };
+    rec.perk[kind]++;
+  }
+  function reflectPerks() {
+    var ad = adOn(), r = lastResult;
+    [['revive', $('reviveBtn'), battle.canRevive()], ['double', $('doubleBtn'), r.won && r.reward > 0 && !r.doubled]].forEach(function (p) {
+      var kind = p[0], b = p[1], left = perkLeft(kind);
+      b.hidden = !p[2] || (!ad && !left);
+      b.disabled = perkBusy;
+      b.textContent = t('perk.' + kind + (ad ? 'Ad' : ''), { n: kind === 'double' ? r.reward : left, left: left });
+    });
+  }
+  function usePerk(kind, grant) {
+    if (perkBusy || !battle || !lastResult || current !== 'result') return;
+    if (!adOn()) {
+      if (!perkLeft(kind)) return;
+      perkSpend(kind);
+      grant();
+      return;
+    }
+    var mine = battle, res = lastResult, done = false;
+    perkBusy = true;
+    reflectPerks();
+    function back(ok) {
+      if (done || battle !== mine || lastResult !== res) return;
+      done = true; perkBusy = false;
+      if (ok === true && current === 'result') grant(); else reflectPerks();
+    }
+    try { window.SamgukAds.show(back, kind); } catch (e) { back(false); }
+  }
+  $('reviveBtn').addEventListener('click', function () {
+    usePerk('revive', function () {
+      if (!battle.revive()) return;
+      saveRec();
+      paused = false; acc = 0; lastUi = {}; stopT = 0;
+      show('play');
+      sizeField();
+      updateUi(true);
+      sfx('march');
+      loopStart();
+    });
+  });
+  $('doubleBtn').addEventListener('click', function () {
+    usePerk('double', function () {
+      if (!battle || lastResult.doubled || !lastResult.won) return;
+      lastResult.doubled = true;
+      rec.coins += lastResult.reward;
+      saveRec(); sfx('coin');
+      cancelAnimationFrame(rollT);
+      $('resultCoins').textContent = t('rewardDouble', { n: lastResult.coins + lastResult.reward });
+      $('resultCoins').hidden = false;
+      reflectRecruit();
+      reflectPerks();
+    });
+  });
   $('nextBtn').addEventListener('click', function () { startBattle(nextStageN); });
   $('homeBtn').addEventListener('click', function () { show('start'); });
   $('recruitBtn').addEventListener('click', openGacha);
@@ -4519,6 +4634,8 @@
     fill: function () { if (battle) { var g = battle.sides[0].gauges; for (var i = 0; i < g.length; i++) g[i] = 1; battle.sides[0].cannon = 1; } updateUi(true); },
     give: function (food) { if (battle) battle.sides[0].food += food; updateUi(true); },
     deploy: function (i) { tryDeploy(i); return battle ? battle.sides[0].deployed : 0; },
+    enemyHp: function (f) { if (battle) battle.sides[1].castle = Math.round(battle.sides[1].castleMax * f); },
+    loseNow: function () { if (battle && !battle.over) { battle.sides[0].castle = 0; this.tick(50); } },
     winNow: function () { if (battle && !battle.over) { battle.sides[1].castle = 0; this.tick(50); } },
     pause: function (p) { setPaused(p !== false); },
     roster: function () { openRoster(); },

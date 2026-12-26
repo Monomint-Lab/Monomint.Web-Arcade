@@ -858,6 +858,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .result-stars { margin: 12px 0 0; color: var(--gold); font-size: 44px; letter-spacing: .12em; line-height: 1; }
 .result-title { margin: 12px 0 0; color: var(--red); font-size: 40px; font-weight: 900; }
 .result-title.is-lose { color: var(--ink); }
+.result-near { margin: 6px 0 0; color: var(--red); font-size: 18px; font-weight: 900; line-height: 1.45; }
 .result-stats { margin: 12px 0 0; font-size: 16px; line-height: 1.5; }
 .result-tip { margin: 10px 0 0; color: var(--sub); font-size: 15px; line-height: 1.5; }
 .result-daily { margin: 4px 0 0; color: #8A5A00; font-size: 16px; font-weight: 900; }
@@ -1100,6 +1101,8 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .result-acts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 0; }
 .result-acts .btn-ghost { width: 100%; margin: 0; padding: 0 12px; font-size: 18px; }
 .result-acts .btn-ghost[hidden] { display: none; }
+.result-perk { width: 100%; margin: 10px 0 0; padding: 0 12px; font-size: 18px; font-weight: 900; }
+.result-perk[hidden] { display: none; }
 .btn-ico { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .btn-ico::before { content: ''; flex: none; width: 22px; height: 22px; background: no-repeat center / contain; }
 .btn-ico--recruit::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 22V3' stroke='%232B2118' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M7 4h12l-3 4 3 4H7z' fill='%23B3261E' stroke='%232B2118' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E"); }

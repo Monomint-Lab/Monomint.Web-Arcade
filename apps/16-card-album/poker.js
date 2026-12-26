@@ -298,6 +298,23 @@
     }
     return rows;
   }
+  /* ---------- 오늘의 원정: the same map, foes and boss for everyone on a date ---------- */
+  var DAILY_D = 2, DAILY_COINS = 150;
+  function hashStr(t) { var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function dailyPlan(date) {
+    var h = hashStr('monomint-daily-' + date), reg = C.REGIONS[h % C.REGIONS.length].id;
+    var pool = C.cardsOf(reg).filter(function (c) { return c.tier >= 2 && c.tier <= 4; });
+    return { date: date, reg: reg, boss: pool[(h >>> 7) % pool.length].id, seed: h, d: DAILY_D, coins: DAILY_COINS };
+  }
+  /* one try a day: starting it uses the day's try, win or lose */
+  function dailyOpen(st, date) { return !(st.daily && st.daily.date === date); }
+  function newDailyRun(st, date) {
+    if (!dailyOpen(st, date)) return null;
+    var p = dailyPlan(date);
+    st.daily = { date: date, best: 0, won: false };
+    return { v: 1, reg: p.reg, d: p.d, map: makeMap(C.mulberry32(p.seed)), row: -1, col: 0, gold: 20, relics: [], next: {}, over: null, shop: null, event: null, fights: 0,
+      daily: date, boss: p.boss, seed: p.seed };
+  }
   function newRun(st, rnd, reg) {
     var d = runDiff(st, reg);
     return { v: 1, reg: reg, d: d, map: makeMap(rnd), row: -1, col: 0, gold: 20, relics: [], next: {}, over: null, shop: null, event: null, fights: 0 };
@@ -313,7 +330,7 @@
   function bossN(run) { return Math.min(STAGES, 13 + run.d * 2); }
   function foeFor(run, row, rnd) {
     var list = C.cardsOf(run.reg);
-    if (row >= ROWS) return list[list.length - 1].id;   /* the boss is the region's 신화 card */
+    if (row >= ROWS) return run.boss && C.BY_ID[run.boss] ? run.boss : list[list.length - 1].id;   /* the boss is the region's 신화 card (the day's pick on 오늘의 원정) */
     var tier = Math.min(3, Math.floor(row / 2) + (run.d >= 3 ? 1 : 0)), pool = list.filter(function (c) { return c.tier === tier; });
     return pool[Math.floor(rnd() * pool.length) % pool.length].id;
   }
@@ -322,6 +339,7 @@
   function step(st, run, col, rnd) {
     if (run.over || choices(run).indexOf(col) < 0) return null;
     run.row += 1; run.col = col;
+    if (run.daily) rnd = C.mulberry32((run.seed + run.row * 101 + col * 7) >>> 0);   /* same foes, shops and events for everyone today */
     var node = run.map[run.row][col];
     node.seen = 1;
     if (node.t === 'fight' || node.t === 'boss') {
@@ -375,13 +393,25 @@
   /* after a fight: a win pays coins of the road and goes on, a loss ends the run with nothing */
   function afterFight(st, run, r) {
     run.fights += 1; run.fight = null;
-    if (r.over !== 'win') { run.over = 'lose'; st.runs = (st.runs || 0) + 1; return { lost: true, coins: 0 }; }
+    if (r.over !== 'win') {
+      run.over = 'lose'; st.runs = (st.runs || 0) + 1;
+      if (run.daily && st.daily && st.daily.date === run.daily) st.daily.best = Math.max(st.daily.best || 0, r.log.reduce(function (m, x) { return Math.max(m, x.total); }, 0));
+      return { lost: true, coins: 0 };
+    }
     var g = 20 + r.plays * 10 + (run.relics.indexOf('purse') >= 0 ? 15 : 0);
     run.gold += g;
     var best = r.log.reduce(function (m, x) { return Math.max(m, x.total); }, 0);
     st.pokerBest = Math.max(st.pokerBest || 0, best);
+    if (run.daily && st.daily && st.daily.date === run.daily) st.daily.best = Math.max(st.daily.best || 0, best);
     if (!r.boss) return { gold: g };
     run.over = 'win';
+    if (run.daily) {
+      var dc = DAILY_COINS, got = null;
+      st.coins += dc; st.runs = (st.runs || 0) + 1;
+      if (st.daily && st.daily.date === run.daily) st.daily.won = true;
+      got = C.giveCard(st, run.boss, run.daily);
+      return { gold: g, coins: dc, daily: true, card: got };
+    }
     st.runClear = st.runClear || {};
     var first = !st.runClear[run.reg], coins = runReward(run.d, first);
     st.runClear[run.reg] = Math.min(9, (st.runClear[run.reg] || 0) + 1);
@@ -394,12 +424,13 @@
     if (typeof raw.row !== 'number' || raw.row < -1 || raw.row > ROWS || typeof raw.gold !== 'number' || raw.over) return null;
     if (!Array.isArray(raw.relics) || raw.relics.some(function (id) { return !RELICS[id]; })) return null;
     if (raw.fight && (!raw.map[raw.row] || !C.BY_ID[raw.fight.foe])) return null;
+    if (raw.daily && (typeof raw.daily !== 'string' || !C.BY_ID[raw.boss] || typeof raw.seed !== 'number')) return null;
     return raw;
   }
 
   var API = {
     RELICS: RELICS, RELIC_IDS: RELIC_IDS, EVENTS: EVENTS, ROWS: ROWS,
-    runDiff: runDiff, runReward: runReward, makeMap: makeMap, newRun: newRun, choices: choices, step: step, choose: choose,
+    runDiff: runDiff, runReward: runReward, dailyPlan: dailyPlan, dailyOpen: dailyOpen, newDailyRun: newDailyRun, DAILY_COINS: DAILY_COINS, makeMap: makeMap, newRun: newRun, choices: choices, step: step, choose: choose,
     buy: buy, leaveShop: leaveShop, afterFight: afterFight, fightRound: fightRound, checkRun: checkRun, fightN: fightN, bossN: bossN,
     HANDS: HANDS, HAND: HAND, EFFECTS: EFFECTS, RULES: RULES, TIER_CHIPS: TIER_CHIPS, CYCLE: CYCLE,
     HAND_SIZE: HAND_SIZE, PLAYS: PLAYS, SWAPS: SWAPS, MAX_PLAY: MAX_PLAY, STAGES: STAGES,

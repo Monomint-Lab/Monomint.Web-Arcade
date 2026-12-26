@@ -9,7 +9,7 @@
   var PACK_V = 'queens-pack-1.0.0';
   var VER = '1.7.0';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
-  var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI, FX = window.QueenFX, Habit = window.QueenHabit;
+  var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI, FX = window.QueenFX, Habit = window.QueenHabit, J = window.QueenJourney;
   var I18N = window.MonoMintI18n || null;
   var Dex = window.QueenDex || null;
   var DAY_MS = 86400000;
@@ -55,8 +55,9 @@
     elapsed: 0, lastTick: 0, running: false, timer: 0,
     mistakes: 0, hints: 0, reveals: 0, hintRows: {}, ctx: null, now: Date.now(),
     countdown: 0, level: 'daily', stash: null, cleared: null, newBest: false, archDate: null, auto: true,
-    bankUsed: 0, bankNote: null, dare: null
+    bankUsed: 0, bankNote: null, dare: null, stage: null, rules: null
   };
+  function maxHearts() { return S.mode === 'journey' ? S.rules.hearts : HEARTS; }
 
   /* ---------- 날짜·판 고르기 ---------- */
 
@@ -210,14 +211,14 @@
     var st = streakText();
     $('streakVal').textContent = st;
     $('streakWrap').hidden = !st;
-    var h = S.hearts == null ? HEARTS : S.hearts;
-    $('missVal').textContent = '♥♥♥'.slice(0, h) + '♡♡♡'.slice(h);
+    var h = S.hearts == null ? HEARTS : S.hearts, max = maxHearts();
+    $('missVal').textContent = '♥♥♥'.slice(0, h) + '♡♡♡'.slice(3 - max + h);
     $('missVal').setAttribute('aria-label', t('stat.hearts', { a: h, n: S.mistakes }));
     $('timeVal').textContent = fmtTime(S.elapsed / 1000);
-    var best = S.puzzle && S.mode !== 'archive' ? getBest() : null;
+    var best = S.puzzle && S.mode !== 'archive' && S.mode !== 'journey' ? getBest() : null;
     $('bestVal').hidden = best === null;
     $('bestVal').textContent = best === null ? '' : t('stat.best', { time: fmtTime(best) });
-    renderCrowns(); renderHook(); renderLevels();
+    renderCrowns(); renderHook(); renderLevels(); renderJourneyEntry();
   }
   function renderCrowns() {
     if (!S.puzzle || !S.grid || S.grid.size !== S.puzzle.size) { return; }
@@ -229,12 +230,17 @@
   function renderHook() {
     if (!S.puzzle) { return; }
     if (S.mode === 'archive') { $('hook').textContent = t('tagline.arch', { lv: boardName() }); return; }
+    if (S.mode === 'journey') {
+      $('hook').textContent = S.stage.boss ? J.txt(lang(), 'hookBoss', { s: S.stage.label, boss: J.chapter(S.stage, lang()).boss, h: S.rules.hearts })
+        : J.txt(lang(), 'hook', { s: S.stage.label, time: fmtTime(J.TIME[S.puzzle.size]) });
+      return;
+    }
     var n = S.puzzle.size, sec = UI.goal[n] || 180;
     $('hook').textContent = t(S.mode === 'daily' ? 'tagline.daily' : 'tagline.level',
       { n: n, s: sec < 60 ? t('goal.sec', { n: sec }) : t('goal.min', { n: sec / 60 }) });
   }
   /* 결과 제목·공유 글에 쓰는 판 이름: 「12월 21일 판」 또는 난이도 */
-  function boardName() { return S.mode === 'archive' ? t('arch.lv', { d: dayLabel(S.archDate) }) : t('lv.' + levelOf(S.puzzle.size)); }
+  function boardName() { return S.mode === 'journey' ? J.txt(lang(), 'board', { s: S.stage.label }) : S.mode === 'archive' ? t('arch.lv', { d: dayLabel(S.archDate) }) : t('lv.' + levelOf(S.puzzle.size)); }
   function renderLevels() {
     Array.prototype.forEach.call($('levels').children, function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-lv') === S.level ? 'true' : 'false');
@@ -261,7 +267,7 @@
   }
 
   /* 아직 한 판도 안 끝낸 사람: 첫 칸을 짚어 준다. 하트가 보여야 하므로 상태줄은 처음부터 켠다 */
-  function firstRun() { return !store('best') && !store('arch') && log.plays() === 0; }
+  function firstRun() { return !store('best') && !store('arch') && !store('journey') && log.plays() === 0; }
   function setPlayVisible(on) {
     $('stage').hidden = !on; $('tools').hidden = !on; $('statline').hidden = false;
     $('hook').hidden = !on && $('result').hidden;
@@ -329,7 +335,7 @@
   function startPuzzle(p, mode) {
     S.puzzle = p; S.mode = mode; S.over = false; S.started = false;
     S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false; S.reward = null;
-    S.bankUsed = 0; S.bankNote = null; S.combo = 0; S.hearts = HEARTS;
+    S.bankUsed = 0; S.bankNote = null; S.combo = 0; S.hearts = maxHearts();
     P.gameplayStart();
     FX.reset();
     if (mode === 'daily') { S.level = 'daily'; }
@@ -337,11 +343,13 @@
     window.clearInterval(S.countdown);
     Gate.resetRound(APP);
     $('result').hidden = true;
+    $('journeyResult').hidden = true; $('result').classList.remove('result--journey');
     setPlayVisible(true);
     $('hintLine').textContent = ''; $('hintLine').classList.remove('on');
     buildGrid(null); firstGuide();
     S.now = Date.now();
-    renderStat(); renderTools();
+    renderStat(); renderAuto(); renderTools();
+    bossSay('intro');
     maybeTour();
     track('game_start', { app: APP, mode: mode, size: p.size });
   }
@@ -356,8 +364,9 @@
     S.grid.flag(E.conflicts(S.puzzle.regions, st).concat(wrong), 'conflict');
     decorate();
   }
-  function decorate() { if (S.grid && S.puzzle && S.grid.size === S.puzzle.size) { UI.decorate(S.grid, S.puzzle.regions, stateGrid(), S.auto, t('auto.cell')); } }
-  function renderAuto() { $('autoBtn').setAttribute('aria-pressed', S.auto ? 'true' : 'false'); }
+  function autoOn() { return S.auto && !(S.mode === 'journey' && S.rules.noAuto); }
+  function decorate() { if (S.grid && S.puzzle && S.grid.size === S.puzzle.size) { UI.decorate(S.grid, S.puzzle.regions, stateGrid(), autoOn(), t('auto.cell')); } }
+  function renderAuto() { $('autoBtn').setAttribute('aria-pressed', autoOn() ? 'true' : 'false'); $('autoBtn').disabled = S.mode === 'journey' && S.rules.noAuto; }
   function toggleAuto() { S.auto = !S.auto; store('auto', S.auto ? 1 : 0); renderAuto(); if (!S.over) { decorate(); } }
 
   function onCellChange(r, c, from, to, how) {
@@ -398,7 +407,7 @@
     renderStat();
     var frame = $('board').parentNode;
     frame.classList.remove('q-shake'); void frame.offsetWidth; frame.classList.add('q-shake');
-    if (S.hearts > 0) { say(t('taunt.' + (S.mistakes % 3)) + (why ? ' ' + t('why.' + why) : ''), true); return; }
+    if (S.hearts > 0) { say((S.mode === 'journey' && S.stage.boss ? J.chapter(S.stage, lang()).miss : t('taunt.' + (S.mistakes % 3))) + (why ? ' ' + t('why.' + why) : ''), true); return; }
     say(t('heart.out'), true);
     var p = S.puzzle;
     window.setTimeout(function () { refill(p); }, 1200);
@@ -406,7 +415,7 @@
   /* 시간·실수·힌트 기록은 그대로 두고 판과 하트만 새로 */
   function refill(p) {
     if (S.over || S.puzzle !== p || S.hearts > 0) { return; }
-    S.grid.clear(); S.cleared = null; S.combo = 0; S.hearts = HEARTS; FX.reset();
+    S.grid.clear(); S.cleared = null; S.combo = 0; S.hearts = maxHearts(); FX.reset();
     S.ctx = null; refreshFlags(); renderStat(); renderTools();
   }
 
@@ -463,7 +472,7 @@
   }
 
   function onHint() {
-    if (S.over || !S.grid) { return; }
+    if (S.over || !S.grid || (S.mode === 'journey' && S.rules.noHint)) { return; }
     if (!S.started) { S.started = true; startTimer(); }
     if (!S.ctx) {
       var h = E.hint(S.puzzle.regions, stateGrid(), S.puzzle.solution);
@@ -502,7 +511,8 @@
     undo.disabled = S.over || !S.grid || !(S.grid.canUndo() || S.cleared);
     $('clearBtn').disabled = S.over || !S.grid || isBlank();
     var canAd = Gate.available(APP, 'hint', 3);
-    if (S.reveals === 0) { label.textContent = t('hint.free'); hint.disabled = S.over; }
+    if (S.mode === 'journey' && S.rules.noHint) { label.textContent = J.txt(lang(), 'hintOff'); hint.disabled = true; }
+    else if (S.reveals === 0) { label.textContent = t('hint.free'); hint.disabled = S.over; }
     else if (bankCanSpend()) { label.textContent = t('hint.bank', { n: bankGet().n }); hint.disabled = S.over; }
     else if (canAd) { label.textContent = t('hint.ad'); hint.disabled = S.over; }
     /* 힌트가 끝나도 누르면 다음에 할 일(힌트 없이 풀면 1개 모임)을 말해 준다 */
@@ -517,7 +527,7 @@
     Gate.offer({
       app: APP, placement: 'mistake_undo', limit: 1,
       give: { ko: t('ad.mistakeGive'), en: t('ad.mistakeGive') },
-      onReward: function () { S.mistakes = Math.max(0, S.mistakes - 1); S.hearts = Math.min(HEARTS, S.hearts + 1); renderStat(); }
+      onReward: function () { S.mistakes = Math.max(0, S.mistakes - 1); S.hearts = Math.min(maxHearts(), S.hearts + 1); renderStat(); }
     }).then(function () { resumeTimer(); renderTools(); });
   }
 
@@ -610,6 +620,7 @@
     }
     if (S.mode === 'daily' || S.mode === 'practice') { S.newBest = saveBest(time); }
     if (S.mode === 'archive') { saveArchive(S.archDate, { time: time, mistakes: S.mistakes }); }
+    if (S.mode === 'journey') { saveJourney(time); }
     S.bankNote = S.hints === 0 ? bankEarn() : null;
     if (Habit) {
       Habit.finish({
@@ -662,6 +673,7 @@
       /* 방금 푼 판은 받은 그대로, 새로고침 뒤 다시 보는 오늘 판은 저장된 여왕(도감 전에 푼 판이면 지금 드림) */
       Dex.showReward($('dexReward'), S.reward || dexClaim(), lang());
     }
+    showJourneyResult(time);
     $('result').hidden = false;
     setPlayVisible(false);
     renderHook(); renderLevels();
@@ -694,6 +706,53 @@
   }
   function startArchive(date) { S.archDate = date; S.level = 'archive'; startPuzzle(S.pack.byDate[date], 'archive'); }
 
+  /* ---------- 왕국 정복 여정 (journey.js) ---------- */
+
+  var journeyMem = null;
+  function journey() { if (!journeyMem) { journeyMem = J.clean(store('journey')); } return journeyMem; }
+  function renderJourneyEntry() {
+    var b = $('journeyBtn');
+    b.hidden = !S.pack;
+    if (S.pack) { J.renderEntry(b, journey(), lang(), UI.crownSvg()); }
+  }
+  function bossSay(key) {
+    if (S.mode === 'journey' && S.stage.boss) { say(J.chapter(S.stage, lang()).boss + ': “' + J.chapter(S.stage, lang())[key] + '”', true); }
+  }
+  function startStage(st) {
+    var p = S.pack && S.pack.byId[st.id];
+    if (!p) { return; }
+    stashDaily(); hideBanner();
+    window.clearInterval(S.countdown);
+    S.stage = st; S.rules = J.rules(st); S.level = 'journey';
+    startPuzzle(p, 'journey');
+    $('journeyBtn').scrollIntoView({ block: 'nearest' });
+  }
+  function openJourney() {
+    if (!S.pack) { return; }
+    pauseTimer();
+    J.openMap(journey(), lang(), startStage, resumeTimer);
+    track('journey_map', { app_id: APP });
+  }
+  function saveJourney(time) {
+    var res = { time: time, mistakes: S.mistakes, hints: S.hints }, got = J.starMarks(res, S.puzzle.size);
+    S.firstClear = !journey().s[S.stage.no];
+    journeyMem = J.record(journey(), S.stage.no, got.n, time);
+    store('journey', journeyMem);
+    track('journey_clear', { app_id: APP, stage: S.stage.no, stars: got.n });
+    renderJourneyEntry();
+  }
+  function showJourneyResult(time) {
+    var on = S.mode === 'journey';
+    $('result').classList.toggle('result--journey', on);
+    $('journeyResult').hidden = !on;
+    if (!on) { return; }
+    $('resultTitle').textContent = S.stage.boss ? J.txt(lang(), 'winBoss', { boss: J.chapter(S.stage, lang()).boss }) : J.txt(lang(), 'win', { s: S.stage.label });
+    J.renderResult($('journeyResult'), {
+      stage: S.stage, res: { time: time, mistakes: S.mistakes, hints: S.hints }, size: S.puzzle.size, firstClear: S.firstClear, lang: lang(),
+      onNext: startStage, onRetry: function () { startStage(S.stage); }, onMap: openJourney
+    });
+  }
+
   /* ---------- 진입 ---------- */
 
   function offerStreakRestore() {
@@ -716,6 +775,7 @@
     S.now = Date.now();
     hideBanner();
     if (Habit && S.pack) { Habit.refresh(); }
+    renderJourneyEntry();
     if (S.loadError || !S.pack) {
       setPlayVisible(false); $('result').hidden = true;
       showBanner(t('banner.load'), t('btn.retry'), function () { init(); });
@@ -826,10 +886,12 @@
   $('board').addEventListener('pointercancel', function () { window.setTimeout(renderTools, 0); });
   $('mistakeAd').addEventListener('click', onMistakeAd);
   $('practiceBtn').addEventListener('click', function () { practiceNow(); });
+  $('journeyBtn').addEventListener('click', openJourney);
 
   document.addEventListener('monomint:langchange', function () {
     if (S.loading) { showBanner(t('banner.loading')); return; }
     if ($('helpDlg').open) { $('helpDlg').close(); }
+    if ($('jyDlg') && $('jyDlg').open) { $('jyDlg').close(); }
     if (S.grid && !S.over) { buildGrid(S.grid.snapshot()); clearHint(); if (!S.started) { firstGuide(); } }
     renderStat(); renderTools();
     if (!$('result').hidden && S.puzzle) { showResult(S.mode === 'daily' && log.daily(S.now).done); }

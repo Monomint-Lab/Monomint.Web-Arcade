@@ -1043,7 +1043,7 @@
 
   function openRun() {
     if (!run) run = loadRun();
-    if (run && run.fight) { startFight(P.fightRound(st, run, rnd)); return; }   /* left mid-battle: the same battle again */
+    if (run && run.fight) { startPoker(P.fightRound(st, run, rnd)); return; }   /* left mid-battle: the same battle again */
     if (run && run.shop) { show('run'); openShop(); return; }
     if (run && run.event) { show('run'); openEvent(run.event); return; }
     show('run');
@@ -1112,7 +1112,7 @@
     var res = P.step(st, run, col, rnd);
     if (!res) return;
     saveRun();
-    if (res.kind === 'fight') { startFight(res.round); return; }
+    if (res.kind === 'fight') { startPoker(res.round); return; }
     renderRun();
     if (res.kind === 'shop') openShop();
     else openEvent(res.kind === 'event' ? res.id : 'spring');
@@ -1150,7 +1150,7 @@
   }
 
   /* ---------- the battle ---------- */
-  function startFight(r) {
+  function startPoker(r) {
     rd = r; picked = []; pBusy = false;
     show('poker');
     if (SND) SND.slide();

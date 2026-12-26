@@ -2071,11 +2071,12 @@
   {
     "id": "20261226-200035-198",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-26T20:00:35",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-26T20:01:24"
   }
 ]

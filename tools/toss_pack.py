@@ -96,7 +96,8 @@ def toss_entries(game, entries):
     # the Toss build is Korean only: no guide dictionary (it would restore the web wording)
     files = {n: b for n, b in entries if n != "guide-i18n.js"}
     files["guide.html"] = re.sub(r'<script src="guide-i18n\.js[^"]*"></script>\s*<script>.*?</script>', "",
-                                 files["guide.html"].decode("utf-8"), flags=re.S).encode("utf-8")
+                                 files["guide.html"].decode("utf-8"), flags=re.S).replace(
+                                     "<span data-lang-slot></span>", "").encode("utf-8")
     text = {n: b.decode("utf-8") for n, b in files.items() if n.endswith((".html", ".js", ".css"))}
     for name, old, new in REPLACE[game]:
         text[name] = _sub(game, name, text[name], old, new)

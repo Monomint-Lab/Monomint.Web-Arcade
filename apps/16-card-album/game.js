@@ -17,7 +17,7 @@
   var I18N = window.MonoMintI18n || null;
   var KEY = 'monomint.cardalbum.v2';
   var OLD_KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.4.0';
+  var VERSION = '2.5.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -90,12 +90,12 @@
     return '<div class="mc r-' + c.r + (c.keep ? ' is-keep' : '') + (o.sm ? ' mc--sm' : '') + (o.md ? ' mc--md' : '') + '" style="--el:' + C.ELEMENTS[c.el].color + '">' +
       '<div class="mc-face"><div class="mc-in">' +
         '<p class="mc-top"><span class="mc-name">' + esc(nameOf(c)) + '</span><span class="mc-hp num">' + t('hp') + ' <em>' + c.hp + '</em></span></p>' +
-        '<div class="mc-art">' + C.art(id) + '<i class="mc-foil"></i></div>' +
+        '<div class="mc-art">' + C.art(id, false, 'card') + '<i class="mc-foil"></i></div>' +
         '<p class="mc-type"><i class="pip"></i>' + elName(c.el) + '<span class="reg">' + esc(regName(c.reg)) + '</span></p>' +
         '<p class="mc-skill"><b>' + esc(skillName(c)) + '</b><span>' + esc(skillDesc(c)) + '</span></p>' +
         '<p class="mc-stats"><span>' + t('atk') + '<b>' + c.atk + '</b></span><span>' + t('hp') + '<b>' + c.hp + '</b></span></p>' +
         '<p class="mc-foot"><span>' + foot + '</span><span class="mc-rar">' + R.code + ' ' + R.mark + '</span></p>' +
-      '</div><i class="mc-foil"></i><i class="mc-glitter"></i></div>' +
+      '</div><i class="mc-foil"></i><i class="mc-glitter"></i><span class="mc-frame">' + C.frame(id) + '<i class="mc-rim"></i></span></div>' +
       '<i class="mc-glare"></i>' + (o.isNew ? '<b class="mc-new">' + t('newBadge') + '</b>' : '') + '</div>';
   }
   function backHTML() { return '<div class="pc-back"><div class="mc-back">' + C.back() + '</div></div>'; }

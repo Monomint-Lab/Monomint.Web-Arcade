@@ -26,7 +26,7 @@
   })();
   var KEY = DEV ? 'monomint.cardalbum.dev' : 'monomint.cardalbum.v2';   /* 개발자 모드 keeps its own save */
   var OLD_KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.10.0';
+  var VERSION = '2.11.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -500,7 +500,17 @@
     var nNew = pack.res.cards.filter(function (x) { return x.isNew; }).length;
     var txt = t('sumNew', { n: nNew }) + ' · ' + t('sumDup', { n: pack.res.cards.length - nNew });
     if (pack.res.guaranteed) txt += ' · ' + t('sumGuarantee');
+    /* a copy that pushes a card to 5 or 9 turns its frame silver or gold: say so */
+    var seenUp = {}, ups = [];
+    pack.res.cards.forEach(function (x) {
+      if (seenUp[x.id]) return; seenUp[x.id] = 1;
+      var after = st.owned[x.id] || 0, got = pack.res.cards.filter(function (y) { return y.id === x.id; }).length, before = after - got;
+      if (before < 9 && after >= 9) ups.push(t('sumUp9', { name: nameOf(C.BY_ID[x.id]) }));
+      else if (before < 5 && after >= 5) ups.push(t('sumUp5', { name: nameOf(C.BY_ID[x.id]) }));
+    });
+    if (ups.length) txt += ' · ' + ups.slice(0, 2).join(' · ');
     $('packSum').textContent = txt;
+    if (ups.length && SND) SND.flip(3);
     $('flipAllBtn').hidden = true;
     $('packDoneBtn').hidden = false;
     var ag = $('packAgainBtn'), price = C.priceOf(lastKind);
@@ -1239,7 +1249,11 @@
     var picks = picked.map(function (i) { return rd.hand[i]; }).filter(Boolean);
     if (!picks.length) { picked = []; return; }
     var s = P.score(st, rd, picks);
-    $('comboName').textContent = handName(s.hand);
+    /* picked cards that don't make the hand score nothing: dim them so the hand reads at a glance */
+    var left = s.cards.slice(), hc = $('hand').children;
+    for (var q = 0; q < hc.length; q++) hc[q].classList.remove('is-idle');
+    picked.forEach(function (i) { var p = rd.hand[i], k = p ? left.indexOf(p.id) : -1; if (k >= 0) left.splice(k, 1); else if (hc[i]) hc[i].classList.add('is-idle'); });
+    $('comboName').innerHTML = esc(handName(s.hand)) + (s.total >= rd.hp ? ' <span class="combo-ko">' + esc(t('canKo')) + '</span>' : '');
     $('comboCalc').textContent = t('calc', { c: fmt(s.chips), m: s.mult, n: fmt(s.total) });
   }
   function tapHand(i) {
@@ -1408,6 +1422,7 @@
       : r ? t('shareRun', { reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), d: r.d || 0, n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() }) : '';
     $('runEndBest').textContent = r && r.best ? t('runBest', { n: fmt(r.best), hand: r.bestHand ? handName(r.bestHand) : '' }) : '';
     $('runEndCopy').hidden = !shareText; $('runEndCopy').textContent = t('copyResult');
+    $('runEndAgain').hidden = !(r && !r.daily);
     $('runEndSheet').hidden = false; $('runEndOk').focus();
   }
   var shareText = '';
@@ -1474,6 +1489,7 @@
     $('dailyBox').addEventListener('click', function (e) { if (e.target.closest('#dailyStart')) startDaily(); });
     $('attBox').addEventListener('click', function (e) { if (e.target.closest('#attBtn')) claimAtt(); });
     $('runEndCopy').addEventListener('click', function () { if (shareText) copyText(shareText, $('runEndCopy')); });
+    $('runEndAgain').addEventListener('click', function () { var reg = run && run.reg; closeRunEnd(); if (reg) { runReg = reg; startRun(); } });
     $('hand').addEventListener('click', function (e) { var b = e.target.closest('.hc'); if (b) tapHand(+b.getAttribute('data-i')); });
     $('playBtn').addEventListener('click', doPlay);
     $('swapBtn').addEventListener('click', doSwap);

@@ -919,3 +919,10 @@ b, strong { font-weight: 590; }
 .mc.vr-2 .mc-vr-tag { background: linear-gradient(180deg, #ffe7a0, #e2a93a); color: #4a2c00; }
 @keyframes vrSheen { from { background-position: 150% 0; } to { background-position: -150% 0; } }
 @media (prefers-reduced-motion: reduce) { .att-d.is-now, .mc.vr-1 .mc-vr, .mc.vr-2 .mc-vr { animation: none; } }
+
+/* ---------- v2.11.0 한 판 더 ---------- */
+.combo-ko { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 8px; font-family: system-ui, sans-serif; font-size: 15px; font-weight: 800; color: #3a1500; background: linear-gradient(180deg, #ffe08a, #ff9d4a); box-shadow: 0 0 12px rgba(255, 170, 80, .7); animation: koPulse 1s ease-in-out infinite; vertical-align: middle; }
+@keyframes koPulse { 50% { transform: scale(1.08); box-shadow: 0 0 18px rgba(255, 170, 80, .95); } }
+#runEndAgain { width: 100%; min-height: 44px; margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { .combo-ko { animation: none; } }
+.hc.is-up.is-idle .mc { filter: saturate(.45) brightness(.72); box-shadow: 0 0 0 3px rgba(226, 194, 122, .35), 0 10px 18px rgba(0, 0, 0, .5); }

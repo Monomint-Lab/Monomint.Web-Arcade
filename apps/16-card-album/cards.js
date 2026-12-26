@@ -396,6 +396,72 @@
     return { coins: MINI_REWARD[hits], grade: MINI_GRADE[hits] };
   }
 
+  /* ---------- 도감 목표: 30 small goals, each a badge and 50–300 coins ----------
+     k says what is counted; every count reads a field the save already keeps.
+     Labels live in i18n.js as goal.<id>, group names as goal.g.<group>.
+     A claimed goal is s.ach[id] = the day it was claimed. */
+  var GOALS = [
+    { id: 'p1', group: 'pack', k: 'packs', need: 1, coins: 50 },
+    { id: 'p10', group: 'pack', k: 'packs', need: 10, coins: 80 },
+    { id: 'p50', group: 'pack', k: 'packs', need: 50, coins: 150 },
+    { id: 'p100', group: 'pack', k: 'packs', need: 100, coins: 250 },
+    { id: 'own10', group: 'own', k: 'own', need: 10, coins: 50 },
+    { id: 'own50', group: 'own', k: 'own', need: 50, coins: 80 },
+    { id: 'own100', group: 'own', k: 'own', need: 100, coins: 120 },
+    { id: 'own200', group: 'own', k: 'own', need: 200, coins: 180 },
+    { id: 'own300', group: 'own', k: 'own', need: 300, coins: 240 },
+    { id: 'own400', group: 'own', k: 'own', need: 400, coins: 300 },
+    { id: 'rare1', group: 'tier', k: 'tier', tier: 2, need: 1, coins: 50 },
+    { id: 'hero1', group: 'tier', k: 'tier', tier: 3, need: 1, coins: 80 },
+    { id: 'legend1', group: 'tier', k: 'tier', tier: 4, need: 1, coins: 150 },
+    { id: 'myth1', group: 'tier', k: 'tier', tier: 5, need: 1, coins: 250 },
+    { id: 'reg1', group: 'album', k: 'done', need: 1, coins: 150 },
+    { id: 'reg3', group: 'album', k: 'done', need: 3, coins: 200 },
+    { id: 'reg5', group: 'album', k: 'done', need: 5, coins: 250 },
+    { id: 'reg10', group: 'album', k: 'done', need: 10, coins: 300 },
+    { id: 'duel1', group: 'duel', k: 'stage', need: 1, coins: 50 },
+    { id: 'duel10', group: 'duel', k: 'stage', need: 10, coins: 100 },
+    { id: 'duel20', group: 'duel', k: 'stage', need: 20, coins: 180 },
+    { id: 'duel30', group: 'duel', k: 'stage', need: 30, coins: 300 },
+    { id: 'run1', group: 'run', k: 'runReg', need: 1, coins: 80 },
+    { id: 'run5', group: 'run', k: 'runReg', need: 5, coins: 180 },
+    { id: 'run10', group: 'run', k: 'runReg', need: 10, coins: 300 },
+    { id: 'day1', group: 'event', k: 'dailyWins', need: 1, coins: 60 },
+    { id: 'day7', group: 'event', k: 'dailyWins', need: 7, coins: 200 },
+    { id: 'wk1', group: 'event', k: 'weekendWins', need: 1, coins: 150 },
+    { id: 'craft1', group: 'play', k: 'crafted', need: 1, coins: 60 },
+    { id: 'mini10', group: 'play', k: 'plays', need: 10, coins: 60 }
+  ];
+  var GOAL = {};
+  GOALS.forEach(function (g) { GOAL[g.id] = g; });
+  function goalCount(s, g) {
+    switch (g.k) {
+      case 'own': return ownedCount(s);
+      case 'tier': var n = 0; for (var id in s.owned) if (s.owned[id] > 0 && BY_ID[id] && !BY_ID[id].keep && BY_ID[id].tier === g.tier) n++; return n;
+      case 'done': return Object.keys(s.done || {}).length;
+      case 'runReg': return Object.keys(s.runClear || {}).filter(function (r) { return s.runClear[r] > 0; }).length;
+      default: return num(s[g.k]);
+    }
+  }
+  function goalProgress(s, g) {
+    g = typeof g === 'string' ? GOAL[g] : g;
+    var have = Math.min(g.need, goalCount(s, g));
+    return { have: have, need: g.need, done: have >= g.need };
+  }
+  function goalClaimed(s, id) { return !!(s.ach && s.ach[id]); }
+  function goalsReady(s) {
+    return GOALS.filter(function (g) { return !goalClaimed(s, g.id) && goalProgress(s, g).done; }).map(function (g) { return g.id; });
+  }
+  function goalsClaimed(s) { return GOALS.filter(function (g) { return goalClaimed(s, g.id); }).length; }
+  function claimGoal(s, id, today) {
+    var g = GOAL[id];
+    if (!g || goalClaimed(s, id) || !goalProgress(s, g).done) return 0;
+    s.ach = s.ach || {};
+    s.ach[id] = (today || new Date().toISOString()).slice(0, 10);
+    s.coins += g.coins;
+    return g.coins;
+  }
+
   /* art(id) → full picture; art(id, true) → silhouette only (album).
      Every call gets its own gradient ids: the same card is often on two
      screens at once, and a gradient defined inside a hidden screen
@@ -421,7 +487,8 @@
     ATT_DAYS: ATT_DAYS, ATT_COINS: ATT_COINS, canAttend: canAttend, attend: attend, sellPrice: sellPrice, sellOne: sellOne,
     bulkPreview: bulkPreview, sellAllDupes: sellAllDupes, miniReward: miniReward,
     SHARD_GET: SHARD_GET, SHARD_COST: SHARD_COST, toShardOne: toShardOne, shardPreview: shardPreview, shardAllDupes: shardAllDupes,
-    craftCost: craftCost, canCraft: canCraft, craft: craft, art: art, frame: frame, back: back
+    craftCost: craftCost, canCraft: canCraft, craft: craft, art: art, frame: frame, back: back,
+    GOALS: GOALS, GOAL: GOAL, goalProgress: goalProgress, goalsReady: goalsReady, goalsClaimed: goalsClaimed, claimGoal: claimGoal
   };
   if (NODE) module.exports = API;
   else root.MMCards = API;

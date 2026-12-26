@@ -988,7 +988,7 @@
     if (shareOutEl) { shareOutEl.classList.add('hidden'); shareOutEl.value = ''; }
     /* Guard against the last fast tap landing on "다시 하기" and skipping the score. */
     overScr.style.pointerEvents = 'none';
-    setTimeout(function () { overScr.style.pointerEvents = ''; }, 700);
+    setTimeout(function () { overScr.style.pointerEvents = ''; }, 400);
     updateHud();
     if (window.Sfx) {
       /* The music leaves the result screen immediately; the game-over jingle
@@ -3388,7 +3388,7 @@
 
     var calmMode = calm();
     ctx.save();
-    if (S.shake > 0.05 && !calmMode) {
+    if (S.shake > 0.05 && !stillFx()) {
       ctx.translate(rand(-S.shake, S.shake), rand(-S.shake, S.shake));
     }
     drawGrid();

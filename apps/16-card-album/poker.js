@@ -408,7 +408,7 @@
     if (run.daily) {
       var dc = DAILY_COINS, got = null;
       st.coins += dc; st.runs = (st.runs || 0) + 1;
-      if (st.daily && st.daily.date === run.daily) st.daily.won = true;
+      if (st.daily && st.daily.date === run.daily && !st.daily.won) { st.daily.won = true; st.dailyWins = (st.dailyWins || 0) + 1; }
       got = C.giveCard(st, run.boss, run.daily);
       return { gold: g, coins: dc, daily: true, card: got };
     }

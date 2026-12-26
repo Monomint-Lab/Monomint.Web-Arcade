@@ -179,7 +179,8 @@
   function newState() {
     var s = { v: 2, coins: START_COINS, owned: {}, seen: {}, packs: 0, plays: 0, sold: 0, region: 'kr', sinceNew: {}, done: {}, refund: 0,
       stage: 0, wins: 0, battles: 0, deck: [], runClear: {}, runs: 0, pokerBest: 0,
-      att: { n: 0, last: '' }, daily: null };
+      att: { n: 0, last: '' }, daily: null,
+      shards: 0, crafted: 0, ach: {}, weekend: null, weekendWins: 0, dailyWins: 0 };
     REGIONS.forEach(function (r) { s.sinceNew[r.id] = 0; });
     return s;
   }
@@ -194,6 +195,16 @@
     s.runs = num(raw.runs); s.pokerBest = num(raw.pokerBest);
     if (raw.att && typeof raw.att === 'object') s.att = { n: Math.min(ATT_DAYS - 1, num(raw.att.n)), last: typeof raw.att.last === 'string' ? raw.att.last.slice(0, 10) : '' };
     if (raw.daily && typeof raw.daily === 'object' && typeof raw.daily.date === 'string') s.daily = { date: raw.daily.date.slice(0, 10), best: num(raw.daily.best), won: !!raw.daily.won };
+    s.shards = Math.min(999999, num(raw.shards)); s.crafted = num(raw.crafted);
+    s.weekendWins = num(raw.weekendWins); s.dailyWins = num(raw.dailyWins);
+    /* goals reached: id → the day it was claimed (the goal list itself lives in game rules) */
+    if (raw.ach && typeof raw.ach === 'object') Object.keys(raw.ach).slice(0, 80).forEach(function (k) {
+      if (/^[a-z0-9_]{1,24}$/.test(k) && typeof raw.ach[k] === 'string') s.ach[k] = raw.ach[k].slice(0, 10);
+    });
+    /* 주말 보스: wk is that weekend's Saturday, last the day of the latest try */
+    if (raw.weekend && typeof raw.weekend === 'object' && typeof raw.weekend.wk === 'string') s.weekend = {
+      wk: raw.weekend.wk.slice(0, 10), tries: Math.min(9, num(raw.weekend.tries)),
+      last: typeof raw.weekend.last === 'string' ? raw.weekend.last.slice(0, 10) : '', won: !!raw.weekend.won };
     if (raw.runClear && typeof raw.runClear === 'object') REGIONS.forEach(function (r) { var v = Math.min(9, num(raw.runClear[r.id])); if (v) s.runClear[r.id] = v; });
     if (Array.isArray(raw.deck)) raw.deck.slice(0, 5).forEach(function (id) { if (BY_ID[id] && !BY_ID[id].keep && s.deck.indexOf(id) < 0) s.deck.push(id); });
     if (raw.owned && typeof raw.owned === 'object') for (var k in raw.owned) if (BY_ID[k] && !BY_ID[k].keep && num(raw.owned[k]) > 0) s.owned[k] = Math.min(999, num(raw.owned[k]));

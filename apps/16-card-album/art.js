@@ -1077,34 +1077,47 @@
     { m: ['#8a5a0c', '#fff0b0', '#ffffff', '#f2b630', '#fff4c8', '#3a6fd8'], line: '#ffffff', gem: '#4a8dff', glints: 6, ring: true },
     { m: ['#ff7aa8', '#ffe27a', '#8ff0c0', '#7ac8ff', '#c9a2ff', '#ff9ad0'], line: '#ffffff', gem: '#ffffff', glints: 8, ring: true, holo: true }
   ];
-  function decoFrame(card) {
+  /* the stepped outline at inset b with steps of k: used three times, shrinking inwards */
+  function stepPath(b, k) {
+    var L = b, T = b, R = 120 - b, B = 168 - b;
+    return 'M' + h(L) + ' ' + h(T + 2 * k) + ' H' + h(L + k) + ' V' + h(T + k) + ' H' + h(L + 2 * k) + ' V' + h(T) + ' H' + h(R - 2 * k) + ' V' + h(T + k) + ' H' + h(R - k) + ' V' + h(T + 2 * k) + ' H' + h(R) +
+      ' V' + h(B - 2 * k) + ' H' + h(R - k) + ' V' + h(B - k) + ' H' + h(R - 2 * k) + ' V' + h(B) + ' H' + h(L + 2 * k) + ' V' + h(B - k) + ' H' + h(L + k) + ' V' + h(B - 2 * k) + ' H' + h(L) + ' Z';
+  }
+  /* slim: the frame drawn round a whole playing card (its name plate needs room),
+     otherwise the wide frame inside a full picture (pack, mini games) */
+  function decoFrame(card, slim) {
     var id = card.id, tier = card.keep ? 2 : (card.tier || 0), P = DECO[tier], o = '', i;
-    var stops = P.m.map(function (col, k) { return '<stop offset="' + (k / (P.m.length - 1)).toFixed(2) + '" stop-color="' + col + '"/>'; }).join('');
+    var b = slim ? 3.6 : 6, k = slim ? 3.6 : 6, fr = slim ? 11 : 16;
+    var stops = P.m.map(function (col, j) { return '<stop offset="' + (j / (P.m.length - 1)).toFixed(2) + '" stop-color="' + col + '"/>'; }).join('');
     var defs = '<linearGradient id="cfm' + id + '" x1="0" y1="0" x2="1" y2="1"' + (P.holo ? ' gradientTransform="rotate(8)"' : '') + '>' + stops + '</linearGradient>';
     if (P.holo) defs += '<linearGradient id="cfh' + id + '" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".75"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>';
-    var G = 'url(#cfm' + id + ')';
-    var step = 'M0 0H120V168H0Z M6 18 H14 V10 H22 V6 H98 V10 H106 V18 H114 V150 H106 V158 H98 V162 H22 V158 H14 V150 H6 Z';
-    o += '<path d="' + step + '" fill="' + G + '" fill-rule="evenodd"/>';
-    if (P.holo) o += '<path d="' + step + '" fill="url(#cfh' + id + ')" fill-rule="evenodd"/>';
-    o += '<path d="M9 20 H17 V13 H24 V9 H96 V13 H103 V20 H111 V148 H103 V155 H96 V159 H24 V155 H17 V148 H9 Z" fill="none" stroke="' + P.line + '" stroke-width=".7"/>' +
-      '<path d="M12 22 H19 V16 H26 V12 H94 V16 H101 V22 H108 V146 H101 V152 H94 V156 H26 V152 H19 V146 H12 Z" fill="none" stroke="' + G + '" stroke-width="' + (tier >= 3 ? 1.3 : 0.9) + '"/>' +
+    var G = 'url(#cfm' + id + ')', band = 'M0 0H120V168H0Z ' + stepPath(b, k);
+    o += '<path d="' + band + '" fill="' + G + '" fill-rule="evenodd"/>';
+    if (P.holo) o += '<path d="' + band + '" fill="url(#cfh' + id + ')" fill-rule="evenodd"/>';
+    o += '<path d="' + stepPath(b + (slim ? 1.6 : 3), k) + '" fill="none" stroke="' + P.line + '" stroke-width=".7"/>' +
+      (slim ? '' : '<path d="' + stepPath(b + 6, k) + '" fill="none" stroke="' + G + '" stroke-width="' + (tier >= 3 ? 1.3 : 0.9) + '"/>') +
       '<rect x=".6" y=".6" width="118.8" height="166.8" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1"/>';
     /* from 영웅 up, small studs run along the side bands */
-    if (tier >= 3) for (i = 0; i < 9; i++) { var y = 34 + i * 12.5; o += '<circle cx="3" cy="' + h(y) + '" r="1" fill="' + P.line + '"/><circle cx="117" cy="' + h(y) + '" r="1" fill="' + P.line + '"/>'; }
+    if (tier >= 3) for (i = 0; i < 9; i++) { var y = 34 + i * 12.5; o += '<circle cx="' + (b / 2) + '" cy="' + h(y) + '" r="' + (slim ? 0.8 : 1) + '" fill="' + P.line + '"/><circle cx="' + (120 - b / 2) + '" cy="' + h(y) + '" r="' + (slim ? 0.8 : 1) + '" fill="' + P.line + '"/>'; }
     function fan(cx, cy, dir) {
-      var f = '', n = tier >= 4 ? 12 : 8, r = tier >= 4 ? 18 : 16;
-      for (var k = 0; k <= n; k++) { var a = Math.PI * (k / n), x = cx + Math.cos(a) * r, yy = cy + dir * Math.sin(a) * r; f += 'M' + cx + ' ' + cy + ' L' + h(x) + ' ' + h(yy) + ' '; }
-      var arc = function (rr, w) { return '<path d="M' + (cx - rr) + ' ' + cy + ' A' + rr + ' ' + rr + ' 0 0 ' + (dir > 0 ? 0 : 1) + ' ' + (cx + rr) + ' ' + cy + '" fill="none" stroke="' + G + '" stroke-width="' + w + '"/>'; };
+      var f = '', n = tier >= 4 ? 12 : 8, r = tier >= 4 ? fr + 2 : fr;
+      for (var j = 0; j <= n; j++) { var an = Math.PI * (j / n), x = cx + Math.cos(an) * r, yy = cy + dir * Math.sin(an) * r; f += 'M' + cx + ' ' + cy + ' L' + h(x) + ' ' + h(yy) + ' '; }
+      var arc = function (rr, w) { return '<path d="M' + h(cx - rr) + ' ' + cy + ' A' + rr + ' ' + rr + ' 0 0 ' + (dir > 0 ? 0 : 1) + ' ' + h(cx + rr) + ' ' + cy + '" fill="none" stroke="' + G + '" stroke-width="' + w + '"/>'; };
       return '<path d="' + f + '" stroke="' + G + '" stroke-width="1.1"/>' + arc(r, 1.4) + (P.ring ? arc(r + 4, 0.9) : '') +
-        '<circle cx="' + cx + '" cy="' + cy + '" r="' + (tier >= 4 ? 4.4 : 3.6) + '" fill="' + P.gem + '" stroke="' + G + '" stroke-width="1.4"/><circle cx="' + (cx - 1.2) + '" cy="' + (cy + dir * 1.2) + '" r="1.1" fill="#fff"/>';
+        '<circle cx="' + cx + '" cy="' + cy + '" r="' + (tier >= 4 ? 4.4 : 3.6) + '" fill="' + P.gem + '" stroke="' + G + '" stroke-width="1.4"/><circle cx="' + (cx - 1.2) + '" cy="' + h(cy + dir * 1.2) + '" r="1.1" fill="#fff"/>';
     }
-    o += fan(60, 6, 1) + fan(60, 162, -1);
-    /* side jewels at the steps from 희귀 up */
-    if (tier >= 2) [[14, 18], [106, 18], [14, 150], [106, 150]].forEach(function (c) { o += '<path d="M' + c[0] + ' ' + (c[1] - 3.4) + ' l3 3.4 l-3 3.4 l-3 -3.4 Z" fill="' + P.gem + '" stroke="' + P.line + '" stroke-width=".6"/>'; });
-    var spots = [[6, 60, 4], [114, 110, 3.6], [22, 6, 3], [98, 162, 3.4], [114, 40, 3], [6, 128, 3.2], [40, 162, 2.8], [80, 6, 2.8]];
+    o += fan(60, b, 1) + fan(60, 168 - b, -1);
+    /* jewels at the steps from 희귀 up */
+    if (tier >= 2) [[b + k, b + 2 * k], [120 - b - k, b + 2 * k], [b + k, 168 - b - 2 * k], [120 - b - k, 168 - b - 2 * k]].forEach(function (c) { o += '<path d="M' + h(c[0]) + ' ' + h(c[1] - 3) + ' l2.6 3 l-2.6 3 l-2.6 -3 Z" fill="' + P.gem + '" stroke="' + P.line + '" stroke-width=".6"/>'; });
+    var spots = [[b, 60, 4], [120 - b, 110, 3.6], [b + 2 * k, b, 3], [120 - b - 2 * k, 168 - b, 3.4], [120 - b, 40, 3], [b, 128, 3.2], [40, 168 - b, 2.8], [80, b, 2.8]];
     /* each glint is its own group so the page can make it twinkle (see .cgl in style.css) */
     for (i = 0; i < P.glints; i++) { var g = spots[i]; o += '<g class="cgl" style="--d:' + (i * 0.37).toFixed(2) + 's">' + star4(g[0], g[1], g[2] * 1.7, '#fff', 0.35) + star4(g[0], g[1], g[2], '#fff') + '</g>'; }
     return { defs: defs, body: o };
+  }
+  /* frame(card) → the slim frame alone, laid over a whole playing card */
+  function frame(card) {
+    var fr = decoFrame(card, true);
+    return '<svg class="mc-framesvg" viewBox="0 0 120 168" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs>' + fr.defs + '</defs>' + fr.body + '</svg>';
   }
 
   /* 구미호 — drawn by hand on a 300×420 sheet (the 신화 card of 한국) */
@@ -1135,8 +1148,9 @@
     }
     if (bare) return '<svg class="mc-svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><defs>' + defs + '</defs>' + fig + '</svg>';
     var bg = scene(card), style = arguments[2] || STYLE, c = SKY[card.el] || SKY.spirit, dr = style === 'plain' ? { defs: '', body: '' } : dressUp(card, c);
+    /* 'card': the picture inside a playing card, whose frame is laid over the whole card (frame()) */
     var top = style === 'deco' ? decoFrame(card) : { defs: '', body: '' };
-    if (style === 'deco') dr.body = dr.body.replace(/<path d="M3 30[\s\S]*$/, '');   /* the frame replaces the corner filigree */
+    if (style === 'deco' || style === 'card') dr.body = dr.body.replace(/<path d="M3 30[\s\S]*$/, '');   /* the frame replaces the corner filigree */
     return '<svg class="mc-svg" viewBox="0 0 120 168" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs>' + defs + bg.defs + dr.defs + top.defs + '</defs>' + bg.body + dr.body + top.body + fig + '</svg>';
   }
 
@@ -1157,7 +1171,7 @@
       '<text x="50" y="38" text-anchor="middle" font-size="4.4" font-weight="500" fill="#e8cf8a" letter-spacing="1.6" opacity=".85">MYTHIC CARDS</text></svg>';
   }
 
-  var API = { draw: draw, back: back, feats: feats, ARCH: ARCH, mulberry32: mulberry32, REGION_BG: REGION_BG, setStyle: function (v) { STYLE = v; } };
+  var API = { draw: draw, back: back, frame: frame, feats: feats, ARCH: ARCH, mulberry32: mulberry32, REGION_BG: REGION_BG, setStyle: function (v) { STYLE = v; } };
   if (typeof module === 'object' && module.exports) module.exports = API;
   else root.MMArt = API;
 })(typeof window !== 'undefined' ? window : this);

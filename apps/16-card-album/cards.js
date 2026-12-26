@@ -321,7 +321,8 @@
     var u = '_' + (++UID).toString(36);
     return svg.replace(/id="(c[a-z0-9]+)"/g, 'id="$1' + u + '"').replace(/url\(#(c[a-z0-9]+)\)/g, 'url(#$1' + u + ')');
   }
-  function art(id, bare) { var c = BY_ID[id]; return c ? uniq(ART.draw(c, bare)) : ''; }
+  function art(id, bare, style) { var c = BY_ID[id]; return c ? uniq(ART.draw(c, bare, style)) : ''; }
+  function frame(id) { var c = BY_ID[id]; return c ? uniq(ART.frame(c)) : ''; }
   function back() { return uniq(ART.back()); }
 
   var API = {
@@ -333,7 +334,7 @@
     matchup: matchup, mulberry32: mulberry32, rollRarity: rollRarity, newState: newState, sanitize: sanitize, migrate: migrate, oldPrice: oldPrice,
     cardsOf: cardsOf, ownedCount: ownedCount, rarityCount: rarityCount, isDone: isDone, dupes: dupes, packsToGuarantee: packsToGuarantee,
     priceOf: priceOf, setRegion: setRegion, openPack: openPack, sellPrice: sellPrice, sellOne: sellOne,
-    bulkPreview: bulkPreview, sellAllDupes: sellAllDupes, miniReward: miniReward, art: art, back: back
+    bulkPreview: bulkPreview, sellAllDupes: sellAllDupes, miniReward: miniReward, art: art, frame: frame, back: back
   };
   if (NODE) module.exports = API;
   else root.MMCards = API;

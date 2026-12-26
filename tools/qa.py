@@ -65,8 +65,8 @@ PAGES = (
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
     {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.23.1"},
     {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.23.1"},
-    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.3.0"},
-    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.3.0"},
+    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.4.0"},
+    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.4.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
     {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.0"},
     {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.6.0"},
@@ -469,7 +469,7 @@ JS_ALBUM = r"""
                         doneBtn: vis('packDoneBtn'), flipBtn: vis('flipAllBtn'),
                         start: document.getElementById('startBtn').innerText.trim(),
                         pcH: h('#fan .pc-in'), artH: h('#detailCard .mc-art'), artW: (document.querySelector('#detailCard .mc-art') || {getBoundingClientRect: () => ({width: 0})}).getBoundingClientRect().width, faceH: h('#fan .pc.is-flip .mc'), cellH: h('#grid button.cell .mc'), bigH: h('#detailCard .mc'),
-                        fighterH: h('#sideP .fighter .mc'), oddsShown: h('.odds') > 0}, g.state());
+                        fighterH: h('#sideP .fighter .mc'), oddsShown: h('.odds') > 0, loreShown: vis('detailLore')}, g.state());
 }
 """
 
@@ -2811,6 +2811,8 @@ def run(live=False):
                 al_fail("the picture window on the big card is squashed (%sx%spx, expected height ≥ 60%% of width)" % (round(dt["artW"]), dt.get("artH"))); al_ok = False
             if dt is not None and not (dt.get("bigH", 0) >= 300):
                 al_fail("the big card is not visible (height %spx, expected ≥300)" % dt.get("bigH")); al_ok = False
+            if dt is not None and not dt.get("loreShown"):
+                al_fail("the big card has no 신화 노트 line (%s)" % dt); al_ok = False
             if dt is not None and not (dt.get("detailOpen") and dt.get("detail")):
                 al_fail("tapping a collected card did not open it big (%s)" % dt); al_ok = False
             hb = al.get("hub")

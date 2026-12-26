@@ -2843,6 +2843,19 @@
         /* v1.11.0: the blast where each shell comes down, on the foe it followed */
         for (var h = 0; h < e.hit.length; h++) { var uh = unitBy(e.hit[h]); if (uh) blast(uxOf(uh), yOf(uh.x) + yJit(uh.uid) - 26, uh.side, 0, h); }
         if (e.hit.length) { kick(0.3); if (e.side === 0) buzz(25); sfx('castleBig'); }
+      } else if (e.k === 'brace') {   // 영웅 위기 넉백: a shield dome while the hero cannot be hurt
+        add({ k: 'dome', x: ex, y: ey - 22, life: 0.45 });
+        add({ k: 'shove', x: ex, y: ey - 30, dir: e.side === 0 ? 1 : -1, life: 0.4 });
+        add({ k: 'dust', x: ex, y: ey + 8, life: 0.4 });
+      } else if (e.k === 'lastStand') {   // 결사의 충격파: rings burst from the castle at 30%
+        var lsY = e.side === 0 ? Y_BOT : Y_TOP, lsT = t(e.side === 0 ? 'lastStandMine' : 'lastStandTheirs');
+        spBanner = { text: lsT, until: battle.t + 2.4, mine: e.side === 0 };
+        for (var lr = 0; lr < 3; lr++) add({ k: 'shock', x: 195, y: lsY, wait: lr * 0.14, life: 0.9 });
+        add({ k: 'wave', x: 195, y: lsY, life: 0.6 });
+        flash = 0.2; kick(0.3); hold(0.08);
+        if (e.side === 0) buzz(30);
+        sfx('castleBig');
+        say(lsT);
       } else if (e.k === 'event') {
         sfx('event');
         say(eventText(battle.event));

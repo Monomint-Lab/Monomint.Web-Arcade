@@ -9,7 +9,7 @@
   var PACK_V = 'queens-pack-1.0.0';
   var VER = '1.7.0';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
-  var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI, FX = window.QueenFX;
+  var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI, FX = window.QueenFX, Habit = window.QueenHabit;
   var I18N = window.MonoMintI18n || null;
   var DAY_MS = 86400000;
   var HEARTS = 3;
@@ -128,6 +128,13 @@
     if (bankGet().n !== b.n + 1) { return null; }
     track('hint_save', { app_id: APP });
     return { k: 'saved', n: b.n + 1 };
+  }
+  /* 재방문 보상(habit.js): 저금통 자리만큼만 넣고, 넣은 개수를 돌려준다. '오늘 저금' 날짜는 건드리지 않는다 */
+  function bankAdd(k) {
+    var b = bankGet(), add = Math.min(k, BANK_MAX - b.n);
+    if (add < 1) { return 0; }
+    store('bank', { n: b.n + add, day: b.day });
+    return bankGet().n - b.n;
   }
   function nextPractice(pack, level) {
     var list = pack.practice.filter(function (p) { return LEVELS[level].indexOf(p.size) >= 0; });
@@ -596,6 +603,12 @@
     if (S.mode === 'daily' || S.mode === 'practice') { S.newBest = saveBest(time); }
     if (S.mode === 'archive') { saveArchive(S.archDate, { time: time, mistakes: S.mistakes }); }
     S.bankNote = S.hints === 0 ? bankEarn() : null;
+    if (Habit) {
+      Habit.finish({
+        mode: S.mode, date: Kit.dayKeyKST(scored ? S.now : Date.now()), puzzleDate: S.mode === 'archive' ? S.archDate : null,
+        size: S.puzzle.size, time: time, hints: S.hints, mistakes: S.mistakes, goal: UI.goal[S.puzzle.size]
+      });
+    }
     UI.play('win'); FX.win({ lang: lang(), mistakes: S.mistakes, hints: S.hints });
     /* 이 방문에서 실수 없이 이어 푼 판 수 */
     S.clearRun = S.mistakes ? 0 : (S.clearRun || 0) + 1;
@@ -635,6 +648,7 @@
       };
       left(); S.countdown = window.setInterval(left, 1000); nx.hidden = false;
     } else { nx.hidden = true; }
+    if (Habit) { Habit.result(); }
     $('result').hidden = false;
     setPlayVisible(false);
     renderHook(); renderLevels();
@@ -688,6 +702,7 @@
   function route() {
     S.now = Date.now();
     hideBanner();
+    if (Habit && S.pack) { Habit.refresh(); }
     if (S.loadError || !S.pack) {
       setPlayVisible(false); $('result').hidden = true;
       showBanner(t('banner.load'), t('btn.retry'), function () { init(); });
@@ -756,6 +771,16 @@
   }
 
   /* ---------- 이벤트 ---------- */
+
+  if (Habit) {
+    Habit.init({
+      log: log, lang: lang, goal: UI.goal, dayKey: function () { return Kit.dayKeyKST(Date.now()); },
+      sizeOf: function (d) { var p = S.pack && S.pack.byDate[d]; return p ? p.size : null; },
+      bankAdd: bankAdd, bankCount: function () { return bankGet().n; },
+      onBank: function () { if (S.puzzle && S.grid) { renderTools(); } },
+      pause: pauseTimer
+    });
+  }
 
   $('crownIcon').innerHTML = UI.crownSvg();
   $('levels').addEventListener('click', function (e) {

@@ -26,7 +26,7 @@
   })();
   var KEY = DEV ? 'monomint.cardalbum.dev' : 'monomint.cardalbum.v2';   /* 개발자 모드 keeps its own save */
   var OLD_KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.11.0';
+  var VERSION = '2.12.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -329,6 +329,7 @@
     $('revealTag').textContent = ''; $('revealTag').className = 'reveal-tag';
     $('rays').className = 'rays';
     $('packSum').textContent = '';
+    if ($('packProg')) $('packProg').hidden = true;
     ['flipAllBtn', 'packDoneBtn', 'packAgainBtn'].forEach(function (id) { $(id).hidden = true; });
     show('pack');
     if (SND) SND.crinkle();
@@ -511,6 +512,7 @@
     if (ups.length) txt += ' · ' + ups.slice(0, 2).join(' · ');
     $('packSum').textContent = txt;
     if (ups.length && SND) SND.flip(3);
+    packProgress();
     $('flipAllBtn').hidden = true;
     $('packDoneBtn').hidden = false;
     var ag = $('packAgainBtn'), price = C.priceOf(lastKind);
@@ -518,6 +520,23 @@
     ag.setAttribute('data-price', fmt(price));
     ag.innerHTML = '<span>' + t(lastKind === 'premium' ? 'againPremium' : 'again') + '</span>';
     if (pack.res.completed) setTimeout(function () { showDone(pack ? pack.res.reg : st.region); }, reduce ? 0 : 900);
+  }
+  /* the album line climbs from what you had to what you have now */
+  function packProgress() {
+    var reg = pack.res.reg, after = C.ownedCount(st, reg), nNew = pack.res.cards.filter(function (x) { return x.isNew; }).length, before = Math.max(0, after - nNew);
+    var box = $('packProg'); if (!box) return;
+    box.hidden = false;
+    box.innerHTML = '<span class="pp-l">' + esc(t('albumLine', { name: regName(reg) })) + '</span><b class="pp-n num">' + before + '/' + C.REGION_SIZE + '</b>' +
+      (nNew ? '<em class="pp-up">+' + nNew + '</em>' : '') + '<span class="pp-bar"><i style="width:' + (before / C.REGION_SIZE * 100) + '%"></i></span>';
+    if (!nNew) return;
+    var num = box.querySelector('.pp-n'), bar = box.querySelector('.pp-bar i'), k = before;
+    setTimeout(function () { bar.style.width = (after / C.REGION_SIZE * 100) + '%'; }, reduce ? 0 : 200);
+    (function up() {
+      if (k >= after || !pack) { num.textContent = after + '/' + C.REGION_SIZE; return; }
+      k++; num.textContent = k + '/' + C.REGION_SIZE; num.classList.remove('is-bump'); void num.offsetWidth; num.classList.add('is-bump');
+      if (SND) SND.note(Math.min(10, k % 11), 'ch');
+      setTimeout(up, reduce ? 0 : 220);
+    })();
   }
   function packDone() {
     if (!pack) { show('album'); return; }
@@ -1222,6 +1241,24 @@
     rd = r; picked = []; pBusy = false;
     show('poker');
     if (SND) SND.slide();
+    if (r.boss) bossIntro(r);
+  }
+  /* the boss steps in: the card fills the screen with its name and rule, a tap or 2 s moves on */
+  function bossIntro(r) {
+    var old = document.getElementById('bossIntro'); if (old) old.parentNode.removeChild(old);
+    if (reduce) return;
+    var foe = C.BY_ID[r.foe], rule = r.rule ? P.RULES[[5, 10, 15, 20, 25, 30].filter(function (k) { return P.RULES[k].id === r.rule; })[0]] : null;
+    var o = document.createElement('div'); o.id = 'bossIntro'; o.className = 'boss-intro'; o.setAttribute('aria-hidden', 'true');
+    o.innerHTML = '<div class="bi-in"><p class="bi-kicker">' + esc(t('bossCome')) + '</p><div class="bi-card">' + cardHTML(foe.id, { md: true, plain: true }) + '</div>' +
+      '<p class="bi-name">' + esc(nameOf(foe)) + '</p><p class="bi-hp">' + esc(t('hpLeft', { n: fmt(r.hp), m: fmt(r.maxHp) })) + '</p>' +
+      (rule ? '<p class="bi-rule">' + esc(t('bossRule', { r: en() ? rule.en : rule.ko })) + '</p>' : '') + '</div>';
+    document.body.appendChild(o);
+    var gone = false;
+    function close() { if (gone) return; gone = true; o.classList.add('is-out'); setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 380); }
+    o.addEventListener('click', close);
+    setTimeout(close, 2200);
+    if (SND) { SND.tell(4); setTimeout(function () { if (!gone && SND) SND.boom(true); }, 420); }
+    buzz([30, 60, 40]);
   }
   function renderPoker() {
     if (!rd) return;
@@ -1386,7 +1423,10 @@
     var rec = n > (st.pokerBest || 0) && (st.pokerBest || 0) > 0;
     if (n > (st.pokerBest || 0)) { st.pokerBest = n; save(); }
     if (run && n > (run.best || 0)) { run.best = n; run.bestHand = hand; saveRun(); }
-    var word = lv >= 3 ? t('hit.over') : ko ? t('hit.ko') : lv >= 2 ? t('hit.big') : '';
+    /* a hit bigger than the last one in this battle keeps a rising streak going */
+    if (rd.lastHit && n > rd.lastHit) rd.streak = (rd.streak || 1) + 1; else rd.streak = 1;
+    rd.lastHit = n;
+    var word = lv >= 3 ? t('hit.over') : ko ? t('hit.ko') : lv >= 2 ? t('hit.big') : rd.streak >= 2 ? t('hit.streak', { n: rd.streak }) : '';
     if (word || rec) hitWord(word || t('hit.rec'), word ? lv : 2, word && rec ? t('hit.rec') : '');
   }
   function afterPlay() {
@@ -1400,12 +1440,12 @@
       if (SND) SND.miss();
     } else if (out.daily) {
       var dcard = out.card ? C.BY_ID[out.card.id] : null;
-      showRunEnd(t('dailyWonT'), t('dailyWonB', { n: fmt(out.coins), name: dcard ? nameOf(dcard) : '' }) + (out.card && out.card.isNew ? ' ' + t('dailyNewCard') : ''), true);
+      showRunEnd(t('dailyWonT'), t('dailyWonB', { n: fmt(out.coins), name: dcard ? nameOf(dcard) : '' }) + (out.card && out.card.isNew ? ' ' + t('dailyNewCard') : ''), true, out.card ? out.card.id : null);
       if (SND) SND.fanfare();
       flash();
       renderWallets();
     } else if (out.coins) {
-      showRunEnd(t('runWonT', { reg: regName(run.reg) }), t('runWonB', { n: fmt(out.coins) }) + (out.first ? ' ' + t('runFirstB') : ''), true);
+      showRunEnd(t('runWonT', { reg: regName(run.reg) }), t('runWonB', { n: fmt(out.coins) }) + (out.first ? ' ' + t('runFirstB') : ''), true, rd.foe);
       if (SND) SND.coin();
       flash();
       renderWallets();
@@ -1415,15 +1455,35 @@
       rd = null; show('run');
     }
   }
-  function showRunEnd(title, body, won) {
+  function showRunEnd(title, body, won, cardId) {
     $('runEndTitle').textContent = title; $('runEndBody').textContent = body;
     var r = run;
+    $('runEndCard').innerHTML = won && cardId ? cardHTML(cardId, { md: true }) : '';
+    if (won) confetti();
     shareText = r && r.daily ? t('shareDaily', { date: dateLabel(r.daily), reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() })
       : r ? t('shareRun', { reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), d: r.d || 0, n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() }) : '';
     $('runEndBest').textContent = r && r.best ? t('runBest', { n: fmt(r.best), hand: r.bestHand ? handName(r.bestHand) : '' }) : '';
     $('runEndCopy').hidden = !shareText; $('runEndCopy').textContent = t('copyResult');
     $('runEndAgain').hidden = !(r && !r.daily);
     $('runEndSheet').hidden = false; $('runEndOk').focus();
+  }
+  /* paper strips fall across the whole screen after a cleared expedition */
+  function confetti() {
+    if (reduce) return;
+    var fx = $('fx'), W = window.innerWidth || 400, H = window.innerHeight || 700, cols = ['#ffd98a', '#ff9e5a', '#8fd3ff', '#c9a2ff', '#a6f0c9', '#fff'];
+    var n = Math.min(46, FX_MAX - fx.childElementCount);
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('i'); p.className = 'confetti';
+      var x = Math.random() * W, dur = 1400 + Math.random() * 1200, rot = Math.round(Math.random() * 720 - 360), dx = Math.random() * 120 - 60;
+      p.style.left = x + 'px'; p.style.top = '-20px'; p.style.background = cols[i % cols.length];
+      fx.appendChild(p);
+      if (p.animate) p.animate([
+        { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+        { transform: 'translate(' + dx + 'px,' + (H * 0.6) + 'px) rotate(' + rot + 'deg)', opacity: 1, offset: .7 },
+        { transform: 'translate(' + (dx * 1.5) + 'px,' + (H + 40) + 'px) rotate(' + (rot * 1.4) + 'deg)', opacity: 0 }
+      ], { duration: dur, delay: Math.random() * 300, easing: 'cubic-bezier(.3,.6,.5,1)', fill: 'both' });
+      kill(p, dur + 400);
+    }
   }
   var shareText = '';
   function pageUrl() { return location.origin + location.pathname.replace(/index\.html$/, ''); }

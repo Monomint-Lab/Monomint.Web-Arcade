@@ -1703,6 +1703,18 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 /* the two tool zones sit in the one tool row; a thin dashed line starts each zone */
 .t-zone { display: contents; }
 .t-zone[hidden] { display: none; }
+/* 상성: enemy main class and my class that beats it */
+.vs-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 0; }
+.vs-row[hidden] { display: none; }
+.vs-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 999px; font-size: 16px; font-weight: 900; white-space: nowrap; }
+.vs-chip small { font-size: 13px; font-weight: 800; }
+.vs-chip svg { width: 20px; height: 20px; }
+.vs-chip--foe { background: #FBE1DB; color: #7A241B; }
+.vs-chip--mine { background: #DDF2E2; color: #185A2C; }
+@media (max-width: 360px) { .vs-row { gap: 4px; } .vs-chip { gap: 3px; padding: 3px 6px; font-size: 14px; } .vs-chip small { font-size: 12px; } .vs-chip svg { width: 16px; height: 16px; } }
+.rec-mark { position: absolute; top: 3px; right: 3px; padding: 0 4px; border-radius: 6px; background: #1F6B36; color: #FFFFFF; font-size: 11px; font-weight: 900; line-height: 16px; }
+.rec-mark--slot { top: auto; right: auto; left: 3px; bottom: 3px; }
+.u-card--bench.is-rec { border-color: #1F6B36; }
 /* prep screen */
 .screen--prep .pk-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 22px 0 8px; padding-top: 14px; border-top: 2px dashed var(--line); font-size: 18px; font-weight: 900; }
 .screen--prep .pk-title:first-of-type { margin-top: 6px; padding-top: 0; border-top: 0; }

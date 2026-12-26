@@ -18,7 +18,7 @@
   var LORE = (NODE ? require('./cards-lore.js') : root.MM_CARD_LORE) || {};   /* one more line per card; optional */
   var ART = NODE ? require('./art.js') : root.MMArt;
 
-  var VERSION = '2.9.0';
+  var VERSION = '2.10.0';
 
   /* ---------- rarity ---------- */
   /* rate: 기본 팩 (100) · prem: 황금 팩 (300). Both add up to 100%. Selling a
@@ -178,7 +178,8 @@
   /* ---------- state ---------- */
   function newState() {
     var s = { v: 2, coins: START_COINS, owned: {}, seen: {}, packs: 0, plays: 0, sold: 0, region: 'kr', sinceNew: {}, done: {}, refund: 0,
-      stage: 0, wins: 0, battles: 0, deck: [], runClear: {}, runs: 0, pokerBest: 0 };
+      stage: 0, wins: 0, battles: 0, deck: [], runClear: {}, runs: 0, pokerBest: 0,
+      att: { n: 0, last: '' }, daily: null };
     REGIONS.forEach(function (r) { s.sinceNew[r.id] = 0; });
     return s;
   }
@@ -191,6 +192,8 @@
     s.region = REG[raw.region] ? raw.region : 'kr';
     s.stage = Math.min(30, num(raw.stage)); s.wins = num(raw.wins); s.battles = num(raw.battles);
     s.runs = num(raw.runs); s.pokerBest = num(raw.pokerBest);
+    if (raw.att && typeof raw.att === 'object') s.att = { n: Math.min(ATT_DAYS - 1, num(raw.att.n)), last: typeof raw.att.last === 'string' ? raw.att.last.slice(0, 10) : '' };
+    if (raw.daily && typeof raw.daily === 'object' && typeof raw.daily.date === 'string') s.daily = { date: raw.daily.date.slice(0, 10), best: num(raw.daily.best), won: !!raw.daily.won };
     if (raw.runClear && typeof raw.runClear === 'object') REGIONS.forEach(function (r) { var v = Math.min(9, num(raw.runClear[r.id])); if (v) s.runClear[r.id] = v; });
     if (Array.isArray(raw.deck)) raw.deck.slice(0, 5).forEach(function (id) { if (BY_ID[id] && !BY_ID[id].keep && s.deck.indexOf(id) < 0) s.deck.push(id); });
     if (raw.owned && typeof raw.owned === 'object') for (var k in raw.owned) if (BY_ID[k] && !BY_ID[k].keep && num(raw.owned[k]) > 0) s.owned[k] = Math.min(999, num(raw.owned[k]));
@@ -239,11 +242,11 @@
      300-coin 황금 팩. Cards come back rarest last, like the back of a real
      pack. Returns {reg, kind, cards:[{id,isNew,guaranteed}], guaranteed,
      completed, bonus, keepsake} or null when coins are short. */
-  function openPack(s, rnd, reg, kind, today) {
+  function openPack(s, rnd, reg, kind, today, free) {
     rnd = rnd || Math.random;
     reg = REG[reg] ? reg : s.region;
     kind = kind === 'premium' ? 'premium' : 'basic';
-    var price = priceOf(kind);
+    var price = free ? 0 : priceOf(kind);
     if (s.coins < price) return null;
     var list = cardsOf(reg);
     s.coins -= price;
@@ -278,6 +281,30 @@
       keepsake = 'k' + reg; s.owned[keepsake] = 1;
     }
     return { reg: reg, kind: kind, cards: out, guaranteed: guaranteed, completed: completed, bonus: bonus, keepsake: keepsake };
+  }
+
+  /* one card given as a reward (not from a pack): counts toward the album like a pulled card */
+  function giveCard(s, id, today) {
+    var c = BY_ID[id]; if (!c || c.keep) return null;
+    var isNew = !s.owned[id];
+    s.owned[id] = Math.min(999, (s.owned[id] || 0) + 1);
+    s.seen[id] = 1;
+    var reg = c.reg, completed = false;
+    if (!s.done[reg] && ownedCount(s, reg) === REGION_SIZE) {
+      s.done[reg] = (today || new Date().toISOString()).slice(0, 10);
+      completed = true; s.coins += COMPLETE_BONUS; s.owned['k' + reg] = 1;
+    }
+    return { id: id, isNew: isNew, completed: completed };
+  }
+  /* 7-day check-in: one claim a day, days need not be in a row; day 7 is a free golden pack */
+  var ATT_DAYS = 7, ATT_COINS = [20, 30, 40, 50, 60, 80];
+  function canAttend(s, today) { return !s.att || s.att.last !== today; }
+  function attend(s, rnd, today) {
+    if (!canAttend(s, today)) return null;
+    var a = s.att || { n: 0, last: '' }, day = a.n + 1;
+    s.att = { n: day % ATT_DAYS, last: today };
+    if (day < ATT_DAYS) { s.coins += ATT_COINS[day - 1]; return { day: day, coins: ATT_COINS[day - 1] }; }
+    return { day: day, coins: 0, pack: openPack(s, rnd, s.region, 'premium', today, true) };
   }
 
   function sellPrice(id) { return RARITIES[BY_ID[id].tier].sell; }
@@ -335,7 +362,8 @@
     GUARANTEE_EVERY: GUARANTEE_EVERY, COMPLETE_BONUS: COMPLETE_BONUS, MINI_REWARD: MINI_REWARD,
     matchup: matchup, mulberry32: mulberry32, rollRarity: rollRarity, newState: newState, sanitize: sanitize, migrate: migrate, oldPrice: oldPrice,
     cardsOf: cardsOf, ownedCount: ownedCount, rarityCount: rarityCount, isDone: isDone, dupes: dupes, packsToGuarantee: packsToGuarantee,
-    priceOf: priceOf, setRegion: setRegion, openPack: openPack, sellPrice: sellPrice, sellOne: sellOne,
+    priceOf: priceOf, setRegion: setRegion, openPack: openPack, giveCard: giveCard,
+    ATT_DAYS: ATT_DAYS, ATT_COINS: ATT_COINS, canAttend: canAttend, attend: attend, sellPrice: sellPrice, sellOne: sellOne,
     bulkPreview: bulkPreview, sellAllDupes: sellAllDupes, miniReward: miniReward, art: art, frame: frame, back: back
   };
   if (NODE) module.exports = API;

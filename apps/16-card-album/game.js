@@ -26,7 +26,7 @@
   })();
   var KEY = DEV ? 'monomint.cardalbum.dev' : 'monomint.cardalbum.v2';   /* 개발자 모드 keeps its own save */
   var OLD_KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.9.0';
+  var VERSION = '2.10.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -99,7 +99,9 @@
     o = o || {};
     var c = C.BY_ID[id], R = C.RARITIES[c.tier], rg = C.REG[c.reg];
     var foot = c.keep ? rg.code + ' · KEEPSAKE' : rg.code + ' ' + pad3(c.n) + '/' + pad3(C.REGION_SIZE);
-    return '<div class="mc r-' + c.r + (c.keep ? ' is-keep' : '') + (o.sm ? ' mc--sm' : '') + (o.md ? ' mc--md' : '') + '" style="--el:' + C.ELEMENTS[c.el].color + '">' +
+    /* collected copies show on the card: Lv5 a silver frame, Lv9 a gold one (same picture) */
+    var cnt = c.keep || o.plain ? 0 : (st.owned[id] || 0), vr = cnt >= 9 ? 2 : cnt >= 5 ? 1 : 0;
+    return '<div class="mc r-' + c.r + (c.keep ? ' is-keep' : '') + (vr ? ' vr-' + vr : '') + (o.sm ? ' mc--sm' : '') + (o.md ? ' mc--md' : '') + '" style="--el:' + C.ELEMENTS[c.el].color + '">' +
       '<div class="mc-face"><div class="mc-in">' +
         '<p class="mc-top"><span class="mc-name">' + esc(nameOf(c)) + '</span><span class="mc-hp num">' + t('hp') + ' <em>' + c.hp + '</em></span></p>' +
         '<div class="mc-art">' + C.art(id, false, 'card') + '<i class="mc-foil"></i></div>' +
@@ -108,7 +110,7 @@
         '<p class="mc-stats"><span>' + t('atk') + '<b>' + c.atk + '</b></span><span>' + t('hp') + '<b>' + c.hp + '</b></span></p>' +
         '<p class="mc-foot"><span>' + foot + '</span><span class="mc-rar">' + R.code + ' ' + R.mark + '</span></p>' +
       '</div><i class="mc-foil"></i><i class="mc-glitter"></i><span class="mc-frame">' + C.frame(id) + '<i class="mc-rim"></i></span></div>' +
-      '<i class="mc-glare"></i>' + (o.isNew ? '<b class="mc-new">' + t('newBadge') + '</b>' : '') + '</div>';
+      '<i class="mc-glare"></i>' + (vr ? '<i class="mc-vr" aria-hidden="true"></i><b class="mc-vr-tag">' + (vr === 2 ? 'Lv9' : 'Lv5') + '</b>' : '') + (o.isNew ? '<b class="mc-new">' + t('newBadge') + '</b>' : '') + '</div>';
   }
   function backHTML() { return '<div class="pc-back"><div class="mc-back">' + C.back() + '</div></div>'; }
   var PACK_COL = {
@@ -188,6 +190,29 @@
     pb.firstElementChild.textContent = pb.disabled ? t('premiumNeed', { n: fmt(C.PREMIUM_PRICE - st.coins) }) : t('openPremium');
     pb.classList.toggle('has-price', !pb.disabled);
     pb.setAttribute('aria-label', pb.disabled ? t('premiumNeed', { n: fmt(C.PREMIUM_PRICE - st.coins) }) : t('a11y.premium', { p: fmt(C.PREMIUM_PRICE) }));
+    renderAtt();
+    var dp = P && P.dailyPlan(today());
+    if (dp) $('runSub').textContent = P.dailyOpen(st, today()) ? t('runSubDaily', { reg: regName(dp.reg) }) : t('runSub');
+  }
+  /* 7-day check-in strip: days need not be in a row, day 7 is a free golden pack */
+  function renderAtt() {
+    var box = $('attBox'); if (!box) return;
+    var a = st.att || { n: 0, last: '' }, can = C.canAttend(st, today()), html = '';
+    for (var i = 0; i < C.ATT_DAYS; i++) {
+      var got = i < a.n, now = can && i === a.n, last = i === C.ATT_DAYS - 1;
+      html += '<li class="att-d' + (got ? ' is-got' : '') + (now ? ' is-now' : '') + (last ? ' is-gold' : '') + '"><b>' + (i + 1) + '</b><span>' + (last ? esc(t('attGold')) : '+' + C.ATT_COINS[i]) + '</span></li>';
+    }
+    box.innerHTML = '<p class="att-h">' + esc(t('attTitle')) + '<span>' + esc(t('attCount', { n: a.n })) + '</span></p><ol class="att-row">' + html + '</ol>' +
+      '<button class="btn-ghost att-btn" id="attBtn" type="button"' + (can ? '' : ' disabled') + '>' + esc(can ? (a.n === C.ATT_DAYS - 1 ? t('attClaimGold') : t('attClaim', { n: C.ATT_COINS[a.n] })) : t('attDone')) + '</button>';
+  }
+  function claimAtt() {
+    var res = C.attend(st, rnd, today());
+    if (!res) return;
+    save();
+    if (SND) SND.coin();
+    var btn = $('attBtn');
+    if (res.coins) { coinsFly(btn, 8); renderWallets(); renderHome(); $('liveText').textContent = t('attGot', { n: res.coins }); return; }
+    if (res.pack) { flash(); showPack(res.pack, 'premium'); }
   }
 
   /* ---------- effects (≤ 60 particles live, transform/opacity only) ---------- */
@@ -1073,9 +1098,10 @@
       var d = P.runDiff(st, runReg), boss = C.cardsOf(runReg)[C.REGION_SIZE - 1], first = !(st.runClear && st.runClear[runReg]);
       $('runBoss').innerHTML = '<div class="run-boss-card">' + cardHTML(boss.id, { sm: true }) + '</div><p><b>' + esc(t('runBossLine', { name: nameOf(boss) })) + '</b>' +
         esc(t('runDiffLine', { d: d + 1 })) + '<br>' + esc(t('runRewardLine', { n: fmt(P.runReward(d, first)) })) + (first ? ' · ' + esc(t('runFirst')) : '') + '</p>';
+      renderDaily();
       return;
     }
-    $('runTitle').textContent = t('runOn', { reg: regName(run.reg) });
+    $('runTitle').textContent = run.daily ? t('dailyOn', { reg: regName(run.reg) }) : t('runOn', { reg: regName(run.reg) });
     $('runGold').textContent = road(run.gold);
     $('runRelics').innerHTML = run.relics.length ? run.relics.map(function (id) { return '<span class="relic" title="' + esc(relicDesc(id)) + '"><b>' + esc(relicName(id)) + '</b>' + esc(relicDesc(id)) + '</span>'; }).join('') : '<span class="relic relic--none">' + esc(t('noRelic')) + '</span>';
     var can = P.choices(run), html = '';
@@ -1112,6 +1138,25 @@
     svg.setAttribute('width', br.width); svg.setAttribute('height', br.height);
     svg.innerHTML = lines;
     box.insertBefore(svg, box.firstChild);
+  }
+  /* 오늘의 원정 card on the expedition screen: everyone gets the same map today, one try */
+  function dateLabel(d) { var p = d.split('-'); return en() ? (+p[1]) + '/' + (+p[2]) : (+p[1]) + '월 ' + (+p[2]) + '일'; }
+  function renderDaily() {
+    var box = $('dailyBox'); if (!box || !P) return;
+    var d = today(), p = P.dailyPlan(d), boss = C.BY_ID[p.boss], open = P.dailyOpen(st, d), rec = st.daily && st.daily.date === d ? st.daily : null;
+    box.innerHTML = '<div class="daily-card">' + cardHTML(boss.id, { sm: true, plain: true }) + '</div><div class="daily-txt">' +
+      '<p class="daily-h">' + esc(t('dailyTitle')) + ' <span>' + esc(dateLabel(d)) + '</span></p>' +
+      '<p class="daily-b">' + esc(t('dailyLine', { reg: regName(p.reg), name: nameOf(boss) })) + '</p>' +
+      (open ? '<p class="daily-r">' + esc(t('dailyReward', { n: p.coins, name: nameOf(boss) })) + '</p>'
+        : '<p class="daily-r">' + esc(t(rec && rec.won ? 'dailyWonLine' : 'dailyTriedLine', { n: fmt(rec ? rec.best : 0) })) + '</p>') +
+      '<button class="btn-ghost btn-ghost--gold daily-btn" id="dailyStart" type="button"' + (open ? '' : ' disabled') + '>' + esc(open ? t('dailyStart') : t('dailyTomorrow')) + '</button></div>';
+  }
+  function startDaily() {
+    if (!P || (run && !run.over)) return;
+    var r = P.newDailyRun(st, today());
+    if (!r) { renderDaily(); return; }
+    run = r; save(); saveRun(); renderRun();
+    if (SND) SND.slide();
   }
   var NODE_ICON = { fight: '⚔', event: '?', shop: '◈', spring: '♨', boss: '♛' };
   function startRun() {
@@ -1173,7 +1218,7 @@
     var foe = C.BY_ID[rd.foe];
     $('pokerTitle').textContent = rd.boss ? t('bossFight') : t('fightN', { n: run ? run.row + 1 : rd.n });
     $('pokerCount').textContent = t('pokerCount', { p: rd.plays, s: rd.swaps });
-    $('foeCard').innerHTML = cardHTML(foe.id, { sm: true });
+    $('foeCard').innerHTML = cardHTML(foe.id, { sm: true, plain: true });
     $('foeName').textContent = nameOf(foe) + ' · ' + elName(foe.el);
     $('foeHp').style.width = Math.max(0, rd.hp / rd.maxHp * 100) + '%';
     $('foeHpText').textContent = t('hpLeft', { n: fmt(rd.hp), m: fmt(rd.maxHp) });
@@ -1339,6 +1384,12 @@
     if (out.lost) {
       showRunEnd(t('runLostT'), t('runLostB', { name: nameOf(C.BY_ID[rd.foe]) }), false);
       if (SND) SND.miss();
+    } else if (out.daily) {
+      var dcard = out.card ? C.BY_ID[out.card.id] : null;
+      showRunEnd(t('dailyWonT'), t('dailyWonB', { n: fmt(out.coins), name: dcard ? nameOf(dcard) : '' }) + (out.card && out.card.isNew ? ' ' + t('dailyNewCard') : ''), true);
+      if (SND) SND.fanfare();
+      flash();
+      renderWallets();
     } else if (out.coins) {
       showRunEnd(t('runWonT', { reg: regName(run.reg) }), t('runWonB', { n: fmt(out.coins) }) + (out.first ? ' ' + t('runFirstB') : ''), true);
       if (SND) SND.coin();
@@ -1353,7 +1404,8 @@
   function showRunEnd(title, body, won) {
     $('runEndTitle').textContent = title; $('runEndBody').textContent = body;
     var r = run;
-    shareText = r ? t('shareRun', { reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), d: r.d || 0, n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() }) : '';
+    shareText = r && r.daily ? t('shareDaily', { date: dateLabel(r.daily), reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() })
+      : r ? t('shareRun', { reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), d: r.d || 0, n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() }) : '';
     $('runEndBest').textContent = r && r.best ? t('runBest', { n: fmt(r.best), hand: r.bestHand ? handName(r.bestHand) : '' }) : '';
     $('runEndCopy').hidden = !shareText; $('runEndCopy').textContent = t('copyResult');
     $('runEndSheet').hidden = false; $('runEndOk').focus();
@@ -1419,6 +1471,8 @@
     $('shopList').addEventListener('click', function (e) { var b = e.target.closest('.shop-item'); if (b) buyRelic(b.getAttribute('data-id')); });
     $('shopDone').addEventListener('click', function () { P.leaveShop(run); saveRun(); $('shopSheet').hidden = true; renderRun(); });
     $('runEndOk').addEventListener('click', closeRunEnd);
+    $('dailyBox').addEventListener('click', function (e) { if (e.target.closest('#dailyStart')) startDaily(); });
+    $('attBox').addEventListener('click', function (e) { if (e.target.closest('#attBtn')) claimAtt(); });
     $('runEndCopy').addEventListener('click', function () { if (shareText) copyText(shareText, $('runEndCopy')); });
     $('hand').addEventListener('click', function (e) { var b = e.target.closest('.hc'); if (b) tapHand(+b.getAttribute('data-i')); });
     $('playBtn').addEventListener('click', doPlay);
@@ -1583,9 +1637,11 @@
   function devUi() {
     var K = en() ? { t: 'Developer mode', s: 'Separate save · your real album is untouched', cards: 'Cards & coins', all: 'Open all 400 cards', coin: 'Coins +10,000', reset: 'Reset this save',
       pack: 'Pack opening (top card of this tier)', frame: 'Frame by rarity (opens the big card)', mini: 'Mini games', duel: 'Card duel stage', go: 'Start', run: 'Myth expedition', diff: 'Level', start: 'New expedition', boss: 'Straight to boss',
+      daily: 'Daily rewards', attNext: 'Check-in: next day', dailyReset: 'Reopen today\'s expedition', lv5: 'All owned ×5 (silver)', lv9: 'All owned ×9 (gold)',
       poker: 'Hand battle stage', off: 'Turn developer mode off', close: 'Close', badge: 'DEV', note: 'Region: the one picked on the home screen' }
       : { t: '개발자 모드', s: '저장은 따로 · 진짜 앨범은 그대로예요', cards: '카드 · 코인', all: '400장 모두 열기', coin: '코인 +10,000', reset: '이 저장 초기화',
       pack: '팩 뜯기 연출 (이 등급이 맨 위에)', frame: '등급별 액자 (큰 카드로 열기)', mini: '미니게임', duel: '카드 대결 스테이지', go: '시작', run: '신화 원정', diff: '난이도', start: '새 원정', boss: '보스 바로',
+      daily: '매일 보상', attNext: '출석 하루 넘기기', dailyReset: '오늘의 원정 다시 열기', lv5: '가진 카드 5장씩 (은빛)', lv9: '가진 카드 9장씩 (금빛)',
       poker: '족보 배틀 스테이지', off: '개발자 모드 끄기', close: '닫기', badge: 'DEV', note: '지역은 첫 화면에서 고른 지역이에요' };
     var tiers = C.RARITIES.map(function (r, i) { return '<button class="btn-ghost dev-b" type="button" data-dev="%" data-n="' + i + '">' + esc(en() ? r.en : r.ko) + '</button>'; }).join('');
     var html = '<div class="sheet-in dev-in" role="dialog" aria-modal="true" aria-labelledby="devTitle">' +
@@ -1596,6 +1652,7 @@
       '<h3 class="dev-h">' + K.mini + '</h3><div class="dev-row"><button class="btn-ghost dev-b" type="button" data-dev="m1">' + esc(t('miniTitle')) + '</button><button class="btn-ghost dev-b" type="button" data-dev="m2">' + esc(t('memTitle')) + '</button><button class="btn-ghost dev-b" type="button" data-dev="m3">' + esc(t('quizTitle')) + '</button></div>' +
       '<h3 class="dev-h">' + K.duel + '</h3><div class="dev-row"><input class="dev-num" id="devDuelN" type="number" min="1" max="30" value="1" aria-label="' + K.duel + '"><button class="btn-ghost dev-b" type="button" data-dev="duel">' + K.go + '</button></div>' +
       '<h3 class="dev-h">' + K.run + '</h3><div class="dev-row"><label class="dev-lab">' + K.diff + ' <input class="dev-num" id="devRunD" type="number" min="0" max="9" value="0"></label><button class="btn-ghost dev-b" type="button" data-dev="run">' + K.start + '</button><button class="btn-ghost dev-b" type="button" data-dev="boss">' + K.boss + '</button></div>' +
+      '<h3 class="dev-h">' + K.daily + '</h3><div class="dev-row"><button class="btn-ghost dev-b" type="button" data-dev="attNext">' + K.attNext + '</button><button class="btn-ghost dev-b" type="button" data-dev="dailyReset">' + K.dailyReset + '</button><button class="btn-ghost dev-b" type="button" data-dev="lv5">' + K.lv5 + '</button><button class="btn-ghost dev-b" type="button" data-dev="lv9">' + K.lv9 + '</button></div>' +
       '<h3 class="dev-h">' + K.poker + '</h3><div class="dev-row"><input class="dev-num" id="devPokerN" type="number" min="1" max="30" value="1" aria-label="' + K.poker + '"><button class="btn-ghost dev-b" type="button" data-dev="poker">' + K.go + '</button></div>' +
       '<div class="dev-row dev-end"><button class="btn-ghost dev-b" type="button" data-dev="off">' + K.off + '</button><button class="btn-ghost btn-ghost--gold dev-b" type="button" data-dev="close">' + K.close + '</button></div></div>';
     var sheet = document.createElement('div'); sheet.className = 'sheet'; sheet.id = 'devSheet'; sheet.hidden = true; sheet.innerHTML = html;
@@ -1620,6 +1677,9 @@
       else if (k === 'run') devRun(+$('devRunD').value, false);
       else if (k === 'boss') devRun(+$('devRunD').value, true);
       else if (k === 'poker') devFight(+$('devPokerN').value);
+      else if (k === 'attNext') { if (st.att) st.att.last = ''; save(); devClose(); show('home'); }
+      else if (k === 'dailyReset') { st.daily = null; save(); devClose(); show('run'); }
+      else if (k === 'lv5' || k === 'lv9') { var m = k === 'lv9' ? 9 : 5; for (var id in st.owned) if (st.owned[id] > 0 && C.BY_ID[id] && !C.BY_ID[id].keep) st.owned[id] = Math.max(st.owned[id], m); save(); devClose(); view = st.region; show('album'); }
       else if (k === 'off') devOff();
       else devClose();
     });

@@ -523,6 +523,9 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .event-banner.is-good.is-mine, .event-banner.is-bad.is-theirs { box-shadow: inset 0 0 0 2px #40A05A; }
 .event-banner.is-bad.is-mine, .event-banner.is-good.is-theirs { box-shadow: inset 0 0 0 2px #D64032; }
 .event-banner[hidden] { display: none; }
+/* 손맛: the enemy commander's warning, larger, red, between two hazard stripes */
+.event-banner.is-boss { left: 8px; right: 8px; padding: 14px 12px; background: #8E2318; color: #FFF3D2; font-size: 18px; font-weight: 900; border: solid #FFD24A; border-width: 5px 0; border-image: repeating-linear-gradient(135deg, #FFD24A 0 8px, #2B2118 8px 16px) 5; animation: banner-in .3s ease-out, boss-warn .5s ease-in-out .3s 3; }
+@keyframes boss-warn { 50% { background: #C0392B; transform: scale(1.03); } }
 @keyframes banner-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 .deploy {
   --n: 6;
@@ -944,7 +947,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 @media (prefers-reduced-motion: reduce) {
   .btn-main, .btn-ghost, .d-btn, .chip-btn { transition: none; }
   .btn-main:active { transform: none; }
-  .event-banner, .is-press, .g-reveal.is-anim canvas, .g-card.is-anim, .g-flash.is-on, .tool-btn.is-ready .t-ring,
+  .event-banner, .event-banner.is-boss, .is-press, .g-reveal.is-anim canvas, .g-card.is-anim, .g-flash.is-on, .tool-btn.is-ready .t-ring,
   .result-stars, .result-title, .g-rays, .g-back, .g-reveal.is-anim .g-spark { animation: none; }
   .hp-bar i { transition: none; }
 }

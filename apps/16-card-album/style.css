@@ -674,6 +674,7 @@ b, strong { font-weight: 590; }
 
 .quiz-art { width: min(200px, 56%); aspect-ratio: 120 / 168; margin: 0 auto 4px; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 40%, #fdf6e8, #e6dccb); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
 .quiz-art svg { display: block; width: 100%; height: 100%; }
+.quiz-art:not(.is-shown) svg { filter: brightness(0); opacity: .82; }   /* art(id, true) is the figure alone: black it out into a shadow */
 .quiz-art.is-shown { animation: quizShow .4s var(--ease); }
 @keyframes quizShow { from { transform: scale(.94); opacity: .6; } to { transform: none; opacity: 1; } }
 .quiz-choices { display: grid; gap: 10px; }

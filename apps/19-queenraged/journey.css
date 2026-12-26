@@ -1,0 +1,75 @@
+/* MonoMint · NO.19 킹받는 퀸 — 왕국 정복 여정 (journey.js와 짝). 종이 테마 변수는 style.css 것을 쓴다 */
+
+.jy-entry { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 4px 14px; border: 0; border-radius: var(--q-cut); background: #5b3a82; color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 3px 4px 0 #35204f; text-align: left; }
+.jy-entry:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 #35204f; }
+.jy-entry .q-crown { width: 24px; height: 24px; flex: none; }
+.jy-entry-name { flex: 1; min-width: 0; line-height: 1.25; word-break: keep-all; }
+.jy-entry-at { flex: none; padding: 3px 10px; border-radius: 999px; background: #ffd36b; color: #2b1d12; font-variant-numeric: tabular-nums; }
+
+/* 지도: 머리(제목·닫기) · 스크롤 지도 · 「이어서」 버튼 */
+.jy-dlg { height: calc(100dvh - 24px); overflow: hidden; }
+.jy-dlg[open] { display: flex; flex-direction: column; }
+.jy-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 8px 16px; }
+.jy-head h2 { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.3; outline: none; }
+.jy-head p { margin: 2px 0 0; font-size: 16px; font-weight: 700; color: var(--mm-soft); }
+.jy-x { flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--mm-bg); color: var(--mm-ink); font-size: 18px; cursor: pointer; }
+.jy-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 14px; }
+.jy-foot { padding: 8px 12px 14px; }
+.jy-foot .mm-btn { width: 100%; min-height: 50px; font-size: 18px; }
+.jy-land { flex: none; padding: 10px 8px 14px; border-radius: 10px 24px 12px 22px; background: color-mix(in srgb, var(--jy) 45%, #fff8ea); }
+.jy-land--off { background: #ecdfc0; }
+.jy-land--off .jy-face { filter: grayscale(1) brightness(.55); }
+.jy-queen { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.jy-face { flex: none; width: 58px; height: 58px; }
+.jy-queen h3 { margin: 0; font-size: 18px; line-height: 1.3; word-break: keep-all; }
+.jy-queen p { margin: 2px 0 0; font-size: 16px; line-height: 1.4; word-break: keep-all; }
+.jy-queen .jy-twist { font-size: 16px; font-weight: 700; color: #6d1c10; }
+.jy-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 12px; justify-items: center; }
+.jy-path li { position: relative; width: 100%; display: flex; justify-content: center; }
+/* 길: 같은 줄은 가로 점선, 줄이 바뀌는 곳은 끝 칸에서 아래로 */
+.jy-path li::before { content: ''; position: absolute; left: 0; right: 0; top: 29px; border-top: 4px dotted rgba(58, 36, 16, .4); }
+.jy-path li:nth-child(1)::before { left: 50%; } .jy-path li:nth-child(12)::before { right: 50%; }
+.jy-path li:nth-child(4)::after, .jy-path li:nth-child(8)::after { content: ''; position: absolute; left: 50%; top: 56px; height: 16px; border-left: 4px dotted rgba(58, 36, 16, .4); }
+.jy-node { position: relative; z-index: 1; width: 58px; height: 60px; padding: 0; border: 3px solid #fff; border-radius: 50%; background: #fff8ea; color: var(--mm-ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 0 var(--q-sh); line-height: 1.1; }
+.jy-node b { font-size: 18px; font-weight: 900; }
+.jy-node.done { background: #ffd36b; }
+.jy-node.boss { background: var(--q-red); color: #fff; border-radius: 16px; }
+.jy-node.boss b { font-size: 24px; line-height: 1; }
+.jy-node.now { border-color: var(--mm-ink); animation: jy-bob 1.2s ease-in-out infinite; }
+.jy-node:disabled { background: #d9c9a2; color: #5c462c; border-color: #efe3c6; box-shadow: none; cursor: not-allowed; }
+.jy-stars { font-size: 12px; letter-spacing: 0; min-height: 13px; }
+.jy-stars i, .jy-big i { font-style: normal; color: rgba(43, 29, 18, .25); }
+.jy-stars i.on { color: #8a4b00; }
+.jy-node.boss .jy-stars i { color: rgba(255, 255, 255, .4); } .jy-node.boss .jy-stars i.on { color: #ffe27a; }
+@keyframes jy-bob { 50% { transform: translateY(-4px); } }
+
+/* 결과 화면 */
+.jy-result { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.jy-big { margin: 0; font-size: 52px; line-height: 1.1; letter-spacing: 4px; }
+.jy-big i.on { color: #f0a800; -webkit-text-stroke: 2px #6b3d00; display: inline-block; animation: jy-star .45s cubic-bezier(.2, 1.6, .4, 1) both; }
+.jy-big i.on:nth-child(2) { animation-delay: .18s; } .jy-big i.on:nth-child(3) { animation-delay: .36s; }
+@keyframes jy-star { from { transform: scale(.2) rotate(-40deg); opacity: 0; } }
+.jy-conds { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 16px; color: var(--mm-dim); }
+.jy-conds .on { color: var(--mm-mint); font-weight: 800; }
+.jy-note { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border-radius: var(--q-cut); background: var(--mm-bg); text-align: left; }
+.jy-note .jy-face { width: 46px; height: 46px; }
+.jy-note p { margin: 0; font-size: 16px; line-height: 1.4; word-break: keep-all; }
+.result .jy-next { width: 100%; min-height: 56px; font-size: 19px; }
+.jy-all { margin: 0; font-size: 18px; font-weight: 900; }
+.jy-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+/* 여정 결과에서는 「다음 스테이지」가 주 버튼: 공유는 보조로, 연습용 버튼 줄은 접는다 */
+.result--journey #shareBtn { background: #fff; color: var(--mm-ink); box-shadow: 0 4px 0 var(--q-sh); }
+.result--journey .again, .result--journey .card, .result--journey .grade, .result--journey .result-why { display: none; }
+
+@media (max-width: 359px) { .jy-node { width: 54px; height: 56px; } .jy-face { width: 48px; height: 48px; } .jy-entry { padding: 4px 10px; gap: 6px; } }
+/* 낮은 세로 화면: 여정 버튼이 늘어난 만큼 탭 순서 줄을 접고 판을 조금 줄인다 */
+@media (max-height: 760px) and (max-aspect-ratio: 5/4) {
+  .main .chips { display: none; }
+  .jy-entry { min-height: 44px; padding-top: 2px; padding-bottom: 2px; }
+  .main .frame { width: min(100%, max(248px, calc(100svh - 408px))); }
+}
+@media (max-height: 600px) and (max-aspect-ratio: 5/4) { .main .frame { width: min(100%, max(232px, calc(100svh - 356px))); } }
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) {
+  .result--journey .jy-result { grid-column: 1 / -1; }
+  .main > .jy-entry { grid-column: 2; }
+}

@@ -45,13 +45,14 @@ GAMES = {
     },
     "19": {
         "dir": "19-queenraged", "zip": "queenraged-itch.zip",
-        "app": ["index.html", "guide.html", "style.css", "engine.js", "ui.js", "game.js",
+        "app": ["index.html", "guide.html", "style.css", "fx.css", "habit.css", "collection.css", "journey.css", "share.css", "comfort.css",
+                "engine.js", "ui.js", "fx.js", "habit.js", "collection.js", "journey.js", "share.js", "comfort.js", "game.js",
                 "i18n.js", "guide-i18n.js", "puzzles.json", "manifest.webmanifest"],
         "assets": ["brand.css", "i18n.js", "portal.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js", "feel.js"] + ICONS,
     },
     "20": {
         "dir": "20-pushover", "zip": "pushover-itch.zip",
-        "app": ["index.html", "guide.html", "style.css", "chars.js", "engine.js", "game.js",
+        "app": ["index.html", "guide.html", "style.css", "extra.css", "chars.js", "engine.js", "game.js", "fx.js", "album.js", "share.js",
                 "i18n.js", "guide-i18n.js", "puzzles.json", "boards.json", "manifest.webmanifest"],
         "assets": ["brand.css", "i18n.js", "portal.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js", "feel.js"] + ICONS,
     },

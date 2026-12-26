@@ -1,5 +1,5 @@
 /* MonoMint · NO.19 킹받는 퀸 — ui.js v1.2.1 (1222-33·34·48 · 1224 규칙 도해)
-   퀸 전용 화면 부품: 색종이 구역색·모서리 기호, 왕관 그림, 3컷 튜토리얼, O/X 규칙 창, 지난 판 창, 효과음, 등급, 결과 이미지, 색종이.
+   퀸 전용 화면 부품: 색종이 구역색·모서리 기호, 왕관 그림, 3컷 튜토리얼, O/X 규칙 창, 지난 판 창, 효과음, 등급, 색종이(공유 카드·글은 share.js).
    외부 라이브러리·이미지 없음(SVG·WebAudio). 규칙 판정은 engine.js, 큰 판은 assets/mm-grid.js가 맡는다. */
 (function (root) {
   'use strict';
@@ -113,7 +113,7 @@
     show(d);
   }
 
-  function openTour(t, onEnd) {
+  function openTour(t, onEnd, onEasy) {
     var d = dialog(), step = 0;
     if (onEnd) { d.addEventListener('close', onEnd, { once: true }); }
 
@@ -122,7 +122,10 @@
         [0, 1, 2].map(function (i) { return '<i' + (i === step ? ' class="on"' : '') + '></i>'; }).join('') + '</p>' +
         '<button class="q-skip" type="button" data-q="skip">' + t('btn.skip') + '</button></div>' + body +
         '<div class="q-btns">' + (step ? '<button class="mm-btn mm-btn--ghost" type="button" data-q="prev">' + t('btn.prev') + '</button>' : '') +
-        '<button class="mm-btn" type="button" data-q="next">' + t(last ? 'btn.start' : 'btn.next') + '</button></div></div>';
+        '<button class="mm-btn" type="button" data-q="next">' + t(last ? 'btn.start' : 'btn.next') + '</button></div>' +
+        (last && onEasy ? '<div class="q-btns"><button class="mm-btn mm-btn--ghost q-line" type="button" data-q="easy">' + t('btn.easyFirst') + '</button></div>' : '') + '</div>';
+      var easy = d.querySelector('[data-q="easy"]');
+      if (easy) { easy.addEventListener('click', function () { d.close(); onEasy(); }); }
       d.querySelector('[data-q="skip"]').addEventListener('click', function () { d.close(); });
       d.querySelector('[data-q="next"]').addEventListener('click', function () { if (last) { d.close(); } else { step += 1; draw(); } });
       var p = d.querySelector('[data-q="prev"]');
@@ -205,6 +208,7 @@
       row.split('').forEach(function (ch, c) {
         var el = grid.cellEl(r, c);
         el.style.setProperty('--mmg-bg', PAPER[idx(ch)]);
+        el.setAttribute('data-reg', idx(ch));
         el.insertAdjacentHTML('beforeend', symSvg(ch));
       });
     });
@@ -240,9 +244,9 @@
   /* 크기마다 목표 시간(초). 제목 아래 도발 문구와 같은 값 */
   var GOAL = { 5: 30, 6: 60, 7: 120, 8: 180 };
   /* 목표 안·실수 0 = 그랜드마스터, 2배 안·실수 1까지 = S, 4배 안·실수 3까지 = A, 그 밖 = 클리어 */
-  function grade(size, time, mistakes) {
+  function grade(size, time, mistakes, canceled) {
     var g = GOAL[size] || 180;
-    if (time <= g && mistakes === 0) { return 'gm'; }
+    if (time <= g && mistakes === 0) { return canceled ? 's' : 'gm'; }   /* 실수 취소를 쓴 판은 S까지 */
     if (time <= g * 2 && mistakes <= 1) { return 's'; }
     if (time <= g * 4 && mistakes <= 3) { return 'a'; }
     return 'c';
@@ -268,57 +272,6 @@
       if (b) { d.close(); onPick(b.getAttribute('data-d')); }
     });
     show(d);
-  }
-
-  /* ---------- 결과 이미지 (정사각 1080 PNG, 왕관 자리는 넣지 않음) ---------- */
-
-  var FONT = '"Trebuchet MS", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, -apple-system, "Segoe UI", sans-serif';
-  function rr(ctx, x, y, w, h, r) {
-    ctx.beginPath(); ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-  }
-  function text(ctx, str, x, y, size, weight, color, align, maxW) {
-    do { ctx.font = weight + ' ' + size + 'px ' + FONT; size -= 2; } while (ctx.measureText(str).width > maxW && size > 18);
-    ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(str, x, y);
-  }
-  /* o: { app, sub, grade, time, line, url, regions } */
-  function drawResult(canvas, o) {
-    var W = 1080, ctx, n = o.regions.length, B = 460, bx = (W - B) / 2, by = 176, cell = (B - 28) / n;
-    canvas.width = W; canvas.height = W;
-    ctx = canvas.getContext('2d');
-    if (!ctx) { return canvas; }
-    /* 종이 조각: 번지지 않는 그림자 위에 색을 얹는다 */
-    function sheet(x, y, w, h, r, fill, shadow, dx, dy) {
-      rr(ctx, x + dx, y + dy, w, h, r); ctx.fillStyle = shadow; ctx.fill();
-      rr(ctx, x, y, w, h, r); ctx.fillStyle = fill; ctx.fill();
-    }
-    ctx.fillStyle = '#f3dfb8'; ctx.fillRect(0, 0, W, W);
-    ctx.save(); ctx.translate(70, 48); ctx.rotate(-0.035);
-    ctx.font = '900 58px ' + FONT;
-    var tw = Math.min(ctx.measureText(o.app).width, 470);
-    sheet(0, 0, tw + 64, 100, 20, '#c93a27', '#8e2a1d', 7, 10);
-    text(ctx, o.app, 32, 71, 58, 900, '#fff', 'left', 470);
-    ctx.restore();
-    text(ctx, o.sub, W - 80, 118, 38, 700, '#5c462c', 'right', 380);
-    sheet(bx, by, B, B, 30, '#fff8ea', '#b89a66', 10, 16);
-    o.regions.forEach(function (row, r) {
-      row.split('').forEach(function (ch, c) {
-        sheet(bx + 14 + c * cell + 4, by + 14 + r * cell + 3, cell - 8, cell - 9, 12, PAPER[idx(ch)], 'rgba(70,45,20,.38)', 1, 4);
-      });
-    });
-    ctx.save(); ctx.translate(W / 2 - 60, by + B + 18); ctx.scale(5, 5);
-    ctx.strokeStyle = EDGE; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    CROWN.forEach(function (x) { ctx.fillStyle = x[0]; ctx.lineWidth = x[1]; var p = new root.Path2D(x[2]); if (x[0] !== 'none') { ctx.fill(p); } ctx.stroke(p); });
-    ctx.restore();
-    ctx.font = '900 46px ' + FONT;
-    var gw = Math.min(ctx.measureText(o.grade).width, 600) + 72;
-    sheet(W / 2 - gw / 2, 776, gw, 70, 34, '#2f6b3a', '#1f4a28', 0, 6);
-    text(ctx, o.grade, W / 2, 827, 46, 900, '#fff', 'center', 600);
-    text(ctx, o.time, W / 2, 962, 124, 900, INK, 'center', W - 160);
-    text(ctx, o.line, W / 2, 1010, 34, 700, INK, 'center', W - 160);
-    text(ctx, o.url, W / 2, 1054, 24, 600, '#5c462c', 'center', W - 120);
-    return canvas;
   }
 
   /* ---------- 완성 색종이 (SVG 조각, 움직임 줄이기면 없음) ---------- */
@@ -367,7 +320,7 @@
 
   var UI = {
     openRules: openRules, openTour: openTour, clashReason: clashReason, dressBoard: dressBoard, singles: singles, crownSvg: crownSvg,
-    decorate: decorate, grade: grade, goal: GOAL, flameSvg: flameSvg, openArchive: openArchive, drawResult: drawResult, confetti: confetti,
+    decorate: decorate, grade: grade, goal: GOAL, flameSvg: flameSvg, openArchive: openArchive, art: { PAPER: PAPER, CROWN: CROWN }, confetti: confetti,
     play: play, setSound: setSound, soundOn: function () { return on; }, _demo: { regions: DEMO, solution: DEMO_SOL }
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = UI; }

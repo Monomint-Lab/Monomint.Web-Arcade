@@ -96,13 +96,13 @@
 | 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` · `toon.js?v=` | `1.23.1` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
 | 16 앱·16 가이드 pill | `v2.14.0` | 16 앱 버전 |
 | 16 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `art.js?v=` · `cards-data.js?v=` · `cards.js?v=` · `battle.js?v=` | `2.2.0` | 16 앱 버전(`cards.js`·`game.js`의 `VERSION`과 같게) |
-| 19 앱·19 가이드 pill | `v1.7.0` | 19 앱 버전 |
-| 19 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `ui.js?v=` | `1.7.0` | 19 앱 버전 |
+| 19 앱·19 가이드 pill | `v1.8.0` | 19 앱 버전 |
+| 19 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `ui.js?v=` · `fx`·`habit`·`collection`·`journey`·`share`·`comfort`(`.js`·`.css`)`?v=` | `1.8.0` | 19 앱 버전 |
 | 19 `engine.js?v=` | `1.0.0` | 이 파일의 `VERSION` |
 | 19·20 `assets/mm-grid.js?v=` | `1.0.1` | 이 파일의 `VERSION` |
 | 01·19·20 `assets/feel.js?v=` | `1.0.0` | 공용 손맛 파일 |
-| 20 앱·20 가이드 pill | `v1.9.0` | 20 앱 버전 |
-| 20 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `engine.js?v=` · `chars.js?v=` | `1.9.0` | 20 앱 버전(`game.js`의 `VER`와 같게, `mm-grid.js?v=`는 19와 같은 값) |
+| 20 앱·20 가이드 pill | `v1.10.0` | 20 앱 버전 |
+| 20 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `engine.js?v=` · `chars.js?v=` · `extra.css?v=` · `fx.js?v=` · `album.js?v=` · `share.js?v=` | `1.10.0` | 20 앱 버전(`game.js`의 `VER`와 같게, `mm-grid.js?v=`는 19와 같은 값) |
 | 18 앱·18 가이드 pill | `v1.0.0` | 18 앱 버전 |
 | 18 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `engine.js?v=` | `1.0.0` | 18 앱 버전(`engine.js`의 `VERSION`과 같게) |
 | 22 앱·22 가이드 pill, 22 `style.css?v=` · `engine.js?v=` · `art.js?v=` · `game.js?v=` | `v2.0.0` · `2.0.0` | 22 앱 버전 |

@@ -960,7 +960,7 @@
   function sideHTML(k) {
     var u = shownUnit(k), c = C.BY_ID[u.id];
     var w = hpPct(u.hp, u.max).toFixed(1) + '%';
-    return '<div class="fighter" id="fighter' + k + '" data-id="' + u.id + '" data-lang="' + lang() + '" data-turn="' + esc(t(k === 'p' ? 'duel.yourTurn' : 'duel.foeTurn')) + '">' + cardHTML(u.id, { md: true }) + '</div>' +
+    return '<div class="fighter" id="fighter' + k + '" data-id="' + u.id + '" data-lang="' + lang() + '" data-turn="' + esc(t(k === 'p' ? 'duel.yourTurn' : 'duel.foeTurn')) + '">' + cardHTML(u.id, { md: true, plain: k !== 'p' }) + '</div>' +
       '<div class="side-info"><p class="nm">' + esc(nameOf(c)) + '</p><div class="hpbar"><b class="hp-chip" style="width:' + w + '"></b><i class="' + (u.hp / u.max < 0.3 ? 'low' : '') + '" style="width:' + w + '"></i></div>' +
       '<p class="hp-num"></p><div class="chips"></div><div class="pips"></div></div>';
   }

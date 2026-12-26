@@ -15,9 +15,18 @@
   var B = window.MMBattle;
   var SND = window.CardAudio || null;
   var I18N = window.MonoMintI18n || null;
-  var KEY = 'monomint.cardalbum.v2';
+  var DEV_FLAG = 'monomint.cardalbum.devon';
+  var DEV = (function () {
+    var m = /[?&]dev=([01])/.exec(location.search || '');
+    try {
+      if (m && m[1] === '1') sessionStorage.setItem(DEV_FLAG, '1');
+      if (m && m[1] === '0') sessionStorage.removeItem(DEV_FLAG);
+      return sessionStorage.getItem(DEV_FLAG) === '1';
+    } catch (e) { return !!(m && m[1] === '1'); }
+  })();
+  var KEY = DEV ? 'monomint.cardalbum.dev' : 'monomint.cardalbum.v2';   /* 개발자 모드 keeps its own save */
   var OLD_KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.7.0';
+  var VERSION = '2.8.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -50,6 +59,7 @@
     var raw = null;
     try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { raw = null; }
     if (raw) { st = C.sanitize(raw); muted = !!raw.muted; return; }
+    if (DEV) return;
     var old = null;
     try { old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); } catch (e) { old = null; }
     if (old) { st = C.migrate(old); muted = !!old.muted; save(); }   // v1 stays as it was
@@ -280,6 +290,10 @@
     if (!res) return null;
     lastKind = kind;
     save();
+    showPack(res, kind);
+    return res;
+  }
+  function showPack(res, kind) {
     pack = { res: res, kind: kind, top: 0, flipped: 0, torn: false, busy: false };
     var wrap = $('packOpen');
     wrap.innerHTML = '<span class="tear-guide" aria-hidden="true"><i id="tearLine"></i></span>' + packHTML(res.reg, kind);
@@ -294,7 +308,6 @@
     show('pack');
     if (SND) SND.crinkle();
     setTimeout(function () { try { wrap.focus({ preventScroll: true }); } catch (e) {} }, 50);
-    return res;
   }
   /* drag along the top strip to tear; a tap tears too */
   var drag = null;
@@ -1032,7 +1045,7 @@
   }
 
   /* ---------- 신화 원정 + 족보 배틀 ---------- */
-  var P = window.MMPoker, RUN_KEY = 'monomint.cardalbum.run';
+  var P = window.MMPoker, RUN_KEY = DEV ? 'monomint.cardalbum.devrun' : 'monomint.cardalbum.run';
   var run = null, rd = null, picked = [], pBusy = false, runReg = null;
   function saveRun() { try { if (run && !run.over) localStorage.setItem(RUN_KEY, JSON.stringify(run)); else localStorage.removeItem(RUN_KEY); } catch (e) {} }
   function loadRun() { var raw = null; try { raw = JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); } catch (e) {} return P ? P.checkRun(raw) : null; }
@@ -1418,9 +1431,124 @@
   show('home');
   showMigration();
 
+  /* ---------- v2.8.0 개발자 모드 (hidden) ----------
+     Open it with ?dev=1 in the address, or tap the version pill at the foot of the
+     page 7 times. It keeps its own save (monomint.cardalbum.dev / .devrun), so nothing
+     done here touches the real album. ?dev=0 or the panel's button turns it off. */
+  function devPack(tier) {
+    var reg = st.region, list = C.cardsOf(reg), kind = tier >= 3 ? 'premium' : 'basic';
+    st.coins = Math.max(st.coins, 100000);
+    var res = C.openPack(st, rnd, reg, kind, today());
+    if (!res) return null;
+    if (tier !== undefined && tier !== null) {
+      var pool = list.filter(function (c) { return c.tier === tier; }), id = pool[Math.floor(rnd() * pool.length) % pool.length].id;
+      res.cards[res.cards.length - 1] = { id: id, isNew: !st.owned[id], guaranteed: false };
+      st.owned[id] = (st.owned[id] || 0) + 1;
+    }
+    lastKind = kind; save();
+    showPack(res, kind);
+    return res;
+  }
+  function devFillAll() { Object.keys(C.REG).forEach(function (r) { C.cardsOf(r).forEach(function (c) { st.owned[c.id] = Math.max(1, st.owned[c.id] || 0); }); }); save(); }
+  function devFrame(tier) {
+    var c = C.cardsOf(st.region).filter(function (x) { return x.tier === tier; })[0];
+    if (!c) return;
+    st.owned[c.id] = Math.max(1, st.owned[c.id] || 0); save();
+    devClose(); openDetail(c.id);
+  }
+  function devDuel(n) {
+    n = Math.max(1, Math.min(B.STAGES, n | 0 || 1));
+    if (ownedCards().length < B.DECK) devFillAll();
+    st.stage = Math.max(st.stage, n - 1); st.deck = B.bestDeck(st.owned); save();
+    deckStage = n; devClose(); startFight();
+  }
+  function devFight(n) {
+    if (!P) return;
+    n = Math.max(1, Math.min(P.STAGES, n | 0 || 1));
+    run = P.newRun(st, rnd, st.region); run.row = 0; run.col = 0;
+    var node = run.map[0][0]; node.t = 'fight'; node.seen = 1;
+    var list = C.cardsOf(run.reg), tier = Math.min(5, Math.floor((n - 1) / 6)), pool = list.filter(function (c) { return c.tier === tier; });
+    run.fight = { foe: pool[0].id, next: {} };
+    saveRun(); devClose();
+    startPoker(P.newRound(st, rnd, n, { foe: run.fight.foe, relics: run.relics }));
+  }
+  function devRun(d, boss) {
+    if (!P) return;
+    st.runClear = st.runClear || {};
+    st.runClear[st.region] = Math.max(0, Math.min(9, d | 0)); save();
+    runReg = st.region; devClose();
+    run = P.newRun(st, rnd, st.region); saveRun();
+    if (boss) { run.row = P.ROWS - 1; run.col = 0; saveRun(); stepTo(0); }
+    else show('run');
+  }
+  function devClose() { var s = $('devSheet'); if (s) s.hidden = true; }
+  function devOff() {
+    try { sessionStorage.removeItem(DEV_FLAG); } catch (e) {}
+    var q = location.search.replace(/([?&])dev=[^&]*&?/, '$1').replace(/[?&]$/, '');
+    location.href = location.pathname + q + (q ? '&' : '?') + 'dev=0';
+  }
+  function devUi() {
+    var K = en() ? { t: 'Developer mode', s: 'Separate save · your real album is untouched', cards: 'Cards & coins', all: 'Open all 400 cards', coin: 'Coins +10,000', reset: 'Reset this save',
+      pack: 'Pack opening (top card of this tier)', frame: 'Frame by rarity (opens the big card)', mini: 'Mini games', duel: 'Card duel stage', go: 'Start', run: 'Myth expedition', diff: 'Level', start: 'New expedition', boss: 'Straight to boss',
+      poker: 'Hand battle stage', off: 'Turn developer mode off', close: 'Close', badge: 'DEV', note: 'Region: the one picked on the home screen' }
+      : { t: '개발자 모드', s: '저장은 따로 · 진짜 앨범은 그대로예요', cards: '카드 · 코인', all: '400장 모두 열기', coin: '코인 +10,000', reset: '이 저장 초기화',
+      pack: '팩 뜯기 연출 (이 등급이 맨 위에)', frame: '등급별 액자 (큰 카드로 열기)', mini: '미니게임', duel: '카드 대결 스테이지', go: '시작', run: '신화 원정', diff: '난이도', start: '새 원정', boss: '보스 바로',
+      poker: '족보 배틀 스테이지', off: '개발자 모드 끄기', close: '닫기', badge: 'DEV', note: '지역은 첫 화면에서 고른 지역이에요' };
+    var tiers = C.RARITIES.map(function (r, i) { return '<button class="btn-ghost dev-b" type="button" data-dev="%" data-n="' + i + '">' + esc(en() ? r.en : r.ko) + '</button>'; }).join('');
+    var html = '<div class="sheet-in dev-in" role="dialog" aria-modal="true" aria-labelledby="devTitle">' +
+      '<p class="done-title" id="devTitle">' + K.t + '</p><p class="event-body">' + K.s + '<br>' + K.note + '</p>' +
+      '<h3 class="dev-h">' + K.cards + '</h3><div class="dev-row"><button class="btn-ghost dev-b" type="button" data-dev="all">' + K.all + '</button><button class="btn-ghost dev-b" type="button" data-dev="coin">' + K.coin + '</button><button class="btn-ghost dev-b" type="button" data-dev="reset">' + K.reset + '</button></div>' +
+      '<h3 class="dev-h">' + K.pack + '</h3><div class="dev-row">' + tiers.replace(/%/g, 'pack') + '</div>' +
+      '<h3 class="dev-h">' + K.frame + '</h3><div class="dev-row">' + tiers.replace(/%/g, 'frame') + '</div>' +
+      '<h3 class="dev-h">' + K.mini + '</h3><div class="dev-row"><button class="btn-ghost dev-b" type="button" data-dev="m1">' + esc(t('miniTitle')) + '</button><button class="btn-ghost dev-b" type="button" data-dev="m2">' + esc(t('memTitle')) + '</button><button class="btn-ghost dev-b" type="button" data-dev="m3">' + esc(t('quizTitle')) + '</button></div>' +
+      '<h3 class="dev-h">' + K.duel + '</h3><div class="dev-row"><input class="dev-num" id="devDuelN" type="number" min="1" max="30" value="1" aria-label="' + K.duel + '"><button class="btn-ghost dev-b" type="button" data-dev="duel">' + K.go + '</button></div>' +
+      '<h3 class="dev-h">' + K.run + '</h3><div class="dev-row"><label class="dev-lab">' + K.diff + ' <input class="dev-num" id="devRunD" type="number" min="0" max="9" value="0"></label><button class="btn-ghost dev-b" type="button" data-dev="run">' + K.start + '</button><button class="btn-ghost dev-b" type="button" data-dev="boss">' + K.boss + '</button></div>' +
+      '<h3 class="dev-h">' + K.poker + '</h3><div class="dev-row"><input class="dev-num" id="devPokerN" type="number" min="1" max="30" value="1" aria-label="' + K.poker + '"><button class="btn-ghost dev-b" type="button" data-dev="poker">' + K.go + '</button></div>' +
+      '<div class="dev-row dev-end"><button class="btn-ghost dev-b" type="button" data-dev="off">' + K.off + '</button><button class="btn-ghost btn-ghost--gold dev-b" type="button" data-dev="close">' + K.close + '</button></div></div>';
+    var sheet = document.createElement('div'); sheet.className = 'sheet'; sheet.id = 'devSheet'; sheet.hidden = true; sheet.innerHTML = html;
+    document.body.appendChild(sheet);
+    var btn = document.createElement('button'); btn.type = 'button'; btn.id = 'devBtn'; btn.className = 'dev-fab'; btn.textContent = K.badge; btn.setAttribute('aria-label', K.t);
+    document.body.appendChild(btn);
+    document.body.classList.add('is-dev');
+    btn.addEventListener('click', function () { sheet.hidden = false; });
+    sheet.addEventListener('click', function (e) {
+      if (e.target === sheet) { devClose(); return; }
+      var b = e.target.closest('[data-dev]'); if (!b) return;
+      var k = b.getAttribute('data-dev'), n = +b.getAttribute('data-n');
+      if (k === 'all') { devFillAll(); devClose(); view = st.region; show('album'); }
+      else if (k === 'coin') { st.coins += 10000; save(); renderWallets(); if (screen === 'home') renderHome(); }
+      else if (k === 'reset') { devClose(); window.__cards.reset(); }
+      else if (k === 'pack') { devClose(); devPack(n); }
+      else if (k === 'frame') devFrame(n);
+      else if (k === 'm1') { devClose(); startMini(); }
+      else if (k === 'm2') { devClose(); startMemory(); }
+      else if (k === 'm3') { devClose(); startQuiz(); }
+      else if (k === 'duel') devDuel(+$('devDuelN').value);
+      else if (k === 'run') devRun(+$('devRunD').value, false);
+      else if (k === 'boss') devRun(+$('devRunD').value, true);
+      else if (k === 'poker') devFight(+$('devPokerN').value);
+      else if (k === 'off') devOff();
+      else devClose();
+    });
+  }
+  /* the hidden door: 7 quick taps on the version pill */
+  (function () {
+    var pill = document.querySelector('.foot .mm-pill'), taps = 0, last = 0;
+    if (!pill) return;
+    pill.addEventListener('click', function () {
+      var now = Date.now(); taps = now - last < 1500 ? taps + 1 : 1; last = now;
+      if (taps >= 7 && !DEV) {
+        try { sessionStorage.setItem(DEV_FLAG, '1'); } catch (e) {}
+        var q = location.search.replace(/([?&])dev=[^&]*&?/, '$1').replace(/[?&]$/, '');
+        location.href = location.pathname + q + (q ? '&' : '?') + 'dev=1';
+      }
+    });
+  })();
+  if (DEV) devUi();
+
   /* QA hook (tools/qa.py) — drives the same functions the buttons call. */
   window.__cards = {
-    version: VERSION,
+    version: VERSION, dev: DEV, devPack: devPack, devFight: devFight, devRun: devRun, devDuel: devDuel, devFillAll: devFillAll,
     setSeed: function (n) { rnd = C.mulberry32(n >>> 0); },
     reset: function () { st = C.newState(); muted = false; save(); pack = null; mini = null; battle = null; run = null; rd = null; picked = []; pBusy = false; saveRun(); view = st.region; $('migSheet').hidden = true; $('battleSheet').hidden = true; show('home'); },
     grant: function (n) { st.coins += n; save(); renderWallets(); if (screen === 'home') renderHome(); },

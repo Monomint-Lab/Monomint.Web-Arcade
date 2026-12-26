@@ -844,3 +844,14 @@ b, strong { font-weight: 590; }
 .road-row { z-index: 1; }
 .node { position: relative; z-index: 1; }
 .road .node:not(.is-next):not(.is-here) { background: #12162c; }
+
+/* v2.8.0 개발자 모드 (hidden: ?dev=1 or 7 taps on the version pill) */
+.dev-fab { position: fixed; left: 10px; bottom: 10px; z-index: 60; min-width: 52px; min-height: 44px; padding: 0 12px; border-radius: 22px; border: 1px solid #ff9ab8; background: #2a1830; color: #ffd0e0; font: 700 14px/1 inherit; letter-spacing: .08em; box-shadow: 0 6px 16px rgba(0,0,0,.4); cursor: pointer; }
+.is-dev #app::before { content: "DEV · 저장 따로"; position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 59; padding: 2px 10px; border-radius: 0 0 8px 8px; background: #ff9ab8; color: #2a1830; font: 700 12px/1.6 inherit; pointer-events: none; }
+.dev-in { max-height: 86vh; overflow-y: auto; }
+.dev-h { margin: 14px 0 6px; font-size: 16px; color: #ffd98a; }
+.dev-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dev-b { min-height: 44px; font-size: 16px; padding: 0 12px; }
+.dev-num { width: 72px; min-height: 44px; font-size: 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.3); color: inherit; padding: 0 8px; }
+.dev-lab { display: inline-flex; gap: 6px; align-items: center; font-size: 16px; }
+.dev-end { margin-top: 16px; justify-content: space-between; }

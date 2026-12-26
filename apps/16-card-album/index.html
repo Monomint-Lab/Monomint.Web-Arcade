@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=2.13.0">
+<link rel="stylesheet" href="style.css?v=2.14.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -254,7 +254,10 @@
       <p class="foot-note" data-i18n="runNote">내 카드가 덱이 되고, 못 모은 카드는 빌린 카드(칩 절반)로 섞여요. 같은 카드를 더 모을수록 강해져요.</p>
     </div>
     <div id="runMap" hidden>
+      <div class="run-prog" id="runProg"></div>
+      <p class="run-next" id="runNext" hidden></p>
       <div class="relics" id="runRelics" aria-live="polite"></div>
+      <p class="road-hint" id="roadHint"></p>
       <ol class="road" id="road"></ol>
       <button class="btn-ghost" id="runGiveUp" type="button" data-i18n="runGiveUp">원정 그만두기</button>
     </div>
@@ -273,17 +276,26 @@
       <div class="foe-card" id="foeCard"></div>
       <div class="foe-info">
         <p class="foe-name" id="foeName"></p>
-        <div class="pk-hp" aria-hidden="true"><i id="foeHp"></i></div>
+        <div class="pk-hp" aria-hidden="true"><i id="foeHp"></i><i class="pk-ghost" id="foeHpGhost"></i></div>
         <p class="foe-hp num" id="foeHpText"></p>
         <p class="foe-rule" id="foeRule" hidden></p>
       </div>
     </div>
     <p class="combo" id="combo" aria-live="polite"><b id="comboName">카드를 골라요</b><span id="comboCalc"></span></p>
+    <div class="pk-tools" id="pkTools">
+      <div class="pk-sort" role="group" aria-label="손패 정렬 · 다시 누르면 받은 순서" data-i18n-aria-label="sortGroup">
+        <button class="pk-tool" type="button" data-sort="rar" aria-pressed="false" data-i18n="sort.rar">등급순</button>
+        <button class="pk-tool" type="button" data-sort="el" aria-pressed="false" data-i18n="sort.el">속성순</button>
+        <button class="pk-tool" type="button" data-sort="reg" aria-pressed="false" data-i18n="sort.reg">지역순</button>
+      </div>
+      <button class="pk-tool pk-tool--best" id="bestBtn" type="button" data-i18n="bestBtn">추천 패</button>
+    </div>
     <div class="hand" id="hand"></div>
     <div class="moves">
       <button class="btn-main" id="playBtn" type="button" disabled>내기</button>
       <button class="btn-ghost" id="swapBtn" type="button" disabled>교체</button>
     </div>
+    <div class="pk-log" id="pkLogBox" hidden><span class="pk-log-h" id="pkLogHead" data-i18n="pkLog">이번 전투</span><ol id="pkLog"></ol></div>
   </section>
 
   <!-- 미니게임 고르기: 세 가지 (모두 5점 만점 · 0~1점은 코인 없음) -->
@@ -403,6 +415,7 @@
     <div class="sheet-in sheet-in--small" role="dialog" aria-modal="true" aria-labelledby="eventTitle">
       <p class="done-title" id="eventTitle"></p>
       <p class="event-body" id="eventBody"></p>
+      <p class="event-gold num" id="eventGold"></p>
       <button class="btn-ghost btn-ghost--gold choice" id="eventA" type="button"></button>
       <button class="btn-ghost choice" id="eventB" type="button"></button>
     </div>
@@ -510,22 +523,22 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v2.13.0</span>
+      <span class="mm-pill">v2.14.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 결제 없음 · 앨범은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=2.13.0"></script>
+<script src="i18n.js?v=2.14.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="art.js?v=2.13.0"></script>
-<script src="cards-data.js?v=2.13.0"></script>
-<script src="cards-lore.js?v=2.13.0"></script>
-<script src="cards.js?v=2.13.0"></script>
-<script src="poker.js?v=2.13.0"></script>
-<script src="battle.js?v=2.13.0"></script>
-<script src="audio.js?v=2.13.0"></script>
-<script src="game.js?v=2.13.0"></script>
+<script src="art.js?v=2.14.0"></script>
+<script src="cards-data.js?v=2.14.0"></script>
+<script src="cards-lore.js?v=2.14.0"></script>
+<script src="cards.js?v=2.14.0"></script>
+<script src="poker.js?v=2.14.0"></script>
+<script src="battle.js?v=2.14.0"></script>
+<script src="audio.js?v=2.14.0"></script>
+<script src="game.js?v=2.14.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

@@ -106,6 +106,22 @@
       if (tier >= 4) { hiss(1.2, 'highpass', 6000, 9000, 0.06, 0.1); tone(130.81, 1.2, 'sine', 0.12, null, 0.02); }
     },
     coin: function () { unlock(); tone(1318.51, 0.09, 'square', 0.04); tone(1975.53, 0.18, 'square', 0.04, null, 0.06); },
+    /* one note per scoring beat, climbing a pentatonic scale; multipliers ring brighter */
+    note: function (k, bit) {
+      unlock();
+      var sc = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093];
+      var f = sc[Math.min(k, sc.length - 1)];
+      if (bit === 'ch') tone(f, 0.12, 'triangle', 0.13);
+      else { tone(f, 0.14, 'square', 0.05); tone(f * 2, 0.1, 'sine', 0.06, null, 0.02); }
+      if (bit === 'tm') tone(f * 1.5, 0.22, 'sawtooth', 0.04, null, 0.04);
+    },
+    /* a low thump under a big hit, deeper for an overkill */
+    boom: function (big) {
+      unlock();
+      tone(120, 0.42, 'sine', 0.32, 48);
+      hiss(0.35, 'lowpass', 900, 120, 0.16);
+      if (big) tone(62, 0.7, 'sine', 0.28, 32, 0.06);
+    },
     hit: function () { unlock(); tone(783.99, 0.16, 'triangle', 0.16); tone(1174.66, 0.14, 'sine', 0.08, null, 0.04); },
     miss: function () { unlock(); tone(240, 0.2, 'sawtooth', 0.05, 140); },
     fanfare: function () {

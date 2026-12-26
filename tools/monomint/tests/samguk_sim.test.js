@@ -292,6 +292,27 @@ test('recruit: printed rates, a hero in every ten, no sure legend, a 영웅 이�
   if (again.id === first.id) { assert.strictEqual(again.shard, E.SHARDS.legend); assert.strictEqual(own.shards[first.id], E.SHARDS.legend); }
 });
 
+test('recruit: the first ten of a record holds a legend, once; single pulls and later tens do not', () => {
+  const rand = () => 0.99;   // every plain roll is common
+  const legends = (res) => res.filter((p) => p.tier === 'legend').length;
+  const st = { pity: 0, tickets: 0, owned: {}, shards: {} };
+  assert.strictEqual(legends(E.pullMany(rand, st, 1)), 0);
+  assert.ok(!st.firstTen, 'a single pull keeps the promise for later');
+  const ten = E.pullMany(rand, st, 10);
+  assert.strictEqual(legends(ten), 1);
+  assert.strictEqual(ten[9].tier, 'legend');
+  assert.strictEqual(st.firstTen, true);
+  assert.strictEqual(st.pity, 11, 'the promised pull counts toward the ticket like any other');
+  assert.strictEqual(legends(E.pullMany(rand, st, 10)), 0, 'only once');
+  // a record that recruited before this rule has no flag: still eligible once
+  assert.strictEqual(legends(E.pullMany(rand, { pity: 17, tickets: 2, owned: {}, shards: {} }, 10)), 1);
+  // a legend rolled on its own inside the first ten uses the promise up, no second one is forced
+  let i = 0;
+  const lucky = { pity: 0, tickets: 0, owned: {}, shards: {} };
+  assert.strictEqual(legends(E.pullMany(() => (i++ === 0 ? 0.001 : 0.99), lucky, 10)), 1);
+  assert.strictEqual(lucky.firstTen, true);
+});
+
 // ---------- v1.4.0: toon clay art, lead hero special, weather affinity, weather shift ----------
 const T = require(path.join(APP, 'toon.js'));
 const FUN = { specials: true, wxShift: true };

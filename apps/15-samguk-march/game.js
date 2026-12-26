@@ -196,7 +196,7 @@
          count past that turns into a ticket, so nobody loses the pulls they made toward the old sure legend */
       pity: Math.max(0, +r.pity || 0) % E.TICKET_EVERY,
       tickets: Math.max(0, +r.tickets || 0) + Math.floor(Math.max(0, +r.pity || 0) / E.TICKET_EVERY),
-      pulls: +r.pulls || 0, daily: typeof r.daily === 'string' ? r.daily : '',
+      pulls: +r.pulls || 0, firstTen: !!r.firstTen, daily: typeof r.daily === 'string' ? r.daily : '',
       /* v1.17.0: battle speed (×1 or ×2), auto battle on cleared places, and today's missions (same key, more fields) */
       spd: r.spd === 2 ? 2 : 1, auto: !!r.auto, dm: dmRead(r.dm),
       /* v1.18.0 세력 사건: the chosen side ('' until picked; it can be changed any time) and which map tab is open */
@@ -592,6 +592,14 @@
     }
   }
 
+  /* 도감 모음 보너스: counted from the units held, so the save keeps no new field */
+  function heldCount() { return U.UNITS.filter(function (d) { return rec.owned[d.id]; }).length; }
+  function collectPct() { return Math.round(E.collectBonus(heldCount()) * 100); }
+  function collectText() {
+    var n = heldCount(), pct = collectPct(), max = Math.round(E.COLLECT_MAX * 100);
+    if (pct >= max) return t('collectMax', { p: pct });
+    return t('collectLine', { p: pct, n: E.COLLECT_EVERY - n % E.COLLECT_EVERY, q: pct + Math.round(E.COLLECT_STEP * 100), max: max });
+  }
   /* v1.10.0: the codex line is a progress bar (how many of the cast you hold) with a count per tier */
   function renderCodex() {
     var by = { legend: [0, 0], hero: [0, 0], rare: [0, 0], common: [0, 0], soldier: [0, 0] }, got = 0;
@@ -609,7 +617,8 @@
       c.appendChild(document.createTextNode(lbl(U.TIERS[k]) + ' ' + by[k][0] + '/' + by[k][1]));
       tw.appendChild(c);
     });
-    $('codexBtn').setAttribute('aria-label', t('codexAria', { a: got, b: U.UNITS.length }));
+    $('codexBonus').textContent = collectText();
+    $('codexBtn').setAttribute('aria-label', t('codexAria', { a: got, b: U.UNITS.length }) + ' · ' + collectText());
   }
   function renderAdmin() {
     var bar = $('adminBar');
@@ -1122,6 +1131,8 @@
   function renderRoster() {
     var got = U.UNITS.filter(function (d) { return rec.owned[d.id]; }).length;
     $('slotCount').textContent = got + '/' + U.UNITS.length;
+    $('rosterFill').style.width = Math.round(got / U.UNITS.length * 100) + '%';
+    $('rosterBonus').textContent = collectText();
     var box = $('codex');
     box.textContent = '';
     natFilter('codex', renderRoster);
@@ -1144,7 +1155,8 @@
         mk.textContent = String(draft.indexOf(d.id) + 1);
         b.appendChild(mk);
       }
-      if (!have) { var lk = document.createElement('span'); lk.className = 'lock-mark'; lk.textContent = t('notOwned'); b.appendChild(lk); }
+      if (!have) { var lk = document.createElement('span'); lk.className = 'lock-mark'; lk.textContent = t(d.tier === 'soldier' ? 'getTrain' : 'getRecruit'); b.appendChild(lk);
+        var q = el('span', 'q-mark', '?'); q.setAttribute('aria-hidden', 'true'); b.appendChild(q); }
       b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + (have ? ', ' + t('lv', { n: lvOf(d.id) }) : ', ' + t('notOwned')) + (inTeam ? ', ' + (draft.indexOf(d.id) + 1) : ''));
       b.addEventListener('click', function () { pick = d.id; rosterNote = ''; renderRoster(); });
       tipOn(b, function () { return unitTip(d.id, d.nation === 'any' ? natOf(d.id, draft.length ? draft : rec.team) : d.nation); });
@@ -1210,6 +1222,8 @@
       up.addEventListener('click', function () { train(d.id); });
     } else {
       var need = E.RECRUIT[d.tier] || 0, hv = rec.shards[d.id] || 0;
+      var rate = E.RATES[d.tier] != null ? E.RATES[d.tier] : 1 - E.RATES.legend - E.RATES.hero - E.RATES.rare;
+      lvBox.appendChild(el('span', 'lv-shard lv-shard--free', t('howRecruit', { tier: lbl(U.TIERS[d.tier]), p: Math.round(rate * 1000) / 10 })));
       var sr2 = el('div', 'lv-shard');
       sr2.appendChild(el('span', '', t('recruitNeed', { have: hv, need: need })));
       var tr2 = el('i', 'lv-tr'), f2 = el('i'); f2.style.width = (need ? Math.min(100, Math.round(hv / need * 100)) : 0) + '%'; tr2.appendChild(f2); sr2.appendChild(tr2);
@@ -1561,6 +1575,8 @@
     $('gPity').textContent = t('ticketIn', { n: E.TICKET_EVERY - rec.pity });
     $('gTicketBar').style.width = Math.round(rec.pity / E.TICKET_EVERY * 100) + '%';
     $('pull1Cost').textContent = E.PULL_COST; $('pull10Cost').textContent = E.PULL10_COST;
+    var pb = $('pull10Bonus'), pk = rec.firstTen ? 'pull10b' : 'pull10first';
+    pb.setAttribute('data-i18n', pk); pb.textContent = t(pk);
     var tb = $('pullTicket');
     tb.hidden = !(rec.tickets > 0);
     $('ticketN').textContent = t('ticketBtn', { n: rec.tickets });
@@ -1671,9 +1687,9 @@
     $('gNote').textContent = '';
     rec.coins -= cost;
     rec.pulls += n;
-    var st = { pity: rec.pity, tickets: rec.tickets, owned: rec.owned, shards: rec.shards };
+    var st = { pity: rec.pity, tickets: rec.tickets, owned: rec.owned, shards: rec.shards, firstTen: rec.firstTen };
     var res = E.pullMany(Math.random, st, n);
-    rec.pity = st.pity; rec.tickets = st.tickets;
+    rec.pity = st.pity; rec.tickets = st.tickets; rec.firstTen = !!st.firstTen;
     dmPullNote(dmAdd({ recruit: n }));
     saveRec();
     runGacha(res);
@@ -2043,7 +2059,7 @@
     var seed = seedOverride || (Date.now() & 0x7fffffff);
     battle = new E.Battle({ seed: seed, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
-      myLevels: rec.lv, myKeep: rec.keep, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
+      myLevels: rec.lv, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
       schemes: rec.slots.slice(), enemySchemes: stage.schemes, bonds: true, leads: rec.leads.slice(),
       myNation: stage.ev || 'shu' });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};
@@ -2242,6 +2258,7 @@
     if (bn) parts.push(lbl(U.NATION_BONUS[bn]));
     var bl = bondLineText(rec.team, false);
     if (bl) parts.push(bl);
+    if (collectPct()) parts.push(t('collectShort', { p: collectPct() }));
     return parts.join(' · ');
   }
   /* seconds until a carried stratagem can go again: the opening wait, then its cooldown */
@@ -2484,6 +2501,10 @@
     art.appendChild(portrait(id, artNat, 78, 'bust'));
     art.appendChild(el('span', 'hc-rib tier--' + d.tier, lbl(U.TIERS[d.tier])));
     if (!have) art.appendChild(el('span', 'hc-lock', t('notOwned')));
+    if (!have) {   /* 도감: a silhouette and "?" until held, in the bubble and in the detail card */
+      card.classList.add('hc--unowned');
+      var qm = el('span', 'q-mark', '?'); qm.setAttribute('aria-hidden', 'true'); art.appendChild(qm);
+    }
     top.appendChild(art);
     var body = el('div', 'hc-body');
     var name = el('b', 'hc-name', nm(d));

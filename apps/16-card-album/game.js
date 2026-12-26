@@ -92,6 +92,8 @@
     if (name === 'run') renderRun();
     if (name === 'poker') renderPoker();
     renderWallets();
+    renderGoalEntry();
+    if (name !== 'pack') goalCheck();   /* never over the pack reveal: it waits for the next screen */
   }
 
   /* ---------- card markup (printed trading card) ---------- */
@@ -217,6 +219,7 @@
     tileBadge($('runBtn'), !!(P && P.dailyOpen(st, d)), t('hbRun'));
     C.REGIONS.forEach(function (r) { dupes += C.bulkPreview(st, r.id).cards; });
     tileBadge($('albumBtn'), dupes, t('hbDupes', { n: dupes }));
+    renderGoalEntry();
     /* first session only: no pack opened and no card owned when the guide starts */
     var old = $('coachTip'), step = 0, fresh = st.packs === 0 && C.ownedCount(st) === 0, mark = coachGet();
     if (old && old.parentNode) old.parentNode.removeChild(old);
@@ -262,6 +265,90 @@
     var btn = $('attBtn');
     if (res.coins) { coinsFly(btn, 8); renderWallets(); renderHome(); $('liveText').textContent = t('attGot', { n: res.coins }); return; }
     if (res.pack) { flash(); showPack(res.pack, 'premium'); }
+  }
+
+  /* ---------- 도감 목표: 30 goals, a badge and 50–300 coins each (rules in cards.js) ---------- */
+  var glSeen = null;   /* ready count at the last screen change; a rise shows the toast once */
+  function goalName(id) { return t('goal.' + id); }
+  function renderGoalEntry() {
+    var ready = C.goalsReady(st).length, got = C.goalsClaimed(st), all = C.GOALS.length;
+    var sub = $('glSub'); if (sub) sub.textContent = t('goal.tileSub', { n: got, all: all });
+    tileBadge($('glBtn'), ready, t('goal.ready', { n: ready }));
+    var pill = $('glAlbumBtn');
+    if (pill) pill.innerHTML = esc(t('goal.pill', { n: got })) + (ready ? '<i class="gl-dot" aria-hidden="true"></i><span class="sr-only">' + esc(t('goal.ready', { n: ready })) + '</span>' : '');
+  }
+  function goalCheck() {
+    var n = C.goalsReady(st).length;
+    if (glSeen !== null && n > glSeen) goalToast();
+    glSeen = n;
+  }
+  function goalToast() {
+    var old = document.querySelector('.gl-toast'); if (old && old.parentNode) old.parentNode.removeChild(old);
+    var b = document.createElement('p'); b.className = 'gl-toast' + (reduce ? ' is-still' : ''); b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = '<span>' + esc(t('goal.toast')) + '</span>';
+    document.body.appendChild(b); kill(b, 2600);
+    $('liveText').textContent = t('goal.toast');
+  }
+  function goalBadge() {
+    return '<span class="gl-badge" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="gl-rib" d="M10 2h12l-3.5 9h-5z"/><circle class="gl-disc" cx="16" cy="20" r="10"/>' +
+      '<path class="gl-star" d="M16 14.6l1.7 3.4 3.8.5-2.8 2.6.7 3.7-3.4-1.8-3.4 1.8.7-3.7-2.8-2.6 3.8-.5z"/></svg></span>';
+  }
+  function goalRank(g) { return st.ach[g.id] ? 2 : C.goalProgress(st, g).done ? 0 : 1; }
+  function goalRow(g) {
+    var p = C.goalProgress(st, g), got = !!st.ach[g.id], ready = p.done && !got, nm = goalName(g.id);
+    return '<li class="gl-row' + (got ? ' is-got' : ready ? ' is-ready' : '') + '" data-id="' + g.id + '">' + goalBadge() +
+      '<span class="gl-main"><b class="gl-name">' + esc(nm) + '</b>' +
+      '<span class="gl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + p.need + '" aria-valuenow="' + p.have + '" aria-label="' + esc(nm) + '"><i style="width:' + (p.have / p.need * 100) + '%"></i></span>' +
+      '<span class="gl-meta"><span class="num">' + fmt(p.have) + '/' + fmt(p.need) + '</span><span class="gl-coin num"><i class="coin" aria-hidden="true"></i>' + fmt(g.coins) + '</span></span></span>' +
+      (ready ? '<button class="btn-ghost btn-ghost--gold gl-claim" type="button" data-id="' + g.id + '" aria-label="' + esc(t('goal.claim') + ' · ' + nm + ' · ' + t('goal.coins', { n: fmt(g.coins) })) + '">' + esc(t('goal.claim')) + '</button>'
+        : got ? '<span class="gl-done">' + esc(t('goal.claimed')) + '</span>' : '') + '</li>';
+  }
+  function goalGroupHead(k) {
+    var list = C.GOALS.filter(function (g) { return g.group === k; }), got = list.filter(function (g) { return st.ach[g.id]; }).length;
+    return '<span>' + esc(t('goal.g.' + k)) + '</span><span class="num">' + got + '/' + list.length + '</span>';
+  }
+  /* grouped; inside a group ready first, then in progress, then earned; groups with a ready goal come first */
+  function renderGoals() {
+    var keys = [], by = {};
+    C.GOALS.forEach(function (g, i) { if (!by[g.group]) { by[g.group] = []; keys.push(g.group); } by[g.group].push({ g: g, i: i, r: goalRank(g) }); });
+    var groups = keys.map(function (k, i) {
+      var list = by[k].sort(function (a, b) { return a.r - b.r || a.i - b.i; });
+      return { k: k, i: i, list: list, top: list[0].r };
+    }).sort(function (a, b) { return a.top - b.top || a.i - b.i; });
+    $('glList').innerHTML = groups.map(function (o) {
+      return '<section class="gl-group" data-group="' + o.k + '"><h3 class="gl-h">' + goalGroupHead(o.k) + '</h3><ol class="gl-rows">' +
+        o.list.map(function (x) { return goalRow(x.g); }).join('') + '</ol></section>';
+    }).join('');
+  }
+  function openGoals() {
+    renderGoals();
+    $('glSheet').hidden = false;
+    var b = $('glList').querySelector('.gl-claim') || $('glClose');
+    try { b.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function closeGoals() { $('glSheet').hidden = true; renderGoalEntry(); }
+  function claimGoalUi(id) {
+    var btn = $('glList').querySelector('.gl-claim[data-id="' + id + '"]');
+    var n = C.claimGoal(st, id, today());
+    if (!n) return 0;
+    save();
+    if (SND) SND.coin();
+    buzz(12);
+    if (btn) coinsFly(btn, 8);
+    renderWallets();
+    var li = btn && btn.closest('.gl-row');
+    if (li) {
+      var box = document.createElement('ol'); box.innerHTML = goalRow(C.GOAL[id]);
+      var row = box.firstChild; if (!reduce) row.classList.add('gl-pop');
+      li.parentNode.replaceChild(row, li);
+      var sec = row.closest('.gl-group'); if (sec) sec.querySelector('.gl-h').innerHTML = goalGroupHead(sec.getAttribute('data-group'));
+    }
+    $('liveText').textContent = t('goal.got', { name: goalName(id), n: fmt(n) });
+    glSeen = C.goalsReady(st).length;
+    renderGoalEntry();
+    var next = $('glList').querySelector('.gl-claim') || $('glClose');
+    try { next.focus({ preventScroll: true }); } catch (e) {}
+    return n;
   }
 
   /* ---------- effects (≤ 60 particles live, transform/opacity only) ---------- */
@@ -1689,6 +1776,8 @@
     if (screen === 'poker') renderPoker();
     if (detailId) renderDetail();
     renderWallets();
+    renderGoalEntry();
+    if (!$('glSheet').hidden) renderGoals();
   }
 
   /* ---------- 신화 원정 + 족보 배틀 ---------- */
@@ -2444,6 +2533,11 @@
     $('swapBtn').addEventListener('click', doSwap);
     $('pokerHelp').addEventListener('click', openHands);
     $('handsClose').addEventListener('click', function () { $('handsSheet').hidden = true; });
+    $('glBtn').addEventListener('click', openGoals);
+    $('glAlbumBtn').addEventListener('click', openGoals);
+    $('glClose').addEventListener('click', closeGoals);
+    $('glSheet').addEventListener('click', function (e) { if (e.target === this) closeGoals(); });
+    $('glList').addEventListener('click', function (e) { var b = e.target.closest('.gl-claim'); if (b) claimGoalUi(b.getAttribute('data-id')); });
     $('hubBack').addEventListener('click', function () { show('home'); });
     $('miniTiming').addEventListener('click', startMini);
     $('miniMemory').addEventListener('click', startMemory);
@@ -2688,6 +2782,8 @@
     /* finish the duel on the rules alone (QA: no waiting on animations) */
     resolve: function (kind) { if (!battle) return null; var k = 0; while (!battle.over && k++ < 300) B.round(battle, kind || 'attack', rnd); bBusy = false; renderBattle(); endFight(); return battle.over; },
     stageTo: function (n) { st.stage = Math.max(0, Math.min(B.STAGES, n)); save(); },
+    goals: function () { return { ready: C.goalsReady(st), claimed: C.goalsClaimed(st), ach: JSON.parse(JSON.stringify(st.ach)), rows: $('glList').querySelectorAll('.gl-row').length, open: !$('glSheet').hidden }; },
+    openGoals: openGoals, closeGoals: closeGoals, claimGoal: claimGoalUi,
     state: function () {
       var reg = st.region;
       return {

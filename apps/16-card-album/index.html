@@ -121,6 +121,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 15.3A7 7 0 0 1 15.5 3.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
         <b data-i18n="mini">미니게임</b><span data-i18n="miniSub">세 가지 · 코인 최대 25</span>
       </button>
+      <button class="tile tile--wide gl-tile" id="glBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1.5 6h-5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="15" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 12.4l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z" fill="currentColor"/></svg>
+        <b data-i18n="goal.title">도감 목표</b><span id="glSub">배지 0/30</span>
+      </button>
     </div>
     <p class="foot-note" data-i18n="adNote">출시 때는 광고 1번을 보고 미니게임에 들어가요 · 지금은 광고 없이 무료</p>
   </section>
@@ -168,6 +172,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <h2 class="bar-title" data-i18n="album">앨범</h2>
+      <button class="gl-pill" id="glAlbumBtn" type="button">배지 0개</button>
       <span class="wallet" id="walletAlbum" aria-label="코인 200개"><i class="coin" aria-hidden="true"></i><b id="coinAlbum">200</b></span>
     </div>
     <div class="regions" id="albumRegions" role="group" aria-label="모음집 고르기" data-i18n-aria-label="a11y.regions"></div>
@@ -448,6 +453,15 @@
       <p class="event-body" data-i18n="handsHow">칩 × 배수만큼 상대 체력이 깎여요. 족보를 이룬 카드만 칩이 들어가요. 등급이 숫자, 속성과 지역이 무늬예요.</p>
       <table class="odds-table hands-table" id="handsTable"></table>
       <button class="btn-main" id="handsClose" type="button" data-i18n="close">닫기</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="glSheet" hidden>
+    <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="glTitle">
+      <p class="done-title" id="glTitle" data-i18n="goal.title">도감 목표</p>
+      <p class="event-body gl-how" id="glHow" data-i18n="goal.how">작은 목표를 이루면 배지와 코인을 받아요. 받기를 눌러 보상을 챙겨요.</p>
+      <div class="gl-list" id="glList"></div>
+      <button class="btn-main" id="glClose" type="button" data-i18n="goal.close">닫기</button>
     </div>
   </div>
 

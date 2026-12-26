@@ -432,6 +432,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 }
 .detail:empty { display: none; }
 .d-top { display: flex; gap: 10px; align-items: flex-start; }
+.t-name.is-x2 { font-size: 11px; letter-spacing: -.4px; }   /* "Strike ×2" keeps its ×2 */
 .d-top canvas { flex: none; width: 96px; height: 68px; }
 .d-name { margin: 4px 0 0; font-size: 18px; font-weight: 900; }
 .d-meta { margin: 2px 0 0; color: var(--sub); font-size: 14px; font-weight: 700; }
@@ -523,6 +524,9 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .event-banner.is-good.is-mine, .event-banner.is-bad.is-theirs { box-shadow: inset 0 0 0 2px #40A05A; }
 .event-banner.is-bad.is-mine, .event-banner.is-good.is-theirs { box-shadow: inset 0 0 0 2px #D64032; }
 .event-banner[hidden] { display: none; }
+/* 손맛: the enemy commander's warning, larger, red, between two hazard stripes */
+.event-banner.is-boss { left: 8px; right: 8px; padding: 14px 12px; background: #8E2318; color: #FFF3D2; font-size: 18px; font-weight: 900; border: solid #FFD24A; border-width: 5px 0; border-image: repeating-linear-gradient(135deg, #FFD24A 0 8px, #2B2118 8px 16px) 5; animation: banner-in .3s ease-out, boss-warn .5s ease-in-out .3s 3; }
+@keyframes boss-warn { 50% { background: #C0392B; transform: scale(1.03); } }
 @keyframes banner-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 .deploy {
   --n: 6;
@@ -567,7 +571,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.d-btn .d-name.is-long { padding: 0 1px; font-size: 10px; letter-spacing: -.2px; }
+.d-btn .d-name.is-long { padding: 0; font-size: 10px; letter-spacing: -.2px; }
 .d-btn.nat-shu .d-name { background: #2F6B3A; }
 .d-btn.nat-wei .d-name { background: #2D4A7A; }
 .d-btn.nat-wu .d-name { background: #9A2F25; }
@@ -583,6 +587,8 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   background: var(--gold);
   vertical-align: -1px;
 }
+.d-btn.is-free .d-cost { color: #2F6B3A; }
+.d-btn.is-free .d-cost::before { display: none; }
 .d-btn.is-poor b { color: var(--red); }
 .d-btn.is-poor canvas { opacity: .55; }
 .d-btn .wait {
@@ -665,7 +671,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .t-name {
   display: block;
   max-width: 100%;
-  padding: 0 2px;
+  padding: 0;   /* English "Cannon" · "Supply" need the whole button */
   font-size: 14px;
   font-weight: 900;
   line-height: 1.15;
@@ -858,6 +864,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .result-stars { margin: 12px 0 0; color: var(--gold); font-size: 44px; letter-spacing: .12em; line-height: 1; }
 .result-title { margin: 12px 0 0; color: var(--red); font-size: 40px; font-weight: 900; }
 .result-title.is-lose { color: var(--ink); }
+.result-near { margin: 6px 0 0; color: var(--red); font-size: 18px; font-weight: 900; line-height: 1.45; }
 .result-stats { margin: 12px 0 0; font-size: 16px; line-height: 1.5; }
 .result-tip { margin: 10px 0 0; color: var(--sub); font-size: 15px; line-height: 1.5; }
 .result-daily { margin: 4px 0 0; color: #8A5A00; font-size: 16px; font-weight: 900; }
@@ -933,7 +940,8 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   .slot b { font-size: 11px; }
   .u-card b { font-size: 12px; }
   .d-btn b { font-size: 14px; }
-  .t-name { font-size: 12px; }
+  .t-name { font-size: 11px; }
+  .t-name.is-x2 { font-size: 10px; }
   .t-ring { width: 40px; height: 40px; }
   .t-face, .t-face canvas { width: 30px; height: 30px; }
   .t-cost { top: 1px; right: 1px; padding: 0 4px; }
@@ -944,7 +952,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 @media (prefers-reduced-motion: reduce) {
   .btn-main, .btn-ghost, .d-btn, .chip-btn { transition: none; }
   .btn-main:active { transform: none; }
-  .event-banner, .is-press, .g-reveal.is-anim canvas, .g-card.is-anim, .g-flash.is-on, .tool-btn.is-ready .t-ring,
+  .event-banner, .event-banner.is-boss, .is-press, .g-reveal.is-anim canvas, .g-card.is-anim, .g-flash.is-on, .tool-btn.is-ready .t-ring,
   .result-stars, .result-title, .g-rays, .g-back, .g-reveal.is-anim .g-spark { animation: none; }
   .hp-bar i { transition: none; }
 }
@@ -1040,6 +1048,11 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 }
 .u-card.is-locked canvas { filter: brightness(0); opacity: .42; background: none; }
 .u-card.is-locked b { color: var(--sub); }
+/* 도감: a "?" over the silhouette of someone not held yet */
+.u-card .q-mark, .hc-art .q-mark { position: absolute; left: 50%; transform: translateX(-50%); color: #FFF8E6; font-weight: 900; line-height: 1; text-shadow: 0 1px 0 var(--ink), 0 0 4px var(--ink); pointer-events: none; }
+.u-card .q-mark { top: 14px; font-size: 26px; }
+.hc-art .q-mark { top: 30px; font-size: 44px; }
+.hc--unowned .hc-art canvas { filter: brightness(0); opacity: .42; }
 .u-card .lock-mark {
   /* v1.14.0: pinned under the portrait (not the card bottom) so a two-line name never slides under it */
   top: 44px;
@@ -1100,6 +1113,8 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .result-acts { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 0; }
 .result-acts .btn-ghost { width: 100%; margin: 0; padding: 0 12px; font-size: 18px; }
 .result-acts .btn-ghost[hidden] { display: none; }
+.result-perk { width: 100%; margin: 10px 0 0; padding: 0 12px; font-size: 18px; font-weight: 900; }
+.result-perk[hidden] { display: none; }
 .btn-ico { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .btn-ico::before { content: ''; flex: none; width: 22px; height: 22px; background: no-repeat center / contain; }
 .btn-ico--recruit::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 22V3' stroke='%232B2118' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M7 4h12l-3 4 3 4H7z' fill='%23B3261E' stroke='%232B2118' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E"); }
@@ -1333,6 +1348,10 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   background: radial-gradient(circle at 36% 50%, #2B2118 0 2.5px, transparent 3px), radial-gradient(circle at 66% 44%, #D2432F 0 2.5px, transparent 3px), radial-gradient(circle at 74% 58%, #3F72C8 0 2.5px, transparent 3px), radial-gradient(ellipse at 50% 52%, #E8B83A 0 11px, transparent 11.5px), radial-gradient(circle at 35% 30%, #FFFFFF, #F1E0B8 72%);
 }
 .more-cross.mm-cross.mm-cross a:active { transform: translateY(2px); }
+@media (max-width: 340px) {   /* the medallion would leave so little room that names broke mid-word ("Challen / ge") */
+  .more-cross.mm-cross.mm-cross a { padding-left: 12px; }
+  .more-cross.mm-cross.mm-cross a::before { display: none; }
+}
 .more-cross.mm-cross.mm-cross .mm-cross-f { padding: 1px 8px; border-radius: 999px; background: var(--shu); color: #FFFFFF; font-size: 13px; font-weight: 900; }
 .more-guide { margin: 12px 0 0; text-align: center; }
 .more-guide a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; color: var(--sub); font-size: 15px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
@@ -1478,6 +1497,9 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .cx-t i { width: 9px; height: 9px; border-radius: 50%; background: #6B5B4B; }
 .cx-t--legend i { background: #C98A12; } .cx-t--hero i { background: #7A55A8; }
 .cx-t--rare i { background: #2F6FB0; } .cx-t--common i { background: #5E6B78; }
+.cx-bonus { font-size: 13px; font-weight: 800; }
+.collect { display: grid; gap: 6px; margin: 10px 0 0; }
+.collect p { margin: 0; font-size: 15px; font-weight: 800; }
 .cx-go { flex: none; font-size: 26px; font-weight: 900; color: var(--red); }
 .codex-bar:active { transform: translateY(2px); box-shadow: inset 0 2px 0 #FFFFFF, 0 1px 0 rgba(43, 33, 24, .25); }
 
@@ -1599,6 +1621,27 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   pointer-events: none;
 }
 
+/* ---------- 각성 (max level): still gold trim on cards; the one moving part is the one-time celebration ---------- */
+.u-card.is-awake, .slot.is-awake, .d-btn.is-awake { border-color: #C98A12; box-shadow: inset 0 0 0 2px #FFD24A, 0 0 9px rgba(255, 176, 0, .85); }
+.u-card.is-awake { background: linear-gradient(#FFF0B8, var(--card) 70%); }
+.u-card.is-awake.is-pick { box-shadow: 0 0 0 3px var(--red), inset 0 0 0 2px #FFD24A; }
+.u-card .awake-mark { position: absolute; top: 4px; right: 4px; padding: 0 5px; border: 1.5px solid var(--ink); border-radius: 6px; background: #FFD24A; color: var(--ink); font-size: 11px; font-weight: 900; }
+.slot.is-awake .slot-lv, .d-btn.is-awake .lv { background: #FFD24A; color: var(--ink); }
+.hc.is-awake .hc-art { box-shadow: inset 0 0 0 3px #FFD24A, inset 0 0 18px rgba(255, 176, 0, .8); }
+.hc-awake { margin-left: 6px; padding: 0 7px; border: 1.5px solid var(--ink); border-radius: 999px; background: #FFD24A; color: var(--ink); font-size: 12px; font-style: normal; font-weight: 900; }
+.aw-ov { position: fixed; inset: 0; z-index: 90; display: flex; padding: 16px; overflow: auto; background: rgba(30, 18, 6, .78); }
+.aw-card { width: min(320px, 100%); margin: auto; padding: 16px; border: 3px solid #C98A12; border-radius: 18px; background: #FFF8E6; color: var(--ink); text-align: center; animation: aw-pop .45s ease-out; }
+.aw-art { position: relative; height: 220px; overflow: hidden; border-radius: 12px; background: #3A2410; }
+.aw-art img, .aw-art canvas { position: relative; display: block; height: 210px; margin: 5px auto 0; }
+.aw-art img { width: 100%; }
+.aw-rays { position: absolute; left: 50%; top: 50%; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 210, 74, .45) 0 9deg, transparent 9deg 24deg); animation: aw-spin 2.4s ease-out 1 both; }
+.aw-title { display: block; margin-top: 12px; font-size: 22px; font-weight: 900; word-break: keep-all; }
+.aw-sub { margin: 6px 0 12px; font-size: 16px; line-height: 1.4; word-break: keep-all; }
+.aw-ok { min-width: 140px; }
+@keyframes aw-pop { from { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.05); opacity: 1; } }
+@keyframes aw-spin { from { transform: rotate(0) scale(.3); opacity: 0; } 30% { opacity: 1; } to { transform: rotate(90deg) scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .aw-card, .aw-rays { animation: none; } }
+
 /* ---------- v1.11.0: the gacha film (lever → roll → grade steps → pop → entrance) ----------
    Everything moves with transform and opacity only, so it stays smooth on slow phones. */
 .g-machine.is-rolling { padding-bottom: 92px; }
@@ -1703,6 +1746,18 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 /* the two tool zones sit in the one tool row; a thin dashed line starts each zone */
 .t-zone { display: contents; }
 .t-zone[hidden] { display: none; }
+/* 상성: enemy main class and my class that beats it */
+.vs-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 0; }
+.vs-row[hidden] { display: none; }
+.vs-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 999px; font-size: 16px; font-weight: 900; white-space: nowrap; }
+.vs-chip small { font-size: 13px; font-weight: 800; }
+.vs-chip svg { width: 20px; height: 20px; }
+.vs-chip--foe { background: #FBE1DB; color: #7A241B; }
+.vs-chip--mine { background: #DDF2E2; color: #185A2C; }
+@media (max-width: 360px) { .vs-row { gap: 4px; } .vs-chip { gap: 3px; padding: 3px 6px; font-size: 14px; } .vs-chip small { font-size: 12px; } .vs-chip svg { width: 16px; height: 16px; } }
+.rec-mark { position: absolute; top: 3px; right: 3px; padding: 0 4px; border-radius: 6px; background: #1F6B36; color: #FFFFFF; font-size: 11px; font-weight: 900; line-height: 16px; }
+.rec-mark--slot { top: auto; right: auto; left: 3px; bottom: 3px; }
+.u-card--bench.is-rec { border-color: #1F6B36; }
 /* prep screen */
 .screen--prep .pk-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 22px 0 8px; padding-top: 14px; border-top: 2px dashed var(--line); font-size: 18px; font-weight: 900; }
 .screen--prep .pk-title:first-of-type { margin-top: 6px; padding-top: 0; border-top: 0; }

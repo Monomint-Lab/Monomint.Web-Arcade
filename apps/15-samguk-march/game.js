@@ -196,7 +196,8 @@
          count past that turns into a ticket, so nobody loses the pulls they made toward the old sure legend */
       pity: Math.max(0, +r.pity || 0) % E.TICKET_EVERY,
       tickets: Math.max(0, +r.tickets || 0) + Math.floor(Math.max(0, +r.pity || 0) / E.TICKET_EVERY),
-      pulls: +r.pulls || 0, daily: typeof r.daily === 'string' ? r.daily : '',
+      perk: perkRead(r.perk),
+      pulls: +r.pulls || 0, firstTen: !!r.firstTen, daily: typeof r.daily === 'string' ? r.daily : '',
       /* v1.17.0: battle speed (×1 or ×2), auto battle on cleared places, and today's missions (same key, more fields) */
       spd: r.spd === 2 ? 2 : 1, auto: !!r.auto, dm: dmRead(r.dm),
       /* v1.18.0 세력 사건: the chosen side ('' until picked; it can be changed any time) and which map tab is open */
@@ -214,6 +215,10 @@
     var out = Array.isArray(list) ? E.leadsOf(team, list) : [];
     if (!Array.isArray(list)) team.forEach(function (id) { if (out.length < E.SKILL_SLOTS && E.SPECIALS[id]) out.push(id); });
     return out;
+  }
+  /* free revive / double reward used today (only counted while no rewarded-ad provider is registered) */
+  function perkRead(p) {
+    return { day: p && typeof p.day === 'string' ? p.day : '', revive: Math.max(0, p && +p.revive || 0), double: Math.max(0, p && +p.double || 0) };
   }
   function schemesOwned(list) {
     var o = { supply: true };
@@ -433,6 +438,12 @@
       if (nc.hasAttribute('data-unit')) continue;   // still loading or failed: keep the pixel one
       olds[i].parentNode.replaceChild(nc, olds[i]);
     }
+    var faces = document.querySelectorAll('canvas[data-portrait]');   // a new look (level-up) may still be loading
+    for (var j = 0; j < faces.length; j++) {
+      var f = faces[j].getAttribute('data-portrait').split('|');
+      var nf = portrait(f[0], f[1], +f[2], f[3]);
+      if (!nf.hasAttribute('data-portrait')) faces[j].parentNode.replaceChild(nf, faces[j]);
+    }
     if (battle) draw();
   }
   function toonPreload() {
@@ -441,17 +452,21 @@
       var nats = d.nation === 'any' ? ['shu', 'wei', 'wu'] : [d.nation];
       /* v1.15.0: 20 soldiers now, so the three dress-up looks are drawn ahead only for soldiers in hand (the others when first seen) */
       var looks = d.tier !== 'soldier' ? [3] : rec.owned[d.id] || FREE_SOLDIERS.indexOf(d.id) >= 0 ? [1, 2, 3] : [1];
+      if (awake(d.id)) looks = d.tier !== 'soldier' ? [4] : looks.concat(4);
       nats.forEach(function (n) { looks.forEach(function (lk) { TOON.unit(d.id, n, lk); }); });
     });
     ['gate', 'canyon', 'night', 'snow'].forEach(function (f) { TOON.ground(f, LW, LH); });
     TOON.onLoad(toonArrived);
   }
-  /* soldiers dress up with level (1-3 plain, 4-6 veteran, 7+ elite); heroes always full gear */
-  function lookOf(lv) { return lv >= 7 ? 3 : lv >= 4 ? 2 : 1; }
+  /* soldiers dress up with level (1-3 plain, 4-6 veteran, 7+ elite); heroes always full gear.
+     Look 4 is 각성, the max level, for both. */
+  function lookOf(lv) { return lv >= E.LV_MAX ? 4 : lv >= 7 ? 3 : lv >= 4 ? 2 : 1; }
+  function awake(id) { return lvOf(id) >= E.LV_MAX; }
   function toonImg(id, nation, look) {
     if (!TOON) return null;
     var d = U.BY_ID[id];
-    var lk = d.tier === 'soldier' ? (look || lookOf(lvOf(id))) : 3;
+    var lk = look || lookOf(lvOf(id));
+    if (d.tier !== 'soldier') lk = lk === 4 ? 4 : 3;
     var im = TOON.unit(id, nation, lk);
     return TOON.ready(im) ? im : null;
   }
@@ -575,7 +590,7 @@
       b.type = 'button';
       if (id) {
         var d = U.BY_ID[id];
-        b.className = 'slot nat-' + d.nation;
+        b.className = 'slot nat-' + d.nation + (awake(id) ? ' is-awake' : '');
         b.appendChild(unitCanvas(id, natOf(id, team), 'idle', true));
         var s = document.createElement('b'); s.textContent = nm(d); b.appendChild(s);
         var lv = document.createElement('i'); lv.className = 'slot-lv'; lv.textContent = t('lv', { n: lvOf(id) }); b.appendChild(lv);
@@ -592,6 +607,14 @@
     }
   }
 
+  /* 도감 모음 보너스: counted from the units held, so the save keeps no new field */
+  function heldCount() { return U.UNITS.filter(function (d) { return rec.owned[d.id]; }).length; }
+  function collectPct() { return Math.round(E.collectBonus(heldCount()) * 100); }
+  function collectText() {
+    var n = heldCount(), pct = collectPct(), max = Math.round(E.COLLECT_MAX * 100);
+    if (pct >= max) return t('collectMax', { p: pct });
+    return t('collectLine', { p: pct, n: E.COLLECT_EVERY - n % E.COLLECT_EVERY, q: pct + Math.round(E.COLLECT_STEP * 100), max: max });
+  }
   /* v1.10.0: the codex line is a progress bar (how many of the cast you hold) with a count per tier */
   function renderCodex() {
     var by = { legend: [0, 0], hero: [0, 0], rare: [0, 0], common: [0, 0], soldier: [0, 0] }, got = 0;
@@ -609,7 +632,8 @@
       c.appendChild(document.createTextNode(lbl(U.TIERS[k]) + ' ' + by[k][0] + '/' + by[k][1]));
       tw.appendChild(c);
     });
-    $('codexBtn').setAttribute('aria-label', t('codexAria', { a: got, b: U.UNITS.length }));
+    $('codexBonus').textContent = collectText();
+    $('codexBtn').setAttribute('aria-label', t('codexAria', { a: got, b: U.UNITS.length }) + ' · ' + collectText());
   }
   function renderAdmin() {
     var bar = $('adminBar');
@@ -966,9 +990,10 @@
     var doneTxt = ev ? t('evAllClear') : t(CHAPTERS[chap.n] ? 'allClearNext' : chap.to >= 280 ? 'allClearEnd' : 'allClear', { n: chap.n, m: chap.n + 1 });
     $('mapNext').textContent = (allClear && stageSel === lastN && rec.stars[lastN] === 3 ? doneTxt
       : t(ev ? 'ev.next' : 'next', { n: stNo(stageSel), name: t('stage.' + stageSel + '.foe') })) + ' · ' + t('enemyLv', { n: sel.lv });
-    ['histMap', 'mapNote', 'mapScene', 'mapNext', 'wxLine', 'fieldLine'].forEach(function (id) { $(id).hidden = picking; });
+    ['histMap', 'mapNote', 'mapScene', 'mapNext', 'mapVs', 'wxLine', 'fieldLine'].forEach(function (id) { $(id).hidden = picking; });
     if (picking) $('mapCh').textContent = t('ev.tabEv');
     $('startBtn').disabled = picking;
+    renderVs($('mapVs'), sel);
     $('wxLine').textContent = weatherIcon(weather.id) + ' ' + t('weatherLine', { name: t('weather.' + weather.id), desc: weatherDesc() });
     var fld = fieldPick(stageSel), cmb = E.COMBOS[weather.id + '|' + fld];
     $('fieldLine').textContent = FIELD_ICON[fld] + ' ' + t('fieldLine', { name: t('field.' + fld), desc: t('field.' + fld + '.desc') }) +
@@ -1122,6 +1147,8 @@
   function renderRoster() {
     var got = U.UNITS.filter(function (d) { return rec.owned[d.id]; }).length;
     $('slotCount').textContent = got + '/' + U.UNITS.length;
+    $('rosterFill').style.width = Math.round(got / U.UNITS.length * 100) + '%';
+    $('rosterBonus').textContent = collectText();
     var box = $('codex');
     box.textContent = '';
     natFilter('codex', renderRoster);
@@ -1130,7 +1157,7 @@
       b.type = 'button';
       var inTeam = draft.indexOf(d.id) >= 0;
       var have = !!rec.owned[d.id];
-      b.className = 'u-card nat-' + d.nation + (inTeam ? ' is-in' : '') + (pick === d.id ? ' is-pick' : '') + (have ? '' : ' is-locked');
+      b.className = 'u-card nat-' + d.nation + (inTeam ? ' is-in' : '') + (pick === d.id ? ' is-pick' : '') + (have ? '' : ' is-locked') + (have && awake(d.id) ? ' is-awake' : '');
       b.setAttribute('aria-pressed', pick === d.id ? 'true' : 'false');
       b.appendChild(unitCanvas(d.id, d.nation === 'any' ? natOf(d.id, draft.length ? draft : rec.team) : d.nation, 'idle', true));
       var name = document.createElement('b'); name.textContent = nm(d); b.appendChild(name);
@@ -1144,8 +1171,10 @@
         mk.textContent = String(draft.indexOf(d.id) + 1);
         b.appendChild(mk);
       }
-      if (!have) { var lk = document.createElement('span'); lk.className = 'lock-mark'; lk.textContent = t('notOwned'); b.appendChild(lk); }
-      b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + (have ? ', ' + t('lv', { n: lvOf(d.id) }) : ', ' + t('notOwned')) + (inTeam ? ', ' + (draft.indexOf(d.id) + 1) : ''));
+      if (!have) { var lk = document.createElement('span'); lk.className = 'lock-mark'; lk.textContent = t(d.tier === 'soldier' ? 'getTrain' : 'getRecruit'); b.appendChild(lk);
+        var q = el('span', 'q-mark', '?'); q.setAttribute('aria-hidden', 'true'); b.appendChild(q); }
+      else if (awake(d.id)) b.appendChild(el('span', 'awake-mark', t('awake')));
+      b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + (have ? ', ' + t('lv', { n: lvOf(d.id) }) + (awake(d.id) ? ' ' + t('awake') : '') : ', ' + t('notOwned')) + (inTeam ? ', ' + (draft.indexOf(d.id) + 1) : ''));
       b.addEventListener('click', function () { pick = d.id; rosterNote = ''; renderRoster(); });
       tipOn(b, function () { return unitTip(d.id, d.nation === 'any' ? natOf(d.id, draft.length ? draft : rec.team) : d.nation); });
       stagger(b, di);
@@ -1210,6 +1239,8 @@
       up.addEventListener('click', function () { train(d.id); });
     } else {
       var need = E.RECRUIT[d.tier] || 0, hv = rec.shards[d.id] || 0;
+      var rate = E.RATES[d.tier] != null ? E.RATES[d.tier] : 1 - E.RATES.legend - E.RATES.hero - E.RATES.rare;
+      lvBox.appendChild(el('span', 'lv-shard lv-shard--free', t('howRecruit', { tier: lbl(U.TIERS[d.tier]), p: Math.round(rate * 1000) / 10 })));
       var sr2 = el('div', 'lv-shard');
       sr2.appendChild(el('span', '', t('recruitNeed', { have: hv, need: need })));
       var tr2 = el('i', 'lv-tr'), f2 = el('i'); f2.style.width = (need ? Math.min(100, Math.round(hv / need * 100)) : 0) + '%'; tr2.appendChild(f2); sr2.appendChild(tr2);
@@ -1234,8 +1265,43 @@
     if (lv >= E.LV_MAX) return;
     if (rec.coins < c.coins || (rec.shards[id] || 0) < c.shards) { rosterNote = t(rec.coins < c.coins ? 'noCoins' : 'noShards'); sfx('no'); renderDetail(); return; }
     rec.coins -= c.coins; rec.shards[id] -= c.shards; rec.lv[id] = lv + 1;
+    spriteCache = {};   // the figure may have changed its look
     saveRec(); sfx('levelUp'); rosterNote = t('leveled', { name: nm(U.BY_ID[id]), n: lv + 1 });
     renderRoster();
+    if (lv + 1 === E.LV_MAX) showAwaken(id);
+  }
+  /* 각성: shown once, at the moment a unit reaches the max level (a level is only gained once) */
+  function showAwaken(id) {
+    var back = document.activeElement;
+    var ov = el('div', 'aw-ov');
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'awTitle');
+    var card = el('div', 'aw-card'), art = el('div', 'aw-art');
+    art.appendChild(el('i', 'aw-rays'));
+    if (TOON) {
+      var img = el('img'); img.alt = '';
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TOON.unitSvg(id, natOf(id, rec.team), 4));
+      art.appendChild(img);
+    } else art.appendChild(unitCanvas(id, natOf(id, rec.team), 'idle', false, 2, true));
+    card.appendChild(art);
+    var h = el('b', 'aw-title', t('awakeTitle', { name: nm(U.BY_ID[id]) })); h.id = 'awTitle'; card.appendChild(h);
+    card.appendChild(el('p', 'aw-sub', t('awakeSub', { n: E.LV_MAX })));
+    var ok = el('button', 'lv-btn aw-ok', t('awakeOk')); ok.type = 'button'; card.appendChild(ok);
+    ov.appendChild(card);
+    function close() {
+      document.removeEventListener('keydown', key, true);
+      ov.remove();
+      var again = document.querySelector('#detail .d-go');   // the level button is disabled now
+      if (again) again.focus(); else if (back && back.focus) back.focus();
+    }
+    function key(e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      else if (e.key === 'Tab') { e.preventDefault(); ok.focus(); }
+    }
+    ok.addEventListener('click', close);
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(ov);
+    ok.focus();
+    sfx('reveal', 'legend'); buzz(60);
   }
   /* v1.6.0 성채, v1.13.0 ten levels: each level-up changes the castle's shape. The picture in the card is the
      same drawing the battle uses (toon.js), and it grows into the new shape when bought. */
@@ -1561,6 +1627,8 @@
     $('gPity').textContent = t('ticketIn', { n: E.TICKET_EVERY - rec.pity });
     $('gTicketBar').style.width = Math.round(rec.pity / E.TICKET_EVERY * 100) + '%';
     $('pull1Cost').textContent = E.PULL_COST; $('pull10Cost').textContent = E.PULL10_COST;
+    var pb = $('pull10Bonus'), pk = rec.firstTen ? 'pull10b' : 'pull10first';
+    pb.setAttribute('data-i18n', pk); pb.textContent = t(pk);
     var tb = $('pullTicket');
     tb.hidden = !(rec.tickets > 0);
     $('ticketN').textContent = t('ticketBtn', { n: rec.tickets });
@@ -1671,9 +1739,9 @@
     $('gNote').textContent = '';
     rec.coins -= cost;
     rec.pulls += n;
-    var st = { pity: rec.pity, tickets: rec.tickets, owned: rec.owned, shards: rec.shards };
+    var st = { pity: rec.pity, tickets: rec.tickets, owned: rec.owned, shards: rec.shards, firstTen: rec.firstTen };
     var res = E.pullMany(Math.random, st, n);
-    rec.pity = st.pity; rec.tickets = st.tickets;
+    rec.pity = st.pity; rec.tickets = st.tickets; rec.firstTen = !!st.firstTen;
     dmPullNote(dmAdd({ recruit: n }));
     saveRec();
     runGacha(res);
@@ -1698,7 +1766,11 @@
   $('pull10').addEventListener('click', function () { doPull(10); });
 
   /* v1.12.0: the codex only looks, levels up and recruits; the line-up is made on 출전 준비 */
-  function closeRoster() { if (rosterFrom === 'prep') openPrep(); else show('start'); }
+  function closeRoster() {
+    if (rosterFrom === 'prep') openPrep();
+    else if (rosterFrom === 'result') { reflectRecruit(); show('result'); }   // coins may have been spent
+    else show('start');
+  }
   $('rosterDone').addEventListener('click', closeRoster);
   $('rosterBack').addEventListener('click', closeRoster);
 
@@ -1730,14 +1802,15 @@
     rec.team.splice(i, 1); prepNote = ''; syncLeads(true); saveRec(); sfx('tap'); return true;
   }
   function benchCard(id, i) {
-    var d = U.BY_ID[id], at = rec.team.indexOf(id);
-    var b = el('button', 'u-card u-card--bench nat-' + d.nation + (at >= 0 ? ' is-in' : '') + (prepSel === 'h:' + id ? ' is-pick' : ''));
+    var d = U.BY_ID[id], at = rec.team.indexOf(id), rc = d.cls === pickClass(foeClass(stg(stageSel)));
+    var b = el('button', 'u-card u-card--bench nat-' + d.nation + (at >= 0 ? ' is-in' : '') + (rc ? ' is-rec' : '') + (prepSel === 'h:' + id ? ' is-pick' : ''));
     b.type = 'button';
     b.appendChild(unitCanvas(id, natOf(id, rec.team), 'idle', true));
     b.appendChild(el('b', '', nm(d)));
     b.appendChild(el('span', 'tier tier--' + d.tier, lbl(U.TIERS[d.tier]) + ' · ' + t('lv', { n: lvOf(id) })));
     if (at >= 0) b.appendChild(el('span', 'in-mark', String(at + 1)));
-    b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + ', ' + t('lv', { n: lvOf(id) }) + (at >= 0 ? ', ' + t('a11y.inSlot', { n: at + 1 }) : ''));
+    if (rc) b.appendChild(el('span', 'rec-mark', t('recMark')));
+    b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + ', ' + t('lv', { n: lvOf(id) }) + (at >= 0 ? ', ' + t('a11y.inSlot', { n: at + 1 }) : '') + (rc ? ', ' + t('recMark') : ''));
     b.setAttribute('data-hero', id);
     dragOn(b, { hero: id });
     b.addEventListener('click', function () { if (dragJust()) return; popHero(id, b); });
@@ -1746,7 +1819,8 @@
   }
   function renderPrep() {
     $('prepCount').textContent = rec.team.length + '/' + E.TEAM_MAX;
-    var bn = E.bonusNation(rec.team);
+    var bn = E.bonusNation(rec.team), good = pickClass(foeClass(stg(stageSel)));
+    renderVs($('prepVs'), stg(stageSel));
     $('prepHint').textContent = t('prepHint');   // the how-to stays; the nation bonus goes with the bonds
     /* heroes: six slots, 3 × 2 */
     var box = $('prepSlots');
@@ -1757,12 +1831,13 @@
       b.setAttribute('data-drop', 'slot:' + i);
       if (id) {
         var d = U.BY_ID[id];
-        b.className = 'slot nat-' + d.nation + (prepSel === 'h:' + id ? ' is-pick' : '');
+        b.className = 'slot nat-' + d.nation + (prepSel === 'h:' + id ? ' is-pick' : '') + (awake(id) ? ' is-awake' : '');
         b.appendChild(unitCanvas(id, natOf(id, rec.team), 'idle', true));
         b.appendChild(el('b', '', nm(d)));
         b.appendChild(el('i', 'slot-lv', t('lv', { n: lvOf(id) })));
         if (rec.leads.indexOf(id) >= 0) b.appendChild(el('span', 'slot-sp', t('slotSp')));
-        b.setAttribute('aria-label', t('a11y.slot', { n: i + 1, name: nm(d) }));
+        if (d.cls === good) b.appendChild(el('span', 'rec-mark rec-mark--slot', '▲'));
+        b.setAttribute('aria-label', t('a11y.slot', { n: i + 1, name: nm(d) }) + (d.cls === good ? ', ' + t('recMark') : ''));
         dragOn(b, { hero: id, from: i });
         (function (uid, node) { b.addEventListener('click', function () { if (dragJust()) return; popHero(uid, node); }); })(id, b);
       } else {
@@ -2011,6 +2086,8 @@
   var battle = null, stage = null, raf = 0, last = 0, acc = 0, paused = false, seedOverride = 0;
   var fx = [], shake = 0, flash = 0, cShake = [0, 0], cHit = [0, 0], wxp = [];
   var stopT = 0, stopAt = -1, streak = 0, streakT = -9;
+  var vshake = 0, vshakeDur = 0, vshakeAmp = 0, critAt = -9, bossId = null, bossCalled = false;   // 손맛: 세로 흔들림 · 적 대장
+  var BOSS_SCALE = 1.18;
   var deployBtns = [], lastUi = {};
   var STEP = 1 / 30;
   var FX_MAX = 180;   // v1.9.0: room for the specials' own pictures
@@ -2041,13 +2118,16 @@
     if (ADMIN && ADMIN.field) { var cp = {}; for (var sk in stage) cp[sk] = stage[sk]; cp.field = ADMIN.field; stage = cp; }
     pickSel(n);
     var seed = seedOverride || (Date.now() & 0x7fffffff);
+    var pace = E.paceFor(stage);   // 선봉 (free first soldiers), the enemy's opening soldiers, the sally at half castle
     battle = new E.Battle({ seed: seed, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
+      vanguard: pace.vanguard, foeVanguard: pace.foeVanguard, sally: pace.sally,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
-      myLevels: rec.lv, myKeep: rec.keep, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
+      myLevels: rec.lv, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
       schemes: rec.slots.slice(), enemySchemes: stage.schemes, bonds: true, leads: rec.leads.slice(),
       myNation: stage.ev || 'shu' });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};
-    stopT = 0; stopAt = -1; streak = 0; streakT = -9; spBanner = null;
+    stopT = 0; stopAt = -1; streak = 0; streakT = -9; spBanner = null; ctrAt = -9;
+    vshake = 0; critAt = -9; bossId = pickBoss(stage.theirs); bossCalled = false;
     makeWeather();
     $('pauseOv').hidden = true;
     $('coachOv').hidden = true;
@@ -2057,12 +2137,22 @@
     setChip('wxChip', chipText());
     setChip('foeChip', foeText());
     if (battle.comboId) { spBanner = { text: t('comboOn', { name: t('combo.' + battle.comboId), desc: t('combo.' + battle.comboId + '.desc') }), until: 3, wx: true }; }
+    else if (rec.team.some(function (id) { return U.BY_ID[id].tier === 'soldier'; })) spBanner = { text: t('vanguard', { n: pace.vanguard }), until: 3, mine: true };
     buildDeploy();
     buildSpecial();
     buildSchemes();
+    /* draw both line-ups ahead at their levels, so an awakened foe does not arrive in pixel art first */
+    if (TOON) battle.sides.forEach(function (sd, side) {
+      sd.slots.forEach(function (sl) {
+        var lk = lookOf(battle.levelOf(side, sl.def));
+        TOON.unit(sl.id, sl.nation, sl.def.tier === 'soldier' || lk === 4 ? lk : 3);
+      });
+    });
     if (rec.auto && autoOpen()) battle.setAuto(0, true);
     reflectRun();
     show('play');
+    /* a long English name steps down a size; widths can only be read once the screen is shown */
+    Array.prototype.forEach.call($('deployRow').querySelectorAll('.d-name'), function (n) { n.classList.toggle('is-long', n.scrollWidth > n.clientWidth); });
     sizeField();
     sfx('march');
     loopStart();
@@ -2128,7 +2218,7 @@
     battle.sides[0].slots.forEach(function (sl, i) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'd-btn nat-' + sl.def.nation;
+      b.className = 'd-btn nat-' + sl.def.nation + (awake(sl.id) ? ' is-awake' : '');
       /* v1.5.0: the name stays on the card in every state (waiting, too poor), so a crowded line-up still reads */
       var name = document.createElement('span'); name.className = 'd-name'; name.textContent = nm(sl.def); b.appendChild(name);
       b.appendChild(unitCanvas(sl.id, sl.nation, 'idle', false));
@@ -2139,8 +2229,7 @@
       b.addEventListener('click', function () { tryDeploy(i); });
       tipOn(b, function () { return unitTip(sl.id, sl.nation); });
       row.appendChild(b);
-      if (name.scrollWidth > name.clientWidth + 1) name.classList.add('is-long');   // a long English name steps down a size
-      deployBtns.push({ el: b, wait: wait, bar: bar, key: '' });
+      deployBtns.push({ el: b, cost: cost, wait: wait, bar: bar, key: '' });
     });
   }
 
@@ -2185,6 +2274,7 @@
     c.style.width = cssW + 'px'; c.style.height = cssH + 'px';
     c.setAttribute('aria-hidden', 'true');
     var im = toonImg(id, nation);
+    if (!im && TOON) c.setAttribute('data-portrait', [id, nation, cssW, kind].join('|'));
     if (im) {
       var g = c.getContext('2d'), k = c.width / w.w;
       g.imageSmoothingEnabled = true;
@@ -2242,6 +2332,7 @@
     if (bn) parts.push(lbl(U.NATION_BONUS[bn]));
     var bl = bondLineText(rec.team, false);
     if (bl) parts.push(bl);
+    if (collectPct()) parts.push(t('collectShort', { p: collectPct() }));
     return parts.join(' · ');
   }
   /* seconds until a carried stratagem can go again: the opening wait, then its cooldown */
@@ -2450,6 +2541,35 @@
     var strong = Object.keys(U.COUNTER[d.cls] || {}).map(function (c) { return lbl(U.CLASSES[c]); });
     return strong.length ? t('counterLine', { cls: lbl(U.CLASSES[d.cls]), strong: strong.join(', ') }) : t('counterNone', { cls: lbl(U.CLASSES[d.cls]) });
   }
+  /* 상성 안내: the stage's main enemy class (most units; a tie goes to the costlier group) and the one class that counters it */
+  var CLS_ICO = {
+    inf: '<path d="M5 19 15 9" stroke="#6B4A1E" stroke-width="2.6" stroke-linecap="round"/><path d="M13 7l8-4-4 8z" fill="#DCE3EA" stroke="#2B2118" stroke-width="1.6" stroke-linejoin="round"/>',
+    cav: '<path d="M7 21v-5l3-4-5 1-2-3 7-6V2l4 3c4 2 6 6 6 10v6z" fill="#A3683A" stroke="#2B2118" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="8.5" r="1.2" fill="#2B2118"/>',
+    bow: '<path d="M7 3c11 3 11 15 0 18" fill="none" stroke="#6B4A1E" stroke-width="2.4" stroke-linecap="round"/><path d="M7 3v18M3 12h18M18 9l3 3-3 3" fill="none" stroke="#2B2118" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    strat: '<path d="M12 16 3 8c3-6 15-6 18 0z" fill="#FFF1D2" stroke="#2B2118" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 16 8 5M12 16l4-11M12 16v6" stroke="#2B2118" stroke-width="1.5" stroke-linecap="round"/>',
+    guard: '<path d="M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5z" fill="#8FB4E8" stroke="#2B2118" stroke-width="1.7" stroke-linejoin="round"/>'
+  };
+  function foeClass(st) {
+    var n = {}, cost = {}, best = null;
+    st.theirs.forEach(function (id) { var d = U.BY_ID[id]; n[d.cls] = (n[d.cls] || 0) + 1; cost[d.cls] = (cost[d.cls] || 0) + d.cost; });
+    Object.keys(n).forEach(function (c) { if (!best || n[c] > n[best] || (n[c] === n[best] && cost[c] > cost[best])) best = c; });
+    return best;
+  }
+  function pickClass(foe) { return Object.keys(U.COUNTER).filter(function (c) { return U.COUNTER[c][foe]; })[0]; }
+  function clsChip(cls, tag, kind) {
+    var c = el('span', 'vs-chip vs-chip--' + kind);
+    c.appendChild(el('small', '', tag));
+    c.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true">' + CLS_ICO[cls] + '</svg>');
+    c.appendChild(el('b', '', lbl(U.CLASSES[cls])));
+    return c;
+  }
+  function renderVs(box, st) {
+    var foe = foeClass(st), mine = pickClass(foe);
+    box.textContent = '';
+    box.appendChild(clsChip(foe, t('vsFoe'), 'foe'));
+    box.appendChild(clsChip(mine, t('vsPick'), 'mine'));
+    box.setAttribute('aria-label', t('a11y.vs', { foe: lbl(U.CLASSES[foe]), mine: lbl(U.CLASSES[mine]) }));
+  }
   /* v1.10.0: the class edge as chips: ▲ beats, ▼ beaten by, and one line on the class's job */
   function counterRow(d) {
     var w = el('div', 'hc-ctr');
@@ -2478,16 +2598,21 @@
     if (!d) return null;
     var have = !!rec.owned[id], lv = lvOf(id), mul = 1 + E.LV_STEP * (lv - 1);
     var nat = nation || d.nation, artNat = nat === 'any' ? 'shu' : nat;
-    var card = el('div', 'hc hc--' + d.tier + ' nat-' + artNat);
+    var card = el('div', 'hc hc--' + d.tier + ' nat-' + artNat + (have && lv >= E.LV_MAX ? ' is-awake' : ''));
     var top = el('div', 'hc-top');
     var art = el('div', 'hc-art');
     art.appendChild(portrait(id, artNat, 78, 'bust'));
     art.appendChild(el('span', 'hc-rib tier--' + d.tier, lbl(U.TIERS[d.tier])));
     if (!have) art.appendChild(el('span', 'hc-lock', t('notOwned')));
+    if (!have) {   /* 도감: a silhouette and "?" until held, in the bubble and in the detail card */
+      card.classList.add('hc--unowned');
+      var qm = el('span', 'q-mark', '?'); qm.setAttribute('aria-hidden', 'true'); art.appendChild(qm);
+    }
     top.appendChild(art);
     var body = el('div', 'hc-body');
     var name = el('b', 'hc-name', nm(d));
     if (have) name.appendChild(el('em', 'hc-lv', t('lv', { n: lv })));
+    if (have && lv >= E.LV_MAX) name.appendChild(el('em', 'hc-awake', t('awake')));
     body.appendChild(name);
     var chips = el('div', 'hc-chips');
     if (nat !== 'any') chips.appendChild(el('span', 'hc-chip hc-chip--nat', lbl(U.NATIONS[nat] || {})));
@@ -2691,11 +2816,32 @@
     sfx('swing', kind);
   }
   function kick(n) { if (!REDUCED) shake = Math.max(shake, n); }
+  /* 손맛: a damped up-and-down jolt for a blow on a castle or the enemy commander's entry (drawing only).
+     A lighter jolt never cuts into a stronger one that is still going, so a siege does not buzz on and on. */
+  function jolt(amp, dur) {
+    if (REDUCED) return;
+    if (lowFx()) amp *= 0.6;
+    if (vshake > 0 && amp <= vshakeAmp * (vshake / vshakeDur) + 1) return;
+    vshake = vshakeDur = dur; vshakeAmp = amp;
+  }
+  function lowFx() { return qCap < 3; }   // the auto quality has stepped down on this phone
+  /* the stage's enemy commander: a legend if the line-up has one, else its dearest hero */
+  function pickBoss(ids) {
+    var best = null, score = 0;
+    (ids || []).forEach(function (id) {
+      var d = U.BY_ID[id];
+      var v = !d ? 0 : d.tier === 'legend' ? 2000 + d.cost : d.tier === 'hero' ? 1000 + d.cost : 0;
+      if (v > score) { score = v; best = id; }
+    });
+    return best;
+  }
+  function isBoss(u) { return u.side === 1 && u.def.id === bossId; }
   /* hit-stop: the field holds still for a moment on a heavy blow, so the blow is felt.
      It only pauses drawing time (frame), never the engine maths, and never twice in a crowd. */
-  function hold(sec) {
+  function hold(sec, always) {
     if (REDUCED || !battle) return;
-    if (battle.t - stopAt < 0.3 && sec < 0.08) return;
+    if (!always && lowFx() && sec < 0.08) return;   // a slow phone skips the small ones
+    if (!always && battle.t - stopAt < 0.3 && sec < 0.08) return;
     stopAt = battle.t;
     stopT = Math.max(stopT, sec);
   }
@@ -2718,6 +2864,7 @@
     add({ k: 'ring', x: x, y: y + 22, r: 30, fire: true, wait: wait, life: 0.45 });
     if (n < 6) for (var d = 0; d < 3; d++) add({ k: 'debris', x: x, y: y + 18, vx: (Math.random() - 0.5) * 160, vy: -80 - Math.random() * 90, col: Math.random() < 0.5 ? '#8E7A5C' : '#5A4A38', wait: wait, life: 0.6, sz: 3 + Math.floor(Math.random() * 3) });
   }
+  var ctrAt = -9;   // battle time of the last "상성!" cue (one every few seconds, so it stays a hint)
   var spBanner = null;   // {text, until}: a special or a weather change, shown in the event banner for a moment
   function eat(evs) {
     /* v1.9.0: when the cannon fires, its hits wait for the shells to land */
@@ -2728,6 +2875,10 @@
         var big = e.n >= BIG_HIT;
         var hw = 0;   // v1.11.0: cannon hits now arrive when the shells land, so nothing waits
         add({ k: 'num', x: ex + (Math.random() - 0.5) * 18, y: ey - 52, n: e.n, wait: hw, life: big ? 0.9 : 0.75, side: e.side, big: big, ctr: !!e.counter });
+        if (e.counter && e.side === 1 && battle.t - ctrAt >= 3) {   // my blow had the class edge
+          ctrAt = battle.t;
+          add({ k: 'ctr', x: Math.max(40, Math.min(350, ex)), y: Math.max(30, ey - 100), life: 0.9 });
+        }
         /* v1.5.0: a burst you can actually see — an ink-edged starburst on the body, then the old flash */
         add({ k: 'impact', x: ex + (Math.random() - 0.5) * 10, y: ey - 30 + (Math.random() - 0.5) * 10, big: big || !!e.counter, side: e.side, rot: Math.random(), wait: hw, life: big ? 0.32 : 0.24 });
         add({ k: 'star', x: ex + (Math.random() - 0.5) * 8, y: ey - 30 + (Math.random() - 0.5) * 8, big: big, life: big ? 0.2 : 0.15 });
@@ -2738,7 +2889,9 @@
           sparks(ex, ey - 30 + (e.side === 0 ? -14 : 14), '#BFE0FF', 4, 90);
           sfx('block');
         }
-        if (big) { hold(0.035); kick(0.08); }
+        if (big) { hold(0.045); kick(0.08); }
+        /* 손맛: a class-advantage blow (the crit) stops for a beat too, at most once every 1.2s */
+        else if (e.counter && e.n >= BIG_HIT / 2 && battle.t - critAt >= 1.2) { critAt = battle.t; hold(0.04); }
         sfx('hit', big);
       } else if (e.k === 'heal') {
         add({ k: 'heal', x: ex, y: ey - 50, n: e.n, life: 0.8 });
@@ -2760,6 +2913,16 @@
         if (e.tier === 'legend') add({ k: 'pillar', x: ex, y: ey + 8, col: '255, 210, 74', life: 0.7 });
         else if (e.tier === 'hero') add({ k: 'pillar', x: ex, y: ey + 8, col: '181, 140, 255', life: 0.55 });
         if (e.side === 0) sfx('land');
+        else if (e.id === bossId && !bossCalled) {   // 손맛: the enemy commander's entry, once a battle
+          bossCalled = true;
+          var bt = t('bossIn', { name: nm(U.BY_ID[e.id]) });
+          spBanner = { text: bt, until: battle.t + 2.8, mine: false, boss: true };
+          add({ k: 'pillar', x: ex, y: ey + 8, col: '214, 64, 50', life: 0.9 });
+          add({ k: 'ring', x: ex, y: ey + 8, r: 46, life: 0.6 });
+          jolt(9, 0.45);
+          sfx('event');
+          say(bt);
+        }
       } else if (e.k === 'down') {
         add({ k: 'puff', x: ex, y: ey - 12, life: 0.5 });
         add({ k: 'soul', x: ex, y: ey - 30, life: 0.9 });
@@ -2810,6 +2973,7 @@
               life: 0.6, sz: 3 + Math.floor(Math.random() * 3) });
           }
         }
+        if (heavy) jolt(e.side === 0 ? 10 : 7, 0.34); else jolt(e.side === 0 ? 5 : 3, 0.22);
         if (heavy) { kick(0.18); hold(0.06); sfx('castleBig'); if (e.side === 0) buzz(45); } else sfx('castle');
       } else if (e.k === 'cannon') {
         /* v1.6.0: the muzzle flash at the castle, a shell arcing to every foe, then a fireball, smoke and a shake as each lands */
@@ -2843,6 +3007,23 @@
         /* v1.11.0: the blast where each shell comes down, on the foe it followed */
         for (var h = 0; h < e.hit.length; h++) { var uh = unitBy(e.hit[h]); if (uh) blast(uxOf(uh), yOf(uh.x) + yJit(uh.uid) - 26, uh.side, 0, h); }
         if (e.hit.length) { kick(0.3); if (e.side === 0) buzz(25); sfx('castleBig'); }
+      } else if (e.k === 'brace') {   // 영웅 위기 넉백: a shield dome while the hero cannot be hurt
+        add({ k: 'dome', x: ex, y: ey - 22, life: 0.45 });
+        add({ k: 'shove', x: ex, y: ey - 30, dir: e.side === 0 ? 1 : -1, life: 0.4 });
+        add({ k: 'dust', x: ex, y: ey + 8, life: 0.4 });
+      } else if (e.k === 'lastStand') {   // 결사의 충격파: rings burst from the castle at 30%
+        var lsY = e.side === 0 ? Y_BOT : Y_TOP, lsT = t(e.side === 0 ? 'lastStandMine' : 'lastStandTheirs');
+        spBanner = { text: lsT, until: battle.t + 2.4, mine: e.side === 0 };
+        for (var lr = 0; lr < 3; lr++) add({ k: 'shock', x: 195, y: lsY, wait: lr * 0.14, life: 0.9 });
+        add({ k: 'wave', x: 195, y: lsY, life: 0.6 });
+        flash = 0.2; kick(0.3); hold(0.08);
+        if (e.side === 0) buzz(30);
+        sfx('castleBig');
+        say(lsT);
+      } else if (e.k === 'sally') {
+        spBanner = { text: e.id ? t('sally', { name: nm(U.BY_ID[e.id]) }) : t('sallyNoBoss'), until: battle.t + 3.2, warn: true };
+        kick(0.5); buzz(40); sfx('event');
+        say(spBanner.text);
       } else if (e.k === 'event') {
         sfx('event');
         say(eventText(battle.event));
@@ -2860,7 +3041,7 @@
           for (var gi = 0; gi < battle.units.length; gi++) { var gu = battle.units[gi]; if (gu.side === e.side && !gu.dead) add({ k: 'dome', x: uxOf(gu), y: yOf(gu.x) + yJit(gu.uid) - 22, life: 0.9 }); }
         }
         add({ k: 'wave', x: 195, y: e.side === 0 ? Y_BOT : Y_TOP, life: 0.6 });
-        flash = e.boost ? 0.25 : 0.15; kick(e.boost ? 0.3 : 0.2); hold(0.08);
+        flash = e.boost ? 0.25 : 0.15; kick(e.boost ? 0.3 : 0.2); hold(0.06, true);
         if (e.side === 0) buzz(e.boost ? 40 : 25);
         sfx('special', e.side === 0 && e.boost);
         say(spT);
@@ -2881,7 +3062,7 @@
           else if (e.id === 'feint' && su.side === e.side) add({ k: 'dust', x: sx, y: sy + 8, life: 0.4 });
           else if ((e.id === 'morale' || e.id === 'supply') && su.side === e.side) sparks(sx, sy - 24, e.id === 'morale' ? '#FF8A6A' : '#FFD24A', 3, 60);
         }
-        flash = 0.12; kick(0.15); hold(0.06);
+        flash = 0.12; kick(0.15); hold(0.06, true);
         if (mine) buzz(20);
         sfx('special', false);
         say(scT);
@@ -3055,6 +3236,7 @@
       if (f.t >= f.life) fx.splice(i, 1);
     }
     if (shake > 0) shake = Math.max(0, shake - dt);
+    if (vshake > 0) vshake = Math.max(0, vshake - dt);
     if (flash > 0) flash = Math.max(0, flash - dt);
     for (var c = 0; c < 2; c++) { cShake[c] = Math.max(0, cShake[c] - dt); cHit[c] = Math.max(0, cHit[c] - dt); }
   }
@@ -3560,6 +3742,7 @@
     var m = Math.min(1, shake / 0.2);
     var sx = shake > 0 ? Math.round((Math.random() - 0.5) * 10 * m * s) : 0;
     var sy = shake > 0 ? Math.round((Math.random() - 0.5) * 8 * m * s) : 0;
+    if (vshake > 0) sy += Math.round(Math.sin((vshakeDur - vshake) * 52) * vshakeAmp * (vshake / vshakeDur) * s);
     g.fillStyle = (GROUND[weather.id] || GROUND.clear).g[0]; g.fillRect(0, 0, w, h);
     g.translate(sx, sy);
     g.drawImage(ground(w, h, s), 0, 0);
@@ -3613,6 +3796,14 @@
         if (u.hurt > 0) { var hq = u.hurt / 0.12; rot -= 0.16 * hq; }
       }
       var feet = uy + 10 + lunge;   // the 96×68 frame keeps two rows under the boots
+      var boss = isBoss(u);
+      if (boss) tall += img.toon ? 14 : 10;
+      /* 손맛: the commander stands on a red double ring (it breathes unless motion is reduced or the phone is slow) */
+      if (boss && !u.dead) {
+        var bp = REDUCED || lowFx() ? 0 : Math.sin(battle.t * 5) * 2;
+        blob(g, s, ux, uy + 8, Math.round(30 + bp), 11, 'rgba(214, 64, 50, .55)');
+        blob(g, s, ux, uy + 8, 24, 9, 'rgba(255, 210, 74, .8)');
+      }
       /* ground mark: a coloured ring under each unit tells the sides apart at a glance */
       /* v1.5.0: an ink-edged team disc (green = yours, red = theirs) that still reads when units crowd */
       if (u.def.tier === 'legend' && !u.dead) blob(g, s, ux, uy + 8, 24, 8, 'rgba(255, 210, 74, ' + (0.35 + 0.2 * Math.sin(battle.t * 6 + u.uid)).toFixed(2) + ')');
@@ -3621,8 +3812,13 @@
         blob(g, s, ux, uy + 8, 18, 6, u.side === 0 ? '#3FCB6A' : '#F0473A');
       }
       blob(g, s, ux, uy + 8, 12, 4, 'rgba(30, 24, 18, .35)');
+      if (look === 4 && !u.dead) {   // 각성: a still golden ring outside the team disc (no blur, no timer: cheap on slow phones)
+        rect(g, s, ux - 24, uy + 7, 5, 3, '#FFD24A'); rect(g, s, ux + 19, uy + 7, 5, 3, '#FFD24A');
+        rect(g, s, ux - 11, uy + 15, 22, 2, '#FFD24A');
+      }
       var dw = img.width, dh = img.height;
       if (u.hurt > 0 && !u.dead && !REDUCED) { dw = Math.round(img.width * 1.1); dh = Math.round(img.height * 0.9); }
+      if (boss) { dw = Math.round(dw * BOSS_SCALE); dh = Math.round(dh * BOSS_SCALE); }
       var dx = Math.round(ux * s - dw / 2);
       var dy = Math.round((feet - lift) * s) - dh;
       if (smooth) {
@@ -3646,8 +3842,8 @@
         continue;
       } else g.drawImage(img, dx, dy, dw, dh);
       /* HP bar only once hurt: green = yours, red = enemy */
-      if (u.hp < u.maxHp) {
-        var bw = 26, bx = ux - 13, bY = uy - 60 - tall + lunge - lift;
+      if (u.hp < u.maxHp || boss) {
+        var bw = boss ? 40 : 26, bx = ux - bw / 2, bY = uy - 60 - tall + lunge - lift;
         rect(g, s, bx - 1, bY - 1, bw + 2, 5, INK);
         rect(g, s, bx, bY, Math.max(1, bw * Math.max(0, u.hp / u.maxHp)), 3, u.side === 0 ? '#40C060' : '#E8402F');
       }
@@ -3752,7 +3948,7 @@
     g.fillStyle = f.boost ? 'rgba(217, 164, 0, .92)' : mine ? 'rgba(84, 52, 160, .9)' : 'rgba(150, 30, 26, .9)';
     g.fill();
     g.lineWidth = Math.max(2, Math.round(3 * s)); g.strokeStyle = INK; g.stroke();
-    var im = toonImg(f.id, d.nation === 'any' ? 'shu' : d.nation);
+    var im = toonImg(f.id, d.nation === 'any' ? 'shu' : d.nation, mine ? 0 : lookOf(stage.lv || 1));   // the foe's hero wears the foe's level
     var fx0 = mine ? 70 : LW - 70;
     if (im) {
       g.save();
@@ -4028,6 +4224,10 @@
           g.stroke();
         }
         g.globalAlpha = 1;
+      } else if (f.k === 'ctr') {
+        g.globalAlpha = p > 0.7 ? Math.max(0, 1 - (p - 0.7) / 0.3) : 1;
+        popText(g, s, t('ctrCue'), f.x, f.y - (REDUCED ? 0 : p * 10), 17, '#FFD24A', 1);
+        g.globalAlpha = 1;
       } else if (f.k === 'streak') {
         g.globalAlpha = p > 0.7 ? Math.max(0, 1 - (p - 0.7) / 0.3) : 1;
         var sc2 = REDUCED ? 1 : 1 + 0.8 * (1 - Math.min(1, f.t / 0.15));
@@ -4218,6 +4418,7 @@
         sb.classList.toggle('is-off', pct < 100);
         sb.classList.toggle('is-boost', boost);
         sb.querySelector('.t-name').textContent = spShort(lid) + (pct >= 100 && boost ? ' ×2' : '');
+        sb.querySelector('.t-name').classList.toggle('is-x2', pct >= 100 && boost);
         sb.setAttribute('aria-label', t('a11y.sp', { sp: t('sp.' + lid), n: pct }) + ', ' + t('spDesc', { name: nm(U.BY_ID[lid]), desc: spDesc(lid) }) + (boost ? ' · ' + t('spBoost', { wx: t('weather.' + sp.wx) }) : '') + (pct >= 100 ? ', ' + t('tapNow') : ''));
         tipRefresh(sb);
       }
@@ -4247,7 +4448,7 @@
       bn.hidden = !ev && !spOn;
       if (spOn) {
         bn.textContent = spBanner.text;
-        bn.className = 'event-banner ' + (spBanner.wx ? 'is-good is-mine' : spBanner.mine ? 'is-good is-mine' : 'is-bad is-theirs');
+        bn.className = 'event-banner ' + (spBanner.warn ? 'is-bad is-mine' : spBanner.boss ? 'is-boss' : spBanner.wx ? 'is-good is-mine' : spBanner.mine ? 'is-good is-mine' : 'is-bad is-theirs');
       } else if (ev) {
         bn.textContent = eventText(ev) + ' · ' + t('sec', { n: Math.max(0, Math.ceil(ev.until - battle.t)) });
         bn.className = 'event-banner ' + (E.EVENTS[ev.type].good ? 'is-good' : 'is-bad') + (ev.side === 0 ? ' is-mine' : ' is-theirs');
@@ -4256,15 +4457,18 @@
     for (var i = 0; i < deployBtns.length; i++) {
       var sl = me.slots[i], b = deployBtns[i];
       var waitS = Math.ceil(sl.ready);
-      var poor = me.food < sl.def.cost;
-      var k2 = waitS + '|' + poor + '|' + full + '|' + Math.round(sl.ready / sl.cd * 40);
+      var free = battle.isFree(0, i);
+      var poor = !free && me.food < sl.def.cost;
+      var k2 = waitS + '|' + free + '|' + poor + '|' + full + '|' + Math.round(sl.ready / sl.cd * 40);
       if (!force && k2 === b.key) continue;
       b.key = k2;
+      b.cost.textContent = free ? t('free') : String(sl.def.cost);
+      b.el.classList.toggle('is-free', free);
       b.wait.hidden = sl.ready <= 0;
       b.wait.textContent = t('sec', { n: waitS });
       b.bar.style.width = sl.ready > 0 ? Math.round((1 - sl.ready / sl.cd) * 100) + '%' : '0';
       b.el.classList.toggle('is-poor', (poor || full) && sl.ready <= 0);
-      b.el.setAttribute('aria-label', sl.ready > 0 ? t('a11y.wait', { name: nm(sl.def), s: waitS }) : full ? t('a11y.full', { name: nm(sl.def), max: capF }) : t('a11y.deploy', { name: nm(sl.def), cost: sl.def.cost }));
+      b.el.setAttribute('aria-label', sl.ready > 0 ? t('a11y.wait', { name: nm(sl.def), s: waitS }) : full ? t('a11y.full', { name: nm(sl.def), max: capF }) : free ? t('a11y.deployFree', { name: nm(sl.def) }) : t('a11y.deploy', { name: nm(sl.def), cost: sl.def.cost }));
     }
   }
 
@@ -4275,9 +4479,12 @@
     draw();
     var won = battle.winner === 0;
     var stars = battle.stars();
-    rec.plays++;
+    /* a revived battle ends twice: the second end only adds what the first one has not paid or counted */
+    var prior = battle.settled;
+    if (!prior) rec.plays++;
     var first = won && !rec.stars[stage.n];
-    var gain = battle.endCause === 'quit' ? 0 : E.coinsFor(won, stars, first);
+    var reward = battle.endCause === 'quit' ? 0 : E.coinsFor(won, stars, first);
+    var gain = prior ? Math.max(0, reward - prior.gain) : reward;
     var daily = won && battle.endCause !== 'quit' && dailyOpen() ? DAILY_BONUS : 0;
     if (daily) rec.daily = dayKey();
     rec.coins += gain + daily;
@@ -4290,11 +4497,13 @@
     if (gift) rec.tickets = (rec.tickets || 0) + 1;
     var me = battle.sides[0];
     /* v1.17.0: today's missions move with this battle (a retreat counts for nothing) */
-    var dg = dmAdd({ won: won, stars: stars, quit: battle.endCause === 'quit', deployed: me.deployed, kills: me.kills,
-      cannons: me.cannons, specials: me.specials, schemes: me.schemesUsed, farm: me.farm });
+    var was = prior || { gain: 0, deployed: 0, kills: 0, cannons: 0, specials: 0, schemes: 0 };
+    var dg = dmAdd({ won: won, stars: stars, quit: battle.endCause === 'quit', deployed: me.deployed - was.deployed, kills: me.kills - was.kills,
+      cannons: me.cannons - was.cannons, specials: me.specials - was.specials, schemes: me.schemesUsed - was.schemes, farm: me.farm });
+    battle.settled = { gain: was.gain + gain, deployed: me.deployed, kills: me.kills, cannons: me.cannons, specials: me.specials, schemes: me.schemesUsed };
     saveRec();
     rollWeather();
-    lastResult = { won: won, stars: stars, cause: battle.endCause, stage: stage.n, deployed: me.deployed, kills: me.kills, t: battle.t, coins: gain, daily: daily, field: battle.field };
+    lastResult = { won: won, stars: stars, cause: battle.endCause, stage: stage.n, deployed: me.deployed, kills: me.kills, t: battle.t, coins: gain, reward: reward, daily: daily, field: battle.field };
     var cause = battle.endCause;
     $('resultEnd').textContent = cause === 'quit' ? t('endQuit') : cause === 'castle' ? t(won ? 'endCastle' : 'endLost') : t(won ? 'endTimeWin' : 'endTimeLose');
     $('resultStars').textContent = won ? starText(stars) : '';
@@ -4314,11 +4523,15 @@
     $('resultDm').hidden = !dg.coins;
     $('shareMsg').textContent = '';
     $('shareBtn').hidden = battle.endCause === 'quit';
-    /* enough coins for a recruit? one tap takes you there */
-    var rb = $('recruitBtn');
-    rb.hidden = rec.coins < E.PULL_COST;
-    rb.textContent = t('recruitGo', { n: rec.coins.toLocaleString() });
-    $('resultTip').textContent = won ? (stars < 3 ? t('tipWin') : t('tipStars', { n: rec.stars[stage.n] })) : t('tipLose');
+    reflectRecruit();
+    $('resultTip').textContent = won ? (stars < 3 ? t('tipWin') : t('tipStars', { n: rec.stars[stage.n] })) : loseTip();
+    var foe = battle.sides[1], left = foe.castle / foe.castleMax;
+    var near = !won && battle.endCause !== 'quit' && left <= NEAR_MISS;
+    $('resultNear').textContent = near ? t('nearMiss', { n: Math.ceil(left * 100) }) : '';
+    $('resultNear').hidden = !near;
+    $('strengthenBtn').hidden = won;
+    perkBusy = false;
+    reflectPerks();
     var next = $('nextBtn');
     var hasNext = won && (rt ? stage.n < rt.last : stage.n < LAST);
     next.textContent = t(hasNext ? 'nextStage' : 'again');
@@ -4330,6 +4543,39 @@
     show('result');
   }
   var nextStageN = 1;
+  /* enough coins for a recruit? one tap takes you there */
+  function reflectRecruit() {
+    var rb = $('recruitBtn');
+    rb.hidden = rec.coins < E.PULL_COST;
+    rb.textContent = t('recruitGo', { n: rec.coins.toLocaleString() });
+  }
+  /* defeat: one tip taken from what happened in this battle, the most useful one first */
+  var NEAR_MISS = 0.3;
+  function loseTip() {
+    if (battle.endCause === 'quit') return t('tipLose');
+    var me = battle.sides[0], theirs = battle.sides[1].byCls || {}, mine = me.byCls || {};
+    var main = Object.keys(theirs).sort(function (a, b) { return theirs[b] - theirs[a]; })[0];
+    if (main && theirs[main] >= 3) {
+      var strong = Object.keys(U.COUNTER).filter(function (c) { return U.COUNTER[c][main]; });
+      if (strong.length && !strong.some(function (c) { return mine[c]; })) {
+        return t('tip.counter', { foe: lbl(U.CLASSES[main]), mine: strong.map(function (c) { return lbl(U.CLASSES[c]); }).join('·') });
+      }
+    }
+    if (me.schemes.length && !me.schemesUsed && battle.t >= 20) return t('tip.scheme', { name: t('scheme.' + me.schemes[0].id) });
+    if (!me.specials && me.gauges.some(function (g) { return g >= 1; })) return t('tip.special');
+    if (!me.cannons && me.cannon >= 1) return t('tip.cannon');
+    if (me.farm === 1 && battle.t >= 60) return t('tip.farm');
+    return t('tipLose');
+  }
+  /* defeat shortcut: the codex, opened on the line-up hero that can level up now (the lowest level first) */
+  function strengthen() {
+    var can = rec.team.filter(function (id) {
+      var lv = lvOf(id), c = E.levelCost(lv, U.BY_ID[id].tier);
+      return lv < E.LV_MAX && rec.coins >= c.coins && (rec.shards[id] || 0) >= c.shards;
+    }).sort(function (a, b) { return lvOf(a) - lvOf(b); });
+    openRoster(can[0] || rec.team[0], 'result');
+  }
+  $('strengthenBtn').addEventListener('click', strengthen);
   /* v1.7.0: the coin reward counts up once, so the gain is felt (shown whole under reduced motion) */
   var rollT = 0;
   function rollNum(el, to, fmt) {
@@ -4342,6 +4588,70 @@
       if (k < 1) rollT = requestAnimationFrame(step);
     })(t0);
   }
+  /* ---------- result extras: 부활 (close defeat) · 보상 2배 (victory) ----------
+     Rewarded-ad hook. This game ships no ad SDK. A wrapper that has one registers, before the result screen:
+       window.SamgukAds = { show: function (cb, placement) { ... cb(true) once the reward is earned, cb(false) otherwise } };
+     placement is 'revive' or 'double'. With a provider the buttons say they show an ad and pay only on cb(true).
+     Without one they are free, PERK_DAILY times a day each. */
+  var PERK_DAILY = 3, perkBusy = false;
+  function adOn() { return !!(window.SamgukAds && typeof window.SamgukAds.show === 'function'); }
+  function perkLeft(kind) { return rec.perk.day === dayKey() ? Math.max(0, PERK_DAILY - rec.perk[kind]) : PERK_DAILY; }
+  function perkSpend(kind) {
+    if (rec.perk.day !== dayKey()) rec.perk = { day: dayKey(), revive: 0, double: 0 };
+    rec.perk[kind]++;
+  }
+  function reflectPerks() {
+    var ad = adOn(), r = lastResult;
+    [['revive', $('reviveBtn'), battle.canRevive()], ['double', $('doubleBtn'), r.won && r.reward > 0 && !r.doubled]].forEach(function (p) {
+      var kind = p[0], b = p[1], left = perkLeft(kind);
+      b.hidden = !p[2] || (!ad && !left);
+      b.disabled = perkBusy;
+      b.textContent = t('perk.' + kind + (ad ? 'Ad' : ''), { n: kind === 'double' ? r.reward : left, left: left });
+    });
+  }
+  function usePerk(kind, grant) {
+    if (perkBusy || !battle || !lastResult || current !== 'result') return;
+    if (!adOn()) {
+      if (!perkLeft(kind)) return;
+      perkSpend(kind);
+      grant();
+      return;
+    }
+    var mine = battle, res = lastResult, done = false;
+    perkBusy = true;
+    reflectPerks();
+    function back(ok) {
+      if (done || battle !== mine || lastResult !== res) return;
+      done = true; perkBusy = false;
+      if (ok === true && current === 'result') grant(); else reflectPerks();
+    }
+    try { window.SamgukAds.show(back, kind); } catch (e) { back(false); }
+  }
+  $('reviveBtn').addEventListener('click', function () {
+    usePerk('revive', function () {
+      if (!battle.revive()) return;
+      saveRec();
+      paused = false; acc = 0; lastUi = {}; stopT = 0;
+      show('play');
+      sizeField();
+      updateUi(true);
+      sfx('march');
+      loopStart();
+    });
+  });
+  $('doubleBtn').addEventListener('click', function () {
+    usePerk('double', function () {
+      if (!battle || lastResult.doubled || !lastResult.won) return;
+      lastResult.doubled = true;
+      rec.coins += lastResult.reward;
+      saveRec(); sfx('coin');
+      cancelAnimationFrame(rollT);
+      $('resultCoins').textContent = t('rewardDouble', { n: lastResult.coins + lastResult.reward });
+      $('resultCoins').hidden = false;
+      reflectRecruit();
+      reflectPerks();
+    });
+  });
   $('nextBtn').addEventListener('click', function () { startBattle(nextStageN); });
   $('homeBtn').addEventListener('click', function () { show('start'); });
   $('recruitBtn').addEventListener('click', openGacha);
@@ -4519,6 +4829,8 @@
     fill: function () { if (battle) { var g = battle.sides[0].gauges; for (var i = 0; i < g.length; i++) g[i] = 1; battle.sides[0].cannon = 1; } updateUi(true); },
     give: function (food) { if (battle) battle.sides[0].food += food; updateUi(true); },
     deploy: function (i) { tryDeploy(i); return battle ? battle.sides[0].deployed : 0; },
+    enemyHp: function (f) { if (battle) battle.sides[1].castle = Math.round(battle.sides[1].castleMax * f); },
+    loseNow: function () { if (battle && !battle.over) { battle.sides[0].castle = 0; this.tick(50); } },
     winNow: function () { if (battle && !battle.over) { battle.sides[1].castle = 0; this.tick(50); } },
     pause: function (p) { setPaused(p !== false); },
     roster: function () { openRoster(); },

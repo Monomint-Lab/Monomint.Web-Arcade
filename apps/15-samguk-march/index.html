@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.23.1">
+<link rel="stylesheet" href="style.css?v=1.24.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -139,6 +139,7 @@
       <p class="map-note" id="mapNote"></p>
       <canvas class="map-scene" id="mapScene" width="358" height="150" aria-hidden="true"></canvas>
       <p class="map-next" id="mapNext"></p>
+      <p class="vs-row" id="mapVs" role="group"></p>
       <p class="map-wx" id="wxLine"></p>
       <p class="map-wx" id="fieldLine"></p>
       <button class="link-btn fac-swap" id="facSwap" type="button" hidden data-i18n="ev.swap">세력 바꾸기 ›</button>
@@ -190,6 +191,7 @@
         <span class="cx-head"><b data-i18n="codexHead">장수 도감</b><em id="codexCount">0 / 27</em></span>
         <i class="cx-track" aria-hidden="true"><i id="codexFill"></i></i>
         <span class="cx-tiers" id="codexTiers"></span>
+        <span class="cx-bonus" id="codexBonus"></span>
       </span>
       <span class="cx-go" aria-hidden="true">›</span>
     </button>
@@ -204,6 +206,7 @@
       <h2 class="bar-title" data-i18n="prepTitle">출전 준비</h2>
       <span class="bar-count" id="prepCount">6/6</span>
     </div>
+    <p class="vs-row vs-row--prep" id="prepVs" role="group"></p>
     <p class="hint" id="prepHint" data-i18n="prepHint">장수를 누르면 넣기·빼기가 나와요. 끌어서 자리를 바꿀 수도 있어요.</p>
     <h3 class="pk-title"><span data-i18n="prepHeroes">장수 칸</span><small data-i18n="prepHeroesSub">1~6명 · 왼쪽부터 출전 버튼 순서</small></h3>
     <div class="slots slots--prep" id="prepSlots"></div>
@@ -230,6 +233,10 @@
       <span class="bar-count" id="slotCount">6/27</span>
     </div>
     <p class="hint" id="rosterHint" data-i18n="rosterHint">카드를 눌러 살펴보고, 조각과 엽전으로 레벨을 올려요.</p>
+    <div class="collect">
+      <i class="cx-track" aria-hidden="true"><i id="rosterFill"></i></i>
+      <p id="rosterBonus"></p>
+    </div>
     <div class="codex" id="codex"></div>
     <div class="detail" id="detail" aria-live="polite"></div>
     <button class="btn-main" id="rosterDone" type="button" data-i18n="done">돌아가기</button>
@@ -254,10 +261,10 @@
     </button>
     <div class="g-btns">
       <button class="btn-ghost g-pull" id="pull1" type="button"><span class="g-pn" data-i18n="pull1n">1회 모집</span><span class="g-pc"><i class="g-coin" aria-hidden="true"></i><b id="pull1Cost">100</b></span></button>
-      <button class="btn-main g-pull" id="pull10" type="button"><span class="g-pn" data-i18n="pull10n">10회 모집</span><span class="g-pc"><i class="g-coin" aria-hidden="true"></i><b id="pull10Cost">900</b></span><em class="g-bonus" data-i18n="pull10b">영웅 1명 약속</em></button>
+      <button class="btn-main g-pull" id="pull10" type="button"><span class="g-pn" data-i18n="pull10n">10회 모집</span><span class="g-pc"><i class="g-coin" aria-hidden="true"></i><b id="pull10Cost">900</b></span><em class="g-bonus" id="pull10Bonus" data-i18n="pull10first">첫 10회 전설 확정</em></button>
     </div>
     <p class="g-rates" data-i18n="rates">일반 60% · 희귀 30% · 영웅 9.4% · 전설 0.6%</p>
-    <p class="g-rates" data-i18n="ratesNote">10회 모집에는 영웅 이상 1명 · 30회마다 영웅 이상 뽑기권 1장(전설 5%)</p>
+    <p class="g-rates" data-i18n="ratesNote">10회 모집에는 영웅 이상 1명(첫 10회는 전설 1명 확정, 한 번만) · 30회마다 영웅 이상 뽑기권 1장(전설 5%)</p>
     <p class="g-rates" data-i18n="gachaNow">아직 일반·희귀 등급 장수가 없어서, 일반은 병사 조각 1개, 희귀는 장수 조각 2개로 나와요.</p>
     <p class="fine" data-i18n="gachaFine">돈을 내는 뽑기와 광고는 없어요 · 엽전은 전투로만 모아요</p>
     <div class="g-flash" id="gFlash" hidden aria-hidden="true"></div>
@@ -343,6 +350,7 @@
       <p class="result-end" id="resultEnd"></p>
       <p class="result-stars" id="resultStars" aria-hidden="true"></p>
       <p class="result-title" id="resultTitle"></p>
+      <p class="result-near" id="resultNear" hidden></p>
       <p class="result-stats" id="resultStats"></p>
       <p class="result-coins" id="resultCoins" hidden></p>
       <p class="result-daily" id="resultDaily" hidden></p>
@@ -350,8 +358,11 @@
       <p class="result-daily result-dm" id="resultDm" hidden></p>
       <p class="result-tip" id="resultTip"></p>
     </div>
+    <button class="btn-ghost result-perk" id="reviveBtn" type="button" hidden></button>
+    <button class="btn-ghost result-perk" id="doubleBtn" type="button" hidden></button>
     <button class="btn-main" id="nextBtn" type="button"></button>
     <div class="result-acts">
+      <button class="btn-ghost" id="strengthenBtn" type="button" data-i18n="strengthen" hidden>장수 강화하기</button>
       <button class="btn-ghost btn-ico btn-ico--recruit" id="recruitBtn" type="button" hidden></button>
       <button class="btn-ghost btn-ico btn-ico--share" id="shareBtn" type="button" data-i18n="share">결과 공유</button>
       <button class="btn-ghost btn-ico btn-ico--home" id="homeBtn" type="button" data-i18n="home">처음으로</button>
@@ -384,19 +395,19 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.23.1</span>
+      <span class="mm-pill">v1.24.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.23.1"></script>
+<script src="i18n.js?v=1.24.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="units.js?v=1.23.1"></script>
-<script src="engine.js?v=1.23.1"></script>
-<script src="audio.js?v=1.23.1"></script>
-<script src="toon.js?v=1.23.1"></script>
-<script src="game.js?v=1.23.1"></script>
+<script src="units.js?v=1.24.0"></script>
+<script src="engine.js?v=1.24.0"></script>
+<script src="audio.js?v=1.24.0"></script>
+<script src="toon.js?v=1.24.0"></script>
+<script src="game.js?v=1.24.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

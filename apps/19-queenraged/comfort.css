@@ -1,0 +1,34 @@
+/* 킹받는 퀸 편의 기능 v1.8.0 — 색약 모드 · 설정 창 · 실수 취소 · 신뢰 배지 */
+
+/* 색약 모드: 구역마다 다른 무늬(색 없이도 갈린다) + 큰 기호 + 굵은 구역 경계 */
+.q-cb #board .mmg-cell[data-reg="1"]:not(.mmg-conflict) { background-image: radial-gradient(rgba(43,29,18,.5) 1.8px, transparent 2px); background-size: 9px 9px; }
+.q-cb #board .mmg-cell[data-reg="2"]:not(.mmg-conflict) { background-image: repeating-linear-gradient(0deg, rgba(43,29,18,.34) 0 2px, transparent 2px 7px); }
+.q-cb #board .mmg-cell[data-reg="3"]:not(.mmg-conflict) { background-image: repeating-linear-gradient(90deg, rgba(43,29,18,.34) 0 2px, transparent 2px 7px); }
+.q-cb #board .mmg-cell[data-reg="4"]:not(.mmg-conflict) { background-image: repeating-linear-gradient(45deg, rgba(43,29,18,.34) 0 2px, transparent 2px 8px); }
+.q-cb #board .mmg-cell[data-reg="5"]:not(.mmg-conflict) { background-image: repeating-linear-gradient(-45deg, rgba(43,29,18,.34) 0 2px, transparent 2px 8px); }
+.q-cb #board .mmg-cell[data-reg="6"]:not(.mmg-conflict) { background-image: repeating-linear-gradient(0deg, rgba(43,29,18,.3) 0 2px, transparent 2px 9px), repeating-linear-gradient(90deg, rgba(43,29,18,.3) 0 2px, transparent 2px 9px); }
+.q-cb #board .mmg-cell[data-reg="7"]:not(.mmg-conflict) { background-image: repeating-linear-gradient(45deg, rgba(43,29,18,.3) 0 2px, transparent 2px 9px), repeating-linear-gradient(-45deg, rgba(43,29,18,.3) 0 2px, transparent 2px 9px); }
+.q-cb #board .q-sym { width: 30%; height: 30%; left: 6%; top: 6%; opacity: 1; background: rgba(255,248,234,.9); border-radius: 4px; }
+.q-cb #board .mmg-cell.b-t { border-top: 3px solid #2b1d12; }
+.q-cb #board .mmg-cell.b-b { border-bottom: 3px solid #2b1d12; }
+.q-cb #board .mmg-cell.b-l { border-left: 3px solid #2b1d12; }
+.q-cb #board .mmg-cell.b-r { border-right: 3px solid #2b1d12; }
+
+.q-set { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; border: 0; border-radius: var(--q-cut); background: var(--mm-bg); color: var(--mm-ink); font-size: 16px; text-align: left; cursor: pointer; word-break: keep-all; }
+.q-set span { display: flex; flex-direction: column; }
+.q-set small { font-size: 14px; line-height: 1.4; color: var(--mm-soft); }
+.q-set .switch { flex: none; }
+.q-code { width: 100%; padding: 8px; border: 2px solid var(--mm-line-2); border-radius: 8px; background: #fff; color: var(--mm-ink); font: 16px/1.3 ui-monospace, monospace; resize: vertical; word-break: break-all; }
+.q-line.mm-btn { border: 2px solid var(--mm-line-2); }
+#cfMsg { min-height: 0; } #cfMsg:empty { display: none; }
+
+.q-cx { display: flex; justify-content: center; }
+.q-cx .mm-btn { min-height: 44px; font-size: 16px; }
+.stage:has(.q-cx:not([hidden])) .chips { display: none; }
+
+.q-trust { text-align: center; }
+.q-trust button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--mm-soft); font-size: 15px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.q-trust p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--mm-soft); word-break: keep-all; }
+.main:has(#tools[hidden]) .q-trust { display: none; }
+
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) { .q-cx { grid-column: 2; } }

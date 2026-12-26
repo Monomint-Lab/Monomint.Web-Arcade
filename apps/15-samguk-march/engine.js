@@ -40,6 +40,20 @@
   var LEFT_FRONT = 4 + CASTLE_W;          // enemy castle's front edge
   var RIGHT_FRONT = 390 - 4 - CASTLE_W;   // your castle's front edge
   var SPAWN_GAP = 10;
+  /* 첫 15초와 공성 (page flags, off unless asked so older seeds replay the same):
+     cfg.vanguard — my first N soldiers go out free, with only a short wait between taps;
+     cfg.foeVanguard — the other side opens with N soldiers already marching;
+     cfg.sally — once, when the enemy castle falls to SALLY_AT, its strongest hero and a soldier come out;
+       the number is the hero's share of full health and attack.
+     The page takes all three from paceFor(stage). */
+  var VANGUARD_CD = 0.25;
+  var SALLY_AT = 0.5;
+  /* numbers set with bot battles (all 65 places): four free soldiers swung later places to 0% or near 100%, so
+     only the two opening places get the full rush; elsewhere one soldier is free and the enemy opens as before */
+  function paceFor(st) {
+    if (st.n <= 2) return { vanguard: 4, foeVanguard: 2, sally: 0.35 };
+    return { vanguard: 1, foeVanguard: 0, sally: 1 };
+  }
   var SEP_GAP = 0.8, SEP_SPEED = 1.6, LANE_W = 64, CROWD = 40, STICK = 10;   /* sideways spread: lanes, lanes/s, px */
   var BODY = 9;                           // half body width used for "in range"
   var ROUND_S = 180;                      // 3 minutes
@@ -50,6 +64,11 @@
   var CANNON_DMG = 140;
   var CANNON_KB = 30;
   var CANNON_FLY = 0.7;                   // v1.11.0: seconds the shells fly; the blast lands when they do, not when the gun fires
+  /* 영웅 위기 넉백: the first time a hero (not a soldier) drops to half HP it is pushed back and cannot be hurt for a moment.
+     Two marks (2/3, 1/3) with a longer push lifted the five-legend team's win rate against the combo by about 6 points. */
+  var HERO_BRACE = [0.5], BRACE_KB = 8, BRACE_S = 0.4;
+  /* 결사의 충격파: once a battle, when a castle first drops to 30%, every foe on the field is pushed back (no damage) */
+  var LAST_STAND_AT = 0.3, LAST_STAND_KB = 70, LAST_STAND_SIDES = [0, 1];
   var PROJ_SPEED = 320;                   // px per second
   var RANGED = 60;                        // range at or above this shoots a projectile
   /* v1.23.0: against a castle a shooter walks up to SIEGE before it shoots. Before, a bow (range 110) stopped
@@ -273,6 +292,7 @@
     return out;
   }
 
+  var REVIVE_AT = 0.3, REVIVE_S = 60;
   function farmRate(lv) { return FOOD_RATE * (1 + 0.2 * (lv - 1)); }
   function farmCost(lv) { return 40 * lv; }          // Lv2 → 3 costs 80 (plan mockup)
   function foodCap(lv) { return 300 + 150 * lv; }
@@ -377,6 +397,8 @@
     this.shots = [];
     this.events = [];   // what the page draws: hits, numbers, cannon, deaths
     this.nextId = 1;
+    this.sides[0].van = Math.max(0, cfg.vanguard || 0);
+    this.sallied = false;
     this.ai = [cfg.aiMine ? newAi(this, 0, cfg.myStyle, cfg.seed) : null, newAi(this, 1, this.enemyStyle, cfg.seed)];
     this.roundS = cfg.roundS || ROUND_S;
     this.weather = WEATHER[cfg.weather] ? cfg.weather : 'clear';
@@ -404,7 +426,29 @@
       this.wxNext = pool.filter(function (id) { return id !== this.weather; }, this)[Math.floor(wr() * (pool.length - 1))];
       this.wxNextSide = wr() < 0.5 ? 0 : 1;
     }
+    var foot = this.sides[1].slots.filter(function (sl) { return sl.def.tier === 'soldier'; });
+    for (var f = 0; foot.length && f < (cfg.foeVanguard || 0); f++) this.spawn(1, foot[f % foot.length]);
   }
+
+  /* the sally: the strongest hero of the enemy line-up (by cost) leads a soldier out of the gate, free and past the field cap */
+  Battle.prototype.stepSally = function () {
+    var s = this.sides[1];
+    if (this.sallied || s.castle <= 0 || s.castle > s.castleMax * SALLY_AT) return;
+    this.sallied = true;
+    var boss = null, foot = null;
+    for (var i = 0; i < s.slots.length; i++) {
+      var sl = s.slots[i];
+      if (sl.def.tier === 'soldier') foot = foot || sl;
+      else if (!boss || sl.def.cost > boss.def.cost) boss = sl;
+    }
+    if (boss) {
+      var u = this.spawn(1, boss);
+      u.hp = u.maxHp = Math.round(u.maxHp * this.cfg.sally);
+      u.atkMul *= this.cfg.sally;
+    }
+    if (foot) this.spawn(1, foot);
+    this.emit({ k: 'sally', id: boss ? boss.id : '' });
+  };
 
   Battle.prototype.shiftWeather = function () {
     this.wxShifted = true;
@@ -718,26 +762,39 @@
   Battle.prototype.fieldCap = function () { return this.cfg.cap || FIELD_CAP; };
   Battle.prototype.canDeploy = function (side, i) {
     var s = this.sides[side], sl = s.slots[i];
-    return !!sl && !this.over && sl.ready <= 0 && s.food >= sl.def.cost && this.onField(side) < this.fieldCap();
+    return !!sl && !this.over && sl.ready <= 0 && (this.isFree(side, i) || s.food >= sl.def.cost) && this.onField(side) < this.fieldCap();
+  };
+  /* a vanguard soldier: no food needed */
+  Battle.prototype.isFree = function (side, i) {
+    var s = this.sides[side], sl = s.slots[i];
+    return s.van > 0 && !!sl && sl.def.tier === 'soldier';
   };
 
   Battle.prototype.deploy = function (side, i) {
     if (!this.canDeploy(side, i)) return null;
-    var s = this.sides[side], sl = s.slots[i], d = sl.def;
-    s.food -= d.cost;
-    sl.ready = sl.cd;
+    var s = this.sides[side], sl = s.slots[i];
+    if (this.isFree(side, i)) { s.van--; sl.ready = VANGUARD_CD; }
+    else { s.food -= sl.def.cost; sl.ready = sl.cd; }
+    return this.spawn(side, sl);
+  };
+
+  /* put one of this slot's unit out at its gate */
+  Battle.prototype.spawn = function (side, sl) {
+    var s = this.sides[side], d = sl.def;
     var lv = this.levelOf(side, d);
     var lvMul = 1 + LV_STEP * (lv - 1);
     var hpMul = ((s.bonus === 'shu' && d.nation === 'shu') ? 1 + U.NATION_BONUS.shu.hp : 1) * lvMul;
     var atkMul = ((s.bonus === 'wei' && d.nation === 'wei') ? 1 + U.NATION_BONUS.wei.atk : 1) * lvMul;
     hpMul *= 1 + (s.bondHp[d.id] || 0); atkMul *= 1 + (s.bondAtk[d.id] || 0);   /* v1.7.0 인연 */
+    var own = side === 0 ? Math.max(0, Math.min(COLLECT_MAX, this.cfg.myBonus || 0)) : 0;   /* 도감 모음 보너스 */
+    hpMul *= 1 + own; atkMul *= 1 + own;
     var u = {
       uid: this.nextId++, side: side, def: d, nation: sl.nation, lv: lv,
       x: side === 0 ? RIGHT_FRONT - SPAWN_GAP : LEFT_FRONT + SPAWN_GAP,
       lane: Math.floor(this.rand() * 5),   /* the dice still roll in the canyon, so the rest of the battle stays the same */
       hp: Math.round(d.hp * hpMul), maxHp: Math.round(d.hp * hpMul), atkMul: atkMul,
       cool: 0.35, atkAnim: 0, hurt: 0, stun: 0, kb: 0, buff: 0,
-      slow: 0, weak: 0, debT: 0, burn: 0, burnT: 0, healT: 0, walkT: 0, ambT: 0, chainT: 0, dead: false
+      slow: 0, weak: 0, debT: 0, burn: 0, burnT: 0, healT: 0, walkT: 0, ambT: 0, chainT: 0, invT: 0, braced: 0, dead: false
     };
     /* v1.23.1: the die above is only kept so later rolls do not move; the column comes from the muster order.
        Swords fill from the middle, shooters from the wings. The canyon road keeps to its middle band. */
@@ -745,6 +802,7 @@
     u.lane = this.terr.file ? 2 : (rear ? [0, 4, 1, 3, 2] : [2, 1, 3, 0, 4])[nth % 5];
     this.units.push(u);
     s.deployed++;
+    (s.byCls || (s.byCls = {}))[d.cls] = (s.byCls[d.cls] || 0) + 1;   // for the defeat tip
     this.emit({ k: 'spawn', side: side, x: u.x, lane: u.lane, uid: u.uid, id: d.id, tier: d.tier });
     return u;
   };
@@ -886,7 +944,7 @@
 
   /* counter: the blow had the class advantage (the page draws it big and gold); sp: from a special */
   Battle.prototype.damage = function (from, to, amount, bySide, sp, counter) {
-    if (to.dead) return 0;
+    if (to.dead || to.invT > 0) return 0;
     if (to.ambT > 0) amount *= 1 + SCHEMES.feint.amb;   /* v1.7.0 거짓퇴각: caught chasing */
     var dmg = Math.max(1, Math.round(amount));
     to.hp -= dmg;
@@ -901,8 +959,32 @@
       to.deadT = 0;
       this.sides[bySide].kills++;
       this.emit({ k: 'down', side: to.side, x: to.x, lane: to.lane, uid: to.uid });
-    }
+    } else if (to.def.tier !== 'soldier') this.brace(to);
     return dmg;
+  };
+
+  /* one push for each mark crossed; a blow that crosses several spends them all at once */
+  Battle.prototype.brace = function (u) {
+    var n = u.braced || 0, was = n;
+    while (n < HERO_BRACE.length && u.hp <= u.maxHp * HERO_BRACE[n]) n++;
+    if (n === was) return;
+    u.braced = n;
+    u.invT = BRACE_S;
+    this.knock(u, BRACE_KB);
+    this.emit({ k: 'brace', side: u.side, x: u.x, lane: u.lane, uid: u.uid });
+  };
+
+  Battle.prototype.lastStand = function () {
+    for (var q = 0; q < LAST_STAND_SIDES.length; q++) {
+      var k = LAST_STAND_SIDES[q], s = this.sides[k];
+      if (s.stood || s.castle <= 0 || s.castle > s.castleMax * LAST_STAND_AT) continue;
+      s.stood = true;
+      for (var i = 0; i < this.units.length; i++) {
+        var u = this.units[i];
+        if (!u.dead && u.side !== k) this.knock(u, LAST_STAND_KB);
+      }
+      this.emit({ k: 'lastStand', side: k });
+    }
   };
 
   Battle.prototype.applyMove = function (u, fx, target, dealt) {
@@ -999,6 +1081,7 @@
       if (u.dead) { u.deadT += dt; continue; }
       d = u.def;
       if (u.hurt > 0) u.hurt -= dt;
+      if (u.invT > 0) u.invT -= dt;
       if (u.atkAnim > 0) u.atkAnim -= dt;
       if (u.debT > 0) { u.debT -= dt; if (u.debT <= 0) { u.weak = 0; u.slow = 0; } }
       if (u.ambT > 0) u.ambT -= dt;
@@ -1126,6 +1209,8 @@
     this.stepKeep(dt);
     if (this.shellsDue && this.shellsDue.length) this.landShells();
     this.stepUnits(dt);
+    this.lastStand();
+    if (this.cfg.sally) this.stepSally();
 
     var mine = this.sides[0], theirs = this.sides[1];
     if (theirs.castle <= 0) this.finish(0, 'castle');
@@ -1135,6 +1220,22 @@
       var a = mine.castle / mine.castleMax, b = theirs.castle / theirs.castleMax;
       this.finish(a > b ? 0 : 1, 'time');
     }
+  };
+
+  /* 부활: once per battle, after a defeat that left the enemy castle at REVIVE_AT or less. My castle goes back to half,
+     food fills up, and there is at least REVIVE_S more on the clock. No die is rolled, so a seed still replays the same. */
+  Battle.prototype.canRevive = function () {
+    var foe = this.sides[1];
+    return this.over && this.winner === 1 && this.endCause !== 'quit' && !this.revived && foe.castle / foe.castleMax <= REVIVE_AT;
+  };
+  Battle.prototype.revive = function () {
+    if (!this.canRevive()) return false;
+    var me = this.sides[0];
+    me.castle = Math.round(me.castleMax * 0.5);
+    me.food = foodCap(me.farm);
+    this.roundS = Math.max(this.roundS, this.t + REVIVE_S);
+    this.over = false; this.winner = -1; this.endCause = ''; this.revived = true;
+    return true;
   };
 
   Battle.prototype.finish = function (winner, cause) {
@@ -1193,6 +1294,9 @@
     var wait = st.open, goal = -1, goalUntil = 0, burstT = 0;
     return {
       think: function (dt) {
+        /* the free vanguard goes out at once (only my side ever has one) */
+        for (var fv = 0; fv < battle.sides[side].slots.length; fv++)
+          if (battle.isFree(side, fv) && battle.deploy(side, fv)) return;
         wait -= dt;
         if (wait > 0) return;
         wait = 0.5;
@@ -1271,6 +1375,10 @@
   var SHARDS = { common: 1, rare: 2, hero: 5, legend: 10 };  // what a pull gives when it is not a new face
   var RECRUIT = { common: 3, rare: 6, hero: 10, legend: 20 }; // shards that recruit someone you do not have yet
   var LV_MAX = 10;
+  /* 도감 모음 보너스: every COLLECT_EVERY units held give my side COLLECT_STEP more 체력·공격, up to COLLECT_MAX.
+     Only a battle given cfg.myBonus has it; the enemy never does. */
+  var COLLECT_EVERY = 20, COLLECT_STEP = 0.01, COLLECT_MAX = 0.05;
+  function collectBonus(held) { return Math.min(Math.round(COLLECT_MAX / COLLECT_STEP), Math.floor((held || 0) / COLLECT_EVERY)) * COLLECT_STEP; }
   /* v1.15.0: soldiers never come from 장수 모집, so they level with coins only (before, a soldier stopped at Lv4
      because Lv5 asked for shards no pull could give). A soldier step costs a little more coin instead. */
   function levelCost(lv, tier) {
@@ -1308,12 +1416,14 @@
     if (mode === 'ticket') tier = r < TICKET_LEGEND ? 'legend' : 'hero';
     else {
       st.pity = (st.pity || 0) + 1;
-      if (r < RATES.legend) tier = 'legend';
+      if (mode === 'legend' || r < RATES.legend) tier = 'legend';
       else if (mode === 'hero' || r < RATES.legend + RATES.hero) tier = 'hero';
       else if (r < RATES.legend + RATES.hero + RATES.rare) tier = 'rare';
       else tier = 'common';
     }
     var pool = ofTier(tier);   // v1.14.0: every grade now has its own faces (rare 18 · common 48)
+    /* the promised legend of the first ten is one you do not have yet, while there is one */
+    if (mode === 'legend') { var fresh = pool.filter(function (x) { return !st.owned[x]; }); if (fresh.length) pool = fresh; }
     var id = pool[Math.floor(rand() * pool.length)];
     var isNew = !st.owned[id];
     if (isNew) st.owned[id] = true;
@@ -1324,14 +1434,18 @@
     else if (st.pity >= TICKET_EVERY) { st.pity -= TICKET_EVERY; st.tickets = (st.tickets || 0) + 1; out.earned = true; }
     return out;
   }
-  /* n pulls; ten at once always hold at least one hero or legend */
+  /* n pulls; ten at once always hold at least one hero or legend. The very first ten of a record
+     (st.firstTen not set yet) holds a legend for sure, once: the flag is then set for good. */
   function pullMany(rand, st, n) {
-    var out = [], good = false;
+    var out = [], good = false, legend = false, first = n >= 10 && !st.firstTen;
     for (var i = 0; i < n; i++) {
-      var res = pull(rand, st, n >= 10 && i === n - 1 && !good ? 'hero' : '');
+      var last = n >= 10 && i === n - 1;
+      var res = pull(rand, st, last && first && !legend ? 'legend' : last && !good ? 'hero' : '');
       if (res.tier === 'hero' || res.tier === 'legend') good = true;
+      if (res.tier === 'legend') legend = true;
       out.push(res);
     }
+    if (first) st.firstTen = true;
     return out;
   }
   /* spend one ticket */
@@ -1383,15 +1497,17 @@
   }
 
   return {
-    VERSION: '1.23.1',
+    VERSION: '1.24.0',
+    REVIVE_AT: REVIVE_AT, REVIVE_S: REVIVE_S,
     MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
     missionsFor: missionsFor, missionStep: missionStep,
     pull: pull, pullMany: pullMany, pullTicket: pullTicket, levelCost: levelCost, coinsFor: coinsFor, trainCost: trainCost, trainCheck: trainCheck,
     RATES: RATES, TICKET_EVERY: TICKET_EVERY, TICKET_LEGEND: TICKET_LEGEND, PULL_COST: PULL_COST, PULL10_COST: PULL10_COST,
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
+    collectBonus: collectBonus, COLLECT_EVERY: COLLECT_EVERY, COLLECT_STEP: COLLECT_STEP, COLLECT_MAX: COLLECT_MAX,
     Battle: Battle,
     SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
-    leadsOf: leadsOf, STYLES: STYLES, STYLE_IDS: STYLE_IDS, pickStyle: pickStyle, SKILL_SLOTS: SKILL_SLOTS, SKILL2_FILL: SKILL2_FILL, TEAM_MAX: TEAM_MAX,
+    leadsOf: leadsOf, paceFor: paceFor, STYLES: STYLES, STYLE_IDS: STYLE_IDS, pickStyle: pickStyle, SKILL_SLOTS: SKILL_SLOTS, SKILL2_FILL: SKILL2_FILL, TEAM_MAX: TEAM_MAX,
     WX_SHIFT_FROM: WX_SHIFT_FROM, WX_SHIFT_SPAN: WX_SHIFT_SPAN,
     TERRAIN: TERRAIN, FIELD_IDS: FIELD_IDS, COMBOS: COMBOS, COMBO_IDS: COMBO_IDS, NAVAL: NAVAL,
     WEATHER: WEATHER, WEATHER_IDS: WEATHER_IDS, WEATHER_ALL: WEATHER_ALL, THUNDER: THUNDER, EVENTS: EVENTS, EVENT_IDS: EVENT_IDS,

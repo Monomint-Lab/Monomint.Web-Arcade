@@ -65,8 +65,8 @@ PAGES = (
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
     {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.23.1"},
     {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.23.1"},
-    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.2.0"},
-    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.2.0"},
+    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.3.0"},
+    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.3.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
     {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.0"},
     {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.6.0"},
@@ -469,7 +469,7 @@ JS_ALBUM = r"""
                         doneBtn: vis('packDoneBtn'), flipBtn: vis('flipAllBtn'),
                         start: document.getElementById('startBtn').innerText.trim(),
                         pcH: h('#fan .pc-in'), artH: h('#detailCard .mc-art'), artW: (document.querySelector('#detailCard .mc-art') || {getBoundingClientRect: () => ({width: 0})}).getBoundingClientRect().width, faceH: h('#fan .pc.is-flip .mc'), cellH: h('#grid button.cell .mc'), bigH: h('#detailCard .mc'),
-                        fighterH: h('#sideP .fighter .mc')}, g.state());
+                        fighterH: h('#sideP .fighter .mc'), oddsShown: h('.odds') > 0}, g.state());
 }
 """
 
@@ -2689,6 +2689,9 @@ def run(live=False):
                 page.evaluate("() => window.__cards.home()")
                 page.locator("#miniBtn").click()
                 page.wait_for_timeout(300)
+                al["hub"] = page.evaluate(JS_ALBUM)
+                page.locator("#miniTiming").click()
+                page.wait_for_timeout(300)
                 al["mini"] = page.evaluate(JS_ALBUM)
                 for _ in range(5):
                     page.evaluate("() => window.__cards.tap(true)")
@@ -2696,6 +2699,25 @@ def run(live=False):
                 page.wait_for_timeout(200)
                 al["result"] = page.evaluate(JS_ALBUM)
                 al["store"] = page.evaluate("() => localStorage.getItem('monomint.cardalbum.v2')")
+                # 신수 짝 맞추기: solve every pair (+25), then 그림자 맞히기 all wrong (no coins)
+                page.locator("#toHubBtn").click()
+                page.wait_for_timeout(200)
+                page.locator("#miniMemory").click()
+                page.wait_for_timeout(300)
+                al["mem"] = page.evaluate(JS_ALBUM)
+                page.evaluate("() => window.__cards.memSolve()")
+                page.wait_for_timeout(1200)
+                al["memRes"] = page.evaluate(JS_ALBUM)
+                page.locator("#toHubBtn").click()
+                page.wait_for_timeout(200)
+                page.locator("#miniQuiz").click()
+                page.wait_for_timeout(300)
+                al["quiz"] = page.evaluate(JS_ALBUM)
+                for _ in range(5):
+                    page.evaluate("() => window.__cards.quizAnswer(false)")
+                    page.wait_for_timeout(1300)
+                al["quizRes"] = page.evaluate(JS_ALBUM)
+                al["quizRes"]["coinText"] = page.locator("#resultCoins").inner_text()
                 # completing a region: all of 한국 but one, the guarantee due, 100 coins more
                 page.evaluate("() => { const g = window.__cards; g.reset(); g.setSeed(16); g.fillRegion('kr', 1); g.guaranteeNext(); g.grant(100); }")
                 page.locator("#startBtn").click()
@@ -2791,6 +2813,19 @@ def run(live=False):
                 al_fail("the big card is not visible (height %spx, expected ≥300)" % dt.get("bigH")); al_ok = False
             if dt is not None and not (dt.get("detailOpen") and dt.get("detail")):
                 al_fail("tapping a collected card did not open it big (%s)" % dt); al_ok = False
+            hb = al.get("hub")
+            if hb is not None and not (hb.get("screen") == "hub" and hb.get("hubTiles") == 3 and not hb.get("oddsShown")):
+                al_fail("미니게임 did not open the list of three games, or the odds table still shows there (%s)" % hb); al_ok = False
+            me, mr = al.get("mem"), al.get("memRes")
+            if me is not None and not (me.get("screen") == "mem" and me.get("memCards") == 12):
+                al_fail("신수 짝 맞추기 did not deal 12 cards (%s)" % me); al_ok = False
+            if mr is not None and not (mr.get("screen") == "result" and mr.get("coins") == 150):
+                al_fail("finding all 6 pairs did not pay 25 coins (%s)" % mr); al_ok = False
+            qz, qr = al.get("quiz"), al.get("quizRes")
+            if qz is not None and not (qz.get("screen") == "quiz" and qz.get("quizI") == 0):
+                al_fail("그림자 맞히기 did not open (%s)" % qz); al_ok = False
+            if qr is not None and not (qr.get("screen") == "result" and qr.get("coins") == 150 and qr.get("plays") == 3 and "+" not in qr.get("coinText", "+")):
+                al_fail("0 of 5 in 그림자 맞히기 should pay no coins (%s)" % qr); al_ok = False
             mi = al.get("mini")
             if mi is not None and not (mi.get("screen") == "mini" and mi.get("mini") and mi.get("round") == 0):
                 al_fail("미니게임 did not open the mini game (%s)" % mi); al_ok = False

@@ -17,7 +17,7 @@
   var DATA = NODE ? require('./cards-data.js') : root.MM_CARD_DATA;
   var ART = NODE ? require('./art.js') : root.MMArt;
 
-  var VERSION = '2.2.0';
+  var VERSION = '2.3.0';
 
   /* ---------- rarity ---------- */
   /* rate: 기본 팩 (100) · prem: 황금 팩 (300). Both add up to 100%. Selling a
@@ -146,7 +146,8 @@
   var START_COINS = 200;
   var GUARANTEE_EVERY = 10;      // 10th pack in a row with no new card → 1 new card
   var COMPLETE_BONUS = 500;
-  var MINI_REWARD = [5, 5, 10, 15, 20, 25];
+  /* v2.3.0: 0–1 of 5 is a miss and pays nothing (it paid 5 before) */
+  var MINI_REWARD = [0, 0, 10, 15, 20, 25];
   var MINI_GRADE = ['fail', 'fail', 'ok', 'good', 'great', 'perfect'];
   /* v1 (숲속 카드 앨범) cards are refunded as coins when an old album loads:
      every copy at its old sale price (cards 1–14 common … 36 rainbow, per set),

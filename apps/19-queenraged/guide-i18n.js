@@ -13,7 +13,7 @@ window.MM_I18N = {
     "g.5": "처음 열면 세 장짜리 안내가 나오고, 마지막 장에서 왕관을 직접 놓아 봅니다. 규칙은 제목 옆 <b>? 규칙</b>에서 언제든 다시 볼 수 있습니다.",
     "g.6": "오늘의 퍼즐이 열립니다. 판은 5×5부터 8×8까지이고 요일마다 크기가 정해져 있습니다.",
     "g.7": "칸을 <b>한 번 누르면 ×</b>(여기에는 왕관이 없다는 메모), <b>두 번 누르면 왕관</b>, 세 번 누르면 빈칸으로 돌아옵니다.",
-    "g.8": "빈칸 위에서 손가락을 끌면 지나간 빈칸에 ×가 한꺼번에 찍힙니다. 이미 놓은 왕관은 지워지지 않습니다.",
+    "g.8": "빈칸 위에서 손가락을 끌면 지나간 빈칸에 ×가 한꺼번에 찍힙니다. ×에서 시작해 끌면 지나간 ×가 지워집니다. 이미 놓은 왕관은 지워지지 않습니다.",
     "g.9": "<b>자동 ×</b>가 켜져 있으면 왕관을 놓을 때 같은 줄·열·색 구역과 이웃 8칸에 연한 ×가 저절로 보입니다. 되돌리면 같이 사라지고, 판 아래 버튼으로 언제든 끌 수 있습니다.",
     "g.10": "왕관 n개가 규칙에 맞게 모두 놓이면 완성입니다. 걸린 시간과 연속 일수가 결과 카드에 나옵니다.",
     "g.11": "02 · 규칙 네 가지",
@@ -56,7 +56,7 @@ window.MM_I18N = {
     "g.48": "<a class=\"more-card\" href=\"../12-odd-color/\">\n        <b>다른 색 찾기</b>\n        <span>딱 하나 다른 색을 60초 동안 찾는 색감 게임</span>\n      </a>\n      <a class=\"more-card\" href=\"../07-sequence-memory/\">\n        <b>순서 기억</b>\n        <span>불빛 순서를 외워 따라 누르는 기억력 게임</span>\n      </a>",
     "g.49": "<a class=\"mm-btn\" href=\"./\">▶ 지금 하기</a>",
     "g.50": "<b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 결제 없음 · 개인정보 수집 없음",
-    "g.51": "킹받는 퀸 GUIDE v1.6.0 · 기록은 기기에만 저장됩니다. 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널입니다.",
+    "g.51": "킹받는 퀸 GUIDE v1.6.1 · 기록은 기기에만 저장됩니다. 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널입니다.",
     "g.52": "<a href=\"../../privacy.html\">개인정보처리방침</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">이용약관</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">포털</a>"
   },
   en: {
@@ -72,7 +72,7 @@ window.MM_I18N = {
     "g.5": "The first time you open the game, a three-card intro appears, and on the last card you place a crown yourself. You can reread the rules any time with <b>? Rules</b> next to the title.",
     "g.6": "Today's puzzle opens. Boards range from 5×5 to 8×8, and each day of the week has its own size.",
     "g.7": "<b>Tap a square once for ×</b> (a note that no crown goes here), <b>twice for a crown</b>, and a third time to clear it.",
-    "g.8": "Drag your finger across empty squares to mark them all with × at once. Crowns you've already placed aren't erased.",
+    "g.8": "Drag your finger across empty squares to mark them all with × at once. Start the drag on an × to erase several at once. Crowns you've already placed aren't erased.",
     "g.9": "With <b>Auto ×</b> on, placing a crown automatically shows faint × marks in its row, column, color region and the 8 neighboring squares. Undo removes them too, and you can turn it off any time with the button below the board.",
     "g.10": "The puzzle is solved when all n crowns are placed without breaking a rule. The result card shows your time and streak.",
     "g.11": "02 · The four rules",
@@ -115,7 +115,7 @@ window.MM_I18N = {
     "g.48": "<a class=\"more-card\" href=\"../12-odd-color/\">\n        <b>Odd Color Out</b>\n        <span>A 60-second color game: find the one tile that's different</span>\n      </a>\n      <a class=\"more-card\" href=\"../07-sequence-memory/\">\n        <b>Sequence Memory</b>\n        <span>A memory game: watch the lights, then tap them in order</span>\n      </a>",
     "g.49": "<a class=\"mm-btn\" href=\"./\">▶ Play now</a>",
     "g.50": "<b>MonoMint</b> — 100% original code · no server · no purchases · no personal data collected",
-    "g.51": "Queenraged GUIDE v1.6.0 · Records stay on your device. A MonoMint original that uses no other game's name, logo or art.",
+    "g.51": "Queenraged GUIDE v1.6.1 · Records stay on your device. A MonoMint original that uses no other game's name, logo or art.",
     "g.52": "<a href=\"../../privacy.html\">Privacy Policy</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">Terms of Use</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">Portal</a>"
   },
 };

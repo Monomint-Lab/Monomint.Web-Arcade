@@ -587,6 +587,8 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   background: var(--gold);
   vertical-align: -1px;
 }
+.d-btn.is-free .d-cost { color: #2F6B3A; }
+.d-btn.is-free .d-cost::before { display: none; }
 .d-btn.is-poor b { color: var(--red); }
 .d-btn.is-poor canvas { opacity: .55; }
 .d-btn .wait {

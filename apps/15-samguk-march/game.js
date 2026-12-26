@@ -2118,7 +2118,9 @@
     if (ADMIN && ADMIN.field) { var cp = {}; for (var sk in stage) cp[sk] = stage[sk]; cp.field = ADMIN.field; stage = cp; }
     pickSel(n);
     var seed = seedOverride || (Date.now() & 0x7fffffff);
+    var pace = E.paceFor(stage);   // 선봉 (free first soldiers), the enemy's opening soldiers, the sally at half castle
     battle = new E.Battle({ seed: seed, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
+      vanguard: pace.vanguard, foeVanguard: pace.foeVanguard, sally: pace.sally,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
       myLevels: rec.lv, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
       schemes: rec.slots.slice(), enemySchemes: stage.schemes, bonds: true, leads: rec.leads.slice(),
@@ -2135,6 +2137,7 @@
     setChip('wxChip', chipText());
     setChip('foeChip', foeText());
     if (battle.comboId) { spBanner = { text: t('comboOn', { name: t('combo.' + battle.comboId), desc: t('combo.' + battle.comboId + '.desc') }), until: 3, wx: true }; }
+    else if (rec.team.some(function (id) { return U.BY_ID[id].tier === 'soldier'; })) spBanner = { text: t('vanguard', { n: pace.vanguard }), until: 3, mine: true };
     buildDeploy();
     buildSpecial();
     buildSchemes();
@@ -2226,7 +2229,7 @@
       b.addEventListener('click', function () { tryDeploy(i); });
       tipOn(b, function () { return unitTip(sl.id, sl.nation); });
       row.appendChild(b);
-      deployBtns.push({ el: b, wait: wait, bar: bar, key: '' });
+      deployBtns.push({ el: b, cost: cost, wait: wait, bar: bar, key: '' });
     });
   }
 
@@ -3017,6 +3020,10 @@
         if (e.side === 0) buzz(30);
         sfx('castleBig');
         say(lsT);
+      } else if (e.k === 'sally') {
+        spBanner = { text: e.id ? t('sally', { name: nm(U.BY_ID[e.id]) }) : t('sallyNoBoss'), until: battle.t + 3.2, warn: true };
+        kick(0.5); buzz(40); sfx('event');
+        say(spBanner.text);
       } else if (e.k === 'event') {
         sfx('event');
         say(eventText(battle.event));
@@ -4441,7 +4448,7 @@
       bn.hidden = !ev && !spOn;
       if (spOn) {
         bn.textContent = spBanner.text;
-        bn.className = 'event-banner ' + (spBanner.boss ? 'is-boss' : spBanner.wx ? 'is-good is-mine' : spBanner.mine ? 'is-good is-mine' : 'is-bad is-theirs');
+        bn.className = 'event-banner ' + (spBanner.warn ? 'is-bad is-mine' : spBanner.boss ? 'is-boss' : spBanner.wx ? 'is-good is-mine' : spBanner.mine ? 'is-good is-mine' : 'is-bad is-theirs');
       } else if (ev) {
         bn.textContent = eventText(ev) + ' · ' + t('sec', { n: Math.max(0, Math.ceil(ev.until - battle.t)) });
         bn.className = 'event-banner ' + (E.EVENTS[ev.type].good ? 'is-good' : 'is-bad') + (ev.side === 0 ? ' is-mine' : ' is-theirs');
@@ -4450,15 +4457,18 @@
     for (var i = 0; i < deployBtns.length; i++) {
       var sl = me.slots[i], b = deployBtns[i];
       var waitS = Math.ceil(sl.ready);
-      var poor = me.food < sl.def.cost;
-      var k2 = waitS + '|' + poor + '|' + full + '|' + Math.round(sl.ready / sl.cd * 40);
+      var free = battle.isFree(0, i);
+      var poor = !free && me.food < sl.def.cost;
+      var k2 = waitS + '|' + free + '|' + poor + '|' + full + '|' + Math.round(sl.ready / sl.cd * 40);
       if (!force && k2 === b.key) continue;
       b.key = k2;
+      b.cost.textContent = free ? t('free') : String(sl.def.cost);
+      b.el.classList.toggle('is-free', free);
       b.wait.hidden = sl.ready <= 0;
       b.wait.textContent = t('sec', { n: waitS });
       b.bar.style.width = sl.ready > 0 ? Math.round((1 - sl.ready / sl.cd) * 100) + '%' : '0';
       b.el.classList.toggle('is-poor', (poor || full) && sl.ready <= 0);
-      b.el.setAttribute('aria-label', sl.ready > 0 ? t('a11y.wait', { name: nm(sl.def), s: waitS }) : full ? t('a11y.full', { name: nm(sl.def), max: capF }) : t('a11y.deploy', { name: nm(sl.def), cost: sl.def.cost }));
+      b.el.setAttribute('aria-label', sl.ready > 0 ? t('a11y.wait', { name: nm(sl.def), s: waitS }) : full ? t('a11y.full', { name: nm(sl.def), max: capF }) : free ? t('a11y.deployFree', { name: nm(sl.def) }) : t('a11y.deploy', { name: nm(sl.def), cost: sl.def.cost }));
     }
   }
 

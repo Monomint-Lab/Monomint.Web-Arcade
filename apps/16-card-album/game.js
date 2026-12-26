@@ -17,7 +17,7 @@
   var I18N = window.MonoMintI18n || null;
   var KEY = 'monomint.cardalbum.v2';
   var OLD_KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.5.0';
+  var VERSION = '2.6.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -66,7 +66,7 @@
 
   /* ---------- screens ---------- */
   var SCREENS = { home: 'startScreen', pack: 'packScreen', album: 'albumScreen', mini: 'playScreen', result: 'resultPanel', deck: 'deckScreen', battle: 'battleScreen', map: 'mapScreen',
-    hub: 'miniHub', mem: 'memScreen', quiz: 'quizScreen' };
+    hub: 'miniHub', mem: 'memScreen', quiz: 'quizScreen', run: 'runScreen', poker: 'pokerScreen' };
   var screen = 'home';
   var view = 'kr';           // region the album shows
   function show(name) {
@@ -79,6 +79,8 @@
     if (name === 'album') renderAlbum();
     if (name === 'deck') renderDeck();
     if (name === 'map') renderMap();
+    if (name === 'run') renderRun();
+    if (name === 'poker') renderPoker();
     renderWallets();
   }
 
@@ -1023,8 +1025,251 @@
     if (screen === 'album') renderAlbum();
     if (screen === 'deck') renderDeck();
     if (screen === 'battle') renderBattle();
+    if (screen === 'run') renderRun();
+    if (screen === 'poker') renderPoker();
     if (detailId) renderDetail();
     renderWallets();
+  }
+
+  /* ---------- 신화 원정 + 족보 배틀 ---------- */
+  var P = window.MMPoker, RUN_KEY = 'monomint.cardalbum.run';
+  var run = null, rd = null, picked = [], pBusy = false, runReg = null;
+  function saveRun() { try { if (run && !run.over) localStorage.setItem(RUN_KEY, JSON.stringify(run)); else localStorage.removeItem(RUN_KEY); } catch (e) {} }
+  function loadRun() { var raw = null; try { raw = JSON.parse(localStorage.getItem(RUN_KEY) || 'null'); } catch (e) {} return P ? P.checkRun(raw) : null; }
+  function relicName(id) { var R = P.RELICS[id]; return en() ? R.en : R.ko; }
+  function relicDesc(id) { var R = P.RELICS[id]; return en() ? R.ed : R.kd; }
+  function handName(id) { var H = P.HAND[id]; return en() ? H.en : H.ko; }
+  function road(n) { return t('roadGold', { n: fmt(n) }); }
+
+  function openRun() {
+    if (!run) run = loadRun();
+    if (run && run.fight) { startPoker(P.fightRound(st, run, rnd)); return; }   /* left mid-battle: the same battle again */
+    if (run && run.shop) { show('run'); openShop(); return; }
+    if (run && run.event) { show('run'); openEvent(run.event); return; }
+    show('run');
+  }
+  function renderRun() {
+    if (!P) return;
+    var going = !!(run && !run.over);
+    $('runPick').hidden = going; $('runMap').hidden = !going;
+    $('runGold').hidden = !going;
+    if (!going) {
+      runReg = runReg || st.region;
+      $('runTitle').textContent = t('runTitle');
+      regionChips($('runRegions'), runReg);
+      var d = P.runDiff(st, runReg), boss = C.cardsOf(runReg)[C.REGION_SIZE - 1], first = !(st.runClear && st.runClear[runReg]);
+      $('runBoss').innerHTML = '<div class="run-boss-card">' + cardHTML(boss.id, { sm: true }) + '</div><p><b>' + esc(t('runBossLine', { name: nameOf(boss) })) + '</b>' +
+        esc(t('runDiffLine', { d: d + 1 })) + '<br>' + esc(t('runRewardLine', { n: fmt(P.runReward(d, first)) })) + (first ? ' · ' + esc(t('runFirst')) : '') + '</p>';
+      return;
+    }
+    $('runTitle').textContent = t('runOn', { reg: regName(run.reg) });
+    $('runGold').textContent = road(run.gold);
+    $('runRelics').innerHTML = run.relics.length ? run.relics.map(function (id) { return '<span class="relic" title="' + esc(relicDesc(id)) + '"><b>' + esc(relicName(id)) + '</b>' + esc(relicDesc(id)) + '</span>'; }).join('') : '<span class="relic relic--none">' + esc(t('noRelic')) + '</span>';
+    var can = P.choices(run), html = '';
+    for (var r = run.map.length - 1; r >= 0; r--) {
+      html += '<li class="road-row">' + run.map[r].map(function (node, i) {
+        var here = r === run.row && i === run.col, next = r === run.row + 1 && can.indexOf(i) >= 0, past = r <= run.row && !here;
+        var label = t('node.' + node.t) + (node.t === 'fight' || node.t === 'boss' ? ' · ' + t('nodeHp', { n: fmt(P.target(node.t === 'boss' ? P.bossN(run) : P.fightN(run, r))) }) : '');
+        return '<button class="node n-' + node.t + (here ? ' is-here' : '') + (next ? ' is-next' : '') + (past ? ' is-past' : '') + '" type="button" data-row="' + r + '" data-col="' + i + '"' + (next ? '' : ' disabled') + ' aria-label="' + esc(label) + '">' +
+          '<i aria-hidden="true">' + NODE_ICON[node.t] + '</i><span>' + esc(t('node.' + node.t)) + '</span></button>';
+      }).join('') + '</li>';
+    }
+    $('road').innerHTML = html;
+    drawLinks();
+    var nx = $('road').querySelector('.node.is-next');
+    if (nx) setTimeout(function () { try { nx.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); nx.focus({ preventScroll: true }); } catch (e) {} }, 60);
+  }
+  /* the paths between nodes, drawn behind them; the ones you can take now are gold */
+  function drawLinks() {
+    var box = $('road'), br = box.getBoundingClientRect(), lines = '';
+    if (!br.width) return;
+    function at(r, i) { var e = box.querySelector('.node[data-row="' + r + '"][data-col="' + i + '"]'); if (!e) return null; var q = e.getBoundingClientRect(); return { x: q.left - br.left + q.width / 2, y: q.top - br.top + q.height / 2 }; }
+    run.map.forEach(function (row, r) {
+      row.forEach(function (node, i) {
+        var a = at(r, i);
+        node.next.forEach(function (j) {
+          var b = at(r + 1, j); if (!a || !b) return;
+          var hot = r === run.row && i === run.col, done = r < run.row;
+          lines += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" class="' + (hot ? 'hot' : done ? 'done' : '') + '"/>';
+        });
+      });
+    });
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'road-links'); svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('width', br.width); svg.setAttribute('height', br.height);
+    svg.innerHTML = lines;
+    box.insertBefore(svg, box.firstChild);
+  }
+  var NODE_ICON = { fight: '⚔', event: '?', shop: '◈', spring: '♨', boss: '♛' };
+  function startRun() {
+    if (!P) return;
+    run = P.newRun(st, rnd, runReg || st.region);
+    saveRun(); renderRun();
+    if (SND) SND.slide();
+  }
+  function stepTo(col) {
+    if (!run || run.over) return;
+    var res = P.step(st, run, col, rnd);
+    if (!res) return;
+    saveRun();
+    if (res.kind === 'fight') { startPoker(res.round); return; }
+    renderRun();
+    if (res.kind === 'shop') openShop();
+    else openEvent(res.kind === 'event' ? res.id : 'spring');
+  }
+  function openEvent(id) {
+    var k = id === 'spring' ? 'spring' : 'ev.' + id;
+    $('eventTitle').textContent = t(k + '.t'); $('eventBody').textContent = t(k + '.b');
+    $('eventA').textContent = t(k + '.a'); $('eventB').textContent = t(k + '.b2');
+    $('eventSheet').hidden = false; $('eventA').focus();
+  }
+  function pickEvent(which) {
+    var out = P.choose(run, which, rnd);
+    if (out && !out.ok) { $('eventBody').textContent = t('noGold'); return; }
+    $('eventSheet').hidden = true;
+    if (out && out.relic) $('liveText').textContent = t('gotRelic', { name: relicName(out.relic) });
+    saveRun(); renderRun();
+    if (out && out.relic) toastRelic(out.relic);
+  }
+  function toastRelic(id) {
+    var b = document.createElement('p'); b.className = 'pull-banner'; b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = '<span>' + esc(t('gotRelic', { name: relicName(id) })) + '</span>';
+    $('runScreen').appendChild(b); kill(b, 1700);
+  }
+  function openShop() {
+    $('shopGold').textContent = road(run.gold);
+    $('shopList').innerHTML = (run.shop || []).map(function (id) {
+      var p = P.RELICS[id].price;
+      return '<button class="btn-ghost btn-ghost--gold shop-item" type="button" data-id="' + id + '"' + (run.gold < p ? ' disabled' : '') + '><b>' + esc(relicName(id)) + '</b><span>' + esc(relicDesc(id)) + '</span><em>' + esc(road(p)) + '</em></button>';
+    }).join('') || '<p class="event-body">' + esc(t('shopEmpty')) + '</p>';
+    $('shopSheet').hidden = false; $('shopDone').focus();
+  }
+  function buyRelic(id) { if (P.buy(run, id)) { if (SND) SND.coin(); saveRun(); openShop(); renderRun(); } }
+  function giveUp() {
+    confirmAsk(t('runGiveUpAsk'), function () { run.over = 'lose'; st.runs = (st.runs || 0) + 1; save(); run = null; saveRun(); renderRun(); });
+  }
+
+  /* ---------- the battle ---------- */
+  function startPoker(r) {
+    rd = r; picked = []; pBusy = false;
+    show('poker');
+    if (SND) SND.slide();
+  }
+  function renderPoker() {
+    if (!rd) return;
+    var foe = C.BY_ID[rd.foe];
+    $('pokerTitle').textContent = rd.boss ? t('bossFight') : t('fightN', { n: run ? run.row + 1 : rd.n });
+    $('pokerCount').textContent = t('pokerCount', { p: rd.plays, s: rd.swaps });
+    $('foeCard').innerHTML = cardHTML(foe.id, { sm: true });
+    $('foeName').textContent = nameOf(foe) + ' · ' + elName(foe.el);
+    $('foeHp').style.width = Math.max(0, rd.hp / rd.maxHp * 100) + '%';
+    $('foeHpText').textContent = t('hpLeft', { n: fmt(rd.hp), m: fmt(rd.maxHp) });
+    var rule = rd.rule ? P.RULES[[5, 10, 15, 20, 25, 30].filter(function (k) { return P.RULES[k].id === rd.rule; })[0]] : null;
+    $('foeRule').hidden = !rule; if (rule) $('foeRule').textContent = t('bossRule', { r: en() ? rule.en : rule.ko });
+    $('hand').innerHTML = rd.hand.map(function (p, i) {
+      var c = C.BY_ID[p.id], m = C.matchup(c.el, foe.el), lv = P.level(st, c.id);
+      return '<button class="hc' + (picked.indexOf(i) >= 0 ? ' is-up' : '') + (p.lent ? ' is-lent' : '') + '" type="button" data-i="' + i + '" aria-pressed="' + (picked.indexOf(i) >= 0) + '" aria-label="' + esc(nameOf(c) + ', ' + rar(c) + ', ' + elName(c.el) + ', ' + regName(c.reg) + (p.lent ? ', ' + t('lent') : '')) + '">' +
+        cardHTML(c.id, { sm: true }) + (m > 1 ? '<b class="hc-tag up">▲</b>' : m < 1 ? '<b class="hc-tag down">▼</b>' : '') + (p.lent ? '<b class="hc-lent">' + esc(t('lent')) + '</b>' : lv ? '<b class="hc-lv">Lv' + (lv + 1) + '</b>' : '') + '</button>';
+    }).join('');
+    preview();
+  }
+  function preview() {
+    var ok = picked.length > 0 && !pBusy && !rd.over;
+    $('playBtn').disabled = !ok || rd.plays < 1; $('swapBtn').disabled = !ok || rd.swaps < 1;
+    $('playBtn').textContent = t('playBtn', { n: rd.plays }); $('swapBtn').textContent = t('swapBtn', { n: rd.swaps });
+    if (!picked.length) { $('comboName').textContent = t('pickCards'); $('comboCalc').textContent = ''; return; }
+    var picks = picked.map(function (i) { return rd.hand[i]; }).filter(Boolean);
+    if (!picks.length) { picked = []; return; }
+    var s = P.score(st, rd, picks);
+    $('comboName').textContent = handName(s.hand);
+    $('comboCalc').textContent = t('calc', { c: fmt(s.chips), m: s.mult, n: fmt(s.total) });
+  }
+  function tapHand(i) {
+    if (pBusy || rd.over) return;
+    var at = picked.indexOf(i);
+    if (at >= 0) picked.splice(at, 1);
+    else if (picked.length < P.MAX_PLAY) picked.push(i);
+    if (SND) SND.flip(0);
+    var b = $('hand').children[i];
+    if (b) { b.classList.toggle('is-up', picked.indexOf(i) >= 0); b.setAttribute('aria-pressed', String(picked.indexOf(i) >= 0)); }
+    preview();
+  }
+  function doSwap() {
+    if (pBusy || !picked.length) return;
+    if (P.swap(rd, picked.slice().sort(function (a, b) { return a - b; }))) { picked = []; if (SND) SND.slide(); renderPoker(); }
+  }
+  function doPlay() {
+    if (pBusy || !picked.length || rd.plays < 1) return;
+    pBusy = true;
+    var idx = picked.slice().sort(function (a, b) { return a - b; }).filter(function (i) { return i < rd.hand.length; });
+    var me = rd, res = P.play(st, rd, idx);
+    picked = [];
+    if (!res) { pBusy = false; return; }
+    /* count it up: each scoring card, then skills and charms, then the hit */
+    var steps = res.steps, k = 0, chips = 0, mult = P.HAND[res.hand].mult;
+    var cards = $('hand').children;
+    idx.forEach(function (i) { if (cards[i]) cards[i].classList.add('is-gone'); });
+    $('comboName').textContent = handName(res.hand);
+    $('playBtn').disabled = true; $('swapBtn').disabled = true;
+    if (SND) SND.tell(Math.min(4, Math.floor(P.HAND[res.hand].rank / 3)));
+    function tick() {
+      if (rd !== me) return;   /* the battle was left or reset while counting */
+      if (k < steps.length && !reduce) {
+        var s = steps[k++];
+        if (s.chips) chips += s.chips;
+        if (s.mult) mult += s.mult;
+        $('comboCalc').textContent = t('calcRun', { c: fmt(chips), m: Math.round(mult * 10) / 10 }) + (s.kind === 'card' ? ' · ' + nameOf(C.BY_ID[s.id]) : s.kind === 'skill' ? ' · ' + skillName(C.BY_ID[s.id]) : ' · ' + relicName(s.relic));
+        if (SND) SND.flip(1);
+        setTimeout(tick, 170);
+        return;
+      }
+      $('comboCalc').textContent = t('calc', { c: fmt(res.chips), m: res.mult, n: fmt(res.total) });
+      hitFoe(res.total);
+      setTimeout(function () { if (rd === me) afterPlay(); }, reduce ? 200 : 900);
+    }
+    setTimeout(tick, reduce ? 0 : 260);
+  }
+  function hitFoe(n) {
+    var f = $('foeCard'), p = centerOf(f);
+    if (!reduce && f.animate) f.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 320 });
+    burst(p.x, p.y, Math.min(30, 8 + Math.floor(Math.log(n + 1) * 2)), ['#fff4c8', '#ffd98a', '#ff9e5a'], 110);
+    var b = document.createElement('i'); b.className = 'dmg'; b.textContent = '-' + fmt(n);
+    b.style.left = p.x + 'px'; b.style.top = p.y + 'px';
+    $('fx').appendChild(b); kill(b, 1000);
+    $('foeHp').style.width = Math.max(0, rd.hp / rd.maxHp * 100) + '%';
+    $('foeHpText').textContent = t('hpLeft', { n: fmt(rd.hp), m: fmt(rd.maxHp) });
+    if (SND) SND.hit();
+    buzz(n > rd.maxHp * 0.5 ? [20, 40, 30] : 12);
+  }
+  function afterPlay() {
+    pBusy = false;
+    if (!rd || !run) return;
+    if (!rd.over) { renderPoker(); return; }
+    var out = P.afterFight(st, run, rd);
+    save(); saveRun();
+    if (out.lost) {
+      showRunEnd(t('runLostT'), t('runLostB', { name: nameOf(C.BY_ID[rd.foe]) }));
+      if (SND) SND.miss();
+    } else if (out.coins) {
+      showRunEnd(t('runWonT', { reg: regName(run.reg) }), t('runWonB', { n: fmt(out.coins) }) + (out.first ? ' ' + t('runFirstB') : ''));
+      if (SND) SND.coin();
+      flash();
+      renderWallets();
+    } else {
+      if (SND) SND.coin();
+      $('liveText').textContent = t('fightWon', { n: fmt(out.gold) });
+      rd = null; show('run');
+    }
+  }
+  function showRunEnd(title, body) {
+    $('runEndTitle').textContent = title; $('runEndBody').textContent = body;
+    $('runEndSheet').hidden = false; $('runEndOk').focus();
+  }
+  function closeRunEnd() { $('runEndSheet').hidden = true; rd = null; run = null; saveRun(); show('run'); }
+  function openHands() {
+    $('handsTable').innerHTML = '<thead><tr><th>' + esc(t('handsCol')) + '</th><th>' + esc(t('handsWhen')) + '</th><th>' + esc(t('handsMult')) + '</th></tr></thead><tbody>' +
+      P.HANDS.slice().reverse().map(function (H) { return '<tr><td>' + esc(handName(H.id)) + '</td><td>' + esc(en() ? H.ed : H.kd) + '</td><td>×' + H.mult + '</td></tr>'; }).join('') + '</tbody>';
+    $('handsSheet').hidden = false; $('handsClose').focus();
   }
 
   /* ---------- wiring ---------- */
@@ -1058,6 +1303,22 @@
     $('albumRegions').addEventListener('click', pickRegion);
     $('albumBtn').addEventListener('click', function () { view = st.region; show('album'); });
     $('miniBtn').addEventListener('click', function () { show('hub'); });
+    $('runBtn').addEventListener('click', openRun);
+    $('runBack').addEventListener('click', function () { show('home'); });
+    $('runStart').addEventListener('click', startRun);
+    $('runGiveUp').addEventListener('click', giveUp);
+    $('runRegions').addEventListener('click', function (e) { var b = e.target.closest('[data-region]'); if (b) { runReg = b.getAttribute('data-region'); renderRun(); } });
+    $('road').addEventListener('click', function (e) { var b = e.target.closest('.node.is-next'); if (b) stepTo(+b.getAttribute('data-col')); });
+    $('eventA').addEventListener('click', function () { pickEvent('a'); });
+    $('eventB').addEventListener('click', function () { pickEvent('b'); });
+    $('shopList').addEventListener('click', function (e) { var b = e.target.closest('.shop-item'); if (b) buyRelic(b.getAttribute('data-id')); });
+    $('shopDone').addEventListener('click', function () { P.leaveShop(run); saveRun(); $('shopSheet').hidden = true; renderRun(); });
+    $('runEndOk').addEventListener('click', closeRunEnd);
+    $('hand').addEventListener('click', function (e) { var b = e.target.closest('.hc'); if (b) tapHand(+b.getAttribute('data-i')); });
+    $('playBtn').addEventListener('click', doPlay);
+    $('swapBtn').addEventListener('click', doSwap);
+    $('pokerHelp').addEventListener('click', openHands);
+    $('handsClose').addEventListener('click', function () { $('handsSheet').hidden = true; });
     $('hubBack').addEventListener('click', function () { show('home'); });
     $('miniTiming').addEventListener('click', startMini);
     $('miniMemory').addEventListener('click', startMemory);
@@ -1161,7 +1422,7 @@
   window.__cards = {
     version: VERSION,
     setSeed: function (n) { rnd = C.mulberry32(n >>> 0); },
-    reset: function () { st = C.newState(); muted = false; save(); pack = null; mini = null; battle = null; view = st.region; $('migSheet').hidden = true; $('battleSheet').hidden = true; show('home'); },
+    reset: function () { st = C.newState(); muted = false; save(); pack = null; mini = null; battle = null; run = null; rd = null; picked = []; pBusy = false; saveRun(); view = st.region; $('migSheet').hidden = true; $('battleSheet').hidden = true; show('home'); },
     grant: function (n) { st.coins += n; save(); renderWallets(); if (screen === 'home') renderHome(); },
     buy: buy, buyPremium: function () { return buy('premium'); }, tear: tear, reveal: function () { tapCard(pack ? pack.top : 0); }, flipAll: flipAll, done: packDone,
     home: function () { show('home'); }, map: function () { show('map'); }, album: function (reg) { if (reg && C.REG[reg]) view = reg; show('album'); },
@@ -1194,6 +1455,7 @@
         pages: $('grid').querySelectorAll('.binder-page').length, regions: $('regionList').children.length,
         detail: detailId, detailOpen: !$('detail').hidden, confirm: !$('confirmSheet').hidden, doneSheet: !$('doneSheet').hidden,
         migOpen: !$('migSheet').hidden, refund: st.refund, round: mini ? mini.round : null, fx: $('fx').childElementCount,
+        runRow: run ? run.row : null, runOver: run ? run.over : null, handN: rd && rd.hand ? rd.hand.length : 0, foeHp: rd ? rd.hp : null, nextNodes: $('road').querySelectorAll('.node.is-next').length,
         memPairs: mem ? mem.pairs : null, memCards: $('memGrid').children.length, quizI: quiz ? quiz.i : null, quizRight: quiz ? quiz.right : null, hubTiles: $('miniHub').querySelectorAll('.game-tile').length,
         deck: st.deck.slice(), stage: st.stage, deckStage: deckStage, fightOff: $('fightBtn').disabled, battles: st.battles, wins: st.wins,
         battle: battle ? { stage: battle.stage, turn: battle.turn, over: battle.over, pAlive: B.alive(battle.p), eAlive: B.alive(battle.e) } : null,

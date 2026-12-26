@@ -65,8 +65,8 @@ PAGES = (
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
     {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.23.1"},
     {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.23.1"},
-    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.5.0"},
-    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.5.0"},
+    {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.6.0"},
+    {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.6.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
     {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.0"},
     {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.6.1"},
@@ -469,7 +469,7 @@ JS_ALBUM = r"""
                         doneBtn: vis('packDoneBtn'), flipBtn: vis('flipAllBtn'),
                         start: document.getElementById('startBtn').innerText.trim(),
                         pcH: h('#fan .pc-in'), artH: h('#detailCard .mc-art'), artW: (document.querySelector('#detailCard .mc-art') || {getBoundingClientRect: () => ({width: 0})}).getBoundingClientRect().width, faceH: h('#fan .pc.is-flip .mc'), cellH: h('#grid button.cell .mc'), bigH: h('#detailCard .mc'),
-                        fighterH: h('#sideP .fighter .mc'), oddsShown: h('.odds') > 0, loreShown: vis('detailLore')}, g.state());
+                        fighterH: h('#sideP .fighter .mc'), oddsShown: h('.odds') > 0, loreShown: vis('detailLore'), runScr: vis('runScreen'), pokerScr: vis('pokerScreen'), handH: h('#hand .hc .mc')}, g.state());
 }
 """
 
@@ -2718,6 +2718,22 @@ def run(live=False):
                     page.wait_for_timeout(1300)
                 al["quizRes"] = page.evaluate(JS_ALBUM)
                 al["quizRes"]["coinText"] = page.locator("#resultCoins").inner_text()
+                # 신화 원정: set out, step onto the first battle, play a hand
+                page.evaluate("() => { localStorage.removeItem('monomint.cardalbum.run'); window.__cards.home(); }")
+                page.locator("#runBtn").click()
+                page.wait_for_timeout(200)
+                page.locator("#runStart").click()
+                page.wait_for_timeout(300)
+                al["run"] = page.evaluate(JS_ALBUM)
+                page.locator("#road .node.is-next").first.click()
+                page.wait_for_timeout(400)
+                al["runFight"] = page.evaluate(JS_ALBUM)
+                for i in range(3):
+                    page.locator("#hand .hc").nth(i).click()
+                page.locator("#playBtn").click()
+                page.wait_for_function("() => { const s = window.__cards.state(); return s.screen !== 'poker' || !document.getElementById('playBtn').disabled; }", timeout=8000)
+                al["runPlayed"] = page.evaluate(JS_ALBUM)
+                page.evaluate("() => { window.__cards.reset(); }")
                 # completing a region: all of 한국 but one, the guarantee due, 100 coins more
                 page.evaluate("() => { const g = window.__cards; g.reset(); g.setSeed(16); g.fillRegion('kr', 1); g.guaranteeNext(); g.grant(100); }")
                 page.locator("#startBtn").click()
@@ -2828,6 +2844,13 @@ def run(live=False):
                 al_fail("그림자 맞히기 did not open (%s)" % qz); al_ok = False
             if qr is not None and not (qr.get("screen") == "result" and qr.get("coins") == 150 and qr.get("plays") == 3 and "+" not in qr.get("coinText", "+")):
                 al_fail("0 of 5 in 그림자 맞히기 should pay no coins (%s)" % qr); al_ok = False
+            ru, fi, pl = al.get("run"), al.get("runFight"), al.get("runPlayed")
+            if ru is not None and not (ru.get("screen") == "run" and ru.get("runRow") == -1 and ru.get("nextNodes") == 1):
+                al_fail("신화 원정 did not start on its map (%s)" % ru); al_ok = False
+            if fi is not None and not (fi.get("screen") == "poker" and fi.get("pokerScr") and fi.get("handN") == 8 and fi.get("handH", 0) >= 60):
+                al_fail("the first expedition battle did not show 8 visible cards in hand (%s)" % fi); al_ok = False
+            if fi is not None and pl is not None and not (pl.get("foeHp") is None or pl.get("foeHp") < fi.get("foeHp", 0) or pl.get("screen") == "run"):
+                al_fail("playing a hand did not hit the foe (%s → %s)" % (fi.get("foeHp"), pl.get("foeHp"))); al_ok = False
             mi = al.get("mini")
             if mi is not None and not (mi.get("screen") == "mini" and mi.get("mini") and mi.get("round") == 0):
                 al_fail("미니게임 did not open the mini game (%s)" % mi); al_ok = False

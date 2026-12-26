@@ -18,7 +18,7 @@
   var LORE = (NODE ? require('./cards-lore.js') : root.MM_CARD_LORE) || {};   /* one more line per card; optional */
   var ART = NODE ? require('./art.js') : root.MMArt;
 
-  var VERSION = '2.5.0';
+  var VERSION = '2.6.0';
 
   /* ---------- rarity ---------- */
   /* rate: 기본 팩 (100) · prem: 황금 팩 (300). Both add up to 100%. Selling a
@@ -178,7 +178,7 @@
   /* ---------- state ---------- */
   function newState() {
     var s = { v: 2, coins: START_COINS, owned: {}, seen: {}, packs: 0, plays: 0, sold: 0, region: 'kr', sinceNew: {}, done: {}, refund: 0,
-      stage: 0, wins: 0, battles: 0, deck: [] };
+      stage: 0, wins: 0, battles: 0, deck: [], runClear: {}, runs: 0, pokerBest: 0 };
     REGIONS.forEach(function (r) { s.sinceNew[r.id] = 0; });
     return s;
   }
@@ -190,6 +190,8 @@
     s.packs = num(raw.packs); s.plays = num(raw.plays); s.sold = num(raw.sold); s.refund = num(raw.refund);
     s.region = REG[raw.region] ? raw.region : 'kr';
     s.stage = Math.min(30, num(raw.stage)); s.wins = num(raw.wins); s.battles = num(raw.battles);
+    s.runs = num(raw.runs); s.pokerBest = num(raw.pokerBest);
+    if (raw.runClear && typeof raw.runClear === 'object') REGIONS.forEach(function (r) { var v = Math.min(9, num(raw.runClear[r.id])); if (v) s.runClear[r.id] = v; });
     if (Array.isArray(raw.deck)) raw.deck.slice(0, 5).forEach(function (id) { if (BY_ID[id] && !BY_ID[id].keep && s.deck.indexOf(id) < 0) s.deck.push(id); });
     if (raw.owned && typeof raw.owned === 'object') for (var k in raw.owned) if (BY_ID[k] && !BY_ID[k].keep && num(raw.owned[k]) > 0) s.owned[k] = Math.min(999, num(raw.owned[k]));
     if (raw.seen && typeof raw.seen === 'object') for (var j in raw.seen) if (BY_ID[j] && raw.seen[j]) s.seen[j] = 1;

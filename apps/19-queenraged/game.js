@@ -9,7 +9,7 @@
   var PACK_V = 'queens-pack-1.0.0';
   var VER = '1.7.0';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
-  var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI, FX = window.QueenFX, Habit = window.QueenHabit, J = window.QueenJourney;
+  var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI, FX = window.QueenFX, Habit = window.QueenHabit, J = window.QueenJourney, Share = window.QueenShare;
   var I18N = window.MonoMintI18n || null;
   var Dex = window.QueenDex || null;
   var DAY_MS = 86400000;
@@ -55,7 +55,7 @@
     elapsed: 0, lastTick: 0, running: false, timer: 0,
     mistakes: 0, hints: 0, reveals: 0, hintRows: {}, ctx: null, now: Date.now(),
     countdown: 0, level: 'daily', stash: null, cleared: null, newBest: false, archDate: null, auto: true,
-    bankUsed: 0, bankNote: null, dare: null, stage: null, rules: null
+    bankUsed: 0, bankNote: null, dare: null, stage: null, rules: null, friend: null, card: null
   };
   function maxHearts() { return S.mode === 'journey' ? S.rules.hearts : HEARTS; }
 
@@ -249,6 +249,7 @@
 
   function showBanner(msg, btnLabel, btnFn, ad) {
     $('banner').hidden = false;
+    $('banner').classList.remove('q-dare');
     $('bannerMsg').textContent = msg;
     var b = $('bannerBtn');
     b.hidden = !btnLabel; b.textContent = btnLabel || '';
@@ -260,7 +261,7 @@
 
   function goToday() {
     var u = new URL(window.location.href);
-    u.searchParams.delete('d'); u.searchParams.delete('b'); u.searchParams.delete('t');
+    u.searchParams.delete('d'); u.searchParams.delete('b'); ['t', 'h', 'm', 'r'].forEach(function (k) { u.searchParams.delete(k); });
     /* 새로 불러오지 않는다: 맡아 둔 오늘 판이 사라지지 않게 주소만 고치고 다시 고른다 */
     try { window.history.replaceState(null, '', u.toString()); } catch (e) { window.location.href = u.toString(); return; }
     S.level = 'daily'; route();
@@ -373,7 +374,10 @@
     if (how !== 'hint') { clearHint(); }
     if (S.over) { return; }
     endGuide();
-    if ((how === 'tap' || how === 'drag') && !S.started) { S.started = true; startTimer(); }
+    if ((how === 'tap' || how === 'drag') && !S.started) {
+      S.started = true; startTimer();
+      if (friendNow()) { track('challenge_start', { app_id: APP }); }
+    }
     var bad = false;
     if (from === 'place' && to !== 'place') { S.combo = 0; }
     if (to === 'place' && how === 'tap') {
@@ -533,61 +537,102 @@
 
   /* ---------- 끝났을 때 ---------- */
 
-  /* 구역 색 그대로의 이모지 판. 왕관 자리는 넣지 않고, 힌트가 짚은 줄 끝에만 💡 */
-  var EMOJI = ['🟥', '🟧', '🟩', '🟦', '🟪', '⬜', '🟫', '🟨'];
-  function emojiGrid() {
-    return S.puzzle.regions.map(function (row, r) {
-      return row.split('').map(function (ch) { return EMOJI[(ch.charCodeAt(0) - 65) % 8]; }).join('') + (S.hintRows[r] ? '💡' : '');
-    }).join('\n');
-  }
   function gradeNow() { return UI.grade(S.puzzle.size, Math.round(S.elapsed / 1000), S.mistakes); }
-  function shareParts() {
+  /* 지금 판에 걸린 친구 기록(도전 링크로 연 바로 그 판에서만) */
+  function friendNow() { return S.dare && S.puzzle && S.dare.id === S.puzzle.id ? S.dare : null; }
+  /* 공유 글·카드의 재료. 정답(solution)은 넣지 않는다 */
+  function shareInfo() {
     var daily = S.mode === 'daily', arch = S.mode === 'archive';
-    var n = S.puzzle.size, date = arch ? S.archDate : Kit.dayKeyKST(S.now), time = fmtTime(Math.round(S.elapsed / 1000)), lv = boardName();
-    var streak = log.streakInfo(S.now).count, name = daily || arch ? date : lv, g = t('grade.' + gradeNow());
-    /* 포털에서는 github.io 주소 대신 포털 게임 페이지(모르면 주소 없이) */
-    var url = P.onPortal ? (P.pageUrl || '') : BASE_URL + (daily || arch ? '?d=' + date : '?b=' + S.puzzle.id) + '&t=' + Math.round(S.elapsed / 1000);
-    var vars = { time: time, hints: S.hints, mistakes: S.mistakes, streak: streak, lv: lv, grade: g };
-    return {
-      card: {
-        app: t('share.app'), sub: t('share.imgTitle', { date: name, n: n }), grade: g, time: time, regions: S.puzzle.regions,
-        line: t('share.imgLine1', vars) + (daily && streak ? ' · ' + t('share.imgLine2', vars) : ''),
-        url: (P.onPortal ? (P.pageUrl || '') : BASE_URL).replace(/^https:\/\/|\/$/g, '')
-      },
-      title: t('share.head', { date: name, n: n }),
-      text: t(daily ? 'share.dare' : 'share.dareLv', vars) + '\n' + t('share.head', { date: name, n: n }) + '\n' +
-        t(daily ? 'share.stat' : 'share.statLv', vars) + '\n' + emojiGrid() + (url ? '\n' + url : '')
+    var date = arch ? S.archDate : Kit.dayKeyKST(S.now), time = Math.round(S.elapsed / 1000), friend = friendNow();
+    var o = {
+      lang: lang(), n: S.puzzle.size, name: daily || arch ? dayLabel(date) : boardName(),
+      time: time, hints: S.hints, mistakes: S.mistakes, streak: daily ? log.streakInfo(S.now).count : 0,
+      grade: gradeNow(), gradeName: t('grade.' + gradeNow()), regions: S.puzzle.regions, hintRows: S.hintRows,
+      board: daily || arch ? 'd=' + date : 'b=' + S.puzzle.id, friend: friend, reply: !!friend,
+      /* 포털에서는 github.io 주소 대신 포털 게임 페이지(모르면 주소 없이) */
+      site: (P.onPortal ? (P.pageUrl || '') : BASE_URL).replace(/^https:\/\/|\/$/g, '')
     };
+    o.url = P.onPortal ? (P.pageUrl || '') : Share.link(BASE_URL, o);
+    return o;
   }
 
-  /* 결과 공유: 정사각 PNG 저장 · 휴대폰 공유 창(이미지+글) · 글 복사. 안 되는 기기에서는 다음 방법으로 넘어간다 */
-  function shareSay(k) { $('shareMsg').textContent = t(k); }
-  function shareTrack(method) { track('share_result', { app_id: APP, method: method }); }
-  function pngOf(card) {
-    return new Promise(function (ok) { UI.drawResult(document.createElement('canvas'), card).toBlob(ok, 'image/png'); });
+  /* 결과 공유: 휴대폰 공유 창(이미지+글) → 안 되면 글 복사 → 그것도 안 되면 직접 복사할 글 상자. PNG 저장은 따로 */
+  function shareSay(msg) { $('shareMsg').textContent = msg; }
+  function shareKind() { return friendNow() ? 'reply' : 'result'; }
+  function shareTrack(name, method) { track(name, { app_id: APP, method: method, kind: shareKind() }); }
+  function pngOf(canvas) { return new Promise(function (ok) { canvas.toBlob(ok, 'image/png'); }); }
+  /* 카드 이미지는 결과가 뜰 때 미리 만든다: 누른 뒤에 만들면 아이폰에서 공유 창이 막힌다 */
+  function prepareCard() {
+    var o = shareInfo(), card = { text: Share.text(o), blob: null, file: null };
+    S.card = card;
+    Share.drawCard($('cardPreview'), o, UI.art);
+    pngOf($('cardPreview')).then(function (blob) {
+      card.blob = blob;
+      try { card.file = blob && new File([blob], 'queenraged-result.png', { type: 'image/png' }); } catch (e) { card.file = null; }
+    });
   }
-  function saveBlob(blob) {
-    if (!blob) { shareSay('share.fail'); return; }
+  function saveImage() {
+    var blob = S.card && S.card.blob;
+    if (!blob) { shareSay(t('share.fail')); return; }
     var a = document.createElement('a'), href = URL.createObjectURL(blob);
     a.href = href; a.download = 'queenraged-result.png';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     window.setTimeout(function () { URL.revokeObjectURL(href); }, 4000);
-    shareSay('share.saved'); shareTrack('image');
+    shareSay(t('share.saved')); shareTrack('share_result', 'image');
   }
-  function copyResult() {
-    var p = shareParts();
-    if (!navigator.clipboard || !navigator.clipboard.writeText) { shareSay('share.fail'); return Promise.resolve(); }
-    return navigator.clipboard.writeText(p.text).then(function () { shareSay('share.copied'); shareTrack('copy'); }, function () { shareSay('share.fail'); });
+  function manualCopy(str) {
+    var box = $('shareText');
+    box.value = str; box.hidden = false; box.setAttribute('aria-label', Share.tr(lang(), 'manualLabel'));
+    box.focus(); box.select();
+    shareSay(Share.tr(lang(), 'manual')); shareTrack('share_fail', 'manual');
   }
+  function copyText(str) {
+    return Share.copy(str).then(function (ok) {
+      if (!ok) { manualCopy(str); return; }
+      shareSay(Share.tr(lang(), 'copied')); shareTrack('share_result', 'copy');
+    });
+  }
+  function copyResult() { shareTrack('share_click', 'copy'); if (S.card) { copyText(S.card.text); } }
   function shareResult() {
-    if (!navigator.share) { copyResult(); return; }
-    var p = shareParts();
-    pngOf(p.card).then(function (blob) {
-      var file = null, data = { title: p.title, text: p.text };
-      try { file = blob && new File([blob], 'queenraged-result.png', { type: 'image/png' }); } catch (e) { file = null; }
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { data.files = [file]; }
-      return navigator.share(data).then(function () { shareTrack(data.files ? 'share_image' : 'share_link'); });
-    }).catch(function (e) { if (!e || e.name !== 'AbortError') { copyResult(); } });
+    var card = S.card;
+    if (!card) { return; }
+    shareTrack('share_click', navigator.share ? 'native' : 'copy');
+    if (!navigator.share) { copyText(card.text); return; }
+    var data = { title: Share.tr(lang(), 'app'), text: card.text };
+    try { if (card.file && navigator.canShare && navigator.canShare({ files: [card.file] })) { data.files = [card.file]; } } catch (e) { /* 글만 보낸다 */ }
+    var failed = function (e) {
+      if (e && e.name === 'AbortError') { shareTrack('share_cancel', 'native'); return; }
+      copyText(card.text);
+    };
+    try {
+      navigator.share(data).then(function () { shareSay(Share.tr(lang(), 'shared')); shareTrack('share_result', data.files ? 'share_image' : 'share_link'); }, failed);
+    } catch (e) { failed(e); }
+  }
+
+  /* 결과 카드의 칭호·배지·맞대결 */
+  function renderChallenge() {
+    var o = shareInfo(), L = o.lang, f = o.friend, vs = $('vsPanel');
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+    $('resultNick').textContent = '「' + Share.nick(o) + '」';
+    $('resultBadges').replaceChildren.apply($('resultBadges'), Share.badges(o).slice(0, 2).map(function (b) { return el('li', b.good ? 'good' : '', b.icon + ' ' + b.label); }));
+    $('shareBtn').textContent = Share.tr(L, 'send');
+    $('shareBtn').classList.toggle('mm-btn--ghost', !!f);
+    vs.hidden = !f;
+    if (!f) { vs.replaceChildren(); return; }
+    var v = Share.verdict(o.time, f.time), row = el('div', 'q-vs-row');
+    function side(who, x, top) {
+      var box = el('div', 'q-vs-side' + (top ? ' top' : ''));
+      box.appendChild(el('span', '', Share.tr(L, who)));
+      box.appendChild(el('b', '', fmtTime(x.time)));
+      /* 옛 링크에는 친구의 힌트·실수가 없다: 모르는 것은 쓰지 않는다 */
+      if (x.hints != null && x.mistakes != null) { box.appendChild(el('em', '', Share.badges({ lang: L, hints: x.hints, mistakes: x.mistakes }).map(function (b) { return b.label; }).join(' · '))); }
+      return box;
+    }
+    row.appendChild(side('vs.me', o, v.k !== 'lose'));
+    row.appendChild(side('vs.friend', f, v.k !== 'win'));
+    var btn = el('button', 'mm-btn', Share.tr(L, 'revenge'));
+    btn.type = 'button'; btn.id = 'revengeBtn'; btn.addEventListener('click', shareResult);
+    vs.replaceChildren(el('h3', '', Share.tr(L, 'vs.' + v.k, { d: v.diff < 60 ? t('goal.sec', { n: v.diff }) : fmtTime(v.diff) })), row, btn);
   }
 
   /* 저장된 오늘 결과를 화면 상태로 — 끝낸 직후와 새로고침 뒤의 결과 카드·공유 글이 같은 값을 쓴다 */
@@ -630,6 +675,7 @@
     }
     UI.play('win'); FX.win({ lang: lang(), mistakes: S.mistakes, hints: S.hints });
     S.reward = dexClaim();
+    if (friendNow()) { track('challenge_finish', { app_id: APP, outcome: Share.verdict(time, S.dare.time).k }); }
     /* 이 방문에서 실수 없이 이어 푼 판 수 */
     S.clearRun = S.mistakes ? 0 : (S.clearRun || 0) + 1;
     if (S.clearRun >= 2) { pop('🔥×' + S.clearRun, $('board')); }
@@ -646,10 +692,10 @@
     $('gradeBadge').innerHTML = UI.crownSvg() + '<span></span>';
     $('gradeBadge').lastChild.textContent = t('grade.' + g);
     $('gradeWhy').textContent = g === 'gm' ? '' : t(g === 's' ? 'grade.next0' : 'grade.next', { g: t('grade.' + { s: 'gm', a: 's', c: 'a' }[g]), time: fmtTime(UI.goal[S.puzzle.size] * { s: 1, a: 2, c: 4 }[g]), m: { s: 0, a: 1, c: 3 }[g] });
-    UI.drawResult($('cardPreview'), shareParts().card);
-    $('shareMsg').textContent = '';
+    renderChallenge(); prepareCard();
+    if ($('banner').classList.contains('q-dare')) { hideBanner(); }
+    $('shareMsg').textContent = ''; $('shareText').hidden = true;
     $('resultBig').textContent = fmtTime(time);
-    $('resultLine').textContent = t('result.line', { hints: S.hints, mistakes: S.mistakes });
     var si = log.streakInfo(S.now);
     $('resultStreak').innerHTML = UI.flameSvg() + '<span></span>';
     $('resultStreak').lastChild.textContent = scored && si.count ? t('result.streak', { n: si.count }) : '';
@@ -785,9 +831,20 @@
     $('statline').hidden = false;
     var params = new URLSearchParams(window.location.search);
     var pick = pickBoard(S.pack, S.now, params);
-    /* v1.3.0 도전 링크(1223-4 규격): t는 친구가 푼 시간(초). 숫자가 아니면 무시하고, 다른 안내가 없을 때만 한 줄 띄운다 */
-    var dare = /^\d{1,5}$/.test(params.get('t') || '') ? Number(params.get('t')) : 0;
-    var dareLine = function () { if (dare > 0 && $('banner').hidden) { showBanner(t('banner.dare', { time: fmtTime(dare) })); } };
+    /* 도전 링크(1223-4 규격 + h·m·r): t는 친구가 푼 시간(초). 링크가 가리킨 바로 그 판에만 건다 */
+    var dare = Share.parseDare(params);
+    if (dare && !pick.lost && pick.puzzle) {
+      if (!S.dare || S.dare.id !== pick.puzzle.id) { track('challenge_open', { app_id: APP, reply: dare.reply ? 1 : 0, newcomer: firstRun() ? 1 : 0 }); }
+      dare.id = pick.puzzle.id; S.dare = dare;
+    }
+    /* 도착 안내: 창 없이 판 위 두세 줄. 다른 안내가 없을 때만 */
+    var dareLine = function () {
+      var f = friendNow(), L = lang();
+      if (!f || S.over || !$('banner').hidden) { return; }
+      showBanner(Share.tr(L, f.reply ? 'dare.replyHead' : 'dare.head', { time: fmtTime(f.time) }) + '\n' + Share.tr(L, 'dare.ask') +
+        (firstRun() ? '\n' + Share.tr(L, 'dare.rule') : ''));
+      $('banner').classList.add('q-dare');
+    };
     if (pick.mode === 'past') {
       setPlayVisible(false); $('result').hidden = true;
       showBanner(t('banner.past'), t('btn.today'), goToday);
@@ -800,9 +857,7 @@
       S.level = 'daily';
       S.puzzle = pick.puzzle; S.mode = 'daily'; S.over = true; S.bankNote = null; S.reward = null;
       useSavedDaily();
-      showResult(true);
-      /* v1.3.3 오늘 판을 이미 푼 사람이 친구 링크로 오면, 다시 못 푸니 두 기록을 나란히 */
-      if (dare > 0) { showBanner(t('banner.dareDone', { time: fmtTime(dare), mine: fmtTime(Math.round(S.elapsed / 1000)) })); }
+      showResult(true); /* 이미 푼 사람이 친구 링크로 오면 결과 카드의 맞대결이 두 기록을 나란히 보여 준다 */
       return;
     }
     if (pick.mode === 'out') {
@@ -838,6 +893,8 @@
 
   /* 첫 방문 한 번만 3컷 튜토리얼. 규칙 창은 언제든 「? 규칙」으로 연다(열려 있는 동안 시간 멈춤) */
   function maybeTour() {
+    /* 도전 링크로 온 사람은 창 없이 바로 판부터(규칙은 도착 안내 한 줄과 「? 규칙」) */
+    if (Share.parseDare(new URLSearchParams(window.location.search))) { return; }
     if (store('tour') || log.plays() > 0) { return; }
     store('tour', 1);
     UI.openTour(t);
@@ -871,7 +928,7 @@
   $('archBtn').addEventListener('click', showArchive);
   if (Dex) { $('dexBtn').addEventListener('click', function () { pauseTimer(); Dex.openBook(lang(), resumeTimer); }); }
   $('archBtn2').addEventListener('click', showArchive);
-  $('saveBtn').addEventListener('click', function () { pngOf(shareParts().card).then(saveBlob); });
+  $('saveBtn').addEventListener('click', saveImage);
   $('shareBtn').addEventListener('click', shareResult);
   $('copyBtn').addEventListener('click', copyResult);
   $('undoBtn').addEventListener('click', undoOne);
@@ -893,6 +950,10 @@
     if ($('helpDlg').open) { $('helpDlg').close(); }
     if ($('jyDlg') && $('jyDlg').open) { $('jyDlg').close(); }
     if (S.grid && !S.over) { buildGrid(S.grid.snapshot()); clearHint(); if (!S.started) { firstGuide(); } }
+    if ($('banner').classList.contains('q-dare') && friendNow()) {
+      var L = lang(), f = S.dare;
+      $('bannerMsg').textContent = Share.tr(L, f.reply ? 'dare.replyHead' : 'dare.head', { time: fmtTime(f.time) }) + '\n' + Share.tr(L, 'dare.ask') + (firstRun() ? '\n' + Share.tr(L, 'dare.rule') : '');
+    }
     renderStat(); renderTools();
     if (!$('result').hidden && S.puzzle) { showResult(S.mode === 'daily' && log.daily(S.now).done); }
   });

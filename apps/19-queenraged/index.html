@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f3dfb8">
-<meta name="description" content="킹받는 퀸 — 매일 새 판이 나오는 무료 퀸즈 퍼즐. 가로·세로·색 구역마다 왕관을 딱 하나씩, 서로 닿지 않게 놓는 한 손 두뇌 퍼즐입니다. 5×5 입문부터 8×8까지, 설치·회원가입 없음.">
+<meta name="description" content="오늘의 왕관 퍼즐, 몇 초 컷? 풀고 친구에게 도전장을 보내세요. 가로·세로·색마다 왕관 하나, 서로 닿지 않게. 매일 새 판 무료 퀸즈 퍼즐, 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="킹받는 퀸 · MonoMint">
-<meta property="og:description" content="오늘 판, 몇 초 컷? 줄·열·색마다 왕관 하나, 서로 닿지 않게. 매일 새로 나오는 무료 퀸즈 퍼즐.">
+<meta property="og:title" content="👑 내 왕관 기록 깰 수 있음? · 킹받는 퀸">
+<meta property="og:description" content="친구의 도전장! 설치·가입 없이 바로 한 판. 줄·열·색마다 왕관 하나, 서로 닿지 않게. 매일 새로 나오는 무료 퀸즈 퍼즐.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="킹받는 퀸 · MonoMint">
-<meta name="twitter:description" content="오늘 판, 몇 초 컷? 줄·열·색마다 왕관 하나. 매일 새로 나오는 무료 퀸즈 퍼즐.">
+<meta name="twitter:title" content="👑 내 왕관 기록 깰 수 있음? · 킹받는 퀸">
+<meta name="twitter:description" content="친구의 도전장! 설치·가입 없이 바로 한 판. 줄·열·색마다 왕관 하나, 서로 닿지 않게. 매일 새로 나오는 무료 퀸즈 퍼즐.">
 <meta name="twitter:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
-<title>킹받는 퀸 — 매일 새 판, 무료 퀸즈 퍼즐 · MonoMint</title>
+<title>킹받는 퀸 — 내 왕관 기록 깰 수 있음? 매일 무료 퀸즈 퍼즐 · MonoMint</title>
 <link rel="canonical" href="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/">
 <script type="application/ld+json">
 {
@@ -66,6 +66,7 @@
 <link rel="stylesheet" href="habit.css?v=1.8.0">
 <link rel="stylesheet" href="collection.css?v=1.8.0">
 <link rel="stylesheet" href="journey.css?v=1.8.0">
+<link rel="stylesheet" href="share.css?v=1.8.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -148,12 +149,14 @@
     <section class="result" id="result" hidden>
       <h2 class="result-k" id="resultTitle" tabindex="-1" data-i18n="result.title">오늘 완료</h2>
       <div class="jy-result" id="journeyResult" hidden></div>
+      <div class="q-vs" id="vsPanel" hidden></div>
       <div class="result-row">
         <canvas class="card" id="cardPreview" width="1080" height="1080" aria-hidden="true"></canvas>
         <div class="result-main">
+          <p class="q-nick" id="resultNick"></p>
           <p class="grade" id="gradeBadge"></p>
           <p class="result-big" id="resultBig">0:00</p>
-          <p class="result-line" id="resultLine"></p>
+          <ul class="q-badges" id="resultBadges"></ul>
           <p class="result-line result-streak" id="resultStreak"></p>
           <p class="result-line result-bank" id="resultBank" hidden></p>
         </div>
@@ -161,7 +164,7 @@
       <div id="dexReward" class="dex-reward" hidden></div>
       <p class="result-why" id="gradeWhy"></p>
       <div class="share" id="shareBar">
-        <button class="mm-btn" id="shareBtn" type="button" data-i18n="share.share">공유하기</button>
+        <button class="mm-btn" id="shareBtn" type="button" >결과 공유 · 도전장 보내기</button>
         <button class="mm-btn mm-btn--ghost" id="saveBtn" type="button" data-i18n="share.save">이미지 저장</button>
         <button class="mm-btn mm-btn--ghost" id="copyBtn" type="button" data-i18n="share.copy">결과 복사</button>
       </div>
@@ -170,6 +173,7 @@
         <button class="mm-btn mm-btn--ghost" id="archBtn2" type="button" data-i18n="arch.btn">지난 판</button>
       </div>
       <p class="share-msg" id="shareMsg" role="status"></p>
+      <textarea class="q-manual" id="shareText" readonly hidden></textarea>
       <p class="result-next" id="resultNext" aria-live="off"></p>
       <div class="cross" id="crossSlot" data-mm-cross data-mm-cross-count="1" data-mm-cross-watch="result"></div>
     </section>
@@ -199,6 +203,7 @@
 <script src="habit.js?v=1.8.0"></script>
 <script src="collection.js?v=1.8.0"></script>
 <script src="journey.js?v=1.8.0"></script>
+<script src="share.js?v=1.8.0"></script>
 <script src="game.js?v=1.7.0"></script>
 <script src="../../assets/feel.js?v=1.0.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>

@@ -40,6 +40,18 @@
   var LEFT_FRONT = 4 + CASTLE_W;          // enemy castle's front edge
   var RIGHT_FRONT = 390 - 4 - CASTLE_W;   // your castle's front edge
   var SPAWN_GAP = 10;
+  /* 첫 15초와 공성 (page flags, off unless asked so older seeds replay the same):
+     cfg.vanguard — my first N soldiers go out free, with only a short wait between taps;
+     cfg.foeVanguard — the other side opens with N soldiers already marching;
+     cfg.sally — once, when the enemy castle falls to SALLY_AT, its strongest hero and a soldier come out;
+       the number is the hero's share of full health and attack.
+     The page takes all three from paceFor(stage). */
+  var VANGUARD_CD = 0.25;
+  var SALLY_AT = 0.5;
+  /* numbers set with bot battles: stage 1 stays easy, later chapters stay close to where they were */
+  function paceFor(st) {
+    return { vanguard: 4, foeVanguard: st.ev || st.ch === 2 ? 3 : 2, sally: st.n <= 2 ? 0.35 : 0.6 };
+  }
   var SEP_GAP = 0.8, SEP_SPEED = 1.6, LANE_W = 64, CROWD = 40, STICK = 10;   /* sideways spread: lanes, lanes/s, px */
   var BODY = 9;                           // half body width used for "in range"
   var ROUND_S = 180;                      // 3 minutes
@@ -377,6 +389,8 @@
     this.shots = [];
     this.events = [];   // what the page draws: hits, numbers, cannon, deaths
     this.nextId = 1;
+    this.sides[0].van = Math.max(0, cfg.vanguard || 0);
+    this.sallied = false;
     this.ai = [cfg.aiMine ? newAi(this, 0, cfg.myStyle, cfg.seed) : null, newAi(this, 1, this.enemyStyle, cfg.seed)];
     this.roundS = cfg.roundS || ROUND_S;
     this.weather = WEATHER[cfg.weather] ? cfg.weather : 'clear';
@@ -404,7 +418,29 @@
       this.wxNext = pool.filter(function (id) { return id !== this.weather; }, this)[Math.floor(wr() * (pool.length - 1))];
       this.wxNextSide = wr() < 0.5 ? 0 : 1;
     }
+    var foot = this.sides[1].slots.filter(function (sl) { return sl.def.tier === 'soldier'; });
+    for (var f = 0; foot.length && f < (cfg.foeVanguard || 0); f++) this.spawn(1, foot[f % foot.length]);
   }
+
+  /* the sally: the strongest hero of the enemy line-up (by cost) leads a soldier out of the gate, free and past the field cap */
+  Battle.prototype.stepSally = function () {
+    var s = this.sides[1];
+    if (this.sallied || s.castle <= 0 || s.castle > s.castleMax * SALLY_AT) return;
+    this.sallied = true;
+    var boss = null, foot = null;
+    for (var i = 0; i < s.slots.length; i++) {
+      var sl = s.slots[i];
+      if (sl.def.tier === 'soldier') foot = foot || sl;
+      else if (!boss || sl.def.cost > boss.def.cost) boss = sl;
+    }
+    if (boss) {
+      var u = this.spawn(1, boss);
+      u.hp = u.maxHp = Math.round(u.maxHp * this.cfg.sally);
+      u.atkMul *= this.cfg.sally;
+    }
+    if (foot) this.spawn(1, foot);
+    this.emit({ k: 'sally', id: boss ? boss.id : '' });
+  };
 
   Battle.prototype.shiftWeather = function () {
     this.wxShifted = true;
@@ -718,14 +754,25 @@
   Battle.prototype.fieldCap = function () { return this.cfg.cap || FIELD_CAP; };
   Battle.prototype.canDeploy = function (side, i) {
     var s = this.sides[side], sl = s.slots[i];
-    return !!sl && !this.over && sl.ready <= 0 && s.food >= sl.def.cost && this.onField(side) < this.fieldCap();
+    return !!sl && !this.over && sl.ready <= 0 && (this.isFree(side, i) || s.food >= sl.def.cost) && this.onField(side) < this.fieldCap();
+  };
+  /* a vanguard soldier: no food needed */
+  Battle.prototype.isFree = function (side, i) {
+    var s = this.sides[side], sl = s.slots[i];
+    return s.van > 0 && !!sl && sl.def.tier === 'soldier';
   };
 
   Battle.prototype.deploy = function (side, i) {
     if (!this.canDeploy(side, i)) return null;
-    var s = this.sides[side], sl = s.slots[i], d = sl.def;
-    s.food -= d.cost;
-    sl.ready = sl.cd;
+    var s = this.sides[side], sl = s.slots[i];
+    if (this.isFree(side, i)) { s.van--; sl.ready = VANGUARD_CD; }
+    else { s.food -= sl.def.cost; sl.ready = sl.cd; }
+    return this.spawn(side, sl);
+  };
+
+  /* put one of this slot's unit out at its gate */
+  Battle.prototype.spawn = function (side, sl) {
+    var s = this.sides[side], d = sl.def;
     var lv = this.levelOf(side, d);
     var lvMul = 1 + LV_STEP * (lv - 1);
     var hpMul = ((s.bonus === 'shu' && d.nation === 'shu') ? 1 + U.NATION_BONUS.shu.hp : 1) * lvMul;
@@ -1126,6 +1173,7 @@
     this.stepKeep(dt);
     if (this.shellsDue && this.shellsDue.length) this.landShells();
     this.stepUnits(dt);
+    if (this.cfg.sally) this.stepSally();
 
     var mine = this.sides[0], theirs = this.sides[1];
     if (theirs.castle <= 0) this.finish(0, 'castle');
@@ -1193,6 +1241,9 @@
     var wait = st.open, goal = -1, goalUntil = 0, burstT = 0;
     return {
       think: function (dt) {
+        /* the free vanguard goes out at once (only my side ever has one) */
+        for (var fv = 0; fv < battle.sides[side].slots.length; fv++)
+          if (battle.isFree(side, fv) && battle.deploy(side, fv)) return;
         wait -= dt;
         if (wait > 0) return;
         wait = 0.5;
@@ -1391,7 +1442,7 @@
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
     Battle: Battle,
     SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
-    leadsOf: leadsOf, STYLES: STYLES, STYLE_IDS: STYLE_IDS, pickStyle: pickStyle, SKILL_SLOTS: SKILL_SLOTS, SKILL2_FILL: SKILL2_FILL, TEAM_MAX: TEAM_MAX,
+    leadsOf: leadsOf, paceFor: paceFor, STYLES: STYLES, STYLE_IDS: STYLE_IDS, pickStyle: pickStyle, SKILL_SLOTS: SKILL_SLOTS, SKILL2_FILL: SKILL2_FILL, TEAM_MAX: TEAM_MAX,
     WX_SHIFT_FROM: WX_SHIFT_FROM, WX_SHIFT_SPAN: WX_SHIFT_SPAN,
     TERRAIN: TERRAIN, FIELD_IDS: FIELD_IDS, COMBOS: COMBOS, COMBO_IDS: COMBO_IDS, NAVAL: NAVAL,
     WEATHER: WEATHER, WEATHER_IDS: WEATHER_IDS, WEATHER_ALL: WEATHER_ALL, THUNDER: THUNDER, EVENTS: EVENTS, EVENT_IDS: EVENT_IDS,

@@ -2550,7 +2550,8 @@ def run(live=False):
                 sg["play"] = page.evaluate(JS_SAMGUK)
                 # give stays under the level-1 food cap (450); the 4th slot of
                 # the default team is the spear soldier (cost 50), which the
-                # cap always allows (관우 520 needs farm level 2 first).
+                # cap always allows (관우 520 needs farm level 2 first). The first
+                # soldiers of a battle are the free vanguard, so no food is spent.
                 page.evaluate("() => window.__samguk.give(300)")
                 sg["before"] = page.evaluate(JS_SAMGUK)
                 page.locator("#deployRow .d-btn").nth(3).click()
@@ -2611,8 +2612,8 @@ def run(live=False):
             bf = (sg.get("before") or {}).get("battle") or {}
             dp = (sg.get("deployed") or {}).get("battle") or {}
             if sg.get("deployed") is not None and not (dp.get("deployed") == bf.get("deployed", 0) + 1
-                                                       and dp.get("food", 0) < bf.get("food", 0)):
-                sg_fail("a real click on a deploy button did not spend food and deploy (%s -> %s)" % (bf, dp)); sg_ok = False
+                                                       and dp.get("food", 0) < bf.get("food", 0) + 10):
+                sg_fail("a real click on a deploy button did not deploy the free vanguard soldier (%s -> %s)" % (bf, dp)); sg_ok = False
             p0 = (sg.get("paused0") or {}).get("battle") or {}
             pz = sg.get("paused")
             if pz is not None and not (pz.get("paused") and pz.get("pause") and (pz.get("battle") or {}).get("t") == p0.get("t")):

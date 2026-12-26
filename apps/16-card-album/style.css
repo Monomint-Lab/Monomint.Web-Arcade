@@ -772,3 +772,66 @@ b, strong { font-weight: 590; }
 }
 /* the frame's stepped corners sit over the bottom corners: keep the card number and rarity clear of them */
 .mc .mc-foot { margin-left: 7.5cqw; margin-right: 7.5cqw; }
+
+/* ---------- v2.6.0: 신화 원정 · 족보 배틀 ---------- */
+.tile--run { border-color: rgba(226, 194, 122, .5); background: linear-gradient(135deg, rgba(226, 194, 122, .14), rgba(226, 194, 122, .02)); }
+.road-gold { margin-left: auto; padding: 6px 12px; border-radius: 999px; background: rgba(226, 194, 122, .14); color: var(--gold); font-size: 15px; font-weight: 590; font-variant-numeric: tabular-nums; }
+.run-boss { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; margin: 14px 0 16px; padding: 12px; border-radius: 14px; border: 1px solid rgba(226, 194, 122, .3); background: var(--bg2); color: var(--sub); font-size: 15px; line-height: 1.6; }
+.run-boss b { display: block; color: var(--ink); font-size: 17px; }
+.run-boss-card .mc { width: 96px; }
+.relics { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.relic { display: grid; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(226, 194, 122, .35); background: rgba(226, 194, 122, .08); color: var(--sub); font-size: 13px; line-height: 1.4; }
+.relic b { color: var(--gold); font-size: 14px; }
+.relic--none { border-style: dashed; color: var(--dim); }
+.road { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
+.road-row { display: flex; justify-content: center; gap: 10px; position: relative; }
+.road-row + .road-row::before { content: ""; position: absolute; left: 50%; top: -10px; height: 10px; border-left: 2px dotted var(--line2); }
+.node { flex: 0 1 112px; display: grid; justify-items: center; gap: 2px; min-height: 64px; padding: 8px 6px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg2); color: var(--dim); font: inherit; font-size: 14px; cursor: default; }
+.node i { font-style: normal; font-size: 22px; line-height: 1; }
+.node.n-boss { flex-basis: 180px; border-color: rgba(226, 194, 122, .5); color: var(--gold); }
+.node.n-shop i, .node.n-spring i { color: #9fe0d2; }
+.node.n-event i { color: #c7b2ff; }
+.node.n-fight i { color: #ffb49a; }
+.node.is-past { opacity: .4; }
+.node.is-here { border-color: var(--gold); color: var(--ink); box-shadow: 0 0 0 2px rgba(226, 194, 122, .35); }
+.node.is-next { border-color: var(--gold); color: var(--ink); background: linear-gradient(180deg, rgba(226, 194, 122, .18), var(--bg2)); cursor: pointer; }
+.node.is-next:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.node:disabled { opacity: .55; }
+.node.is-past:disabled, .node.is-here:disabled { opacity: .45; }
+.node.is-next:disabled { opacity: 1; }
+.event-body { margin: 0 0 14px; color: var(--sub); font-size: 16px; line-height: 1.6; text-align: center; }
+.choice { white-space: normal; text-align: center; line-height: 1.4; padding: 10px 14px; }
+.choice + .choice { margin-top: 10px; }
+.shop-list { display: grid; gap: 10px; margin-bottom: 14px; }
+.shop-item { display: grid; justify-items: start; gap: 2px; text-align: left; padding: 12px 14px; min-height: 64px; }
+.shop-item span { color: var(--sub); font-size: 14px; font-weight: 400; }
+.shop-item em { font-style: normal; font-size: 14px; color: var(--gold); }
+.foe { display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: center; margin: 4px 0 10px; padding: 10px; border-radius: 16px; background: radial-gradient(circle at 20% 30%, rgba(255, 120, 90, .14), transparent 60%), var(--bg2); border: 1px solid var(--line); }
+.foe-card .mc { width: 104px; }
+.foe-name { margin: 0 0 8px; font-size: 17px; font-weight: 700; }
+.hpbar { height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.hpbar i { display: block; height: 100%; background: linear-gradient(90deg, #d84a32, #ff9e5a); transition: width .6s var(--ease); }
+.foe-hp { margin: 6px 0 0; color: var(--sub); font-size: 15px; }
+.foe-rule { margin: 6px 0 0; color: #ffb49a; font-size: 14px; }
+.combo { display: grid; gap: 2px; min-height: 56px; margin: 0 0 10px; text-align: center; }
+.combo b { font-size: 20px; color: var(--gold); font-family: "Nanum Myeongjo", "Noto Serif KR", serif; }
+.combo span { color: var(--sub); font-size: 15px; font-variant-numeric: tabular-nums; }
+.hand { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.hc { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 8px; transition: transform .16s var(--ease); min-height: 44px; }
+.hc .mc { width: 100%; }
+.hc.is-up { transform: translateY(-12px); }
+.hc.is-up .mc { box-shadow: 0 0 0 3px var(--gold), 0 10px 18px rgba(0, 0, 0, .5); }
+.hc.is-lent .mc { filter: saturate(.55) brightness(.92); }
+.hc.is-gone { transform: translateY(-40px) scale(.9); opacity: 0; transition: transform .35s var(--ease), opacity .35s; }
+.hc:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.hc-tag, .hc-lent, .hc-lv { position: absolute; z-index: 9; font-size: 12px; font-weight: 800; line-height: 1; padding: 3px 5px; border-radius: 6px; }
+.hc-tag { right: 3px; top: 3px; }
+.hc-tag.up { background: #17776a; color: #fff; }
+.hc-tag.down { background: #8c2638; color: #fff; }
+.hc-lent { left: 50%; bottom: 4px; transform: translateX(-50%); background: rgba(13, 16, 32, .85); color: var(--dim); }
+.hc-lv { left: 3px; bottom: 4px; background: var(--gold); color: #2a1e06; }
+.screen--poker .moves { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+.dmg { position: absolute; z-index: 61; transform: translate(-50%, -50%); color: #fff4c8; font-size: 30px; font-weight: 800; text-shadow: 0 2px 6px #000, 0 0 18px #ff9e5a; animation: dmg 1s var(--ease) both; pointer-events: none; }
+@keyframes dmg { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.7); } 20% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -160%) scale(1); } }
+.hands-table td:nth-child(2) { text-align: left; color: var(--sub); }
+@media (prefers-reduced-motion: reduce) { .hc, .hc.is-gone, .hpbar i { transition: none; } .dmg { animation: none; opacity: 0; } }

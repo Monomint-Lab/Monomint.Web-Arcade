@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=2.5.0">
+<link rel="stylesheet" href="style.css?v=2.6.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -103,6 +103,10 @@
     <button class="btn-ghost btn-ghost--gold has-price" id="premiumBtn" type="button" data-price="300" aria-label="황금 팩 열기 · 300코인" disabled><span>황금 팩</span></button>
 
     <div class="home-row">
+      <button class="tile tile--wide tile--run" id="runBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c3-1 4-4 7-4s4 2 6 1 2-4 3-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2 3"/><circle cx="4" cy="20" r="1.8" fill="currentColor"/><path d="M17 3l3 3-3 3-3-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <b data-i18n="runTitle">신화 원정</b><span id="runSub">갈림길 지도 · 족보 배틀 · 지역 보스</span>
+      </button>
       <button class="tile tile--wide" id="battleBtn" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l9-9M14 4l6 0 0 6-9 9-6-6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 20l3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
         <b data-i18n="battle">카드 대결</b><span id="battleSub">모은 카드 5장으로 스테이지 30개</span>
@@ -226,6 +230,55 @@
     </div>
   </section>
 
+  <!-- 신화 원정: 지역을 골라 갈림길 지도를 지나 그 지역 신화 카드(보스)와 싸워요 -->
+  <section class="screen screen--run" id="runScreen" hidden>
+    <div class="bar">
+      <button class="chip-btn" id="runBack" type="button" aria-label="홈으로" data-i18n-aria-label="a11y.back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 class="bar-title" id="runTitle">신화 원정</h2>
+      <span class="road-gold" id="runGold" hidden></span>
+    </div>
+    <div id="runPick">
+      <p class="mini-how" data-i18n="runHow">지역을 골라 갈림길을 지나고, 끝에서 그 지역 신화 카드와 싸워요. 지면 원정이 끝나고 보상은 없어요.</p>
+      <div class="regions" id="runRegions" role="group" aria-label="모음집 고르기" data-i18n-aria-label="a11y.regions"></div>
+      <div class="run-boss" id="runBoss"></div>
+      <button class="btn-main" id="runStart" type="button" data-i18n="runStart">원정 떠나기</button>
+      <p class="foot-note" data-i18n="runNote">내 카드가 덱이 되고, 못 모은 카드는 빌린 카드(칩 절반)로 섞여요. 같은 카드를 더 모을수록 강해져요.</p>
+    </div>
+    <div id="runMap" hidden>
+      <div class="relics" id="runRelics" aria-live="polite"></div>
+      <ol class="road" id="road"></ol>
+      <button class="btn-ghost" id="runGiveUp" type="button" data-i18n="runGiveUp">원정 그만두기</button>
+    </div>
+  </section>
+
+  <!-- 족보 배틀: 손패 8장에서 1~5장을 내 상대 체력을 깎아요 -->
+  <section class="screen screen--poker" id="pokerScreen" hidden>
+    <div class="bar">
+      <button class="chip-btn" id="pokerHelp" type="button" aria-label="족보 보기" data-i18n-aria-label="a11y.hands">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <h2 class="bar-title" id="pokerTitle">전투</h2>
+      <span class="turn num" id="pokerCount"></span>
+    </div>
+    <div class="foe" id="foe">
+      <div class="foe-card" id="foeCard"></div>
+      <div class="foe-info">
+        <p class="foe-name" id="foeName"></p>
+        <div class="hpbar" aria-hidden="true"><i id="foeHp"></i></div>
+        <p class="foe-hp num" id="foeHpText"></p>
+        <p class="foe-rule" id="foeRule" hidden></p>
+      </div>
+    </div>
+    <p class="combo" id="combo" aria-live="polite"><b id="comboName">카드를 골라요</b><span id="comboCalc"></span></p>
+    <div class="hand" id="hand"></div>
+    <div class="moves">
+      <button class="btn-main" id="playBtn" type="button" disabled>내기</button>
+      <button class="btn-ghost" id="swapBtn" type="button" disabled>교체</button>
+    </div>
+  </section>
+
   <!-- 미니게임 고르기: 세 가지 (모두 5점 만점 · 0~1점은 코인 없음) -->
   <section class="screen screen--hub" id="miniHub" hidden>
     <div class="bar">
@@ -328,6 +381,41 @@
     </div>
   </div>
 
+  <div class="sheet" id="eventSheet" hidden>
+    <div class="sheet-in sheet-in--small" role="dialog" aria-modal="true" aria-labelledby="eventTitle">
+      <p class="done-title" id="eventTitle"></p>
+      <p class="event-body" id="eventBody"></p>
+      <button class="btn-ghost btn-ghost--gold choice" id="eventA" type="button"></button>
+      <button class="btn-ghost choice" id="eventB" type="button"></button>
+    </div>
+  </div>
+
+  <div class="sheet" id="shopSheet" hidden>
+    <div class="sheet-in sheet-in--small" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+      <p class="done-title" id="shopTitle" data-i18n="shopTitle">떠돌이 상인</p>
+      <p class="event-body" id="shopGold"></p>
+      <div class="shop-list" id="shopList"></div>
+      <button class="btn-main" id="shopDone" type="button" data-i18n="shopDone">길 떠나기</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="runEndSheet" hidden>
+    <div class="sheet-in sheet-in--small" role="dialog" aria-modal="true" aria-labelledby="runEndTitle">
+      <p class="done-title" id="runEndTitle"></p>
+      <p class="event-body" id="runEndBody"></p>
+      <button class="btn-main" id="runEndOk" type="button" data-i18n="runEndOk">확인</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="handsSheet" hidden>
+    <div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="handsTitle">
+      <p class="done-title" id="handsTitle" data-i18n="handsTitle">족보</p>
+      <p class="event-body" data-i18n="handsHow">칩 × 배수만큼 상대 체력이 깎여요. 족보를 이룬 카드만 칩이 들어가요. 등급이 숫자, 속성과 지역이 무늬예요.</p>
+      <table class="odds-table hands-table" id="handsTable"></table>
+      <button class="btn-main" id="handsClose" type="button" data-i18n="close">닫기</button>
+    </div>
+  </div>
+
   <div class="sheet" id="confirmSheet" hidden>
     <div class="sheet-in sheet-in--small" role="alertdialog" aria-modal="true" aria-labelledby="confirmText">
       <p class="confirm-text" id="confirmText"></p>
@@ -397,21 +485,22 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v2.5.0</span>
+      <span class="mm-pill">v2.6.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 결제 없음 · 앨범은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=2.5.0"></script>
+<script src="i18n.js?v=2.6.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="art.js?v=2.5.0"></script>
-<script src="cards-data.js?v=2.5.0"></script>
-<script src="cards-lore.js?v=2.5.0"></script>
-<script src="cards.js?v=2.5.0"></script>
-<script src="battle.js?v=2.5.0"></script>
-<script src="audio.js?v=2.5.0"></script>
-<script src="game.js?v=2.5.0"></script>
+<script src="art.js?v=2.6.0"></script>
+<script src="cards-data.js?v=2.6.0"></script>
+<script src="cards-lore.js?v=2.6.0"></script>
+<script src="cards.js?v=2.6.0"></script>
+<script src="poker.js?v=2.6.0"></script>
+<script src="battle.js?v=2.6.0"></script>
+<script src="audio.js?v=2.6.0"></script>
+<script src="game.js?v=2.6.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

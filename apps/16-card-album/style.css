@@ -1026,6 +1026,8 @@ b, strong { font-weight: 590; }
   .arena[data-act="p"] .side--p .side-info, .arena[data-act="e"] .side--e .side-info, .turn.is-pulse, .skill-cast, #skillBtn.is-ready,
   .b-stars i.is-pop, #battleSheet[data-result="win"] #bResTitle { animation: none; }
   .fighter.is-ko .mc { opacity: .25; filter: grayscale(1); }
+}
+
 /* ---------- agent: mini ---------- */
 /* a short pop for judgements, dots, stars and badges (mgPop restarts it) */
 .mg-pop { animation: mgPop .42s cubic-bezier(.2, 1.6, .4, 1) 1; }
@@ -1061,6 +1063,8 @@ b, strong { font-weight: 590; }
 @media (prefers-reduced-motion: reduce) {
   .mg-pop, .mini-combo.mg-pop, .mem-card.is-match.mg-pop, .timebar i.low, .quiz-art.is-reveal, .quiz-art.is-reveal::after { animation: none; }
   .mini-combo { transition: none; }
+}
+
 /* ---------- agent: album ---------- */
 /* rarity chips: progress and a filter in one */
 .rar-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -1133,6 +1137,8 @@ b, strong { font-weight: 590; }
 @media (prefers-reduced-motion: reduce) {
   .rar-bar i, .detail-card, .detail-card .mc { transition: none !important; }
   .cell-new, .detail-card.is-in-r, .detail-card.is-in-l { animation: none; }
+}
+
 /* ---------- agent: onboard ---------- */
 /* home "something waiting" badges: a count or a pulsing dot, never a tap target */
 .home-row .tile { position: relative; }

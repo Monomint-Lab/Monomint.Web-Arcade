@@ -2063,6 +2063,8 @@
     if (rec.auto && autoOpen()) battle.setAuto(0, true);
     reflectRun();
     show('play');
+    /* a long English name steps down a size; widths can only be read once the screen is shown */
+    Array.prototype.forEach.call($('deployRow').querySelectorAll('.d-name'), function (n) { n.classList.toggle('is-long', n.scrollWidth > n.clientWidth); });
     sizeField();
     sfx('march');
     loopStart();
@@ -2139,7 +2141,6 @@
       b.addEventListener('click', function () { tryDeploy(i); });
       tipOn(b, function () { return unitTip(sl.id, sl.nation); });
       row.appendChild(b);
-      if (name.scrollWidth > name.clientWidth + 1) name.classList.add('is-long');   // a long English name steps down a size
       deployBtns.push({ el: b, wait: wait, bar: bar, key: '' });
     });
   }
@@ -4218,6 +4219,7 @@
         sb.classList.toggle('is-off', pct < 100);
         sb.classList.toggle('is-boost', boost);
         sb.querySelector('.t-name').textContent = spShort(lid) + (pct >= 100 && boost ? ' ×2' : '');
+        sb.querySelector('.t-name').classList.toggle('is-x2', pct >= 100 && boost);
         sb.setAttribute('aria-label', t('a11y.sp', { sp: t('sp.' + lid), n: pct }) + ', ' + t('spDesc', { name: nm(U.BY_ID[lid]), desc: spDesc(lid) }) + (boost ? ' · ' + t('spBoost', { wx: t('weather.' + sp.wx) }) : '') + (pct >= 100 ? ', ' + t('tapNow') : ''));
         tipRefresh(sb);
       }

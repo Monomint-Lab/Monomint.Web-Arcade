@@ -26,7 +26,7 @@
   })();
   var KEY = DEV ? 'monomint.cardalbum.dev' : 'monomint.cardalbum.v2';   /* 개발자 모드 keeps its own save */
   var OLD_KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.8.0';
+  var VERSION = '2.9.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -742,7 +742,7 @@
       var fe = $('fighter' + e.who);
       if (e.t === 'attack' || e.t === 'skill') anim(fe, 'is-lunge-' + e.who);
       if (e.t === 'skill') lines.push(t('ev.skill', { name: nm, skill: skillName(C.BY_ID[e.id]) }));
-      if (e.t === 'hit') { anim(fe, 'is-hurt'); popAt(fe, '-' + e.amt, e.adv > 0 ? 'adv' : ''); if (SND) SND.hit(); }
+      if (e.t === 'hit') { anim(fe, 'is-hurt'); popAt(fe, '-' + e.amt, e.adv > 0 ? 'adv' : ''); if (SND) SND.hit(); if (e.adv > 0 && fe) { var hp = centerOf(fe); burst(hp.x, hp.y, 14, ['#fff4c8', '#ffd98a', '#ff9e5a'], 90); shake($('arena') || fe, 1); } }
       if (e.t === 'miss') { popAt(fe, t('st.dodge')); lines.push(t('ev.miss', { name: nm })); if (SND) SND.miss(); }
       if (e.t === 'heal' && e.amt) { popAt(fe, '+' + e.amt, 'heal'); lines.push(t('ev.heal', { name: nm, n: e.amt })); }
       if (e.t === 'reflect') { popAt(fe, '-' + e.amt); lines.push(t('ev.reflect', { n: e.amt })); }
@@ -750,7 +750,7 @@
       if (e.t === 'status') lines.push(t('st.' + e.s));
       if (e.t === 'stunned') lines.push(t('ev.stunned', { name: nm }));
       if (e.t === 'revive') { lines.push(t('ev.revive', { name: nm })); var p = centerOf(fe); burst(p.x, p.y, 20, TIER_FX[4].c, 90); }
-      if (e.t === 'ko') { lines.push(t('ev.ko', { name: nameOf(C.BY_ID[e.id]) })); if (fe) fe.classList.add('is-ko'); }
+      if (e.t === 'ko') { lines.push(t('ev.ko', { name: nameOf(C.BY_ID[e.id]) })); if (fe) { fe.classList.add('is-ko'); var kp = centerOf(fe); burst(kp.x, kp.y, 26, ['#fff', '#ffe9a8', '#ff7a59'], 130); wave(kp.x, kp.y, '#fff1c9'); } shake($('arena') || fe, 2); if (SND) SND.boom(false); buzz([20, 40, 30]); }
       if (e.t === 'enter') lines.push(t('ev.enter', { name: nameOf(C.BY_ID[e.id]) }));
     });
     var entered = ev.some(function (e) { return e.t === 'enter'; });
@@ -1215,44 +1215,120 @@
     if (pBusy || !picked.length || rd.plays < 1) return;
     pBusy = true;
     var idx = picked.slice().sort(function (a, b) { return a - b; }).filter(function (i) { return i < rd.hand.length; });
-    var me = rd, res = P.play(st, rd, idx);
+    var ids = idx.map(function (i) { return rd.hand[i] && rd.hand[i].id; });
+    var me = rd, hp0 = rd.hp, res = P.play(st, rd, idx);
     picked = [];
     if (!res) { pBusy = false; return; }
-    /* count it up: each scoring card, then skills and charms, then the hit */
+    /* count it up, one beat per scoring card, then skills and charms, then the hit.
+       Each beat lifts its card, floats its number and plays the next note up. */
     var steps = res.steps, k = 0, chips = 0, mult = P.HAND[res.hand].mult;
-    var cards = $('hand').children;
-    idx.forEach(function (i) { if (cards[i]) cards[i].classList.add('is-gone'); });
+    var cards = $('hand').children, slots = [];
+    idx.forEach(function (i, j) {
+      var el = cards[i]; if (!el) return;
+      el.classList.add('is-play');
+      el.style.setProperty('--tilt', ((j % 2 ? 1 : -1) * (1 + (j * 7 % 3))) + 'deg');
+      slots.push({ id: ids[j], el: el, used: false });
+    });
+    function slotFor(id, fresh) {
+      var s = null;
+      slots.forEach(function (o) { if (o.id === id && (!fresh || !o.used) && !s) s = o; });
+      if (s && fresh) s.used = true;
+      return s ? s.el : null;
+    }
     $('comboName').textContent = handName(res.hand);
     $('playBtn').disabled = true; $('swapBtn').disabled = true;
     if (SND) SND.tell(Math.min(4, Math.floor(P.HAND[res.hand].rank / 3)));
     function tick() {
       if (rd !== me) return;   /* the battle was left or reset while counting */
       if (k < steps.length && !reduce) {
-        var s = steps[k++];
+        var s = steps[k++], el = s.kind === 'card' ? slotFor(s.id, true) : s.kind === 'skill' ? slotFor(s.id, false) : null;
+        var bit = s.chips ? 'ch' : s.times ? 'tm' : 'mu';
         if (s.chips) chips += s.chips;
         if (s.mult) mult += s.mult;
-        $('comboCalc').textContent = t('calcRun', { c: fmt(chips), m: Math.round(mult * 10) / 10 }) + (s.kind === 'card' ? ' · ' + nameOf(C.BY_ID[s.id]) : s.kind === 'skill' ? ' · ' + skillName(C.BY_ID[s.id]) : ' · ' + relicName(s.relic));
-        if (SND) SND.flip(1);
-        setTimeout(tick, 170);
+        if (s.times) mult *= s.times;
+        calcRun(chips, mult, bit, s.kind === 'card' ? nameOf(C.BY_ID[s.id]) : s.kind === 'skill' ? skillName(C.BY_ID[s.id]) : relicName(s.relic));
+        if (el) { el.classList.remove('is-beat'); void el.offsetWidth; el.classList.add('is-beat'); }
+        floatNum(el || $('combo'), s.chips ? '+' + fmt(s.chips) : s.times ? '×' + s.times : '+' + s.mult, bit);
+        if (SND) SND.note(k - 1, bit);
+        setTimeout(tick, Math.max(90, 210 - k * 16));
         return;
       }
-      $('comboCalc').textContent = t('calc', { c: fmt(res.chips), m: res.mult, n: fmt(res.total) });
-      hitFoe(res.total);
-      setTimeout(function () { if (rd === me) afterPlay(); }, reduce ? 200 : 900);
+      rollTotal(res, function () {
+        if (rd !== me) return;
+        slots.forEach(function (o) { o.el.classList.add('is-gone'); });
+        hitFoe(res.total, hp0, res.hand);
+        setTimeout(function () { if (rd === me) afterPlay(); }, reduce ? 200 : 1000);
+      });
     }
     setTimeout(tick, reduce ? 0 : 260);
   }
-  function hitFoe(n) {
-    var f = $('foeCard'), p = centerOf(f);
-    if (!reduce && f.animate) f.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 320 });
-    burst(p.x, p.y, Math.min(30, 8 + Math.floor(Math.log(n + 1) * 2)), ['#fff4c8', '#ffd98a', '#ff9e5a'], 110);
-    var b = document.createElement('i'); b.className = 'dmg'; b.textContent = '-' + fmt(n);
+  /* the running sum: chips in blue, multiplier in red, the last one bumps */
+  function calcRun(c, m, bit, what) {
+    var mm = Math.round(m * 10) / 10;
+    $('comboCalc').innerHTML = '<em class="ch' + (bit === 'ch' ? ' is-bump' : '') + '">' + esc(fmt(c)) + '</em> × <em class="mu' + (bit !== 'ch' ? ' is-bump' : '') + '">' + esc(String(mm)) + '</em>' + (what ? ' <small>' + esc(what) + '</small>' : '');
+  }
+  function floatNum(el, text, bit) {
+    if (reduce || !el) return;
+    var p = el.getBoundingClientRect(), b = document.createElement('i');
+    b.className = 'float-num ' + bit; b.textContent = text;
+    b.style.left = (p.left + p.width / 2) + 'px'; b.style.top = (p.top + 6) + 'px';
+    $('fx').appendChild(b); kill(b, 900);
+  }
+  /* the total rolls up like a counter and overshoots a little, bigger hits roll longer */
+  function rollTotal(res, done) {
+    var box = $('comboCalc');
+    if (reduce || !window.requestAnimationFrame) { box.textContent = t('calc', { c: fmt(res.chips), m: res.mult, n: fmt(res.total) }); done(); return; }
+    var dur = Math.min(900, 380 + Math.log(res.total + 1) * 45), t0 = 0, n = res.total;
+    box.innerHTML = '<em class="ch">' + esc(fmt(res.chips)) + '</em> × <em class="mu">' + esc(String(res.mult)) + '</em> = <strong class="tot">0</strong>';
+    var out = box.querySelector('.tot');
+    function step(ts) {
+      if (!t0) t0 = ts;
+      var x = Math.min(1, (ts - t0) / dur), e = 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
+      out.textContent = fmt(Math.max(0, Math.round(n * Math.min(e, 1.04))));
+      if (x < 1) { if (SND && Math.random() < 0.35) SND.flip(1); requestAnimationFrame(step); return; }
+      out.textContent = fmt(n); out.classList.add('is-bump');
+      done();
+    }
+    requestAnimationFrame(step);
+  }
+  /* shake a block by a strength 1..3 (never with reduced motion) */
+  function shake(el, lv) {
+    if (reduce || !el || !el.animate || !lv) return;
+    var a = [0, 3, 6, 10][lv], r = lv >= 3 ? 1 : 0;
+    el.animate([
+      { transform: 'translate(0,0)' }, { transform: 'translate(' + (-a) + 'px,' + (a / 2) + 'px) rotate(' + (-r) + 'deg)' },
+      { transform: 'translate(' + a + 'px,' + (-a / 2) + 'px) rotate(' + r + 'deg)' }, { transform: 'translate(' + (-a / 2) + 'px,0)' },
+      { transform: 'translate(' + (a / 3) + 'px,0)' }, { transform: 'translate(0,0)' }
+    ], { duration: [0, 220, 340, 520][lv], easing: 'ease-out' });
+  }
+  /* a word slams across the stage for a big hit, a finish or an overkill */
+  function hitWord(text, lv, sub) {
+    var host = $('pokerScreen'), old = host.querySelector('.hit-word'); if (old) old.parentNode.removeChild(old);
+    var w = document.createElement('p'); w.className = 'hit-word lv' + lv; w.setAttribute('aria-hidden', 'true');
+    w.innerHTML = '<span>' + esc(text) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '');
+    host.appendChild(w); kill(w, 1500);
+  }
+  function hitFoe(n, hp0, hand) {
+    var f = $('foeCard'), p = centerOf(f), ratio = hp0 ? n / hp0 : 0, ko = rd.hp <= 0;
+    var lv = ko && ratio >= 2 ? 3 : ko || ratio >= 0.5 ? 2 : 1;
+    if (!reduce && f.animate) f.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px) rotate(-3deg)' }, { transform: 'translateX(6px) rotate(2deg)' }, { transform: 'translateX(0)' }], { duration: 320 + lv * 60 });
+    burst(p.x, p.y, Math.min(40, 8 + Math.floor(Math.log(n + 1) * 2) + lv * 6), lv >= 3 ? ['#fff', '#ffe9a8', '#ff7a59', '#c9a2ff'] : ['#fff4c8', '#ffd98a', '#ff9e5a'], 110 + lv * 30);
+    if (lv >= 2) wave(p.x, p.y, lv >= 3 ? '#ffd27a' : '#fff1c9');
+    var b = document.createElement('i'); b.className = 'dmg' + (lv >= 2 ? ' adv' : ''); b.textContent = '-' + fmt(n);
     b.style.left = p.x + 'px'; b.style.top = p.y + 'px';
     $('fx').appendChild(b); kill(b, 1000);
     $('foeHp').style.width = Math.max(0, rd.hp / rd.maxHp * 100) + '%';
     $('foeHpText').textContent = t('hpLeft', { n: fmt(rd.hp), m: fmt(rd.maxHp) });
-    if (SND) SND.hit();
-    buzz(n > rd.maxHp * 0.5 ? [20, 40, 30] : 12);
+    shake($('pokerScreen'), lv);
+    if (SND) { SND.hit(); if (lv >= 2) SND.boom(lv >= 3); }
+    if (lv >= 3) flash();
+    buzz(lv >= 3 ? [30, 40, 60] : lv >= 2 ? [20, 40, 30] : 12);
+    /* records: this run's best and the album's best ever */
+    var rec = n > (st.pokerBest || 0) && (st.pokerBest || 0) > 0;
+    if (n > (st.pokerBest || 0)) { st.pokerBest = n; save(); }
+    if (run && n > (run.best || 0)) { run.best = n; run.bestHand = hand; saveRun(); }
+    var word = lv >= 3 ? t('hit.over') : ko ? t('hit.ko') : lv >= 2 ? t('hit.big') : '';
+    if (word || rec) hitWord(word || t('hit.rec'), word ? lv : 2, word && rec ? t('hit.rec') : '');
   }
   function afterPlay() {
     pBusy = false;
@@ -1261,10 +1337,10 @@
     var out = P.afterFight(st, run, rd);
     save(); saveRun();
     if (out.lost) {
-      showRunEnd(t('runLostT'), t('runLostB', { name: nameOf(C.BY_ID[rd.foe]) }));
+      showRunEnd(t('runLostT'), t('runLostB', { name: nameOf(C.BY_ID[rd.foe]) }), false);
       if (SND) SND.miss();
     } else if (out.coins) {
-      showRunEnd(t('runWonT', { reg: regName(run.reg) }), t('runWonB', { n: fmt(out.coins) }) + (out.first ? ' ' + t('runFirstB') : ''));
+      showRunEnd(t('runWonT', { reg: regName(run.reg) }), t('runWonB', { n: fmt(out.coins) }) + (out.first ? ' ' + t('runFirstB') : ''), true);
       if (SND) SND.coin();
       flash();
       renderWallets();
@@ -1274,9 +1350,25 @@
       rd = null; show('run');
     }
   }
-  function showRunEnd(title, body) {
+  function showRunEnd(title, body, won) {
     $('runEndTitle').textContent = title; $('runEndBody').textContent = body;
+    var r = run;
+    shareText = r ? t('shareRun', { reg: regName(r.reg), res: t(won ? 'shareWon' : 'shareLost'), d: r.d || 0, n: fmt(r.best || 0), hand: r.bestHand ? handName(r.bestHand) : '-', url: pageUrl() }) : '';
+    $('runEndBest').textContent = r && r.best ? t('runBest', { n: fmt(r.best), hand: r.bestHand ? handName(r.bestHand) : '' }) : '';
+    $('runEndCopy').hidden = !shareText; $('runEndCopy').textContent = t('copyResult');
     $('runEndSheet').hidden = false; $('runEndOk').focus();
+  }
+  var shareText = '';
+  function pageUrl() { return location.origin + location.pathname.replace(/index\.html$/, ''); }
+  function copyText(txt, btn) {
+    function ok() { btn.textContent = t('copied'); if (SND) SND.coin(); }
+    function old() {
+      var a = document.createElement('textarea'); a.value = txt; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
+      document.body.appendChild(a); a.select();
+      try { document.execCommand('copy'); ok(); } catch (e) {}
+      document.body.removeChild(a);
+    }
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, old); else old(); } catch (e) { old(); }
   }
   function closeRunEnd() { $('runEndSheet').hidden = true; rd = null; run = null; saveRun(); show('run'); }
   function openHands() {
@@ -1327,6 +1419,7 @@
     $('shopList').addEventListener('click', function (e) { var b = e.target.closest('.shop-item'); if (b) buyRelic(b.getAttribute('data-id')); });
     $('shopDone').addEventListener('click', function () { P.leaveShop(run); saveRun(); $('shopSheet').hidden = true; renderRun(); });
     $('runEndOk').addEventListener('click', closeRunEnd);
+    $('runEndCopy').addEventListener('click', function () { if (shareText) copyText(shareText, $('runEndCopy')); });
     $('hand').addEventListener('click', function (e) { var b = e.target.closest('.hc'); if (b) tapHand(+b.getAttribute('data-i')); });
     $('playBtn').addEventListener('click', doPlay);
     $('swapBtn').addEventListener('click', doSwap);

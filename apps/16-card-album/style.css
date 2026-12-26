@@ -855,3 +855,32 @@ b, strong { font-weight: 590; }
 .dev-num { width: 72px; min-height: 44px; font-size: 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.3); color: inherit; padding: 0 8px; }
 .dev-lab { display: inline-flex; gap: 6px; align-items: center; font-size: 16px; }
 .dev-end { margin-top: 16px; justify-content: space-between; }
+
+/* ---------- v2.9.0 손맛: 점수가 한 박자씩 쌓이고 크게 터져요 ---------- */
+.screen--poker { position: relative; }
+.hc.is-play { transform: translateY(-22px) rotate(var(--tilt, 0deg)) scale(1.04); z-index: 5; }
+.hc.is-play .mc { box-shadow: 0 0 0 2px rgba(255, 233, 168, .85), 0 14px 22px rgba(0, 0, 0, .55); }
+.hc.is-beat { animation: hcBeat .28s cubic-bezier(.34, 1.56, .64, 1); }
+.hc.is-play.is-gone { transform: translateY(-60px) rotate(var(--tilt, 0deg)) scale(.86); opacity: 0; }
+@keyframes hcBeat { 0% { transform: translateY(-22px) rotate(var(--tilt, 0deg)) scale(1.04); } 45% { transform: translateY(-34px) rotate(calc(var(--tilt, 0deg) * -1)) scale(1.16); } 100% { transform: translateY(-22px) rotate(var(--tilt, 0deg)) scale(1.04); } }
+#comboCalc em { font-style: normal; font-weight: 800; display: inline-block; padding: 0 6px; border-radius: 6px; }
+#comboCalc em.ch { color: #8fd3ff; background: rgba(60, 150, 230, .18); }
+#comboCalc em.mu { color: #ff9c8f; background: rgba(230, 80, 70, .18); }
+#comboCalc small { font-size: 14px; color: var(--sub); }
+#comboCalc .tot { font-size: 22px; color: var(--gold); display: inline-block; }
+#comboCalc .is-bump { animation: numBump .26s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes numBump { 0% { transform: scale(1); } 40% { transform: scale(1.32); } 100% { transform: scale(1); } }
+.float-num { position: absolute; z-index: 63; transform: translate(-50%, -50%); font-style: normal; font-size: 20px; font-weight: 800; pointer-events: none; text-shadow: 0 2px 4px #000; animation: floatNum .9s cubic-bezier(.2, .8, .2, 1) both; font-variant-numeric: tabular-nums; }
+.float-num.ch { color: #8fd3ff; }
+.float-num.mu { color: #ff9c8f; }
+.float-num.tm { color: #d9b8ff; font-size: 24px; }
+@keyframes floatNum { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.6); } 25% { opacity: 1; transform: translate(-50%, -90%) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -220%) scale(1); } }
+.hit-word { position: absolute; left: 50%; top: 34%; z-index: 30; margin: 0; transform: translate(-50%, -50%); text-align: center; pointer-events: none; white-space: nowrap; animation: hitWord 1.4s cubic-bezier(.2, .9, .2, 1) both; }
+.hit-word span { display: block; font-family: "Nanum Myeongjo", "Noto Serif KR", serif; font-weight: 800; font-size: 34px; color: #fff3cf; text-shadow: 0 2px 0 #7a4a12, 0 0 18px rgba(255, 190, 90, .9), 0 4px 14px #000; letter-spacing: .02em; }
+.hit-word.lv3 span { font-size: 44px; color: #fff; text-shadow: 0 2px 0 #6b2a8c, 0 0 24px rgba(255, 140, 220, .9), 0 0 42px rgba(255, 210, 120, .8), 0 4px 14px #000; }
+.hit-word small { display: block; margin-top: 4px; font-size: 16px; font-weight: 700; color: var(--gold); text-shadow: 0 2px 6px #000; }
+@keyframes hitWord { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.2) rotate(-6deg); } 14% { opacity: 1; transform: translate(-50%, -50%) scale(.94) rotate(-2deg); } 22% { transform: translate(-50%, -50%) scale(1.04) rotate(-2deg); } 78% { opacity: 1; transform: translate(-50%, -54%) scale(1) rotate(-2deg); } 100% { opacity: 0; transform: translate(-50%, -64%) scale(.96) rotate(-2deg); } }
+.run-best { margin: 0 0 10px; font-size: 16px; color: var(--gold); text-align: center; }
+.run-best:empty { display: none; }
+#runEndCopy { width: 100%; min-height: 44px; margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { .hc.is-play, .hc.is-beat { transform: none; animation: none; } .float-num, .hit-word, #comboCalc .is-bump { animation: none; } }

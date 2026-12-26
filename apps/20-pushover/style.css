@@ -302,3 +302,13 @@ html .mm-lang-btn .is-on { color: #b0214e; }
   .hud-title { font-size: 14px; }
   .hud .mm-pill { padding: 0 4px; letter-spacing: 0; }
 }
+
+/* v1.9.0 턴 게이지 강조 · 칭호 · 복사 토스트 */
+.stat b { display: inline-block; font-size: 20px; }
+.stat b.last { color: #c92a5c; }
+.stat b.bump { animation: po-bump .45s ease-out; }
+@keyframes po-bump { 40% { transform: scale(1.35); } }
+.result-rank { margin: 0; font-size: 16px; font-weight: 800; line-height: 1.5; text-align: center; word-break: keep-all; }
+.po-toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; padding: 12px 18px; border-radius: 999px; background: #2b1620; color: #fff; font-size: 16px; font-weight: 700; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .stat b.bump { animation: none; } }
+#retryBtn { width: 100%; font-size: 16px; }

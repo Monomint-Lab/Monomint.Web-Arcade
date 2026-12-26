@@ -80,7 +80,9 @@
   function send() {
     if (!last) { return; }
     var en = last.info.en, msg = text(last.info), nav = root.navigator;
-    function note(method) { if (typeof root.gtag === 'function') { root.gtag('event', 'share', { app_id: '20-pushover', method: method }); } }
+    function note(method) {
+      try { if (typeof root.gtag === 'function') { root.gtag('event', 'share', { app_id: '20-pushover', method: method }); } } catch (e) { /* 무시 */ }
+    }
     function copy() {
       if (!nav.clipboard || !nav.clipboard.writeText) { toast(en ? 'Could not copy' : '복사하지 못했어요'); return; }
       nav.clipboard.writeText(msg).then(function () { toast(en ? 'Challenge copied — paste it to a friend' : '도전장 복사 완료! 친구에게 붙여넣기'); note('dare_copy'); },

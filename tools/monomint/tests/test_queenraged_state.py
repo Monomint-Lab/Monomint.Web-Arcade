@@ -82,6 +82,10 @@ class QueenState(unittest.TestCase):
     def crowns(self, page):
         return page.locator("#board .mmg-s-place").count()
 
+    def menu(self, page, item):
+        page.click("#menuBtn")
+        page.click(item)
+
     def level(self, page, lv):
         page.click('#levels button[data-lv="%s"]' % lv)
 
@@ -144,7 +148,7 @@ class QueenState(unittest.TestCase):
     def test_timer_stops_when_returning_to_finished_daily(self):
         page = self.open()
         self.solve(page)
-        page.clock.run_for(1100)
+        page.clock.run_for(1700)
         self.level(page, "easy")
         self.cell(page, 0, 0).press("x")
         self.level(page, "daily")
@@ -155,20 +159,20 @@ class QueenState(unittest.TestCase):
     # ---------- 보상·기록 ----------
     def test_journey_star_counts_cancelled_mistake(self):
         page = self.open()
-        page.click("#journeyBtn")
+        self.menu(page, "#menuJourney")
         page.click("#jyDlg .jy-foot button")
         self.wrong(page, 1)
         page.click("#cxBtn")
         self.solve(page)
         saved = page.evaluate("() => JSON.parse(localStorage.getItem('%s.journey'))" % KEY)
         self.assertEqual(saved["s"]["1"]["st"], 2, "실수 취소를 쓴 판은 '실수·힌트 0' 별이 없다")
-        page.clock.run_for(1100)
+        page.clock.run_for(1700)
         self.assertEqual(page.locator(".jy-conds li.on").count(), 2)
 
     def test_reload_does_not_pay_twice(self):
         page = self.open()
         self.solve(page)
-        page.clock.run_for(1100)
+        page.clock.run_for(1700)
         snap = "() => ['bank','habit','dex'].map(k => localStorage.getItem('%s.' + k)).concat(localStorage.getItem('%s'))" % (KEY, KEY)
         before = page.evaluate(snap)
         page.reload()
@@ -183,7 +187,7 @@ class QueenState(unittest.TestCase):
         self.solve(page)
         daily = page.evaluate("() => JSON.parse(localStorage.getItem('%s')).daily" % KEY)
         self.assertEqual(list(daily), ["2026-12-27"])
-        page.clock.run_for(1100)
+        page.clock.run_for(1700)
         self.level(page, "daily")
         self.assertEqual(self.S(page, "[S.over, S.mode, S.elapsed]"), [False, "daily", 0])
 
@@ -213,11 +217,11 @@ class QueenState(unittest.TestCase):
         page.clock.run_for(3000)
         keep = self.S(page, "[S.hearts, S.mistakes, S.canceled, S.lastMiss.r, S.lastMiss.c]")
         self.level(page, "easy")
-        page.click("#archBtn")
+        self.menu(page, "#archBtn")
         page.click("#helpDlg .q-days button >> nth=0")
-        page.click("#journeyBtn")
+        self.menu(page, "#menuJourney")
         page.click("#jyDlg .jy-foot button")
-        page.click("#journeyBtn")
+        self.menu(page, "#menuJourney")
         page.click('#jyDlg [data-jy="close"]')
         elapsed = self.S(page, "S.stash.elapsed")
         self.level(page, "daily")
@@ -229,8 +233,8 @@ class QueenState(unittest.TestCase):
     def test_backup_restores_every_new_key(self):
         page = self.open()
         self.solve(page)
-        page.clock.run_for(1100)
-        page.click("#journeyBtn")
+        page.clock.run_for(1700)
+        self.menu(page, "#menuJourney")
         page.click("#jyDlg .jy-foot button")
         self.solve(page)
         dump = "() => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith('%s')).sort().map(k => [k, localStorage.getItem(k)]))" % KEY
@@ -252,7 +256,7 @@ class QueenState(unittest.TestCase):
                                  % (KEY, KEY, json.dumps(old)))
         page = self.open()
         self.solve(page)
-        page.clock.run_for(1100)
+        page.clock.run_for(1700)
         self.assertTrue(page.is_visible("#result"))
         get = lambda name: page.evaluate("() => JSON.parse(localStorage.getItem('%s%s'))" % (KEY, name))
         self.assertEqual(sorted(get(".habit")["days"]), ["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"])
@@ -265,9 +269,9 @@ class QueenState(unittest.TestCase):
             "localStorage.setItem('%s.habit', JSON.stringify({sizes:{'5':null,'6':'x','7':null,'8':7}, days:[], q:3}))" % KEY)
         page = self.open()
         self.solve(page)
-        page.clock.run_for(1100)
+        page.clock.run_for(1700)
         self.assertTrue(page.is_visible("#result"))
-        page.click("#habitBtn")
+        self.menu(page, "#habitBtn")
         self.assertTrue(page.is_visible("#helpDlg .qh-sheet"))
 
 

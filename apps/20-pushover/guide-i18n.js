@@ -31,6 +31,7 @@ window.MM_I18N = {
     "g.23": "5×5 판이고 1턴, 2턴, 3턴 퍼즐이 차례로 돌아옵니다. 목표는 「훼방꾼을 모두 보내기」 또는 「정해진 턴 동안 방해받지 않기」이고, 판 위에 적혀 있습니다. 「방해받지 않기」(버티기) 판은 훼방꾼을 다 보내지 않아도 되고, 처음 만날 때 화면에 한 줄로 알려 줍니다. 우리 편이 <b>한 번이라도 맞거나 빠지면 실패</b>입니다. 퍼즐은 <b>한국 시간 자정</b>에 바뀌며, 풀면 연속 일수가 1 늘어납니다. 되돌리기와 힌트는 판마다 무료로 1번씩이고, 처음부터 다시 하기는 늘 무료입니다.",
     "g.24": "<b>공유 주소</b> — 오늘의 퍼즐 결과를 공유하면 주소에 날짜와 쓴 턴 수가 들어가서, 받은 사람 화면 위에 「친구는 2턴 · 그 안에 풀어 보세요」 한 줄이 뜹니다. 날짜가 지난 주소는 그날 퍼즐을 <b>연습으로</b> 열고 기록·연속에는 넣지 않습니다. 그날 퍼즐이 없으면 이유를 한 줄로 알리고 「오늘의 퍼즐로」 버튼을 보여 줍니다. 기본 판 결과 주소는 같은 판을 열고, 그 판을 마치면 받은 사람 자신의 기본 판 순서로 돌아갑니다. 처음 온 사람은 처음 안내를 먼저 하고 그 판으로 넘어갑니다.",
     "g.24b": "<b>도감·출석·도전장</b> — 친구를 어장에 빠뜨리거나 철벽에 박는 등 여러 방법으로 <b>눈치 없는 친구 12종</b>을, 성공·실패 방식에 따라 <b>엔딩 8종</b>을 모읍니다. 화면 아래 「도감」에서 만나는 법을 볼 수 있고, 「출석」 달력에는 오늘의 퍼즐을 푼 날에 하트가 찍힙니다(3일·7일 연속이면 새 친구). 결과 화면의 「친구에게 도전장 보내기」는 날짜(기본 판은 판 번호), 칭호, 턴 수, 되돌리기 수, 연속 일수, 도감 수와 주소를 담은 글을 보냅니다. 연달아 친구를 맞히면 콤보가 뜹니다.",
+    "g.new111": "<b>v1.11.0</b> · 진행 중인 판은 새로고침해도 이어지고 되돌리기 횟수도 그대로입니다(연습 판 제외). 결과 화면의 <b>다음에 만날 친구</b>를 누르면 도감이 열립니다.",
     "g.25": "05 · 기본 판과 스킬",
     "g.26": "6×6 판에서 <b>5턴을 버티면</b> 이깁니다. 훼방꾼을 모두 보내면 그 자리에서 끝납니다. 우리 편 체력은 2이고, 세모를 단 친구는 끼어든 뒤 한 칸씩 다가오며 모든 친구가 가까운 우리 편을 다시 겨눕니다. 턴마다 스킬이 하나 나오고, 기본 행동 <b>대신</b> 쓸 수 있습니다.",
     "g.27": "<b>세게 밀기</b> — 바로 옆 말을 두 칸까지 밉니다. 첫 판부터 나옵니다.",
@@ -60,7 +61,7 @@ window.MM_I18N = {
     "g.51": "<a class=\"more-card\" href=\"../12-odd-color/\">\n        <b>다른 색 찾기</b>\n        <span>딱 하나 다른 색을 60초 동안 찾는 색감 게임</span>\n      </a>\n      <a class=\"more-card\" href=\"../07-sequence-memory/\">\n        <b>순서 기억</b>\n        <span>불빛 순서를 외워 따라 누르는 기억력 게임</span>\n      </a>",
     "g.52": "<a class=\"mm-btn\" href=\"./\">▶ 지금 하기</a>",
     "g.53": "<b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 결제 없음 · 개인정보 수집 없음",
-    "g.54": "썸 밀당 GUIDE v1.10.0 · 기록은 기기에만 저장됩니다. 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널입니다.",
+    "g.54": "썸 밀당 GUIDE v1.11.0 · 기록은 기기에만 저장됩니다. 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널입니다.",
     "g.55": "<a href=\"../../privacy.html\">개인정보처리방침</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">이용약관</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">포털</a>"
   },
   en: {
@@ -94,6 +95,7 @@ window.MM_I18N = {
     "g.23": "The board is 5×5, rotating through 1-turn, 2-turn and 3-turn puzzles. The goal, written on the board, is either “send every meddler away” or “don't get interrupted for a set number of turns.” On survival-style boards you don't have to remove every meddler; a one-line note tells you so the first time you meet one. If anyone on your side <b>is hit or falls even once, you fail</b>. The puzzle changes at <b>midnight Korea time</b>, and solving it adds 1 day to your streak. You get one free undo and one free hint per board, and restarting is always free.",
     "g.24": "<b>Share links</b> — sharing a daily result puts the date and the number of turns you used into the link, so the person who opens it sees a line such as “Friend: 2 turns · Can you match it?” A link from a past date opens that day's puzzle <b>as practice</b>, without counting toward records or streaks. If there is no puzzle for that date, a short note explains why and offers a “Today's puzzle” button. A survival result link opens the same board, and after finishing it the visitor returns to their own board order. First-time visitors see the intro before moving on to that board.",
     "g.24b": "<b>Album, streak, challenges</b> — collect <b>12 nosy friends</b> by dropping them in the pond, slamming them into walls and more, and <b>8 endings</b> from the ways you win or lose. “Album” below the board shows how to meet each one, and the “Streak” calendar stamps a heart on every day you clear the daily puzzle (new friends at 3 and 7 days in a row). “Challenge a friend” on the result screen sends a message with the date (board number for survival boards), your title, turns, undos, streak, album count and a link. Hitting friends on back-to-back turns makes a combo.",
+    "g.new111": "<b>v1.11.0</b> · A game in progress survives a reload, undo count included (not the tutorial). Tap <b>Next friend to meet</b> on the result screen to open the collection.",
     "g.25": "05 · Survival boards and skills",
     "g.26": "On a 6×6 board, <b>survive 5 turns</b> to win. The round ends early if you send every meddler away. Your pieces have 2 HP. Friends with a triangle step one square closer after butting in, and every friend takes aim again at the nearest of your pieces. Each turn offers one skill that you can use <b>instead of</b> a basic action.",
     "g.27": "<b>Shove</b> — push an adjacent piece up to two squares. Available from the first board.",
@@ -123,7 +125,7 @@ window.MM_I18N = {
     "g.51": "<a class=\"more-card\" href=\"../12-odd-color/\">\n        <b>Odd Color Out</b>\n        <span>A 60-second color game: find the one tile that's different</span>\n      </a>\n      <a class=\"more-card\" href=\"../07-sequence-memory/\">\n        <b>Sequence Memory</b>\n        <span>A memory game: watch the lights, then tap them in order</span>\n      </a>",
     "g.52": "<a class=\"mm-btn\" href=\"./\">▶ Play now</a>",
     "g.53": "<b>MonoMint</b> — 100% original code · no server · no purchases · no personal data collected",
-    "g.54": "Crush Pushover GUIDE v1.10.0 · Records stay on your device. A MonoMint original that uses no other game's name, logo or art.",
+    "g.54": "Crush Pushover GUIDE v1.11.0 · Records stay on your device. A MonoMint original that uses no other game's name, logo or art.",
     "g.55": "<a href=\"../../privacy.html\">Privacy Policy</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">Terms of Use</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">Portal</a>"
   },
 };

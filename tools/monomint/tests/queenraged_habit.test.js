@@ -79,6 +79,6 @@ test('달력 칸과 달 넘기기', () => {
 test('KO/EN 문구 키가 같고, 새 파일을 페이지가 부른다', () => {
   assert.deepEqual(Object.keys(H.TXT.ko).sort(), Object.keys(H.TXT.en).sort());
   const html = fs.readFileSync(path.join(__dirname, '../../../apps/19-queenraged/index.html'), 'utf8');
-  assert.ok(html.indexOf('habit.js?v=1.8.0') < html.indexOf('game.js?v='));
-  assert.ok(html.includes('habit.css?v=1.8.0'));
+  assert.ok(html.indexOf('habit.js?v=1.9.0') < html.indexOf('game.js?v='));
+  assert.ok(html.includes('habit.css?v=1.9.0'));
 });

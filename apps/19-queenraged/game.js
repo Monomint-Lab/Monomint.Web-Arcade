@@ -249,16 +249,19 @@
     });
   }
 
+  /* 문구는 함수로 받는다: 언어를 바꾸면 같은 안내를 다시 그린다 */
   function showBanner(msg, btnLabel, btnFn, ad) {
+    S.banner = [msg, btnLabel, btnFn, ad];
     $('banner').hidden = false;
     $('banner').classList.remove('q-dare');
-    $('bannerMsg').textContent = msg;
+    $('bannerMsg').textContent = msg();
     var b = $('bannerBtn');
-    b.hidden = !btnLabel; b.textContent = btnLabel || '';
+    b.hidden = !btnLabel; b.textContent = btnLabel ? btnLabel() : '';
     b.onclick = btnFn || null;
     var a = $('bannerAd');
-    if (ad) { a.hidden = false; a.textContent = ad.label; a.onclick = ad.fn; } else { a.hidden = true; a.onclick = null; }
+    if (ad) { a.hidden = false; a.textContent = ad.label(); a.onclick = ad.fn; } else { a.hidden = true; a.onclick = null; }
   }
+  function tr(key) { return function () { return t(key); }; }
   function hideBanner() { $('banner').hidden = true; }
 
   function goToday() {
@@ -349,11 +352,14 @@
     window.clearInterval(S.timer); S.running = false;
     window.clearInterval(S.countdown);
     Gate.resetRound(APP);
+    var fromResult = $('result').contains(document.activeElement);
     $('result').hidden = true;
     $('journeyResult').hidden = true; $('result').classList.remove('result--journey');
     setPlayVisible(true);
     $('hintLine').textContent = ''; $('hintLine').classList.remove('on');
     buildGrid(null); firstGuide();
+    /* 결과 화면 버튼(다음 스테이지·한 판 더)이 사라지면 키보드 초점을 판으로 */
+    if (fromResult) { S.grid.cellEl(0, 0).focus({ preventScroll: true }); }
     S.now = Date.now();
     renderStat(); renderAuto(); renderTools();
     bossSay('intro');
@@ -838,7 +844,7 @@
     var si = log.streakInfo(S.now);
     if (si.state !== 'restorable' || !Gate.available(APP, 'streak_restore', 1)) { return null; }
     return {
-      label: t('ad.streak'),
+      label: tr('ad.streak'),
       fn: function () {
         pauseTimer();
         Gate.offer({
@@ -858,7 +864,7 @@
     renderJourneyEntry();
     if (S.loadError || !S.pack) {
       setPlayVisible(false); $('result').hidden = true;
-      showBanner(t('banner.load'), t('btn.retry'), function () { init(); });
+      showBanner(tr('banner.load'), tr('btn.retry'), function () { init(); });
       $('statline').hidden = true;
       return;
     }
@@ -873,15 +879,18 @@
     }
     /* 도착 안내: 창 없이 판 위 두세 줄. 다른 안내가 없을 때만 */
     var dareLine = function () {
-      var f = friendNow(), L = lang();
+      var f = friendNow();
       if (!f || S.over || !$('banner').hidden) { return; }
-      showBanner(Share.tr(L, f.reply ? 'dare.replyHead' : 'dare.head', { time: fmtTime(f.time) }) + '\n' + Share.tr(L, 'dare.ask') +
-        (firstRun() ? '\n' + Share.tr(L, 'dare.rule') : ''));
+      showBanner(function () {
+        var L = lang();
+        return Share.tr(L, f.reply ? 'dare.replyHead' : 'dare.head', { time: fmtTime(f.time) }) + '\n' + Share.tr(L, 'dare.ask') +
+          (firstRun() ? '\n' + Share.tr(L, 'dare.rule') : '');
+      });
       $('banner').classList.add('q-dare');
     };
     if (pick.mode === 'past') {
       setPlayVisible(false); $('result').hidden = true;
-      showBanner(t('banner.past'), t('btn.today'), goToday);
+      showBanner(tr('banner.past'), tr('btn.today'), goToday);
       renderStat();
       return;
     }
@@ -895,21 +904,21 @@
       return;
     }
     if (pick.mode === 'out') {
-      showBanner(t('banner.out'));
-      $('bannerBtn').hidden = true; S.level = levelOf(pick.puzzle.size);
+      showBanner(tr('banner.out'));
+      $('bannerBtn').hidden = true; S.banner[1] = null; S.level = levelOf(pick.puzzle.size);
       startPuzzle(pick.puzzle, 'practice');
       return;
     }
     var restore = offerStreakRestore();
-    if (restore) { showBanner(t('stat.streak', { n: log.streakInfo(S.now).count }), null, null, restore); }
-    else if (pick.lost) { showBanner(t('banner.lost')); }
+    if (restore) { showBanner(function () { return t('stat.streak', { n: log.streakInfo(S.now).count }); }, null, null, restore); }
+    else if (pick.lost) { showBanner(tr('banner.lost')); }
     startPuzzle(pick.puzzle, 'daily');
     unstash();
     dareLine();
   }
 
   function init() {
-    if (!S.pack) { S.loading = true; setPlayVisible(false); showBanner(t('banner.loading')); }
+    if (!S.pack) { S.loading = true; setPlayVisible(false); showBanner(tr('banner.loading')); }
     loadPack().then(function (p) {
       S.loading = false;
       if (p.error) { S.loadError = true; S.pack = null; track('load_error', { app_id: APP }); } else { S.loadError = false; S.pack = p; }
@@ -1005,13 +1014,14 @@
   mountMenu();
 
   document.addEventListener('monomint:langchange', function () {
-    if (S.loading) { showBanner(t('banner.loading')); return; }
+    if (S.loading) { showBanner(tr('banner.loading')); return; }
     if ($('helpDlg').open) { $('helpDlg').close(); }
     if ($('jyDlg') && $('jyDlg').open) { $('jyDlg').close(); }
     if (S.grid && !S.over) { buildGrid(S.grid.snapshot()); clearHint(); if (!S.started) { firstGuide(); } }
-    if ($('banner').classList.contains('q-dare') && friendNow()) {
-      var L = lang(), f = S.dare;
-      $('bannerMsg').textContent = Share.tr(L, f.reply ? 'dare.replyHead' : 'dare.head', { time: fmtTime(f.time) }) + '\n' + Share.tr(L, 'dare.ask') + (firstRun() ? '\n' + Share.tr(L, 'dare.rule') : '');
+    if (!$('banner').hidden && S.banner) {
+      var dare = $('banner').classList.contains('q-dare');
+      showBanner.apply(null, S.banner);
+      $('banner').classList.toggle('q-dare', dare);
     }
     renderStat(); renderTools();
     if (!$('result').hidden && S.puzzle) { showResult(S.mode === 'daily' && log.daily(S.now).done); }

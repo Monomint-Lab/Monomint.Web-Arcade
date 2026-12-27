@@ -204,7 +204,7 @@
       '<div class="po-month"><button type="button" data-month="-1" aria-label="' + w('prev') + '">‹</button><strong>' + w('ym', { y: y, m: m }) + '</strong><button type="button" data-month="1" aria-label="' + w('nextM') + '">›</button></div>' +
       '<div class="po-cal">' + w('sun').split(',').map(function (s) { return '<em>' + s + '</em>'; }).join('') + grid.map(function (d) {
         if (!d) { return '<span></span>'; }
-        return '<span class="d' + (d.done ? ' on' : '') + (d.today ? ' today' : '') + (d.future ? ' future' : '') + '"' + (d.done ? ' aria-label="' + d.d + ' ' + w('done') + '"' : '') + '>' + d.d + (d.done ? '<i aria-hidden="true">♥</i>' : '') + '</span>';
+        return '<span class="d' + (d.done ? ' on' : '') + (d.today ? ' today' : '') + (d.future ? ' future' : '') + '"' + (d.done ? ' role="img" aria-label="' + d.d + ' ' + w('done') + '"' : '') + '>' + d.d + (d.done ? '<i aria-hidden="true">♥</i>' : '') + '</span>';
       }).join('') + '</div><p class="po-goal">' + goal + '</p>';
   }
   function renderDialog() {

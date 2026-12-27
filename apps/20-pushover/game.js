@@ -585,12 +585,14 @@
     if (S.busy || !S.puzzle) { return; }
     if (S.over) { P.gameplayStart(); }
     S.run += 1; S.over = null; S.saves = []; S.hurt = false; S.combo = 0; emit('start');
+    var gone = $('lose').contains(document.activeElement);
     $('lose').hidden = true;
     S.st = E.create(S.puzzle);
     S.skill = S.pool ? E.skillFor(S.st, S.pool) : null;
     clearPick();
     if (S.tut) { S.tut = 2; }
     render(); defaultSay(); clockOn();
+    if (gone) { focusBoard(); }
   }
 
   function third() {
@@ -626,7 +628,7 @@
     track('game_over', { app: APP, mode: S.mode, result: result, undos: S.undos, hints: S.hints });
     if (result === 'lose') {
       emitFinish(result);
-      say(S.cause === 'turns' ? t('lose.turns', { n: E.ids(S.st, false).length }) : t('lose.' + S.cause), true);
+      loseSay();
       renderLose();
       $('lose').hidden = false;
       ($('loseUndo').hidden ? $('loseRestart') : $('loseUndo')).focus({ preventScroll: true });
@@ -652,6 +654,8 @@
     }
     wait(600, function () { showResult(); $('resultTitle').focus({ preventScroll: true }); });
   }
+
+  function loseSay() { say(S.cause === 'turns' ? t('lose.turns', { n: E.ids(S.st, false).length }) : t('lose.' + S.cause), true); }
 
   function emitFinish(result) {
     var scored = S.mode === 'daily' || S.mode === 'past' || S.mode === 'base';
@@ -753,7 +757,7 @@
     window.clearInterval(S.countdown);
     $('play').hidden = true; $('result').hidden = false;
     /* 1223-34 (소피 P2) 지난 판 결과에는 결과 카드에 「오늘의 퍼즐」이 있으니 배너 쪽 같은 버튼은 숨긴다 */
-    if (past) { $('bannerBtn').hidden = true; }
+    if (past) { $('bannerBtn').hidden = true; S.banner[1] = null; }
     $('resultTitle').textContent = t(base ? 'result.baseTitle' : daily ? 'result.title' : 'result.tutorial');
     var won = daily || S.mode === 'tutorial';
     $('resultDuo').hidden = !won;
@@ -824,8 +828,10 @@
     clearPick();
     Gate.resetRound(APP);
     P.gameplayStart();
+    var gone = $('result').contains(document.activeElement);
     $('result').hidden = true; $('lose').hidden = true; $('play').hidden = false;
     buildGrid(); render(); defaultSay();
+    if (gone) { focusBoard(); }   /* 결과 화면 버튼이 사라지면 키보드 초점을 판으로 */
     /* v1.5.1 버티기 판을 처음 만나면 「모두 보내기」와 다르다는 걸 한 번만 */
     if (!tut && !quiet && mode !== 'base' && S.st.goal === 'survive' && !prog.surv) {
       prog.surv = 1; saveProg(); say(t('tip.survive', { n: S.st.turns }), true);
@@ -861,11 +867,14 @@
   }
   function goToday() { clearLink(); route(); }
 
+  /* 문구는 함수로 받는다: 언어를 바꾸면 같은 안내를 다시 그린다 */
   function banner(msg, label, fn) {
+    S.banner = [msg, label, fn];
     $('banner').hidden = false;
-    $('bannerMsg').textContent = msg;
-    $('bannerBtn').hidden = !label; $('bannerBtn').textContent = label || ''; $('bannerBtn').onclick = fn || null;
+    $('bannerMsg').textContent = msg();
+    $('bannerBtn').hidden = !label; $('bannerBtn').textContent = label ? label() : ''; $('bannerBtn').onclick = fn || null;
   }
+  function tr(key, vars) { return function () { return t(key, vars); }; }
   function hideBanner() { $('banner').hidden = true; }
 
   function route() {
@@ -875,10 +884,10 @@
     var today = Kit.dayKeyKST(S.now), d = q.get('d'), bid = q.get('b');
     /* 도전 링크의 t는 친구가 쓴 턴 수. 숫자가 아니면 무시하고, 다른 안내가 없을 때만 한 줄 띄운다 */
     var dare = /^\d{1,2}$/.test(q.get('t') || '') ? Number(q.get('t')) : 0;
-    var dareLine = function () { if (dare > 0 && $('banner').hidden) { banner(t('banner.dare', { n: dare })); } };
+    var dareLine = function () { if (dare > 0 && $('banner').hidden) { banner(tr('banner.dare', { n: dare })); } };
     if (!S.pack) {
       $('play').hidden = true; $('result').hidden = true;
-      banner(t('banner.load'), t('btn.retry'), init);
+      banner(tr('banner.load'), tr('btn.retry'), init);
       return;
     }
     var p = S.pack.byDate[today], first = !prog.tut && !log.plays();
@@ -886,21 +895,21 @@
     if (first) {
       start(S.pack.byId[TUTORIAL], 'tutorial', true);
       /* v1.5.0 도전 링크로 처음 온 사람도 안내 중에 친구 숫자를 본다 */
-      if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today && !S.pack.byDate[d]) { banner(t('banner.pastTut')); }
-      else if (dare > 0) { banner(t('banner.dareTut', { n: dare })); }
+      if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today && !S.pack.byDate[d]) { banner(tr('banner.pastTut')); }
+      else if (dare > 0) { banner(tr('banner.dareTut', { n: dare })); }
       return;
     }
     if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today) {
       /* v1.3.0 지난 날짜 주소: 팩에 있는 날이면 그 판을 연습으로 연다(기록·연속에는 넣지 않음). 없으면 이유 한 줄과 오늘 버튼 */
       if (!S.pack.byDate[d]) {
         $('play').hidden = true; $('result').hidden = true;
-        banner(t('banner.past'), t('btn.today'), goToday);
+        banner(tr('banner.past'), tr('btn.today'), goToday);
         return;
       }
       S.pastDate = d; S.pastWon = null;
       start(S.pack.byDate[d], 'past');
       if (S.st && dare > S.st.turns) { dare = 0; }  /* 1223-34 (소피 P3) 손으로 고친 주소의 턴 수가 판의 턴 수보다 크면 보이지 않음 */
-      banner(dare ? t('banner.pastDare', { n: dare }) : t('banner.pastOpen'), t('btn.today'), goToday);
+      banner(dare ? tr('banner.pastDare', { n: dare }) : tr('banner.pastOpen'), tr('btn.today'), goToday);
       return;
     }
     if (bid) {
@@ -909,24 +918,24 @@
       if (bi >= 0) { startBase(bi); return; }
     }
     var lost = !!bid;
-    if (!p) { startBase(); banner(lost ? t('banner.lost') + ' · ' + t('banner.out') : t('banner.out')); return; }
+    if (!p) { startBase(); banner(function () { return lost ? t('banner.lost') + ' · ' + t('banner.out') : t('banner.out'); }); return; }
     if (log.daily(S.now).done) {
       start(p, 'daily', false, true);
       if (S.st && dare > S.st.turns) { dare = 0; }
       S.over = 'win'; S.hints = log.daily(S.now).hints; S.won = S.won || loadWon();
       showResult();
       /* v1.5.1 오늘 판을 이미 푼 사람이 친구 링크로 오면 두 턴 수를 나란히 */
-      if (dare > 0) { banner(t('banner.dareDone', { n: dare, m: S.won.turns })); }
+      if (dare > 0) { banner(tr('banner.dareDone', { n: dare, m: S.won.turns })); }
       return;
     }
     start(p, 'daily');
     if (S.st && dare > S.st.turns) { dare = 0; }
     var si = log.streakInfo(S.now);
     if (si.state === 'restorable' && Gate.available(APP, 'streak_restore', 1)) {
-      banner(t('banner.streak', { n: si.count }), t('ad.streak'), function () {
+      banner(tr('banner.streak', { n: si.count }), tr('ad.streak'), function () {
         offer('streak_restore', 1, 'ad.streakGive', function () { log.restoreStreak(S.now); hideBanner(); renderStat(); });
       });
-    } else if (lost) { banner(t('banner.lostToday')); }
+    } else if (lost) { banner(tr('banner.lostToday')); }
     dareLine();
   }
 
@@ -940,7 +949,7 @@
     });
   }
   function init() {
-    if (!S.pack) { S.loading = true; $('play').hidden = true; $('result').hidden = true; banner(t('banner.loading')); }
+    if (!S.pack) { S.loading = true; $('play').hidden = true; $('result').hidden = true; banner(tr('banner.loading')); }
     Promise.all([getJson('puzzles.json', PACK_V, 'puzzles'), getJson('boards.json', BASE_V, 'boards')]).then(function (r) {
       var byId = {}, byDate = {};
       r[0].puzzles.forEach(function (p) { byId[p.id] = p; });
@@ -991,14 +1000,16 @@
     if (e.key === 'Escape' && S.ally && !S.busy && !S.over) { clearPick(); if (S.tut) { S.tut = 2; } render(); defaultSay(); }
     else if (e.key === 'z' || e.key === 'Z') { undo(); }
   });
-  document.addEventListener('monomint:langchange', function () {
-    if (S.loading) { banner(t('banner.loading')); return; }
-    if (!S.st) { if (!S.pack && !$('banner').hidden) { route(); } return; }
+  function relang() {
+    if (!$('banner').hidden && S.banner) { banner.apply(null, S.banner); }
+    if (S.loading || !S.st) { return; }
     if (!$('result').hidden) { showResult(); return; }
-    if (S.busy) { return; }
+    if (S.busy) { wait(800, relang); return; }   /* 말이 움직이는 중이면 끝난 뒤에 */
     buildGrid(); render(); defaultSay();
-    if (S.over === 'lose') { renderLose(); }
-  });
+    if (S.lesson === 2 && S.tut === 2) { flagTut(); }
+    if (S.over === 'lose') { loseSay(); renderLose(); }
+  }
+  document.addEventListener('monomint:langchange', relang);
 
   /* QA용 읽기 전용 손잡이 */
   window.PushoverDebug = { state: function () { return S; }, orderBases: orderBases };

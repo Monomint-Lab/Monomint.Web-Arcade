@@ -2181,11 +2181,12 @@
   {
     "id": "20261227-160027-208",
     "cmd": "/sitecheck",
-    "status": "pending",
+    "status": "running",
     "created_at": "2026-12-27T16:00:27",
     "done_at": null,
     "result": null,
     "by": "sitecheck",
-    "quiet": true
+    "quiet": true,
+    "started_at": "2026-12-27T16:01:13"
   }
 ]

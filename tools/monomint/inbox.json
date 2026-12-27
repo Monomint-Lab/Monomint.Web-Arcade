@@ -2144,5 +2144,16 @@
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-27T12:00:55"
+  },
+  {
+    "id": "20261227-130037-205",
+    "cmd": "/sitecheck",
+    "status": "done",
+    "created_at": "2026-12-27T13:00:37",
+    "done_at": "2026-12-27T13:01:29",
+    "result": "점검 정상 · 15-samguk-march (15/39) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/15-samguk-march/\n[주의] 사이트맵 못 읽음: https://monomint-lab.github.io/Monomint.ReviewReply/sitemap.xml (사이트맵을 못 읽었다: https://monomint-lab.github.io/Monomint.ReviewReply/sitemap.xml (HTTP Error 404: Not Found))\n[주의] 사이트맵 못 읽음: https://monomint-lab.github.io/Monomint.ClipBrief/sitemap.xml (사이트맵을 못 읽었다: https://monomint-lab.github.io/Monomint.ClipBrief/sitemap.xml (HTTP Error 404: Not Found))\n[주의] 사이트맵 못 읽음: https://monomint-lab.github.io/Monomint.MintDungeon/sitemap.xml (사이트맵을 못 읽었다: https://monomint-lab.github.io/Monomint.MintDungeon/sitemap.xml (HTTP Error 404: Not Found))",
+    "by": "sitecheck",
+    "quiet": true,
+    "started_at": "2026-12-27T13:01:24"
   }
 ]

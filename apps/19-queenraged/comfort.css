@@ -9,10 +9,8 @@
 .q-cb #board .mmg-cell[data-reg="6"]:not(.mmg-conflict) { background-image: repeating-linear-gradient(0deg, rgba(43,29,18,.3) 0 2px, transparent 2px 9px), repeating-linear-gradient(90deg, rgba(43,29,18,.3) 0 2px, transparent 2px 9px); }
 .q-cb #board .mmg-cell[data-reg="7"]:not(.mmg-conflict) { background-image: repeating-linear-gradient(45deg, rgba(43,29,18,.3) 0 2px, transparent 2px 9px), repeating-linear-gradient(-45deg, rgba(43,29,18,.3) 0 2px, transparent 2px 9px); }
 .q-cb #board .q-sym { width: 30%; height: 30%; left: 6%; top: 6%; opacity: 1; background: rgba(255,248,234,.9); border-radius: 4px; }
-.q-cb #board .mmg-cell.b-t { border-top: 3px solid #2b1d12; }
-.q-cb #board .mmg-cell.b-b { border-bottom: 3px solid #2b1d12; }
-.q-cb #board .mmg-cell.b-l { border-left: 3px solid #2b1d12; }
-.q-cb #board .mmg-cell.b-r { border-right: 3px solid #2b1d12; }
+/* 색 구분이 어려울 때: 구역 경계를 더 굵게(양쪽 2px = 합 4px), 안쪽 선은 더 옅게 */
+.q-cb #board.mmg { --q-edge-w: 2px; --q-in: rgba(43,29,18,.12); }
 
 .q-set { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; border: 0; border-radius: var(--q-cut); background: var(--mm-bg); color: var(--mm-ink); font-size: 16px; text-align: left; cursor: pointer; word-break: keep-all; }
 .q-set span { display: flex; flex-direction: column; }
@@ -24,8 +22,7 @@
 
 .q-cx { display: flex; justify-content: center; align-items: flex-start; }
 .q-cx .mm-btn { min-height: 44px; font-size: 16px; }
-/* 실수 취소가 떠도 판 아래 도구 줄이 밀리지 않게: 안내 줄 자리를 나눠 쓰고, 탭 순서 줄은 자리만 남긴다 */
-.stage:has(.q-cx:not([hidden])) .chips { visibility: hidden; }
+/* 실수 취소가 떠도 판 아래 도구 줄이 밀리지 않게: 안내 줄 자리를 나눠 쓴다. 1.12.0부터 칩 줄은 입력 방식 버튼이라 숨기지 않는다 */
 @media not all and (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) {
   .stage:has(.q-cx:not([hidden])) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
   .stage:has(.q-cx:not([hidden])) > * { grid-column: 1 / -1; }

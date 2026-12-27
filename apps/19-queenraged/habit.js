@@ -388,5 +388,8 @@
     doc.addEventListener('monomint:langchange', label);
   }
 
-  H.init = init; H.refresh = refresh; H.finish = onFinish; H.result = onResult; H.open = openSheet;
+  /* 1.14.0 결과 보상 카드의 「오늘 임무」 막대: [{id, done}] 세 개 */
+  function quests() { return opt ? questStatus(load(), today()) : []; }
+
+  H.init = init; H.refresh = refresh; H.finish = onFinish; H.result = onResult; H.open = openSheet; H.quests = quests;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -58,3 +58,53 @@ test('KO and EN lines match and a line is not repeated back to back', () => {
   }
   assert.notEqual(FX.quip('miss', 'ko', 0), FX.quip('miss', 'ko', 0));
 });
+
+test('live queen HUD: 8 moods with a fixed priority (1.11.0)', () => {
+  const m = (e) => FX.hudMood(Object.assign({ hearts: 3, combo: 0, idle: 0 }, e));
+  assert.equal(m({}), 'idle');
+  assert.equal(m({ idle: FX.HUD_IDLE }), 'hesitate');
+  assert.equal(m({ idle: FX.HUD_IDLE - 1 }), 'idle');
+  assert.equal(m({ act: 'mark' }), 'mark');
+  assert.equal(m({ act: 'place', combo: 2 }), 'place');
+  assert.equal(m({ act: 'place', combo: 3 }), 'combo');
+  assert.equal(m({ bad: true }), 'miss');
+  assert.equal(m({ hearts: 1 }), 'danger');
+  assert.equal(m({ hearts: 1, act: 'place', combo: 1 }), 'danger', 'last heart outranks a plain crown');
+  assert.equal(m({ hearts: 1, act: 'place', combo: 4 }), 'combo', 'a combo still shows on the last heart');
+  assert.equal(m({ hearts: 1, bad: true }), 'miss');
+  assert.equal(m({ won: true, bad: true, hearts: 1 }), 'win');
+  assert.equal(FX.HUD_IDLE, 12000);
+  for (const lang of ['ko', 'en']) {
+    for (const k of ['idle', 'hesitate', 'mark', 'place', 'danger', 'tip']) {
+      assert.ok(FX.lines[lang][k].length >= 3, lang + ' ' + k);
+      assert.equal(FX.lines[lang][k].length, FX.lines.ko[k].length, 'KO/EN pairs: ' + k);
+    }
+    assert.equal(FX.lines[lang].tip.length, 5);
+  }
+});
+
+test('journey queen faces change only eyes and mouth by mood (1.11.0)', () => {
+  const J = require(path.join(APP, 'journey.js'));
+  for (let ch = 0; ch < J.CHAPTERS.length; ch++) {
+    const base = J.faceSvg(ch);
+    assert.equal(J.faceSvg(ch, 'idle'), base, 'idle is the chapter face');
+    for (const mood of ['hesitate', 'place', 'combo', 'miss', 'danger', 'win']) {
+      const svg = J.faceSvg(ch, mood);
+      assert.match(svg, /^<svg class="jy-face"/);
+      assert.ok(!svg.includes('undefined'), ch + ' ' + mood);
+      assert.ok(svg.includes(J.CHAPTERS[ch].face[0]), 'keeps the skin color');
+    }
+    const moods = ['hesitate', 'place', 'combo', 'miss', 'danger', 'win'];
+    assert.ok(moods.filter((m) => J.faceSvg(ch, m) !== base).length >= 4, 'most moods change the face: ' + ch);
+  }
+});
+
+test('default queen has a face for every HUD mood (1.11.0)', () => {
+  for (const mood of ['smug', 'bored', 'shock', 'grin', 'laugh', 'pout']) {
+    const svg = FX.face(mood);
+    assert.match(svg, /^<svg class="fx-face"/);
+    assert.ok(!svg.includes('undefined'), mood);
+  }
+  assert.notEqual(FX.face('bored'), FX.face('smug'));
+  assert.notEqual(FX.face('grin'), FX.face('smug'));
+});

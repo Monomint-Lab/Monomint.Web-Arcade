@@ -58,10 +58,12 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import queue
 import re
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -85,7 +87,8 @@ _lh = lambda: json.loads(HIST.read_text(encoding="utf-8"))[-20:] if HIST.exists(
 _sh = lambda h: HIST.write_text(json.dumps(h[-20:], ensure_ascii=False, indent=2), encoding="utf-8")
 
 HELP = """🍉 수박이 (MonoMint 텔레그램 봇)
-/지시 <내용> — 노션 작업 기록에 지시 1줄 등록(대표님 개인 대화에서만)
+/지시 <내용> — 작업 엔진 맨 앞에 넣고 끝나면 결과를 보냄(대표님 개인 대화에서만)
+/진행 · /멈춰 · /다시 · /명령 — 진행 확인 · 새 작업 중지 · 재개 · 명령 안내
 /status — 사용량·키·서킷·앱·인박스·활성 저장소
 /repo — 활성 저장소 안내 + 저장소 전환 버튼
 /repo tools — 이름·별칭으로 전환(등록 밖은 owner/name)
@@ -575,7 +578,7 @@ def dispatch(txt: str) -> str:
     low = t.lower()
     head = low.split(maxsplit=1)[0]
     if order.is_order(t):   # 인박스·버튼·단톡방은 여기로 온다
-        return "/지시는 대표님 개인 대화에서만 됩니다."
+        return "이 명령은 대표님 개인 대화에서만 됩니다."
     if head in ("/repo", "/리포"):
         return repos.switch(t.split(maxsplit=1)[1] if " " in t else "")[0]
     if low in ("/status", "/상태"):
@@ -753,6 +756,17 @@ def _respond(txt: str) -> tuple[str, dict | None]:
     return dispatch(t), None
 
 
+def _owner_message(u: dict, my, username: str = "") -> tuple[str, str]:
+    """대표님이 개인 대화에 보낸 지시·진행·멈춤 명령이면 (문장, 방), 아니면 ("", "")."""
+    m = u.get("message") or {}
+    chat = m.get("chat") or {}
+    cid = str(chat.get("id") or "")
+    if chat.get("type") != "private" or str((m.get("from") or {}).get("id") or "") != cid or not _allowed(my, cid):
+        return "", ""
+    cmd, _ = should_respond((m.get("text") or "").strip(), chat, username)
+    return (cmd, cid) if cmd and order.wants(cmd) else ("", "")
+
+
 def _handle_update(tok: str, u: dict, my, username: str = "") -> None:
     """getUpdates 한 건(message 또는 callback_query)을 처리한다.
 
@@ -760,6 +774,13 @@ def _handle_update(tok: str, u: dict, my, username: str = "") -> None:
     """
     if u.get("callback_query"):
         _handle_callback(tok, u["callback_query"], my)
+        return
+    owner_cmd, owner_cid = _owner_message(u, my, username)
+    if owner_cmd:
+        print(f"[수신] {owner_cid} {owner_cmd}", flush=True)
+        reply = order.handle(owner_cmd)
+        _send(tok, reply, None, owner_cid)
+        order.mirror(reply)
         return
     m = u.get("message") or {}
     chat = m.get("chat") or {}
@@ -771,9 +792,6 @@ def _handle_update(tok: str, u: dict, my, username: str = "") -> None:
     if not cmd or not respond:
         return
     print(f"[수신] {cid} {txt}", flush=True)
-    if order.is_order(cmd) and chat.get("type") == "private" and str((m.get("from") or {}).get("id") or "") == cid:
-        _send(tok, order.register(cmd), None, cid)
-        return
     reply, kb = _respond(cmd)
     if reply:
         _send(tok, reply, kb, cid)
@@ -1050,18 +1068,48 @@ def run():
             print(f"[자율 루프 오류] {e}", flush=True)
             _warn("autoloop", f"[주의] 자율 점검 오류: {type(e).__name__}: {str(e)[:160]}")
 
+    # 오래 걸리는 일(점검·개선·대화)은 뒤에서 차례로 하고, 이 루프는 대표님 말만 바로 받는다.
+    work: queue.Queue = queue.Queue()
+    done = threading.Event()
+
+    def guarded(fn) -> None:
+        try:
+            fn()
+        except Exception as e:
+            print(f"[업데이트 오류] {e}", flush=True)
+            _warn("update", f"[주의] 텔레그램 처리 오류: {type(e).__name__}: {str(e)[:160]}")
+
+    def worker() -> None:
+        while True:
+            while not work.empty():
+                guarded(work.get())
+            periodic()
+            if done.wait(1) and work.empty():
+                return
+
+    def receive(u: dict) -> None:
+        cmd, cid = _owner_message(u, allowed, username)
+        if not cmd:
+            work.put(lambda: _handle_update(tok, u, allowed, username))
+            return
+        print(f"[수신] {cid} {cmd}", flush=True)
+        reply = order.handle(cmd)
+        _send(tok, reply, None, cid)
+        work.put(lambda: order.mirror(reply))
+
+    back = threading.Thread(target=worker, name="subak-worker", daemon=True)
+    back.start()
     while not cli.is_stopped():
         try:
+            stuck = order.watchdog()
+            if stuck:
+                _tell(stuck)
             updates = _api(tok, "getUpdates",
                            {"offset": off, "timeout": 20,
                             "allowed_updates": ["message", "callback_query"]}, timeout=35).get("result", [])
             for u in updates:
                 off = u.get("update_id", off) + 1
-                try:
-                    _handle_update(tok, u, allowed, username)
-                except Exception as e:
-                    print(f"[업데이트 오류] {e}", flush=True)
-                    _warn("update", f"[주의] 텔레그램 처리 오류: {type(e).__name__}: {str(e)[:160]}")
+                guarded(lambda: receive(u))
         except Exception as e:
             kind, wait = _telegram_error(e)
             if kind == "rate_limit":
@@ -1074,11 +1122,9 @@ def run():
             else:
                 print(f"[텔레그램 오류] {e}", flush=True)
                 _warn("telegram", f"[주의] 텔레그램 연결 오류: {type(e).__name__}: {str(e)[:160]}")
-            _rest(wait, periodic)
-            continue
-
-        periodic()
-        time.sleep(1)
+            _rest(wait)
+    done.set()
+    back.join(10)
 
 
 if __name__ == "__main__":

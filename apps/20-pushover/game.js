@@ -64,6 +64,36 @@
   } catch (e) { /* 무시 */ }
   function saveProg() { try { window.localStorage.setItem(PKEY, JSON.stringify(prog)); } catch (e) { /* 무시 */ } }
 
+  /* 새로고침해도 풀던 판이 이어지게 한 칸만 저장한다(처음 안내 제외). 이기면 지운다 */
+  var RKEY = 'mm.kit.' + APP + '.run';
+  function validRun(r, puzzle, mode, date) {
+    if (!r || r.id !== puzzle.id || r.mode !== mode || r.date !== date) { return false; }
+    var known = {};
+    puzzle.units.forEach(function (u) { known[u.id] = 1; });
+    var ok = function (st) {
+      return !!st && st.id === puzzle.id && st.turns === puzzle.turns && st.turn >= 0 && st.turn <= st.turns &&
+        !!st.units && !!st.guard && Object.keys(st.units).every(function (id) { return known[id]; });
+    };
+    return ok(r.st) && Array.isArray(r.saves) && r.saves.every(function (s) { return s && ok(s.st); });
+  }
+  function runDate(mode) { return mode === 'daily' ? Kit.dayKeyKST(S.now) : mode === 'past' ? S.pastDate : ''; }
+  function saveRun(now) {
+    if (S.tut || S.mode === 'tutorial' || !S.puzzle) { return; }
+    var st = now ? now.st : S.st;
+    try {
+      window.localStorage.setItem(RKEY, JSON.stringify({ id: S.puzzle.id, mode: S.mode, date: runDate(S.mode), st: st,
+        saves: S.saves, skill: now ? now.skill : S.skill, hurt: now ? now.hurt : S.hurt, undos: S.undos, hints: S.hints,
+        elapsed: S.elapsed + (S.since ? Date.now() - S.since : 0), over: now ? now.over : S.over, cause: now ? now.cause : S.cause }));
+    } catch (e) { /* 저장 못 해도 판은 계속 */ }
+  }
+  function clearRun() { try { window.localStorage.removeItem(RKEY); } catch (e) { /* 무시 */ } }
+  function loadRun(puzzle, mode) {
+    try {
+      var r = JSON.parse(window.localStorage.getItem(RKEY));
+      return validRun(r, puzzle, mode, runDate(mode)) ? r : null;
+    } catch (e) { return null; }
+  }
+
   var S = {
     pack: null, bases: null, puzzle: null, mode: null, grid: null, maxHp: {},
     st: null, saves: [], skill: null, pool: null,
@@ -394,7 +424,7 @@
       third.textContent = t(S.hints ? 'tool.hintUsed' : 'tool.hint');
       third.disabled = !idle || S.hints > 0;
     }
-    $('tools').hidden = !!S.over;
+    $('tools').hidden = !!S.over || !!S.tut;   /* 처음 안내에는 쓸 도구가 없다 */
     $('acts').hidden = !!S.over;
   }
   function render(keepHint) {
@@ -506,6 +536,13 @@
     var hadFocus = $('acts').contains(document.activeElement);
     S.saves.push(snapshot());
     S.busy = true;
+    /* 연출 도중 새로고침해도 둔 수는 남는다(안 그러면 공짜 되돌리기가 된다) */
+    if (out.result !== 'win') {
+      var lost = function (st) { return E.ids(st, true).reduce(function (n, id) { return n + st.units[id].hp; }, 0); };
+      var less = lost(out.state) < lost(from);
+      saveRun({ st: out.state, skill: S.pool && !out.result ? E.skillFor(out.state, S.pool) : S.skill, hurt: S.hurt || less, over: out.result || null,
+        cause: moves.some(function (m) { return m.fell && E.isAlly(m.id); }) ? 'fall' : less ? 'hit' : 'turns' });
+    }
     play(act.a);
     clearPick();
     renderActs(); renderTools();
@@ -565,7 +602,7 @@
     S.st = s.st; S.skill = s.skill; S.hurt = s.hurt; S.combo = 0; emit('start');
     clearPick(); $('lose').hidden = true;
     if (S.tut) { S.tut = 2; }
-    render(); defaultSay(); clockOn();
+    render(); defaultSay(); clockOn(); saveRun();
     if (S.undos === FREE_UNDO && !S.tut) { say(t('say.undoUsed')); }
     focusBoard();
   }
@@ -591,7 +628,7 @@
     S.skill = S.pool ? E.skillFor(S.st, S.pool) : null;
     clearPick();
     if (S.tut) { S.tut = 2; }
-    render(); defaultSay(); clockOn();
+    render(); defaultSay(); clockOn(); saveRun();
     if (gone) { focusBoard(); }
   }
 
@@ -599,7 +636,7 @@
     if (S.busy || S.over) { return; }
     if (S.mode === 'base') {
       offer('skill_reroll', 1, 'ad.rerollGive', function () {
-        S.skill = E.rerollSkill(S.st, S.skill, S.pool); clearPick(); render(); defaultSay();
+        S.skill = E.rerollSkill(S.st, S.skill, S.pool); clearPick(); render(); defaultSay(); saveRun();
       });
       return;
     }
@@ -608,7 +645,7 @@
     /* 시작 상태면 저장된 힌트 길, 그 뒤에는 지금 판에서 다시 푼다 */
     var line = S.st.turn === 0 ? S.puzzle.hintPath : E.solve(S.st);
     if (!line) { say(t('hint.stuck'), true); return; }
-    S.hints = 1;
+    S.hints = 1; saveRun();
     var a = line[0];
     renderTools();
     if (a.a === 'wait') { say(t('hint.wait'), true); return; }
@@ -622,16 +659,14 @@
   function finish(result) {
     clockOff();
     S.over = result;
+    if (result === 'win') { clearRun(); }
     P.gameplayStop();
     play(result);
     render();
     track('game_over', { app: APP, mode: S.mode, result: result, undos: S.undos, hints: S.hints });
     if (result === 'lose') {
       emitFinish(result);
-      loseSay();
-      renderLose();
-      $('lose').hidden = false;
-      ($('loseUndo').hidden ? $('loseRestart') : $('loseUndo')).focus({ preventScroll: true });
+      showLose();
       return;
     }
     /* 연습 1(당기기)을 마치면 결과 화면 없이 바로 연습 2(밀기) */
@@ -655,7 +690,13 @@
     wait(600, function () { showResult(); $('resultTitle').focus({ preventScroll: true }); });
   }
 
-  function loseSay() { say(S.cause === 'turns' ? t('lose.turns', { n: E.ids(S.st, false).length }) : t('lose.' + S.cause), true); }
+  function sayLose() { say(S.cause === 'turns' ? t('lose.turns', { n: E.ids(S.st, false).length }) : t('lose.' + S.cause), true); }
+  function showLose() {
+    sayLose();
+    renderLose();
+    $('lose').hidden = false;
+    ($('loseUndo').hidden ? $('loseRestart') : $('loseUndo')).focus({ preventScroll: true });
+  }
 
   function emitFinish(result) {
     var scored = S.mode === 'daily' || S.mode === 'past' || S.mode === 'base';
@@ -756,8 +797,8 @@
     var base = S.mode === 'base', past = S.mode === 'past', daily = S.mode === 'daily' || past, nx = $('resultNext');
     window.clearInterval(S.countdown);
     $('play').hidden = true; $('result').hidden = false;
-    /* 1223-34 (소피 P2) 지난 판 결과에는 결과 카드에 「오늘의 퍼즐」이 있으니 배너 쪽 같은 버튼은 숨긴다 */
-    if (past) { $('bannerBtn').hidden = true; S.banner[1] = null; }
+    /* 결과 카드에 친구와의 비교·다음 판 버튼이 다 있으니 위 안내 줄은 접는다(같은 말 두 번 방지) */
+    hideBanner();
     $('resultTitle').textContent = t(base ? 'result.baseTitle' : daily ? 'result.title' : 'result.tutorial');
     var won = daily || S.mode === 'tutorial';
     $('resultDuo').hidden = !won;
@@ -779,7 +820,7 @@
       mine.textContent = t('btn.copy'); mine.addEventListener('click', copyResult); cp.replaceWith(mine);
     }
     $('resultRank').hidden = $('retryBtn').hidden = !(daily || base);
-    if (daily || base) { $('resultRank').textContent = rankLine(); }
+    if (daily || base) { $('resultRank').textContent = t('rank.' + rank()) + '\n' + t('rank.' + rank() + '.quip'); }
     $('nextBtn').textContent = t(base ? 'btn.nextBase' : daily && !past ? 'btn.base' : 'btn.today');
     $('nextBtn').classList.toggle('mm-btn--ghost', daily || base);
     nx.hidden = !d;
@@ -830,8 +871,16 @@
     P.gameplayStart();
     var gone = $('result').contains(document.activeElement);
     $('result').hidden = true; $('lose').hidden = true; $('play').hidden = false;
+    var run = tut || quiet ? null : loadRun(puzzle, mode);
+    if (run) {
+      S.st = run.st; S.saves = run.saves; S.skill = run.skill || S.skill; S.hurt = !!run.hurt;
+      S.undos = run.undos || 0; S.hints = run.hints || 0; S.elapsed = run.elapsed || 0;
+    }
     buildGrid(); render(); defaultSay();
-    if (gone) { focusBoard(); }   /* 결과 화면 버튼이 사라지면 키보드 초점을 판으로 */
+    if (run && run.over === 'lose') {
+      S.over = 'lose'; S.cause = run.cause; P.gameplayStop(); render(); showLose();
+    }
+    if (gone && !(run && run.over === 'lose')) { focusBoard(); }   /* 결과 화면 버튼이 사라지면 키보드 초점을 판으로 */
     /* v1.5.1 버티기 판을 처음 만나면 「모두 보내기」와 다르다는 걸 한 번만 */
     if (!tut && !quiet && mode !== 'base' && S.st.goal === 'survive' && !prog.surv) {
       prog.surv = 1; saveProg(); say(t('tip.survive', { n: S.st.turns }), true);
@@ -923,9 +972,8 @@
       start(p, 'daily', false, true);
       if (S.st && dare > S.st.turns) { dare = 0; }
       S.over = 'win'; S.hints = log.daily(S.now).hints; S.won = S.won || loadWon();
+      /* 친구 링크로 왔으면 결과 카드의 「친구 N턴 vs 나 M턴」 줄(share.js)이 비교해 준다 */
       showResult();
-      /* v1.5.1 오늘 판을 이미 푼 사람이 친구 링크로 오면 두 턴 수를 나란히 */
-      if (dare > 0) { banner(tr('banner.dareDone', { n: dare, m: S.won.turns })); }
       return;
     }
     start(p, 'daily');
@@ -1007,7 +1055,7 @@
     if (S.busy) { wait(800, relang); return; }   /* 말이 움직이는 중이면 끝난 뒤에 */
     buildGrid(); render(); defaultSay();
     if (S.lesson === 2 && S.tut === 2) { flagTut(); }
-    if (S.over === 'lose') { loseSay(); renderLose(); }
+    if (S.over === 'lose') { sayLose(); renderLose(); }  /* 언어를 바꿔도 진 이유가 남게 */
   }
   document.addEventListener('monomint:langchange', relang);
 

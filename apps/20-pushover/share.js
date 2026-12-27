@@ -85,7 +85,7 @@
     }
     function copy() {
       if (!nav.clipboard || !nav.clipboard.writeText) { toast(en ? 'Could not copy' : '복사하지 못했어요'); return; }
-      nav.clipboard.writeText(msg).then(function () { toast(en ? 'Challenge copied — paste it to a friend' : '도전장 복사 완료! 친구에게 붙여넣기'); note('dare_copy'); },
+      nav.clipboard.writeText(msg).then(function () { toast(en ? 'Challenge copied!' : '도전장을 복사했어요'); note('dare_copy'); },
         function () { toast(en ? 'Could not copy' : '복사하지 못했어요'); });
     }
     if (nav.share) { nav.share({ text: msg }).then(function () { note('dare_share'); }, function (err) { if (!err || err.name !== 'AbortError') { copy(); } }); return; }

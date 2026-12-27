@@ -7,16 +7,10 @@
 .po-burst i { position: absolute; left: -9px; top: -9px; font-style: normal; font-size: 16px; line-height: 18px; animation: po-fly .65s ease-out forwards; }
 .po-confetti { position: fixed; inset: 0; z-index: 38; overflow: hidden; pointer-events: none; }
 .po-confetti i { position: absolute; top: -30px; font-style: normal; font-size: 20px; animation: po-fall 1.6s ease-in forwards; }
-.po-unlock { position: fixed; z-index: 70; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 24px); padding: 8px 16px 8px 8px; border: 2px solid #c92a5c; border-radius: 999px; background: #fff; color: #5a1836; box-shadow: 0 6px 16px rgba(61, 20, 40, .25); pointer-events: none; animation: po-unlock 1.9s ease-out forwards; }
-.po-unlock-pic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; font-size: 30px; }
-.po-unlock-pic svg { width: 44px; height: 44px; }
-.po-unlock small { display: block; font-size: 12px; font-weight: 700; color: #b0214e; }
-.po-unlock b { display: block; font-size: 15px; line-height: 1.3; }
 @keyframes po-say { 0% { opacity: 0; scale: .6; } 12% { opacity: 1; scale: 1.06; } 20%, 85% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
 @keyframes po-combo { 0% { opacity: 0; scale: .3; } 25% { opacity: 1; scale: 1.15; } 40%, 80% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.1; } }
 @keyframes po-fly { from { transform: scale(.6); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; } }
 @keyframes po-fall { to { transform: translateY(105vh) rotate(220deg); opacity: .6; } }
-@keyframes po-unlock { 0% { opacity: 0; translate: 0 -20px; } 12%, 88% { opacity: 1; translate: 0 0; } 100% { opacity: 0; } }
 
 .po-meta { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .po-meta-row { display: flex; gap: 8px; }
@@ -61,3 +55,25 @@
 .po-toast { max-width: calc(100% - 24px); width: max-content; white-space: normal; text-align: center; }
 @media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) { .po-meta { max-width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .po-burst, .po-confetti { display: none; } }
+/* 판 중에는 팝업 대신 결과에서 알림 · 첫 화면·판 화면은 덜어 낸다 */
+.po-say--below { transform: translate(-50%, 8px); }
+.po-say--below::after { bottom: auto; top: -7px; border-width: 2px 0 0 2px; }
+.main:has(#play:not([hidden]) #board.po-tut) .po-meta, .main:has(#play:not([hidden])) .po-week { display: none; }
+.po-news { margin: 0; width: 100%; padding: 8px 12px; border-radius: 12px; background: #fff0f5; text-align: center; font-size: 14px; line-height: 1.5; word-break: keep-all; }
+.po-news b, .po-news span { display: block; }
+.po-next-friend { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 64px; padding: 6px 12px; border: 2px dashed #e59ab1; border-radius: 16px; background: #fff; color: #5a1836; text-align: left; word-break: keep-all; cursor: pointer; }
+.po-next-friend svg { flex: none; width: 48px; height: 48px; filter: brightness(0) opacity(.25); }
+.po-next-friend b, .po-next-friend small { display: block; }
+.po-next-friend b { font-size: 15px; }
+.po-next-friend small { font-size: 14px; color: #7a3553; }
+.result-rank { white-space: pre-line; }
+/* 주 버튼은 도전장 하나: 공용 공유 버튼은 외곽선, 한 줄로 */
+.result:has(#dareBtn:not([hidden])) .share .btn { background: #fff; border-color: #e59ab1; color: #8a1a3e; }
+.share .btn { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: 14px; word-break: keep-all; }
+@media (max-width: 359px) { #board .po-rock::before, #board .po-pit::before { font-size: 10px; padding: 1px 2px; letter-spacing: -.02em; } }
+/* 긴 문장은 줄 길이를 고르게(한 단어만 다음 줄로 넘어가지 않게) · 좁은 영어 화면 푸터는 안내 링크를 한 줄 아래로 */
+.result-rank, .sayline, .skillline, .po-news span, .banner p, .po-goal { text-wrap: balance; }
+@media (max-width: 359px) {
+  html:lang(en) .foot .mm-foot-links span:last-of-type { display: none; }
+  html:lang(en) .foot .linkbtn { display: block; margin: 0 auto; }
+}

@@ -78,6 +78,9 @@
     return { friends: friends, ending: ENDINGS.some(function (e) { return e[0] === ending; }) ? ending : '' };
   }
   function friendsForStreak(n) { return n >= 7 ? ['streak3', 'streak7'] : n >= 3 ? ['streak3'] : []; }
+  /* 결과 카드의 「다음에 만날 친구」: 아직 못 만난 친구 중 지금 노려 보기 쉬운 순서. 다 모았으면 '' */
+  var NEXT_ORDER = ['wall', 'pond', 'swap', 'friendly', 'clash', 'combo', 'survive', 'last', 'streak3', 'streak7', 'night', 'basic'];
+  function nextTarget(got) { return NEXT_ORDER.filter(function (id) { return !got[id]; })[0] || ''; }
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function shiftKey(key, days) {
@@ -121,7 +124,7 @@
 
   var api = {
     FRIENDS: FRIENDS, ENDINGS: ENDINGS, TOTAL: TOTAL, analyze: analyze, nextCombo: nextCombo, friendsForTurn: friendsForTurn,
-    forFinish: forFinish, friendsForStreak: friendsForStreak, monthGrid: monthGrid, week: week, shiftKey: shiftKey, count: count
+    forFinish: forFinish, friendsForStreak: friendsForStreak, nextTarget: nextTarget, monthGrid: monthGrid, week: week, shiftKey: shiftKey, count: count
   };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   root.PushAlbum = api;
@@ -130,10 +133,10 @@
 
   var doc = root.document, Kit = root.MMKit, Chars = root.PushChars;
   var TEXT = {
-    ko: { album: '도감', cal: '출석', friends: '친구', endings: '엔딩', title: '나의 썸 기록', close: '닫기', locked: '아직 몰라요', newF: '도감에 새 친구!', newE: '새 엔딩 수집!',
+    ko: { album: '도감', cal: '출석', friends: '친구', endings: '엔딩', title: '나의 썸 기록', close: '닫기', locked: '아직 몰라요', found: '도감에 새로 담겼어요', more: '외 {n}', target: '다음에 만날 친구 ???',
       streak: '연속', best: '최고', total: '이번 달', day: '일', next: '{n}일만 더 오면 「{f}」 등장', all: '출석 친구를 모두 만났어요', prev: '이전 달', nextM: '다음 달',
       week: '이번 주 출석 · 달력 보기', sun: '일,월,화,수,목,금,토', done: '성공', ym: '{y}년 {m}월' },
-    en: { album: 'Album', cal: 'Streak', friends: 'Friends', endings: 'Endings', title: 'My crush log', close: 'Close', locked: 'Not met yet', newF: 'New friend in your album!', newE: 'New ending!',
+    en: { album: 'Album', cal: 'Streak', friends: 'Friends', endings: 'Endings', title: 'My crush log', close: 'Close', locked: 'Not met yet', found: 'New in your album', more: '+{n}', target: 'Next friend to meet: ???',
       streak: 'Streak', best: 'Best', total: 'This month', day: 'd', next: '{n} more days to meet “{f}”', all: "You've met every streak friend", prev: 'Previous month', nextM: 'Next month',
       week: 'This week · open calendar', sun: 'Su,Mo,Tu,We,Th,Fr,Sa', done: 'cleared', ym: '{m}/{y}' }
   };
@@ -152,24 +155,41 @@
   function streak() { return Kit.log('20-pushover', { tz: 'KST' }).streak(Date.now()); }
   api.streak = streak;
 
-  var tab = 'friends', ym = null, dlg, bar, weekBtn, notes = [], showing = false;
+  var tab = 'friends', ym = null, dlg, bar, weekBtn, fresh = [], told = false, where = '';
 
-  function announce() {
-    if (showing || !notes.length) { return; }
-    showing = true;
-    var n = notes.shift(), box = doc.createElement('div');
-    box.className = 'po-unlock'; box.setAttribute('role', 'status');
-    box.innerHTML = '<span class="po-unlock-pic">' + (n.kind === 'f' ? face(n.id) : '') + '</span><span><small></small><b></b></span>';
-    var def = (n.kind === 'f' ? FRIENDS : ENDINGS).filter(function (x) { return x[0] === n.id; })[0];
-    if (n.kind === 'e') { box.querySelector('.po-unlock-pic').textContent = def[1]; }
-    box.querySelector('small').textContent = w(n.kind === 'f' ? 'newF' : 'newE');
-    box.querySelector('b').textContent = def[en() ? 3 : 2];
-    doc.body.appendChild(box);
-    root.setTimeout(function () { box.remove(); showing = false; announce(); }, 1900);
-  }
+  /* 판 중에는 팝업을 띄우지 않고 모아 뒀다가, 결과 카드·실패 버튼 밑에 한 번에 보여 준다 */
   function add(kind, ids) {
-    collect(kind, ids).forEach(function (id) { notes.push({ kind: kind, id: id }); });
-    announce(); renderBar();
+    collect(kind, ids).forEach(function (id) { fresh.push({ kind: kind, id: id }); });
+    renderBar();
+  }
+  function def(n) { return (n.kind === 'f' ? FRIENDS : ENDINGS).filter(function (x) { return x[0] === n.id; })[0]; }
+  function dropNews() { Array.prototype.forEach.call(doc.querySelectorAll('.po-news, .po-next-friend'), function (n) { n.remove(); }); }
+  function news() {
+    dropNews();
+    if (!where) { return; }
+    var box = $(where), before = where === 'result' ? $('nextBtn') : null;
+    if (!box) { return; }
+    if (fresh.length) {
+      told = true;
+      var names = fresh.map(function (n) { return def(n)[en() ? 3 : 2]; });
+      var p = doc.createElement('p');
+      p.className = 'po-news'; p.setAttribute('role', 'status');
+      p.innerHTML = '<b></b><span></span>';
+      p.firstChild.textContent = '📖 ' + w('found');
+      p.lastChild.textContent = names.slice(0, 2).join(' · ') + (names.length > 2 ? ' ' + w('more', { n: names.length - 2 }) : '');
+      box.insertBefore(p, before);
+    }
+    var next = where === 'result' ? nextTarget(book().f) : '';
+    if (next) {
+      var how = FRIENDS.filter(function (f) { return f[0] === next; })[0][en() ? 5 : 4];
+      var b = doc.createElement('button');
+      b.type = 'button'; b.className = 'po-next-friend'; b.setAttribute('aria-haspopup', 'dialog');
+      b.innerHTML = face(next) + '<span><b></b><small></small></span>';
+      b.querySelector('b').textContent = w('target');
+      b.querySelector('small').textContent = how;
+      b.addEventListener('click', function () { open('friends'); });
+      box.insertBefore(b, before);
+    }
   }
 
   function renderBar() {
@@ -262,9 +282,13 @@
     var d = e.detail, got = forFinish(d);
     add('f', got.friends.concat(friendsForStreak(streak())));
     if (got.ending) { add('e', [got.ending]); }
+    if (d.result === 'lose') { where = 'lose'; news(); }
   });
-  doc.addEventListener('pushover:start', renderBar);
-  doc.addEventListener('pushover:result', renderBar);
-  doc.addEventListener('monomint:langchange', function () { renderBar(); if (dlg && dlg.open) { renderDialog(); } });
+  doc.addEventListener('pushover:start', function () {
+    if (told) { fresh = []; told = false; }
+    where = ''; dropNews(); renderBar();
+  });
+  doc.addEventListener('pushover:result', function () { where = 'result'; news(); renderBar(); });
+  doc.addEventListener('monomint:langchange', function () { renderBar(); news(); if (dlg && dlg.open) { renderDialog(); } });
   build();
 })(typeof window !== 'undefined' ? window : this);

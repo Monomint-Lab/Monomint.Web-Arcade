@@ -149,10 +149,8 @@
 
     <section class="result" id="result" hidden>
       <h2 class="result-k" id="resultTitle" tabindex="-1" data-i18n="result.title">오늘 완료</h2>
-      <div class="jy-result" id="journeyResult" hidden></div>
       <div class="q-vs" id="vsPanel" hidden></div>
       <div class="result-row">
-        <canvas class="card" id="cardPreview" width="1080" height="1080" aria-hidden="true"></canvas>
         <div class="result-main">
           <p class="q-nick" id="resultNick"></p>
           <p class="grade" id="gradeBadge"></p>
@@ -162,20 +160,24 @@
           <p class="result-line result-bank" id="resultBank" hidden></p>
         </div>
       </div>
-      <div id="dexReward" class="dex-reward" hidden></div>
-      <p class="result-why" id="gradeWhy"></p>
+      <div class="jy-result" id="journeyResult" hidden></div>
+      <div class="again">
+        <button class="mm-btn" id="practiceBtn" type="button" data-i18n="btn.practice">한 판 더</button>
+      </div>
       <div class="share" id="shareBar">
-        <button class="mm-btn" id="shareBtn" type="button" >결과 공유 · 도전장 보내기</button>
+        <button class="mm-btn mm-btn--ghost" id="shareBtn" type="button" >결과 공유 · 도전장 보내기</button>
         <button class="mm-btn mm-btn--ghost" id="saveBtn" type="button" data-i18n="share.save">이미지 저장</button>
         <button class="mm-btn mm-btn--ghost" id="copyBtn" type="button" data-i18n="share.copy">결과 복사</button>
       </div>
-      <div class="again">
-        <button class="mm-btn mm-btn--ghost" id="practiceBtn" type="button" data-i18n="btn.practice">한 판 더</button>
-        <button class="mm-btn mm-btn--ghost" id="archBtn2" type="button" data-i18n="arch.btn">지난 판</button>
-      </div>
       <p class="share-msg" id="shareMsg" role="status"></p>
       <textarea class="q-manual" id="shareText" readonly hidden></textarea>
+      <p class="result-why" id="gradeWhy"></p>
+      <canvas class="card" id="cardPreview" width="1080" height="1080" aria-hidden="true"></canvas>
       <p class="result-next" id="resultNext" aria-live="off"></p>
+      <div id="dexReward" class="dex-reward" hidden></div>
+      <div class="again">
+        <button class="mm-btn mm-btn--ghost" id="archBtn2" type="button" data-i18n="arch.btn">지난 판</button>
+      </div>
       <div class="cross" id="crossSlot" data-mm-cross data-mm-cross-count="1" data-mm-cross-watch="result"></div>
     </section>
   </main>

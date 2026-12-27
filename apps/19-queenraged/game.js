@@ -641,7 +641,8 @@
     $('resultNick').textContent = '「' + Share.nick(o) + '」';
     $('resultBadges').replaceChildren.apply($('resultBadges'), Share.badges(o).slice(0, 2).map(function (b) { return el('li', b.good ? 'good' : '', b.icon + ' ' + b.label); }));
     $('shareBtn').textContent = Share.tr(L, 'send');
-    $('shareBtn').classList.toggle('mm-btn--ghost', !!f);
+    /* 주 버튼은 하나: 맞대결은 설욕전, 여정은 다음 스테이지, 그 밖은 한 판 더. 공유는 늘 그다음 */
+    $('practiceBtn').classList.toggle('mm-btn--ghost', !!f);
     vs.hidden = !f;
     if (!f) { vs.replaceChildren(); return; }
     var v = Share.verdict(o.time, f.time), row = el('div', 'q-vs-row');
@@ -706,10 +707,11 @@
     if (friendNow()) { track('challenge_finish', { app_id: APP, outcome: Share.verdict(time, S.dare.time).k }); }
     /* 이 방문에서 실수 없이 이어 푼 판 수 */
     S.clearRun = S.mistakes || S.canceled ? 0 : (S.clearRun || 0) + 1;
-    if (S.clearRun >= 2) { pop('🔥×' + S.clearRun, $('board')); }
+    /* 축하 카드와 겹치지 않게 판 아랫줄에 */
+    if (S.clearRun >= 2) { pop('🔥×' + S.clearRun, S.grid.cellEl(S.puzzle.size - 1, Math.floor(S.puzzle.size / 2))); }
     renderTools();
     var pid = S.puzzle.id;
-    window.setTimeout(function () { if (S.over && S.puzzle.id === pid) { showResult(scored); $('resultTitle').focus({ preventScroll: true }); $('resultTitle').scrollIntoView({ block: 'nearest' }); } }, 1000);
+    window.setTimeout(function () { if (S.over && S.puzzle.id === pid) { showResult(scored); $('resultTitle').focus({ preventScroll: true }); $('resultTitle').scrollIntoView({ block: 'nearest' }); } }, 1600); /* 완성 축하(fx.css 1.5초)가 걷힌 뒤에 결과 */
   }
 
   function showResult(scored) {

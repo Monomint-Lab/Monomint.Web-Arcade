@@ -29,7 +29,5 @@
 .q-manual { width: 100%; max-width: 420px; min-height: 120px; padding: 8px; font: inherit; font-size: 16px; color: var(--mm-ink); background: var(--mm-bg); border: 1px solid var(--mm-line-2); border-radius: 10px; }
 
 @media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) {
-  .result:not([hidden]) .q-vs { grid-column: 1 / -1; grid-row: 2; }
-  .result:not([hidden]) .q-vs:not([hidden]) ~ .result-row { grid-row: 3 / span 4; }
-  .q-manual { grid-column: 1 / -1; }
+  .result:not([hidden]) .q-vs { grid-column: 1 / -1; }
 }

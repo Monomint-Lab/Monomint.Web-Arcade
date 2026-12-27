@@ -2126,10 +2126,10 @@
   {
     "id": "20261227-110035-203",
     "cmd": "/sitecheck",
-    "status": "running",
+    "status": "done",
     "created_at": "2026-12-27T11:00:35",
-    "done_at": null,
-    "result": null,
+    "done_at": "2026-12-27T11:01:28",
+    "result": "점검 정상 · 13-perfect-tower (13/39) · 링크·그림 10개 · 가이드 열림\nhttps://monomint-lab.github.io/Monomint.Web-Arcade/apps/13-perfect-tower/\n[주의] 사이트맵 못 읽음: https://monomint-lab.github.io/Monomint.ReviewReply/sitemap.xml (사이트맵을 못 읽었다: https://monomint-lab.github.io/Monomint.ReviewReply/sitemap.xml (HTTP Error 404: Not Found))\n[주의] 사이트맵 못 읽음: https://monomint-lab.github.io/Monomint.ClipBrief/sitemap.xml (사이트맵을 못 읽었다: https://monomint-lab.github.io/Monomint.ClipBrief/sitemap.xml (HTTP Error 404: Not Found))\n[주의] 사이트맵 못 읽음: https://monomint-lab.github.io/Monomint.MintDungeon/sitemap.xml (사이트맵을 못 읽었다: https://monomint-lab.github.io/Monomint.MintDungeon/sitemap.xml (HTTP Error 404: Not Found))",
     "by": "sitecheck",
     "quiet": true,
     "started_at": "2026-12-27T11:01:22"

@@ -53,10 +53,12 @@ HELP = """대표님 명령 (이 대화창에서만)
 /지시 01 별수없다 시작 버튼 키워줘 — 맨 앞에 넣고, 끝나면 결과를 보냅니다
 햄찌 … · 여왕 … · 부엉 … · 점박 … · 쪼꼬 … — 담당을 정해서 시키기
 /진행 — 지금 하는 일, 기다리는 일, 최근 실패
+/토큰 — 담당별 사용 가능 여부, 오늘 쓴 양, 한도 풀리는 시각
 /멈춰 — 새 작업 출발 중지(하던 일은 끝냅니다)
 /다시 — 다시 시작"""
 USAGE = "이렇게 보내 주세요: /지시 01 별수없다 시작 버튼 키워줘"
-_COMMANDS = {"/지시": "order", "/order": "order", "/진행": "progress", "/멈춰": "pause", "/다시": "resume", "/명령": "help"}
+_COMMANDS = {"/지시": "order", "/order": "order", "/진행": "progress", "/멈춰": "pause", "/다시": "resume", "/명령": "help",
+             "/토큰": "usage"}
 _NAME_RE = re.compile(r"(%s)(?:이|아|야)?[\s,:]+(?=\S)" % "|".join(NAMES))
 _last_restart = 0.0
 
@@ -79,6 +81,8 @@ def handle(text: str) -> str:
     kind = _command(text)
     if kind == "progress":
         return progress()
+    if kind == "usage":
+        return usage()
     if kind == "pause":
         PAUSE.touch()
         return "새 작업 출발을 멈췄습니다. 하던 일은 끝까지 합니다. 다시 켜려면 /다시"
@@ -183,6 +187,9 @@ def _idle_min() -> float | None:
 def watchdog() -> str:
     """엔진이 조용히 멈췄으면 다시 켜고 알릴 문장을 돌려준다. 정상이면 빈 문자열."""
     global _last_restart
+    if RELAY_ENV.exists() and data_root() is None and time.time() - _last_restart >= RESTART_EVERY:
+        _last_restart = time.time()
+        return "[주의] 외장하드가 보이지 않아 작업을 시작할 수 없습니다. 맥미니의 외장하드 연결을 확인해 주세요."
     idle = _idle_min()
     if idle is None or idle < STALE_MIN or time.time() - _last_restart < RESTART_EVERY:
         return ""
@@ -192,17 +199,92 @@ def watchdog() -> str:
         "다시 켰습니다." if ok else "다시 켜려 했지만 실패했습니다. 맥미니 확인이 필요합니다.")
 
 
-def progress() -> str:
+def _relay_file(name: str) -> Path | None:
+    """릴레이 폴더의 파일. 사본이 둘이면 더 최근 것."""
     root = data_root()
-    states = [p for p in ((root / "Monomint.Skills/relay/STATE.md") if root else None,
-                          Path.home() / "Monomint/Monomint.Skills/relay/STATE.md") if p and p.exists()]
+    found = [p for p in ((root / "Monomint.Skills/relay" / name) if root else None,
+                         Path.home() / "Monomint/Monomint.Skills/relay" / name) if p and p.exists()]
+    return max(found, key=lambda p: p.stat().st_mtime) if found else None
+
+
+def _when(raw) -> datetime | None:
+    try:
+        t = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return (t if t.tzinfo else t.replace(tzinfo=KST)).astimezone(KST)
+
+
+def _amount(n: int) -> str:
+    return f"{n / 10000:.1f}만" if n >= 10000 else f"{n:,}"
+
+
+def usage(now: datetime | None = None) -> str:
+    """담당별 오늘 실사용량과 한도 상태. 남은 %는 알 수 없으므로 지어내지 않는다."""
+    now = now or datetime.now(KST)
+    board_path, results = _relay_file("state/TOKEN_BOARD.json"), _relay_file("results")
+    if results is None:
+        return "작업 기록을 찾지 못해 사용량을 볼 수 없습니다."
+    try:
+        board = json.loads(board_path.read_text(encoding="utf-8")).get("agents") or {} if board_path else {}
+    except (OSError, ValueError):
+        board = {}
+    days = {now.date(): {}, (now - timedelta(days=1)).date(): {}}
+    oldest = (now - timedelta(days=2)).timestamp()
+    for path in results.glob("*.json"):
+        try:
+            if path.stat().st_mtime < oldest:
+                continue
+            res = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        done = _when(res.get("finished_at")) if isinstance(res, dict) else None
+        if not done or done.date() not in days:
+            continue
+        row = days[done.date()].setdefault(res.get("target"), {"jobs": 0, "tokens": 0, "known": 0})
+        row["jobs"] += 1
+        if isinstance(res.get("usage"), dict):
+            row["known"] += 1
+            row["tokens"] += sum(int(res["usage"].get(k) or 0) for k in ("input_tokens", "output_tokens"))
+    today, before = days.values()
+
+    def left(target: str) -> str:
+        """확인된 한도 숫자만. 창에서 받은 사용률, 없으면 토큰판에 적힌 남은 양."""
+        path = _relay_file(f"state/quota/{target}.json")
+        try:
+            saved = json.loads(path.read_text(encoding="utf-8")) if path else {}
+            parts = [f"{name} {row['used']}% 사용" for key, name in (("five_hour", "5시간"), ("seven_day", "주간"))
+                     if (row := saved.get("windows", {}).get(key)) and (row.get("resets_at") or 0) > now.timestamp()]
+            if parts:
+                return f" · {', '.join(parts)}({datetime.fromtimestamp(saved['checked_at'], KST):%m-%d %H:%M} 확인)"
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        note = re.search(r"(\d+)% ?remaining|(\w+ \d+/\d+)", str((board.get(target) or {}).get("quota_note") or ""))
+        return f" · 토큰판 기록: {note.group(1) + '% 남음' if note.group(1) else note.group(2)}(확인 시각 모름)" if note else ""
+
+    lines = [f"토큰 상황 {now:%m-%d %H:%M}"]
+    for target in ("hamzzi", "queen1", "browser_cdp", "jeombak", "jjokko", "tori"):
+        until = _when((board.get(target) or {}).get("cooldown_until"))
+        state = f"한도로 쉬는 중, {until:%m-%d %H:%M}에 풀림" if until and until > now else "사용 가능"
+        row = today.get(target) or {"jobs": 0, "tokens": 0, "known": 0}
+        line = f"{LABELS[target]}: {state} · 오늘 {row['jobs']}건"
+        if target in ("hamzzi", "queen1"):
+            old = before.get(target) or {}
+            line += f" · {_amount(row['tokens'])} 토큰" if row["known"] else " · 토큰 기록 아직 없음"
+            line += f" (어제 {_amount(old['tokens'])})" if old.get("known") else ""
+        lines.append(line + left(target))
+    return "\n".join(lines + ["", "토큰 양은 엔진이 시킨 작업만 셉니다. 클로드 사용률은 그 계정의 클로드 창이 열려 있을 때 갱신됩니다."])
+
+
+def progress() -> str:
     lines = ["멈춤 상태입니다. 다시 켜려면 /다시"] if PAUSE.exists() else []
     idle = _idle_min()
     lines.append("엔진 상태: 확인 못 함" if idle is None else
                  f"엔진 상태: {idle:.0f}분째 조용함" if idle >= STALE_MIN else "엔진 상태: 정상")
-    if not states:
+    state = _relay_file("STATE.md")
+    if state is None:
         return "\n".join(lines + ["작업 현황 파일을 찾지 못했습니다."])
-    text = max(states, key=lambda p: p.stat().st_mtime).read_text(encoding="utf-8")
+    text = state.read_text(encoding="utf-8")
     return "\n".join(lines) + "\n\n" + re.sub(r"^#+ ", "", text, flags=re.M).replace("Relay STATE\n\n", "").strip()
 
 

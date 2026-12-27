@@ -105,12 +105,57 @@ class Engine(Base):
         self.assertIn("-k", self.calls[-1])
         self.assertEqual(order.watchdog(), "")
 
+    def test_missing_disk_is_reported(self):
+        order.RELAY_ENV.write_text("MONOMINT_DATA_ROOT=/없음\n", encoding="utf-8")
+        with mock.patch.dict(os.environ, {"MONOMINT_DATA_ROOT": ""}):
+            self.assertIn("외장하드", order.watchdog())
+            self.assertEqual(order.watchdog(), "")
+
     def test_progress_shows_state(self):
         state = self.root / "Monomint.Skills" / "relay" / "STATE.md"
         state.parent.mkdir(parents=True)
         state.write_text("# Relay STATE\n\n## 지금 하는 일\n- 햄찌: 버튼\n", encoding="utf-8")
         with mock.patch.object(order.Path, "home", return_value=self.home):
             self.assertIn("지금 하는 일\n- 햄찌: 버튼", order.progress())
+
+
+class Usage(Base):
+    def put(self, rel, data):
+        path = self.root / "Monomint.Skills" / "relay" / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+    def test_real_numbers_and_limits(self):
+        now = datetime.now(order.KST).replace(hour=21, minute=0)
+        used = {"input_tokens": 30000, "output_tokens": 4000, "cache_read_tokens": 999999}
+        self.put("results/a.json", {"target": "hamzzi", "finished_at": now.isoformat(), "usage": used})
+        self.put("results/b.json", {"target": "hamzzi", "finished_at": now.isoformat()})
+        self.put("results/c.json", {"target": "hamzzi", "usage": used,
+                                    "finished_at": (now - order.timedelta(days=1)).isoformat()})
+        self.put("state/TOKEN_BOARD.json", {"agents": {"queen1": {
+            "cooldown_until": (now + order.timedelta(hours=2)).isoformat()}}})
+        with mock.patch.object(order.Path, "home", return_value=self.home):
+            text = order.usage(now)
+        self.assertIn("햄찌: 사용 가능 · 오늘 2건 · 3.4만 토큰 (어제 3.4만)", text)
+        self.assertIn(f"여왕: 한도로 쉬는 중, {now:%m-%d} 23:00에 풀림 · 오늘 0건 · 토큰 기록 아직 없음", text)
+
+    def test_quota_shows_only_confirmed_numbers(self):
+        now = datetime.now(order.KST)
+        self.put("results/a.json", {})
+        self.put("state/quota/hamzzi.json", {"checked_at": now.timestamp(), "windows": {
+            "five_hour": {"used": 45, "resets_at": now.timestamp() + 60}, "seven_day": {"used": 90, "resets_at": 1}}})
+        self.put("state/TOKEN_BOARD.json", {"agents": {"tori": {"quota_note": "Gemini Weekly 95% remaining"},
+                                                       "queen1": {"quota_note": "2x limit active"}}})
+        with mock.patch.object(order.Path, "home", return_value=self.home):
+            rows = {r.split(":")[0]: r for r in order.usage(now).splitlines()}
+        self.assertIn("5시간 45% 사용(", rows["햄찌"])
+        self.assertNotIn("90%", rows["햄찌"])  # 이미 초기화된 창의 옛 숫자는 빼고
+        self.assertIn("95% 남음", rows["토리"])
+        self.assertNotIn("%", rows["여왕"])
+
+    def test_missing_records_are_not_invented(self):
+        with mock.patch.object(order.Path, "home", return_value=self.home):
+            self.assertIn("볼 수 없습니다", order.handle("/토큰"))
 
 
 class Mirror(Base):

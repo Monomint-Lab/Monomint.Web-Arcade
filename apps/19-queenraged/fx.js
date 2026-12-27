@@ -293,13 +293,13 @@
   }
   function hudDraw(fresh) {
     if (!hud.el) { return; }
-    var mood = hudMood(hud), face = hud.el.querySelector('.q-hud-face'), say = hud.el.querySelector('.q-hud-say');
+    var mood = hudMood(hud), faceEl = hud.el.querySelector('.q-hud-face'), say = hud.el.querySelector('.q-hud-say');
     if (!fresh && mood === hud.mood) { return; }
     var kind = hud.kind && (hud.act || hud.bad || hud.won) ? hud.kind : mood;
     if (mood === 'win' && !hud.kind) { kind = 'done'; }
     hud.mood = mood;
     hud.el.setAttribute('data-mood', mood);
-    face.innerHTML = hud.who && hud.who.face ? hud.who.face(mood) : face(FACE[mood]);
+    faceEl.innerHTML = hud.who && hud.who.face ? hud.who.face(mood) : face(FACE[mood]);
     say.textContent = hud.tip ? (LINES[hud.lang] || LINES.ko).tip[hud.tipN % 5] : hudLine(kind);
     say.setAttribute('aria-pressed', hud.tip ? 'true' : 'false');
     if (!calm()) { hud.el.classList.remove('q-hud--bump'); void hud.el.offsetWidth; hud.el.classList.add('q-hud--bump'); }

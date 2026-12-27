@@ -321,6 +321,19 @@
     if (time <= g * 4 && mistakes <= 3) { return 'a'; }
     return 'c';
   }
+  /* 1.12.0 입력 방식: 한 번 눌렀을 때 바뀌는 차례. 순환은 예전 그대로(빈칸 → × → 왕관 → 빈칸).
+     ×만은 빈칸·왕관 → ×, × → 빈칸 / 왕관만은 빈칸·× → 왕관, 왕관 → 빈칸 (mm-grid: 차례에 없는 칸은 첫 칸으로) */
+  var MODES = { mark: ['mark', 'empty'], crown: ['place', 'empty'], cycle: ['empty', 'mark', 'place'] };
+  function modeOf(v) { return Object.prototype.hasOwnProperty.call(MODES, v) ? v : 'cycle'; }
+  function cycleFor(mode) { return MODES[modeOf(mode)].slice(); }
+  /* 젠 모드(하트가 줄지 않음): 연습 판과 여정의 보스가 아닌 판만. 오늘의 판·지난 판·보스전은 하트 3개 규칙 그대로 */
+  function zenAllowed(mode, boss) { return mode === 'practice' || (mode === 'journey' && !boss); }
+  /* 등급 상한: 하트를 다시 채워 이어 푼 판은 「클리어」만, 젠 모드는 S까지(그랜드마스터는 하트 규칙 안에서만) */
+  function capGrade(g, o) {
+    if (o && o.assist) { return 'c'; }
+    if (o && o.zen && g === 'gm') { return 's'; }
+    return g;
+  }
   function flameSvg() {
     return '<svg class="q-flame" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#c93a27" d="M12.6 2c.6 3.6 5.9 6 5.9 12A6.5 6.5 0 0 1 5.5 14c0-2.7 1.4-4.4 2.6-6 .3 1.5.9 2.3 1.9 2.8C9.7 7.4 10.600 4.200 12.600 2z"/><path fill="#ffd21f" d="M12.300 11.500c.3 1.900 2.700 2.800 2.700 5.300a3 3 0 0 1-6 0c0-1.300.6-2.100 1.200-2.900.2.700.5 1 .9 1.200-.1-1.300.3-2.600 1.200-3.600z"/></svg>';
   }
@@ -403,7 +416,7 @@
 
   var UI = {
     openRules: openRules, openTour: openTour, clashReason: clashReason, dressBoard: dressBoard, singles: singles, crownSvg: crownSvg,
-    decorate: decorate, edges: edges, settled: settled, guide: guide, grade: grade, goal: GOAL, flameSvg: flameSvg, openArchive: openArchive, art: { PAPER: PAPER, CROWN: CROWN }, confetti: confetti,
+    decorate: decorate, edges: edges, settled: settled, guide: guide, grade: grade, cycleFor: cycleFor, modeOf: modeOf, zenAllowed: zenAllowed, capGrade: capGrade, goal: GOAL, flameSvg: flameSvg, openArchive: openArchive, art: { PAPER: PAPER, CROWN: CROWN }, confetti: confetti,
     play: play, audio: audio, setSound: setSound, soundOn: function () { return on; }, _demo: { regions: DEMO, solution: DEMO_SOL }
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = UI; }

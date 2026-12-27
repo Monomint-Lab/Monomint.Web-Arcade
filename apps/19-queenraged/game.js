@@ -58,10 +58,14 @@
     elapsed: 0, lastTick: 0, running: false, timer: 0,
     mistakes: 0, hints: 0, reveals: 0, hintRows: {}, ctx: null, now: Date.now(),
     countdown: 0, level: 'daily', stash: null, cleared: null, newBest: false, archDate: null, auto: true,
-    bankUsed: 0, bankNote: null, dare: null, stage: null, rules: null, friend: null, card: null
+    bankUsed: 0, bankNote: null, dare: null, stage: null, rules: null, friend: null, card: null,
+    inMode: 'cycle', zen: false, zenRun: false, assist: false
   };
   function fouls() { return S.mistakes + (S.canceled ? 1 : 0); }
   function maxHearts() { return S.mode === 'journey' ? S.rules.hearts : HEARTS; }
+  /* 1.12.0 젠 모드: 연습 판·여정의 보통 판에서만 켜진다(하트가 줄지 않고, 내 최고 기록·그랜드마스터는 없음) */
+  function zenOk() { return UI.zenAllowed(S.mode, S.mode === 'journey' && !!(S.rules && S.rules.boss)); }
+  function zenOn() { return S.zen && zenOk(); }
 
   /* ---------- 날짜·판 고르기 ---------- */
 
@@ -297,7 +301,7 @@
     if (S.grid) { S.grid.destroy(); }
     S.grid = Grid.create($('board'), {
       rows: S.puzzle.size, cols: S.puzzle.size, regions: S.puzzle.regions,
-      cycle: ['empty', 'mark', 'place'], drag: 'mark', label: t('a11y.board'),
+      cycle: UI.cycleFor(S.inMode), drag: 'mark', label: t('a11y.board'),
       onChange: onCellChange
     });
     S.grid.size = S.puzzle.size;
@@ -305,7 +309,7 @@
     UI.dressBoard(S.grid, S.puzzle.regions);
     UI.guide(S.grid, S.puzzle.regions, $('board'));
     if (snap) { S.grid.restore(snap); }
-    if (!S.over && S.hearts === 0) { S.grid.lock(true); }  /* 언어를 바꿔 다시 그려도 잠금 유지 */
+    if (!S.over && S.hearts === 0) { S.grid.lock(true); }  /* 언어·입력 방식을 바꿔 다시 그려도 잠금 유지 */
     refreshFlags();
   }
 
@@ -325,7 +329,7 @@
     pauseTimer();
     S.stash = {
       id: S.puzzle.id, snap: S.grid.snapshot(), elapsed: S.elapsed, mistakes: S.mistakes, hints: S.hints,
-      reveals: S.reveals, hintRows: S.hintRows, cleared: S.cleared, canceled: S.canceled, lastMiss: S.lastMiss, bankUsed: S.bankUsed, hearts: S.hearts
+      reveals: S.reveals, hintRows: S.hintRows, cleared: S.cleared, canceled: S.canceled, lastMiss: S.lastMiss, bankUsed: S.bankUsed, hearts: S.hearts, assist: S.assist
     };
   }
   function unstash() {
@@ -336,9 +340,11 @@
     S.started = true;
     clearHint(); endGuide();
     S.grid.restore(k.snap); refreshFlags();
-    S.canceled = k.canceled; S.lastMiss = k.lastMiss; renderCancel();
+    S.canceled = k.canceled; S.lastMiss = k.lastMiss; S.assist = !!k.assist;
+    /* 1.12.0: 하트 0개로 두고 갔던 판은 비우지 않고 세 갈래 선택지를 다시 띄운다 */
+    if (S.hearts === 0) { S.grid.lock(true); }
+    renderCancel(); renderOut();
     resumeTimer(); renderStat(); renderTools();
-    refill(S.puzzle);
   }
   function goLevel(lv) {
     if (!S.pack || (lv === S.level && !S.over)) { return; }
@@ -353,7 +359,7 @@
     S.puzzle = p; S.mode = mode; S.over = false; S.started = false; S.run = (S.run || 0) + 1;
     S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false; S.reward = null;
     S.bankUsed = 0; S.bankNote = null; S.combo = 0; S.hearts = maxHearts();
-    S.canceled = false; S.lastMiss = null; renderCancel();
+    S.canceled = false; S.lastMiss = null; S.assist = false; S.zenRun = false; renderCancel(); renderOut();
     P.gameplayStart();
     FX.reset();
     if (mode === 'daily') { S.level = 'daily'; }
@@ -370,7 +376,7 @@
     /* 결과 화면 버튼(다음 스테이지·한 판 더)이 사라지면 키보드 초점을 판으로 */
     if (fromResult) { S.grid.cellEl(0, 0).focus({ preventScroll: true }); }
     S.now = Date.now();
-    renderStat(); renderAuto(); renderTools();
+    renderStat(); renderAuto(); renderModes(); renderTools();
     bossSay('intro');
     mountHud();
     maybeTour();
@@ -399,6 +405,35 @@
   function autoOn() { return S.auto && !(S.mode === 'journey' && S.rules.noAuto); }
   function decorate() { if (S.grid && S.puzzle && S.grid.size === S.puzzle.size) { UI.decorate(S.grid, S.puzzle.regions, stateGrid(), autoOn(), t('auto.cell')); } }
   function renderAuto() { $('autoBtn').setAttribute('aria-pressed', autoOn() ? 'true' : 'false'); $('autoBtn').disabled = S.mode === 'journey' && S.rules.noAuto; }
+  /* 1.12.0 입력 방식 칩 [× | 👑 | 순환] — 순환이 기본, 고른 방식은 이 기기에 남는다. 판은 그대로 두고 탭 차례만 바꾼다 */
+  function renderModes() {
+    Array.prototype.forEach.call($('chips').querySelectorAll('button[data-mode]'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-mode') === S.inMode ? 'true' : 'false');
+    });
+    var z = $('zenBtn'), ok = !!S.puzzle && zenOk();
+    z.hidden = !ok;
+    z.setAttribute('aria-pressed', ok && S.zen ? 'true' : 'false');
+    $('missVal').classList.toggle('q-zen', ok && S.zen);
+  }
+  function setMode(m) {
+    m = UI.modeOf(m);
+    if (m === S.inMode) { renderModes(); return; }
+    S.inMode = m; store('mode', m);
+    if (S.grid && !S.over) {
+      var had = $('board').contains(document.activeElement), at = had && document.activeElement.closest('.mmg-cell');
+      buildGrid(S.grid.snapshot()); decorate();
+      if (at) { S.grid.cellEl(+at.getAttribute('data-r'), +at.getAttribute('data-c')).focus({ preventScroll: true }); }
+    }
+    renderModes(); renderTools();
+    say(t('mode.say.' + m));
+  }
+  function toggleZen() {
+    if (!zenOk()) { return; }
+    S.zen = !S.zen; store('zen', S.zen ? 1 : 0);
+    if (S.zen && S.started && !S.over) { S.zenRun = true; }
+    renderModes(); renderStat();
+    say(t(S.zen ? 'zen.on' : 'zen.off'));
+  }
   function toggleAuto() { S.auto = !S.auto; store('auto', S.auto ? 1 : 0); renderAuto(); if (!S.over) { decorate(); } }
 
   function onCellChange(r, c, from, to, how) {
@@ -407,6 +442,7 @@
     endGuide();
     if (S.lastMiss && how !== 'undo') { S.lastMiss.fresh = false; }
     if (to === 'mark' && how === 'tap') { Comfort.marked(r, c, Date.now()); }
+    if ((how === 'tap' || how === 'drag') && zenOn()) { S.zenRun = true; }
     if ((how === 'tap' || how === 'drag') && !S.started) {
       S.started = true; startTimer();
       if (friendNow()) { track('challenge_start', { app_id: APP }); }
@@ -439,23 +475,45 @@
     if (E.solved(S.puzzle.regions, stateGrid())) { finish(); }
   }
 
-  /* 오답: 하트 -1, 판 흔들기, 도발 한 줄(부딪힌 이유가 있으면 이어서). 0개면 잠깐 보여 준 뒤 판을 비운다 */
+  /* 오답: 하트 -1, 판 흔들기, 도발 한 줄(부딪힌 이유가 있으면 이어서).
+     1.12.0: 젠 모드면 하트는 그대로(실수 수만 센다). 0개가 되면 판을 비우지 않고 판 위에 세 갈래 선택지를 띄운다 */
   function loseHeart(why) {
     S.mistakes += 1;
-    S.hearts = Math.max(0, S.hearts - 1);
+    var zen = zenOn();
+    if (!zen) { S.hearts = Math.max(0, S.hearts - 1); }
     renderStat();
     var frame = $('board').parentNode;
     frame.classList.remove('q-shake'); void frame.offsetWidth; frame.classList.add('q-shake');
-    if (S.hearts > 0) { say((S.mode === 'journey' && S.stage.boss ? J.chapter(S.stage, lang()).miss : t('taunt.' + (S.mistakes % 3))) + (why ? ' ' + t('why.' + why) : ''), true); return; }
+    if (zen || S.hearts > 0) { say((S.mode === 'journey' && S.stage.boss ? J.chapter(S.stage, lang()).miss : t(zen ? 'zen.miss' : 'taunt.' + (S.mistakes % 3))) + (why ? ' ' + t('why.' + why) : ''), true); return; }
     say(t('heart.out'), true);
-    /* 실수 취소가 남아 있으면 누를 시간을 더 준다. 그동안 판은 잠근다 */
-    var p = S.puzzle, at = S.mistakes, run = S.run;
-    S.grid.lock(true); renderCancel();
-    window.clearTimeout(S.refill);  /* 되돌리기·다시 도전 전에 건 타이머가 새 판을 일찍 비우지 않게 */
-    S.refill = window.setTimeout(function () { if (S.run === run && S.mistakes === at) { refill(p); } }, S.canceled ? 1200 : 4000);
+    window.clearTimeout(S.refill);  /* 예전(1.11.0까지) 자동 비우기 타이머는 더 걸지 않는다 */
+    var inBoard = $('board').contains(document.activeElement);
+    S.grid.lock(true); renderCancel(); renderOut();
+    if (inBoard) { var f = $('outBox').querySelector('button:not([hidden])'); if (f) { f.focus({ preventScroll: true }); } }
+  }
+  /* 하트 0개 선택지: [실수 취소](판마다 1번 무료가 남았을 때) · [이 판 계속 풀기] · [처음부터 다시] */
+  function renderOut() {
+    var out = !!S.puzzle && !S.over && S.hearts === 0;
+    $('outBox').hidden = !out;
+    $('outCx').hidden = !out || S.canceled || !S.lastMiss;
+  }
+  /* 하트를 다시 채우고 판을 그대로 이어 푼다. 이 판은 「완주」로만 남는다(등급 클리어, 내 최고·별 조건 없음) */
+  function continueBoard() {
+    if (S.over || S.hearts > 0) { return; }
+    S.assist = true; S.hearts = maxHearts(); S.lastMiss = null;
+    S.grid.lock(false); clearHint();
+    renderOut(); renderCancel(); renderStat(); renderTools();
+    say(t('out.goSay'));
+    FX.hud({ hearts: S.hearts, lang: lang() });
+    S.grid.cellEl(0, 0).focus({ preventScroll: true });
+  }
+  function restartBoard() {
+    if (S.over || S.hearts > 0) { return; }
+    refill(S.puzzle); clearHint(); say(t('out.resetSay'));
+    S.grid.cellEl(0, 0).focus({ preventScroll: true });
   }
   /* 판마다 1번 무료 「실수 취소」: 마지막 오답 왕관을 되돌리고 하트·실수를 돌려준다. 대신 그 판의 등급은 S까지 */
-  function renderCancel() { $('cxRow').hidden = S.over || S.canceled || !S.lastMiss; }
+  function renderCancel() { $('cxRow').hidden = S.over || S.canceled || !S.lastMiss || S.hearts === 0; }
   function cancelMistake() {
     var m = S.lastMiss;
     if (S.over || S.canceled || !m) { return; }
@@ -465,14 +523,14 @@
     if (S.grid.get(m.r, m.c) === 'place') {
       if (m.fresh && S.grid.canUndo()) { S.grid.undo(); } else { S.grid.set(m.r, m.c, m.from, 'api'); }
     }
-    renderCancel(); renderStat(); renderTools(); say(t('cx.done'));
+    renderCancel(); renderOut(); renderStat(); renderTools(); say(t('cx.done'));
     FX.hud({ hearts: S.hearts, lang: lang() });
   }
   /* 시간·실수·힌트 기록은 그대로 두고 판과 하트만 새로 */
   function refill(p) {
     if (S.over || S.puzzle !== p || S.hearts > 0) { return; }
     S.grid.clear(); S.cleared = null; S.combo = 0; S.hearts = maxHearts(); FX.reset();
-    S.ctx = null; S.lastMiss = null; S.grid.lock(false); renderCancel(); refreshFlags(); renderStat(); renderTools();
+    S.ctx = null; S.lastMiss = null; S.grid.lock(false); renderCancel(); renderOut(); refreshFlags(); renderStat(); renderTools();
     mountHud();
   }
 
@@ -585,14 +643,15 @@
     Gate.offer({
       app: APP, placement: 'mistake_undo', limit: 1,
       give: { ko: t('ad.mistakeGive'), en: t('ad.mistakeGive') },
-      onReward: function () { S.mistakes = Math.max(0, S.mistakes - 1); S.hearts = Math.min(maxHearts(), S.hearts + 1); S.grid.lock(false); renderStat(); }
+      onReward: function () { S.mistakes = Math.max(0, S.mistakes - 1); S.hearts = Math.min(maxHearts(), S.hearts + 1); S.grid.lock(false); renderStat(); renderCancel(); renderOut(); }
     }).then(function () { resumeTimer(); renderTools(); });
   }
 
   /* ---------- 끝났을 때 ---------- */
 
-  function gradeNow() { return UI.grade(S.puzzle.size, Math.round(S.elapsed / 1000), S.mistakes, S.canceled); }
+  function gradeNow() { return UI.capGrade(UI.grade(S.puzzle.size, Math.round(S.elapsed / 1000), S.mistakes, S.canceled), { assist: S.assist, zen: S.zenRun }); }
   function canceledDays() { var m = store('cx'); return m && typeof m === 'object' ? m : {}; }
+  function assistDays() { var m = store('assist'); return m && typeof m === 'object' ? m : {}; }
   /* 지금 판에 걸린 친구 기록(도전 링크로 연 바로 그 판에서만) */
   function friendNow() { return S.dare && S.puzzle && S.dare.id === S.puzzle.id ? S.dare : null; }
   /* 공유 글·카드의 재료. 정답(solution)은 넣지 않는다 */
@@ -696,7 +755,7 @@
     var d = log.daily(S.now);
     S.elapsed = d.time * 1000; S.hints = d.hints; S.mistakes = d.mistakes; S.hintRows = {};
     d.hintRows.forEach(function (r) { S.hintRows[r] = true; });
-    S.canceled = !!canceledDays()[Kit.dayKeyKST(S.now)]; S.lastMiss = null; renderCancel();
+    S.canceled = !!canceledDays()[Kit.dayKeyKST(S.now)]; S.assist = !!assistDays()[Kit.dayKeyKST(S.now)]; S.lastMiss = null; renderCancel();
   }
 
   /* 성깔 여왕 도감(collection.js): 같은 날 같은 판은 한 번만 주므로 여러 번 불러도 된다 */
@@ -717,15 +776,18 @@
     var scored = S.mode === 'daily';
     S.lastMiss = null; renderCancel();
     if (scored && S.canceled) { var cx = canceledDays(); cx[Kit.dayKeyKST(S.now)] = 1; store('cx', cx); }
+    if (scored && S.assist) { var as = assistDays(); as[Kit.dayKeyKST(S.now)] = 1; store('assist', as); }
+    renderOut();
     track('game_over', { app: APP, mode: S.mode, size: S.puzzle.size, hints: S.hints, mistakes: S.mistakes });
     if (scored) {
       log.finishDaily({ time: time, hints: S.hints, mistakes: S.mistakes, hintRows: Object.keys(S.hintRows).map(Number) }, S.now);
       useSavedDaily();
     }
-    if (S.mode === 'daily' || S.mode === 'practice') { S.newBest = saveBest(time); }
-    if (S.mode === 'archive') { saveArchive(S.archDate, { time: time, mistakes: S.mistakes, cx: S.canceled ? 1 : 0 }); }
+    /* 이어 푼 판·젠 모드 판은 내 최고 기록에 넣지 않는다 */
+    if ((S.mode === 'daily' || S.mode === 'practice') && !S.assist && !S.zenRun) { S.newBest = saveBest(time); }
+    if (S.mode === 'archive') { saveArchive(S.archDate, { time: time, mistakes: S.mistakes, cx: S.canceled ? 1 : 0, as: S.assist ? 1 : 0 }); }
     if (S.mode === 'journey') { saveJourney(time); }
-    S.bankNote = S.hints === 0 ? bankEarn() : null;
+    S.bankNote = S.hints === 0 && !S.assist ? bankEarn() : null;
     if (Habit) {
       Habit.finish({
         mode: S.mode, date: Kit.dayKeyKST(scored ? S.now : Date.now()), puzzleDate: S.mode === 'archive' ? S.archDate : null,
@@ -736,7 +798,7 @@
     S.reward = dexClaim();
     if (friendNow()) { track('challenge_finish', { app_id: APP, outcome: Share.verdict(time, S.dare.time).k }); }
     /* 이 방문에서 실수 없이 이어 푼 판 수 */
-    S.clearRun = S.mistakes || S.canceled ? 0 : (S.clearRun || 0) + 1;
+    S.clearRun = S.mistakes || S.canceled || S.assist ? 0 : (S.clearRun || 0) + 1;
     /* 축하 카드와 겹치지 않게 판 아랫줄에 */
     if (S.clearRun >= 2) { pop('🔥×' + S.clearRun, S.grid.cellEl(S.puzzle.size - 1, Math.floor(S.puzzle.size / 2))); }
     renderTools();
@@ -762,6 +824,8 @@
     $('gradeBadge').lastChild.textContent = t('grade.' + g);
     $('gradeWhy').textContent = g === 'gm' ? '' : S.canceled && g === 's' ? t('cx.cap') : t(g === 's' ? 'grade.next0' : 'grade.next', { g: t('grade.' + { s: 'gm', a: 's', c: 'a' }[g]), time: fmtTime(UI.goal[S.puzzle.size] * { s: 1, a: 2, c: 4 }[g]), m: { s: 0, a: 1, c: 3 }[g] });
     if (S.canceled) { $('gradeWhy').textContent = t('cx.used') + ($('gradeWhy').textContent ? ' · ' + $('gradeWhy').textContent : ''); }
+    if (S.assist) { $('gradeWhy').textContent = t('out.gradeWhy'); }
+    else if (S.zenRun) { $('gradeWhy').textContent = t('zen.gradeWhy'); }
     renderChallenge(); prepareCard();
     if ($('banner').classList.contains('q-dare')) { hideBanner(); }
     $('shareMsg').textContent = ''; $('shareText').hidden = true;
@@ -806,7 +870,7 @@
     var a = store('arch'), old;
     if (!a || typeof a !== 'object') { a = {}; }
     old = a[date];
-    if (!old || !(old.time <= res.time)) { a[date] = res; store('arch', a); }
+    if (res.as ? !old : (!old || old.as || !(old.time <= res.time))) { a[date] = res; store('arch', a); }
   }
   /* 그날 바로 푼 기록과 나중에 다시 푼 기록 중 빠른 쪽 */
   function doneOn(date) {
@@ -855,13 +919,15 @@
     track('journey_map', { app_id: APP });
   }
   function saveJourney(time) {
-    var res = { time: time, mistakes: S.mistakes, hints: S.hints, canceled: S.canceled }, got = J.starMarks(res, S.puzzle.size);
-    S.firstClear = !journey().s[S.stage.no];
-    journeyMem = J.record(journey(), S.stage.no, got.n, time);
+    var got = J.starMarks(journeyRes(time), S.puzzle.size), old = journey().s[S.stage.no];
+    S.firstClear = !old;
+    /* 이어 푼 판은 별 1개(완주)만, 최고 시간도 바꾸지 않는다 */
+    journeyMem = J.record(journey(), S.stage.no, got.n, S.assist && old ? old.t : time);
     store('journey', journeyMem);
     track('journey_clear', { app_id: APP, stage: S.stage.no, stars: got.n });
     renderJourneyEntry();
   }
+  function journeyRes(time) { return { time: S.assist ? Infinity : time, mistakes: S.mistakes, hints: S.hints, canceled: S.canceled || S.assist }; }
   function showJourneyResult(time) {
     var on = S.mode === 'journey';
     $('result').classList.toggle('result--journey', on);
@@ -869,7 +935,7 @@
     if (!on) { return; }
     $('resultTitle').textContent = S.stage.boss ? J.txt(lang(), 'winBoss', { boss: J.chapter(S.stage, lang()).boss }) : J.txt(lang(), 'win', { s: S.stage.label });
     J.renderResult($('journeyResult'), {
-      stage: S.stage, res: { time: time, mistakes: S.mistakes, hints: S.hints, canceled: S.canceled }, size: S.puzzle.size, firstClear: S.firstClear, lang: lang(),
+      stage: S.stage, res: journeyRes(time), size: S.puzzle.size, firstClear: S.firstClear, lang: lang(),
       onNext: startStage, onRetry: function () { startStage(S.stage); }, onMap: openJourney
     });
   }
@@ -995,6 +1061,26 @@
   $('crownIcon').innerHTML = UI.crownSvg();
   Comfort.mount({ t: t, get: function (r, c) { return S.grid && S.grid.get(r, c); }, say: function (m) { say(m); }, pause: pauseTimer });
   $('cxBtn').addEventListener('click', cancelMistake);
+  $('outCx').addEventListener('click', cancelMistake);
+  $('outGo').addEventListener('click', continueBoard);
+  $('outReset').addEventListener('click', restartBoard);
+  $('chips').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) { return; }
+    if (b.id === 'zenBtn') { toggleZen(); return; }
+    setMode(b.getAttribute('data-mode'));
+  });
+  /* 데스크톱 오른쪽 클릭: 빈칸 ↔ × 바로 바꾸기(왕관은 그대로). 브라우저 메뉴는 판 위에서만 막는다.
+     손가락으로 길게 누를 때 뜨는 메뉴도 막지만 칸은 바꾸지 않는다(끌기·탭과 겹치지 않게) */
+  $('board').addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    if (e.pointerType && e.pointerType !== 'mouse') { return; }
+    var el = e.target.closest && e.target.closest('.mmg-cell');
+    if (!el || !S.grid || S.over || S.grid.isLocked()) { return; }
+    var r = +el.getAttribute('data-r'), c = +el.getAttribute('data-c'), now = S.grid.get(r, c);
+    if (now === 'place') { return; }
+    S.grid.set(r, c, now === 'mark' ? 'empty' : 'mark', 'tap');
+  });
   $('levels').addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (b) { goLevel(b.getAttribute('data-lv')); }
@@ -1006,6 +1092,7 @@
   renderSound();
   $('streakIcon').innerHTML = UI.flameSvg();
   S.auto = store('auto') !== 0; renderAuto();
+  S.inMode = UI.modeOf(store('mode')); S.zen = store('zen') === 1;
   $('autoBtn').addEventListener('click', toggleAuto);
   $('archBtn').addEventListener('click', showArchive);
   if (Dex) { $('dexBtn').addEventListener('click', function () { pauseTimer(); Dex.openBook(lang(), resumeTimer); }); }

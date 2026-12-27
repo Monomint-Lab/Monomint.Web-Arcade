@@ -22,8 +22,7 @@
 
 .q-cx { display: flex; justify-content: center; align-items: flex-start; }
 .q-cx .mm-btn { min-height: 44px; font-size: 16px; }
-/* 실수 취소가 떠도 판 아래 도구 줄이 밀리지 않게: 안내 줄 자리를 나눠 쓰고, 탭 순서 줄은 자리만 남긴다 */
-.stage:has(.q-cx:not([hidden])) .chips { visibility: hidden; }
+/* 실수 취소가 떠도 판 아래 도구 줄이 밀리지 않게: 안내 줄 자리를 나눠 쓴다. 1.12.0부터 칩 줄은 입력 방식 버튼이라 숨기지 않는다 */
 @media not all and (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) {
   .stage:has(.q-cx:not([hidden])) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
   .stage:has(.q-cx:not([hidden])) > * { grid-column: 1 / -1; }

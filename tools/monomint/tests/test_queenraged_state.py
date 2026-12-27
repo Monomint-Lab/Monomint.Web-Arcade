@@ -94,14 +94,16 @@ class QueenState(unittest.TestCase):
                       " document.dispatchEvent(new Event('visibilitychange')); }", hidden)
 
     # ---------- 하트를 다 잃은 판 ----------
+    # 1.12.0: 하트 0개면 판을 비우지 않고 판 위에 세 갈래(실수 취소 · 이어 풀기 · 처음부터)를 띄운다
     def test_zero_hearts_survive_mode_switch(self):
         page = self.open()
         self.wrong(page, 3)
         self.assertEqual(self.S(page, "S.hearts"), 0)
         self.level(page, "easy")
         self.level(page, "daily")
-        self.assertEqual(self.crowns(page), 0, "틀린 판이 그대로 남으면 안 된다")
-        self.assertEqual(self.S(page, "[S.hearts, S.mistakes, S.grid.isLocked()]"), [3, 3, False])
+        self.assertEqual(self.crowns(page), 3, "하트 0개 판은 다른 난이도를 다녀와도 그대로 남는다")
+        self.assertEqual(self.S(page, "[S.hearts, S.mistakes, S.grid.isLocked()]"), [0, 3, True])
+        self.assertTrue(page.is_visible("#outBox"))
 
     def test_zero_hearts_tools_do_not_unlock(self):
         page = self.open()
@@ -111,7 +113,10 @@ class QueenState(unittest.TestCase):
             self.assertTrue(page.is_disabled(sel), sel)
         self.assertTrue(self.S(page, "S.grid.isLocked()"))
         page.clock.run_for(4100)
-        self.assertEqual(self.S(page, "[S.hearts, S.grid.isLocked()]"), [3, False])
+        self.assertEqual(self.S(page, "[S.hearts, S.grid.isLocked()]"), [0, True], "시간이 지나도 저절로 비우지 않는다")
+        page.click("#outGo")
+        self.assertEqual(self.S(page, "[S.hearts, S.grid.isLocked(), S.assist]"), [3, False, True])
+        self.assertEqual(self.crowns(page), 3)
         self.assertFalse(page.is_disabled("#hintBtn"))
 
     def test_zero_hearts_language_toggle_keeps_lock(self):
@@ -119,18 +124,19 @@ class QueenState(unittest.TestCase):
         self.wrong(page, 3)
         page.evaluate("() => window.MonoMintI18n.setLang('en')")
         self.assertTrue(self.S(page, "S.grid.isLocked()"))
+        self.assertTrue(page.is_visible("#outBox"))
 
-    def test_old_refill_timer_does_not_cut_new_one(self):
+    def test_zero_hearts_cancel_then_reset(self):
         page = self.open()
         self.wrong(page, 3)
-        page.click("#cxBtn")                      # 4초 타이머가 걸린 채 되돌리고
-        page.clock.run_for(3000)
+        page.click("#outCx")                      # 무료 실수 취소 1번
+        self.assertEqual(self.S(page, "[S.hearts, S.canceled, S.grid.isLocked()]"), [1, True, False])
         sol = self.S(page, "S.puzzle.solution")
-        self.crown(page, 3, (sol[3] + 1) % len(sol))  # 다시 0 → 1.2초 뒤에 비워야 한다
-        page.clock.run_for(1100)                  # 옛 타이머 만기
-        self.assertEqual(self.S(page, "S.hearts"), 0)
-        page.clock.run_for(300)
-        self.assertEqual(self.S(page, "S.hearts"), 3)
+        self.crown(page, 3, (sol[3] + 1) % len(sol))  # 다시 0 → 취소 버튼은 이미 썼다
+        self.assertTrue(page.is_hidden("#outCx"))
+        page.click("#outReset")
+        self.assertEqual(self.S(page, "[S.hearts, S.grid.isLocked()]"), [3, False])
+        self.assertEqual(self.crowns(page), 0)
 
     # ---------- 타이머 ----------
     def test_timer_stays_paused_behind_dialog_after_tab_switch(self):

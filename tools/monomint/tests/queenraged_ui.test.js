@@ -108,3 +108,63 @@ test('settled(): a right crown dims its row, column and region, a clashing one d
   d = UI.settled(p.regions, st);
   assert.ok(d.every((row) => row.every((v) => v === false)));
 });
+
+/* 1.12.0 입력 방식 칩 · 젠 모드 · 하트 0 이어 풀기 */
+test('cycleFor(): each input mode taps through its own states, unknown falls back to cycle', () => {
+  assert.deepStrictEqual(UI.cycleFor('cycle'), ['empty', 'mark', 'place']);
+  assert.deepStrictEqual(UI.cycleFor('mark'), ['mark', 'empty']);
+  assert.deepStrictEqual(UI.cycleFor('crown'), ['place', 'empty']);
+  assert.deepStrictEqual(UI.cycleFor('weird'), ['empty', 'mark', 'place']);
+  const a = UI.cycleFor('mark'); a.push('x');
+  assert.deepStrictEqual(UI.cycleFor('mark'), ['mark', 'empty'], 'returns a copy');
+  // mm-grid tap(): next = cycle[(indexOf(state)+1) % len], a state outside the list goes to cycle[0]
+  const tap = (mode, st) => { const c = UI.cycleFor(mode); return c[(c.indexOf(st) + 1) % c.length]; };
+  assert.strictEqual(tap('mark', 'empty'), 'mark');
+  assert.strictEqual(tap('mark', 'mark'), 'empty');
+  assert.strictEqual(tap('mark', 'place'), 'mark', '× mode on a crown swaps it for ×');
+  assert.strictEqual(tap('crown', 'empty'), 'place');
+  assert.strictEqual(tap('crown', 'mark'), 'place');
+  assert.strictEqual(tap('crown', 'place'), 'empty');
+  assert.strictEqual(tap('cycle', 'empty'), 'mark');
+  assert.strictEqual(tap('cycle', 'mark'), 'place');
+  assert.strictEqual(tap('cycle', 'place'), 'empty');
+});
+
+test('modeOf(): stored values outside the three modes read as cycle', () => {
+  assert.strictEqual(UI.modeOf('mark'), 'mark');
+  assert.strictEqual(UI.modeOf('crown'), 'crown');
+  for (const v of [undefined, null, 0, '', 'place', 'toString']) { assert.strictEqual(UI.modeOf(v), 'cycle', String(v)); }
+});
+
+test('zenAllowed(): practice and non-boss journey only — daily, archive and bosses keep the 3-heart rule', () => {
+  assert.strictEqual(UI.zenAllowed('practice', false), true);
+  assert.strictEqual(UI.zenAllowed('journey', false), true);
+  assert.strictEqual(UI.zenAllowed('journey', true), false);
+  assert.strictEqual(UI.zenAllowed('daily', false), false);
+  assert.strictEqual(UI.zenAllowed('archive', false), false);
+});
+
+test('capGrade(): zen tops out at S, a refilled board counts as a finish only', () => {
+  for (const g of ['gm', 's', 'a', 'c']) {
+    assert.strictEqual(UI.capGrade(g, {}), g);
+    assert.strictEqual(UI.capGrade(g, { assist: true }), 'c');
+    assert.strictEqual(UI.capGrade(g, { assist: true, zen: true }), 'c');
+  }
+  assert.strictEqual(UI.capGrade('gm', { zen: true }), 's');
+  assert.strictEqual(UI.capGrade('a', { zen: true }), 'a');
+});
+
+test('Phase 3 copy: every new key has a KO and an EN line, and the hearts-out line no longer says the board is wiped', () => {
+  global.window = global.window || {};
+  delete require.cache[require.resolve(path.join(APP, 'i18n.js'))];
+  require(path.join(APP, 'i18n.js'));
+  const D = global.window.MM_I18N;
+  const keys = ['mode.group', 'mode.mark', 'mode.crown', 'mode.cycle', 'mode.say.mark', 'mode.say.crown', 'mode.say.cycle',
+    'zen.btn', 'zen.title', 'zen.on', 'zen.off', 'zen.miss', 'zen.gradeWhy',
+    'out.title', 'out.cx', 'out.go', 'out.goNote', 'out.reset', 'out.goSay', 'out.resetSay', 'out.gradeWhy'];
+  for (const k of keys) {
+    assert.ok(D.ko[k] && D.en[k], k);
+    assert.ok(!/[가-힣]/.test(D.en[k]), 'EN has no Korean: ' + k);
+  }
+  assert.ok(!/비우/.test(D.ko['heart.out']) && !/Clearing/.test(D.en['heart.out']));
+});

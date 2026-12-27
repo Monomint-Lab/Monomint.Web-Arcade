@@ -164,6 +164,7 @@
     var fireN = cards.filter(function (c) { return c.el === 'fire'; }).length;
     j.cards.forEach(function (c) {
       var base = TIER_CHIPS[c.tier] * (1 + 0.25 * level(st, c.id)) * (lent[c.id] ? 0.5 : 1);
+      if (!lent[c.id] && st.owned) base *= 1 + C.setBonus(st, c.reg).chip;   /* 지역 세트 효과 */
       var m = C.matchup(c.el, foe.el), why = '';
       if (m < 1 && c.skill === 'pierce') m = 1;
       if (r.rule === 'same' && c.el === foe.el) m *= 0.5;

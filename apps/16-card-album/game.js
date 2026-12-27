@@ -26,7 +26,7 @@
   })();
   var KEY = DEV ? 'monomint.cardalbum.dev' : 'monomint.cardalbum.v2';   /* 개발자 모드 keeps its own save */
   var OLD_KEY = 'monomint.cardalbum.v1';
-  var VERSION = '2.15.0';
+  var VERSION = '2.16.0';
   var $ = function (id) { return document.getElementById(id); };
   var reduce = false;
   try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -76,11 +76,13 @@
 
   /* ---------- screens ---------- */
   var SCREENS = { home: 'startScreen', pack: 'packScreen', album: 'albumScreen', mini: 'playScreen', result: 'resultPanel', deck: 'deckScreen', battle: 'battleScreen', map: 'mapScreen',
-    hub: 'miniHub', mem: 'memScreen', quiz: 'quizScreen', run: 'runScreen', poker: 'pokerScreen' };
+    hub: 'miniHub', mem: 'memScreen', quiz: 'quizScreen', run: 'runScreen', poker: 'pokerScreen', ten: 'tenScreen' };
+  var TAB_SCREENS = { home: 'home', album: 'album', deck: 'deck', run: 'run', hub: 'home', map: 'home' };
   var screen = 'home';
   var view = 'kr';           // region the album shows
   function show(name) {
     screen = name;
+    clearFloating(name);
     for (var k in SCREENS) $(SCREENS[k]).hidden = (k !== name);
     $('app').classList.toggle('is-pack', name === 'pack');
     $('app').setAttribute('data-screen', name);   /* the odds table and links show on home and album only */
@@ -93,7 +95,29 @@
     if (name === 'poker') renderPoker();
     renderWallets();
     renderGoalEntry();
-    if (name !== 'pack') goalCheck();   /* never over the pack reveal: it waits for the next screen */
+    renderTabs();
+    lockScroll();
+    if (name !== 'pack' && name !== 'ten') goalCheck();   /* never over a pack reveal: it waits for the next screen */
+  }
+  /* words and numbers still floating from the last screen don't follow to the next one */
+  function clearFloating(name) {
+    var sel = '.skill-cast, .dmg' + (name === 'pack' || name === 'ten' ? ', .gl-toast' : ''), els = document.body.querySelectorAll(sel);
+    for (var i = 0; i < els.length; i++) els[i].parentNode.removeChild(els[i]);
+  }
+  function renderTabs() {
+    var nav = $('tabbar'), on = TAB_SCREENS[screen];
+    nav.hidden = !on;
+    document.body.classList.toggle('has-tabs', !!on);
+    var bs = nav.querySelectorAll('[data-tab]');
+    for (var i = 0; i < bs.length; i++) {
+      if (bs[i].getAttribute('data-tab') === on) bs[i].setAttribute('aria-current', 'page'); else bs[i].removeAttribute('aria-current');
+    }
+  }
+  /* one scrollbar only: while a sheet is open (or a pack is being opened) the page behind doesn't scroll */
+  function lockScroll() {
+    var open = !!document.querySelector('.sheet:not([hidden])');
+    if (open) { var toast = document.querySelector('.gl-toast'); if (toast) toast.parentNode.removeChild(toast); }
+    document.documentElement.classList.toggle('is-locked', open || screen === 'pack');
   }
 
   /* ---------- card markup (printed trading card) ---------- */
@@ -102,14 +126,15 @@
     var c = C.BY_ID[id], R = C.RARITIES[c.tier], rg = C.REG[c.reg];
     var foot = c.keep ? rg.code + ' · KEEPSAKE' : rg.code + ' ' + pad3(c.n) + '/' + pad3(C.REGION_SIZE);
     /* collected copies show on the card: Lv5 a silver frame, Lv9 a gold one (same picture) */
+    var hp = o.stats ? o.stats.hp : c.hp, atk = o.stats ? o.stats.atk : c.atk;
     var cnt = c.keep || o.plain ? 0 : (st.owned[id] || 0), vr = cnt >= 9 ? 2 : cnt >= 5 ? 1 : 0;
     return '<div class="mc r-' + c.r + (c.keep ? ' is-keep' : '') + (vr ? ' vr-' + vr : '') + (o.sm ? ' mc--sm' : '') + (o.md ? ' mc--md' : '') + '" style="--el:' + C.ELEMENTS[c.el].color + '">' +
       '<div class="mc-face"><div class="mc-in">' +
-        '<p class="mc-top"><span class="mc-name">' + esc(nameOf(c)) + '</span><span class="mc-hp num">' + t('hp') + ' <em>' + c.hp + '</em></span></p>' +
+        '<p class="mc-top"><span class="mc-name">' + esc(nameOf(c)) + '</span><span class="mc-hp num">' + t('hp') + ' <em>' + hp + '</em></span></p>' +
         '<div class="mc-art">' + C.art(id, false, 'card') + '<i class="mc-foil"></i></div>' +
         '<p class="mc-type"><i class="pip"></i>' + elName(c.el) + '<span class="reg">' + esc(regName(c.reg)) + '</span></p>' +
         '<p class="mc-skill"><b>' + esc(skillName(c)) + '</b><span>' + esc(skillDesc(c)) + '</span></p>' +
-        '<p class="mc-stats"><span>' + t('atk') + '<b>' + c.atk + '</b></span><span>' + t('hp') + '<b>' + c.hp + '</b></span></p>' +
+        '<p class="mc-stats"><span>' + t('atk') + '<b class="mc-atk-v">' + atk + '</b></span><span>' + t('hp') + '<b class="mc-hp-v">' + hp + '</b></span></p>' +
         '<p class="mc-foot"><span>' + foot + '</span><span class="mc-rar">' + R.code + ' ' + R.mark + '</span></p>' +
       '</div><i class="mc-foil"></i><i class="mc-glitter"></i><span class="mc-frame">' + C.frame(id) + '<i class="mc-rim"></i></span></div>' +
       '<i class="mc-glare"></i>' + (vr ? '<i class="mc-vr" aria-hidden="true"></i><b class="mc-vr-tag">' + (vr === 2 ? 'Lv9' : 'Lv5') + '</b>' : '') + (o.isNew ? '<b class="mc-new">' + t('newBadge') + '</b>' : '') + '</div>';
@@ -150,6 +175,7 @@
     }).join('');
     var on = box.querySelector('[aria-pressed="true"]');
     if (on && box.scrollTo) { var x = on.offsetLeft - 16; box.scrollLeft = Math.max(0, x - (box.clientWidth - on.offsetWidth) / 2); }
+    box.classList.toggle('has-more', box.scrollLeft + box.clientWidth < box.scrollWidth - 4);
   }
 
   /* ---------- 전시관 지도: the ten regions as stops along one path ---------- */
@@ -192,7 +218,16 @@
     pb.firstElementChild.textContent = pb.disabled ? t('premiumNeed', { n: fmt(C.PREMIUM_PRICE - st.coins) }) : t('openPremium');
     pb.classList.toggle('has-price', !pb.disabled);
     pb.setAttribute('aria-label', pb.disabled ? t('premiumNeed', { n: fmt(C.PREMIUM_PRICE - st.coins) }) : t('a11y.premium', { p: fmt(C.PREMIUM_PRICE) }));
+    var tb = $('tenBtn'), tenPrice = C.PACK_PRICE * C.TEN, tenShort = tenPrice - st.coins;
+    tb.disabled = tenShort > 0;
+    tb.firstElementChild.textContent = tb.disabled ? t('ten.need', { n: fmt(tenShort) }) : t('ten.open');
+    tb.classList.toggle('has-price', !tb.disabled);
     renderAtt();
+    renderWkCount();
+    var se = C.season(st, today()), ready = C.seasonReady(st, today());
+    $('seasonSub').textContent = t('season.sub', { n: Math.floor(se.stars / C.SEASON_PER_TIER), all: C.SEASON_TIERS, d: C.seasonDaysLeft(today()) });
+    tileBadge($('seasonBtn'), ready, t('season.readyA11y', { n: ready }));
+    fadeRegions();
     var dp = P && P.dailyPlan(today());
     if (dp) {
       var dOpen = P.dailyOpen(st, today()), wOpen = P.weekendOpen(st, wkToday());
@@ -200,6 +235,27 @@
         : dOpen ? t('runSubDaily', { reg: regName(dp.reg) }) : t('runSub');
     }
     homeExtras();
+  }
+  /* how long until the weekend boss, or how long it still stays */
+  function renderWkCount() {
+    var box = $('wkCount'); if (!box || !P) return;
+    var d = wkToday(), wk = P.weekendKey(d);
+    if (wk) {
+      var w = st.weekend && st.weekend.wk === wk ? st.weekend : null;
+      var sunday = new Date(Date.parse(wk) + 86400000).toISOString().slice(0, 10);
+      var end = new Date(sunday + 'T23:59:59'), h = Math.max(1, Math.ceil((end - new Date()) / 3600000));
+      box.textContent = w && w.won ? t('wkc.won') : t('wkc.open', { n: Math.min(48, h) });
+    } else {
+      var left = Math.round((Date.parse(P.nextWeekend(d)) - Date.parse(d)) / 86400000);
+      box.textContent = t('wkc.in', { n: left });
+    }
+  }
+  /* a fade on the right edge says the region strip scrolls */
+  function fadeRegions() {
+    ['regionList', 'albumRegions', 'runRegions'].forEach(function (id) {
+      var el = $(id); if (!el) return;
+      el.classList.toggle('has-more', el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    });
   }
   /* home extras: "something waiting" badges, a first-session guide and a wallet bump.
      Nothing new is saved: the guide reads st.packs / owned cards and keeps its step in
@@ -264,6 +320,7 @@
   function claimAtt() {
     var res = C.attend(st, rnd, today());
     if (!res) return;
+    C.addStars(st, 1, today());
     save();
     if (SND) SND.coin();
     var btn = $('attBtn');
@@ -286,6 +343,8 @@
     if (glSeen !== null && n > glSeen) goalToast();
     glSeen = n;
   }
+  /* goals that filled up by a QA / developer tool don't announce themselves */
+  function quietGoals() { glSeen = C.goalsReady(st).length; }
   function goalToast() {
     var old = document.querySelector('.gl-toast'); if (old && old.parentNode) old.parentNode.removeChild(old);
     var b = document.createElement('p'); b.className = 'gl-toast' + (reduce ? ' is-still' : ''); b.setAttribute('aria-hidden', 'true');
@@ -319,10 +378,34 @@
       var list = by[k].sort(function (a, b) { return a.r - b.r || a.i - b.i; });
       return { k: k, i: i, list: list, top: list[0].r };
     }).sort(function (a, b) { return a.top - b.top || a.i - b.i; });
-    $('glList').innerHTML = groups.map(function (o) {
-      return '<section class="gl-group" data-group="' + o.k + '"><h3 class="gl-h">' + goalGroupHead(o.k) + '</h3><ol class="gl-rows">' +
-        o.list.map(function (x) { return goalRow(x.g); }).join('') + '</ol></section>';
+    /* rewards that are waiting come first, in their own block */
+    var ready = C.GOALS.filter(function (g) { return goalRank(g) === 0; });
+    var html = ready.length ? '<section class="gl-group gl-ready" data-group="ready"><h3 class="gl-h"><span>' + esc(t('goal.g.ready')) + '</span><span class="num">' + ready.length + '</span></h3><ol class="gl-rows">' +
+      ready.map(goalRow).join('') + '</ol></section>' : '';
+    html += groups.map(function (o) {
+      var rows = o.list.filter(function (x) { return x.r !== 0; });
+      return rows.length ? '<section class="gl-group" data-group="' + o.k + '"><h3 class="gl-h">' + goalGroupHead(o.k) + '</h3><ol class="gl-rows">' +
+        rows.map(function (x) { return goalRow(x.g); }).join('') + '</ol></section>' : '';
     }).join('');
+    $('glList').innerHTML = html;
+    var all = $('glAllBtn');
+    all.hidden = !ready.length;
+    all.textContent = t('goal.claimAll', { n: ready.length });
+  }
+  function claimAllUi() {
+    var res = C.claimAllGoals(st, today());
+    if (!res.ids.length) return 0;
+    save();
+    if (SND) SND.coin();
+    buzz(12);
+    coinsFly($('glAllBtn'), 10);
+    renderWallets();
+    renderGoals();
+    $('liveText').textContent = t('goal.gotAll', { c: res.ids.length, n: fmt(res.coins) });
+    quietGoals();
+    renderGoalEntry();
+    try { $('glClose').focus({ preventScroll: true }); } catch (e) {}
+    return res.coins;
   }
   function openGoals() {
     renderGoals();
@@ -345,7 +428,9 @@
       var box = document.createElement('ol'); box.innerHTML = goalRow(C.GOAL[id]);
       var row = box.firstChild; if (!reduce) row.classList.add('gl-pop');
       li.parentNode.replaceChild(row, li);
-      var sec = row.closest('.gl-group'); if (sec) sec.querySelector('.gl-h').innerHTML = goalGroupHead(sec.getAttribute('data-group'));
+      var sec = row.closest('.gl-group'); if (sec && sec.getAttribute('data-group') !== 'ready') sec.querySelector('.gl-h').innerHTML = goalGroupHead(sec.getAttribute('data-group'));
+      var left = C.goalsReady(st).length;
+      $('glAllBtn').hidden = !left; $('glAllBtn').textContent = t('goal.claimAll', { n: left });
     }
     $('liveText').textContent = t('goal.got', { name: goalName(id), n: fmt(n) });
     glSeen = C.goalsReady(st).length;
@@ -556,6 +641,7 @@
     var res = C.openPack(st, rnd, st.region, kind, today());
     if (!res) return null;
     lastKind = kind;
+    C.addStars(st, 1, today());
     save();
     showPack(res, kind);
     return res;
@@ -575,6 +661,8 @@
     $('packSum').textContent = '';
     if ($('packProg')) $('packProg').hidden = true;
     ['flipAllBtn', 'packDoneBtn', 'packAgainBtn'].forEach(function (id) { $(id).hidden = true; });
+    $('countDots').hidden = false;
+    $('packScreen').classList.remove('is-done');
     show('pack');
     if (SND) SND.crinkle();
     setTimeout(function () { try { wrap.focus({ preventScroll: true }); } catch (e) {} }, 50);
@@ -757,8 +845,8 @@
     var pcs = $('fan').children, stage = $('packStage');
     var W = stage.clientWidth || 390, H = stage.clientHeight || 600;
     var base = pcs[0] ? pcs[0].offsetWidth || 240 : 240;
-    var w = Math.min(124, (W - 28) / 3), s = w / base, h = w * 88 / 63, gap = 10;
-    var top = -H * 0.47 + Math.max(84, H * 0.16) + h / 2;
+    var gap = 10, w = Math.min(124, (W - 28) / 3, (H - 96) / 2 * 63 / 88), s = w / base, h = w * 88 / 63;
+    var top = -h / 2 - gap / 2 + 24;   /* the two rows sit in the middle, under the header */
     /* the best card takes the middle of the top row, under a spotlight */
     var bi = pack ? bestIndex() : -1, slots = [], free = [0, 2, 3, 4];
     for (var j = 0; j < pcs.length; j++) slots[j] = j === bi && pcs.length === 5 ? 1 : (pcs.length === 5 ? free.shift() : j);
@@ -779,12 +867,27 @@
     var fan = $('fan');
     holdEnd(); secClear();
     fan.classList.add('is-summary');
+    $('packScreen').classList.add('is-done');
+    $('countDots').hidden = true;
     layoutSummary();
     $('rays').className = 'rays';
-    setTag(cardAt(bestIndex()));
+    var best = cardAt(bestIndex()), tag = $('revealTag');
+    tag.className = 'reveal-tag is-result t-' + best.r;
+    tag.innerHTML = '<b>' + esc(t('packResult')) + '</b><small>' + esc(t('packBest', { rar: rar(best), name: nameOf(best) })) + '</small>';
+    /* a copy stays in the album; say so on the card itself */
+    var pcs = fan.children;
+    pack.res.cards.forEach(function (x, i) {
+      var old = pcs[i] && pcs[i].querySelector('.pc-dup'); if (old) old.parentNode.removeChild(old);
+      var up = pcs[i] && pcs[i].querySelector('.pc-up'); if (up) up.parentNode.removeChild(up);
+      if (x.isNew || !pcs[i]) return;
+      var d = document.createElement('b'); d.className = 'pc-dup';
+      d.textContent = t('dupBadge', { n: lvAt(i) });
+      pcs[i].appendChild(d);
+    });
     var nNew = pack.res.cards.filter(function (x) { return x.isNew; }).length;
     var txt = t('sumNew', { n: nNew }) + ' · ' + t('sumDup', { n: pack.res.cards.length - nNew });
     if (pack.res.guaranteed) txt += ' · ' + t('sumGuarantee');
+    if (pack.res.cards.length > nNew) txt += ' · ' + t('dupKept');
     /* a copy that pushes a card to 5 or 9 turns its frame silver or gold: say so */
     var seenUp = {}, ups = [];
     pack.res.cards.forEach(function (x) {
@@ -829,6 +932,129 @@
     show('album');
   }
 
+  /* ---------- 10팩 한 번에 ---------- */
+  var ten = null, tenTimers = [], tenPending = null;
+  function tenCelebrate() { if (!tenPending) return false; var reg = tenPending; tenPending = null; showDone(reg); return true; }
+  function tenStop() { tenTimers.forEach(clearTimeout); tenTimers = []; }
+  function buyTen() {
+    if (tenCelebrate()) return null;
+    var owned = {};
+    for (var id in st.owned) owned[id] = st.owned[id];
+    var packs = C.openTen(st, rnd, st.region, today());
+    if (!packs || !packs.length) return null;
+    C.addStars(st, packs.length, today());
+    save();
+    showTen(packs, owned);
+    return packs;
+  }
+  function showTen(packs, before) {
+    tenStop();
+    var cards = [], nNew = 0, shardsGot = 0, dupN = 0, guar = 0, completed = null;
+    packs.forEach(function (p) {
+      p.cards.forEach(function (x) {
+        var c = C.BY_ID[x.id];
+        cards.push({ id: x.id, isNew: x.isNew });
+        if (x.isNew) nNew++; else { dupN++; shardsGot += C.SHARD_GET[c.tier]; }
+      });
+      if (p.guaranteed) guar++;
+      if (p.completed) completed = p.reg;
+    });
+    /* weakest first, so the best card turns last and sits at the end */
+    cards.sort(function (a, b) { return C.BY_ID[a.id].tier - C.BY_ID[b.id].tier || (a.isNew ? 1 : 0) - (b.isNew ? 1 : 0); });
+    var ups = [];
+    Object.keys(st.owned).forEach(function (id) {
+      var a = before[id] || 0, b = st.owned[id] || 0;
+      if (b === a || !C.BY_ID[id] || C.BY_ID[id].keep) return;
+      if (a < 9 && b >= 9) ups.push(t('sumUp9', { name: nameOf(C.BY_ID[id]) }));
+      else if (a < 5 && b >= 5) ups.push(t('sumUp5', { name: nameOf(C.BY_ID[id]) }));
+    });
+    var reg = packs[0].reg;
+    ten = { cards: cards, reg: reg, done: false, nNew: nNew, dupN: dupN, shards: shardsGot, ups: ups, guar: guar, completed: completed };
+    $('tenGrid').innerHTML = cards.map(function (x, i) {
+      var c = C.BY_ID[x.id];
+      return '<button class="tc r-' + c.r + '" type="button" data-i="' + i + '" style="--tc:' + RC[c.r] + '" aria-label="' + esc(t('a11y.cardBack', { i: i + 1 })) + '"><span class="pc-in">' + backHTML() + cardHTML(x.id, { sm: true }) + '</span>' +
+        '<b class="tc-tag' + (x.isNew ? ' is-new' : '') + '">' + esc(x.isNew ? t('newBadge') : t('dupShort')) + '</b></button>';
+    }).join('');
+    $('tenSum').textContent = t('ten.opening', { name: regName(reg) });
+    $('tenSkip').hidden = false; $('tenDone').hidden = true; $('tenAgain').hidden = true;
+    show('ten');
+    if (SND) SND.tear();
+    if (reduce) { tenFinish(); return; }
+    var at = 300;
+    cards.forEach(function (x, i) {
+      var tier = C.BY_ID[x.id].tier;
+      at += tier >= 4 ? 620 : tier >= 3 ? 380 : tier >= 2 ? 160 : 55;
+      tenTimers.push(setTimeout(function () { tenFlip(i, true); if (i === cards.length - 1) tenTimers.push(setTimeout(tenFinish, 420)); }, at));
+    });
+  }
+  function tenFlip(i, loud) {
+    var el = $('tenGrid').children[i];
+    if (!el || !ten || el.classList.contains('is-flip')) return;
+    var c = C.BY_ID[ten.cards[i].id];
+    el.classList.add('is-flip');
+    el.setAttribute('aria-label', t('a11y.card', { name: nameOf(c), rar: rar(c) }));
+    if (!loud) return;
+    if (SND) SND.flip(c.tier);
+    if (c.tier >= 3) {
+      try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+      var p = centerOf(el); burst(p.x, p.y, TIER_FX[c.tier].n, TIER_FX[c.tier].c, 80 + c.tier * 16); wave(p.x, p.y, RC[c.r]);
+      buzz(c.tier >= 4 ? [15, 50, 30] : 18);
+    }
+  }
+  function tenFinish() {
+    if (!ten) return;
+    tenStop();
+    for (var i = 0; i < ten.cards.length; i++) tenFlip(i, false);
+    if (ten.done) return;
+    ten.done = true;
+    var last = ten.cards.length - 1, el = $('tenGrid').children[last];
+    if (el && C.BY_ID[ten.cards[last].id].tier >= 2) el.classList.add('is-best');
+    var parts = [t('ten.new', { n: ten.nNew }), t('ten.dup', { n: ten.dupN, s: fmt(ten.shards) })];
+    if (ten.guar) parts.push(t('ten.guar', { n: ten.guar }));
+    $('tenSum').innerHTML = '<b>' + esc(parts[0]) + '</b><span>' + esc(parts.slice(1).join(' · ')) + '</span>' +
+      (ten.ups.length ? '<span class="ten-up">' + esc(ten.ups.slice(0, 3).join(' · ') + (ten.ups.length > 3 ? ' +' + (ten.ups.length - 3) : '')) + '</span>' : '');
+    $('tenSkip').hidden = true; $('tenDone').hidden = false;
+    $('tenAgain').hidden = st.coins < C.PACK_PRICE * C.TEN;
+    if (SND && ten.nNew) SND.coin();
+    if (ten.completed) { tenPending = ten.completed; tenTimers.push(setTimeout(tenCelebrate, reduce ? 0 : 600)); }
+  }
+  function tenDone() { if (ten) view = ten.reg; ten = null; tenStop(); show('album'); tenCelebrate(); }
+
+  /* ---------- 4주 시즌 길 ---------- */
+  function rewardText(w) {
+    return w.pack ? t('season.rPack') : w.coins ? t('season.rCoins', { n: w.coins }) : t('season.rShards', { n: w.shards });
+  }
+  function renderSeason() {
+    var d = today(), se = C.season(st, d), reached = Math.floor(se.stars / C.SEASON_PER_TIER), ready = C.seasonReady(st, d), html = '';
+    $('seasonHead').textContent = t('season.head', { s: se.stars, all: C.SEASON_TIERS * C.SEASON_PER_TIER, d: C.seasonDaysLeft(d) });
+    for (var i = 1; i <= C.SEASON_TIERS; i++) {
+      var w = C.seasonReward(i), state = i <= se.claimed ? 'got' : i <= reached ? 'ready' : 'lock';
+      html += '<li class="sn-' + state + (w.pack ? ' is-pack' : '') + '"><b class="num">' + i + '</b><span>' + esc(rewardText(w)) + '</span><em>' + esc(t(state === 'got' ? 'season.gotState' : 'season.' + state)) + '</em></li>';
+    }
+    $('seasonList').innerHTML = html;
+    $('seasonClaim').disabled = !ready;
+    $('seasonClaim').textContent = ready ? t('season.claimN', { n: ready }) : t('season.claim');
+  }
+  function openSeason() {
+    renderSeason();
+    $('seasonSheet').hidden = false;
+    var cur = $('seasonList').querySelector('.sn-ready') || $('seasonList').querySelector('.sn-lock');
+    if (cur && st.season && st.season.claimed > 3) try { cur.scrollIntoView({ block: 'center' }); } catch (e) {}
+    else $('seasonSheet').querySelector('.sheet-in').scrollTop = 0;
+    try { $('seasonClose').focus({ preventScroll: true }); } catch (e) {}
+  }
+  function closeSeason() { $('seasonSheet').hidden = true; if (screen === 'home') renderHome(); }
+  function claimSeasonUi() {
+    var out = C.claimSeason(st, rnd, today());
+    if (!out) return null;
+    save();
+    if (SND) SND.fanfare();
+    renderWallets(); renderSeason();
+    $('liveText').textContent = t('season.got', { n: out.steps, c: fmt(out.coins), s: fmt(out.shards) });
+    if (out.pack) { closeSeason(); flash(); showPack(out.pack, 'premium'); }
+    return out;
+  }
+
   /* ---------- completion ---------- */
   function showDone(reg) {
     var k = C.keepsakeOf(reg);
@@ -848,7 +1074,17 @@
      progress chips double as filters) and by element. Cards that came in since this
      tab opened and were not opened big yet carry a green dot; that list lives in
      sessionStorage only, so the save stays as it was. */
-  var filter = 'all', fRar = null, fEl = null, albumIds = [], rarWas = {};
+  var filter = 'all', fRar = null, fEl = null, albumIds = [], rarWas = {}, toolsOpen = false, shHelp = false;
+  function setText(b) {
+    if (!b.tier) return t('set.none', { n: b.next });
+    var line = t('set.on', { d: Math.round(b.duel * 100), c: Math.round(b.chip * 100) });
+    return line + ' · ' + (b.next ? t('set.next', { n: b.next, have: b.have }) : t('set.max'));
+  }
+  function setLine(el, reg) {
+    var b = C.setBonus(st, reg);
+    el.className = 'set-line' + (b.tier ? ' is-on' : '');
+    el.innerHTML = '<b>' + esc(t('set.title', { reg: regName(reg) })) + '</b><span>' + esc(setText(b)) + '</span>';
+  }
   var FRESH_KEY = 'monomint.cardalbum.' + (DEV ? 'devfresh' : 'fresh'), known = null;
   function knownMap() {
     if (known) return known;
@@ -901,6 +1137,12 @@
     $('keepSlot').innerHTML = '<div class="keep-wrap">' + (st.owned[k.id]
       ? '<button class="cell" type="button" data-id="' + k.id + '" aria-label="' + esc(t('a11y.card', { name: nameOf(k), rar: rar(k) })) + '">' + cardHTML(k.id, { sm: true }) + '</button><p>' + t('keepOwned') + '</p>'
       : '<div class="pocket">' + C.art(k.id, true) + '<span class="no">★</span></div><p>' + t('keepLocked') + '</p>') + '</div>';
+    setLine($('albumSet'), reg);
+    var open = toolsOpen || !!fRar || !!fEl;
+    $('albumTools').hidden = !open;
+    $('albumToolsBtn').setAttribute('aria-expanded', String(open));
+    $('shHelp').hidden = !shHelp;
+    $('shHelp').textContent = shHelp ? t('shHelp', { n: fmt(st.shards || 0) }) : '';
     var bp = C.bulkPreview(st, reg), sb = $('sellAllBtn');
     sb.disabled = bp.cards < 1;
     sb.textContent = bp.cards < 1 ? t('sellAllNone') : t('sellAll', { p: fmt(bp.coins) });
@@ -1142,7 +1384,7 @@
   }
   function tilt(el, ev) {
     var mc = el.querySelector('.mc');
-    if (!mc) return;
+    if (!mc || reduce) return;
     var r = el.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width, py = (ev.clientY - r.top) / r.height;
     px = Math.max(0, Math.min(1, px)); py = Math.max(0, Math.min(1, py));
     mc.style.setProperty('--mx', Math.round(px * 100) + '%');
@@ -1180,6 +1422,15 @@
       if (again) again.focus();
     });
     $('filterClear').addEventListener('click', function () { fRar = null; fEl = null; renderAlbum(); });
+    $('albumToolsBtn').addEventListener('click', function () {
+      toolsOpen = !($('albumToolsBtn').getAttribute('aria-expanded') === 'true');
+      if (!toolsOpen) { fRar = null; fEl = null; }
+      renderAlbum();
+    });
+    /* the shard count leads to what it is for: the missing cards and how to make one */
+    $('shPill').addEventListener('click', function () {
+      shHelp = !shHelp; filter = shHelp ? 'miss' : 'all'; renderAlbum();
+    });
     $('detailPrev').addEventListener('click', function () { stepDetail(-1); });
     $('detailNext').addEventListener('click', function () { stepDetail(1); });
     $('taleMore').addEventListener('click', function () { taleOpen = !taleOpen; fitTale(); });
@@ -1213,7 +1464,29 @@
 
 
   /* ---------- card duel ---------- */
-  var deckStage = 1, pickLimit = 40, battle = null, bBusy = false;
+  var deckStage = 1, pickLimit = 40, battle = null, bBusy = false, codeFoe = null;
+  /* ×2 and auto play: only the waits get shorter, the rules and the dice are the same */
+  var DUEL_KEY = 'monomint.cardalbum.' + (DEV ? 'devduel' : 'duel'), duelOpt = { x2: false, auto: false }, autoTimer = 0;
+  try { var dopt = JSON.parse(localStorage.getItem(DUEL_KEY) || 'null'); if (dopt) duelOpt = { x2: !!dopt.x2, auto: !!dopt.auto }; } catch (e) {}
+  function spd() { return duelOpt.x2 ? 2 : 1; }
+  function saveDuelOpt() { try { localStorage.setItem(DUEL_KEY, JSON.stringify(duelOpt)); } catch (e) {} }
+  function duelTools() {
+    $('speedBtn').setAttribute('aria-pressed', String(duelOpt.x2));
+    $('speedBtn').textContent = t('duel.x2');
+    $('autoBtn').setAttribute('aria-pressed', String(duelOpt.auto));
+    $('arena').style.setProperty('--spd', String(spd()));
+  }
+  function autoStop() { clearTimeout(autoTimer); autoTimer = 0; }
+  function autoNext() {
+    autoStop();
+    if (!duelOpt.auto || !battle || battle.over || bBusy || screen !== 'battle') return;
+    var b0 = battle;
+    autoTimer = setTimeout(function () {
+      autoTimer = 0;
+      if (battle !== b0 || !duelOpt.auto || bBusy || screen !== 'battle' || !$('matchSheet').hidden || !$('battleSheet').hidden) return;
+      move(B.autoMove(battle));
+    }, 420 / spd());
+  }
   function power(c) { return c.atk * 2 + c.hp; }
   function ownedCards() { return C.ALL.filter(function (c) { return st.owned[c.id] > 0; }); }
   function openDeck() {
@@ -1242,6 +1515,12 @@
       else slots += '<button class="slot" type="button" disabled aria-label="' + esc(t('a11y.slot', { i: i + 1 })) + '">' + (i + 1) + '</button>';
     }
     $('deckSlots').innerHTML = slots;
+    var regs = [], seenReg = {};
+    st.deck.forEach(function (id) { var r = C.BY_ID[id].reg, b = C.setBonus(st, r); if (b.tier && !seenReg[r]) { seenReg[r] = 1; regs.push(regName(r) + ' +' + Math.round(b.duel * 100) + '%'); } });
+    $('deckSet').className = 'set-line' + (regs.length ? ' is-on' : '');
+    $('deckSet').innerHTML = '<b>' + esc(t('set.deck')) + '</b><span>' + esc(regs.length ? regs.join(' · ') : t('set.deckNone')) + '</span>';
+    $('codeCopy').disabled = !B.validDeck(st.owned, st.deck);
+    $('codeMine').textContent = '';
     $('deckCount').textContent = st.deck.length + '/' + B.DECK;
     var mine = ownedCards().sort(function (x, y) { return power(y) - power(x) || x.no - y.no; });
     $('deckHint').textContent = mine.length < B.DECK ? t('deckNeed', { n: mine.length }) : t('deckHint');
@@ -1261,6 +1540,22 @@
     else return;
     save(); renderDeck();
   }
+  function copyCode() {
+    var code = B.encodeDeck(st.owned, st.deck);
+    if (!code) return '';
+    $('codeMine').textContent = code;
+    copyText(code, $('codeCopy'));
+    return code;
+  }
+  function codeFight(text) {
+    var msg = $('codeMsg');
+    var got = B.decodeDeck(text === undefined ? $('codeInput').value : text);
+    if (!got) { msg.textContent = t('code.bad'); msg.className = 'code-msg is-bad'; return false; }
+    if (!B.validDeck(st.owned, st.deck)) { msg.textContent = t('code.needDeck'); msg.className = 'code-msg is-bad'; return false; }
+    msg.textContent = ''; msg.className = 'code-msg';
+    codeFoe = got.ids;
+    return startFight(true);
+  }
   function autoDeck() { if (ownedCards().length < B.DECK) return; st.deck = B.bestDeck(st.owned); save(); renderDeck(); }
   /* duel feel (display only — rules and rewards live in battle.js):
      hp bars drain with a lagging chip, hits land at the lunge's peak, a skill
@@ -1269,18 +1564,22 @@
   var STAR_TURNS = [10, 16];               /* ≤ 10 turns ★★★ · ≤ 16 ★★ · more ★ */
   var hpShown = { p: null, e: null }, lastTurn = 0, actSide = 'p', duelStreak = 0, duelLive = false, starTimers = [];
   function duelStars(turns) { return turns <= STAR_TURNS[0] ? 3 : turns <= STAR_TURNS[1] ? 2 : 1; }
-  function startFight() {
-    if (!B.validDeck(st.owned, st.deck) || deckStage > st.stage + 1) return false;
+  function startFight(code) {
+    code = code === true && !!codeFoe;
+    if (!B.validDeck(st.owned, st.deck) || (!code && deckStage > st.stage + 1)) return false;
+    autoStop();
     if (duelLive) duelStreak = 0;          /* the last duel was left before it ended */
-    battle = B.newBattle(st.deck, deckStage);
-    st.battles += 1; save();
+    battle = code ? B.newCodeBattle(st.deck, codeFoe) : B.newBattle(st.deck, deckStage, { st: st });
+    if (!code) { st.battles += 1; save(); }
     bBusy = false; duelLive = true; actSide = 'p'; lastTurn = 0;
     hpShown = { p: null, e: null };
     $('sideE').innerHTML = ''; $('sideP').innerHTML = '';
     show('battle');
+    duelTools();
     renderBattle();
     clashMatch();
     if (SND) SND.crinkle();
+    autoNext();
     return true;
   }
   function shownUnit(k) { var s = battle[k]; return B.front(s) || s.team[s.team.length - 1]; }
@@ -1289,13 +1588,19 @@
   function sideHTML(k) {
     var u = shownUnit(k), c = C.BY_ID[u.id];
     var w = hpPct(u.hp, u.max).toFixed(1) + '%';
-    return '<div class="fighter" id="fighter' + k + '" data-id="' + u.id + '" data-lang="' + lang() + '" data-turn="' + esc(t(k === 'p' ? 'duel.yourTurn' : 'duel.foeTurn')) + '">' + cardHTML(u.id, { md: true, plain: k !== 'p' }) + '</div>' +
+    return '<div class="fighter" id="fighter' + k + '" data-id="' + u.id + '" data-lang="' + lang() + '" data-turn="' + esc(t(k === 'p' ? 'duel.yourTurn' : 'duel.foeTurn')) + '">' + cardHTML(u.id, { md: true, plain: k !== 'p', stats: { atk: Math.round(B.atkOf(u)), hp: u.max } }) + '</div>' +
       '<div class="side-info"><p class="nm">' + esc(nameOf(c)) + '</p><div class="hpbar"><b class="hp-chip" style="width:' + w + '"></b><i class="' + (u.hp / u.max < 0.3 ? 'low' : '') + '" style="width:' + w + '"></i></div>' +
       '<p class="hp-num"></p><div class="chips"></div><div class="pips"></div></div>';
   }
   /* the parts of a side that change while the same card stays in front */
   function sideInfo(k, el) {
     var s = battle[k], u = shownUnit(k);
+    /* the card shows the same fight numbers as the box beside it */
+    var av = el.querySelector('.mc-atk-v'), hv = el.querySelector('.mc-hp-v'), he = el.querySelector('.mc-hp em');
+    if (av) av.textContent = Math.round(B.atkOf(u));
+    if (hv) hv.textContent = u.max;
+    if (he) he.textContent = u.max;
+    el.querySelector('.side-info').setAttribute('data-label', t(k === 'p' ? 'duel.yourTurn' : 'duel.foeTurn'));
     var chips = ['burn', 'poison', 'stun', 'curse', 'rage', 'shield'].filter(function (x) { return u[x] > 0; })
       .concat(u.dodge ? ['dodge'] : []).concat(u.reflect ? ['reflect'] : []);
     el.querySelector('.hp-num').innerHTML = t('hp') + ' <span class="hp-v">' + u.hp + '</span> / ' + u.max + ' · ' + t('atk') + ' ' + Math.round(B.atkOf(u)) + ' · ' + elName(u.el);
@@ -1330,8 +1635,8 @@
   }
   function renderBattle() {
     if (!battle) return;
-    var sg = B.stage(battle.stage);
-    $('battleTitle').textContent = t('stage', { n: sg.n }) + ' · ' + regName(sg.reg);
+    if (battle.code) $('battleTitle').textContent = t('code.battle');
+    else { var sg = B.stage(battle.stage); $('battleTitle').textContent = t('stage', { n: sg.n }) + ' · ' + regName(sg.reg); }
     var tt = $('turnText');
     tt.textContent = t('turn', { n: battle.turn });
     if (lastTurn && battle.turn !== lastTurn) anim(tt, 'is-pulse');
@@ -1340,14 +1645,42 @@
     renderSide('p');
     $('arena').setAttribute('data-act', battle.over ? '' : bBusy ? actSide : 'p');
     var me = shownUnit('p'), c = C.BY_ID[me.id];
-    var sb = $('skillBtn');
-    if (me.skill === 'revive') { sb.disabled = true; sb.textContent = t('skillPassive'); }
-    else if (me.cd > 0) { sb.disabled = true; sb.textContent = t('skillCd', { n: me.cd }); }
-    else { sb.disabled = bBusy; sb.textContent = t('skillReady', { name: skillName(c) }); }
+    var sb = $('skillBtn'), ab = $('atkBtn'), stun = !battle.over && !bBusy && B.stunned(battle);
+    if (stun) { sb.disabled = true; btnText(sb, t('skillStun'), ''); }
+    else if (me.skill === 'revive') { sb.disabled = true; btnText(sb, t('skillPassive'), ''); }
+    else if (me.cd > 0) { sb.disabled = true; btnText(sb, t('skillCd', { n: me.cd }), previewText(me, 'skill')); }
+    else { sb.disabled = bBusy; btnText(sb, t('skillReady', { name: skillName(c) }), previewText(me, 'skill')); }
     sb.classList.toggle('is-ready', !sb.disabled && !battle.over);
-    $('atkBtn').disabled = bBusy || !!battle.over;
+    ab.classList.toggle('is-stun', stun);
+    if (stun) btnText(ab, t('passTurn'), t('passWhy')); else btnText(ab, t('attack'), previewText(me, 'attack'));
+    ab.disabled = bBusy || !!battle.over;
     if (battle.over) { sb.disabled = true; sb.classList.remove('is-ready'); }
   }
+  function btnText(btn, main, sub) { btn.innerHTML = '<span>' + esc(main) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : ''); }
+  /* one line on what a move does to the card in front */
+  function previewText(u, kind) {
+    if (battle.over) return '';
+    var p = B.preview(battle, kind), parts = [];
+    if (!p) return '';
+    if (p.dmg) parts.push(t('pv.dmg', { n: p.dmg }));
+    if (p.heal) parts.push(t('pv.heal', { n: p.heal }));
+    if (p.poison) parts.push(t('pv.poison', { n: p.poison }));
+    if (kind === 'skill') {
+      if (/^(burn|stun|curse|rage|dodge|shield|reflect)$/.test(u.skill) && !(/^(burn|stun|curse)$/.test(u.skill) && B.front(battle.e).dodge)) parts.push(t('pv.' + u.skill));
+      if (u.skill === 'heal' && !p.heal) parts.push(t('pv.heal', { n: 0 }));
+      parts.push(t('pv.cd', { n: p.cd }));
+    }
+    return parts.join(' · ');
+  }
+  function openMatch() {
+    $('matchList').innerHTML = C.EL_ORDER.map(function (el) {
+      var to = C.ELEMENTS[el].beats;
+      return '<li><b style="--el:' + C.ELEMENTS[el].color + '">' + esc(elName(el)) + '</b><i aria-hidden="true">▶</i><b style="--el:' + C.ELEMENTS[to].color + '">' + esc(elName(to)) + '</b><span>×1.5</span></li>';
+    }).join('');
+    autoStop();
+    $('matchSheet').hidden = false; $('matchClose').focus();
+  }
+  function closeMatch() { $('matchSheet').hidden = true; autoNext(); }
   function clashMatch(prefix) {
     var me = B.front(battle.p), foe = B.front(battle.e);
     if (!me || !foe) return;
@@ -1368,7 +1701,7 @@
     ] : [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-46px)', opacity: 0 }], { duration: big ? 1100 : 900, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
     kill(d, big ? 1120 : 920);
   }
-  function anim(el, cls, ms) { if (!el || reduce) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, ms || 360); }
+  function anim(el, cls, ms) { if (!el || reduce) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, (ms || 360) / spd()); }
   /* the skill's name over the card that uses it */
   function skillCast(fe, who, c) {
     if (!fe || !c) return;
@@ -1407,7 +1740,7 @@
   function describe(ev) {
     var lines = [], b0 = battle, at = 0, nHit = { p: 0, e: 0 };
     var run = { p: hpShown.p ? hpShown.p.hp : 0, e: hpShown.e ? hpShown.e.hp : 0 }, gone = { p: false, e: false };
-    var later = function (ms, fn) { if (reduce || ms <= 0) fn(); else setTimeout(function () { if (battle === b0) fn(); }, ms); };
+    var later = function (ms, fn) { if (reduce || ms <= 0) fn(); else setTimeout(function () { if (battle === b0) fn(); }, ms / spd()); };
     var bar = function (k, hp, ms) {
       if (gone[k] || !hpShown[k]) return;
       var id = hpShown[k].id; run[k] = hp;
@@ -1467,7 +1800,7 @@
     var entered = ev.some(function (e) { return e.t === 'enter'; });
     if (entered) clashMatch(lines.slice(-1).join(''));
     else if (lines.length) $('clashText').textContent = lines.slice(-2).join(' · ');
-    return reduce ? 0 : at;
+    return reduce ? 0 : at / spd();
   }
   function move(kind) {
     if (!battle || battle.over || bBusy) return;
@@ -1476,7 +1809,7 @@
     if (kind === 'skill' && SND) SND.tell(2);
     var b0 = battle;
     var ev = B.playerTurn(battle, kind, rnd);
-    var dur = describe(ev), gap = reduce ? 120 : Math.max(650, dur + 260);
+    var dur = describe(ev), gap = reduce ? 120 : Math.max(650 / spd(), dur + 260 / spd());
     setTimeout(function () {
       if (battle !== b0) return;
       renderBattle();
@@ -1485,25 +1818,24 @@
         if (battle !== b0) return;
         actSide = 'e'; renderBattle();
         var ev2 = B.enemyTurn(battle, rnd);
-        var dur2 = describe(ev2), gap2 = reduce ? 120 : Math.max(650, dur2 + 260);
+        var dur2 = describe(ev2), gap2 = reduce ? 120 : Math.max(650 / spd(), dur2 + 260 / spd());
         setTimeout(function () {
           if (battle !== b0) return;
           bBusy = false; actSide = 'p'; renderBattle();
-          if (battle.over) endFight();
+          if (battle.over) endFight(); else autoNext();
         }, gap2);
-      }, reduce ? 60 : 260);
+      }, reduce ? 60 : 260 / spd());
     }, gap);
   }
   function endFight() {
-    /* a fight pays out once: an animation timer still in flight must not settle it a second time */
-    if (!battle || battle.ended) return;
-    battle.ended = true;
-    var b = battle, win = b.over === 'win', first = win && b.stage > st.stage, got = 0;
+    /* a fight pays out once (B.settleFight): a late animation timer, auto play or ×2 can't pay again */
+    var out = B.settleFight(st, battle);
+    if (!out) return;
+    autoStop();
+    var b = battle, win = out.win, got = out.got;
     var turns = b.turn - 1, stars = win ? duelStars(turns) : 0, was = duelStreak;
+    if (win && !out.code) C.addStars(st, 2, today());
     if (win) {
-      got = B.reward(b.stage, first);
-      st.coins += got; st.wins += 1;
-      if (first) st.stage = b.stage;
       save();
       if (SND) SND.fanfare();
       var p = centerOf($('sideP')); burst(p.x, p.y, 36, TIER_FX[4].c, 160);
@@ -1511,13 +1843,14 @@
     if (duelLive) duelStreak = win ? duelStreak + 1 : 0;
     duelLive = false;
     bBusy = false;
+    $('matchSheet').hidden = true;
     $('arena').setAttribute('data-act', '');
     $('bResTitle').textContent = t(win ? 'win' : 'lose');
-    $('bResBody').textContent = win ? t('winBody', { turns: turns, n: fmt(got) }) : t('loseBody');
+    $('bResBody').textContent = out.code ? t(win ? 'code.win' : 'code.lose', { turns: turns }) : win ? t('winBody', { turns: turns, n: fmt(got) }) : t('loseBody');
     resultStars(stars, turns);
     var sk = $('bResStreak'), stxt = win && duelStreak >= 2 ? t('duel.streak', { n: duelStreak }) : !win && was >= 2 ? t('duel.streakEnd', { n: was }) : '';
     if (sk) { sk.hidden = !stxt; sk.textContent = stxt; sk.classList.toggle('is-end', !win); }
-    $('bResNext').hidden = !(win && b.stage < B.STAGES);
+    $('bResNext').hidden = !(win && !out.code && b.stage < B.STAGES);
     $('battleSheet').hidden = false;
     $('battleSheet').setAttribute('data-result', b.over);
     ($('bResNext').hidden ? $('bResAgain') : $('bResNext')).focus();
@@ -1631,7 +1964,7 @@
     cancelAnimationFrame(raf);
     game = game || 'timing'; lastGame = game;
     var r = C.miniReward(hits), fail = r.coins === 0;
-    st.coins += r.coins; st.plays += 1; save();
+    st.coins += r.coins; st.plays += 1; if (!fail) C.addStars(st, 1, today()); save();
     $('resultGrade').textContent = t('grade.' + r.grade);
     $('resultHits').textContent = t('score', { n: hits });
     $('resultCoins').textContent = fail ? t('noCoins') : '+' + r.coins;
@@ -1884,6 +2217,8 @@
     renderWallets();
     renderGoalEntry();
     if (!$('glSheet').hidden) renderGoals();
+    if (!$('seasonSheet').hidden) renderSeason();
+    duelTools();
   }
 
   /* ---------- 신화 원정 + 족보 배틀 ---------- */
@@ -1898,7 +2233,9 @@
   function handName(id) { var H = P.HAND[id]; return en() ? H.en : H.ko; }
   function road(n) { return t('roadGold', { n: fmt(n) }); }
 
+  var runPeek = false;   /* on the pick screen while an expedition is still running */
   function openRun() {
+    runPeek = false;
     if (!run) run = loadRun();
     if (run && run.fight) { startPoker(P.fightRound(st, run, rnd)); return; }   /* left mid-battle: the same battle again */
     if (run && run.shop) { show('run'); openShop(); return; }
@@ -1935,7 +2272,7 @@
   var SPRING_FX = { a: { plusPlay: 1 }, b: { gold: 20 } };   /* mirrors P.choose for the spring, for the labels only */
   function fxChips(fx, pre) {
     var out = [];
-    function add(cls, txt) { out.push('<span class="fx fx--' + cls + '">' + esc(txt) + '</span>'); }
+    function add(cls, txt) { out.push('<span class="fxc fx--' + cls + '">' + esc(txt) + '</span>'); }
     function nx(s) { return pre ? t('fxNext', { x: s }) : s; }
     if (fx.gold > 0) add('up', t('fxGoldGet', { n: fmt(fx.gold) }));
     if (fx.gold < 0) add('cost', t('fxGoldPay', { n: fmt(-fx.gold) }));
@@ -1968,11 +2305,15 @@
   }
   function renderRun() {
     if (!P) return;
-    var going = !!(run && !run.over);
+    var live = !!(run && !run.over), going = live && !runPeek;
     $('runPick').hidden = going; $('runMap').hidden = !going;
     $('runGold').hidden = !going;
+    $('runResume').hidden = !(live && runPeek);
+    $('runStart').hidden = live && runPeek;
     if (!going) {
       runReg = runReg || st.region;
+      if (live) $('runResume').innerHTML = '<p>' + esc(t('runResume', { reg: regName(run.reg), n: run.row + 1, m: run.map.length })) + '</p><button class="btn-main" id="runResumeBtn" type="button">' + esc(t('runResumeBtn')) + '</button>';
+      setLine($('runSet'), runReg);
       $('runTitle').textContent = t('runTitle');
       regionChips($('runRegions'), runReg);
       var d = P.runDiff(st, runReg), boss = C.cardsOf(runReg)[C.REGION_SIZE - 1], first = !(st.runClear && st.runClear[runReg]);
@@ -1980,9 +2321,12 @@
         esc(t('runDiffLine', { d: d + 1 })) + '<br>' + esc(t('runRewardLine', { n: fmt(P.runReward(d, first)) })) + (first ? ' · ' + esc(t('runFirst')) : '') + '</p>';
       renderDaily();
       renderWk();
+      if (live) ['dailyStart', 'wkStart'].forEach(function (id) { var x = $(id); if (x) x.disabled = true; });
+      fadeRegions();
       return;
     }
     wireRoad();
+    if (!$('runScreen').hidden) tourShow('run', $('runScreen'));
     var fresh = seenRun !== run;
     if (fresh) { seenRun = run; seenGold = run.gold; seenRelics = run.relics.slice(); }
     $('runTitle').textContent = run.weekend ? t('wkOn', { reg: regName(run.reg) }) : run.daily ? t('dailyOn', { reg: regName(run.reg) }) : t('runOn', { reg: regName(run.reg) });
@@ -2055,12 +2399,13 @@
     var box = $('road'), br = box.getBoundingClientRect(), e = box.querySelector('.node[data-row="' + r + '"][data-col="' + c + '"]');
     if (!br.width || !e) return null;
     var q = e.getBoundingClientRect();
-    return { x: q.left - br.left + q.width / 2, y: q.top - br.top, h: q.height };
+    return { x: q.left - br.left + q.width / 2, y: q.top - br.top, h: q.height, w: q.width };
   }
   function placeToken() {
     var box = $('road'), p = run.row < 0 ? tokenAt(0, 0) : tokenAt(run.row, run.col);
     if (!p) return;
     if (run.row < 0) p.y += p.h + 22;   /* the start, just under the first node (the road keeps room for it) */
+    else p.x += p.w / 2 - 6;            /* on a node: a badge on its top right corner, clear of the icon */
     var tk = document.createElement('span'); tk.className = 'road-token'; tk.id = 'roadToken'; tk.setAttribute('aria-hidden', 'true');
     tk.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)';
     box.appendChild(tk);
@@ -2069,6 +2414,7 @@
   function moveToken(r, c, ms) {
     var tk = $('roadToken'), p = tokenAt(r, c);
     if (reduce || !tk || !p || $('runScreen').hidden) return 0;
+    p.x += p.w / 2 - 6;
     tk.style.transitionDuration = ms + 'ms';
     tk.classList.add('is-moving');
     tk.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)';
@@ -2173,7 +2519,7 @@
     if (!ms) { go(); return; }
     stepping = true;
     setTimeout(function () {
-      if ($('runScreen').hidden) { stepping = false; return; }   /* left the map meanwhile: opening it again picks up where the save is */
+      if ($('runScreen').hidden || runPeek) { stepping = false; return; }   /* left the map meanwhile: opening it again picks up where the save is */
       go();
     }, ms);
   }
@@ -2236,7 +2582,39 @@
     box.parentNode.insertBefore(pop, box); kill(pop, 1400);
   }
   function giveUp() {
-    confirmAsk(t('runGiveUpAsk'), function () { run.over = 'lose'; st.runs = (st.runs || 0) + 1; save(); run = null; stepping = false; saveRun(); renderRun(); });
+    confirmAsk(t('runGiveUpAsk'), function () { run.over = 'lose'; st.runs = (st.runs || 0) + 1; save(); run = null; stepping = false; saveRun(); renderRun(); }, 'giveUpYes');
+  }
+
+  /* ---------- first-time guide: three short bubbles for the map and the hand battle, once each ----------
+     It sits in the page flow (nothing is covered) and can be skipped. */
+  var TOUR_KEY = 'monomint.cardalbum.' + (DEV ? 'devtour' : 'tour'), tour = null;
+  function tourSeen() { try { return JSON.parse(localStorage.getItem(TOUR_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function tourShow(kind, host) {
+    if (tour && tour.kind === kind && tour.el.parentNode) { tourText(); return; }
+    tourClose(false);
+    if (tourSeen()[kind]) return;
+    var el = document.createElement('div');
+    el.className = 'tour'; el.setAttribute('role', 'note');
+    el.innerHTML = '<p class="tour-t" aria-live="polite"></p><div class="tour-b"><span class="tour-n num"></span><button type="button" class="tour-skip"></button><button type="button" class="tour-next"></button></div>';
+    var bar = host.querySelector('.bar');
+    bar.parentNode.insertBefore(el, bar.nextSibling);
+    tour = { kind: kind, step: 1, el: el };
+    el.querySelector('.tour-skip').addEventListener('click', function () { tourClose(true); });
+    el.querySelector('.tour-next').addEventListener('click', function () { if (tour.step >= 3) { tourClose(true); return; } tour.step++; tourText(); });
+    tourText();
+  }
+  function tourText() {
+    var el = tour.el;
+    el.querySelector('.tour-t').textContent = t('tour.' + tour.kind + tour.step);
+    el.querySelector('.tour-n').textContent = tour.step + '/3';
+    el.querySelector('.tour-skip').textContent = t('tour.skip');
+    el.querySelector('.tour-next').textContent = t(tour.step >= 3 ? 'tour.ok' : 'tour.next');
+  }
+  function tourClose(remember) {
+    if (!tour) return;
+    if (remember) { var s = tourSeen(); s[tour.kind] = 1; try { localStorage.setItem(TOUR_KEY, JSON.stringify(s)); } catch (e) {} }
+    if (tour.el.parentNode) tour.el.parentNode.removeChild(tour.el);
+    tour = null;
   }
 
   /* ---------- the battle ---------- */
@@ -2334,6 +2712,7 @@
   function startPoker(r) {
     rd = r; picked = []; pBusy = false;
     show('poker');
+    tourShow('poker', $('pokerScreen'));
     if (SND) SND.slide();
     if (r.boss) bossIntro(r);
   }
@@ -2369,7 +2748,8 @@
     $('hand').innerHTML = viewOrder().map(function (i) {
       var p = rd.hand[i], c = C.BY_ID[p.id], m = C.matchup(c.el, foe.el), lv = P.level(st, c.id), lab = esc(nameOf(c) + ', ' + rar(c) + ', ' + elName(c.el) + ', ' + regName(c.reg) + (p.lent ? ', ' + t('lent') : ''));
       return '<button class="hc' + (picked.indexOf(i) >= 0 ? ' is-up' : '') + (p.lent ? ' is-lent' : '') + '" type="button" data-i="' + i + '" aria-pressed="' + (picked.indexOf(i) >= 0) + '" data-l="' + lab + '" aria-label="' + lab + '">' +
-        cardHTML(c.id, { sm: true }) + (m > 1 ? '<b class="hc-tag up">▲</b>' : m < 1 ? '<b class="hc-tag down">▼</b>' : '') + (p.lent ? '<b class="hc-lent">' + esc(t('lent')) + '</b>' : lv ? '<b class="hc-lv">Lv' + (lv + 1) + '</b>' : '') + '</button>';
+        cardHTML(c.id, { sm: true }) + '<span class="hc-strip">' + (p.lent ? '<b class="hc-lent">' + esc(t('lent')) + '</b>' : lv ? '<b class="hc-lv">Lv' + (lv + 1) + '</b>' : '<b></b>') +
+        (m > 1 ? '<b class="hc-tag up">▲</b>' : m < 1 ? '<b class="hc-tag down">▼</b>' : '') + '</span></button>';
     }).join('');
     ['rar', 'el', 'reg'].forEach(function (k) { var b = document.querySelector('#pkTools [data-sort="' + k + '"]'); if (b) b.textContent = t('sort.' + k); });
     if ($('bestBtn')) $('bestBtn').textContent = t('bestBtn');
@@ -2549,6 +2929,7 @@
     if (!rd || !run) return;
     if (!rd.over) { renderPoker(); return; }
     var out = P.afterFight(st, run, rd, rnd);
+    if (!out.lost) C.addStars(st, out.coins || out.daily || out.weekend ? 3 : 1, today());
     save(); saveRun();
     if (out.lost) {
       showRunEnd(t('runLostT'), t('runLostB', { name: nameOf(C.BY_ID[rd.foe]) }), false);
@@ -2662,7 +3043,12 @@
     $('albumBtn').addEventListener('click', function () { view = st.region; show('album'); });
     $('miniBtn').addEventListener('click', function () { show('hub'); });
     $('runBtn').addEventListener('click', openRun);
-    $('runBack').addEventListener('click', function () { show('home'); });
+    /* back from the map goes to the expedition pick screen, and from there home */
+    $('runBack').addEventListener('click', function () {
+      if (run && !run.over && !runPeek) { runPeek = true; runReg = run.reg; renderRun(); return; }
+      show('home');
+    });
+    $('runResume').addEventListener('click', function (e) { if (e.target.closest('#runResumeBtn')) { runPeek = false; renderRun(); } });
     $('runStart').addEventListener('click', startRun);
     $('runGiveUp').addEventListener('click', giveUp);
     $('runRegions').addEventListener('click', function (e) { var b = e.target.closest('[data-region]'); if (b) { runReg = b.getAttribute('data-region'); renderRun(); } });
@@ -2704,12 +3090,52 @@
     $('pickGrid').addEventListener('click', function (e) { var b = e.target.closest('.pick'); if (b) toggleDeck(b.getAttribute('data-id')); });
     $('pickMore').addEventListener('click', function () { pickLimit += 40; renderDeck(); });
     $('autoDeckBtn').addEventListener('click', autoDeck);
-    $('fightBtn').addEventListener('click', startFight);
+    $('fightBtn').addEventListener('click', function () { startFight(); });
+    $('codeCopy').addEventListener('click', copyCode);
+    $('codeFight').addEventListener('click', function () { if (SND) SND.unlock(); codeFight(); });
+    $('speedBtn').addEventListener('click', function () { duelOpt.x2 = !duelOpt.x2; saveDuelOpt(); duelTools(); });
+    $('autoBtn').addEventListener('click', function () { duelOpt.auto = !duelOpt.auto; saveDuelOpt(); duelTools(); if (duelOpt.auto) autoNext(); else autoStop(); });
+    $('matchBtn').addEventListener('click', openMatch);
+    $('matchClose').addEventListener('click', closeMatch);
+    $('matchSheet').addEventListener('click', function (e) { if (e.target === this) closeMatch(); });
+    $('tenBtn').addEventListener('click', function () { if (SND) SND.unlock(); buyTen(); });
+    $('tenSkip').addEventListener('click', tenFinish);
+    $('tenDone').addEventListener('click', tenDone);
+    $('tenAgain').addEventListener('click', buyTen);
+    $('tenGrid').addEventListener('click', function (e) { var b = e.target.closest('.tc'); if (!b || !ten) return; if (!ten.done) tenFinish(); else openDetail(ten.cards[+b.getAttribute('data-i')].id); });
+    $('seasonBtn').addEventListener('click', openSeason);
+    $('seasonClose').addEventListener('click', closeSeason);
+    $('seasonSheet').addEventListener('click', function (e) { if (e.target === this) closeSeason(); });
+    $('seasonClaim').addEventListener('click', claimSeasonUi);
+    $('glAllBtn').addEventListener('click', claimAllUi);
+    $('tabbar').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tab]'); if (!b) return;
+      var k = b.getAttribute('data-tab');
+      coachDone();
+      if (k === 'run') openRun();
+      else if (k === 'deck') openDeck();
+      else if (k === 'album') { view = st.region; show('album'); }
+      else show('home');
+    });
+    ['regionList', 'albumRegions', 'runRegions'].forEach(function (id) { $(id).addEventListener('scroll', fadeRegions, { passive: true }); });
+    /* every sheet gets the same ✕ at its top right; it does what that sheet's safe button does */
+    [['detail', 'detailClose'], ['glSheet', 'glClose'], ['handsSheet', 'handsClose'], ['shopSheet', 'shopDone'], ['runEndSheet', 'runEndOk'], ['confirmSheet', 'confirmNo'],
+      ['doneSheet', 'doneOk'], ['battleSheet', 'bResDeck'], ['migSheet', 'migOk'], ['matchSheet', 'matchClose'], ['seasonSheet', 'seasonClose']].forEach(function (p) {
+      var box = $(p[0]).querySelector('.sheet-in'), x = document.createElement('button');
+      x.type = 'button'; x.className = 'sheet-x'; x.setAttribute('aria-label', t('close')); x.setAttribute('data-i18n-aria-label', 'close');
+      x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+      x.addEventListener('click', function (e) { e.stopPropagation(); $(p[1]).click(); });
+      box.insertBefore(x, box.firstChild);
+    });
+    if (window.MutationObserver) {
+      var mo = new MutationObserver(lockScroll), sheets = document.querySelectorAll('.sheet');
+      for (var si = 0; si < sheets.length; si++) mo.observe(sheets[si], { attributes: true, attributeFilter: ['hidden'] });
+    }
     $('atkBtn').addEventListener('click', function () { move('attack'); });
     $('skillBtn').addEventListener('click', function () { move('skill'); });
-    $('battleBack').addEventListener('click', function () { battle = null; bBusy = false; show('deck'); });
+    $('battleBack').addEventListener('click', function () { autoStop(); if (battle && battle.over && !battle.ended) { endFight(); return; } battle = null; bBusy = false; show('deck'); });
     $('bResNext').addEventListener('click', function () { $('battleSheet').hidden = true; deckStage = Math.min(B.STAGES, battle.stage + 1); startFight(); });
-    $('bResAgain').addEventListener('click', function () { $('battleSheet').hidden = true; deckStage = battle.stage; startFight(); });
+    $('bResAgain').addEventListener('click', function () { $('battleSheet').hidden = true; var code = battle.code; if (!code) deckStage = battle.stage; startFight(code); });
     $('bResDeck').addEventListener('click', function () { $('battleSheet').hidden = true; battle = null; show('deck'); });
     $('soundBtn').addEventListener('click', function () { muted = !muted; setMuteUi(); save(); });
 
@@ -2770,8 +3196,11 @@
       if (e.key === 'Escape') {
         if (!$('confirmSheet').hidden) { $('confirmSheet').hidden = true; return; }
         if (!$('detail').hidden) { closeDetail(); return; }
+        if (!$('matchSheet').hidden) { closeMatch(); return; }
+        if (!$('seasonSheet').hidden) { closeSeason(); return; }
+        if (!$('glSheet').hidden) { closeGoals(); return; }
       }
-      if (screen === 'battle' && !bBusy && $('battleSheet').hidden && (e.key === 'a' || e.key === 'A')) move('attack');
+      if (screen === 'battle' && !bBusy && $('battleSheet').hidden && $('matchSheet').hidden && (e.key === 'a' || e.key === 'A')) move('attack');
       if (screen === 'mini' && (e.key === ' ' || e.code === 'Space') && document.activeElement !== $('tapBtn')) { e.preventDefault(); miniTap(); }
     });
     document.addEventListener('visibilitychange', function () {
@@ -2803,11 +3232,11 @@
       res.cards[res.cards.length - 1] = { id: id, isNew: !st.owned[id], guaranteed: false };
       st.owned[id] = (st.owned[id] || 0) + 1;
     }
-    lastKind = kind; save();
+    lastKind = kind; save(); quietGoals();
     showPack(res, kind);
     return res;
   }
-  function devFillAll() { Object.keys(C.REG).forEach(function (r) { C.cardsOf(r).forEach(function (c) { st.owned[c.id] = Math.max(1, st.owned[c.id] || 0); }); }); save(); }
+  function devFillAll() { Object.keys(C.REG).forEach(function (r) { C.cardsOf(r).forEach(function (c) { st.owned[c.id] = Math.max(1, st.owned[c.id] || 0); }); }); save(); quietGoals(); }
   function devFrame(tier) {
     var c = C.cardsOf(st.region).filter(function (x) { return x.tier === tier; })[0];
     if (!c) return;
@@ -2817,7 +3246,7 @@
   function devDuel(n) {
     n = Math.max(1, Math.min(B.STAGES, n | 0 || 1));
     if (ownedCards().length < B.DECK) devFillAll();
-    st.stage = Math.max(st.stage, n - 1); st.deck = B.bestDeck(st.owned); save();
+    st.stage = Math.max(st.stage, n - 1); st.deck = B.bestDeck(st.owned); save(); quietGoals();
     deckStage = n; devClose(); startFight();
   }
   function devFight(n) {
@@ -2848,11 +3277,11 @@
   function devUi() {
     var K = en() ? { t: 'Developer mode', s: 'Separate save · your real album is untouched', cards: 'Cards & coins', all: 'Open all 400 cards', coin: 'Coins +10,000', reset: 'Reset this save',
       pack: 'Pack opening (top card of this tier)', frame: 'Frame by rarity (opens the big card)', mini: 'Mini games', duel: 'Card duel stage', go: 'Start', run: 'Myth expedition', diff: 'Level', start: 'New expedition', boss: 'Straight to boss',
-      daily: 'Daily rewards', attNext: 'Check-in: next day', dailyReset: 'Reopen today\'s expedition', wkOpen: 'Open weekend boss', lv5: 'All owned ×5 (silver)', lv9: 'All owned ×9 (gold)',
+      daily: 'Daily rewards', attNext: 'Check-in: next day', dailyReset: 'Reopen today\'s expedition', wkOpen: 'Open weekend boss', season: 'Season stars +10', lv5: 'All owned ×5 (silver)', lv9: 'All owned ×9 (gold)',
       poker: 'Hand battle stage', off: 'Turn developer mode off', close: 'Close', badge: 'DEV', note: 'Region: the one picked on the home screen' }
       : { t: '개발자 모드', s: '저장은 따로 · 진짜 앨범은 그대로예요', cards: '카드 · 코인', all: '400장 모두 열기', coin: '코인 +10,000', reset: '이 저장 초기화',
       pack: '팩 뜯기 연출 (이 등급이 맨 위에)', frame: '등급별 액자 (큰 카드로 열기)', mini: '미니게임', duel: '카드 대결 스테이지', go: '시작', run: '신화 원정', diff: '난이도', start: '새 원정', boss: '보스 바로',
-      daily: '매일 보상', attNext: '출석 하루 넘기기', dailyReset: '오늘의 원정 다시 열기', wkOpen: '주말 보스 열기', lv5: '가진 카드 5장씩 (은빛)', lv9: '가진 카드 9장씩 (금빛)',
+      daily: '매일 보상', attNext: '출석 하루 넘기기', dailyReset: '오늘의 원정 다시 열기', wkOpen: '주말 보스 열기', season: '시즌 별 +10', lv5: '가진 카드 5장씩 (은빛)', lv9: '가진 카드 9장씩 (금빛)',
       poker: '족보 배틀 스테이지', off: '개발자 모드 끄기', close: '닫기', badge: 'DEV', note: '지역은 첫 화면에서 고른 지역이에요' };
     var tiers = C.RARITIES.map(function (r, i) { return '<button class="btn-ghost dev-b" type="button" data-dev="%" data-n="' + i + '">' + esc(en() ? r.en : r.ko) + '</button>'; }).join('');
     var html = '<div class="sheet-in dev-in" role="dialog" aria-modal="true" aria-labelledby="devTitle">' +
@@ -2863,7 +3292,7 @@
       '<h3 class="dev-h">' + K.mini + '</h3><div class="dev-row"><button class="btn-ghost dev-b" type="button" data-dev="m1">' + esc(t('miniTitle')) + '</button><button class="btn-ghost dev-b" type="button" data-dev="m2">' + esc(t('memTitle')) + '</button><button class="btn-ghost dev-b" type="button" data-dev="m3">' + esc(t('quizTitle')) + '</button></div>' +
       '<h3 class="dev-h">' + K.duel + '</h3><div class="dev-row"><input class="dev-num" id="devDuelN" type="number" min="1" max="30" value="1" aria-label="' + K.duel + '"><button class="btn-ghost dev-b" type="button" data-dev="duel">' + K.go + '</button></div>' +
       '<h3 class="dev-h">' + K.run + '</h3><div class="dev-row"><label class="dev-lab">' + K.diff + ' <input class="dev-num" id="devRunD" type="number" min="0" max="9" value="0"></label><button class="btn-ghost dev-b" type="button" data-dev="run">' + K.start + '</button><button class="btn-ghost dev-b" type="button" data-dev="boss">' + K.boss + '</button></div>' +
-      '<h3 class="dev-h">' + K.daily + '</h3><div class="dev-row"><button class="btn-ghost dev-b" type="button" data-dev="attNext">' + K.attNext + '</button><button class="btn-ghost dev-b" type="button" data-dev="dailyReset">' + K.dailyReset + '</button><button class="btn-ghost dev-b" type="button" data-dev="wkOpen">' + K.wkOpen + '</button><button class="btn-ghost dev-b" type="button" data-dev="lv5">' + K.lv5 + '</button><button class="btn-ghost dev-b" type="button" data-dev="lv9">' + K.lv9 + '</button></div>' +
+      '<h3 class="dev-h">' + K.daily + '</h3><div class="dev-row"><button class="btn-ghost dev-b" type="button" data-dev="attNext">' + K.attNext + '</button><button class="btn-ghost dev-b" type="button" data-dev="dailyReset">' + K.dailyReset + '</button><button class="btn-ghost dev-b" type="button" data-dev="wkOpen">' + K.wkOpen + '</button><button class="btn-ghost dev-b" type="button" data-dev="season">' + K.season + '</button><button class="btn-ghost dev-b" type="button" data-dev="lv5">' + K.lv5 + '</button><button class="btn-ghost dev-b" type="button" data-dev="lv9">' + K.lv9 + '</button></div>' +
       '<h3 class="dev-h">' + K.poker + '</h3><div class="dev-row"><input class="dev-num" id="devPokerN" type="number" min="1" max="30" value="1" aria-label="' + K.poker + '"><button class="btn-ghost dev-b" type="button" data-dev="poker">' + K.go + '</button></div>' +
       '<div class="dev-row dev-end"><button class="btn-ghost dev-b" type="button" data-dev="off">' + K.off + '</button><button class="btn-ghost btn-ghost--gold dev-b" type="button" data-dev="close">' + K.close + '</button></div></div>';
     var sheet = document.createElement('div'); sheet.className = 'sheet'; sheet.id = 'devSheet'; sheet.hidden = true; sheet.innerHTML = html;
@@ -2891,7 +3320,8 @@
       else if (k === 'attNext') { if (st.att) st.att.last = ''; save(); devClose(); show('home'); }
       else if (k === 'dailyReset') { st.daily = null; save(); devClose(); show('run'); }
       else if (k === 'wkOpen') { var dn = today(); try { localStorage.setItem(WK_DEV_KEY, JSON.stringify({ real: dn, as: P.nextWeekend(dn) })); } catch (e) {} st.weekend = null; save(); devClose(); show('run'); }
-      else if (k === 'lv5' || k === 'lv9') { var m = k === 'lv9' ? 9 : 5; for (var id in st.owned) if (st.owned[id] > 0 && C.BY_ID[id] && !C.BY_ID[id].keep) st.owned[id] = Math.max(st.owned[id], m); save(); devClose(); view = st.region; show('album'); }
+      else if (k === 'season') { var se = C.season(st, today()); se.stars = Math.min(C.SEASON_TIERS * C.SEASON_PER_TIER, se.stars + 10); save(); devClose(); show('home'); openSeason(); }
+      else if (k === 'lv5' || k === 'lv9') { var m = k === 'lv9' ? 9 : 5; for (var id in st.owned) if (st.owned[id] > 0 && C.BY_ID[id] && !C.BY_ID[id].keep) st.owned[id] = Math.max(st.owned[id], m); save(); quietGoals(); devClose(); view = st.region; show('album'); }
       else if (k === 'off') devOff();
       else devClose();
     });
@@ -2915,7 +3345,7 @@
   window.__cards = {
     version: VERSION, dev: DEV, devPack: devPack, devFight: devFight, devRun: devRun, devDuel: devDuel, devFillAll: devFillAll,
     setSeed: function (n) { rnd = C.mulberry32(n >>> 0); },
-    reset: function () { st = C.newState(); muted = false; save(); pack = null; mini = null; battle = null; run = null; rd = null; picked = []; pBusy = false; saveRun(); view = st.region; $('migSheet').hidden = true; $('battleSheet').hidden = true; show('home'); },
+    reset: function () { autoStop(); tenStop(); ten = null; tenPending = null; runPeek = false; st = C.newState(); muted = false; save(); pack = null; mini = null; battle = null; run = null; rd = null; picked = []; pBusy = false; saveRun(); view = st.region; $('migSheet').hidden = true; $('battleSheet').hidden = true; show('home'); },
     grant: function (n) { st.coins += n; save(); renderWallets(); if (screen === 'home') renderHome(); },
     buy: buy, buyPremium: function () { return buy('premium'); }, tear: tear, reveal: function () { tapCard(pack ? pack.top : 0); }, flipAll: flipAll, done: packDone,
     home: function () { show('home'); }, map: function () { show('map'); }, album: function (reg) { if (reg && C.REG[reg]) view = reg; show('album'); },
@@ -2923,7 +3353,7 @@
     /* own every card of a region but one (QA: reach the completion flow quickly) */
     fillRegion: function (reg, leave) {
       C.cardsOf(reg).forEach(function (c, i) { if (i !== leave) st.owned[c.id] = Math.max(1, st.owned[c.id] || 0); });
-      save(); if (screen === 'home') renderHome();
+      save(); quietGoals(); if (screen === 'home') renderHome();
     },
     guaranteeNext: function () { st.sinceNew[st.region] = C.GUARANTEE_EVERY - 1; save(); },
     filter: function (f) { filter = f; renderAlbum(); },
@@ -2934,7 +3364,9 @@
     deck: openDeck, autoDeck: autoDeck, fight: startFight, move: move,
     /* finish the duel on the rules alone (QA: no waiting on animations) */
     resolve: function (kind) { if (!battle) return null; var k = 0; while (!battle.over && k++ < 300) B.round(battle, kind || 'attack', rnd); bBusy = false; renderBattle(); endFight(); return battle.over; },
-    stageTo: function (n) { st.stage = Math.max(0, Math.min(B.STAGES, n)); save(); },
+    stageTo: function (n) { st.stage = Math.max(0, Math.min(B.STAGES, n)); save(); quietGoals(); },
+    buyTen: buyTen, tenSkip: tenFinish, code: copyCode, codeFight: codeFight, duelOpt: function (o) { if (o) { duelOpt = { x2: !!o.x2, auto: !!o.auto }; saveDuelOpt(); duelTools(); autoNext(); } return duelOpt; },
+    season: openSeason, seasonClaim: claimSeasonUi, claimAll: claimAllUi,
     goals: function () { return { ready: C.goalsReady(st), claimed: C.goalsClaimed(st), ach: JSON.parse(JSON.stringify(st.ach)), rows: $('glList').querySelectorAll('.gl-row').length, open: !$('glSheet').hidden }; },
     openGoals: openGoals, closeGoals: closeGoals, claimGoal: claimGoalUi,
     state: function () {

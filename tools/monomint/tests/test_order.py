@@ -72,7 +72,7 @@ class Register(Base):
         self.assertIn(job["id"], out)
         self.assertIn("햄찌", out)
         self.assertEqual(job["title"], "01 버튼 키워줘")
-        self.assertTrue(job["prompt"].startswith("01 버튼 키워줘"))
+        self.assertEqual(job["prompt"], "01 버튼 키워줘")
         self.assertEqual(list(self.box.glob(".tmp-*")), [])
         self.assertEqual(self.calls[0][0], "kickstart")
         self.assertNotIn("-k", self.calls[0])  # 돌고 있는 작업을 끊지 않는다

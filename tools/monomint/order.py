@@ -46,9 +46,6 @@ REPOS = (
     (r"게임|별수없다|킹받는|밀당|고양이 상자|너만 다름|(?<![\d/:.#-])(?:0[1-9]|1\d|2[01])(?![\d/:.%-]|시|분|일|월|개|건|초|명)", "Monomint.Web-Arcade"),
 )
 RESERVED = ((r"삼국", "15 삼국 대행진은 소피 전담"), (r"세계 ?신화|신화 카드", "16 세계 신화 카드는 여왕2 전담"))
-RULES = ("\n\n[대표님 직접 지시] 이 일만 끝낸다. 쉬운 한국어로 결과부터 3줄 안에 적고 링크를 붙인다. "
-         "결제·계정·로그인·도메인·삭제·가격·외부 게시는 직접 하지 말고, 바로 할 수 있게 준비한 뒤 '승인 필요'로 보고한다. "
-         "코드는 최신 main 에서 새 브랜치로 PR 1개를 만들고, 자기 PR 은 머지하지 않는다.")
 HELP = """대표님 명령 (이 대화창에서만)
 /지시 01 별수없다 시작 버튼 키워줘 — 맨 앞에 넣고, 끝나면 결과를 보냅니다
 햄찌 … · 여왕 … · 부엉 … · 점박 … · 쪼꼬 … — 담당을 정해서 시키기
@@ -121,7 +118,8 @@ def plan(text: str, now: datetime) -> dict | str:
     target = NAMES[named.group(1)] if named else (_first(ROUTES, body) or "hamzzi")
     digest = hashlib.sha1(body.encode("utf-8")).hexdigest()[:4]
     return {"id": f"{now:%m%d-%H%M}-owner-{digest}", "title": re.sub(r"\s+", " ", body)[:80], "target": target,
-            "repo": _first(REPOS, body), "priority": "P0", "grade": "A", "prompt": body + RULES,
+            "repo": _first(REPOS, body), "priority": "P0", "grade": "A", "prompt": body,  # 공통 규칙은 릴레이가 붙인다(꼬망 지시와 같은 규칙)
+           
             # owner-auto: 담당을 지정하지 않으셨다 → 바쁘거나 한도면 릴레이가 다른 코드 담당으로 넘긴다
             "created_by": "owner" if named else "owner-auto", "created_at": now.isoformat(timespec="seconds")}
 

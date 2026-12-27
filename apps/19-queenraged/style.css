@@ -260,7 +260,13 @@ button:focus-visible { outline: 3px solid var(--mm-mint); outline-offset: 2px; }
 @media (max-height: 760px) and (max-aspect-ratio: 5/4) {
   .main { gap: 6px; } .tagline { font-size: 15px; } .tool { min-height: 48px; } .tool svg { display: none; }
   .result { padding: 14px 12px; gap: 6px; } .result-big { font-size: 44px; }
-  .frame { width: min(100%, max(248px, calc(100svh - 380px))); }
+  .frame { width: min(100%, max(248px, calc(100svh - 440px))); }
+}
+/* 2.0.1 360×640처럼 700px 아래 세로 화면: 여왕 줄·판·도구 줄이 한 화면에 들도록 소개 줄을 접고 위쪽 여백을 줄인다 */
+@media (max-height: 700px) and (max-aspect-ratio: 5/4) {
+  .tagline { display: none; } .hud { min-height: 44px; } .main { gap: 5px; }
+  .title { margin: 1px 0 3px 2px; padding-top: 5px; padding-bottom: 5px; }
+  .frame { margin-bottom: 6px; width: min(100%, max(224px, calc(100svh - 380px))); }
 }
 @media (max-height: 600px) and (max-aspect-ratio: 5/4) {
   .tagline { display: none; } .hud { min-height: 44px; } .levels { padding: 2px; } .statline { min-height: 26px; }

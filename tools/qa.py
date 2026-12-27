@@ -168,10 +168,10 @@ TRIO_PATHS = ("apps/01-orbit-merge/", "apps/19-queenraged/", "apps/20-pushover/"
 TRIO_VIEWS = ((320, 568), (390, 844))
 TRIO_TABS = 12
 
-# 4e3. 킹받는 퀸 v2.0.0 (리뉴얼 Phase 7). strict=True면 도구 줄이 화면 밖이면 P0, False면 경고.
+# 4e3. 킹받는 퀸 v2.0.0 (리뉴얼 Phase 7). strict=True면 도구 줄이 화면 밖이면 P0, False면 경고(지금은 세 화면 모두 True).
 QUEEN_PATH = "apps/19-queenraged/"
 QUEEN_KEY = "mm.kit.19-queenraged"
-QUEEN_VIEWS = ((360, 740, True), (360, 640, False))
+QUEEN_VIEWS = ((360, 740, True), (375, 667, True), (360, 640, True))
 # v1.9.0에서 실제로 쓰던 저장 구조(어제까지 3일 연속 · 여정 2판 · 도감 2명)
 QUEEN_V190 = {
     "": {"v": 2, "daily": {"2026-12-26": {"time": 95, "hints": 0, "mistakes": 1, "hintRows": []}}, "bestStreak": 3,
@@ -195,7 +195,9 @@ JS_QUEEN_FIT = r"""
   const t = document.querySelector('.tools').getBoundingClientRect();
   return {scroll: document.documentElement.scrollWidth, vw: window.innerWidth, vh: window.innerHeight,
           board_w: Math.round(b.width), tools_bottom: Math.round(t.bottom + window.scrollY),
-          ribbon: document.getElementById('ribbon').dataset.state};
+          ribbon: document.getElementById('ribbon').dataset.state,
+          parts: Array.from(document.querySelectorAll('.hud, .main > *')).filter(e => e.offsetParent !== null)
+            .map(e => (e.id || e.className.split(' ')[0]) + ':' + Math.round(e.getBoundingClientRect().height)).join(' ')};
 }
 """
 JS_QUEEN_MOTION = r"""
@@ -1466,7 +1468,7 @@ def run(live=False):
                         if fit["ribbon"] not in ("first", "none"):
                             queen_fail("%s: empty storage shows ribbon %r, expected 'first'" % (tag, fit["ribbon"]))
                         if fit["tools_bottom"] > fit["vh"] + 1:
-                            msg = "%s: tool row ends at %spx, below the %spx screen" % (tag, fit["tools_bottom"], fit["vh"])
+                            msg = "%s: tool row ends at %spx, below the %spx screen (%s)" % (tag, fit["tools_bottom"], fit["vh"], fit["parts"])
                             if strict:
                                 queen_fail(msg)
                             else:

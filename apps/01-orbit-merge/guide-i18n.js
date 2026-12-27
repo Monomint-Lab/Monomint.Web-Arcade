@@ -133,7 +133,7 @@ window.MM_I18N = {
     "g.125": "<b>소리 버튼(M)</b>은 효과음과 배경음악을 <b>한 번에</b> 끄는 전체 음소거입니다. 배경음악만 끄려면 위 토글을 쓰세요.",
     "g.126": "접근성",
     "g.127": "<b>색약 대비 강화</b> — 등급 문양의 알파와 선 두께가 올라가고, 조준 열 안내광·점선 가이드·착지 칸 테두리·고스트 코어가 훨씬 또렷해집니다. 등급별 점 표시도 함께 나옵니다.",
-    "g.128": "<b>모션 줄이기</b> — 화면 흔들림·플래시·파티클·회전과 CSS 애니메이션을 끕니다. 기기의 OS 설정과 무관하게 앱 안 토글 하나로만 동작하고, 설정은 기기에 기억됩니다.",
+    "g.128": "<b>모션 줄이기</b> — 화면 흔들림·플래시·파티클·회전과 CSS 애니메이션을 끕니다. 설정은 기기에 기억됩니다. 화면 흔들림은 기기의 \"동작 줄이기\" 설정이 켜져 있어도 꺼집니다.",
     "g.129": "<b>스크린리더 보드 요약</b> — 보드의 읽기 설명에 지금 조준한 열, 내려오는 코어 등급, 가장 높은 열의 높이, 바닥 상승까지 남은 수(<code>바닥 상승까지 3수</code>), 꽉 찬 열이 있을 때는 <code>꽉 찬 열 1/2</code>, 한 수만 더 놓으면 꽉 차는 7칸 열이 있을 때는 <code>위험 열 1개</code>(꽉 찬 열이 함께 있으면 <code>한 열만 더 차면 끝나요</code>)가 담깁니다. 게임이 끝나면 점수와 최고 점수를 덧붙입니다. 바닥이 올라올 때와 게임이 끝났을 때는 묻지 않아도 소리 내어 알려 줍니다.",
     "g.130": "<b>키보드만으로 플레이</b> — 1~5, 화살표, Space/Enter, H, M, R로 모든 조작이 가능합니다.",
     "g.131": "저장되는 것",
@@ -153,10 +153,10 @@ window.MM_I18N = {
     "g.145": "한 번 열어 본 뒤에는 브라우저 캐시로 열릴 수 있지만, 오프라인 실행을 보장하는 설치형 앱은 아닙니다(서비스 워커를 사용하지 않습니다). 네트워크가 있을 때 접속해 주세요.",
     "g.146": "6등급보다 위가 있나요?",
     "g.147": "6등급이 최고입니다. 6 두 개를 맞대면 더 높은 코어가 아니라 <b>폭발</b>이 일어나 둘이 사라지고 600점이 들어옵니다.",
-    "g.148": "이 가이드는 <b>별수없다 v1.19.0</b> 기준입니다. 게임이 업데이트되면 이 페이지도 함께 갱신됩니다.",
+    "g.148": "이 가이드는 <b>별수없다 v1.19.1</b> 기준입니다. 게임이 업데이트되면 이 페이지도 함께 갱신됩니다.",
     "g.149": "<a class=\"mm-btn\" href=\"./\">▶ 지금 플레이</a>",
     "g.150": "<b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음",
-    "g.151": "STARSTUCK GUIDE v1.19.0 · 외부 라이브러리 0 · 이 페이지는 기기에 아무것도 저장하지 않습니다.",
+    "g.151": "STARSTUCK GUIDE v1.19.1 · 외부 라이브러리 0 · 이 페이지는 기기에 아무것도 저장하지 않습니다.",
     "g.152": "<a href=\"../../privacy.html\">개인정보처리방침</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">이용약관</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/LEGAL.md\" target=\"_blank\" rel=\"noopener\">LEGAL</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/CHANGELOG.md\" target=\"_blank\" rel=\"noopener\">CHANGELOG</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade\" target=\"_blank\" rel=\"noopener\">GitHub</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">포털</a>"
   },
   en: {
@@ -292,7 +292,7 @@ window.MM_I18N = {
     "g.125": "The <b>sound button (M)</b> mutes effects and music <b>together</b>. To turn off only the music, use the toggle above.",
     "g.126": "Accessibility",
     "g.127": "<b>High contrast for color vision</b> — raises the opacity and line width of tier patterns and makes the aim beam, dotted guides, landing outline and ghost core much clearer. Per-tier dot markers also appear.",
-    "g.128": "<b>Reduce motion</b> — turns off screen shake, flashes, particles, rotation and CSS animation. It works from the in-app toggle regardless of your OS setting, and is remembered on the device.",
+    "g.128": "<b>Reduce motion</b> — turns off screen shake, flashes, particles, rotation and CSS animation. The setting is remembered on the device. Screen shake also turns off when your device's reduce motion setting is on.",
     "g.129": "<b>Screen reader board summary</b> — the board's description includes the aimed column, the falling core's tier, the tallest column's height, the moves left until the floor rises (<code>3 moves until the floor rises</code>), <code>full columns 1/2</code> when a column is full, and <code>1 column at risk</code> when a 7-cell column is one move from full (<code>one more full column ends the game</code> if there's already a full one). At game end it adds your score and best score. Floor rises and game over are announced without being asked.",
     "g.130": "<b>Keyboard-only play</b> — 1–5, the arrow keys, Space/Enter, H, M and R cover every action.",
     "g.131": "What gets saved",
@@ -312,10 +312,10 @@ window.MM_I18N = {
     "g.145": "After one visit it may open from the browser cache, but it isn't an installed app that guarantees offline play (no service worker is used). Please play while connected.",
     "g.146": "Is there anything above tier 6?",
     "g.147": "Tier 6 is the top. Two 6s touching don't make a higher core; they <b>explode</b>, both vanish and you get 600 points.",
-    "g.148": "This guide matches <b>STARSTUCK v1.19.0</b>. It's updated along with the game.",
+    "g.148": "This guide matches <b>STARSTUCK v1.19.1</b>. It's updated along with the game.",
     "g.149": "<a class=\"mm-btn\" href=\"./\">▶ Play now</a>",
     "g.150": "<b>MonoMint</b> — 100% original code · no server · no personal data collected",
-    "g.151": "STARSTUCK GUIDE v1.19.0 · zero external libraries · this page stores nothing on your device.",
+    "g.151": "STARSTUCK GUIDE v1.19.1 · zero external libraries · this page stores nothing on your device.",
     "g.152": "<a href=\"../../privacy.html\">Privacy Policy</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">Terms of Use</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/LEGAL.md\" target=\"_blank\" rel=\"noopener\">LEGAL</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/CHANGELOG.md\" target=\"_blank\" rel=\"noopener\">CHANGELOG</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade\" target=\"_blank\" rel=\"noopener\">GitHub</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">Portal</a>"
   },
 };

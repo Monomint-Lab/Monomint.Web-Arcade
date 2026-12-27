@@ -110,3 +110,21 @@ test('KO and EN texts have the same keys and placeholders', () => {
   for (const k of Object.keys(J.TEXT.ko)) { assert.equal(holes(J.TEXT.en[k]), holes(J.TEXT.ko[k]), k); }
   for (const c of J.CHAPTERS) { assert.deepEqual(Object.keys(c.en).sort(), Object.keys(c.ko).sort()); }
 });
+
+test('the current stage button on the map stops moving (no endless animation)', () => {
+  const css = require('node:fs').readFileSync(path.join(APP, 'journey.css'), 'utf8');
+  assert.ok(!/\.jy-node[^{}]*\{[^}]*animation[^;}]*infinite/.test(css));
+});
+
+test('a canceled mistake does not earn the no-miss star', () => {
+  const got = J.starMarks({ time: 10, mistakes: 0, hints: 0, canceled: true }, 5);
+  assert.deepEqual(got.marks, [true, false, true]);
+});
+
+test('picking the stage being played resumes it instead of restarting', () => {
+  const st = J.stage(3);
+  assert.equal(J.resumes({ mode: 'journey', over: false, stage: st }, st), true);
+  assert.equal(J.resumes({ mode: 'journey', over: true, stage: st }, st), false);
+  assert.equal(J.resumes({ mode: 'daily', over: false, stage: st }, st), false);
+  assert.equal(J.resumes({ mode: 'journey', over: false, stage: st }, J.stage(4)), false);
+});

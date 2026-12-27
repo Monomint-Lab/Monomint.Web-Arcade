@@ -94,10 +94,14 @@
 
   /* 별 3개의 목표 시간(초): 등급 목표의 2배 */
   var TIME = { 5: 60, 6: 120, 7: 240, 8: 360 };
+  /* 실수 취소를 쓴 판은 「실수 0」 별을 주지 않는다 */
   function starMarks(res, size) {
-    var marks = [true, res.mistakes === 0 && res.hints === 0, res.time <= TIME[size]];
+    var marks = [true, res.mistakes === 0 && res.hints === 0 && !res.canceled, res.time <= TIME[size]];
     return { marks: marks, n: marks.filter(Boolean).length };
   }
+
+  /* 지도에서 지금 풀던 판을 다시 고르면 처음부터가 아니라 이어서 */
+  function resumes(run, st) { return run.mode === 'journey' && !run.over && !!run.stage && run.stage.no === st.no; }
 
   /* ---------- 진행 기록: { s: { 번호: { st: 최고 별, t: 최고 시간 } } } ---------- */
 
@@ -233,7 +237,7 @@
 
   var Journey = {
     PER: PER, STAGES: STAGES, CHAPTERS: CHAPTERS, TEXT: TEXT, TIME: TIME, txt: txt, stage: stage, chapter: chapter, rules: rules,
-    difficulty: difficulty, starMarks: starMarks, clean: clean, unlocked: unlocked, current: current, total: total, record: record,
+    difficulty: difficulty, starMarks: starMarks, resumes: resumes, clean: clean, unlocked: unlocked, current: current, total: total, record: record,
     renderEntry: renderEntry, openMap: openMap, renderResult: renderResult
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Journey; }

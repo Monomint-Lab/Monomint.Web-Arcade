@@ -339,7 +339,7 @@
   }
 
   function startPuzzle(p, mode) {
-    S.puzzle = p; S.mode = mode; S.over = false; S.started = false;
+    S.puzzle = p; S.mode = mode; S.over = false; S.started = false; S.run = (S.run || 0) + 1;
     S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false; S.reward = null;
     S.bankUsed = 0; S.bankNote = null; S.combo = 0; S.hearts = maxHearts();
     S.canceled = false; S.lastMiss = null; renderCancel();
@@ -423,9 +423,9 @@
     if (S.hearts > 0) { say((S.mode === 'journey' && S.stage.boss ? J.chapter(S.stage, lang()).miss : t('taunt.' + (S.mistakes % 3))) + (why ? ' ' + t('why.' + why) : ''), true); return; }
     say(t('heart.out'), true);
     /* 실수 취소가 남아 있으면 누를 시간을 더 준다. 그동안 판은 잠근다 */
-    var p = S.puzzle, at = S.mistakes;
+    var p = S.puzzle, at = S.mistakes, run = S.run;
     S.grid.lock(true); renderCancel();
-    window.setTimeout(function () { if (S.mistakes === at) { refill(p); } }, S.canceled ? 1200 : 4000);
+    window.setTimeout(function () { if (S.run === run && S.mistakes === at) { refill(p); } }, S.canceled ? 1200 : 4000);
   }
   /* 판마다 1번 무료 「실수 취소」: 마지막 오답 왕관을 되돌리고 하트·실수를 돌려준다. 대신 그 판의 등급은 S까지 */
   function renderCancel() { $('cxRow').hidden = S.over || S.canceled || !S.lastMiss; }
@@ -500,7 +500,7 @@
   }
 
   function onHint() {
-    if (S.over || !S.grid || (S.mode === 'journey' && S.rules.noHint)) { return; }
+    if (S.over || !S.grid || S.hearts === 0 || (S.mode === 'journey' && S.rules.noHint)) { return; }
     if (!S.started) { S.started = true; startTimer(); }
     if (!S.ctx) {
       var h = E.hint(S.puzzle.regions, stateGrid(), S.puzzle.solution);
@@ -805,11 +805,11 @@
   function openJourney() {
     if (!S.pack) { return; }
     pauseTimer();
-    J.openMap(journey(), lang(), startStage, resumeTimer);
+    J.openMap(journey(), lang(), function (st) { if (J.resumes(S, st)) { resumeTimer(); } else { startStage(st); } }, resumeTimer);
     track('journey_map', { app_id: APP });
   }
   function saveJourney(time) {
-    var res = { time: time, mistakes: S.mistakes, hints: S.hints }, got = J.starMarks(res, S.puzzle.size);
+    var res = { time: time, mistakes: S.mistakes, hints: S.hints, canceled: S.canceled }, got = J.starMarks(res, S.puzzle.size);
     S.firstClear = !journey().s[S.stage.no];
     journeyMem = J.record(journey(), S.stage.no, got.n, time);
     store('journey', journeyMem);
@@ -823,7 +823,7 @@
     if (!on) { return; }
     $('resultTitle').textContent = S.stage.boss ? J.txt(lang(), 'winBoss', { boss: J.chapter(S.stage, lang()).boss }) : J.txt(lang(), 'win', { s: S.stage.label });
     J.renderResult($('journeyResult'), {
-      stage: S.stage, res: { time: time, mistakes: S.mistakes, hints: S.hints }, size: S.puzzle.size, firstClear: S.firstClear, lang: lang(),
+      stage: S.stage, res: { time: time, mistakes: S.mistakes, hints: S.hints, canceled: S.canceled }, size: S.puzzle.size, firstClear: S.firstClear, lang: lang(),
       onNext: startStage, onRetry: function () { startStage(S.stage); }, onMap: openJourney
     });
   }
@@ -847,6 +847,7 @@
   }
 
   function route() {
+    pauseTimer(); /* 풀던 판의 시계가 저장된 결과 위에서 계속 돌지 않게 */
     S.now = Date.now();
     hideBanner();
     if (Habit && S.pack) { Habit.refresh(); }

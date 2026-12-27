@@ -28,14 +28,15 @@
 .jy-path li { position: relative; width: 100%; display: flex; justify-content: center; }
 /* 길: 같은 줄은 가로 점선, 줄이 바뀌는 곳은 끝 칸에서 아래로 */
 .jy-path li::before { content: ''; position: absolute; left: 0; right: 0; top: 29px; border-top: 4px dotted rgba(58, 36, 16, .4); }
-.jy-path li:nth-child(1)::before { left: 50%; } .jy-path li:nth-child(12)::before { right: 50%; }
+.jy-path li:nth-child(1)::before, .jy-path li:nth-child(8)::before, .jy-path li:nth-child(9)::before { left: 50%; }
+.jy-path li:nth-child(4)::before, .jy-path li:nth-child(5)::before, .jy-path li:nth-child(12)::before { right: 50%; }
 .jy-path li:nth-child(4)::after, .jy-path li:nth-child(8)::after { content: ''; position: absolute; left: 50%; top: 56px; height: 16px; border-left: 4px dotted rgba(58, 36, 16, .4); }
 .jy-node { position: relative; z-index: 1; width: 58px; height: 60px; padding: 0; border: 3px solid #fff; border-radius: 50%; background: #fff8ea; color: var(--mm-ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 0 var(--q-sh); line-height: 1.1; }
 .jy-node b { font-size: 18px; font-weight: 900; }
 .jy-node.done { background: #ffd36b; }
 .jy-node.boss { background: var(--q-red); color: #fff; border-radius: 16px; }
 .jy-node.boss b { font-size: 24px; line-height: 1; }
-.jy-node.now { border-color: var(--mm-ink); animation: jy-bob 1.2s ease-in-out infinite; }
+.jy-node.now { border-color: var(--mm-ink); animation: jy-bob 1.2s ease-in-out 3; }
 .jy-node:disabled { background: #d9c9a2; color: #5c462c; border-color: #efe3c6; box-shadow: none; cursor: not-allowed; }
 .jy-stars { font-size: 12px; letter-spacing: 0; min-height: 13px; }
 .jy-stars i, .jy-big i { font-style: normal; color: rgba(43, 29, 18, .25); }

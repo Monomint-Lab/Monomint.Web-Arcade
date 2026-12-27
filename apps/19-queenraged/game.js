@@ -303,6 +303,7 @@
     S.grid.size = S.puzzle.size;
     Comfort.reset();
     UI.dressBoard(S.grid, S.puzzle.regions);
+    UI.guide(S.grid, S.puzzle.regions, $('board'));
     if (snap) { S.grid.restore(snap); }
     if (!S.over && S.hearts === 0) { S.grid.lock(true); }  /* 언어를 바꿔 다시 그려도 잠금 유지 */
     refreshFlags();

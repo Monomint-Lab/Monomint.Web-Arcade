@@ -1,11 +1,12 @@
-/* MonoMint · NO.19 킹받는 퀸 — ui.js v1.2.1 (1222-33·34·48 · 1224 규칙 도해)
+/* MonoMint · NO.19 킹받는 퀸 — ui.js v1.3.0 (1222-33·34·48 · 1224 규칙 도해 · 1227 일체형 구역 보드)
    퀸 전용 화면 부품: 색종이 구역색·모서리 기호, 왕관 그림, 3컷 튜토리얼, O/X 규칙 창, 지난 판 창, 효과음, 등급, 색종이(공유 카드·글은 share.js).
    외부 라이브러리·이미지 없음(SVG·WebAudio). 규칙 판정은 engine.js, 큰 판은 assets/mm-grid.js가 맡는다. */
 (function (root) {
   'use strict';
 
   /* mm-grid의 구역 이름(분홍·모래·연두·하늘·보라·장미·청록·올리브) 순서를 그대로 따른다 */
-  var PAPER = ['#ff9e8a', '#ffd36b', '#9fd486', '#8fc3f0', '#cdaaf0', '#f77fb8', '#4dbfae', '#c0a47c'];
+  /* 1.10.0 차분한 과슈 톤 8색 — 이웃해도 구분되게 밝기·색상을 고르게 벌렸다 */
+  var PAPER = ['#f2a08e', '#f3d27a', '#a9cf8e', '#97c1e6', '#c7b0e6', '#eba3c4', '#7cc5b6', '#d2b98f'];
   var INK = '#2b1d12', EDGE = '#3a2410';
   /* 색을 구별하기 어려워도 모서리 기호로 구역이 갈린다 */
   var SYM = [
@@ -203,21 +204,89 @@
 
   /* ---------- 큰 판 꾸미기 ---------- */
 
+  /* 칸마다 위·오른쪽·아래·왼쪽이 어떤 선인지: 다른 구역이면 't'·'r'·'b'·'l', 판 끝이면 'ot'·'or'·'ob'·'ol',
+     같은 구역이면 아무것도 적지 않는다(얇은 안쪽 선). 화면은 data-b 로 굵은 잉크 선을 그린다 */
+  function edges(regions) {
+    var n = regions.length;
+    return regions.map(function (row, r) {
+      return row.split('').map(function (ch, c) {
+        var out = [];
+        [['t', r - 1, c], ['r', r, c + 1], ['b', r + 1, c], ['l', r, c - 1]].forEach(function (s) {
+          var rr = s[1], cc = s[2];
+          if (rr < 0 || cc < 0 || rr >= n || cc >= regions[rr].length) { out.push('o' + s[0]); }
+          else if (regions[rr].charAt(cc) !== ch) { out.push(s[0]); }
+        });
+        return out.join(' ');
+      });
+    });
+  }
+
   function dressBoard(grid, regions) {
+    var b = edges(regions);
     regions.forEach(function (row, r) {
       row.split('').forEach(function (ch, c) {
         var el = grid.cellEl(r, c);
         el.style.setProperty('--mmg-bg', PAPER[idx(ch)]);
         el.setAttribute('data-reg', idx(ch));
+        el.setAttribute('data-b', b[r][c]);
         el.insertAdjacentHTML('beforeend', symSvg(ch));
       });
     });
   }
 
+  /* 왕관이 (충돌 없이) 들어간 행·열·구역의 나머지 칸 — 화면은 조금 어둡게 눌러 둔다 */
+  function settled(regions, state) {
+    var E = root.QueenEngine, n = regions.length, bad = {}, rows = {}, cols = {}, regs = {}, out = [];
+    (E.conflicts(regions, state) || []).forEach(function (p) { bad[p[0] * 64 + p[1]] = 1; });
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (state[r][c] === 'place' && !bad[r * 64 + c]) { rows[r] = 1; cols[c] = 1; regs[regions[r].charAt(c)] = 1; }
+      }
+    }
+    for (r = 0; r < n; r++) {
+      out.push([]);
+      for (c = 0; c < n; c++) {
+        out[r].push(state[r][c] !== 'place' && !!(rows[r] || cols[c] || regs[regions[r].charAt(c)]));
+      }
+    }
+    return out;
+  }
+
+  /* 십자 안내: 손가락·마우스·키보드가 있는 칸의 행·열(q-gl)과 같은 구역(q-gr)을 옅게 밝힌다.
+     격자 모듈이 포인터를 붙잡아도 좌표로 칸을 찾으므로 끌기 중에도 따라간다 */
+  function guide(grid, regions, board) {
+    if (board._qGuide) { board._qGuide(); }
+    var n = regions.length, at = null;
+    function paint(rc) {
+      if (rc && at && rc[0] === at[0] && rc[1] === at[1]) { return; }
+      at = rc;
+      for (var r = 0; r < n; r++) {
+        for (var c = 0; c < n; c++) {
+          var el = grid.cellEl(r, c); if (!el) { continue; }
+          var line = !!rc && (r === rc[0] || c === rc[1]) && !(r === rc[0] && c === rc[1]);
+          var reg = !!rc && regions[r].charAt(c) === regions[rc[0]].charAt(rc[1]);
+          el.classList.toggle('q-gl', line);
+          el.classList.toggle('q-gr', reg);
+        }
+      }
+    }
+    function cellOf(el) { var b = el && el.closest && el.closest('.mmg-cell'); return b && board.contains(b) ? [+b.getAttribute('data-r'), +b.getAttribute('data-c')] : null; }
+    function move(e) {
+      var doc = board.ownerDocument, hit = doc.elementFromPoint ? doc.elementFromPoint(e.clientX, e.clientY) : e.target;
+      paint(cellOf(hit));
+    }
+    function off() { paint(null); }
+    function touchEnd(e) { if (e.pointerType !== 'mouse') { off(); } }
+    function focus(e) { paint(cellOf(e.target)); }
+    var on = [['pointermove', move], ['pointerdown', move], ['pointerleave', off], ['pointerup', touchEnd], ['pointercancel', off], ['focusin', focus], ['focusout', off]];
+    on.forEach(function (p) { board.addEventListener(p[0], p[1]); });
+    board._qGuide = function () { on.forEach(function (p) { board.removeEventListener(p[0], p[1]); }); board._qGuide = null; };
+  }
+
   /* 격자 모듈이 그린 왕관을 우리 왕관으로 바꾸고, 자동 ×를 다시 그린다.
      자동 ×는 칸 상태가 아니라 놓인 왕관에서 매번 계산하는 표시라서 되돌리기·끄기와 어긋날 수 없다 */
   function decorate(grid, regions, state, auto, word) {
-    var E = root.QueenEngine;
+    var E = root.QueenEngine, dim = settled(regions, state);
     regions.forEach(function (row, r) {
       row.split('').forEach(function (ch, c) {
         var el = grid.cellEl(r, c), g = el.querySelector('.mmg-glyph'), x = el.querySelector('.q-auto');
@@ -225,6 +294,7 @@
         var want = auto && state[r][c] === 'empty' && E.clashes(regions, state, r, c);
         if (want && !x) { el.insertAdjacentHTML('beforeend', markSvg('q-auto')); }
         if (!want && x) { x.parentNode.removeChild(x); }
+        el.classList.toggle('q-dim', !!dim[r][c]);
         var label = el.getAttribute('aria-label'), tail = ', ' + word;
         if (label.slice(-tail.length) === tail) { label = label.slice(0, -tail.length); }
         el.setAttribute('aria-label', want ? label + tail : label);
@@ -320,7 +390,7 @@
 
   var UI = {
     openRules: openRules, openTour: openTour, clashReason: clashReason, dressBoard: dressBoard, singles: singles, crownSvg: crownSvg,
-    decorate: decorate, grade: grade, goal: GOAL, flameSvg: flameSvg, openArchive: openArchive, art: { PAPER: PAPER, CROWN: CROWN }, confetti: confetti,
+    decorate: decorate, edges: edges, settled: settled, guide: guide, grade: grade, goal: GOAL, flameSvg: flameSvg, openArchive: openArchive, art: { PAPER: PAPER, CROWN: CROWN }, confetti: confetti,
     play: play, setSound: setSound, soundOn: function () { return on; }, _demo: { regions: DEMO, solution: DEMO_SOL }
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = UI; }

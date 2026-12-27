@@ -70,3 +70,41 @@ test('auto × (empty cells that clash) never covers an answer cell while the cro
     });
   }
 });
+
+test('edges(): ink line only where the region changes, outer edge marked separately', () => {
+  const reg = ['AAB', 'ABB', 'CCB'];
+  const e = UI.edges(reg);
+  assert.equal(e[0][0], 'ot ol');          // corner, same region right and below
+  assert.equal(e[0][1], 'ot r b');         // B on the right, B below
+  assert.equal(e[1][1], 't b l');          // B cell: A above, C below, A left
+  assert.equal(e[2][2], 'or ob l');        // B corner, C on the left
+  for (const p of pack.puzzles) {
+    const g = UI.edges(p.regions), n = p.size;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        const has = (s) => g[r][c].split(' ').includes(s);
+        if (c + 1 < n) { assert.equal(has('r'), p.regions[r][c] !== p.regions[r][c + 1], p.id); assert.equal(has('r'), g[r][c + 1].split(' ').includes('l'), p.id); }
+        if (r + 1 < n) { assert.equal(has('b'), g[r + 1][c].split(' ').includes('t'), p.id); }
+        assert.equal(has('ot'), r === 0); assert.equal(has('ol'), c === 0);
+        assert.equal(has('ob'), r === n - 1); assert.equal(has('or'), c === n - 1);
+      }
+    }
+  }
+});
+
+test('settled(): a right crown dims its row, column and region, a clashing one does not', () => {
+  const p = pack.puzzles[0], n = p.size, st = blank(n);
+  const r0 = 0, c0 = p.solution[0];
+  st[r0][c0] = 'place';
+  let d = UI.settled(p.regions, st);
+  assert.equal(d[r0][c0], false);
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (r === r0 && c === c0) { continue; }
+      assert.equal(d[r][c], r === r0 || c === c0 || p.regions[r][c] === p.regions[r0][c0]);
+    }
+  }
+  st[r0][(c0 + 1) % n] = 'place';               // two crowns in one row clash
+  d = UI.settled(p.regions, st);
+  assert.ok(d.every((row) => row.every((v) => v === false)));
+});

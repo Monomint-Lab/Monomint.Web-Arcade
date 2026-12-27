@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — Styles (v1.2.0)
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — Styles (v1.3.0)
    The shell comes from ../../assets/brand.css; this game overrides its tokens with its own paper theme.
    The board itself is drawn by ../../assets/mm-grid.js. CSS only, no image files. */
 
@@ -67,18 +67,49 @@ button { font: inherit; }
 .banner .mm-btn { min-height: 48px; }
 
 .stage { display: flex; flex-direction: column; gap: 8px; }
-/* 판: 크림색 종이 위에 색종이 조각을 한 칸씩 붙였다. 구역은 색 + 왼쪽 위 기호로 나뉜다 */
-.frame { width: min(100%, 480px); margin: 0 auto 8px; padding: 10px; border-radius: 8px 22px 10px 20px; background: var(--mm-bg-2); box-shadow: 5px 8px 0 var(--q-sh); }
-#board.mmg { width: 100%; gap: 4px; border: 0; border-radius: 0; background: none; overflow: visible; }
-#board .mmg-cell { border: 0; border-radius: 9px 13px 8px 12px; background-image: none; box-shadow: 1px 3px 0 rgba(70,45,20,.38); transition: transform .1s ease-out; }
-#board .mmg-cell:active { transform: scale(.93); }
+/* 판 (1.10.0 일체형 구역 보드): 칸 사이 틈을 없애고, 같은 구역 안은 얇은 선, 구역 경계는 굵은 잉크 선으로 그린다.
+   선은 칸마다 네 변에 안쪽 그림자로 그린다(레이아웃을 밀지 않음). 변 종류는 ui.js edges() → data-b.
+   토큰: --q-in 얇은 안쪽 선 · --q-edge 구역 경계(양쪽 칸이 반씩 = 합 3px) · 바깥 테두리는 판 그림자 3px */
+.frame { width: min(100%, 480px); margin: 0 auto 8px; padding: 10px; border-radius: 8px 22px 10px 20px; background: var(--mm-bg-2); box-shadow: 3px 5px 0 var(--q-sh); }
+#board.mmg {
+  --q-in: rgba(43,29,18,.18); --q-in-w: .5px; --q-edge: var(--mm-ink); --q-edge-w: 1.5px;
+  width: 100%; gap: 0; border: 0; border-radius: 10px; background: var(--mm-ink); overflow: visible;
+  box-shadow: 0 0 0 3px var(--mm-ink);
+}
+#board .mmg-cell {
+  --wt: var(--q-in-w); --wr: var(--q-in-w); --wb: var(--q-in-w); --wl: var(--q-in-w);
+  --ct: var(--q-in); --cr: var(--q-in); --cb: var(--q-in); --cl: var(--q-in);
+  --q-ring: 0px; --q-ring-c: transparent; --q-glow: transparent;
+  border: 0; border-radius: 0; background-image: none;
+  box-shadow: inset 0 0 0 var(--q-ring) var(--q-ring-c),
+    inset 0 var(--wt) 0 0 var(--ct), inset calc(var(--wr) * -1) 0 0 0 var(--cr),
+    inset 0 calc(var(--wb) * -1) 0 0 var(--cb), inset var(--wl) 0 0 0 var(--cl),
+    inset 0 0 0 200px var(--q-glow);
+  transition: filter .15s ease-out;
+}
+#board .mmg-cell[data-b~="t"] { --wt: var(--q-edge-w); --ct: var(--q-edge); }
+#board .mmg-cell[data-b~="r"] { --wr: var(--q-edge-w); --cr: var(--q-edge); }
+#board .mmg-cell[data-b~="b"] { --wb: var(--q-edge-w); --cb: var(--q-edge); }
+#board .mmg-cell[data-b~="l"] { --wl: var(--q-edge-w); --cl: var(--q-edge); }
+#board .mmg-cell[data-b~="ot"] { --wt: 0px; } #board .mmg-cell[data-b~="or"] { --wr: 0px; }
+#board .mmg-cell[data-b~="ob"] { --wb: 0px; } #board .mmg-cell[data-b~="ol"] { --wl: 0px; }
+#board .mmg-cell[data-b~="ot"][data-b~="ol"] { border-top-left-radius: 10px; }
+#board .mmg-cell[data-b~="ot"][data-b~="or"] { border-top-right-radius: 10px; }
+#board .mmg-cell[data-b~="ob"][data-b~="ol"] { border-bottom-left-radius: 10px; }
+#board .mmg-cell[data-b~="ob"][data-b~="or"] { border-bottom-right-radius: 10px; }
 #board .mmg-cell:active::after { border-radius: inherit; }
+/* 왕관이 들어간 행·열·구역의 남은 칸은 채도·명도 10% 낮춤 */
+#board .mmg-cell.q-dim { filter: saturate(.9) brightness(.9); }
+/* 십자 안내: 지금 칸의 행·열, 같은 구역을 옅게 밝힌다 */
+#board .mmg-cell.q-gl { --q-glow: rgba(255,250,236,.20); }
+#board .mmg-cell.q-gr { --q-glow: rgba(255,250,236,.32); }
 #board .mmg-x path { fill: none; stroke: var(--mm-ink); stroke-width: 3.4; }
 #board .mmg-s-place .mmg-glyph { width: 76%; height: 76%; }
 #board .mmg-s-place .mmg-glyph { animation: q-pop .28s cubic-bezier(.2,1.6,.4,1); }
 #board.mmg-done .mmg-s-place .mmg-glyph { animation: q-win .6s ease-out both; animation-delay: var(--mmg-d, 0ms); filter: none; }
-.q-auto { position: absolute; width: 30%; height: 30%; fill: none; stroke: #6b4a2a; stroke-width: 2.6; stroke-linecap: round; pointer-events: none; }
-#board .mmg-cell.mmg-conflict { box-shadow: inset 0 0 0 3px #8a1006, 1px 3px 0 rgba(70,45,20,.38); background-image: repeating-linear-gradient(135deg, rgba(163,22,10,.42) 0 4px, transparent 4px 10px); }
+/* 자동 ×: 손으로 그은 ×(40%·잉크·3.4)보다 작고 옅게 — 시각 소음 약 30% 줄임 */
+.q-auto { position: absolute; width: 24%; height: 24%; fill: none; stroke: rgba(43,29,18,.42); stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
+#board .mmg-cell.mmg-conflict { --q-ring: 3px; --q-ring-c: #8a1006; filter: none; background-image: repeating-linear-gradient(135deg, rgba(163,22,10,.42) 0 4px, transparent 4px 10px); }
 #board .mmg-cell.mmg-conflict.mmg-s-place::before { color: #fff; background: #8a1006; }
 #board .mmg-cell.mmg-hint { outline: 3px dashed var(--mm-ink); outline-offset: -4px; }
 #board .mmg-cell.mmg-hint::after { background: rgba(255,255,255,.38); border-radius: inherit; }
@@ -194,7 +225,7 @@ button:focus-visible { outline: 3px solid var(--mm-mint); outline-offset: 2px; }
 @media (max-width: 359px) {
   .result { padding: 14px 10px; } .grade { font-size: 16px; }
   .title { font-size: 20px; padding: 7px 11px; } .title-row { gap: 6px; } .title-btns { gap: 6px; grid-auto-columns: 58px; } .rules-btn { padding: 0; }
-  .frame { padding: 7px; } #board.mmg { gap: 3px; }
+  .frame { padding: 7px; }
   .result-big { font-size: 44px; }
   .tools { gap: 6px; } .tool { font-size: 15px; } .chips { font-size: 15px; gap: 6px 12px; }
   .q-sheet { gap: 10px; padding: 12px; } .q-try { width: 188px; } .q-taps svg, .q-empty { width: 24px; height: 24px; } .q-say { min-height: 24px; }

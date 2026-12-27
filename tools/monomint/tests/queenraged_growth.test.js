@@ -92,8 +92,8 @@ test('queen card text: KO and EN, real collection counts, no URL when there is n
 
 test('the page loads growth before game.js and game.js calls the three hooks', () => {
   const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
-  assert.ok(html.indexOf('growth.js?v=1.9.0') > 0 && html.indexOf('growth.js?v=1.9.0') < html.indexOf('game.js?v='));
-  assert.ok(html.includes('growth.css?v=1.9.0'));
+  assert.ok(html.indexOf('growth.js?v=') > 0 && html.indexOf('growth.js?v=') < html.indexOf('game.js?v='));
+  assert.ok(html.includes('growth.css?v='));
   const game = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
   for (const hook of ['QueenGrowth.on(name)', 'Growth.init(', 'Growth.result(reward)']) assert.ok(game.includes(hook), hook);
 });

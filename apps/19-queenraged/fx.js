@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 — fx.js (v1.8.0) 손맛 연출
+/* MonoMint · NO.19 킹받는 퀸 — fx.js (v1.9.0) 손맛 연출 · 1.11.0 라이브 여왕 HUD
    왕관 착지·줄/열/색 휩쓸기·콤보·하트 깨짐·얄미운 여왕 반응·완성 축하. 판정은 하지 않고 game.js가 알려 준 일만 보여 준다.
    모든 연출은 pointer-events 없음·한 번만 재생. 움직임 줄이기면 움직이는 조각은 만들지 않고, 소리는 소리 버튼을 따른다. */
 (function (root) {
@@ -39,6 +39,20 @@
     return null;
   }
 
+  /* 라이브 여왕 HUD 표정 상태 8가지(1.11.0). e: { won, bad, act, combo, hearts, idle(ms) }
+     우선순위: 완성 > 실수 > 콤보 > 위기(하트 1) > 망설임(12초) > 왕관 > × > 평소 */
+  var HUD_IDLE = 12000;
+  function hudMood(e) {
+    if (e.won) { return 'win'; }
+    if (e.bad) { return 'miss'; }
+    if (e.act === 'place' && e.combo >= 3) { return 'combo'; }
+    if (e.hearts === 1) { return 'danger'; }
+    if (e.idle >= HUD_IDLE) { return 'hesitate'; }
+    if (e.act === 'place') { return 'place'; }
+    if (e.act === 'mark') { return 'mark'; }
+    return 'idle';
+  }
+
   function winTier(mistakes, hints) { return !mistakes && !hints ? 'perfect' : !mistakes ? 'clean' : 'done'; }
 
   var LINES = {
@@ -51,6 +65,12 @@
       perfect: ['완벽하다니… 분해!', '실수도 힌트도 없어? 말도 안 돼.'],
       clean: ['실수는 없었네… 힌트 덕이겠죠!', '흥, 힌트 값은 하셨네.'],
       done: ['풀긴 풀었네요. 겨우.', '이번만 왕관 드릴게요.'],
+      idle: ['오늘 판, 쉬울 것 같죠? 착각이에요.', '어디 한번 둬 보시죠.', '저는 구경만 할게요. 진짜로요.'],
+      hesitate: ['…주무세요?', '고민이 길면 왕관이 녹아요.', '시계는 안 멈춰요~'],
+      mark: ['× 치는 건 쉽죠.', '지우개 준비해 둘게요.', '흠, 조심스럽네.'],
+      place: ['어머, 거기?', '…운이 좋았네요.', '왕관이 어울리긴 하네.'],
+      danger: ['하트 하나 남았어요. 두근두근~', '한 번만 더 틀려 봐요. 제발.', '마지막 하트, 맛있겠다.'],
+      tip: ['팁: 줄·열·색마다 왕관은 딱 하나.', '팁: 왕관끼리는 대각선으로도 붙으면 안 돼요.', '팁: 칸이 적은 색 구역부터 보세요.', '팁: 빈 칸에서 끌면 ×가 한 번에 칠해져요.', '팁: 한 색이 한 줄 안에만 있으면, 그 줄 나머지는 ×.'],
       head: { perfect: '퍼펙트 대관식!', clean: '무실수 클리어!', done: '왕관 획득!' },
       combo_word: ['', '', '좋아!', '미쳤다!']
     },
@@ -63,6 +83,12 @@
       perfect: ['Perfect?! I am SO mad.', 'No mistakes, no hints? Illegal.'],
       clean: ['No mistakes... thanks to hints!', 'Hmph. Hints well spent.'],
       done: ['You solved it. Barely.', 'Fine, take the crown. Once.'],
+      idle: ['Think today is easy? Cute.', 'Go on, make a move.', 'I am only watching. Really.'],
+      hesitate: ['...Are you asleep?', 'Think too long and the crown melts.', 'The clock does not stop~'],
+      mark: ['Marking × is the easy part.', 'I will keep the eraser ready.', 'Hmm, so careful.'],
+      place: ['Oh? There?', '...Lucky guess.', 'The crown suits you. Barely.'],
+      danger: ['One heart left. How exciting~', 'Miss once more. Please.', 'That last heart looks tasty.'],
+      tip: ['Tip: one crown per row, column and color.', 'Tip: crowns cannot touch, not even diagonally.', 'Tip: start with the smallest color region.', 'Tip: drag from an empty square to mark × in one go.', 'Tip: if a color sits in one row only, × the rest of that row.'],
       head: { perfect: 'PERFECT CORONATION!', clean: 'NO-MISS CLEAR!', done: 'CROWNED!' },
       combo_word: ['', '', 'Nice!', 'Insane!']
     }
@@ -88,13 +114,15 @@
   function tones(list, gap, type, vol, len, delay) {
     if (!soundOn()) { return; }
     try {
-      ac = ac || new (root.AudioContext || root.webkitAudioContext)();
+      /* 효과음과 같은 출구(압축기)를 써서 콤보 음이 겹쳐도 찢어지지 않게 */
+      var a = root.QueenUI && root.QueenUI.audio ? root.QueenUI.audio() : null, out;
+      if (a) { ac = a.ac; out = a.out; } else { ac = ac || new (root.AudioContext || root.webkitAudioContext)(); out = ac.destination; }
       if (ac.state === 'suspended') { ac.resume(); }
       list.forEach(function (f, i) {
         var o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + (delay || 0) + i * gap;
         o.type = type; o.frequency.setValueAtTime(f, s);
-        g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(0.0001, s + len);
-        o.connect(g); g.connect(ac.destination); o.start(s); o.stop(s + len + 0.02);
+        g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(vol, s + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, s + len);
+        o.connect(g); g.connect(out); o.start(s); o.stop(s + len + 0.02);
       });
     } catch (e) { /* 소리가 안 나도 게임은 계속 */ }
   }
@@ -115,20 +143,24 @@
   }
   function center(el) { var b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, top: b.top }; }
 
-  /* 오려 붙인 종이 여왕 얼굴(우리 게임만의 캐릭터). 표정: smug | laugh | shock | pout */
+  /* 오려 붙인 종이 여왕 얼굴(우리 게임만의 캐릭터). 표정: smug | laugh | shock | pout | bored | grin */
   function face(mood) {
     var ink = '#2b1d12', line = function (d) { return '<path d="' + d + '" fill="none" stroke="' + ink + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'; };
     var eyes = {
       smug: line('M15 27h7M26 27h7M14 22l8 2M34 20l-8 3') + '<circle cx="19.500" cy="28.500" r="1.700"/><circle cx="30.500" cy="28.500" r="1.700"/>',
       laugh: line('M14 28q4-5 8 0M26 28q4-5 8 0'),
       shock: '<circle cx="18" cy="27" r="4" fill="#fff" stroke="' + ink + '" stroke-width="2"/><circle cx="30" cy="27" r="4" fill="#fff" stroke="' + ink + '" stroke-width="2"/><circle cx="18" cy="27" r="1.300"/><circle cx="30" cy="27" r="1.300"/>',
-      pout: line('M14 24l8 4M34 24l-8 4') + '<circle cx="18" cy="30" r="1.800"/><circle cx="30" cy="30" r="1.800"/><path d="M36 30q4 6 0 8-4-2 0-8z" fill="#8fc3f0"/>'
+      pout: line('M14 24l8 4M34 24l-8 4') + '<circle cx="18" cy="30" r="1.800"/><circle cx="30" cy="30" r="1.800"/><path d="M36 30q4 6 0 8-4-2 0-8z" fill="#8fc3f0"/>',
+      bored: line('M14 27h8M26 27h8') + '<path d="M15 27.500q3.500 3 7 0z"/><path d="M27 27.500q3.500 3 7 0z"/>',
+      grin: line('M14 22l8 3M34 22l-8 3') + '<circle cx="19" cy="28" r="1.800"/><circle cx="29" cy="28" r="1.800"/>'
     };
     var mouth = {
       smug: line('M19 36q7 3 12-3'),
       laugh: '<path d="M17 33h14q-2 10-7 10t-7-10z" fill="#8e2a1d" stroke="' + ink + '" stroke-width="1.800" stroke-linejoin="round"/><path d="M20 40q4-3 8 0-4 4-8 0z" fill="#ff9e8a"/>',
       shock: '<ellipse cx="24" cy="38" rx="3.500" ry="4.500" fill="#8e2a1d" stroke="' + ink + '" stroke-width="1.800"/>',
-      pout: line('M19 39q5-5 10 0')
+      pout: line('M19 39q5-5 10 0'),
+      bored: line('M20 38h8'),
+      grin: '<path d="M15 33q9 9 18 0z" fill="#fff" stroke="' + ink + '" stroke-width="1.800" stroke-linejoin="round"/>' + line('M19 34.500v3M24 35.500v4M29 34.500v3')
     };
     return '<svg class="fx-face" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
       '<circle cx="8" cy="31" r="6" fill="#c93a27"/><circle cx="40" cy="31" r="6" fill="#c93a27"/>' +
@@ -144,7 +176,7 @@
   /* 판 바로 위에 잠깐 튀어나오는 말풍선. 한 번에 하나 */
   function queen(kind, lang) {
     var doc = root.document, board = doc.getElementById('board'), box;
-    if (!board) { return; }
+    if (!board || hud.el) { return; }  /* 라이브 HUD가 있으면 HUD가 말한다(1.11.0) */
     if (queenEl && queenEl.parentNode) { queenEl.parentNode.removeChild(queenEl); }
     queenEl = make(doc.body, 'fx-queen', face(MOOD[kind]) + '<p></p>', 1800);
     queenEl.lastChild.textContent = quip(kind, lang);
@@ -192,13 +224,26 @@
       b.style.left = Math.min(Math.max(at.x, half), vw - half) + 'px'; b.style.top = at.top + 'px';
       tones(comboNotes(o.combo), 0.055, 'sine', 0.05 + tier * 0.012, 0.14, 0.09);
     }
+    if (!calm()) { autoWave(o.grid, o.regions, o.r, o.c); }
     moment = queenMoment({ combo: o.combo, left: o.left });
     if (moment) { queen(moment, o.lang); }
+    hudEvent({ act: 'place', combo: o.combo, lang: o.lang, kind: o.left === 1 ? 'last' : null });
+  }
+
+  /* 왕관이 새로 만든 자동 ×가 왕관에서 멀어지는 순서로 물결처럼 내려앉는다 */
+  function autoWave(grid, regions, r, c) {
+    unitCells(regions, r, c).forEach(function (p) {
+      var x = grid.cellEl(p.r, p.c).querySelector('.q-auto');
+      if (!x || x.getAttribute('data-fx')) { return; }
+      x.setAttribute('data-fx', '1');
+      x.style.setProperty('--fx-d', (p.d * 45) + 'ms');
+      x.classList.add('fx-xin');
+    });
   }
 
   /* 틀린 자리. o: { cell, lang, hearts } */
   function mistake(o) {
-    var doc = root.document, at = center(o.cell), hearts = doc.getElementById('missVal');
+    var doc = root.document, hearts = doc.getElementById('missVal'), at = center(hearts && hearts.offsetWidth ? hearts : o.cell);
     if (!calm()) {
       var half = 'M12 21C5 16 2 12.500 2 8.500A5 5 0 0 1 12 6.500';
       var el = make(doc.body, 'fx-heart', '<svg viewBox="0 0 24 24"><path class="l" d="' + half + 'l-2.500 4 4 3.500-2.500 3z"/><path class="r" d="M12 6.500a5 5 0 0 1 10 2c0 4-3 7.500-10 12.500l1-4 2.500-3-4-3.500z"/></svg>', 850);
@@ -207,6 +252,7 @@
     }
     tones([392, 311, 233], 0.09, 'square', 0.035, 0.12, 0.1);
     queen(queenMoment({ bad: true, hearts: o.hearts }), o.lang);
+    hudEvent({ act: 'miss', hearts: o.hearts, lang: o.lang, kind: o.hearts > 0 ? 'miss' : 'out' });
   }
 
   /* 완성 축하: 왕관 비 + 분해하는 여왕. o: { lang, mistakes, hints } */
@@ -226,9 +272,80 @@
     card.childNodes[1].textContent = L.head[tier];
     card.childNodes[2].textContent = quip(tier, o.lang);
     if (tier === 'perfect') { tones([1047, 1319, 1568, 2093, 1568, 2093], 0.08, 'sine', 0.06, 0.22, 0.55); }
+    hudEvent({ act: 'win', lang: o.lang, kind: tier });
   }
 
-  function hint(lang) { queen('hint', lang); }
+  /* 완성 연출 건너뛰기: 왕관 비·축하 카드를 바로 걷는다 */
+  function skip() { reset(true); }
+
+  function hint(lang) { queen('hint', lang); hudEvent({ act: 'hint', lang: lang, kind: 'hint' }); }
+
+  /* ---------- 라이브 여왕 HUD (1.11.0) ----------
+     상태줄 아래 작은 얼굴 + 한 줄 말풍선. 말풍선만 누를 수 있고(농담 ↔ 팁), 판 입력은 막지 않는다.
+     mount({ el, lang, hearts, who }) — who: { face(mood) → svg, lines: { kind: [문장] } } (여정 여왕) */
+  var hud = { el: null, lang: 'ko', who: null, act: null, kind: null, bad: false, won: false, hearts: 3, combo: 0, idle: 0, tip: false, tipN: 0, mood: '', tSettle: 0, tIdle: 0, bound: false };
+  var FACE = { idle: 'smug', hesitate: 'bored', mark: 'smug', place: 'shock', combo: 'shock', danger: 'grin', miss: 'laugh', win: 'pout' };
+
+  function hudLine(kind) {
+    var own = hud.who && hud.who.lines && hud.who.lines[kind];
+    if (own && own.length) { return own[Math.floor(Math.random() * own.length)]; }
+    return quip((LINES[hud.lang] || LINES.ko)[kind] ? kind : 'idle', hud.lang);
+  }
+  function hudDraw(fresh) {
+    if (!hud.el) { return; }
+    var mood = hudMood(hud), faceEl = hud.el.querySelector('.q-hud-face'), say = hud.el.querySelector('.q-hud-say');
+    if (!fresh && mood === hud.mood) { return; }
+    var kind = hud.kind && (hud.act || hud.bad || hud.won) ? hud.kind : mood;
+    if (mood === 'win' && !hud.kind) { kind = 'done'; }
+    hud.mood = mood;
+    hud.el.setAttribute('data-mood', mood);
+    faceEl.innerHTML = hud.who && hud.who.face ? hud.who.face(mood) : face(FACE[mood]);
+    say.textContent = hud.tip ? (LINES[hud.lang] || LINES.ko).tip[hud.tipN % 5] : hudLine(kind);
+    say.setAttribute('aria-pressed', hud.tip ? 'true' : 'false');
+    if (!calm()) { hud.el.classList.remove('q-hud--bump'); void hud.el.offsetWidth; hud.el.classList.add('q-hud--bump'); }
+  }
+  function hudPing() {
+    root.clearTimeout(hud.tIdle);
+    if (hud.won || !hud.el) { return; }
+    hud.tIdle = root.setTimeout(function () { hud.idle = HUD_IDLE; hudDraw(); }, HUD_IDLE);
+  }
+  function hudToggle() {
+    if (!hud.el) { return; }
+    if (hud.tip) { hud.tip = false; } else { hud.tip = true; hud.tipN += 1; }
+    hudDraw(true); hudPing();
+  }
+  function hudMount(o) {
+    var el = o && o.el;
+    if (!el) { return; }
+    hud.el = el; hud.lang = o.lang || 'ko'; hud.who = o.who || null; hud.hearts = o.hearts == null ? 3 : o.hearts;
+    hud.act = null; hud.kind = null; hud.bad = false; hud.won = false; hud.combo = 0; hud.idle = 0; hud.tip = false; hud.mood = '';
+    root.clearTimeout(hud.tSettle);
+    if (!hud.bound) {
+      hud.bound = true;
+      el.querySelector('.q-hud-say').addEventListener('click', hudToggle);
+      /* 판을 만지기만 해도 망설임은 풀린다 */
+      root.document.addEventListener('pointerdown', function () { if (hud.idle) { hud.idle = 0; hudDraw(); } hudPing(); }, true);
+    }
+    hudPing(); hudDraw(true);
+  }
+  /* e: { act: mark|erase|place|miss|hint|win|null, hearts, combo, lang, kind } */
+  function hudEvent(e) {
+    if (!hud.el) { return; }
+    if (e.lang) { hud.lang = e.lang; }
+    if (e.hearts != null) { hud.hearts = e.hearts; }
+    if (e.combo != null) { hud.combo = e.combo; }
+    if (e.act === undefined) { hudDraw(true); return; }
+    hud.won = e.act === 'win'; hud.bad = e.act === 'miss';
+    hud.act = e.act === 'erase' || e.act === 'hint' ? null : e.act;
+    var wasTip = hud.tip;
+    hud.kind = e.kind || null; hud.idle = 0; hud.tip = false;
+    if (e.act === 'hint') { hud.act = 'mark'; }
+    root.clearTimeout(hud.tSettle);
+    if (!hud.won) { hud.tSettle = root.setTimeout(function () { hud.act = null; hud.kind = null; hud.bad = false; hudDraw(); }, hud.bad ? 3200 : 2400); }
+    /* ×를 칠 때마다 말을 바꾸면 시끄럽다: 같은 표정이면 문장은 그대로 */
+    hudDraw(wasTip || (e.act !== 'mark' && e.act !== 'erase'));
+    hudPing();
+  }
 
   /* 새 판·리필: 남은 연출을 치우고 휩쓸기 기록도 비운다. keepSwept면 화면만 */
   function reset(keepSwept) {
@@ -239,7 +356,8 @@
   }
 
   var FX = {
-    correct: correct, mistake: mistake, win: win, hint: hint, reset: reset,
+    correct: correct, mistake: mistake, win: win, hint: hint, reset: reset, skip: skip, face: face,
+    hudMount: hudMount, hud: hudEvent, hudMood: hudMood, HUD_IDLE: HUD_IDLE,
     unitCells: unitCells, comboTier: comboTier, comboNotes: comboNotes, queenMoment: queenMoment, winTier: winTier, quip: quip, lines: LINES
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = FX; }

@@ -64,3 +64,50 @@ test('KO and EN share strings have the same keys and placeholders', () => {
   assert.deepEqual(Object.keys(S.STR.ko).sort(), Object.keys(S.STR.en).sort());
   Object.keys(S.STR.ko).forEach((k) => assert.equal(holes(S.STR.ko[k]), holes(S.STR.en[k]), k));
 });
+
+/* 1.14.0: 짧은 공유 글 · 고스트 막대 · 구역 실루엣 카드 */
+test('share text is 4 lines + link, carries no board picture', () => {
+  const a = S.text(base({}));
+  const lines = a.split('\n');
+  assert.equal(lines.length, 5);
+  assert.equal(lines[4], 'https://example.test/?d=2026-12-26&t=42');
+  for (const sq of ['🟥', '🟧', '🟩', '🟦', '🟪', '🟫', '🟨']) { assert.ok(!a.includes(sq), sq); }
+  assert.equal(S.text(base({ url: '' })).split('\n').length, 4);
+  const r = S.text(base({ friend: { time: 60 } })).split('\n');
+  assert.equal(r.length, 5); assert.ok(r[1].startsWith('되갚았다'));
+});
+test('ghost bar counts down to the friend time, then counts over', () => {
+  assert.deepEqual(S.ghost(24, 42), { left: 18, over: 0, p: 43 });
+  assert.deepEqual(S.ghost(0, 42), { left: 42, over: 0, p: 100 });
+  assert.deepEqual(S.ghost(47, 42), { left: 0, over: 5, p: 0 });
+  assert.deepEqual(S.ghost(3, 0), { left: 0, over: 2, p: 0 }, 'friend time floors at 1s');
+});
+test('card draws a region silhouette only: no colour sheets, no crown on the board, text kept inside 60px margins', () => {
+  const calls = [];
+  const ctx = new Proxy({}, {
+    get(t, k) {
+      if (k === 'measureText') { return (str) => ({ width: Array.from(String(str)).length * (parseInt(String(t.font || '40px').match(/(\d+)px/)[1], 10) * 0.55) }); }
+      if (k in t) { return t[k]; }
+      return (...args) => { calls.push([k, ...args]); };
+    },
+    set(t, k, v) { t[k] = v; if (k === 'fillStyle') { calls.push(['fillStyle', v]); } return true; }
+  });
+  const canvas = { getContext: () => ctx };
+  globalThis.Path2D = function () {};
+  const art = { CROWN: [['#ffd36b', 2, 'M0 0']], PAPER: ['#ff0000', '#00ff00'] };
+  for (const p of [pack.puzzles[0], pack.puzzles[pack.puzzles.length - 1]]) {
+    for (const lang of ['ko', 'en']) {
+      calls.length = 0;
+      S.drawCard(canvas, base({ lang, n: p.size, regions: p.regions, friend: lang === 'en' ? { time: 99 } : null }), art);
+      assert.equal(canvas.width, 1080); assert.equal(canvas.height, 1080);
+      assert.ok(!calls.some((c) => c[0] === 'fillStyle' && art.PAPER.includes(c[1])), 'no region colours');
+      const texts = calls.filter((c) => c[0] === 'fillText');
+      assert.ok(texts.length >= 8);
+      texts.forEach(([, , x, y, maxW]) => {
+        assert.ok(typeof maxW === 'number' && maxW > 0);
+        assert.ok(y > 40 && y < 1040, 'y in safe area ' + y);
+      });
+      assert.ok(texts.some((c) => String(c[1]).includes('example.test')), 'dare link text printed');
+    }
+  }
+});

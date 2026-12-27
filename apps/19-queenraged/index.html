@@ -61,14 +61,14 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.9.0">
-<link rel="stylesheet" href="fx.css?v=1.9.0">
-<link rel="stylesheet" href="habit.css?v=1.9.0">
-<link rel="stylesheet" href="collection.css?v=1.9.0">
-<link rel="stylesheet" href="journey.css?v=1.9.0">
-<link rel="stylesheet" href="share.css?v=1.9.0">
-<link rel="stylesheet" href="comfort.css?v=1.9.0">
-<link rel="stylesheet" href="growth.css?v=1.9.0">
+<link rel="stylesheet" href="style.css?v=2.0.0">
+<link rel="stylesheet" href="fx.css?v=2.0.0">
+<link rel="stylesheet" href="habit.css?v=2.0.0">
+<link rel="stylesheet" href="collection.css?v=2.0.0">
+<link rel="stylesheet" href="journey.css?v=2.0.0">
+<link rel="stylesheet" href="share.css?v=2.0.0">
+<link rel="stylesheet" href="comfort.css?v=2.0.0">
+<link rel="stylesheet" href="growth.css?v=2.0.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
@@ -112,15 +112,25 @@
       <button type="button" data-lv="hard" aria-pressed="false" data-i18n="lv.hard">어려움</button>
     </div>
 
-    <button class="jy-entry" id="journeyBtn" type="button" hidden></button>
+    <nav class="q-ribbon" id="ribbon" aria-label="내 진행" data-i18n-aria-label="rib.label" data-state="none">
+      <span class="q-rib-first" id="ribFirst" hidden><b aria-hidden="true">👇</b><span data-i18n="rib.first">오늘의 판 먼저!</span></span>
+      <button class="q-rib q-rib--jy" id="journeyBtn" type="button" hidden></button>
+      <button class="q-rib q-rib--dex" id="dexPill" type="button" hidden></button>
+      <button class="q-rib q-rib--st" id="streakPill" type="button" hidden></button>
+    </nav>
 
     <div class="statline" id="statline" role="group" aria-label="오늘 상태" data-i18n-aria-label="a11y.stat">
       <span class="crowns"><span id="crownIcon" aria-hidden="true"></span><b id="crownVal">0/5</b></span>
       <b id="timeVal">0:00</b>
       <span id="missVal" role="img" aria-label="하트 3개, 실수 0">♥♥♥</span>
-      <span class="badge" id="streakWrap"><span id="streakIcon" aria-hidden="true"></span><span id="streakVal"></span></span>
       <span class="badge" id="bestVal" hidden></span>
       <span id="dateVal" hidden></span>
+    </div>
+    <button class="q-ghost" id="ghostBar" type="button" aria-pressed="true" hidden><span id="ghostText"></span><i class="q-ghost-bar" aria-hidden="true"><i id="ghostFill"></i></i></button>
+
+    <div class="q-hud" id="qHud" data-mood="idle">
+      <span class="q-hud-face" aria-hidden="true"></span>
+      <button class="q-hud-say" id="qHudSay" type="button" aria-pressed="false" aria-live="polite" title="눌러서 농담 ↔ 팁 보기" data-i18n-title="hud.toggle"></button>
     </div>
 
     <div class="banner" id="banner" hidden>
@@ -132,9 +142,21 @@
     </div>
 
     <section class="stage" id="stage" aria-label="퍼즐 판" data-i18n-aria-label="a11y.stage">
-      <div class="frame"><div id="board"></div></div>
+      <div class="frame"><div id="board"></div>
+        <div class="q-out" id="outBox" role="group" aria-labelledby="outTitle" hidden>
+          <p class="q-out-t" id="outTitle" data-i18n="out.title">하트가 다 떨어졌어요</p>
+          <button class="mm-btn" id="outCx" type="button" data-i18n="out.cx">실수 취소 (무료 1번)</button>
+          <button class="mm-btn mm-btn--ghost q-line" id="outGo" type="button"><span data-i18n="out.go">이 판 계속 풀기</span><small data-i18n="out.goNote">하트 채우기 · 기록은 완주만</small></button>
+          <button class="mm-btn mm-btn--ghost q-line" id="outReset" type="button" data-i18n="out.reset">처음부터 다시</button>
+        </div>
+      </div>
       <div class="q-cx" id="cxRow" hidden><button class="mm-btn mm-btn--ghost q-line" id="cxBtn" type="button" data-i18n="cx.btn">실수 취소 (판마다 1번)</button></div>
-      <p class="chips" id="chips"><span><i>1</i><b role="img" aria-label="× 표시" data-i18n-aria-label="chip.mark">✕</b></span><span><i>2</i><b role="img" aria-label="왕관" data-i18n-aria-label="chip.crown">👑</b></span><span><i>3</i><em class="q-empty" role="img" aria-label="비움" data-i18n-aria-label="chip.empty"></em></span></p>
+      <div class="chips q-modes" id="chips" role="group" aria-label="누를 때 놓는 것" data-i18n-aria-label="mode.group">
+        <button type="button" data-mode="mark" aria-pressed="false"><b aria-hidden="true">✕</b><span data-i18n="mode.mark">표시</span></button>
+        <button type="button" data-mode="crown" aria-pressed="false"><b aria-hidden="true">👑</b><span data-i18n="mode.crown">왕관</span></button>
+        <button type="button" data-mode="cycle" aria-pressed="true"><b aria-hidden="true">↻</b><span data-i18n="mode.cycle">순환</span></button>
+        <button type="button" id="zenBtn" aria-pressed="false" hidden data-i18n-title="zen.title" title="젠 모드: 하트가 줄지 않아요 (내 최고 기록·그랜드마스터 없음)"><b aria-hidden="true">🧘</b><span data-i18n="zen.btn">젠</span></button>
+      </div>
       <p class="hintline" id="hintLine" role="status" aria-live="polite"></p>
     </section>
 
@@ -161,6 +183,7 @@
           <p class="result-line result-bank" id="resultBank" hidden></p>
         </div>
       </div>
+      <div class="q-rw" id="rewardCard" hidden></div>
       <div class="jy-result" id="journeyResult" hidden></div>
       <div class="again">
         <button class="mm-btn" id="practiceBtn" type="button" data-i18n="btn.practice">한 판 더</button>
@@ -189,7 +212,7 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="footer.guide">가이드</a>
     </p>
-    <p class="mm-foot-note"><span data-i18n="footer.note">매일 밤 12시(한국 시간)에 새 판이 열려요</span> <span class="mm-pill">v1.9.0</span></p>
+    <p class="mm-foot-note"><span data-i18n="footer.note">매일 밤 12시(한국 시간)에 새 판이 열려요</span> <span class="mm-pill">v2.0.0</span></p>
   </footer>
 </div>
 
@@ -199,28 +222,29 @@
     <button class="q-item" id="menuJourney" type="button" aria-describedby="menuJourneyDesc"><span><b data-i18n="menu.journey">왕국 정복 여정</b><small id="menuJourneyDesc" data-i18n="menu.journeyNote"></small></span></button>
     <button class="q-item" id="dexBtn" type="button" aria-label="여왕 도감" aria-describedby="dexBtnDesc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.500h13.500v17H6.500a1.500 1.500 0 0 1-1.500-1.500zM8.500 14l-.5-6 2.500 2.500L12 7l1.500 3.500L16 8l-.5 6z"/></svg><span><b data-i18n="menu.dex">여왕 도감</b><small id="dexBtnDesc" data-i18n="menu.dexNote"></small></span></button>
     <button class="q-item" id="archBtn" type="button" aria-label="지난 판" data-i18n-aria-label="arch.btn" aria-describedby="archBtnDesc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.500h15v13h-15zM4.500 10.500h15M8.500 4v4M15.500 4v4M8.500 14h2M13.500 14h2"/></svg><span><b data-i18n="menu.arch">지난 판</b><small id="archBtnDesc" data-i18n="menu.archNote"></small></span></button>
+    <p class="q-note q-noad" data-i18n="menu.ads">플레이 중 광고 없음 · 보상 광고는 내가 누를 때만</p>
     <div class="q-btns"><button class="mm-btn mm-btn--ghost q-line" id="menuClose" type="button" data-i18n="btn.shut">닫기</button></div>
   </div>
 </dialog>
 
 <dialog class="q-dlg" id="helpDlg" aria-labelledby="helpTitle"></dialog>
 
-<script src="i18n.js?v=1.9.0"></script>
-<script src="comfort.js?v=1.9.0"></script>
+<script src="i18n.js?v=2.0.0"></script>
+<script src="comfort.js?v=2.0.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
 <script src="../../assets/mm-kit.js?v=1.2.0"></script>
 <script src="../../assets/mm-adgate.js?v=1.0.1"></script>
 <script src="../../assets/mm-grid.js?v=1.0.1"></script>
 <script src="../../assets/portal.js?v=1.1.0"></script>
-<script src="engine.js?v=1.0.0"></script>
-<script src="ui.js?v=1.9.0"></script>
-<script src="fx.js?v=1.9.0"></script>
-<script src="habit.js?v=1.9.0"></script>
-<script src="collection.js?v=1.9.0"></script>
-<script src="journey.js?v=1.9.0"></script>
-<script src="share.js?v=1.9.0"></script>
-<script src="growth.js?v=1.9.0"></script>
-<script src="game.js?v=1.9.0"></script>
+<script src="engine.js?v=1.1.0"></script>
+<script src="ui.js?v=2.0.0"></script>
+<script src="fx.js?v=2.0.0"></script>
+<script src="habit.js?v=2.0.0"></script>
+<script src="collection.js?v=2.0.0"></script>
+<script src="journey.js?v=2.0.0"></script>
+<script src="share.js?v=2.0.0"></script>
+<script src="growth.js?v=2.0.0"></script>
+<script src="game.js?v=2.0.0"></script>
 <script src="../../assets/feel.js?v=1.0.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>

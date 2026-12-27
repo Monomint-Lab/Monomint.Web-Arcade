@@ -56,7 +56,7 @@ button { font: inherit; }
 .crowns .q-crown { width: 24px; height: 24px; }
 .statline, .q-days { font-variant-numeric: tabular-nums; }
 .q-flame { width: 20px; height: 20px; flex: none; }
-.badge { display: inline-flex; align-items: center; gap: 4px; } .badge #streakIcon { display: inline-flex; }
+.badge { display: inline-flex; align-items: center; gap: 4px; }
 
 /* 라이브 여왕 HUD (1.11.0): 상태줄 아래 한 줄. 얼굴은 장식, 말풍선만 눌린다(농담 ↔ 팁) — 판 입력을 막지 않는다 */
 .q-hud { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin: -2px auto 0; width: min(100%, 480px); pointer-events: none; }
@@ -158,7 +158,10 @@ button { font: inherit; }
 .hintline.warn { color: var(--mm-coral-ink); font-weight: 700; }
 
 /* 아래 1/3 엄지 영역: 도구 3개, 각 44px 이상 */
-.tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.tools { display: grid; grid-template-columns: repeat(3, 1fr) 72px; gap: 8px; }
+/* 1.14.0 자동 ×는 큰 버튼이 아니라 오른쪽 끝 상태 배지: 테두리만, 켜짐/꺼짐은 스위치로 */
+.tools .tool--auto { flex-direction: column; padding: 4px 2px; font-size: 15px; background: none; box-shadow: inset 0 0 0 2px var(--q-sh); }
+.tools .tool--auto:active:not(:disabled) { transform: none; box-shadow: inset 0 0 0 2px var(--mm-ink); }
 .tool {
   min-height: 60px; padding: 6px 4px; border-radius: var(--q-cut); border: 0; background: var(--mm-bg-2); box-shadow: 3px 5px 0 var(--q-sh);
   color: var(--mm-ink); font-size: 16px; font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; line-height: 1.2; -webkit-tap-highlight-color: transparent;
@@ -265,10 +268,6 @@ button:focus-visible { outline: 3px solid var(--mm-mint); outline-offset: 2px; }
   .stage { gap: 2px; } .frame { margin-bottom: 7px; padding: 6px; } .hintline { min-height: 24px; line-height: 1.25; font-size: 15px; text-wrap: wrap; }
   .frame { width: min(100%, max(240px, calc(100svh - 328px))); }
 }
-/* 낮은 세로 화면에서 연속 기록이 보이면 상태줄이 두 줄이 된다: 이미 해 본 사람이니 탭 순서 줄을 접어 도구 줄을 화면 안에 둔다 */
-@media (max-height: 760px) and (max-aspect-ratio: 5/4) {
-  .main:has(#streakWrap:not([hidden])) .chips { display: none; }
-}
 /* 가로 화면: 판은 왼쪽, 글과 버튼은 오른쪽 */
 @media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) {
   .app { max-width: 960px; }
@@ -342,3 +341,32 @@ button:focus-visible { outline: 3px solid var(--mm-mint); outline-offset: 2px; }
 #board .mmg-cell.q-hfix { outline: 3px dashed var(--mm-ink); outline-offset: -4px; }
 #board .q-ghost { position: absolute; width: 64%; height: 64%; opacity: .45; pointer-events: none; }
 @keyframes q-hpulse { 50% { filter: brightness(1.12); } }
+
+/* 1.14.0 빠른 리본: 판 위 한 줄(44px) — [여정 12/72] [도감 5/42] [연속 N일]. 첫 판 전에는 「오늘의 판 먼저!」 한 줄만 */
+.q-ribbon { display: flex; gap: 6px; min-height: 44px; }
+.q-ribbon[data-state="none"] { display: none; }
+.q-ribbon[data-state="first"] { min-height: 36px; }
+.q-rib { flex: 1 1 0; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 8px; border: 0; border-radius: 999px; background: var(--mm-bg-2); color: var(--mm-ink); font: inherit; font-size: 16px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: 2px 3px 0 var(--q-sh); -webkit-tap-highlight-color: transparent; }
+.q-rib[hidden], .q-rib-first[hidden] { display: none; }
+.q-rib > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.q-rib svg { flex: none; width: 20px; height: 20px; }
+.q-rib--jy { background: #5b3a82; color: #fff; box-shadow: 2px 3px 0 #35204f; }
+.q-rib--risk { box-shadow: inset 0 0 0 2px var(--mm-coral-ink), 2px 3px 0 var(--q-sh); }
+.q-rib:active { transform: translate(1px, 2px); box-shadow: 1px 1px 0 var(--q-sh); }
+.q-rib-first { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 16px; font-weight: 800; color: var(--mm-ink); }
+.q-rib-new .q-rib:not([hidden]) { animation: q-rib-spark .6s ease-out 3; }
+@keyframes q-rib-spark { 50% { transform: scale(1.05); box-shadow: 0 0 0 4px #ffd36b, 2px 3px 0 var(--q-sh); } }
+@media (max-width: 359px) { .q-ribbon { gap: 4px; } .q-rib { padding: 0 5px; font-size: 15px; gap: 3px; } .q-rib svg { width: 18px; height: 18px; } }
+/* 1.14.0 결과 보상 카드: 여왕 한마디 + 오늘 임무·여정·도감 막대 */
+.q-rw { width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--q-cut); background: var(--mm-bg-2); box-shadow: 2px 3px 0 var(--q-sh); }
+.q-rw[hidden] { display: none; }
+.q-rw-q { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; line-height: 1.35; color: var(--mm-ink); word-break: keep-all; text-align: left; }
+.q-rw-q .jy-face { flex: none; width: 48px; height: 48px; }
+.q-rw-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.q-rw-rows li { display: grid; grid-template-columns: 5.5em 1fr auto; align-items: center; gap: 8px; font-size: 16px; color: var(--mm-soft); }
+.q-rw-rows b { color: var(--mm-ink); font-variant-numeric: tabular-nums; }
+.q-rw-bar { display: block; height: 10px; border-radius: 999px; background: #ecd9b0; overflow: hidden; }
+.q-rw-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--mm-mint); }
+.q-rw-r-q .q-rw-bar > i { background: #e3a21a; }
+.q-rw-r-jy .q-rw-bar > i { background: #5b3a82; }
+.q-noad { font-size: 15px; }

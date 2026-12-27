@@ -241,3 +241,25 @@ test('Phase 4 copy: hint explain lines exist in KO and EN with the same placehol
   }
   assert.ok(/스스로 추리 성공/.test(D.ko['hint.self']));
 });
+
+/* 1.14.0 빠른 리본·보상 카드 */
+test('ribbon: first-timer sees only the "today first" hint, later three pills with clamped counts', () => {
+  assert.deepEqual(UI.ribbon({ first: true, jy: 3, jyAll: 72 }), { state: 'first', items: [] });
+  const r = UI.ribbon({ jy: 12, jyAll: 72, dex: 50, dexAll: 42, streak: 7, risk: true });
+  assert.equal(r.state, 'full');
+  assert.deepEqual(r.items, [{ k: 'jy', a: 12, b: 72 }, { k: 'dex', a: 42, b: 42 }, { k: 'st', a: 7, risk: true }]);
+  const none = UI.ribbon({ jy: -1, jyAll: 72, dex: NaN, dexAll: 42, streak: 0 });
+  assert.deepEqual(none.items.map((x) => x.k), ['jy', 'dex'], 'no streak pill at 0');
+  assert.equal(none.items[0].a, 0); assert.equal(none.items[1].a, 0);
+});
+test('reward: queen line follows the grade, bars are capped at 100% and quests come first', () => {
+  const o = UI.reward({ grade: 'gm', quests: [{ done: true }, { done: false }, { done: true }], jy: 80, jyAll: 72, dex: 5, dexAll: 42 });
+  assert.equal(o.mood, 'win'); assert.equal(o.say, 'rw.gm');
+  assert.deepEqual(o.rows.map((r) => r.k), ['q', 'jy', 'dex']);
+  assert.deepEqual(o.rows[0], { k: 'q', a: 2, b: 3, p: 67 });
+  assert.equal(o.rows[1].a, 72); assert.equal(o.rows[1].p, 100);
+  assert.equal(UI.reward({ grade: 'c', jy: 0, jyAll: 72, dex: 0, dexAll: 0 }).say, 'rw.c');
+  assert.equal(UI.reward({ grade: 'zz', jy: 0, jyAll: 72, dex: 0, dexAll: 42 }).say, 'rw.c');
+  assert.equal(UI.reward({ grade: 's', jy: 0, jyAll: 72, dex: 0, dexAll: 0 }).rows[1].p, 0, 'no divide by zero');
+  for (const g of ['gm', 's', 'a', 'c']) { assert.ok(['win', 'combo', 'danger', 'miss'].includes(UI.reward({ grade: g }).mood)); }
+});

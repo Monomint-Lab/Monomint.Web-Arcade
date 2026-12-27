@@ -190,6 +190,19 @@
     var n = Date.now();
     S.elapsed += n - S.lastTick; S.lastTick = n;
     $('timeVal').textContent = fmtTime(S.elapsed / 1000);
+    renderGhost();
+  }
+  /* 1.14.0 고스트 막대: 도전 링크로 연 판에서 「친구 기록 0:42 · 지금 남은 시간 0:18」. 누르면 접고 펴며, 접은 것은 기억한다 */
+  function renderGhost() {
+    var b = $('ghostBar'), f = friendNow();
+    b.hidden = !f || S.over;
+    if (b.hidden) { return; }
+    var g = Share.ghost(S.elapsed / 1000, f.time), open = !store('ghostOff'), ft = fmtTime(f.time);
+    b.setAttribute('aria-pressed', open ? 'true' : 'false');
+    b.classList.toggle('q-ghost--over', g.over > 0);
+    b.setAttribute('aria-label', t('ghost.a', { f: ft }));
+    $('ghostText').textContent = open ? t(g.over ? 'ghost.over' : 'ghost.left', { f: ft, left: fmtTime(g.left), over: fmtTime(g.over) }) : t('ghost.mini', { f: ft });
+    $('ghostFill').style.width = g.p + '%';
   }
   function startTimer() {
     if (S.running || S.over) { return; }
@@ -220,9 +233,6 @@
   }
   function renderStat() {
     $('dateVal').textContent = dayLabel(Kit.dayKeyKST(S.now));
-    var st = streakText();
-    $('streakVal').textContent = st;
-    $('streakWrap').hidden = !st;
     var h = S.hearts == null ? HEARTS : S.hearts, max = maxHearts();
     $('missVal').textContent = '♥♥♥'.slice(0, h) + '♡♡♡'.slice(3 - max + h);
     $('missVal').setAttribute('aria-label', t('stat.hearts', { a: h, n: S.mistakes }));
@@ -230,7 +240,7 @@
     var best = S.puzzle && S.mode !== 'archive' && S.mode !== 'journey' ? getBest() : null;
     $('bestVal').hidden = best === null;
     $('bestVal').textContent = best === null ? '' : t('stat.best', { time: fmtTime(best) });
-    renderCrowns(); renderHook(); renderLevels(); renderJourneyEntry();
+    renderCrowns(); renderHook(); renderLevels(); renderJourneyEntry(); renderGhost();
   }
   function renderCrowns() {
     if (!S.puzzle || !S.grid || S.grid.size !== S.puzzle.size) { return; }
@@ -359,7 +369,7 @@
     S.puzzle = p; S.mode = mode; S.over = false; S.started = false; S.run = (S.run || 0) + 1;
     S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.selfs = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false; S.reward = null;
     S.bankUsed = 0; S.bankNote = null; S.combo = 0; S.hearts = maxHearts();
-    S.canceled = false; S.lastMiss = null; S.assist = false; S.zenRun = false; renderCancel(); renderOut();
+    S.canceled = false; S.lastMiss = null; S.assist = false; S.zenRun = false; S.rematch = false; renderCancel(); renderOut();
     P.gameplayStart();
     FX.reset();
     if (mode === 'daily') { S.level = 'daily'; }
@@ -777,9 +787,16 @@
     }
     row.appendChild(side('vs.me', o, v.k !== 'lose'));
     row.appendChild(side('vs.friend', f, v.k !== 'win'));
-    var btn = el('button', 'mm-btn', Share.tr(L, 'revenge'));
-    btn.type = 'button'; btn.id = 'revengeBtn'; btn.addEventListener('click', shareResult);
+    /* 이기면 역도전장, 지면 같은 판으로 설욕전(내 최고 기록에는 넣지 않는다), 비기면 결판 도전장 */
+    var btn = el('button', 'mm-btn', Share.tr(L, 'again.' + v.k));
+    btn.type = 'button'; btn.id = 'revengeBtn'; btn.addEventListener('click', v.k === 'lose' ? rematch : shareResult);
     vs.replaceChildren(el('h3', '', Share.tr(L, 'vs.' + v.k, { d: v.diff < 60 ? t('goal.sec', { n: v.diff }) : fmtTime(v.diff) })), row, btn);
+  }
+
+  function rematch() {
+    var p = S.puzzle;
+    track('challenge_rematch', { app_id: APP });
+    S.level = levelOf(p.size); startPuzzle(p, 'practice'); S.rematch = true; renderGhost();
   }
 
   /* 저장된 오늘 결과를 화면 상태로 — 끝낸 직후와 새로고침 뒤의 결과 카드·공유 글이 같은 값을 쓴다 */
@@ -799,7 +816,7 @@
 
   function finish() {
     if (S.over) { return; }
-    pauseTimer(); S.over = true; S.running = false;
+    pauseTimer(); S.over = true; S.running = false; renderGhost();
     P.gameplayStop();
     var cells = [], r;
     for (r = 0; r < S.puzzle.size; r++) { cells.push([r, S.puzzle.solution[r]]); }
@@ -816,7 +833,7 @@
       useSavedDaily();
     }
     /* 이어 푼 판·젠 모드 판은 내 최고 기록에 넣지 않는다 */
-    if ((S.mode === 'daily' || S.mode === 'practice') && !S.assist && !S.zenRun) { S.newBest = saveBest(time); }
+    if ((S.mode === 'daily' || S.mode === 'practice') && !S.assist && !S.zenRun && !S.rematch) { S.newBest = saveBest(time); }
     if (S.mode === 'archive') { saveArchive(S.archDate, { time: time, mistakes: S.mistakes, cx: S.canceled ? 1 : 0, as: S.assist ? 1 : 0 }); }
     if (S.mode === 'journey') { saveJourney(time); }
     S.bankNote = S.hints === 0 && !S.assist ? bankEarn() : null;
@@ -881,6 +898,7 @@
       left(); S.countdown = window.setInterval(left, 1000); nx.hidden = false;
     } else { nx.hidden = true; }
     if (Habit) { Habit.result(); }
+    renderReward();
     var reward = null;
     if (Dex) {
       /* 방금 푼 판은 받은 그대로, 새로고침 뒤 다시 보는 오늘 판은 저장된 여왕(도감 전에 푼 판이면 지금 드림) */
@@ -926,11 +944,51 @@
 
   var journeyMem = null;
   function journey() { if (!journeyMem) { journeyMem = J.clean(store('journey')); } return journeyMem; }
+  /* 1.14.0 빠른 리본 [여정 12/72] [도감 5/42] [연속 N일]: 판 위 한 줄(44px). 첫 판 전에는 「오늘의 판 먼저!」만 —
+     판에만 눈이 가게 하고, 첫 판을 깨면 알약들이 한 번 반짝이며 열린다. 메뉴에는 늘 있다 */
+  var ribSig = '';
+  function dexCount() { try { return Dex ? Object.keys(Dex.load().owned).length : 0; } catch (e) { return 0; } }
   function renderJourneyEntry() {
-    var b = $('journeyBtn');
-    /* 첫 판 전에는 판에만 눈이 가게 접는다. 메뉴에는 늘 있다 */
-    b.hidden = !S.pack || (firstRun() && S.mode !== 'journey');
-    if (S.pack) { J.renderEntry(b, journey(), lang(), UI.crownSvg()); }
+    var rb = $('ribbon'), si = log.streakInfo(S.now || Date.now()), pr = journey();
+    var o = UI.ribbon({
+      first: firstRun() && S.mode !== 'journey', jy: Object.keys(pr.s).length, jyAll: J.STAGES.length,
+      dex: dexCount(), dexAll: Dex ? Dex.QUEENS.length : 0, streak: si.state === 'alive' || si.state === 'atRisk' ? si.count : 0, risk: si.state === 'atRisk'
+    });
+    var state = S.pack ? o.state : 'none', was = rb.getAttribute('data-state');
+    /* 시계가 돌 때마다 불리므로 바뀐 것이 없으면 건드리지 않는다 */
+    var sig = state + JSON.stringify(o.items) + lang() + J.current(pr).label;
+    if (sig === ribSig) { return; }
+    ribSig = sig;
+    rb.setAttribute('data-state', state);
+    $('ribFirst').hidden = state !== 'first';
+    var shown = {};
+    o.items.forEach(function (it) { shown[it.k] = it; });
+    function pill(id, it, html, label) {
+      var b = $(id);
+      b.hidden = state !== 'full' || !it;
+      if (b.hidden) { return; }
+      b.innerHTML = html; b.setAttribute('aria-label', label);
+      b.classList.toggle('q-rib--risk', !!it.risk);
+    }
+    var jy = shown.jy, dx = shown.dex, st = shown.st;
+    pill('journeyBtn', jy, UI.crownSvg() + '<span>' + (jy ? t('rib.jy', { a: jy.a, b: jy.b }) : '') + '</span>',
+      jy ? t('rib.jyA', { a: jy.a, b: jy.b }) + ', ' + J.txt(lang(), 'go', { s: J.current(pr).label }) : '');
+    pill('dexPill', Dex ? dx : null, '<span>' + (dx ? t('rib.dex', { a: dx.a, b: dx.b }) : '') + '</span>', dx ? t('rib.dexA', { a: dx.a, b: dx.b }) : '');
+    pill('streakPill', st, UI.flameSvg() + '<span>' + (st ? t('rib.st', { n: st.a }) : '') + '</span>', st ? t(st.risk ? 'rib.stRisk' : 'rib.stA', { n: st.a }) : '');
+    /* 첫 판을 깬 바로 그 순간 한 번만 반짝(움직임 줄이기면 CSS가 끈다) */
+    if (was === 'first' && state === 'full' && !store('ribNew')) { store('ribNew', 1); rb.classList.add('q-rib-new'); window.setTimeout(function () { rb.classList.remove('q-rib-new'); }, 2600); }
+  }
+  /* 1.14.0 결과 보상 카드: 여왕 반응 + 오늘 임무·여정·도감 막대를 한 화면에 */
+  function renderReward() {
+    var box = $('rewardCard'), pr = journey(), g = gradeNow();
+    var o = UI.reward({ grade: g, quests: Habit && Habit.quests ? Habit.quests() : [], jy: Object.keys(pr.s).length, jyAll: J.STAGES.length, dex: dexCount(), dexAll: Dex ? Dex.QUEENS.length : 0 });
+    var ch = S.mode === 'journey' && S.stage ? S.stage.ch : 0;
+    function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    box.innerHTML = '<p class="q-rw-q">' + J.faceSvg(ch, o.mood) + '<span>“' + esc(t(o.say)) + '”</span></p>' +
+      '<ul class="q-rw-rows" aria-label="' + esc(t('rw.label')) + '">' + o.rows.map(function (r) {
+        return '<li class="q-rw-r-' + r.k + '"><span>' + esc(t('rw.' + r.k)) + '</span><i class="q-rw-bar" aria-hidden="true"><i style="width:' + r.p + '%"></i></i><b>' + r.a + '/' + r.b + '</b></li>';
+      }).join('') + '</ul>';
+    box.hidden = false;
   }
   function bossSay(key) {
     if (S.mode === 'journey' && S.stage.boss) { say(J.chapter(S.stage, lang()).boss + ': “' + J.chapter(S.stage, lang())[key] + '”', true); }
@@ -942,7 +1000,7 @@
     window.clearInterval(S.countdown);
     S.stage = st; S.rules = J.rules(st); S.level = 'journey';
     startPuzzle(p, 'journey');
-    $('journeyBtn').scrollIntoView({ block: 'nearest' });
+    $('ribbon').scrollIntoView({ block: 'nearest' });
   }
   function openJourney() {
     if (!S.pack) { return; }
@@ -1122,7 +1180,6 @@
   function renderSound() { $('sndBtn').setAttribute('aria-pressed', UI.soundOn() ? 'true' : 'false'); }
   $('sndBtn').addEventListener('click', function () { UI.setSound(!UI.soundOn()); renderSound(); UI.play('crown'); });
   renderSound();
-  $('streakIcon').innerHTML = UI.flameSvg();
   S.auto = store('auto') !== 0; renderAuto();
   S.inMode = UI.modeOf(store('mode')); S.zen = store('zen') === 1;
   $('autoBtn').addEventListener('click', toggleAuto);
@@ -1145,6 +1202,9 @@
   $('mistakeAd').addEventListener('click', onMistakeAd);
   $('practiceBtn').addEventListener('click', function () { practiceNow(); });
   $('journeyBtn').addEventListener('click', openJourney);
+  $('ghostBar').addEventListener('click', function () { store('ghostOff', store('ghostOff') ? 0 : 1); renderGhost(); });
+  if (Dex) { $('dexPill').addEventListener('click', function () { pauseTimer(); Dex.openBook(lang(), resumeTimer); }); }
+  if (Habit) { $('streakPill').addEventListener('click', function () { Habit.open(); }); }
 
   /* 메뉴: 내 기록·도감·지난 판·편의 설정 버튼을 한 창에 모은다. 버튼 요소를 옮기기만 해서 각 파일의 동작은 그대로다.
      창을 먼저 닫고(capture) 항목을 실행해야 다음 창을 닫았을 때 초점이 메뉴 버튼으로 돌아온다 */

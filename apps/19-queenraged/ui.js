@@ -483,9 +483,29 @@
     } catch (e) { /* 소리가 안 나도 게임은 계속 */ }
   }
 
+  /* 1.14.0 빠른 리본: 첫 판 전에는 「오늘의 판 먼저!」 한 줄만, 첫 판을 깨면 여정·도감·연속 알약이 열린다.
+     연속이 0일이면 그 알약은 숨기고, 끊길 참이면(atRisk) 표시만 바꾼다 */
+  function ribbon(o) {
+    if (o.first) { return { state: 'first', items: [] }; }
+    function n(v) { return typeof v === 'number' && v > 0 && isFinite(v) ? Math.floor(v) : 0; }
+    var items = [{ k: 'jy', a: Math.min(n(o.jy), n(o.jyAll)), b: n(o.jyAll) }, { k: 'dex', a: Math.min(n(o.dex), n(o.dexAll)), b: n(o.dexAll) }];
+    if (n(o.streak)) { items.push({ k: 'st', a: n(o.streak), risk: !!o.risk }); }
+    return { state: 'full', items: items };
+  }
+  /* 결과 보상 카드: 여왕 반응(등급마다 얼굴·한마디) + 진행 막대(오늘 임무 · 여정 · 도감) */
+  var REACT = { gm: 'win', s: 'combo', a: 'danger', c: 'miss' };
+  function reward(o) {
+    function row(k, a, b) { a = Math.max(0, Math.min(a || 0, b || 0)); return { k: k, a: a, b: b || 0, p: b ? Math.round(a / b * 100) : 0 }; }
+    var rows = [];
+    if (o.quests && o.quests.length) { rows.push(row('q', o.quests.filter(function (x) { return x.done; }).length, o.quests.length)); }
+    rows.push(row('jy', o.jy, o.jyAll));
+    rows.push(row('dex', o.dex, o.dexAll));
+    return { mood: REACT[o.grade] || 'win', say: 'rw.' + (REACT[o.grade] ? o.grade : 'c'), rows: rows };
+  }
+
   var UI = {
     openRules: openRules, openTour: openTour, clashReason: clashReason, dressBoard: dressBoard, singles: singles, crownSvg: crownSvg,
-    decorate: decorate, edges: edges, hintPlan: hintPlan, hintProgress: hintProgress, paintHint: paintHint, settled: settled, guide: guide, grade: grade, cycleFor: cycleFor, modeOf: modeOf, zenAllowed: zenAllowed, capGrade: capGrade, goal: GOAL, flameSvg: flameSvg, openArchive: openArchive, art: { PAPER: PAPER, CROWN: CROWN }, confetti: confetti,
+    decorate: decorate, edges: edges, hintPlan: hintPlan, hintProgress: hintProgress, paintHint: paintHint, settled: settled, guide: guide, grade: grade, ribbon: ribbon, reward: reward, cycleFor: cycleFor, modeOf: modeOf, zenAllowed: zenAllowed, capGrade: capGrade, goal: GOAL, flameSvg: flameSvg, openArchive: openArchive, art: { PAPER: PAPER, CROWN: CROWN }, confetti: confetti,
     play: play, audio: audio, setSound: setSound, soundOn: function () { return on; }, _demo: { regions: DEMO, solution: DEMO_SOL }
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = UI; }

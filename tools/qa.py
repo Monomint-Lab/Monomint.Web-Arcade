@@ -69,8 +69,8 @@ PAGES = (
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.15.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
     {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.0"},
-    {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v1.14.0"},
-    {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v1.14.0"},
+    {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v2.0.0"},
+    {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v2.0.0"},
     {"path": "apps/20-pushover/", "label": "/apps/20-pushover/", "pill": "v1.11.0"},
     {"path": "apps/20-pushover/guide.html", "label": "/apps/20-pushover/guide.html", "pill": "v1.11.0"},
     {"path": "apps/21-cat-box/", "label": "/apps/21-cat-box/", "pill": "v1.1.0"},
@@ -167,6 +167,57 @@ JS_TAPS = r"""
 TRIO_PATHS = ("apps/01-orbit-merge/", "apps/19-queenraged/", "apps/20-pushover/")
 TRIO_VIEWS = ((320, 568), (390, 844))
 TRIO_TABS = 12
+
+# 4e3. 킹받는 퀸 v2.0.0 (리뉴얼 Phase 7). strict=True면 도구 줄이 화면 밖이면 P0, False면 경고.
+QUEEN_PATH = "apps/19-queenraged/"
+QUEEN_KEY = "mm.kit.19-queenraged"
+QUEEN_VIEWS = ((360, 740, True), (360, 640, False))
+# v1.9.0에서 실제로 쓰던 저장 구조(어제까지 3일 연속 · 여정 2판 · 도감 2명)
+QUEEN_V190 = {
+    "": {"v": 2, "daily": {"2026-12-26": {"time": 95, "hints": 0, "mistakes": 1, "hintRows": []}}, "bestStreak": 3,
+         "restoredOn": None, "recent": [{"d": "2026-12-26", "s": 95}], "best": 95, "plays": 4,
+         "streak": {"last": "2026-12-26", "count": 3}},
+    ".best": {"d8": 95, "p5": 40},
+    ".bank": {"n": 2, "day": "2026-12-26"},
+    ".dex": {"v": 1, "owned": {"cat": 1, "final": 1}, "shards": 0, "day": "2026-12-26", "got": {}},
+    ".journey": {"s": {"1": {"st": 3, "t": 40}, "2": {"st": 2, "t": 61}}},
+    ".habit": {"v": 1, "days": {"2026-12-24": "on", "2026-12-25": "on", "2026-12-26": "on"},
+               "sizes": {"5": {"n": 1, "sum": 40, "best": 40, "nh": 1}, "8": {"n": 1, "sum": 95, "best": 95, "nh": 1}},
+               "wk": {"2026-12-21": 3}, "q": {"date": "2026-12-26", "games": 2, "nohint": 1, "clean": 0, "fast": 1},
+               "claimed": {}, "owed": 0},
+    ".growth": {"v": 1, "first": "2026-12-24", "last": "2026-12-26", "old": False, "tap": True, "solve": True,
+                "share": False, "solves": 4, "no": 0, "until": "", "installed": False},
+    ".tour": "1",
+}
+JS_QUEEN_FIT = r"""
+() => {
+  const b = document.getElementById('board').getBoundingClientRect();
+  const t = document.querySelector('.tools').getBoundingClientRect();
+  return {scroll: document.documentElement.scrollWidth, vw: window.innerWidth, vh: window.innerHeight,
+          board_w: Math.round(b.width), tools_bottom: Math.round(t.bottom + window.scrollY),
+          ribbon: document.getElementById('ribbon').dataset.state};
+}
+"""
+JS_QUEEN_MOTION = r"""
+() => {
+  const rb = document.getElementById('ribbon'), pill = document.getElementById('journeyBtn');
+  const had = rb.className; rb.classList.add('q-rib-new');
+  const name = getComputedStyle(pill).animationName;
+  rb.className = had;
+  return name;
+}
+"""
+JS_QUEEN_CB = r"""
+() => {
+  const wrap = document.getElementById('board').parentNode;
+  const cell = document.querySelector('#board .mmg-cell[data-reg="1"]');
+  const had = wrap.classList.contains('q-cb');
+  wrap.classList.remove('q-cb'); const off = getComputedStyle(cell).backgroundImage;
+  wrap.classList.add('q-cb'); const on = getComputedStyle(cell).backgroundImage;
+  wrap.classList.toggle('q-cb', had);
+  return {off: off, on: on};
+}
+"""
 
 # After each Tab: is the focused element on screen with a visible focus mark?
 JS_FOCUS = r"""
@@ -1370,6 +1421,182 @@ def run(live=False):
                         page.close()
                     ctx.close()
             detail["trio"] = trio_detail
+
+            # 4e3. 킹받는 퀸 v2.0.0 (리뉴얼 Phase 7): 빈 저장소와 v1.9.0 저장 데이터로 열기,
+            #      360px 한 화면 맞춤, 움직임 줄이기, KO↔EN, 색약 모드 ON/OFF, 드래그 긋기·지우기·되돌리기,
+            #      하트 0 선택지, 도전장 고스트 막대. 콘솔 오류·경고는 하나라도 실패.
+            queen_detail = {"ok": True, "checks": []}
+
+            def queen_fail(msg):
+                failures.append("QUEEN %s" % msg)
+                queen_detail["ok"] = False
+
+            def queen_page(ctx, query, seen):
+                page = ctx.new_page()
+                # 오류는 전부, 경고는 이 사이트 파일에서 난 것만 (외부 광고·분석 스크립트의 경고는 우리가 못 고친다)
+                page.on("console", lambda m: seen.append("%s: %s" % (m.type, m.text))
+                        if m.type == "error" or (m.type == "warning" and (m.location or {}).get("url", "").startswith(base))
+                        else None)
+                page.on("pageerror", lambda e: seen.append("pageerror: %s" % e))
+                page.goto(base + QUEEN_PATH + query, wait_until="load", timeout=30000)
+                page.wait_for_selector("#board .mmg-cell", timeout=15000)
+                page.wait_for_timeout(300)
+                return page
+
+            def queen_S(page, expr):
+                return page.evaluate("() => { const S = window.QueenrageDebug.state(); return %s; }" % expr)
+
+            def queen_crown(page, r, c):
+                cell = page.locator('#board .mmg-cell[data-r="%d"][data-c="%d"]' % (r, c))
+                cell.press("Enter")
+                cell.press("Enter")
+
+            for width, height, strict in QUEEN_VIEWS:
+                for loc, suffix in ((KO_LOCALE, "?lang=ko"), ("en-US", "?lang=en")):
+                    tag = "%dx%d%s" % (width, height, suffix)
+                    seen = []
+                    ctx = browser.new_context(viewport={"width": width, "height": height}, locale=loc,
+                                              reduced_motion="reduce", has_touch=False)
+                    try:
+                        page = queen_page(ctx, suffix, seen)
+                        fit = page.evaluate(JS_QUEEN_FIT)
+                        rec = {"view": tag, "fit": fit}
+                        if fit["scroll"] > fit["vw"] + 1:
+                            queen_fail("%s: horizontal scroll %dpx" % (tag, fit["scroll"]))
+                        if fit["ribbon"] not in ("first", "none"):
+                            queen_fail("%s: empty storage shows ribbon %r, expected 'first'" % (tag, fit["ribbon"]))
+                        if fit["tools_bottom"] > fit["vh"] + 1:
+                            msg = "%s: tool row ends at %spx, below the %spx screen" % (tag, fit["tools_bottom"], fit["vh"])
+                            if strict:
+                                queen_fail(msg)
+                            else:
+                                warnings.append("QUEEN " + msg)
+                        if fit["board_w"] < 240:
+                            queen_fail("%s: board only %spx wide" % (tag, fit["board_w"]))
+                        queen_detail["checks"].append(rec)
+                        page.close()
+                    except Exception as e:
+                        queen_fail("%s: could not observe (%s)" % (tag, short_err(str(e))))
+                    if seen:
+                        queen_fail("%s: %d console error/warning(s): %s" % (tag, len(seen), short_err(seen[0])))
+                    ctx.close()
+
+            seen = []
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ctx.add_init_script("localStorage.setItem('%s.tour','1')" % QUEEN_KEY)
+            try:
+                # 드래그: 빈칸에서 끌면 ×, ×에서 끌면 지우기, 되돌리기는 한 번에 한 묶음
+                page = queen_page(ctx, "?lang=ko", seen)
+                box = lambda r, c: page.locator('#board .mmg-cell[data-r="%d"][data-c="%d"]' % (r, c)).bounding_box()
+                marks = lambda: page.locator("#board .mmg-s-mark").count()
+
+                def drag(a, b):
+                    p, q = box(*a), box(*b)
+                    page.mouse.move(p["x"] + p["width"] / 2, p["y"] + p["height"] / 2)
+                    page.mouse.down()
+                    page.mouse.move(q["x"] + q["width"] / 2, q["y"] + q["height"] / 2, steps=8)
+                    page.mouse.up()
+                    page.wait_for_timeout(80)
+
+                drag((0, 0), (0, 2))
+                after_paint = marks()
+                drag((0, 0), (0, 1))
+                after_erase = marks()
+                page.click("#undoBtn")
+                after_undo1 = marks()
+                page.click("#undoBtn")
+                after_undo2 = marks()
+                got = [after_paint, after_erase, after_undo1, after_undo2]
+                queen_detail["checks"].append({"drag": got})
+                if got != [3, 1, 3, 0]:
+                    queen_fail("drag: marks after paint/erase/undo/undo = %s, expected [3, 1, 3, 0]" % got)
+                # 색약 모드 ON/OFF: 무늬가 생기고 사라진다
+                cb = page.evaluate(JS_QUEEN_CB)
+                queen_detail["checks"].append({"cb": cb})
+                if not (cb["off"] == "none" and cb["on"] != "none"):
+                    queen_fail("color-blind mode: pattern off=%r on=%r" % (cb["off"], cb["on"]))
+                # KO → EN 전환: 한글이 남지 않는다
+                page.evaluate("() => window.MonoMintI18n.setLang('en')")
+                page.wait_for_timeout(200)
+                left = page.evaluate(JS_HANGUL)
+                if left["left"]:
+                    queen_fail("ko->en toggle leaves %d Hangul characters (%s)" % (left["left"], left["snippet"]))
+                page.evaluate("() => window.MonoMintI18n.setLang('ko')")
+                # 하트 0: 판은 그대로, 세 갈래 선택지
+                sol = queen_S(page, "S.puzzle.solution")
+                for r in range(3):
+                    queen_crown(page, r, (sol[r] + 1) % len(sol))
+                page.wait_for_timeout(200)
+                zero = {"hearts": queen_S(page, "S.hearts"), "locked": queen_S(page, "S.grid.isLocked()"),
+                        "box": page.is_visible("#outBox"), "cancel": page.is_visible("#outCx"),
+                        "go": page.is_visible("#outGo"), "reset": page.is_visible("#outReset"),
+                        "crowns": page.locator("#board .mmg-s-place").count()}
+                queen_detail["checks"].append({"zero": zero})
+                if zero != {"hearts": 0, "locked": True, "box": True, "cancel": True, "go": True, "reset": True, "crowns": 3}:
+                    queen_fail("hearts 0: %s" % zero)
+                page.close()
+            except Exception as e:
+                queen_fail("play checks could not observe (%s)" % short_err(str(e)))
+            ctx.close()
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ctx.add_init_script("localStorage.setItem('%s.tour','1')" % QUEEN_KEY)
+            try:
+                # 도전장 고스트 막대: 접기·펴기, 완성하면 사라짐
+                page = queen_page(ctx, "?lang=ko&t=42&h=0&m=0", seen)
+                g0 = page.evaluate("() => [document.getElementById('ghostBar').hidden, document.getElementById('ghostText').textContent]")
+                page.click("#ghostBar")
+                g1 = page.evaluate("() => [document.getElementById('ghostBar').getAttribute('aria-pressed'), localStorage.getItem('%s.ghostOff')]" % QUEEN_KEY)
+                page.click("#ghostBar")
+                for r, c in enumerate(queen_S(page, "S.puzzle.solution")):
+                    queen_crown(page, r, c)
+                page.wait_for_timeout(2000)
+                g2 = page.evaluate("() => [document.getElementById('ghostBar').hidden, !document.getElementById('vsPanel').hidden]")
+                queen_detail["checks"].append({"ghost": [g0, g1, g2]})
+                if g0[0] or "0:42" not in g0[1] or g1[0] != "false" or g1[1] != "1" or g2 != [True, True]:
+                    queen_fail("ghost bar: %s %s %s" % (g0, g1, g2))
+                page.close()
+            except Exception as e:
+                queen_fail("ghost bar could not observe (%s)" % short_err(str(e)))
+            if seen:
+                queen_fail("play checks: %d console error/warning(s): %s" % (len(seen), short_err(seen[0])))
+            ctx.close()
+
+            # v1.9.0 저장 데이터: 그대로 읽히고, 오늘 판을 끝내면 이어진다
+            seen = []
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            ctx.add_init_script("(o => { if (!localStorage.getItem('%s')) Object.entries(o).forEach(([k, v]) => "
+                                "localStorage.setItem('%s' + k, typeof v === 'string' ? v : JSON.stringify(v))); })(%s)"
+                                % (QUEEN_KEY, QUEEN_KEY, json.dumps(QUEEN_V190)))
+            try:
+                page = queen_page(ctx, "?lang=ko", seen)
+                rib = page.evaluate("() => [document.getElementById('ribbon').dataset.state,"
+                                    " document.getElementById('journeyBtn').textContent.trim(),"
+                                    " document.getElementById('dexPill').textContent.trim(),"
+                                    " document.getElementById('streakPill').textContent.trim()]")
+                # 움직임 줄이기: 리본 반짝임이 꺼지고, 설정을 풀면 다시 켜진다
+                motion = [page.evaluate(JS_QUEEN_MOTION)]
+                page.emulate_media(reduced_motion="no-preference")
+                motion.append(page.evaluate(JS_QUEEN_MOTION))
+                page.emulate_media(reduced_motion="reduce")
+                queen_detail["checks"].append({"motion": motion})
+                if motion[0] != "none" or motion[1] == "none":
+                    queen_fail("reduced motion: ribbon sparkle reduce=%r normal=%r" % tuple(motion))
+                for r, c in enumerate(queen_S(page, "S.puzzle.solution")):
+                    queen_crown(page, r, c)
+                page.wait_for_timeout(2000)
+                kept = page.evaluate("k => { const g = n => JSON.parse(localStorage.getItem(k + n)); return [g('').streak.count,"
+                                     " Object.keys(g('.journey').s).length, Object.keys(g('.dex').owned).length >= 2,"
+                                     " !document.getElementById('result').hidden]; }", QUEEN_KEY)
+                queen_detail["checks"].append({"v190": [rib, kept]})
+                if rib != ["full", "여정 2/72", "도감 2/42", "연속 3일"] or kept != [4, 2, True, True]:
+                    queen_fail("v1.9.0 save: ribbon %s, after solve %s" % (rib, kept))
+                page.close()
+            except Exception as e:
+                queen_fail("v1.9.0 save could not observe (%s)" % short_err(str(e)))
+            if seen:
+                queen_fail("v1.9.0 save: %d console error/warning(s): %s" % (len(seen), short_err(seen[0])))
+            ctx.close()
+            detail["queen"] = queen_detail
 
             # 4f. Portal cards — equal columns, nothing clipped, no wrapped bar.
             #     Checked at every breakpoint the layout has: 1 column (320·390),
@@ -2951,6 +3178,7 @@ def run(live=False):
         "album": detail.get("album", {}),
         "en": detail.get("en", {}),
         "trio": detail.get("trio", {}),
+        "queen": detail.get("queen", {}),
         "cards": detail.get("cards", {}),
         "legacy": detail.get("legacy", {}),
         "http": detail["http"],

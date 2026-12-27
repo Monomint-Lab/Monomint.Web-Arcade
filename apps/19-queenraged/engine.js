@@ -1,4 +1,4 @@
-/* 킹받는 퀸 (Queenraged) — engine.js v1.0.0
+/* 킹받는 퀸 (Queenraged) — engine.js v1.1.0
    규칙 검사·힌트 단계기. 브라우저와 Node 테스트가 같은 파일을 씁니다(순수 함수, DOM 없음).
    힌트 단계기는 1221-70 스크립트 q.py의 Board.step(R1 → R2 → R3)을 그대로 옮긴 것입니다.
    칸 상태: 'empty' | 'mark'(×) | 'place'(왕관). 칸 좌표는 [행, 열], 0부터. */

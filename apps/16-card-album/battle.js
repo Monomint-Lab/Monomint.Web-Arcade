@@ -39,13 +39,93 @@
     return { id: id, el: c.el, skill: c.skill, atk: atk, hp: hp, max: hp, cd: 0,
       burn: 0, poison: 0, stun: 0, curse: 0, rage: 0, shield: 0, dodge: false, reflect: false, revived: false };
   }
-  function newBattle(deck, n) {
+  /* opt.st lifts your cards by their region's set effect (cards.js setBonus) */
+  function mine(id, st) { return unit(id, st ? 1 + C.setBonus(st, C.BY_ID[id].reg).duel : 1); }
+  function newBattle(deck, n, opt) {
     var sg = stage(n);
     return {
-      stage: sg.n, reg: sg.reg, turn: 1, over: null,
-      p: { team: deck.slice(0, DECK).map(function (id) { return unit(id, 1); }), i: 0 },
+      stage: sg.n, reg: sg.reg, turn: 1, over: null, ended: false, code: false,
+      p: { team: deck.slice(0, DECK).map(function (id) { return mine(id, opt && opt.st); }), i: 0 },
       e: { team: sg.ids.map(function (id) { return unit(id, sg.mult); }), i: 0 }
     };
+  }
+  /* a friend's deck from a code: card numbers as printed, no set effects on either side,
+     no stage progress and no coins */
+  function newCodeBattle(deck, foeIds) {
+    return {
+      stage: 0, reg: C.BY_ID[foeIds[0]].reg, turn: 1, over: null, ended: false, code: true,
+      p: { team: deck.slice(0, DECK).map(function (id) { return unit(id, 1); }), i: 0 },
+      e: { team: foeIds.slice(0, DECK).map(function (id) { return unit(id, 1); }), i: 0 }
+    };
+  }
+  /* bank a finished duel, exactly once: a second call (a late animation timer,
+     auto play, ×2 speed) returns null and pays nothing */
+  function settleFight(st, b) {
+    if (!b || b.ended || !b.over) return null;
+    b.ended = true;
+    var win = b.over === 'win';
+    if (b.code) return { win: win, code: true, got: 0, first: false };
+    var first = win && b.stage > st.stage, got = 0;
+    if (win) {
+      got = reward(b.stage, first);
+      st.coins += got; st.wins += 1;
+      if (first) st.stage = b.stage;
+    }
+    return { win: win, code: false, got: got, first: first };
+  }
+  /* your front card can't act this turn */
+  function stunned(b, who) { var u = b && front(b[who || 'p']); return !!u && u.stun > 0; }
+  /* 자동 진행: the same choice the computer makes, for your side */
+  function autoMove(b) {
+    var a = front(b.p), d = front(b.e);
+    if (!canSkill(a) || stunned(b)) return 'attack';
+    if (a.skill === 'heal') return a.hp < a.max * 0.6 ? 'skill' : 'attack';
+    if (a.skill === 'execute') return d.hp < d.max * 0.4 ? 'skill' : 'attack';
+    return 'skill';
+  }
+  /* what a move would do to the card in front, without the ±8% spread */
+  function preview(b, move) {
+    var a = front(b.p), d = front(b.e);
+    if (!a || !d) return null;
+    var skill = move === 'skill' ? a.skill : '', m = C.matchup(a.el, d.el), pierce = skill === 'pierce';
+    if (pierce && m < 1) m = 1;
+    var mul = { blast: 1.8, pierce: 1.5, multi: 1.95, execute: d.hp < d.max * 0.4 ? 2.5 : 1, burn: 1, stun: 0.8, curse: 0.6, drain: 1.2 }[skill];
+    if (move !== 'skill') mul = 1;
+    var dmg = mul ? Math.max(1, Math.round(atkOf(a) * mul * m * (d.shield > 0 && !pierce ? 0.5 : 1))) : 0;
+    if (d.dodge) dmg = 0;
+    var out = { dmg: dmg, cd: move === 'skill' ? COOLDOWN : 0, heal: 0, poison: 0 };
+    if (skill === 'heal') out.heal = Math.min(a.max - a.hp, Math.round(a.max * 0.35));
+    if (skill === 'drain') out.heal = Math.min(a.max - a.hp, Math.round(dmg / 2));
+    if (skill === 'poison') out.poison = Math.max(1, Math.round(d.max * 0.1));
+    return out;
+  }
+
+  /* ---------- 덱 코드: MT1-(card number 2 + copies 1)×5-checksum, all base 36 ---------- */
+  var CODE_RE = /^MT1-([0-9A-Z]{15})-([0-9A-Z]{2})$/;
+  function checksum(body) {
+    var h = 2166136261, s = 'MT1' + body;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return ('0' + ((h >>> 0) % 1296).toString(36)).slice(-2).toUpperCase();
+  }
+  function encodeDeck(owned, deck) {
+    if (!validDeck(owned, deck)) return '';
+    var body = deck.map(function (id) {
+      return ('0' + C.BY_ID[id].no.toString(36)).slice(-2) + Math.max(1, Math.min(9, owned[id]));
+    }).join('').toUpperCase();
+    return 'MT1-' + body + '-' + checksum(body);
+  }
+  /* {ids, levels} or null. Only card ids from the game's own list ever come out. */
+  function decodeDeck(text) {
+    if (typeof text !== 'string' || text.length > 64) return null;
+    var m = CODE_RE.exec(text.replace(/\s+/g, '').toUpperCase());
+    if (!m || checksum(m[1]) !== m[2]) return null;
+    var ids = [], levels = [], seen = {};
+    for (var i = 0; i < DECK; i++) {
+      var no = parseInt(m[1].substr(i * 3, 2), 36), lv = parseInt(m[1].charAt(i * 3 + 2), 36), c = C.ALL[no - 1];
+      if (!c || c.no !== no || !(lv >= 1 && lv <= 9) || seen[c.id]) return null;
+      seen[c.id] = 1; ids.push(c.id); levels.push(lv);
+    }
+    return { ids: ids, levels: levels };
   }
   function front(side) { return side.team[side.i] || null; }
   function alive(side) { return side.team.filter(function (u) { return u.hp > 0; }).length; }
@@ -175,7 +255,8 @@
     return deck.every(function (id) { if (seen[id] || !(owned[id] > 0) || !C.BY_ID[id] || C.BY_ID[id].keep) return false; seen[id] = 1; return true; });
   }
 
-  var API = { DECK: DECK, STAGES: STAGES, stage: stage, reward: reward, newBattle: newBattle, round: round, playerTurn: playerTurn, enemyTurn: enemyTurn, front: front,
+  var API = { newCodeBattle: newCodeBattle, settleFight: settleFight, stunned: stunned, autoMove: autoMove, preview: preview, encodeDeck: encodeDeck, decodeDeck: decodeDeck,
+    DECK: DECK, STAGES: STAGES, stage: stage, reward: reward, newBattle: newBattle, round: round, playerTurn: playerTurn, enemyTurn: enemyTurn, front: front,
     alive: alive, aiMove: aiMove, canSkill: canSkill, bestDeck: bestDeck, validDeck: validDeck, atkOf: atkOf };
   if (NODE) module.exports = API;
   else root.MMBattle = API;

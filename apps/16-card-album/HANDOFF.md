@@ -4,9 +4,9 @@
 
 ## 1. 지금 상태
 
-- **사이트에 올라간 버전: v2.15.0** (main, PR #210 머지). 주소: `https://monomint-lab.github.io/Monomint.Web-Arcade/apps/16-card-album/`
-- 하다 만 작업 없음. 열린 PR 없음. 올리지 않은 코드 없음. v2.16.0 작업은 시작 전에 멈췄습니다(사용자 요청 「멈추고 지금까지 작업만 정리해」).
-- 남아 있는 옛 브랜치 `feat/16-unique-art`(v2.7.0, 400장 그림 서로 다르게)는 이미 main에 들어간 내용이라 지워도 됩니다.
+- **사이트에 올라간 버전: v2.15.0** (main, PR #210). 주소: `https://monomint-lab.github.io/Monomint.Web-Arcade/apps/16-card-album/`
+- **v2.16.0**(상용 품질 다듬기)은 브랜치 `feat/16-commercial-polish-v2-16`에 있고 머지 전입니다. 내용은 루트 `CHANGELOG.md`.
+- 남아 있는 옛 브랜치 `feat/16-unique-art`(v2.7.0)는 이미 main에 들어간 내용이라 지워도 됩니다.
 
 ## 2. 버전 기록 (요약, 자세한 건 루트 `CHANGELOG.md`)
 

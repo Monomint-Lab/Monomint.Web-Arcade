@@ -18,7 +18,7 @@
   var LORE = (NODE ? require('./cards-lore.js') : root.MM_CARD_LORE) || {};   /* one more line per card; optional */
   var ART = NODE ? require('./art.js') : root.MMArt;
 
-  var VERSION = '2.15.0';
+  var VERSION = '2.16.0';
 
   /* ---------- rarity ---------- */
   /* rate: 기본 팩 (100) · prem: 황금 팩 (300). Both add up to 100%. Selling a
@@ -180,7 +180,7 @@
     var s = { v: 2, coins: START_COINS, owned: {}, seen: {}, packs: 0, plays: 0, sold: 0, region: 'kr', sinceNew: {}, done: {}, refund: 0,
       stage: 0, wins: 0, battles: 0, deck: [], runClear: {}, runs: 0, pokerBest: 0,
       att: { n: 0, last: '' }, daily: null,
-      shards: 0, crafted: 0, ach: {}, weekend: null, weekendWins: 0, dailyWins: 0 };
+      shards: 0, crafted: 0, ach: {}, weekend: null, weekendWins: 0, dailyWins: 0, season: null };
     REGIONS.forEach(function (r) { s.sinceNew[r.id] = 0; });
     return s;
   }
@@ -197,6 +197,11 @@
     if (raw.daily && typeof raw.daily === 'object' && typeof raw.daily.date === 'string') s.daily = { date: raw.daily.date.slice(0, 10), best: num(raw.daily.best), won: !!raw.daily.won };
     s.shards = Math.min(999999, num(raw.shards)); s.crafted = num(raw.crafted);
     s.weekendWins = num(raw.weekendWins); s.dailyWins = num(raw.dailyWins);
+    /* 4주 시즌 길: a new field; old saves simply have none */
+    var se = raw.season;
+    if (se && typeof se === 'object' && isFinite(Number(se.id))) s.season = {
+      id: Math.floor(Number(se.id)), stars: Math.min(SEASON_STARS_MAX, num(se.stars)), claimed: Math.min(SEASON_TIERS, num(se.claimed)),
+      day: typeof se.day === 'string' ? se.day.slice(0, 10) : '', today: Math.min(SEASON_DAY_CAP, num(se.today)) };
     /* goals reached: id → the day it was claimed (the goal list itself lives in game rules) */
     if (raw.ach && typeof raw.ach === 'object') Object.keys(raw.ach).slice(0, 80).forEach(function (k) {
       if (/^[a-z0-9_]{1,24}$/.test(k) && typeof raw.ach[k] === 'string') s.ach[k] = raw.ach[k].slice(0, 10);
@@ -462,6 +467,80 @@
     return g.coins;
   }
 
+  /* ten packs in one go: exactly ten openPack calls, so odds, the 10-pack guarantee,
+     the price and the completion bonus are the same as ten single packs */
+  var TEN = 10;
+  function openTen(s, rnd, reg, today) {
+    if (s.coins < PACK_PRICE * TEN) return null;
+    var out = [];
+    for (var i = 0; i < TEN; i++) {
+      var r = openPack(s, rnd, reg, 'basic', today);
+      if (!r) break;
+      out.push(r);
+    }
+    return out;
+  }
+
+  /* ---------- 지역 세트 효과: 10·20·30·40 different cards of a region ----------
+     A small lift for your own cards of that region. Duel: attack and health.
+     Hand battle and expeditions: chips. Economy values are not touched. */
+  var SET_STEP = 10, SET_DUEL = 0.02, SET_CHIP = 0.03;
+  function setTier(s, reg) { return Math.min(4, Math.floor(ownedCount(s, reg) / SET_STEP)); }
+  function setBonus(s, reg) {
+    if (!REG[reg]) return { tier: 0, duel: 0, chip: 0, have: 0, next: SET_STEP };
+    var have = ownedCount(s, reg), tier = Math.min(4, Math.floor(have / SET_STEP));
+    return { tier: tier, duel: tier * SET_DUEL, chip: tier * SET_CHIP, have: have, next: tier >= 4 ? 0 : (tier + 1) * SET_STEP };
+  }
+
+  /* ---------- 4주 시즌 길: 30 free steps, stars from playing ---------- */
+  var SEASON_DAYS = 28, SEASON_TIERS = 30, SEASON_PER_TIER = 3, SEASON_DAY_CAP = 6;
+  var SEASON_STARS_MAX = SEASON_TIERS * SEASON_PER_TIER;
+  var SEASON_ANCHOR = Date.UTC(2026, 0, 5);   /* a Monday */
+  function dayNumber(date) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date || '');
+    return m ? Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - SEASON_ANCHOR) / 86400000) : 0;
+  }
+  function seasonId(date) { return Math.floor(dayNumber(date) / SEASON_DAYS); }
+  function seasonDaysLeft(date) { return SEASON_DAYS - (((dayNumber(date) % SEASON_DAYS) + SEASON_DAYS) % SEASON_DAYS); }
+  /* the running season. A clock set back keeps the saved one, so steps can't be claimed twice. */
+  function season(s, date) {
+    var id = seasonId(date), cur = s.season;
+    if (!cur || id > cur.id) cur = s.season = { id: id, stars: 0, claimed: 0, day: '', today: 0 };
+    return cur;
+  }
+  function addStars(s, n, date) {
+    var se = season(s, date), d = String(date).slice(0, 10);
+    if (se.day !== d) { if (d < se.day) return 0; se.day = d; se.today = 0; }
+    var got = Math.max(0, Math.min(Math.floor(n) || 0, SEASON_DAY_CAP - se.today, SEASON_STARS_MAX - se.stars));
+    se.stars += got; se.today += got;
+    return got;
+  }
+  /* what step i (1..30) gives */
+  function seasonReward(i) {
+    if (i === SEASON_TIERS) return { pack: 1 };
+    if (i % 10 === 0) return { shards: 40 };
+    if (i % 5 === 0) return { coins: 50 };
+    if (i % 2 === 0) return { coins: 20 };
+    return { shards: 5 };
+  }
+  function seasonReady(s, date) {
+    var se = season(s, date);
+    return Math.max(0, Math.floor(se.stars / SEASON_PER_TIER) - se.claimed);
+  }
+  /* claim every step reached; returns the totals (and the free 황금 팩 of step 30) */
+  function claimSeason(s, rnd, date) {
+    var n = seasonReady(s, date);
+    if (!n) return null;
+    var se = s.season, out = { steps: n, coins: 0, shards: 0, pack: null };
+    for (var k = 0; k < n; k++) {
+      var w = seasonReward(++se.claimed);
+      if (w.coins) { s.coins += w.coins; out.coins += w.coins; }
+      if (w.shards) { s.shards = Math.min(SHARD_MAX, (s.shards || 0) + w.shards); out.shards += w.shards; }
+      if (w.pack) out.pack = openPack(s, rnd, s.region, 'premium', date, true);
+    }
+    return out;
+  }
+
   /* art(id) → full picture; art(id, true) → silhouette only (album).
      Every call gets its own gradient ids: the same card is often on two
      screens at once, and a gradient defined inside a hidden screen
@@ -475,7 +554,16 @@
   function frame(id) { var c = BY_ID[id]; return c ? uniq(ART.frame(c)) : ''; }
   function back() { return uniq(ART.back()); }
 
+  function claimAllGoals(s, today) {
+    var out = { ids: [], coins: 0 };
+    goalsReady(s).forEach(function (id) { var n = claimGoal(s, id, today); if (n) { out.ids.push(id); out.coins += n; } });
+    return out;
+  }
+
   var API = {
+    TEN: TEN, openTen: openTen, setTier: setTier, setBonus: setBonus, SET_STEP: SET_STEP, claimAllGoals: claimAllGoals,
+    SEASON_DAYS: SEASON_DAYS, SEASON_TIERS: SEASON_TIERS, SEASON_PER_TIER: SEASON_PER_TIER, SEASON_DAY_CAP: SEASON_DAY_CAP,
+    seasonId: seasonId, seasonDaysLeft: seasonDaysLeft, season: season, addStars: addStars, seasonReward: seasonReward, seasonReady: seasonReady, claimSeason: claimSeason,
     VERSION: VERSION, RARITIES: RARITIES, R_INDEX: R_INDEX, ELEMENTS: ELEMENTS, EL_ORDER: EL_ORDER, ADVANTAGE: ADVANTAGE, DISADVANTAGE: DISADVANTAGE,
     SKILLS: SKILLS, SKILL_COOLDOWN: SKILL_COOLDOWN, REGIONS: REGIONS, REG: REG, REGION_SIZE: REGION_SIZE, PAL: PAL,
     ALL: ALL, BY_ID: BY_ID, BY_REGION: BY_REGION, KEEPSAKES: KEEPSAKES, keepsakeOf: keepsakeOf,

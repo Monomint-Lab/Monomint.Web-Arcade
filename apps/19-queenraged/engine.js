@@ -60,22 +60,45 @@
   };
   Board.prototype.has = function (cells) { var q = this.q; return cells.some(function (p) { return q[k(p[0], p[1])]; }); };
   Board.prototype.candIn = function (cells) { var cd = this.cand; return cells.filter(function (p) { return cd[k(p[0], p[1])]; }); };
-  Board.prototype.dead = function () {
+  /* 왕관도 후보 칸도 없는 첫 묶음(줄·열·구역) — 없으면 null */
+  Board.prototype.deadGroup = function () {
     for (var i = 0; i < this.G.length; i++) {
       var cells = this.G[i].cells;
-      if (!this.has(cells) && this.candIn(cells).length === 0) { return true; }
+      if (!this.has(cells) && this.candIn(cells).length === 0) { return this.G[i]; }
     }
-    return false;
+    return null;
+  };
+  Board.prototype.dead = function () { return !!this.deadGroup(); };
+  /* 이 칸을 막는 왕관들(같은 줄·열·구역 또는 이웃 8칸). 손으로 친 ×는 왕관이 아니라서 빠진다 */
+  Board.prototype.blockersOf = function (cells) {
+    var reg = this.reg, out = [], seen = {};
+    Object.keys(this.q).map(Number).sort(function (a, b) { return a - b; }).forEach(function (q) {
+      var qr = Math.floor(q / 64), qc = q % 64;
+      var hit = cells.some(function (p) {
+        return p[0] === qr || p[1] === qc || reg[p[0]].charAt(p[1]) === reg[qr].charAt(qc) ||
+          (Math.abs(p[0] - qr) <= 1 && Math.abs(p[1] - qc) <= 1);
+      });
+      if (hit && !seen[q]) { seen[q] = true; out.push([qr, qc]); }
+    });
+    return out;
   };
 
   /* 다음 논리 한 걸음. 못 찾으면 null.
-     { rule:'R1'|'R2'|'R3', act:'place'|'cross', cells:[[r,c]…], group:[[r,c]…](「어디」에 보여 줄 묶음) } */
+     { rule:'R1'|'R2'|'R3', act:'place'|'cross', cells:[[r,c]…], group:[[r,c]…](「어디」에 보여 줄 묶음), explain }
+     explain(1.13.0, 덧붙이기만 — 예전 필드는 그대로):
+       R1 { group, groupKind, groupKey, cell, closed(그 묶음의 닫힌 칸), blockers(닫은 왕관) }
+       R2 { srcGroup, srcKind, srcKey, keep(후보가 몰린 칸), targetGroup, targetKind, targetKey, extra(× 칠 칸) }
+       R3 { cell(왕관을 두면 안 되는 칸), deadGroup(그때 자리가 없어지는 묶음), deadKind, deadKey } */
   Board.prototype.step = function (maxRule) {
     var G = this.G, i, j, cs;
     for (i = 0; i < G.length; i++) {                         /* R1 한 칸만 남음 */
       if (this.has(G[i].cells)) { continue; }
       cs = this.candIn(G[i].cells);
-      if (cs.length === 1) { return { rule: 'R1', act: 'place', cells: [cs[0]], group: G[i].cells, kind: G[i].kind }; }
+      if (cs.length === 1) {
+        var closed = G[i].cells.filter(function (p) { return !same(p, cs[0]); });
+        return { rule: 'R1', act: 'place', cells: [cs[0]], group: G[i].cells, kind: G[i].kind,
+          explain: { rule: 'R1', group: G[i].cells, groupKind: G[i].kind, groupKey: G[i].key, cell: cs[0], closed: closed, blockers: this.blockersOf(closed) } };
+      }
     }
     if (maxRule < 2) { return null; }
     for (i = 0; i < G.length; i++) {                         /* R2 가둠 */
@@ -90,7 +113,10 @@
           var keep = {};
           cs.forEach(function (p) { keep[k(p[0], p[1])] = true; });
           var extra = this.candIn(G[j].cells).filter(function (p) { return !keep[k(p[0], p[1])]; });
-          if (extra.length) { return { rule: 'R2', act: 'cross', cells: extra, group: G[i].cells, kind: G[i].kind, into: G[j].kind }; }
+          if (extra.length) {
+            return { rule: 'R2', act: 'cross', cells: extra, group: G[i].cells, kind: G[i].kind, into: G[j].kind,
+              explain: { rule: 'R2', srcGroup: G[i].cells, srcKind: G[i].kind, srcKey: G[i].key, keep: cs, targetGroup: G[j].cells, targetKind: G[j].kind, targetKey: G[j].key, extra: extra } };
+          }
         }
       }
     }
@@ -99,7 +125,11 @@
     for (i = 0; i < cand.length; i++) {                      /* R3 미리 보기 */
       var cell = [Math.floor(cand[i] / 64), cand[i] % 64], t = this.copy();
       t.place(cell);
-      if (t.dead()) { return { rule: 'R3', act: 'cross', cells: [cell], group: [cell], kind: 'x' }; }
+      var dg = t.deadGroup();
+      if (dg) {
+        return { rule: 'R3', act: 'cross', cells: [cell], group: [cell], kind: 'x',
+          explain: { rule: 'R3', cell: cell, deadGroup: dg.cells, deadKind: dg.kind, deadKey: dg.key } };
+      }
     }
     return null;
   };
@@ -181,7 +211,7 @@
   }
 
   var Engine = {
-    VERSION: '1.0.0', groups: groups, Board: Board, nextStep: nextStep, hintsFromEmpty: hintsFromEmpty,
+    VERSION: '1.1.0', groups: groups, Board: Board, nextStep: nextStep, hintsFromEmpty: hintsFromEmpty,
     boardFrom: boardFrom, conflicts: conflicts, clashes: clashes, solved: solved, crownCount: crownCount, hint: hint
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Engine; }

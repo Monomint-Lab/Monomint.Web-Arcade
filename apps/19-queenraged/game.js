@@ -56,7 +56,7 @@
   var S = {
     pack: null, loadError: false, puzzle: null, mode: null, grid: null, over: false,
     elapsed: 0, lastTick: 0, running: false, timer: 0,
-    mistakes: 0, hints: 0, reveals: 0, hintRows: {}, ctx: null, now: Date.now(),
+    mistakes: 0, hints: 0, reveals: 0, selfs: 0, hintRows: {}, ctx: null, now: Date.now(),
     countdown: 0, level: 'daily', stash: null, cleared: null, newBest: false, archDate: null, auto: true,
     bankUsed: 0, bankNote: null, dare: null, stage: null, rules: null, friend: null, card: null,
     inMode: 'cycle', zen: false, zenRun: false, assist: false
@@ -329,14 +329,14 @@
     pauseTimer();
     S.stash = {
       id: S.puzzle.id, snap: S.grid.snapshot(), elapsed: S.elapsed, mistakes: S.mistakes, hints: S.hints,
-      reveals: S.reveals, hintRows: S.hintRows, cleared: S.cleared, canceled: S.canceled, lastMiss: S.lastMiss, bankUsed: S.bankUsed, hearts: S.hearts, assist: S.assist
+      reveals: S.reveals, selfs: S.selfs, hintRows: S.hintRows, cleared: S.cleared, canceled: S.canceled, lastMiss: S.lastMiss, bankUsed: S.bankUsed, hearts: S.hearts, assist: S.assist
     };
   }
   function unstash() {
     var k = S.stash;
     S.stash = null;
     if (!k || S.mode !== 'daily' || k.id !== S.puzzle.id) { return; }
-    S.elapsed = k.elapsed; S.mistakes = k.mistakes; S.hints = k.hints; S.reveals = k.reveals; S.hintRows = k.hintRows; S.cleared = k.cleared; S.bankUsed = k.bankUsed || 0; S.hearts = k.hearts;
+    S.elapsed = k.elapsed; S.mistakes = k.mistakes; S.hints = k.hints; S.reveals = k.reveals; S.selfs = k.selfs || 0; S.hintRows = k.hintRows; S.cleared = k.cleared; S.bankUsed = k.bankUsed || 0; S.hearts = k.hearts;
     S.started = true;
     clearHint(); endGuide();
     S.grid.restore(k.snap); refreshFlags();
@@ -357,7 +357,7 @@
 
   function startPuzzle(p, mode) {
     S.puzzle = p; S.mode = mode; S.over = false; S.started = false; S.run = (S.run || 0) + 1;
-    S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false; S.reward = null;
+    S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.selfs = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false; S.reward = null;
     S.bankUsed = 0; S.bankNote = null; S.combo = 0; S.hearts = maxHearts();
     S.canceled = false; S.lastMiss = null; S.assist = false; S.zenRun = false; renderCancel(); renderOut();
     P.gameplayStart();
@@ -403,7 +403,7 @@
     FX.hudMount({ el: $('qHud'), lang: lang(), hearts: S.hearts, who: who });
   }
   function autoOn() { return S.auto && !(S.mode === 'journey' && S.rules.noAuto); }
-  function decorate() { if (S.grid && S.puzzle && S.grid.size === S.puzzle.size) { UI.decorate(S.grid, S.puzzle.regions, stateGrid(), autoOn(), t('auto.cell')); } }
+  function decorate() { if (S.grid && S.puzzle && S.grid.size === S.puzzle.size) { UI.decorate(S.grid, S.puzzle.regions, stateGrid(), autoOn(), t('auto.cell')); paintHint(); } }
   function renderAuto() { $('autoBtn').setAttribute('aria-pressed', autoOn() ? 'true' : 'false'); $('autoBtn').disabled = S.mode === 'journey' && S.rules.noAuto; }
   /* 1.12.0 입력 방식 칩 [× | 👑 | 순환] — 순환이 기본, 고른 방식은 이 기기에 남는다. 판은 그대로 두고 탭 차례만 바꾼다 */
   function renderModes() {
@@ -437,7 +437,11 @@
   function toggleAuto() { S.auto = !S.auto; store('auto', S.auto ? 1 : 0); renderAuto(); if (!S.over) { decorate(); } }
 
   function onCellChange(r, c, from, to, how) {
-    if (how !== 'hint') { clearHint(); }
+    if (how !== 'hint') {
+      var hp = S.ctx && S.ctx.stage === 1 ? UI.hintProgress(S.ctx.h, stateGrid(), r, c) : null;
+      if (hp === 'done' && !(to === 'place' && how === 'tap' && S.puzzle.solution[r] !== c)) { selfSolved(); }
+      else if (hp !== 'part') { clearHint(); }
+    }
     if (S.over) { return; }
     endGuide();
     if (S.lastMiss && how !== 'undo') { S.lastMiss.fresh = false; }
@@ -548,42 +552,68 @@
   function clearHint() {
     S.ctx = null;
     if (S.grid) { S.grid.clearFlags('hint'); decorate(); }
+    $('board').classList.remove('q-hinting');
     var hl = $('hintLine'); hl.textContent = ''; hl.classList.remove('on', 'warn');
   }
   function say(msg, warn) { var hl = $('hintLine'); hl.textContent = msg; hl.classList.toggle('warn', !!warn); hl.classList.toggle('on', !warn); }
 
+  /* 1.13.0 힌트는 두 단계: ① 설명(언제나 무료) — 관련 없는 칸을 흐리고 왜 그런지 판 위에 그린다 ② 적용(판마다 첫 번은 무료, 그다음 저금·광고) */
+  function groupName(kind, key) {
+    if (kind === 'r' || kind === 'c') { return t('hint.name.' + kind, { n: +String(key).slice(1) + 1 }); }
+    return t('hint.name.g');
+  }
   function reasonText(h) {
     if (h.type === 'fix') { return t(h.why === 'wrongCrown' ? 'hint.wrongCrown' : 'hint.wrongMark'); }
-    var s = h.step;
-    if (s.rule === 'R1') { return t('hint.r1.' + (s.kind === 'g' ? 'g' : s.kind)); }
-    return t(s.rule === 'R2' ? 'hint.r2' : 'hint.r3');
+    var s = h.step, e = s.explain;
+    if (!e) {
+      if (s.rule === 'R1') { return t('hint.r1.' + (s.kind === 'g' ? 'g' : s.kind)); }
+      return t(s.rule === 'R2' ? 'hint.r2' : 'hint.r3');
+    }
+    if (s.rule === 'R1') { return t(e.blockers.length ? 'hint.x.r1' : 'hint.x.r1m', { g: groupName(e.groupKind, e.groupKey) }); }
+    if (s.rule === 'R2') { return t('hint.x.r2', { src: groupName(e.srcKind, e.srcKey), dst: groupName(e.targetKind, e.targetKey) }); }
+    return t('hint.x.r3', { g: groupName(e.deadKind, e.deadKey) });
+  }
+  function hintCells(h) { return h.type === 'fix' ? h.cells : h.step.cells; }
+  function paintHint() {
+    if (!S.grid || !S.puzzle || S.grid.size !== S.puzzle.size) { return; }
+    var plan = S.ctx && S.ctx.stage === 1 ? S.ctx.plan : null;
+    UI.paintHint(S.grid, S.puzzle.size, plan);
+    $('board').classList.toggle('q-hinting', !!plan);
   }
 
-  function revealStage(stage) {
-    var h = S.ctx.h, cells, i, rule = h.type === 'step' && h.step.rule;
-    S.hints += 1; S.reveals += 1;
-    S.grid.clearFlags('hint');
-    if (stage === 1) {
-      cells = h.type === 'fix' ? h.cells : h.step.group;
-      S.grid.flag(cells, 'hint'); decorate();
-      say(t('hint.snark', { why: rule === 'R2' || rule === 'R3' ? t('hint.first.' + rule) : reasonText(h) }));
-      FX.hint(lang());
-    } else if (stage === 2) {
-      cells = h.type === 'fix' ? h.cells : h.step.cells;
-      S.grid.flag(cells, 'hint'); decorate();
-      say(t(h.type === 'fix' ? (h.why === 'wrongCrown' ? 'hint.wrongCrown' : 'hint.sureCrown') : (h.step.act === 'place' ? 'hint.sureCrown' : 'hint.sureMark')));
-      cells.forEach(function (p) { S.hintRows[p[0]] = true; });
-    } else {
-      cells = h.type === 'fix' ? h.cells : h.step.cells;
-      cells.forEach(function (p) { S.hintRows[p[0]] = true; });
-      var act = h.type === 'fix' ? (h.why === 'wrongCrown' ? 'empty' : 'place') : (h.step.act === 'place' ? 'place' : 'mark');
-      S.ctx = null;
-      for (i = 0; i < cells.length; i++) { S.grid.set(cells[i][0], cells[i][1], act, 'hint'); }
-      S.grid.clearFlags('hint'); decorate();
-      say(t('hint.applied'));
-      return;
-    }
-    S.ctx.stage = stage;
+  function explainHint() {
+    var c = S.ctx, h = c.h;
+    S.hints += 1;
+    c.rows = [];
+    hintCells(h).forEach(function (p) { if (!S.hintRows[p[0]]) { S.hintRows[p[0]] = true; c.rows.push(p[0]); } });
+    c.plan = UI.hintPlan(h);
+    c.stage = 1;
+    S.grid.clearFlags('hint'); decorate();
+    say(reasonText(h));
+    track('hint_explain', { app_id: APP });
+    FX.hint(lang());
+  }
+  function applyHint() {
+    var h = S.ctx.h, cells = hintCells(h);
+    var act = h.type === 'fix' ? (h.why === 'wrongCrown' ? 'empty' : 'place') : (h.step.act === 'place' ? 'place' : 'mark');
+    S.reveals += 1;
+    cells.forEach(function (p) { S.hintRows[p[0]] = true; });
+    S.ctx = null;
+    for (var i = 0; i < cells.length; i++) { S.grid.set(cells[i][0], cells[i][1], act, 'hint'); }
+    S.grid.clearFlags('hint'); decorate();
+    $('board').classList.remove('q-hinting');
+    say(t('hint.applied'));
+  }
+  /* 설명을 보고 손으로 그 한 걸음을 마치면: 힌트를 쓴 셈에서 빼 준다(저금 모으기·공유 기록 그대로) */
+  function selfSolved() {
+    var c = S.ctx;
+    S.hints = Math.max(0, S.hints - 1);
+    S.selfs += 1;
+    (c.rows || []).forEach(function (r) { delete S.hintRows[r]; });
+    clearHint();
+    say(t('hint.self'));
+    track('hint_self', { app_id: APP });
+    FX.hud({ act: 'place', lang: lang() });
   }
 
   function onHint() {
@@ -594,15 +624,15 @@
       if (!h) { say(t('hint.empty')); return; }
       S.ctx = { h: h, stage: 0 };
     }
-    var stage = S.ctx.stage + 1;
-    if (S.reveals === 0) { revealStage(stage); renderTools(); return; }
-    if (bankCanSpend()) { if (bankSpend()) { revealStage(stage); } renderTools(); return; }
+    if (S.ctx.stage === 0) { explainHint(); renderTools(); return; }
+    if (S.reveals === 0) { applyHint(); renderTools(); return; }
+    if (bankCanSpend()) { if (bankSpend()) { applyHint(); } renderTools(); return; }
     if (!Gate.available(APP, 'hint', 3)) { say(t(bankGet().n > 0 ? 'hint.boardCap' : 'hint.cappedMsg')); renderTools(); return; }
     pauseTimer();
     Gate.offer({
       app: APP, placement: 'hint', limit: 3,
       give: { ko: t('ad.hintGive'), en: t('ad.hintGive') },
-      onReward: function () { revealStage(stage); renderTools(); }
+      onReward: function () { if (S.ctx && S.ctx.stage === 1) { applyHint(); } renderTools(); }
     }).then(function () { resumeTimer(); renderTools(); });
   }
 
@@ -627,10 +657,12 @@
     $('clearBtn').disabled = S.over || !S.grid || isBlank();
     var canAd = Gate.available(APP, 'hint', 3);
     if (S.mode === 'journey' && S.rules.noHint) { label.textContent = J.txt(lang(), 'hintOff'); hint.disabled = true; }
-    else if (S.reveals === 0) { label.textContent = t('hint.free'); hint.disabled = S.over; }
-    else if (bankCanSpend()) { label.textContent = t('hint.bank', { n: bankGet().n }); hint.disabled = S.over; }
-    else if (canAd) { label.textContent = t('hint.ad'); hint.disabled = S.over; }
-    /* 힌트가 끝나도 누르면 다음에 할 일(힌트 없이 풀면 1개 모임)을 말해 준다 */
+    /* 설명은 언제나 무료, 설명을 본 다음 누르면 적용(판마다 첫 번은 무료 → 저금 → 광고) */
+    else if (!S.ctx || S.ctx.stage === 0) { label.textContent = t('hint.free'); hint.disabled = S.over; }
+    else if (S.reveals === 0) { label.textContent = t('hint.applyFree'); hint.disabled = S.over; }
+    else if (bankCanSpend()) { label.textContent = t('hint.applyBank', { n: bankGet().n }); hint.disabled = S.over; }
+    else if (canAd) { label.textContent = t('hint.applyAd'); hint.disabled = S.over; }
+    /* 적용이 끝나도 누르면 다음에 할 일(힌트 없이 풀면 1개 모임)을 말해 준다 */
     else { label.textContent = t('hint.capped'); hint.disabled = S.over; }
     if (S.hearts === 0) { undo.disabled = hint.disabled = $('clearBtn').disabled = true; }
     var m = $('mistakeAd'), row = $('adrow');
@@ -1140,7 +1172,13 @@
     if (S.loading) { showBanner(tr('banner.loading')); return; }
     if ($('helpDlg').open) { $('helpDlg').close(); }
     if ($('jyDlg') && $('jyDlg').open) { $('jyDlg').close(); }
-    if (S.grid && !S.over) { buildGrid(S.grid.snapshot()); clearHint(); if (!S.started) { firstGuide(); } }
+    if (S.grid && !S.over) {
+      /* 설명을 보던 중이면 새 언어로 다시 말해 준다 */
+      var keep = S.ctx && S.ctx.stage === 1 ? S.ctx : null;
+      buildGrid(S.grid.snapshot()); clearHint();
+      if (keep) { S.ctx = keep; decorate(); say(reasonText(keep.h)); }
+      if (!S.started) { firstGuide(); }
+    }
     if (!$('banner').hidden && S.banner) {
       var dare = $('banner').classList.contains('q-dare');
       showBanner.apply(null, S.banner);

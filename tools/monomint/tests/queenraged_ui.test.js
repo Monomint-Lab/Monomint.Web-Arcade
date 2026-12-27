@@ -168,3 +168,76 @@ test('Phase 3 copy: every new key has a KO and an EN line, and the hearts-out li
   }
   assert.ok(!/비우/.test(D.ko['heart.out']) && !/Clearing/.test(D.en['heart.out']));
 });
+
+/* 1.13.0 리뉴얼 Phase 4 — 힌트 1단계 그림(hintPlan)과 스스로 풀었는지(hintProgress) */
+test('hintPlan: focus, roles and the thick outline follow explain for R1 · R2 · R3 and fixes', () => {
+  const p = pack.puzzles.find((q) => q.size === 8);
+  const b = new E.Board(p.regions);
+  const got = { R1: null, R2: null, R3: null };
+  let s;
+  while (Object.keys(b.q).length < p.size && (s = E.nextStep(b))) { if (!got[s.rule]) { got[s.rule] = s; } b.apply(s); }
+  const key = (c) => c[0] + ',' + c[1];
+  for (const rule of Object.keys(got)) {
+    const st = got[rule];
+    if (!st) { continue; }
+    const plan = UI.hintPlan({ type: 'step', step: st }), e = st.explain;
+    assert.strictEqual(plan.rule, rule);
+    if (rule === 'R1') {
+      e.group.forEach((c) => { assert.ok(plan.focus[key(c)]); assert.ok(plan.roles[key(c)].includes('grp')); assert.ok(plan.edge[key(c)] !== undefined); });
+      e.blockers.forEach((c) => assert.ok(plan.roles[key(c)].includes('block')));
+    } else if (rule === 'R2') {
+      e.keep.forEach((c) => assert.ok(plan.roles[key(c)].includes('keep')));
+      e.extra.forEach((c) => assert.ok(plan.roles[key(c)].includes('extra')));
+      e.srcGroup.concat(e.targetGroup).forEach((c) => assert.ok(plan.focus[key(c)]));
+    } else {
+      assert.ok(plan.roles[key(e.cell)].includes('ghost'));
+      e.deadGroup.forEach((c) => assert.ok(plan.roles[key(c)].includes('dead')));
+    }
+    /* 테두리는 묶음의 바깥 변만: 한 줄이면 칸마다 위·아래가 있고, 양 끝 칸만 왼쪽·오른쪽 */
+    Object.keys(plan.edge).forEach((k) => assert.match(plan.edge[k], /^[trbl ]*$/));
+  }
+  const row = UI.hintPlan({ type: 'step', step: { rule: 'R1', act: 'place', cells: [[2, 1]], group: [[2, 0], [2, 1], [2, 2]], kind: 'r',
+    explain: { rule: 'R1', group: [[2, 0], [2, 1], [2, 2]], cell: [2, 1], closed: [[2, 0], [2, 2]], blockers: [] } } });
+  assert.strictEqual(row.edge['2,0'], 't b l');
+  assert.strictEqual(row.edge['2,1'], 't b');
+  assert.strictEqual(row.edge['2,2'], 't r b');
+  const fix = UI.hintPlan({ type: 'fix', why: 'wrongCrown', cells: [[0, 0]] });
+  assert.deepStrictEqual(fix.roles['0,0'], ['fix']);
+  assert.strictEqual(UI.hintPlan(null), null);
+});
+
+test('hintProgress: done when the step is finished by hand, part while touching its cells, null elsewhere', () => {
+  const st = blank(5);
+  const place = { type: 'step', step: { rule: 'R1', act: 'place', cells: [[1, 2]] } };
+  assert.strictEqual(UI.hintProgress(place, st, 0, 0), null);
+  st[1][2] = 'mark';
+  assert.strictEqual(UI.hintProgress(place, st, 1, 2), 'part');   /* 순환 모드는 × 다음에 왕관 */
+  st[1][2] = 'place';
+  assert.strictEqual(UI.hintProgress(place, st, 1, 2), 'done');
+  const cross = { type: 'step', step: { rule: 'R2', act: 'cross', cells: [[3, 0], [3, 1]] } };
+  const s2 = blank(5); s2[3][0] = 'mark';
+  assert.strictEqual(UI.hintProgress(cross, s2, 3, 0), 'part');
+  s2[3][1] = 'mark';
+  assert.strictEqual(UI.hintProgress(cross, s2, 3, 1), 'done');
+  const s3 = blank(5); s3[4][4] = 'place';
+  assert.strictEqual(UI.hintProgress({ type: 'fix', why: 'wrongCrown', cells: [[4, 4]] }, s3, 0, 1), null);
+  s3[4][4] = 'empty';
+  assert.strictEqual(UI.hintProgress({ type: 'fix', why: 'wrongCrown', cells: [[4, 4]] }, s3, 4, 4), 'done');
+  assert.strictEqual(UI.hintProgress(null, s3, 0, 0), null);
+});
+
+test('Phase 4 copy: hint explain lines exist in KO and EN with the same placeholders', () => {
+  global.window = global.window || {};
+  delete require.cache[require.resolve(path.join(APP, 'i18n.js'))];
+  require(path.join(APP, 'i18n.js'));
+  const D = global.window.MM_I18N;
+  const keys = ['hint.applyFree', 'hint.applyBank', 'hint.applyAd', 'hint.self', 'hint.name.r', 'hint.name.c', 'hint.name.g',
+    'hint.x.r1', 'hint.x.r1m', 'hint.x.r2', 'hint.x.r3'];
+  const holes = (x) => (x.match(/\{\w+\}/g) || []).sort().join();
+  for (const k of keys) {
+    assert.ok(D.ko[k] && D.en[k], k);
+    assert.ok(!/[가-힣]/.test(D.en[k]), 'EN has no Korean: ' + k);
+    assert.strictEqual(holes(D.ko[k]), holes(D.en[k]), k);
+  }
+  assert.ok(/스스로 추리 성공/.test(D.ko['hint.self']));
+});

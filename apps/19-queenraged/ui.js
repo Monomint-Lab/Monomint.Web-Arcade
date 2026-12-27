@@ -302,6 +302,75 @@
     });
   }
 
+  /* ---------- 1.13.0 힌트 1단계: 왜 그런지 판 위에 그린다 ----------
+     hintPlan(h) → { focus{"r,c":true}, roles{"r,c":[역할…]}, edge{"r,c":"t r b l"}, rule }
+     역할: grp(살펴볼 묶음) · block(닫은 왕관) · keep(왕관이 몰린 칸) · extra(× 칠 칸) · ghost(두면 안 되는 칸) · dead(자리가 없어지는 묶음) · fix(틀린 칸)
+     focus 밖의 칸은 50% 흐리게, edge는 굵은 테두리를 그릴 묶음의 바깥 변 */
+  function hintKey(p) { return p[0] + ',' + p[1]; }
+  function outline(list) {
+    var on = {}, out = {};
+    (list || []).forEach(function (p) { on[hintKey(p)] = true; });
+    (list || []).forEach(function (p) {
+      var r = p[0], c = p[1], side = [];
+      if (!on[(r - 1) + ',' + c]) { side.push('t'); }
+      if (!on[r + ',' + (c + 1)]) { side.push('r'); }
+      if (!on[(r + 1) + ',' + c]) { side.push('b'); }
+      if (!on[r + ',' + (c - 1)]) { side.push('l'); }
+      out[hintKey(p)] = side.join(' ');
+    });
+    return out;
+  }
+  function hintPlan(h) {
+    var focus = {}, roles = {}, line = [], rule = 'fix';
+    function add(list, role) {
+      (list || []).forEach(function (p) {
+        var k = hintKey(p); focus[k] = true;
+        if (role && (roles[k] = roles[k] || []).indexOf(role) < 0) { roles[k].push(role); }
+      });
+    }
+    if (!h) { return null; }
+    if (h.type === 'fix') { add(h.cells, 'fix'); }
+    else {
+      var e = h.step.explain || {};
+      rule = h.step.rule;
+      if (rule === 'R1') { add(e.group || h.step.group, 'grp'); add(e.blockers, 'block'); line = e.group || h.step.group; }
+      else if (rule === 'R2') { add(e.srcGroup || h.step.group); add(e.targetGroup); add(e.keep, 'keep'); add(e.extra || h.step.cells, 'extra'); line = e.targetGroup || []; }
+      else { add([e.cell || h.step.cells[0]], 'ghost'); add(e.deadGroup, 'dead'); line = e.deadGroup || []; }
+    }
+    return { rule: rule, focus: focus, roles: roles, edge: outline(line) };
+  }
+  /* 1단계를 본 뒤 손으로 그 한 걸음을 마쳤는지: 'done' | 'part'(그 칸들을 만지는 중) | null(딴 데를 만짐) */
+  function hintProgress(h, state, r, c) {
+    if (!h) { return null; }
+    var cells = h.type === 'fix' ? h.cells : h.step.cells;
+    var want = h.type === 'fix' ? (h.why === 'wrongCrown' ? 'notPlace' : 'notMark') : h.step.act === 'place' ? 'place' : 'mark';
+    var ok = cells.every(function (p) {
+      var v = state[p[0]][p[1]];
+      return want === 'notPlace' ? v !== 'place' : want === 'notMark' ? v !== 'mark' : v === want;
+    });
+    if (ok) { return 'done'; }
+    return cells.some(function (p) { return p[0] === r && p[1] === c; }) ? 'part' : null;
+  }
+  var HINT_CLS = ['q-hoff', 'q-hgrp', 'q-hblock', 'q-hkeep', 'q-hextra', 'q-hghost', 'q-hdead', 'q-hfix'];
+  function paintHint(grid, n, plan) {
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        var el = grid.cellEl(r, c), k = r + ',' + c, gh = el.querySelector('.q-ghost');
+        if (!el) { continue; }
+        HINT_CLS.forEach(function (x) { el.classList.remove(x); });
+        el.removeAttribute('data-hg');
+        if (gh && !(plan && (plan.roles[k] || []).indexOf('ghost') >= 0)) { gh.parentNode.removeChild(gh); }
+        if (!plan) { continue; }
+        if (!plan.focus[k]) { el.classList.add('q-hoff'); }
+        (plan.roles[k] || []).forEach(function (x) { el.classList.add('q-h' + x); });
+        if (plan.edge[k]) { el.setAttribute('data-hg', plan.edge[k]); }
+        if ((plan.roles[k] || []).indexOf('ghost') >= 0 && !gh) {
+          el.insertAdjacentHTML('beforeend', '<svg class="q-ghost" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + CROWN_PATHS + '</svg>');
+        }
+      }
+    }
+  }
+
   /* 한 칸짜리 구역 = 첫 수가 확정된 칸 */
   function singles(regions) {
     var at = {};
@@ -416,7 +485,7 @@
 
   var UI = {
     openRules: openRules, openTour: openTour, clashReason: clashReason, dressBoard: dressBoard, singles: singles, crownSvg: crownSvg,
-    decorate: decorate, edges: edges, settled: settled, guide: guide, grade: grade, cycleFor: cycleFor, modeOf: modeOf, zenAllowed: zenAllowed, capGrade: capGrade, goal: GOAL, flameSvg: flameSvg, openArchive: openArchive, art: { PAPER: PAPER, CROWN: CROWN }, confetti: confetti,
+    decorate: decorate, edges: edges, hintPlan: hintPlan, hintProgress: hintProgress, paintHint: paintHint, settled: settled, guide: guide, grade: grade, cycleFor: cycleFor, modeOf: modeOf, zenAllowed: zenAllowed, capGrade: capGrade, goal: GOAL, flameSvg: flameSvg, openArchive: openArchive, art: { PAPER: PAPER, CROWN: CROWN }, confetti: confetti,
     play: play, audio: audio, setSound: setSound, soundOn: function () { return on; }, _demo: { regions: DEMO, solution: DEMO_SOL }
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = UI; }

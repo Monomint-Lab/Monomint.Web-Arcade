@@ -1,0 +1,10 @@
+/* MonoMint · NO.19 킹받는 퀸 — growth.css v1.9.0 (홈 화면 추가 안내·여왕 자랑). 색은 style.css 의 종이 토큰을 쓴다 */
+.gw-nudge { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 2px solid var(--mm-line-2); border-radius: var(--q-cut); background: var(--mm-bg); text-align: center; word-break: keep-all; overflow-wrap: break-word; }
+.gw-nudge h3 { margin: 0; font-size: 17px; font-weight: 900; line-height: 1.35; color: var(--mm-ink); }
+.gw-nudge p { margin: 0; font-size: 16px; line-height: 1.45; color: var(--mm-soft); }
+.gw-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.gw-row .mm-btn { flex: 1 1 120px; min-height: 44px; }
+.result .dex-reward .gw-brag { min-height: 48px; padding: 0 16px; }
+.gw-msg { margin: 0; font-size: 16px; line-height: 1.4; color: var(--mm-soft); word-break: keep-all; }
+.gw-msg:empty { display: none; }
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) { .result > .gw-nudge { grid-column: 1 / -1; } }

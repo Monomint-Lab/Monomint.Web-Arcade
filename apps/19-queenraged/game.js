@@ -13,6 +13,7 @@
   var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI, FX = window.QueenFX, Habit = window.QueenHabit, J = window.QueenJourney, Share = window.QueenShare;
   var I18N = window.MonoMintI18n || null;
   var Dex = window.QueenDex || null;
+  var Growth = window.QueenGrowth || null;
   var DAY_MS = 86400000;
   var HEARTS = 3;
 
@@ -35,6 +36,7 @@
     if (params.app && !params.app_id) { params.app_id = params.app; }  /* 1222-45: 3종 같은 이름 app_id */
     if (name === 'game_start' && VIA_DARE) { params.via = 'dare'; }  /* 도전 링크로 들어온 판 */
     try { if (typeof window.gtag === 'function') { window.gtag('event', name, params); } } catch (e) { /* 무시 */ }
+    if (window.QueenGrowth && window.QueenGrowth.on) { window.QueenGrowth.on(name); }  /* growth.js: 퍼널 걸음 */
   }
   var VIA_DARE = /[?&]t=\d/.test(window.location.search);
   /* 1222-45: 스크립트 오류 측정 — 앱 이름과 문구 앞 80자만(주소는 지움), 같은 오류는 한 번 */
@@ -752,9 +754,11 @@
       left(); S.countdown = window.setInterval(left, 1000); nx.hidden = false;
     } else { nx.hidden = true; }
     if (Habit) { Habit.result(); }
+    var reward = null;
     if (Dex) {
       /* 방금 푼 판은 받은 그대로, 새로고침 뒤 다시 보는 오늘 판은 저장된 여왕(도감 전에 푼 판이면 지금 드림) */
-      Dex.showReward($('dexReward'), S.reward || dexClaim(), lang());
+      reward = S.reward || dexClaim();
+      Dex.showReward($('dexReward'), reward, lang());
     }
     showJourneyResult(time);
     renderJourneyEntry();
@@ -762,6 +766,7 @@
     setPlayVisible(false);
     renderHook(); renderLevels();
     $('statline').hidden = true;
+    if (Growth) { Growth.result(reward); }
   }
 
   /* ---------- 지난 판 ---------- */
@@ -1026,6 +1031,8 @@
     renderStat(); renderTools();
     if (!$('result').hidden && S.puzzle) { showResult(S.mode === 'daily' && log.daily(S.now).done); }
   });
+
+  if (Growth) { Growth.init({ lang: lang, dayKey: function () { return Kit.dayKeyKST(Date.now()); }, base: BASE_URL, portal: P, legacy: !firstRun() }); }
 
   /* 테스트·QA용 읽기 전용 손잡이 */
   window.QueenrageDebug = { state: function () { return S; }, pickBoard: pickBoard };

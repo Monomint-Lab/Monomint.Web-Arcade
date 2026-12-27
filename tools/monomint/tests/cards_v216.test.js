@@ -158,3 +158,14 @@ test('QA helpers that fill the album or jump stages do not raise goal toasts', (
     assert.ok(src.slice(at, at + 900).includes('quietGoals()'), name + ' calls quietGoals');
   });
 });
+
+test('preview against a dodging card: 연타 still shows its other two hits', () => {
+  const C2 = C.ALL.find((c) => c.skill === 'multi');
+  const b = B.newBattle([C2.id, ...DECK.filter((id) => id !== C2.id).slice(0, 4)], 1);
+  B.front(b.e).dodge = true;
+  assert.strictEqual(B.preview(b, 'attack').dmg, 0);
+  const shown = B.preview(b, 'skill').dmg;
+  assert.ok(shown > 0);
+  const ev = B.playerTurn(b, 'skill', () => 0.5);
+  assert.strictEqual(ev.filter((e) => e.t === 'hit').reduce((n, e) => n + e.amt, 0), shown);
+});

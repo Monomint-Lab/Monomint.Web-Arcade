@@ -933,9 +933,11 @@
   }
 
   /* ---------- 10팩 한 번에 ---------- */
-  var ten = null, tenTimers = [];
+  var ten = null, tenTimers = [], tenPending = null;
+  function tenCelebrate() { if (!tenPending) return false; var reg = tenPending; tenPending = null; showDone(reg); return true; }
   function tenStop() { tenTimers.forEach(clearTimeout); tenTimers = []; }
   function buyTen() {
+    if (tenCelebrate()) return null;
     var owned = {};
     for (var id in st.owned) owned[id] = st.owned[id];
     var packs = C.openTen(st, rnd, st.region, today());
@@ -1014,9 +1016,9 @@
     $('tenSkip').hidden = true; $('tenDone').hidden = false;
     $('tenAgain').hidden = st.coins < C.PACK_PRICE * C.TEN;
     if (SND && ten.nNew) SND.coin();
-    if (ten.completed) { var reg = ten.completed; tenTimers.push(setTimeout(function () { showDone(reg); }, reduce ? 0 : 600)); }
+    if (ten.completed) { tenPending = ten.completed; tenTimers.push(setTimeout(tenCelebrate, reduce ? 0 : 600)); }
   }
-  function tenDone() { if (ten) view = ten.reg; ten = null; tenStop(); show('album'); }
+  function tenDone() { if (ten) view = ten.reg; ten = null; tenStop(); show('album'); tenCelebrate(); }
 
   /* ---------- 4주 시즌 길 ---------- */
   function rewardText(w) {
@@ -1664,7 +1666,7 @@
     if (p.heal) parts.push(t('pv.heal', { n: p.heal }));
     if (p.poison) parts.push(t('pv.poison', { n: p.poison }));
     if (kind === 'skill') {
-      if (/^(burn|stun|curse|rage|dodge|shield|reflect)$/.test(u.skill)) parts.push(t('pv.' + u.skill));
+      if (/^(burn|stun|curse|rage|dodge|shield|reflect)$/.test(u.skill) && !(/^(burn|stun|curse)$/.test(u.skill) && B.front(battle.e).dodge)) parts.push(t('pv.' + u.skill));
       if (u.skill === 'heal' && !p.heal) parts.push(t('pv.heal', { n: 0 }));
       parts.push(t('pv.cd', { n: p.cd }));
     }
@@ -1841,6 +1843,7 @@
     if (duelLive) duelStreak = win ? duelStreak + 1 : 0;
     duelLive = false;
     bBusy = false;
+    $('matchSheet').hidden = true;
     $('arena').setAttribute('data-act', '');
     $('bResTitle').textContent = t(win ? 'win' : 'lose');
     $('bResBody').textContent = out.code ? t(win ? 'code.win' : 'code.lose', { turns: turns }) : win ? t('winBody', { turns: turns, n: fmt(got) }) : t('loseBody');
@@ -2269,7 +2272,7 @@
   var SPRING_FX = { a: { plusPlay: 1 }, b: { gold: 20 } };   /* mirrors P.choose for the spring, for the labels only */
   function fxChips(fx, pre) {
     var out = [];
-    function add(cls, txt) { out.push('<span class="fx fx--' + cls + '">' + esc(txt) + '</span>'); }
+    function add(cls, txt) { out.push('<span class="fxc fx--' + cls + '">' + esc(txt) + '</span>'); }
     function nx(s) { return pre ? t('fxNext', { x: s }) : s; }
     if (fx.gold > 0) add('up', t('fxGoldGet', { n: fmt(fx.gold) }));
     if (fx.gold < 0) add('cost', t('fxGoldPay', { n: fmt(-fx.gold) }));
@@ -2516,7 +2519,7 @@
     if (!ms) { go(); return; }
     stepping = true;
     setTimeout(function () {
-      if ($('runScreen').hidden) { stepping = false; return; }   /* left the map meanwhile: opening it again picks up where the save is */
+      if ($('runScreen').hidden || runPeek) { stepping = false; return; }   /* left the map meanwhile: opening it again picks up where the save is */
       go();
     }, ms);
   }
@@ -2579,7 +2582,7 @@
     box.parentNode.insertBefore(pop, box); kill(pop, 1400);
   }
   function giveUp() {
-    confirmAsk(t('runGiveUpAsk'), function () { run.over = 'lose'; st.runs = (st.runs || 0) + 1; save(); run = null; stepping = false; saveRun(); renderRun(); });
+    confirmAsk(t('runGiveUpAsk'), function () { run.over = 'lose'; st.runs = (st.runs || 0) + 1; save(); run = null; stepping = false; saveRun(); renderRun(); }, 'giveUpYes');
   }
 
   /* ---------- first-time guide: three short bubbles for the map and the hand battle, once each ----------
@@ -3130,7 +3133,7 @@
     }
     $('atkBtn').addEventListener('click', function () { move('attack'); });
     $('skillBtn').addEventListener('click', function () { move('skill'); });
-    $('battleBack').addEventListener('click', function () { autoStop(); battle = null; bBusy = false; show('deck'); });
+    $('battleBack').addEventListener('click', function () { autoStop(); if (battle && battle.over && !battle.ended) { endFight(); return; } battle = null; bBusy = false; show('deck'); });
     $('bResNext').addEventListener('click', function () { $('battleSheet').hidden = true; deckStage = Math.min(B.STAGES, battle.stage + 1); startFight(); });
     $('bResAgain').addEventListener('click', function () { $('battleSheet').hidden = true; var code = battle.code; if (!code) deckStage = battle.stage; startFight(code); });
     $('bResDeck').addEventListener('click', function () { $('battleSheet').hidden = true; battle = null; show('deck'); });
@@ -3197,7 +3200,7 @@
         if (!$('seasonSheet').hidden) { closeSeason(); return; }
         if (!$('glSheet').hidden) { closeGoals(); return; }
       }
-      if (screen === 'battle' && !bBusy && $('battleSheet').hidden && (e.key === 'a' || e.key === 'A')) move('attack');
+      if (screen === 'battle' && !bBusy && $('battleSheet').hidden && $('matchSheet').hidden && (e.key === 'a' || e.key === 'A')) move('attack');
       if (screen === 'mini' && (e.key === ' ' || e.code === 'Space') && document.activeElement !== $('tapBtn')) { e.preventDefault(); miniTap(); }
     });
     document.addEventListener('visibilitychange', function () {
@@ -3342,7 +3345,7 @@
   window.__cards = {
     version: VERSION, dev: DEV, devPack: devPack, devFight: devFight, devRun: devRun, devDuel: devDuel, devFillAll: devFillAll,
     setSeed: function (n) { rnd = C.mulberry32(n >>> 0); },
-    reset: function () { autoStop(); tenStop(); ten = null; runPeek = false; st = C.newState(); muted = false; save(); pack = null; mini = null; battle = null; run = null; rd = null; picked = []; pBusy = false; saveRun(); view = st.region; $('migSheet').hidden = true; $('battleSheet').hidden = true; show('home'); },
+    reset: function () { autoStop(); tenStop(); ten = null; tenPending = null; runPeek = false; st = C.newState(); muted = false; save(); pack = null; mini = null; battle = null; run = null; rd = null; picked = []; pBusy = false; saveRun(); view = st.region; $('migSheet').hidden = true; $('battleSheet').hidden = true; show('home'); },
     grant: function (n) { st.coins += n; save(); renderWallets(); if (screen === 'home') renderHome(); },
     buy: buy, buyPremium: function () { return buy('premium'); }, tear: tear, reveal: function () { tapCard(pack ? pack.top : 0); }, flipAll: flipAll, done: packDone,
     home: function () { show('home'); }, map: function () { show('map'); }, album: function (reg) { if (reg && C.REG[reg]) view = reg; show('album'); },

@@ -92,7 +92,8 @@
     var mul = { blast: 1.8, pierce: 1.5, multi: 1.95, execute: d.hp < d.max * 0.4 ? 2.5 : 1, burn: 1, stun: 0.8, curse: 0.6, drain: 1.2 }[skill];
     if (move !== 'skill') mul = 1;
     var dmg = mul ? Math.max(1, Math.round(atkOf(a) * mul * m * (d.shield > 0 && !pierce ? 0.5 : 1))) : 0;
-    if (d.dodge) dmg = 0;
+    /* a dodge takes one hit: 연타 still lands its other two */
+    if (d.dodge) dmg = skill === 'multi' ? Math.max(1, Math.round(atkOf(a) * 0.65 * m * (d.shield > 0 ? 0.5 : 1))) * 2 : 0;
     var out = { dmg: dmg, cd: move === 'skill' ? COOLDOWN : 0, heal: 0, poison: 0 };
     if (skill === 'heal') out.heal = Math.min(a.max - a.hp, Math.round(a.max * 0.35));
     if (skill === 'drain') out.heal = Math.min(a.max - a.hp, Math.round(dmg / 2));

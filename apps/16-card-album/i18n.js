@@ -482,6 +482,7 @@ window.MM_I18N = {
     'close': '닫기',
     'confirm': '{rar} 카드 「{name}」 1장을 {p}코인에 팔까요?',
     'sellYes': '팔기',
+    'giveUpYes': '그만두기',
     'keep': '그대로 두기',
     'sold': '+{p}코인',
 
@@ -561,7 +562,7 @@ window.MM_I18N = {
     'set.deck': 'Deck set effects',
     'set.deckNone': 'Collect 10 cards of a region to strengthen them',
     'ten.open': 'Open 10 packs at once',
-    'ten.need': '{n} coins to 10 packs',
+    'ten.need': '{n} more coins for 10 packs',
     'ten.title': '10 packs',
     'ten.skip': 'Reveal all',
     'ten.again': '10 more',
@@ -572,7 +573,7 @@ window.MM_I18N = {
     'packResult': 'Pack results',
     'packBest': 'Best: {rar} · {name}',
     'dupBadge': 'Copy ×{n}',
-    'dupShort': 'Copy',
+    'dupShort': 'Dup',
     'dupKept': 'Copies stay in the album (sell or turn into shards)',
     'goal.g.ready': 'Ready to claim',
     'goal.claimAll': 'Claim all ({n})',
@@ -1026,6 +1027,7 @@ window.MM_I18N = {
     'close': 'Close',
     'confirm': 'Sell 1 {rar} card “{name}” for {p} coins?',
     'sellYes': 'Sell',
+    'giveUpYes': 'Abandon',
     'keep': 'Keep it',
     'sold': '+{p} coins',
 

@@ -95,3 +95,36 @@ test('share: challenge text keeps the link and never names the solution', () => 
   assert.match(Share.verdict(2, 2, true), /tie/);
   assert.match(Share.verdict(3, 2, false), /친구가 더 빨랐/);
 });
+
+test('album: next friend to meet skips the ones already met', () => {
+  assert.strictEqual(A.nextTarget({}), 'wall');
+  assert.strictEqual(A.nextTarget({ wall: 1, pond: 1 }), 'swap');
+  const all = Object.fromEntries(A.FRIENDS.map(f => [f[0], 1]));
+  assert.strictEqual(A.nextTarget(all), '');       /* 순서표에 12명이 다 있어야 한다 */
+  for (const f of A.FRIENDS) { assert.strictEqual(A.nextTarget({ ...all, [f[0]]: 0 }), f[0]); }
+});
+
+test('fx: a bubble that would leave the board top goes under the piece', () => {
+  assert.strictEqual(Fx.flips(200, 40, 180), true);
+  assert.strictEqual(Fx.flips(260, 40, 180), false);
+});
+
+test('reload: a saved run is restored only for the same board, mode and date', () => {
+  const src = require('node:fs').readFileSync(path.join(app, 'game.js'), 'utf8');
+  const validRun = new Function(src.match(/function validRun[\s\S]*?\n  \}\n/)[0] + 'return validRun;')();
+  const p = daily.puzzles[0], st = E.turn(E.create(p), E.WAIT).state;
+  const run = JSON.parse(JSON.stringify({ id: p.id, mode: 'daily', date: '2026-12-27', st, saves: [{ st: E.create(p) }] }));
+  assert.strictEqual(validRun(run, p, 'daily', '2026-12-27'), true);
+  assert.strictEqual(validRun(run, p, 'daily', '2026-12-28'), false);
+  assert.strictEqual(validRun(run, p, 'past', '2026-12-27'), false);
+  assert.strictEqual(validRun(run, daily.puzzles[1], 'daily', '2026-12-27'), false);
+  assert.strictEqual(validRun(null, p, 'daily', '2026-12-27'), false);
+  assert.strictEqual(validRun({ ...run, st: { ...run.st, units: { zz: {} } } }, p, 'daily', '2026-12-27'), false);
+  assert.strictEqual(validRun({ ...run, saves: [null] }, p, 'daily', '2026-12-27'), false);
+});
+
+test('styles: no @keyframes name is defined twice (a later one silently replaces the earlier)', () => {
+  const css = ['style.css', 'extra.css'].map(f => require('node:fs').readFileSync(path.join(app, f), 'utf8')).join('\n');
+  const names = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]);
+  assert.deepStrictEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+});

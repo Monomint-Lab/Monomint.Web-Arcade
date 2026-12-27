@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.8.0
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — game.js v1.9.0
    로더·데일리 선택·칸 규칙·실수·힌트 단계기·결과·공유·adGate 연결 (1221-72 §1).
    튜토리얼·규칙 창·구역색·효과음은 ui.js, 규칙·힌트 계산은 engine.js, 판 그리기는 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 광고 버튼은 숨김)가 맡습니다. */
@@ -7,12 +7,13 @@
 
   var APP = '19-queenraged';
   var PACK_V = 'queens-pack-1.0.0';
-  var VER = '1.8.0';
+  var VER = '1.9.0';
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';
   var Comfort = window.QueenComfort;
   var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI, FX = window.QueenFX, Habit = window.QueenHabit, J = window.QueenJourney, Share = window.QueenShare;
   var I18N = window.MonoMintI18n || null;
   var Dex = window.QueenDex || null;
+  var Growth = window.QueenGrowth || null;
   var DAY_MS = 86400000;
   var HEARTS = 3;
 
@@ -35,6 +36,7 @@
     if (params.app && !params.app_id) { params.app_id = params.app; }  /* 1222-45: 3종 같은 이름 app_id */
     if (name === 'game_start' && VIA_DARE) { params.via = 'dare'; }  /* 도전 링크로 들어온 판 */
     try { if (typeof window.gtag === 'function') { window.gtag('event', name, params); } } catch (e) { /* 무시 */ }
+    if (window.QueenGrowth && window.QueenGrowth.on) { window.QueenGrowth.on(name); }  /* growth.js: 퍼널 걸음 */
   }
   var VIA_DARE = /[?&]t=\d/.test(window.location.search);
   /* 1222-45: 스크립트 오류 측정 — 앱 이름과 문구 앞 80자만(주소는 지움), 같은 오류는 한 번 */
@@ -194,7 +196,11 @@
     if (!S.running) { return; }
     tick(); S.running = false; window.clearInterval(S.timer);
   }
-  function resumeTimer() { if (S.started && !S.over && !S.running) { S.running = true; S.lastTick = Date.now(); S.timer = window.setInterval(tick, 250); } }
+  /* 창이 열려 있는 동안 탭을 다녀와도 시간은 멈춘 채로. 창이 닫히면 그때 다시 부른다 */
+  function resumeTimer() {
+    if (!S.started || S.over || S.running || document.querySelector('dialog[open], .mm-ad')) { return; }
+    S.running = true; S.lastTick = Date.now(); S.timer = window.setInterval(tick, 250);
+  }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { pauseTimer(); } else { resumeTimer(); }
   });
@@ -249,16 +255,19 @@
     });
   }
 
+  /* 문구는 함수로 받는다: 언어를 바꾸면 같은 안내를 다시 그린다 */
   function showBanner(msg, btnLabel, btnFn, ad) {
+    S.banner = [msg, btnLabel, btnFn, ad];
     $('banner').hidden = false;
     $('banner').classList.remove('q-dare');
-    $('bannerMsg').textContent = msg;
+    $('bannerMsg').textContent = msg();
     var b = $('bannerBtn');
-    b.hidden = !btnLabel; b.textContent = btnLabel || '';
+    b.hidden = !btnLabel; b.textContent = btnLabel ? btnLabel() : '';
     b.onclick = btnFn || null;
     var a = $('bannerAd');
-    if (ad) { a.hidden = false; a.textContent = ad.label; a.onclick = ad.fn; } else { a.hidden = true; a.onclick = null; }
+    if (ad) { a.hidden = false; a.textContent = ad.label(); a.onclick = ad.fn; } else { a.hidden = true; a.onclick = null; }
   }
+  function tr(key) { return function () { return t(key); }; }
   function hideBanner() { $('banner').hidden = true; }
 
   function goToday() {
@@ -295,6 +304,7 @@
     Comfort.reset();
     UI.dressBoard(S.grid, S.puzzle.regions);
     if (snap) { S.grid.restore(snap); }
+    if (!S.over && S.hearts === 0) { S.grid.lock(true); }  /* 언어를 바꿔 다시 그려도 잠금 유지 */
     refreshFlags();
   }
 
@@ -314,7 +324,7 @@
     pauseTimer();
     S.stash = {
       id: S.puzzle.id, snap: S.grid.snapshot(), elapsed: S.elapsed, mistakes: S.mistakes, hints: S.hints,
-      reveals: S.reveals, hintRows: S.hintRows, cleared: S.cleared, canceled: S.canceled, lastMiss: S.lastMiss, bankUsed: S.bankUsed, hearts: S.hearts || HEARTS
+      reveals: S.reveals, hintRows: S.hintRows, cleared: S.cleared, canceled: S.canceled, lastMiss: S.lastMiss, bankUsed: S.bankUsed, hearts: S.hearts
     };
   }
   function unstash() {
@@ -339,7 +349,7 @@
   }
 
   function startPuzzle(p, mode) {
-    S.puzzle = p; S.mode = mode; S.over = false; S.started = false;
+    S.puzzle = p; S.mode = mode; S.over = false; S.started = false; S.run = (S.run || 0) + 1;
     S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false; S.reward = null;
     S.bankUsed = 0; S.bankNote = null; S.combo = 0; S.hearts = maxHearts();
     S.canceled = false; S.lastMiss = null; renderCancel();
@@ -348,12 +358,16 @@
     if (mode === 'daily') { S.level = 'daily'; }
     window.clearInterval(S.timer); S.running = false;
     window.clearInterval(S.countdown);
+    window.clearTimeout(S.refill);
     Gate.resetRound(APP);
+    var fromResult = $('result').contains(document.activeElement);
     $('result').hidden = true;
     $('journeyResult').hidden = true; $('result').classList.remove('result--journey');
     setPlayVisible(true);
     $('hintLine').textContent = ''; $('hintLine').classList.remove('on');
     buildGrid(null); firstGuide();
+    /* 결과 화면 버튼(다음 스테이지·한 판 더)이 사라지면 키보드 초점을 판으로 */
+    if (fromResult) { S.grid.cellEl(0, 0).focus({ preventScroll: true }); }
     S.now = Date.now();
     renderStat(); renderAuto(); renderTools();
     bossSay('intro');
@@ -423,9 +437,10 @@
     if (S.hearts > 0) { say((S.mode === 'journey' && S.stage.boss ? J.chapter(S.stage, lang()).miss : t('taunt.' + (S.mistakes % 3))) + (why ? ' ' + t('why.' + why) : ''), true); return; }
     say(t('heart.out'), true);
     /* 실수 취소가 남아 있으면 누를 시간을 더 준다. 그동안 판은 잠근다 */
-    var p = S.puzzle, at = S.mistakes;
+    var p = S.puzzle, at = S.mistakes, run = S.run;
     S.grid.lock(true); renderCancel();
-    window.setTimeout(function () { if (S.mistakes === at) { refill(p); } }, S.canceled ? 1200 : 4000);
+    window.clearTimeout(S.refill);  /* 되돌리기·다시 도전 전에 건 타이머가 새 판을 일찍 비우지 않게 */
+    S.refill = window.setTimeout(function () { if (S.run === run && S.mistakes === at) { refill(p); } }, S.canceled ? 1200 : 4000);
   }
   /* 판마다 1번 무료 「실수 취소」: 마지막 오답 왕관을 되돌리고 하트·실수를 돌려준다. 대신 그 판의 등급은 S까지 */
   function renderCancel() { $('cxRow').hidden = S.over || S.canceled || !S.lastMiss; }
@@ -500,7 +515,7 @@
   }
 
   function onHint() {
-    if (S.over || !S.grid || (S.mode === 'journey' && S.rules.noHint)) { return; }
+    if (S.over || !S.grid || S.hearts === 0 || (S.mode === 'journey' && S.rules.noHint)) { return; }
     if (!S.started) { S.started = true; startTimer(); }
     if (!S.ctx) {
       var h = E.hint(S.puzzle.regions, stateGrid(), S.puzzle.solution);
@@ -522,13 +537,13 @@
   function isBlank() { return stateGrid().every(function (row) { return row.every(function (x) { return x === 'empty'; }); }); }
   /* 모두 지우기도 되돌릴 수 있다: 지우기 직전 판을 들고 있다가, 그 뒤에 둔 수를 다 되돌리면 다음 되돌리기로 복구 */
   function clearAll() {
-    if (!S.grid || S.over || isBlank()) { return; }
+    if (!S.grid || S.over || S.hearts === 0 || isBlank()) { return; }
     var before = { snap: S.grid.snapshot(), prev: S.cleared };
     S.grid.clear(); clearHint(); S.cleared = before;
     renderCrowns(); renderTools();
   }
   function undoOne() {
-    if (!S.grid || S.over) { return; }
+    if (!S.grid || S.over || S.hearts === 0) { return; }
     if (S.grid.canUndo()) { S.grid.undo(); }
     else if (S.cleared) { var k = S.cleared; S.cleared = k.prev; clearHint(); S.grid.restore(k.snap); refreshFlags(); renderCrowns(); }
     renderTools();
@@ -545,6 +560,7 @@
     else if (canAd) { label.textContent = t('hint.ad'); hint.disabled = S.over; }
     /* 힌트가 끝나도 누르면 다음에 할 일(힌트 없이 풀면 1개 모임)을 말해 준다 */
     else { label.textContent = t('hint.capped'); hint.disabled = S.over; }
+    if (S.hearts === 0) { undo.disabled = hint.disabled = $('clearBtn').disabled = true; }
     var m = $('mistakeAd'), row = $('adrow');
     var showM = !S.over && S.mistakes >= 1 && Gate.available(APP, 'mistake_undo', 1);
     m.hidden = !showM; row.hidden = !showM;
@@ -555,7 +571,7 @@
     Gate.offer({
       app: APP, placement: 'mistake_undo', limit: 1,
       give: { ko: t('ad.mistakeGive'), en: t('ad.mistakeGive') },
-      onReward: function () { S.mistakes = Math.max(0, S.mistakes - 1); S.hearts = Math.min(maxHearts(), S.hearts + 1); renderStat(); }
+      onReward: function () { S.mistakes = Math.max(0, S.mistakes - 1); S.hearts = Math.min(maxHearts(), S.hearts + 1); S.grid.lock(false); renderStat(); }
     }).then(function () { resumeTimer(); renderTools(); });
   }
 
@@ -641,7 +657,8 @@
     $('resultNick').textContent = '「' + Share.nick(o) + '」';
     $('resultBadges').replaceChildren.apply($('resultBadges'), Share.badges(o).slice(0, 2).map(function (b) { return el('li', b.good ? 'good' : '', b.icon + ' ' + b.label); }));
     $('shareBtn').textContent = Share.tr(L, 'send');
-    $('shareBtn').classList.toggle('mm-btn--ghost', !!f);
+    /* 주 버튼은 하나: 맞대결은 설욕전, 여정은 다음 스테이지, 그 밖은 한 판 더. 공유는 늘 그다음 */
+    $('practiceBtn').classList.toggle('mm-btn--ghost', !!f);
     vs.hidden = !f;
     if (!f) { vs.replaceChildren(); return; }
     var v = Share.verdict(o.time, f.time), row = el('div', 'q-vs-row');
@@ -706,10 +723,11 @@
     if (friendNow()) { track('challenge_finish', { app_id: APP, outcome: Share.verdict(time, S.dare.time).k }); }
     /* 이 방문에서 실수 없이 이어 푼 판 수 */
     S.clearRun = S.mistakes || S.canceled ? 0 : (S.clearRun || 0) + 1;
-    if (S.clearRun >= 2) { pop('🔥×' + S.clearRun, $('board')); }
+    /* 축하 카드와 겹치지 않게 판 아랫줄에 */
+    if (S.clearRun >= 2) { pop('🔥×' + S.clearRun, S.grid.cellEl(S.puzzle.size - 1, Math.floor(S.puzzle.size / 2))); }
     renderTools();
     var pid = S.puzzle.id;
-    window.setTimeout(function () { if (S.over && S.puzzle.id === pid) { showResult(scored); $('resultTitle').focus({ preventScroll: true }); $('resultTitle').scrollIntoView({ block: 'nearest' }); } }, 1000);
+    window.setTimeout(function () { if (S.over && S.puzzle.id === pid) { showResult(scored); $('resultTitle').focus({ preventScroll: true }); $('resultTitle').scrollIntoView({ block: 'nearest' }); } }, 1600); /* 완성 축하(fx.css 1.5초)가 걷힌 뒤에 결과 */
   }
 
   function showResult(scored) {
@@ -744,15 +762,19 @@
       left(); S.countdown = window.setInterval(left, 1000); nx.hidden = false;
     } else { nx.hidden = true; }
     if (Habit) { Habit.result(); }
+    var reward = null;
     if (Dex) {
       /* 방금 푼 판은 받은 그대로, 새로고침 뒤 다시 보는 오늘 판은 저장된 여왕(도감 전에 푼 판이면 지금 드림) */
-      Dex.showReward($('dexReward'), S.reward || dexClaim(), lang());
+      reward = S.reward || dexClaim();
+      Dex.showReward($('dexReward'), reward, lang());
     }
     showJourneyResult(time);
+    renderJourneyEntry();
     $('result').hidden = false;
     setPlayVisible(false);
     renderHook(); renderLevels();
     $('statline').hidden = true;
+    if (Growth) { Growth.result(reward); }
   }
 
   /* ---------- 지난 판 ---------- */
@@ -787,7 +809,8 @@
   function journey() { if (!journeyMem) { journeyMem = J.clean(store('journey')); } return journeyMem; }
   function renderJourneyEntry() {
     var b = $('journeyBtn');
-    b.hidden = !S.pack;
+    /* 첫 판 전에는 판에만 눈이 가게 접는다. 메뉴에는 늘 있다 */
+    b.hidden = !S.pack || (firstRun() && S.mode !== 'journey');
     if (S.pack) { J.renderEntry(b, journey(), lang(), UI.crownSvg()); }
   }
   function bossSay(key) {
@@ -805,11 +828,11 @@
   function openJourney() {
     if (!S.pack) { return; }
     pauseTimer();
-    J.openMap(journey(), lang(), startStage, resumeTimer);
+    J.openMap(journey(), lang(), function (st) { if (J.resumes(S, st)) { resumeTimer(); } else { startStage(st); } }, resumeTimer);
     track('journey_map', { app_id: APP });
   }
   function saveJourney(time) {
-    var res = { time: time, mistakes: S.mistakes, hints: S.hints }, got = J.starMarks(res, S.puzzle.size);
+    var res = { time: time, mistakes: S.mistakes, hints: S.hints, canceled: S.canceled }, got = J.starMarks(res, S.puzzle.size);
     S.firstClear = !journey().s[S.stage.no];
     journeyMem = J.record(journey(), S.stage.no, got.n, time);
     store('journey', journeyMem);
@@ -823,7 +846,7 @@
     if (!on) { return; }
     $('resultTitle').textContent = S.stage.boss ? J.txt(lang(), 'winBoss', { boss: J.chapter(S.stage, lang()).boss }) : J.txt(lang(), 'win', { s: S.stage.label });
     J.renderResult($('journeyResult'), {
-      stage: S.stage, res: { time: time, mistakes: S.mistakes, hints: S.hints }, size: S.puzzle.size, firstClear: S.firstClear, lang: lang(),
+      stage: S.stage, res: { time: time, mistakes: S.mistakes, hints: S.hints, canceled: S.canceled }, size: S.puzzle.size, firstClear: S.firstClear, lang: lang(),
       onNext: startStage, onRetry: function () { startStage(S.stage); }, onMap: openJourney
     });
   }
@@ -834,26 +857,27 @@
     var si = log.streakInfo(S.now);
     if (si.state !== 'restorable' || !Gate.available(APP, 'streak_restore', 1)) { return null; }
     return {
-      label: t('ad.streak'),
+      label: tr('ad.streak'),
       fn: function () {
         pauseTimer();
         Gate.offer({
           app: APP, placement: 'streak_restore', limit: 1,
           give: { ko: t('ad.streakGive'), en: t('ad.streakGive') },
           onReward: function () { log.restoreStreak(S.now); renderStat(); }
-        }).then(function () { resumeTimer(); route(); });
+        }).then(function () { stashDaily(); route(); });
       }
     };
   }
 
   function route() {
+    pauseTimer(); /* 풀던 판의 시계가 저장된 결과 위에서 계속 돌지 않게 */
     S.now = Date.now();
     hideBanner();
     if (Habit && S.pack) { Habit.refresh(); }
     renderJourneyEntry();
     if (S.loadError || !S.pack) {
       setPlayVisible(false); $('result').hidden = true;
-      showBanner(t('banner.load'), t('btn.retry'), function () { init(); });
+      showBanner(tr('banner.load'), tr('btn.retry'), function () { init(); });
       $('statline').hidden = true;
       return;
     }
@@ -868,43 +892,46 @@
     }
     /* 도착 안내: 창 없이 판 위 두세 줄. 다른 안내가 없을 때만 */
     var dareLine = function () {
-      var f = friendNow(), L = lang();
+      var f = friendNow();
       if (!f || S.over || !$('banner').hidden) { return; }
-      showBanner(Share.tr(L, f.reply ? 'dare.replyHead' : 'dare.head', { time: fmtTime(f.time) }) + '\n' + Share.tr(L, 'dare.ask') +
-        (firstRun() ? '\n' + Share.tr(L, 'dare.rule') : ''));
+      showBanner(function () {
+        var L = lang();
+        return Share.tr(L, f.reply ? 'dare.replyHead' : 'dare.head', { time: fmtTime(f.time) }) + '\n' + Share.tr(L, 'dare.ask') +
+          (firstRun() ? '\n' + Share.tr(L, 'dare.rule') : '');
+      });
       $('banner').classList.add('q-dare');
     };
     if (pick.mode === 'past') {
       setPlayVisible(false); $('result').hidden = true;
-      showBanner(t('banner.past'), t('btn.today'), goToday);
+      showBanner(tr('banner.past'), tr('btn.today'), goToday);
       renderStat();
       return;
     }
     if (pick.mode === 'archive') { startArchive(pick.date); dareLine(); return; }
     if (pick.mode === 'shared') { S.level = levelOf(pick.puzzle.size); startPuzzle(pick.puzzle, 'practice'); dareLine(); return; }
     if (pick.mode === 'done') {
-      S.level = 'daily';
+      pauseTimer(); S.level = 'daily';
       S.puzzle = pick.puzzle; S.mode = 'daily'; S.over = true; S.bankNote = null; S.reward = null;
       useSavedDaily();
       showResult(true); /* 이미 푼 사람이 친구 링크로 오면 결과 카드의 맞대결이 두 기록을 나란히 보여 준다 */
       return;
     }
     if (pick.mode === 'out') {
-      showBanner(t('banner.out'));
-      $('bannerBtn').hidden = true; S.level = levelOf(pick.puzzle.size);
+      showBanner(tr('banner.out'));
+      $('bannerBtn').hidden = true; S.banner[1] = null; S.level = levelOf(pick.puzzle.size);
       startPuzzle(pick.puzzle, 'practice');
       return;
     }
     var restore = offerStreakRestore();
-    if (restore) { showBanner(t('stat.streak', { n: log.streakInfo(S.now).count }), null, null, restore); }
-    else if (pick.lost) { showBanner(t('banner.lost')); }
+    if (restore) { showBanner(function () { return t('stat.streak', { n: log.streakInfo(S.now).count }); }, null, null, restore); }
+    else if (pick.lost) { showBanner(tr('banner.lost')); }
     startPuzzle(pick.puzzle, 'daily');
     unstash();
     dareLine();
   }
 
   function init() {
-    if (!S.pack) { S.loading = true; setPlayVisible(false); showBanner(t('banner.loading')); }
+    if (!S.pack) { S.loading = true; setPlayVisible(false); showBanner(tr('banner.loading')); }
     loadPack().then(function (p) {
       S.loading = false;
       if (p.error) { S.loadError = true; S.pack = null; track('load_error', { app_id: APP }); } else { S.loadError = false; S.pack = p; }
@@ -977,18 +1004,43 @@
   $('practiceBtn').addEventListener('click', function () { practiceNow(); });
   $('journeyBtn').addEventListener('click', openJourney);
 
+  /* 메뉴: 내 기록·도감·지난 판·편의 설정 버튼을 한 창에 모은다. 버튼 요소를 옮기기만 해서 각 파일의 동작은 그대로다.
+     창을 먼저 닫고(capture) 항목을 실행해야 다음 창을 닫았을 때 초점이 메뉴 버튼으로 돌아온다 */
+  function mountMenu() {
+    var d = $('menuDlg'), before = d.querySelector('#dexBtn'), end = d.querySelector('.q-btns');
+    function adopt(id, key, at) {
+      var b = $(id);
+      if (!b) { return; }
+      b.className = 'q-item'; b.removeAttribute('title'); b.setAttribute('aria-describedby', id + 'Desc');
+      b.insertAdjacentHTML('beforeend', '<span><b data-i18n="menu.' + key + '">' + t('menu.' + key) + '</b><small id="' + id + 'Desc" data-i18n="menu.' + key + 'Note">' + t('menu.' + key + 'Note') + '</small></span>');
+      at.parentNode.insertBefore(b, at);
+    }
+    adopt('habitBtn', 'habit', before); adopt('cfBtn', 'cf', end);
+    Array.prototype.forEach.call(d.querySelectorAll('[data-i18n$="Note"]'), function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
+    $('menuJourney').insertAdjacentHTML('afterbegin', UI.crownSvg());
+    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('button')) { d.close(); } }, true);
+    /* 고른 항목이 다른 창을 열었으면 시간은 계속 멈춰 둔다 */
+    d.addEventListener('close', function () { if (!document.querySelector('dialog[open]')) { resumeTimer(); } });
+    $('menuBtn').addEventListener('click', function () { pauseTimer(); d.showModal(); $('menuTitle').focus({ preventScroll: true }); });
+    $('menuJourney').addEventListener('click', openJourney);
+  }
+  mountMenu();
+
   document.addEventListener('monomint:langchange', function () {
-    if (S.loading) { showBanner(t('banner.loading')); return; }
+    if (S.loading) { showBanner(tr('banner.loading')); return; }
     if ($('helpDlg').open) { $('helpDlg').close(); }
     if ($('jyDlg') && $('jyDlg').open) { $('jyDlg').close(); }
     if (S.grid && !S.over) { buildGrid(S.grid.snapshot()); clearHint(); if (!S.started) { firstGuide(); } }
-    if ($('banner').classList.contains('q-dare') && friendNow()) {
-      var L = lang(), f = S.dare;
-      $('bannerMsg').textContent = Share.tr(L, f.reply ? 'dare.replyHead' : 'dare.head', { time: fmtTime(f.time) }) + '\n' + Share.tr(L, 'dare.ask') + (firstRun() ? '\n' + Share.tr(L, 'dare.rule') : '');
+    if (!$('banner').hidden && S.banner) {
+      var dare = $('banner').classList.contains('q-dare');
+      showBanner.apply(null, S.banner);
+      $('banner').classList.toggle('q-dare', dare);
     }
     renderStat(); renderTools();
     if (!$('result').hidden && S.puzzle) { showResult(S.mode === 'daily' && log.daily(S.now).done); }
   });
+
+  if (Growth) { Growth.init({ lang: lang, dayKey: function () { return Kit.dayKeyKST(Date.now()); }, base: BASE_URL, portal: P, legacy: !firstRun() }); }
 
   /* 테스트·QA용 읽기 전용 손잡이 */
   window.QueenrageDebug = { state: function () { return S; }, pickBoard: pickBoard };

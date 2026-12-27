@@ -7,7 +7,7 @@
 .dex-reward { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 10px; border: 3px dashed #8a6a35; border-radius: 10px 22px 12px 20px; background: #fff; }
 .dex-reward--r { border-color: #1f5f99; } .dex-reward--e { border-color: #6a3a9c; } .dex-reward--l { border-style: solid; border-color: #d9a53a; }
 .dex-head { margin: 0; font-size: 18px; font-weight: 900; color: #a3271a; word-break: keep-all; }
-.dex-stage { width: min(62%, 190px); }
+.dex-stage { width: min(44%, 140px); }
 .dex-reward .dex-stage { animation: dex-pop .6s cubic-bezier(.2,1.5,.4,1) both; }
 .dex-reward.is-new .dex-stage { animation-name: dex-flip; }
 @keyframes dex-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }

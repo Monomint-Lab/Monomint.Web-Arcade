@@ -36,7 +36,10 @@
   }
   function comboLabel(n, lang) { return n < 2 ? '' : (lang === 'en' ? 'COMBO ×' : '콤보 ×') + n + ' ' + pick(COMBO, Math.min(n, 4) - 2, lang); }
 
-  var api = { LINES: LINES, mood: mood, comboLabel: comboLabel, pick: pick };
+  /* 말 위에 띄운 말풍선(높이 h)이 판 윗변(edge)을 넘는가 */
+  function flips(top, h, edge) { return top - h * 1.05 < edge; }
+
+  var api = { flips: flips, LINES: LINES, mood: mood, comboLabel: comboLabel, pick: pick };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   root.PushFx = api;
 
@@ -57,6 +60,12 @@
     var x = Math.max(half, Math.min(vw - half, rect.left + rect.width / 2));
     n.style.left = x + 'px';
     n.style.top = rect.top + 'px';
+    /* 맨 윗줄 말풍선이 판 위 안내 글을 덮지 않게, 판 밖으로 나가면 말 아래에 붙인다 */
+    var board = doc.getElementById('board');
+    if (cls === 'po-say' && board && rect.height && flips(rect.top, n.offsetHeight, board.getBoundingClientRect().top)) {
+      n.className += ' po-say--below';
+      n.style.top = rect.top + rect.height + 'px';
+    }
     later(n, ms);
     return n;
   }
@@ -68,7 +77,7 @@
   }
   function burst(rect, kind) {
     if (calm()) { return; }
-    var n = put('po-burst po-burst--' + kind, { left: rect.left, width: rect.width, top: rect.top + rect.height / 2 }, '', 700);
+    var n = put('po-burst po-burst--' + kind, { height: 0, left: rect.left, width: rect.width, top: rect.top + rect.height / 2 }, '', 700);
     var glyph = { push: '💨', pull: '💗', swap: '✨', pond: '💧', wall: '⭐', friendly: '💢', clash: '💥', guard: '🛡️', turn: '🌀' }[kind] || '✨';
     for (var i = 0; i < 8; i++) {
       var p = doc.createElement('i'), a = Math.PI * 2 * i / 8, r = kind === 'pond' || kind === 'wall' ? 52 : 36;
@@ -99,6 +108,8 @@
   }
 
   doc.addEventListener('pushover:start', clear);
+  /* 결과 카드가 뜨면 색종이·말풍선이 글자와 버튼을 덮지 않게 걷는다 */
+  doc.addEventListener('pushover:result', clear);
   doc.addEventListener('pushover:pick', function (e) { say(e.detail.cell.getBoundingClientRect(), 'pick'); });
   doc.addEventListener('pushover:turn', function (e) {
     var d = e.detail, mine = run, kind = mood(d.info, d.act.a, d.allyHurt);

@@ -148,10 +148,11 @@
     if (queenEl && queenEl.parentNode) { queenEl.parentNode.removeChild(queenEl); }
     queenEl = make(doc.body, 'fx-queen', face(MOOD[kind]) + '<p></p>', 1800);
     queenEl.lastChild.textContent = quip(kind, lang);
-    /* 하트·시간이 적힌 상태줄은 가리지 않는다 */
-    var stat = doc.getElementById('statline');
-    box = (stat && stat.offsetHeight ? stat : board.parentNode).getBoundingClientRect();
-    queenEl.style.top = Math.max(4, box.top - queenEl.offsetHeight + 2) + 'px';
+    /* 난이도 탭·여정 버튼·상태줄은 가리지 않는다: 탭 위(제목 줄)에서 말한다. 탭을 접은 화면은 상태줄 위 */
+    var above = doc.getElementById('levels');
+    if (!above || !above.offsetHeight) { above = doc.getElementById('statline'); }
+    box = (above && above.offsetHeight ? above : board.parentNode).getBoundingClientRect();
+    queenEl.style.top = Math.max(4, box.top - queenEl.offsetHeight - 2) + 'px';
   }
 
   function burst(x, y, count, spread) {
@@ -217,11 +218,11 @@
       var colors = ['#ffd21f', '#c93a27', '#4dbfae', '#f77fb8', '#8fc3f0'];
       for (i = 0; i < n; i++) {
         s += '<span style="left:' + (2 + (i * 37) % 94) + '%;--x:' + (((i * 53) % 110) - 55) + 'px;--r:' + (((i * 97) % 720) - 360) + 'deg;--s:' + (14 + (i * 7) % 16) + 'px;--c:' +
-          colors[i % (tier === 'perfect' ? 2 : 5)] + ';animation-delay:' + (i * 31) % 500 + 'ms">' + crown('fx-bit') + '</span>';
+          colors[i % (tier === 'perfect' ? 2 : 5)] + ';animation-delay:' + (i * 31) % 300 + 'ms">' + crown('fx-bit') + '</span>';
       }
-      make(root.document.body, 'fx-rain', s, 2800);
+      make(root.document.body, 'fx-rain', s, 1600);
     }
-    var card = make(root.document.body, 'fx-win fx-win--' + tier, face('pout') + '<b></b><p></p>', 2400);
+    var card = make(root.document.body, 'fx-win fx-win--' + tier, face('pout') + '<b></b><p></p>', 1500);
     card.childNodes[1].textContent = L.head[tier];
     card.childNodes[2].textContent = quip(tier, o.lang);
     if (tier === 'perfect') { tones([1047, 1319, 1568, 2093, 1568, 2093], 0.08, 'sine', 0.06, 0.22, 0.55); }

@@ -22,9 +22,24 @@
 .q-line.mm-btn { border: 2px solid var(--mm-line-2); }
 #cfMsg { min-height: 0; } #cfMsg:empty { display: none; }
 
-.q-cx { display: flex; justify-content: center; }
+.q-cx { display: flex; justify-content: center; align-items: flex-start; }
 .q-cx .mm-btn { min-height: 44px; font-size: 16px; }
-.stage:has(.q-cx:not([hidden])) .chips { display: none; }
+/* 실수 취소가 떠도 판 아래 도구 줄이 밀리지 않게: 안내 줄 자리를 나눠 쓰고, 탭 순서 줄은 자리만 남긴다 */
+.stage:has(.q-cx:not([hidden])) .chips { visibility: hidden; }
+@media not all and (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) {
+  .stage:has(.q-cx:not([hidden])) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
+  .stage:has(.q-cx:not([hidden])) > * { grid-column: 1 / -1; }
+  .stage:has(.q-cx:not([hidden])) > .frame { order: -2; }
+  .stage:has(.q-cx:not([hidden])) > .chips { order: -1; }
+  .stage > .q-cx:not([hidden]) { grid-column: 1; max-width: 140px; }
+  .stage > .q-cx:not([hidden]) ~ .hintline { grid-column: 2; align-self: center; }
+  .q-cx .mm-btn { padding: 2px 6px; font-size: 15px; line-height: 1.2; white-space: normal; word-break: keep-all; }
+}
+/* 아주 낮은 화면: 안내 줄을 처음부터 32px로 잡고, 44px 버튼은 위아래 여백에 걸쳐 놓는다 */
+@media (max-height: 600px) and (max-aspect-ratio: 5/4) {
+  .stage > .hintline { min-height: 32px; }
+  .stage > .q-cx { margin: -7px 0; position: relative; z-index: 1; }
+}
 
 .q-trust { text-align: center; }
 .q-trust button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--mm-soft); font-size: 15px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }

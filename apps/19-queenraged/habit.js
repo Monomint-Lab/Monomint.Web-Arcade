@@ -24,7 +24,13 @@
   function obj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
   function normalize(raw) {
     var d = obj(raw);
-    return { v: 1, days: obj(d.days), sizes: obj(d.sizes), wk: obj(d.wk), q: obj(d.q), claimed: obj(d.claimed), owed: count(d.owed) };
+    /* 깨진 통계 칸은 버린다: 하나라도 남으면 결과 화면이 멈춘다 */
+    var sizes = {};
+    Object.keys(obj(d.sizes)).forEach(function (k) {
+      var a = obj(d.sizes[k]);
+      if (count(a.n) && isFinite(a.sum)) { sizes[k] = a; }
+    });
+    return { v: 1, days: obj(d.days), sizes: sizes, wk: obj(d.wk), q: obj(d.q), claimed: obj(d.claimed), owed: count(d.owed) };
   }
 
   function addSize(s, size, time, hints) {

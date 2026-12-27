@@ -314,6 +314,8 @@
       li.appendChild(bar);
       list.appendChild(li);
     });
+    var left = dm.ids.filter(function (id) { return !dm.got[id]; }).length;
+    $('dmBadge').hidden = !left; $('dmBadge').textContent = String(left);
     $('dmAll').textContent = dm.all ? t('dm.allDone') : t('dm.allReward', { n: E.MISSION_ALL });
   }
 
@@ -553,6 +555,7 @@
     current = name;
     for (var k in screens) screens[k].hidden = k !== name;
     app.classList.toggle('is-play', name === 'play');
+    ['start', 'result', 'prep', 'roster', 'gacha', 'scheme'].forEach(function (k) { app.classList.toggle('is-' + k, name === k); });
     if (name !== 'prep') popClose();
     if (name === 'start') { renderStart(); startMap(); } else stopMap();
     if (name !== 'play' && name !== 'result' && name !== prev) sfx('tap');
@@ -566,6 +569,7 @@
     soundBtn.classList.toggle('is-muted', rec.muted);
     soundBtn.setAttribute('aria-pressed', rec.muted ? 'false' : 'true');
     soundBtn.setAttribute('aria-label', t(rec.muted ? 'a11y.soundOn' : 'a11y.soundOff'));
+    $('pSoundBtn').setAttribute('aria-pressed', rec.muted ? 'false' : 'true');
   }
   soundBtn.addEventListener('click', function () { rec.muted = !rec.muted; saveRec(); reflectSound(); if (A && !rec.muted) A.unlock(); });
   /* v1.11.0: vibration has its own switch, so a quiet phone can still feel the hits */
@@ -575,6 +579,8 @@
     vibeBtn.classList.toggle('is-muted', rec.buzzOff);
     vibeBtn.setAttribute('aria-pressed', rec.buzzOff ? 'false' : 'true');
     vibeBtn.setAttribute('aria-label', t(rec.buzzOff ? 'a11y.vibeOn' : 'a11y.vibeOff'));
+    $('pVibeBtn').hidden = !CAN_BUZZ;
+    $('pVibeBtn').setAttribute('aria-pressed', rec.buzzOff ? 'false' : 'true');
   }
   vibeBtn.addEventListener('click', function () { rec.buzzOff = !rec.buzzOff; saveRec(); reflectVibe(); if (!rec.buzzOff) buzz(20); });
   function sfx(name, arg) { if (A && !rec.muted && A[name]) A[name](arg); }
@@ -591,7 +597,7 @@
       if (id) {
         var d = U.BY_ID[id];
         b.className = 'slot nat-' + d.nation + (awake(id) ? ' is-awake' : '');
-        b.appendChild(unitCanvas(id, natOf(id, team), 'idle', true));
+        b.appendChild(framed(unitCanvas(id, natOf(id, team), 'idle', true)));
         var s = document.createElement('b'); s.textContent = nm(d); b.appendChild(s);
         var lv = document.createElement('i'); lv.className = 'slot-lv'; lv.textContent = t('lv', { n: lvOf(id) }); b.appendChild(lv);
         b.setAttribute('aria-label', t('a11y.slot', { n: i + 1, name: nm(d) }));
@@ -828,7 +834,8 @@
     if (mapDrawn !== ch + lang()) {
       mapDrawn = ch + lang();
       svg.textContent = '';
-      svg.appendChild(sv('rect', { x: 0, y: 0, width: 360, height: 380, fill: '#F3E3BE' }));
+      svg.setAttribute('viewBox', [-PAD_X, -PAD_Y, 360 + PAD_X * 2, 380 + PAD_Y * 2].join(' '));
+      svg.appendChild(sv('rect', { x: -PAD_X, y: -PAD_Y, width: 360 + PAD_X * 2, height: 380 + PAD_Y * 2, fill: '#F3E3BE' }));
       m.fields.forEach(function (b) {   // soft patches of farmland
         svg.appendChild(sv('ellipse', { cx: b[0], cy: b[1], rx: b[2], ry: b[3], fill: '#EBD8AC', opacity: '.7' }));
       });
@@ -950,7 +957,31 @@
     sfx('tap');
     renderStart();
   }
+  /* lobby tabs; from 960px the line-up leaves its tab and stands above 출진 */
+  var PAD_X = 18, PAD_Y = 6;
+  var LB = ['Prep', 'Dm', 'Team'], wide = window.matchMedia('(min-width: 960px)');
+  function lobbyTab(name) {
+    LB.forEach(function (k) {
+      var on = k === name;
+      $('lb' + k).hidden = !on;
+      $('lb' + k + 'Tab').classList.toggle('is-on', on);
+      $('lb' + k + 'Tab').setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  LB.forEach(function (k) { $('lb' + k + 'Tab').addEventListener('click', function () { lobbyTab(k); }); });
+  var laid = false;
+  function lobbyOnce() { if (!laid) { laid = true; lobbyLayout(); } }
+  function lobbyLayout() {
+    var block = $('teamBlock'), home = wide.matches ? $('teamHome') : $('lbTeam');
+    if (block.parentNode !== home) home.insertBefore(block, home.firstChild);
+    $('lbTeamLabel').textContent = t(wide.matches ? 'tab.codex' : 'tab.squad');
+    $('previewBox').open = wide.matches;
+  }
+  if (wide.addEventListener) wide.addEventListener('change', lobbyLayout); else wide.addListener(lobbyLayout);
+
   function renderStart() {
+    lobbyOnce();
+    if ($('lbTeamLabel').textContent !== t(wide.matches ? 'tab.codex' : 'tab.squad')) $('lbTeamLabel').textContent = t(wide.matches ? 'tab.codex' : 'tab.squad');
     renderAdmin();
     renderCodex();
     syncSel();
@@ -965,8 +996,8 @@
       b.type = 'button';
       var open = unlocked(st.n), got = rec.stars[st.n] || 0;
       b.className = 'stage-btn' + (got ? ' is-clear' : '') + (st.n === stageSel ? ' is-on' : '') + (ev ? ' stage-btn--' + st.ev : '');
-      b.style.left = (st.at[0] / 360 * 100) + '%';
-      b.style.top = (st.at[1] / 380 * 100) + '%';
+      b.style.left = ((st.at[0] + PAD_X) / (360 + PAD_X * 2) * 100) + '%';
+      b.style.top = ((st.at[1] + PAD_Y) / (380 + PAD_Y * 2) * 100) + '%';
       b.disabled = !open;
       b.setAttribute('aria-pressed', st.n === stageSel ? 'true' : 'false');
       var name = t('stage.' + st.n);
@@ -990,14 +1021,20 @@
     var doneTxt = ev ? t('evAllClear') : t(CHAPTERS[chap.n] ? 'allClearNext' : chap.to >= 280 ? 'allClearEnd' : 'allClear', { n: chap.n, m: chap.n + 1 });
     $('mapNext').textContent = (allClear && stageSel === lastN && rec.stars[lastN] === 3 ? doneTxt
       : t(ev ? 'ev.next' : 'next', { n: stNo(stageSel), name: t('stage.' + stageSel + '.foe') })) + ' · ' + t('enemyLv', { n: sel.lv });
-    ['histMap', 'mapNote', 'mapScene', 'mapNext', 'mapVs', 'wxLine', 'fieldLine'].forEach(function (id) { $(id).hidden = picking; });
+    ['histMap', 'mapNote', 'selChips', 'previewBox', 'mapVs', 'wxLine', 'fieldLine'].forEach(function (id) { $(id).hidden = picking; });
     if (picking) $('mapCh').textContent = t('ev.tabEv');
     $('startBtn').disabled = picking;
     renderVs($('mapVs'), sel);
-    $('wxLine').textContent = weatherIcon(weather.id) + ' ' + t('weatherLine', { name: t('weather.' + weather.id), desc: weatherDesc() });
+    /* short chips; the full sentences sit in 전장 미리보기 */
     var fld = fieldPick(stageSel), cmb = E.COMBOS[weather.id + '|' + fld];
-    $('fieldLine').textContent = FIELD_ICON[fld] + ' ' + t('fieldLine', { name: t('field.' + fld), desc: t('field.' + fld + '.desc') }) +
-      (cmb ? ' · ' + t('comboLine', { name: t('combo.' + cmb.id), desc: t('combo.' + cmb.id + '.desc') }) : '');
+    $('wxLine').textContent = weatherIcon(weather.id) + ' ' + t('weather.' + weather.id);
+    $('fieldLine').textContent = FIELD_ICON[fld] + ' ' + t('field.' + fld) + (cmb ? ' · ' + t('combo.' + cmb.id) : '');
+    var full = [weatherIcon(weather.id) + ' ' + t('weatherLine', { name: t('weather.' + weather.id), desc: weatherDesc() }),
+      FIELD_ICON[fld] + ' ' + t('fieldLine', { name: t('field.' + fld), desc: t('field.' + fld + '.desc') }) +
+        (cmb ? ' · ' + t('comboLine', { name: t('combo.' + cmb.id), desc: t('combo.' + cmb.id + '.desc') }) : '')];
+    $('wxLine').title = full[0]; $('fieldLine').title = full[1];
+    var md = $('mapDesc'); md.textContent = '';
+    full.forEach(function (line) { md.appendChild(el('span', '', line)); });
     $('coinLine').textContent = t('coins', { n: rec.coins.toLocaleString() }) + (dailyOpen() ? ' · ' + t('dailyReady', { n: DAILY_BONUS }) : '');
     renderMissions();
     renderKeep();
@@ -1094,7 +1131,7 @@
   /* the hidden door: seven quick taps on the title emblem */
   (function () {
     var taps = [];
-    document.querySelector('.title-wrap').addEventListener('click', function () {
+    document.querySelector('.bar .brand').addEventListener('click', function () {
       var now = Date.now(); taps = taps.filter(function (x) { return now - x < 4000; }); taps.push(now);
       if (taps.length >= 7 && !ADMIN) { taps = []; enterAdmin(); renderStart(); sfx('reveal', 'legend'); }
     });
@@ -1832,7 +1869,7 @@
       if (id) {
         var d = U.BY_ID[id];
         b.className = 'slot nat-' + d.nation + (prepSel === 'h:' + id ? ' is-pick' : '') + (awake(id) ? ' is-awake' : '');
-        b.appendChild(unitCanvas(id, natOf(id, rec.team), 'idle', true));
+        b.appendChild(framed(unitCanvas(id, natOf(id, rec.team), 'idle', true)));
         b.appendChild(el('b', '', nm(d)));
         b.appendChild(el('i', 'slot-lv', t('lv', { n: lvOf(id) })));
         if (rec.leads.indexOf(id) >= 0) b.appendChild(el('span', 'slot-sp', t('slotSp')));
@@ -2210,6 +2247,8 @@
   $('spdBtn').addEventListener('click', toggleSpeed);
   $('autoBtn').addEventListener('click', toggleAuto);
 
+  function framed(canvas) { var f = el('span', 'art'); f.appendChild(canvas); return f; }
+
   function buildDeploy() {
     var row = $('deployRow');
     row.textContent = '';
@@ -2221,11 +2260,12 @@
       b.className = 'd-btn nat-' + sl.def.nation + (awake(sl.id) ? ' is-awake' : '');
       /* v1.5.0: the name stays on the card in every state (waiting, too poor), so a crowded line-up still reads */
       var name = document.createElement('span'); name.className = 'd-name'; name.textContent = nm(sl.def); b.appendChild(name);
-      b.appendChild(unitCanvas(sl.id, sl.nation, 'idle', false));
-      var cost = document.createElement('b'); cost.className = 'd-cost'; cost.textContent = String(sl.def.cost); b.appendChild(cost);
-      var lvl = document.createElement('span'); lvl.className = 'lv'; lvl.textContent = t('lv', { n: lvOf(sl.id) }); b.appendChild(lvl);
-      var wait = document.createElement('span'); wait.className = 'wait'; wait.hidden = true; b.appendChild(wait);
-      var bar = document.createElement('i'); bar.className = 'cdbar'; b.appendChild(bar);
+      var art = framed(unitCanvas(sl.id, sl.nation, 'idle', false)), info = el('span', 'd-info');
+      b.insertBefore(art, name); b.appendChild(info); info.appendChild(name);
+      var cost = document.createElement('b'); cost.className = 'd-cost'; cost.textContent = String(sl.def.cost); info.appendChild(cost);
+      var lvl = document.createElement('span'); lvl.className = 'lv'; lvl.textContent = t('lv', { n: lvOf(sl.id) }); art.appendChild(lvl);
+      var wait = document.createElement('span'); wait.className = 'wait'; wait.hidden = true; art.appendChild(wait);
+      var bar = document.createElement('i'); bar.className = 'cdbar'; art.appendChild(bar);
       b.addEventListener('click', function () { tryDeploy(i); });
       tipOn(b, function () { return unitTip(sl.id, sl.nation); });
       row.appendChild(b);
@@ -2726,6 +2766,13 @@
   }
   $('pauseBtn').addEventListener('click', function () { setPaused(!paused); });
   $('resumeBtn').addEventListener('click', function () { setPaused(false); });
+  $('restartBtn').addEventListener('click', function () {   // the same place again, from the start; nothing is paid or counted
+    if (!battle || battle.over) return;
+    loopStop();
+    startBattle(stage.n);
+  });
+  $('pSoundBtn').addEventListener('click', function () { soundBtn.click(); });
+  $('pVibeBtn').addEventListener('click', function () { vibeBtn.click(); });
   $('quitBtn').addEventListener('click', function () {
     if (!battle) return;
     battle.finish(1, 'quit');
@@ -3257,17 +3304,17 @@
       g.fillStyle = 'rgba(30, 30, 60, .16)'; g.fillRect(0, 0, LW * s, LH * s);
     }
     if (id === 'rain' || id === 'lightning') {
-      /* v1.6.0: near drops longer and brighter than far ones, and little splashes on the ground */
-      g.lineWidth = Math.max(1, s);
+      /* near drops longer than far ones, every drop its own length; soft, short and quick so it reads as rain */
+      g.lineCap = 'round';
       for (var lay = 0; lay < 2; lay++) {
-        g.strokeStyle = id === 'lightning' ? (lay ? 'rgba(220, 228, 255, .6)' : 'rgba(170, 180, 220, .35)') : (lay ? 'rgba(70, 105, 160, .6)' : 'rgba(90, 120, 170, .3)');
-        g.lineWidth = Math.max(1, (lay ? 1.4 : 1) * s);
+        g.strokeStyle = id === 'lightning' ? (lay ? 'rgba(214, 224, 255, .42)' : 'rgba(170, 180, 220, .24)') : (lay ? 'rgba(196, 218, 250, .46)' : 'rgba(80, 112, 165, .24)');
+        g.lineWidth = Math.max(1, (lay ? 1.6 : 1) * s);
         g.beginPath();
         for (i = 0; i < wxp.length; i++) {
           p = wxp[i]; if ((p.z > 0.5 ? 1 : 0) !== lay) continue;
-          var ln = lay ? 16 : 9;
-          y = (p.y + tm * (lay ? 480 : 340) * p.v) % LH; x = (p.x - tm * 70 * p.v) % LW; if (x < 0) x += LW;
-          g.moveTo(x * s, y * s); g.lineTo((x - ln * 0.3) * s, (y + ln) * s);
+          var ln = (lay ? 8 : 5) + p.v * (lay ? 7 : 4);
+          y = (p.y + tm * (lay ? 620 : 430) * p.v) % LH; x = (p.x - tm * 74 * p.v) % LW; if (x < 0) x += LW;
+          g.moveTo(x * s, y * s); g.lineTo((x - ln * 0.14) * s, (y + ln) * s);
         }
         g.stroke();
       }
@@ -3718,7 +3765,7 @@
     g.save();
     g.font = '900 ' + fs + 'px system-ui, sans-serif';
     var tw = Math.ceil(g.measureText(name).width), bh = Math.round(18 * s), bw = tw + bh + Math.round(14 * s);
-    var cx = Math.round(LW / 2 * s + ox), y0 = Math.round((oy + CASTLE_H - 30) * s), x0 = cx - Math.round(bw / 2);
+    var cx = Math.round(LW / 2 * s + ox), y0 = Math.round((oy + CASTLE_H - 35) * s), x0 = cx - Math.round(bw / 2);
     g.fillStyle = INK; g.fillRect(x0 - 2, y0 - 2, bw + 4, bh + 4);
     g.fillStyle = '#5A3A1C'; g.fillRect(x0, y0, bw, bh);
     g.fillStyle = n.A; g.fillRect(x0 + 2, y0 + 2, bh - 4, bh - 4);
@@ -3841,12 +3888,11 @@
         g.globalAlpha = 1;
         continue;
       } else g.drawImage(img, dx, dy, dw, dh);
-      /* HP bar only once hurt: green = yours, red = enemy */
-      if (u.hp < u.maxHp || boss) {
-        var bw = boss ? 40 : 26, bx = ux - bw / 2, bY = uy - 60 - tall + lunge - lift;
-        rect(g, s, bx - 1, bY - 1, bw + 2, 5, INK);
-        rect(g, s, bx, bY, Math.max(1, bw * Math.max(0, u.hp / u.maxHp)), 3, u.side === 0 ? '#40C060' : '#E8402F');
-      }
+      /* health bar over the head: green = yours, red = enemy, on a dark track with a thin outline */
+      var bw = boss ? 40 : 26, bx = ux - bw / 2, bY = uy - 50 - tall + lunge - lift;
+      rect(g, s, bx - 1.5, bY - 1.5, bw + 3, 7, 'rgba(30, 22, 14, .9)');
+      rect(g, s, bx, bY, bw, 4, 'rgba(255, 248, 230, .35)');
+      rect(g, s, bx, bY, Math.max(1, bw * Math.max(0, u.hp / u.maxHp)), 4, u.side === 0 ? '#35B864' : '#E0372C');
       if (u.stun > 0) {
         var tw = Math.floor(battle.t * 8) % 2;
         rect(g, s, ux - 8 + tw * 4, uy - 66 - tall, 4, 4, '#FFD24A');
@@ -3862,7 +3908,6 @@
       /* v1.5.0: heroes wear a name tag in their side colour; soldiers a small pennant */
       /* v1.6.0: the tag sits under the feet (below the team disc), so it never covers a face or the fight */
       if (u.def.tier !== 'soldier') tags.push([nm(u.def), ux, uy + 23, u.side]);
-      else rect(g, s, ux - 1, uy - 50 - tall + lunge - lift, 6, 4, u.side === 0 ? '#3FCB6A' : '#F0473A');
     }
     drawTags(g, s, tags);
 
@@ -4506,6 +4551,7 @@
     lastResult = { won: won, stars: stars, cause: battle.endCause, stage: stage.n, deployed: me.deployed, kills: me.kills, t: battle.t, coins: gain, reward: reward, daily: daily, field: battle.field };
     var cause = battle.endCause;
     $('resultEnd').textContent = cause === 'quit' ? t('endQuit') : cause === 'castle' ? t(won ? 'endCastle' : 'endLost') : t(won ? 'endTimeWin' : 'endTimeLose');
+    screens.result.classList.toggle('is-lose', !won);
     $('resultStars').textContent = won ? starText(stars) : '';
     $('resultStars').hidden = !won;
     var title = $('resultTitle');

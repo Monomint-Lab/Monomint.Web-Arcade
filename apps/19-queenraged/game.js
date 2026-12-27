@@ -749,6 +749,7 @@
       Dex.showReward($('dexReward'), S.reward || dexClaim(), lang());
     }
     showJourneyResult(time);
+    renderJourneyEntry();
     $('result').hidden = false;
     setPlayVisible(false);
     renderHook(); renderLevels();
@@ -787,7 +788,8 @@
   function journey() { if (!journeyMem) { journeyMem = J.clean(store('journey')); } return journeyMem; }
   function renderJourneyEntry() {
     var b = $('journeyBtn');
-    b.hidden = !S.pack;
+    /* 첫 판 전에는 판에만 눈이 가게 접는다. 메뉴에는 늘 있다 */
+    b.hidden = !S.pack || (firstRun() && S.mode !== 'journey');
     if (S.pack) { J.renderEntry(b, journey(), lang(), UI.crownSvg()); }
   }
   function bossSay(key) {
@@ -977,6 +979,28 @@
   $('mistakeAd').addEventListener('click', onMistakeAd);
   $('practiceBtn').addEventListener('click', function () { practiceNow(); });
   $('journeyBtn').addEventListener('click', openJourney);
+
+  /* 메뉴: 내 기록·도감·지난 판·편의 설정 버튼을 한 창에 모은다. 버튼 요소를 옮기기만 해서 각 파일의 동작은 그대로다.
+     창을 먼저 닫고(capture) 항목을 실행해야 다음 창을 닫았을 때 초점이 메뉴 버튼으로 돌아온다 */
+  function mountMenu() {
+    var d = $('menuDlg'), before = d.querySelector('#dexBtn'), end = d.querySelector('.q-btns');
+    function adopt(id, key, at) {
+      var b = $(id);
+      if (!b) { return; }
+      b.className = 'q-item'; b.removeAttribute('title'); b.setAttribute('aria-describedby', id + 'Desc');
+      b.insertAdjacentHTML('beforeend', '<span><b data-i18n="menu.' + key + '">' + t('menu.' + key) + '</b><small id="' + id + 'Desc" data-i18n="menu.' + key + 'Note">' + t('menu.' + key + 'Note') + '</small></span>');
+      at.parentNode.insertBefore(b, at);
+    }
+    adopt('habitBtn', 'habit', before); adopt('cfBtn', 'cf', end);
+    Array.prototype.forEach.call(d.querySelectorAll('[data-i18n$="Note"]'), function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
+    $('menuJourney').insertAdjacentHTML('afterbegin', UI.crownSvg());
+    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('button')) { d.close(); } }, true);
+    /* 고른 항목이 다른 창을 열었으면 시간은 계속 멈춰 둔다 */
+    d.addEventListener('close', function () { if (!document.querySelector('dialog[open]')) { resumeTimer(); } });
+    $('menuBtn').addEventListener('click', function () { pauseTimer(); d.showModal(); $('menuTitle').focus({ preventScroll: true }); });
+    $('menuJourney').addEventListener('click', openJourney);
+  }
+  mountMenu();
 
   document.addEventListener('monomint:langchange', function () {
     if (S.loading) { showBanner(t('banner.loading')); return; }

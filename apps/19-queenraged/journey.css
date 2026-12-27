@@ -68,8 +68,13 @@
   .main .chips { display: none; }
   .jy-entry { min-height: 44px; padding-top: 2px; padding-bottom: 2px; }
   .main .frame { width: min(100%, max(248px, calc(100svh - 408px))); }
+  /* 첫 판 전에는 여정 버튼이 없으니 그만큼 판을 키운다 */
+  .main:has(#journeyBtn[hidden]) .frame { width: min(100%, max(248px, calc(100svh - 356px))); }
 }
-@media (max-height: 600px) and (max-aspect-ratio: 5/4) { .main .frame { width: min(100%, max(232px, calc(100svh - 356px))); } }
+@media (max-height: 600px) and (max-aspect-ratio: 5/4) {
+  .main .frame { width: min(100%, max(232px, calc(100svh - 356px))); }
+  .main:has(#journeyBtn[hidden]) .frame { width: min(100%, max(240px, calc(100svh - 304px))); }
+}
 @media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) {
   .result--journey .jy-result { grid-column: 1 / -1; }
   .main > .jy-entry { grid-column: 2; }

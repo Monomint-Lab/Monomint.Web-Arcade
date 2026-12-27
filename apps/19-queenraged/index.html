@@ -85,10 +85,10 @@
       <span class="hud-title">Mono<span>Mint</span></span>
     </a>
     <div class="hud-right">
-      <button class="icon-btn" id="dexBtn" type="button" aria-label="여왕 도감"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.500h13.500v17H6.500a1.500 1.500 0 0 1-1.500-1.500zM8.500 14l-.5-6 2.500 2.500L12 7l1.500 3.500L16 8l-.5 6z"/></svg></button>
       <button class="icon-btn" id="sndBtn" type="button" aria-pressed="true" aria-label="소리" data-i18n-aria-label="a11y.sound">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="snd-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="snd-off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
       </button>
+      <button class="menu-btn" id="menuBtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16M4 12h16M4 17.500h16"/></svg><span data-i18n="menu.btn">메뉴</span></button>
       <span data-lang-slot></span>
     </div>
   </header>
@@ -98,7 +98,6 @@
       <div class="title-row">
         <h1 class="title" data-i18n="h1">킹받는 퀸</h1>
         <div class="title-btns">
-          <button class="icon-btn icon-btn--line" id="archBtn" type="button" aria-label="지난 판" data-i18n-aria-label="arch.btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.500h15v13h-15zM4.500 10.500h15M8.500 4v4M15.500 4v4M8.500 14h2M13.500 14h2"/></svg></button>
           <button class="rules-btn" id="rulesBtn" type="button" data-i18n="btn.rules">? 규칙</button>
         </div>
       </div>
@@ -190,6 +189,16 @@
     <p class="mm-foot-note"><span data-i18n="footer.note">매일 밤 12시(한국 시간)에 새 판이 열려요</span> <span class="mm-pill">v1.8.0</span></p>
   </footer>
 </div>
+
+<dialog class="q-dlg" id="menuDlg" aria-labelledby="menuTitle">
+  <div class="q-sheet q-menu">
+    <h2 id="menuTitle" tabindex="-1" data-i18n="menu.btn">메뉴</h2>
+    <button class="q-item" id="menuJourney" type="button" aria-describedby="menuJourneyDesc"><span><b data-i18n="menu.journey">왕국 정복 여정</b><small id="menuJourneyDesc" data-i18n="menu.journeyNote"></small></span></button>
+    <button class="q-item" id="dexBtn" type="button" aria-label="여왕 도감" aria-describedby="dexBtnDesc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.500h13.500v17H6.500a1.500 1.500 0 0 1-1.500-1.500zM8.500 14l-.5-6 2.500 2.500L12 7l1.500 3.500L16 8l-.5 6z"/></svg><span><b data-i18n="menu.dex">여왕 도감</b><small id="dexBtnDesc" data-i18n="menu.dexNote"></small></span></button>
+    <button class="q-item" id="archBtn" type="button" aria-label="지난 판" data-i18n-aria-label="arch.btn" aria-describedby="archBtnDesc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.500h15v13h-15zM4.500 10.500h15M8.500 4v4M15.500 4v4M8.500 14h2M13.500 14h2"/></svg><span><b data-i18n="menu.arch">지난 판</b><small id="archBtnDesc" data-i18n="menu.archNote"></small></span></button>
+    <div class="q-btns"><button class="mm-btn mm-btn--ghost q-line" id="menuClose" type="button" data-i18n="btn.shut">닫기</button></div>
+  </div>
+</dialog>
 
 <dialog class="q-dlg" id="helpDlg" aria-labelledby="helpTitle"></dialog>
 

@@ -196,7 +196,11 @@
     if (!S.running) { return; }
     tick(); S.running = false; window.clearInterval(S.timer);
   }
-  function resumeTimer() { if (S.started && !S.over && !S.running) { S.running = true; S.lastTick = Date.now(); S.timer = window.setInterval(tick, 250); } }
+  /* 창이 열려 있는 동안 탭을 다녀와도 시간은 멈춘 채로. 창이 닫히면 그때 다시 부른다 */
+  function resumeTimer() {
+    if (!S.started || S.over || S.running || document.querySelector('dialog[open], .mm-ad')) { return; }
+    S.running = true; S.lastTick = Date.now(); S.timer = window.setInterval(tick, 250);
+  }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { pauseTimer(); } else { resumeTimer(); }
   });
@@ -300,6 +304,7 @@
     Comfort.reset();
     UI.dressBoard(S.grid, S.puzzle.regions);
     if (snap) { S.grid.restore(snap); }
+    if (!S.over && S.hearts === 0) { S.grid.lock(true); }  /* 언어를 바꿔 다시 그려도 잠금 유지 */
     refreshFlags();
   }
 
@@ -319,7 +324,7 @@
     pauseTimer();
     S.stash = {
       id: S.puzzle.id, snap: S.grid.snapshot(), elapsed: S.elapsed, mistakes: S.mistakes, hints: S.hints,
-      reveals: S.reveals, hintRows: S.hintRows, cleared: S.cleared, canceled: S.canceled, lastMiss: S.lastMiss, bankUsed: S.bankUsed, hearts: S.hearts || HEARTS
+      reveals: S.reveals, hintRows: S.hintRows, cleared: S.cleared, canceled: S.canceled, lastMiss: S.lastMiss, bankUsed: S.bankUsed, hearts: S.hearts
     };
   }
   function unstash() {
@@ -353,6 +358,7 @@
     if (mode === 'daily') { S.level = 'daily'; }
     window.clearInterval(S.timer); S.running = false;
     window.clearInterval(S.countdown);
+    window.clearTimeout(S.refill);
     Gate.resetRound(APP);
     var fromResult = $('result').contains(document.activeElement);
     $('result').hidden = true;
@@ -433,7 +439,8 @@
     /* 실수 취소가 남아 있으면 누를 시간을 더 준다. 그동안 판은 잠근다 */
     var p = S.puzzle, at = S.mistakes, run = S.run;
     S.grid.lock(true); renderCancel();
-    window.setTimeout(function () { if (S.run === run && S.mistakes === at) { refill(p); } }, S.canceled ? 1200 : 4000);
+    window.clearTimeout(S.refill);  /* 되돌리기·다시 도전 전에 건 타이머가 새 판을 일찍 비우지 않게 */
+    S.refill = window.setTimeout(function () { if (S.run === run && S.mistakes === at) { refill(p); } }, S.canceled ? 1200 : 4000);
   }
   /* 판마다 1번 무료 「실수 취소」: 마지막 오답 왕관을 되돌리고 하트·실수를 돌려준다. 대신 그 판의 등급은 S까지 */
   function renderCancel() { $('cxRow').hidden = S.over || S.canceled || !S.lastMiss; }
@@ -530,13 +537,13 @@
   function isBlank() { return stateGrid().every(function (row) { return row.every(function (x) { return x === 'empty'; }); }); }
   /* 모두 지우기도 되돌릴 수 있다: 지우기 직전 판을 들고 있다가, 그 뒤에 둔 수를 다 되돌리면 다음 되돌리기로 복구 */
   function clearAll() {
-    if (!S.grid || S.over || isBlank()) { return; }
+    if (!S.grid || S.over || S.hearts === 0 || isBlank()) { return; }
     var before = { snap: S.grid.snapshot(), prev: S.cleared };
     S.grid.clear(); clearHint(); S.cleared = before;
     renderCrowns(); renderTools();
   }
   function undoOne() {
-    if (!S.grid || S.over) { return; }
+    if (!S.grid || S.over || S.hearts === 0) { return; }
     if (S.grid.canUndo()) { S.grid.undo(); }
     else if (S.cleared) { var k = S.cleared; S.cleared = k.prev; clearHint(); S.grid.restore(k.snap); refreshFlags(); renderCrowns(); }
     renderTools();
@@ -553,6 +560,7 @@
     else if (canAd) { label.textContent = t('hint.ad'); hint.disabled = S.over; }
     /* 힌트가 끝나도 누르면 다음에 할 일(힌트 없이 풀면 1개 모임)을 말해 준다 */
     else { label.textContent = t('hint.capped'); hint.disabled = S.over; }
+    if (S.hearts === 0) { undo.disabled = hint.disabled = $('clearBtn').disabled = true; }
     var m = $('mistakeAd'), row = $('adrow');
     var showM = !S.over && S.mistakes >= 1 && Gate.available(APP, 'mistake_undo', 1);
     m.hidden = !showM; row.hidden = !showM;
@@ -563,7 +571,7 @@
     Gate.offer({
       app: APP, placement: 'mistake_undo', limit: 1,
       give: { ko: t('ad.mistakeGive'), en: t('ad.mistakeGive') },
-      onReward: function () { S.mistakes = Math.max(0, S.mistakes - 1); S.hearts = Math.min(maxHearts(), S.hearts + 1); renderStat(); }
+      onReward: function () { S.mistakes = Math.max(0, S.mistakes - 1); S.hearts = Math.min(maxHearts(), S.hearts + 1); S.grid.lock(false); renderStat(); }
     }).then(function () { resumeTimer(); renderTools(); });
   }
 
@@ -856,7 +864,7 @@
           app: APP, placement: 'streak_restore', limit: 1,
           give: { ko: t('ad.streakGive'), en: t('ad.streakGive') },
           onReward: function () { log.restoreStreak(S.now); renderStat(); }
-        }).then(function () { resumeTimer(); route(); });
+        }).then(function () { stashDaily(); route(); });
       }
     };
   }
@@ -902,7 +910,7 @@
     if (pick.mode === 'archive') { startArchive(pick.date); dareLine(); return; }
     if (pick.mode === 'shared') { S.level = levelOf(pick.puzzle.size); startPuzzle(pick.puzzle, 'practice'); dareLine(); return; }
     if (pick.mode === 'done') {
-      S.level = 'daily';
+      pauseTimer(); S.level = 'daily';
       S.puzzle = pick.puzzle; S.mode = 'daily'; S.over = true; S.bankNote = null; S.reward = null;
       useSavedDaily();
       showResult(true); /* 이미 푼 사람이 친구 링크로 오면 결과 카드의 맞대결이 두 기록을 나란히 보여 준다 */

@@ -372,6 +372,7 @@
     S.now = Date.now();
     renderStat(); renderAuto(); renderTools();
     bossSay('intro');
+    mountHud();
     maybeTour();
     track('game_start', { app: APP, mode: mode, size: p.size });
   }
@@ -385,6 +386,15 @@
     st.forEach(function (row, r) { row.forEach(function (v, c) { if (v === 'place' && S.puzzle.solution[r] !== c) { wrong.push([r, c]); } }); });
     S.grid.flag(E.conflicts(S.puzzle.regions, st).concat(wrong), 'conflict');
     decorate();
+  }
+  /* 라이브 여왕 HUD(1.11.0): 여정에서는 그 왕국 여왕의 얼굴, 보스 판은 보스의 첫 말과 실수 대사 */
+  function mountHud() {
+    var who = null, ch;
+    if (S.mode === 'journey' && S.stage && J.faceSvg) {
+      ch = J.chapter(S.stage, lang());
+      who = { face: function (m) { return J.faceSvg(S.stage.ch, m); }, lines: S.stage.boss ? { idle: [ch.intro], miss: [ch.miss], perfect: [ch.beaten], clean: [ch.beaten], done: [ch.beaten] } : null };
+    }
+    FX.hudMount({ el: $('qHud'), lang: lang(), hearts: S.hearts, who: who });
   }
   function autoOn() { return S.auto && !(S.mode === 'journey' && S.rules.noAuto); }
   function decorate() { if (S.grid && S.puzzle && S.grid.size === S.puzzle.size) { UI.decorate(S.grid, S.puzzle.regions, stateGrid(), autoOn(), t('auto.cell')); } }
@@ -413,7 +423,8 @@
       }
     }
     if (how === 'tap') {
-      UI.play(bad ? 'bad' : to === 'place' ? 'crown' : 'mark', E.crownCount(stateGrid()));
+      UI.play(bad ? 'bad' : to === 'place' ? 'crown' : to === 'empty' ? 'erase' : 'mark', E.crownCount(stateGrid()));
+      if (to !== 'place') { FX.hud({ act: to === 'empty' ? 'erase' : 'mark', lang: lang() }); }
       if (to === 'place' && UI.soundOn() && navigator.vibrate) { try { navigator.vibrate(bad ? [20, 40, 20] : 15); } catch (e) { /* 무시 */ } }
     }
     renderCrowns();
@@ -455,12 +466,14 @@
       if (m.fresh && S.grid.canUndo()) { S.grid.undo(); } else { S.grid.set(m.r, m.c, m.from, 'api'); }
     }
     renderCancel(); renderStat(); renderTools(); say(t('cx.done'));
+    FX.hud({ hearts: S.hearts, lang: lang() });
   }
   /* 시간·실수·힌트 기록은 그대로 두고 판과 하트만 새로 */
   function refill(p) {
     if (S.over || S.puzzle !== p || S.hearts > 0) { return; }
     S.grid.clear(); S.cleared = null; S.combo = 0; S.hearts = maxHearts(); FX.reset();
     S.ctx = null; S.lastMiss = null; S.grid.lock(false); renderCancel(); refreshFlags(); renderStat(); renderTools();
+    mountHud();
   }
 
   /* 글자 없는 콤보 표시: 부딪히지 않고 이어 놓은 왕관, 그리고 연속 클리어 */
@@ -727,8 +740,17 @@
     /* 축하 카드와 겹치지 않게 판 아랫줄에 */
     if (S.clearRun >= 2) { pop('🔥×' + S.clearRun, S.grid.cellEl(S.puzzle.size - 1, Math.floor(S.puzzle.size / 2))); }
     renderTools();
-    var pid = S.puzzle.id;
-    window.setTimeout(function () { if (S.over && S.puzzle.id === pid) { showResult(scored); $('resultTitle').focus({ preventScroll: true }); $('resultTitle').scrollIntoView({ block: 'nearest' }); } }, 1600); /* 완성 축하(fx.css 1.5초)가 걷힌 뒤에 결과 */
+    var pid = S.puzzle.id, shown = false;
+    function reveal() {
+      if (shown) { return; }
+      shown = true; window.clearTimeout(tm);
+      document.removeEventListener('pointerdown', skipFx, true); document.removeEventListener('keydown', skipFx, true);
+      if (S.over && S.puzzle.id === pid) { showResult(scored); $('resultTitle').focus({ preventScroll: true }); $('resultTitle').scrollIntoView({ block: 'nearest' }); }
+    }
+    /* 완성 연출은 누르거나 키를 치면 건너뛴다(1.11.0): 왕관 비·축하 카드를 걷고 바로 결과 */
+    function skipFx(e) { if (e.type === 'keydown' && e.key === 'Tab') { return; } FX.skip(); reveal(); }
+    var tm = window.setTimeout(reveal, 1600); /* 완성 축하(fx.css 1.5초)가 걷힌 뒤에 결과 */
+    window.setTimeout(function () { if (!shown) { document.addEventListener('pointerdown', skipFx, true); document.addEventListener('keydown', skipFx, true); } }, 250);
   }
 
   function showResult(scored) {
@@ -1038,6 +1060,7 @@
       $('banner').classList.toggle('q-dare', dare);
     }
     renderStat(); renderTools();
+    if (S.grid && !S.over) { mountHud(); }
     if (!$('result').hidden && S.puzzle) { showResult(S.mode === 'daily' && log.daily(S.now).done); }
   });
 

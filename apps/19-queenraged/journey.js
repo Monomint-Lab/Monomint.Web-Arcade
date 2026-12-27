@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 — journey.js v1.8.0 「왕국 정복 여정」
+/* MonoMint · NO.19 킹받는 퀸 — journey.js v1.9.0 「왕국 정복 여정」
    스테이지 지도(6왕국 × 12판) · 보스 여왕 · 별 1~3개 · 잠금 해제 · 결과 화면의 「다음 스테이지」.
    규칙은 engine.js 그대로이고, 보스 판은 하트·힌트·자동 × 만 조인다. 진행 기록은 game.js가 localStorage에 둔다.
 
@@ -141,8 +141,11 @@
     yawn: '<ellipse cx="32" cy="45" rx="4.500" ry="6" fill="#7a2418"/>', grin: '<path d="M22 42q10 12 20 0z" fill="#fff"/>',
     smirk: '<path d="M23 45q10 5 19-4"/>', flat: '<path d="M25 45h14"/>'
   };
-  function faceSvg(ch) {
-    var f = CHAPTERS[ch].face;
+  /* mood(라이브 HUD 1.11.0): 장마다 얼굴은 그대로 두고 눈·입만 바꾼다. 없으면 그 장의 기본 표정 */
+  var MOODS = { hesitate: ['sleepy', 'flat'], place: [null, 'yawn'], combo: ['wide', 'yawn'], miss: [null, 'grin'], danger: ['side', 'smirk'], win: ['closed', 'flat'] };
+  function faceSvg(ch, mood) {
+    var f = CHAPTERS[ch].face.slice(), m = MOODS[mood];
+    if (m) { f[2] = m[0] || f[2]; f[3] = m[1] || f[3]; }
     return '<svg class="jy-face" viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
       '<circle cx="32" cy="36" r="24" fill="' + f[0] + '" stroke="#3a2410" stroke-width="2.4"/>' +
       '<path d="M15 17L13 3l11 7 8-9 8 9 11-7-2 14q-17-6-34 0z" fill="#ffd21f" stroke="#3a2410" stroke-width="2.4" stroke-linejoin="round"/>' +
@@ -238,7 +241,7 @@
   var Journey = {
     PER: PER, STAGES: STAGES, CHAPTERS: CHAPTERS, TEXT: TEXT, TIME: TIME, txt: txt, stage: stage, chapter: chapter, rules: rules,
     difficulty: difficulty, starMarks: starMarks, resumes: resumes, clean: clean, unlocked: unlocked, current: current, total: total, record: record,
-    renderEntry: renderEntry, openMap: openMap, renderResult: renderResult
+    renderEntry: renderEntry, openMap: openMap, renderResult: renderResult, faceSvg: faceSvg
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Journey; }
   root.QueenJourney = Journey;

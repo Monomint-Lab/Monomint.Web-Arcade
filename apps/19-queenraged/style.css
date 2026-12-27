@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — Styles (v1.3.0)
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — Styles (v1.4.0)
    The shell comes from ../../assets/brand.css; this game overrides its tokens with its own paper theme.
    The board itself is drawn by ../../assets/mm-grid.js. CSS only, no image files. */
 
@@ -58,6 +58,27 @@ button { font: inherit; }
 .q-flame { width: 20px; height: 20px; flex: none; }
 .badge { display: inline-flex; align-items: center; gap: 4px; } .badge #streakIcon { display: inline-flex; }
 
+/* 라이브 여왕 HUD (1.11.0): 상태줄 아래 한 줄. 얼굴은 장식, 말풍선만 눌린다(농담 ↔ 팁) — 판 입력을 막지 않는다 */
+.q-hud { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin: -2px auto 0; width: min(100%, 480px); pointer-events: none; }
+.q-hud-face { flex: none; width: 36px; height: 36px; display: inline-flex; transform-origin: 50% 90%; }
+.q-hud-face svg { width: 100%; height: 100%; }
+.q-hud-say {
+  pointer-events: auto; position: relative; min-width: 0; max-width: calc(100% - 44px); min-height: 44px; margin: 0; padding: 0 12px;
+  font: inherit; font-size: 16px; font-weight: 800; line-height: 1.2; color: var(--mm-ink); text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+  background: var(--mm-bg-2); border: 2px solid var(--mm-ink); border-radius: 6px 16px 14px 16px; box-shadow: 2px 3px 0 var(--q-sh);
+}
+.q-hud-say[aria-pressed="true"] { background: #fff1c4; }
+.q-hud-say:focus-visible { outline: 3px solid var(--mm-ink); outline-offset: 2px; }
+.q-hud--bump .q-hud-face { animation: q-hud-bob .42s ease-out; }
+.q-hud--bump .q-hud-say { animation: q-hud-pop .3s ease-out; }
+.q-hud[data-mood="combo"].q-hud--bump .q-hud-face { animation: q-hud-shake .45s ease-out; }
+.q-hud[data-mood="miss"] .q-hud-say, .q-hud[data-mood="danger"] .q-hud-say { color: #8a1006; }
+.q-hud[data-mood="win"] .q-hud-say { background: #ffe9a3; }
+@keyframes q-hud-bob { 30% { transform: translateY(-4px) rotate(-6deg); } 65% { transform: translateY(1px) rotate(3deg); } 100% { transform: none; } }
+@keyframes q-hud-pop { from { transform: scale(.94); } to { transform: none; } }
+@keyframes q-hud-shake { 20% { transform: rotate(-12deg) scale(1.1); } 45% { transform: rotate(10deg); } 70% { transform: rotate(-5deg); } 100% { transform: none; } }
+
 .banner {
   text-align: center; padding: 16px; border-radius: 8px 22px 10px 20px;
   background: var(--mm-bg-2); box-shadow: 4px 6px 0 var(--q-sh);
@@ -106,7 +127,8 @@ button { font: inherit; }
 #board .mmg-x path { fill: none; stroke: var(--mm-ink); stroke-width: 3.4; }
 #board .mmg-s-place .mmg-glyph { width: 76%; height: 76%; }
 #board .mmg-s-place .mmg-glyph { animation: q-pop .28s cubic-bezier(.2,1.6,.4,1); }
-#board.mmg-done .mmg-s-place .mmg-glyph { animation: q-win .6s ease-out both; animation-delay: var(--mmg-d, 0ms); filter: none; }
+/* 완성 도미노(1.11.0): 왕관이 위에서부터 차례로 뛰어오른다. 8줄이면 약 1.2초 (mm-grid --mmg-d 40ms × 2.5) */
+#board.mmg-done .mmg-s-place .mmg-glyph { animation: q-win .6s ease-out both; animation-delay: calc(var(--mmg-d, 0ms) * 2.5); filter: none; }
 /* 자동 ×: 손으로 그은 ×(40%·잉크·3.4)보다 작고 옅게 — 시각 소음 약 30% 줄임 */
 .q-auto { position: absolute; width: 24%; height: 24%; fill: none; stroke: rgba(43,29,18,.42); stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
 #board .mmg-cell.mmg-conflict { --q-ring: 3px; --q-ring-c: #8a1006; filter: none; background-image: repeating-linear-gradient(135deg, rgba(163,22,10,.42) 0 4px, transparent 4px 10px); }
@@ -122,7 +144,7 @@ button { font: inherit; }
 @keyframes q-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 #missVal { color: var(--q-red); font-size: 18px; letter-spacing: 1px; }
 @keyframes q-pop { from { transform: scale(.55); } to { transform: scale(1); } }
-@keyframes q-win { 35% { transform: translateY(-12%) scale(1.22) rotate(-6deg); } 65% { transform: scale(.96) rotate(3deg); } 100% { transform: none; } }
+@keyframes q-win { 35% { transform: translateY(-34%) scale(1.25) rotate(-6deg); } 65% { transform: scale(.96) rotate(3deg); } 100% { transform: none; } }
 .q-confetti { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
 .q-confetti svg { position: absolute; top: -16px; width: 11px; height: 11px; opacity: 0; animation: q-fall 1.9s cubic-bezier(.3,.2,.6,1) both; }
 @keyframes q-fall { 0% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), 88vh) rotate(var(--r)); } }

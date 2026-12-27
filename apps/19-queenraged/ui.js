@@ -1,4 +1,4 @@
-/* MonoMint · NO.19 킹받는 퀸 — ui.js v1.3.0 (1222-33·34·48 · 1224 규칙 도해 · 1227 일체형 구역 보드)
+/* MonoMint · NO.19 킹받는 퀸 — ui.js v1.4.0 (1222-33·34·48 · 1224 규칙 도해 · 1227 일체형 구역 보드)
    퀸 전용 화면 부품: 색종이 구역색·모서리 기호, 왕관 그림, 3컷 튜토리얼, O/X 규칙 창, 지난 판 창, 효과음, 등급, 색종이(공유 카드·글은 share.js).
    외부 라이브러리·이미지 없음(SVG·WebAudio). 규칙 판정은 engine.js, 큰 판은 assets/mm-grid.js가 맡는다. */
 (function (root) {
@@ -365,25 +365,38 @@
   var SKEY = 'mm.kit.19-queenraged.snd', ac = null, on = true;
   try { on = root.localStorage.getItem(SKEY) !== '0'; } catch (e) { on = true; }
   function setSound(v) { on = !!v; try { root.localStorage.setItem(SKEY, on ? '1' : '0'); } catch (e) { /* 저장 못 해도 이번 판은 적용 */ } }
+  /* 모든 효과음은 한 출구(압축기 → 0.8)를 지난다: 여러 음이 겹쳐도 찢어지지 않게 (1.11.0) */
+  var bus = null;
+  function audio() {
+    ac = ac || new (root.AudioContext || root.webkitAudioContext)();
+    if (ac.state === 'suspended') { ac.resume(); }
+    if (!bus) {
+      var comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.2;
+      bus = ac.createGain(); bus.gain.value = 0.8; bus.connect(comp); comp.connect(ac.destination);
+    }
+    return { ac: ac, out: bus };
+  }
   function tone(f0, f1, at, len, type, vol) {
     var o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + at;
     o.type = type; o.frequency.setValueAtTime(f0, s); o.frequency.exponentialRampToValueAtTime(f1, s + len);
-    g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(0.0001, s + len);
-    o.connect(g); g.connect(ac.destination); o.start(s); o.stop(s + len + 0.02);
+    g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(vol, s + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, s + len);
+    o.connect(g); g.connect(bus); o.start(s); o.stop(s + len + 0.02);
   }
   /* 왕관을 놓을 때마다 한 음씩 올라간다: 도 레 미 솔 라 도 레 미 */
   var SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319];
+  /* kind: mark(연필 톡) · erase(지우개: 낮게 거꾸로 올라가는 음) · crown(종) · bad(둔탁한 쿵) · win */
   function play(kind, nth) {
     if (!on) { return; }
     try {
-      ac = ac || new (root.AudioContext || root.webkitAudioContext)();
-      if (ac.state === 'suspended') { ac.resume(); }
-      if (kind === 'mark') { tone(420, 300, 0, 0.05, 'triangle', 0.05); }
+      audio();
+      if (kind === 'mark') { tone(2600, 1700, 0, 0.018, 'square', 0.016); tone(520, 360, 0.004, 0.045, 'triangle', 0.045); }
+      else if (kind === 'erase') { tone(300, 460, 0, 0.07, 'triangle', 0.045); tone(1400, 2100, 0.012, 0.03, 'square', 0.01); }
       else if (kind === 'crown') {
         var f = SCALE[Math.min(Math.max(nth || 1, 1), 8) - 1];
         tone(f, f, 0, 0.24, 'triangle', 0.12); tone(f * 1.5, f * 1.5, 0.012, 0.2, 'sine', 0.05); tone(f * 2, f * 2, 0.02, 0.12, 'sine', 0.03);
       }
-      else if (kind === 'bad') { tone(150, 62, 0, 0.17, 'triangle', 0.2); }
+      else if (kind === 'bad') { tone(150, 62, 0, 0.17, 'triangle', 0.2); tone(90, 50, 0, 0.12, 'sine', 0.12); }
       else if (kind === 'win') { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, f, 0.12 + i * 0.09, 0.32, 'triangle', 0.1); tone(f * 1.5, f * 1.5, 0.12 + i * 0.09, 0.26, 'sine', 0.04); }); }
     } catch (e) { /* 소리가 안 나도 게임은 계속 */ }
   }
@@ -391,7 +404,7 @@
   var UI = {
     openRules: openRules, openTour: openTour, clashReason: clashReason, dressBoard: dressBoard, singles: singles, crownSvg: crownSvg,
     decorate: decorate, edges: edges, settled: settled, guide: guide, grade: grade, goal: GOAL, flameSvg: flameSvg, openArchive: openArchive, art: { PAPER: PAPER, CROWN: CROWN }, confetti: confetti,
-    play: play, setSound: setSound, soundOn: function () { return on; }, _demo: { regions: DEMO, solution: DEMO_SOL }
+    play: play, audio: audio, setSound: setSound, soundOn: function () { return on; }, _demo: { regions: DEMO, solution: DEMO_SOL }
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = UI; }
   root.QueenUI = UI;

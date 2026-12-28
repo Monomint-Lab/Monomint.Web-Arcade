@@ -234,13 +234,27 @@
           var gone = unitEl(S.st, m.id, wd ? 'is-slam' : 'is-gone');
           gone.removeAttribute('data-id');
           cellAt(m.to).appendChild(gone);
+          if (gone.animate) {
+            var fr = cellAt(m.from).getBoundingClientRect(), tr = cellAt(m.to).getBoundingClientRect();
+            var gx = fr.left - tr.left, gy = fr.top - tr.top;
+            gone.animate(m.fell ? [
+              { transform: 'translate(' + gx + 'px,' + gy + 'px)', opacity: 1, offset: 0 },
+              { transform: 'translate(' + gx * 0.4 + 'px,' + (gy * 0.4 - 18) + 'px) rotate(14deg)', opacity: 1, offset: 0.55 },
+              { transform: 'translate(0,4px) rotate(24deg) scale(.92)', opacity: 1, offset: 0.8 },
+              { transform: 'translate(0,16px) rotate(10deg) scale(.55)', opacity: 0, offset: 1 }
+            ] : [
+              { transform: 'translate(' + gx + 'px,' + gy + 'px)', opacity: 1, offset: 0 },
+              { transform: 'translate(0,-8px) scale(1.05)', opacity: 1, offset: 0.6 },
+              { transform: 'scale(.2)', opacity: 0, offset: 1 }
+            ], { duration: m.fell ? 520 : 380, easing: 'ease-out' });
+          }
         }
         /* v1.5.0 부딪힘은 「쿵! −1」, 어장은 물방울 + 「풍덩」. 모션 줄이기에서도 글자는 보이고 움직임만 뺀다 */
         if (m.fell) { cellAt(m.to).appendChild(el('po-splash', '<i></i><i></i><i></i><i></i><i></i><i></i>')); cellAt(m.to).appendChild(el('po-tag po-tag--pop', t('tag.fall'))); }
         else if (m.hurt && !m.dead) {
           cellAt(m.to).appendChild(el('po-tag po-tag--bump po-tag--pop', t('tag.bump')));
           var hit = cellAt(m.to).querySelector('.po-unit[data-id="' + m.id + '"]');
-          if (hit) { hit.classList.add(wd ? 'is-slammed' : 'is-bump'); }
+          if (hit) { hit.classList.add(wd ? 'is-slammed' : 'is-bump'); if (wd) { hit.classList.add('slam-' + wd); } }
         }
       }
     });
@@ -622,6 +636,24 @@
     clearPick();
     renderActs(); renderTools();
     draw(mid, { moves: moves, act: act });
+    if (!calm() && act.u && mid.units[act.u]) {
+      var au = mid.units[act.u], an = cellAt([au.r, au.c]).querySelector('.po-unit[data-id="' + act.u + '"]');
+      if (an && an.animate) {
+        if (act.a === 'wait') {
+          an.animate([{ transform: 'none' }, { transform: 'translateY(4px) scale(1.06,.9)', offset: 0.35 }, { transform: 'translateY(-3px) scale(.97,1.04)', offset: 0.65 }, { transform: 'none' }], { duration: 460, easing: 'ease-in-out' });
+        } else if (act.t && from.units[act.t]) {
+          var fu = from.units[act.u], ft = from.units[act.t];
+          var vx = Math.sign(ft.c - fu.c) * 11, vy = Math.sign(ft.r - fu.r) * 11;
+          if (act.a === 'pull') { vx = -vx; vy = -vy; }
+          an.animate([
+            { transform: 'translate(' + (-vx * 0.45) + 'px,' + (-vy * 0.45 + 2) + 'px) scale(1.05,.93)', offset: 0 },
+            { transform: 'translate(' + vx + 'px,' + vy + 'px) scale(.95,1.06)', offset: 0.42 },
+            { transform: 'translate(' + (vx * 0.3) + 'px,' + (vy * 0.3) + 'px)', offset: 0.72 },
+            { transform: 'none', offset: 1 }
+          ], { duration: 420, easing: 'cubic-bezier(.3,.8,.3,1)' });
+        }
+      }
+    }
     if (window.PushAlbum) {
       var walls = moves.filter(function (m) { return wallDir(from, act, m); }).map(function (m) { return m.id; });
       var info = window.PushAlbum.analyze(E, from, act, out, walls);

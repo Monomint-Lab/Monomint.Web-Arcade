@@ -220,3 +220,8 @@ body{min-height:100svh}
  .po-unit.is-ghost .po-face,#board .mmg-ov-dash,.po-go,#board .mmg-ov-hatch,.po-bang,.go.is-ready,
  #board.po-fire .is-foe .po-face,.po-unit.is-hit .po-face,#board .po-nope{animation:none}
 }
+.po-unit.is-slammed.slam-E,.po-unit.is-slammed.slam-W{animation:po-slamx .46s ease-out}
+.po-unit.is-slammed.slam-N,.po-unit.is-slammed.slam-S{animation:po-slamy .46s ease-out}
+@keyframes po-slamx{0%,35%{transform:none}45%,80%{transform:scale(.68,1.12)}100%{transform:none}}
+@keyframes po-slamy{0%,35%{transform:none}45%,80%{transform:scale(1.14,.68)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.po-unit.is-slammed.slam-E,.po-unit.is-slammed.slam-W,.po-unit.is-slammed.slam-N,.po-unit.is-slammed.slam-S{animation:none}}

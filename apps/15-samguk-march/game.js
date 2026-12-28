@@ -3170,7 +3170,11 @@
       if (e.k === 'hit') {
         var big = e.n >= BIG_HIT;
         var hw = 0;   // v1.11.0: cannon hits now arrive when the shells land, so nothing waits
-        add({ k: 'num', x: ex + (Math.random() - 0.5) * 18, y: ey - 52, n: e.n, wait: hw, life: big ? 0.9 : 0.75, side: e.side, big: big, ctr: !!e.counter });
+        /* v1.25.0: hits on one soldier close together add up into one number, so a melee reads as a few clean totals, not a pile */
+        var near = null;
+        for (var q = fx.length - 1; q >= 0 && q >= fx.length - 40; q--) { var o = fx[q]; if (o.k === 'num' && o.uid === e.uid && e.uid != null && o.t < 0.3) { near = o; break; } }
+        if (near) { near.n += e.n; near.big = near.big || near.n >= BIG_HIT; near.ctr = near.ctr || !!e.counter; near.t = Math.min(near.t, 0.08); }
+        else add({ k: 'num', uid: e.uid, x: ex + (Math.random() - 0.5) * 18, y: ey - 52, n: e.n, wait: hw, life: big ? 0.9 : 0.75, side: e.side, big: big, ctr: !!e.counter });
         if (e.counter && e.side === 1 && battle.t - ctrAt >= 3) {   // my blow had the class edge
           ctrAt = battle.t;
           add({ k: 'ctr', x: Math.max(40, Math.min(350, ex)), y: Math.max(30, ey - 100), life: 0.9 });

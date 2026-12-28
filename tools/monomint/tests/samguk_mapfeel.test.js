@@ -93,3 +93,7 @@ test('군영 강화: camp levels raise start food, food speed and cannon charge 
   const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
   assert.ok(html.includes('id="campList"') && html.includes('id="campBox"'));
 });
+
+test('피해 숫자: hits on one soldier close together merge into one number', () => {
+  assert.ok(/o\.k === 'num' && o\.uid === e\.uid/.test(G) && /near\.n \+= e\.n/.test(G));
+});

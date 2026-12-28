@@ -38,6 +38,8 @@ button:focus-visible, a:focus-visible, .cell:focus-visible { outline: 3px solid 
 .sheet small { display: block; font-weight: 400; font-size: 14px; }
 .sheet #bigBtn { background: #ffd56b; }
 .sheet p { margin-top: 6px; }
+.sheet .more { display: flex; gap: 6px; }
+.sheet .more a { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--cb-ink); font-weight: 700; }
 .mm-share { display: flex; gap: 6px; flex-wrap: wrap; }
 .mm-share button { flex: 1; width: auto; }
 .foot { max-width: 390px; margin: 0 auto; padding: 4px 12px calc(14px + env(safe-area-inset-bottom)); text-align: center; }

@@ -122,7 +122,6 @@
       <!-- v1.16.0 역사 지도: SVG 지도 위에 스테이지 버튼을 그 땅의 자리에 놓는다 -->
       <div class="ch-row">
       <p class="map-ch" id="mapCh"></p>
-      <p class="ch-prog" id="chProg" aria-live="polite"></p>
       <!-- v1.19.0 장 고르기: 앞 장으로 돌아가거나, 앞 장 마지막 곳을 깨면 다음 장으로 -->
       <div class="ch-nav" id="chNav" role="group" aria-label="장 고르기" data-i18n-aria-label="a11y.chNav">
         <button class="ch-btn" id="chPrev" type="button"></button>
@@ -138,6 +137,7 @@
         <svg class="hmap-svg" id="mapSvg" viewBox="0 0 360 380" aria-hidden="true" focusable="false"></svg>
         <div class="stages" id="stageList" role="group" aria-label="스테이지 고르기" data-i18n-aria-label="a11y.stages"></div>
         <p class="map-toast" id="mapToast" role="status" hidden></p>
+        <p class="ch-prog" id="chProg" aria-live="polite"></p>
       </div>
       <p class="map-note" id="mapNote"></p>
       <div class="sel-chips" id="selChips">
@@ -145,15 +145,17 @@
         <p class="map-wx" id="wxLine"></p>
         <p class="map-wx" id="fieldLine"></p>
       </div>
-      <details class="preview" id="previewBox">
-        <summary data-i18n="previewMap">전장 미리보기</summary>
-        <canvas class="map-scene" id="mapScene" width="358" height="150" aria-hidden="true"></canvas>
-        <p class="map-next" id="mapNext"></p>
-        <p class="map-desc" id="mapDesc"></p>
-      </details>
       <button class="link-btn fac-swap" id="facSwap" type="button" hidden data-i18n="ev.swap">세력 바꾸기 ›</button>
     </div>
 
+    <!-- v1.25.0 한 화면 로비: 지도 아래 네 칸(장수 모집 · 출전 편성 · 계략 · 성채). 성채 그림은 작게, 자세한 줄은 말풍선(title)으로 -->
+    <div class="hub" role="group" aria-label="출진 준비" data-i18n-aria-label="a11y.prep">
+      <button class="hub-tile" id="gachaBtn" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#E0A52C" stroke="#2B2118" stroke-width="2"/><rect x="9.5" y="9.5" width="5" height="5" fill="#FFF8E6" stroke="#2B2118" stroke-width="1.6"/></svg></span><b data-i18n="hub.recruit">장수 모집</b><span class="hub-sub" id="coinLine">엽전 1,000</span><em class="hub-badge" id="coinDaily" hidden></em></button>
+      <button class="hub-tile" id="hubTeam" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20v-3a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v3" fill="#3E9E5A" stroke="#2B2118" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="7.5" r="3.6" fill="#F3C89B" stroke="#2B2118" stroke-width="1.8"/><path d="M8.2 6.6c1-3 6.6-3 7.6 0z" fill="#2B2118"/></svg></span><b data-i18n="hub.team">출전 편성</b><span class="hub-sub" id="hubTeamSub"></span></button>
+      <button class="hub-tile" id="schemeBtn" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2" fill="#FFF1D2" stroke="#2B2118" stroke-width="1.8"/><path d="M8 9h8M8 12.5h8M8 16h5" stroke="#B3261E" stroke-width="2" stroke-linecap="round"/></svg></span><b data-i18n="hub.scheme">계략</b><span class="hub-sub" id="schemeLine">군량보급</span></button>
+      <div class="hub-tile hub-tile--keep" id="keepTile"><img class="keep-pic" id="keepPic" alt="" width="390" height="106"><b id="keepShort">성채 Lv1</b><button class="hub-mini" id="keepBtn" type="button">토성 짓기 · 엽전 100</button><span class="sr-only" id="keepLine"></span></div>
+    </div>
+    <p class="d-note p-note hub-note" id="keepNote" aria-live="polite"></p>
     <div class="lobby-side">
     <div id="teamHome"></div>
     <div class="cta-bar">
@@ -166,27 +168,12 @@
       <button class="lobby-tab" id="lbTeamTab" type="button" role="tab" aria-selected="false" aria-controls="lbTeam"><span id="lbTeamLabel">출전 편성</span></button>
     </div>
     <div class="lobby-panel" id="lbPrep" role="tabpanel" aria-labelledby="lbPrepTab">
-    <!-- v1.7.0 출진 준비: 엽전·성채·계략을 아이콘 줄 하나씩으로 묶은 카드 -->
-    <div class="prep" role="group" aria-label="출진 준비" data-i18n-aria-label="a11y.prep">
-      <div class="coin-row p-row">
-        <span class="p-ico p-ico--coin" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#E0A52C" stroke="#2B2118" stroke-width="2"/><rect x="9.5" y="9.5" width="5" height="5" fill="#FFF8E6" stroke="#2B2118" stroke-width="1.6"/></svg></span>
-        <b class="coin-line" id="coinLine">엽전 1,000</b>
-        <button class="link-btn p-btn" id="gachaBtn" type="button" data-i18n="gachaBtn">장수 모집 ›</button>
-      </div>
-      <div class="keep-row p-row">
-        <span class="p-ico p-ico--keep" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V9h3V6h2v3h2V6h2v3h2V6h2v3h3v11z" fill="#C9B27C" stroke="#2B2118" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20v-5a2 2 0 0 1 4 0v5" fill="#2B2118"/></svg></span>
-        <span class="keep-line" id="keepLine">성채 Lv1 목책 · 성 체력 3,000</span>
-        <button class="link-btn p-btn" id="keepBtn" type="button">토성 짓기 · 엽전 100</button>
-      </div>
-      <!-- v1.13.0: 성채 10단계, 지금 내 성 모양 (전투와 같은 그림) -->
-      <img class="keep-pic" id="keepPic" alt="" width="390" height="106">
-      <p class="d-note p-note" id="keepNote" aria-live="polite"></p>
-      <div class="keep-row scheme-row p-row">
-        <span class="p-ico p-ico--scheme" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2" fill="#FFF1D2" stroke="#2B2118" stroke-width="1.8"/><path d="M8 9h8M8 12.5h8M8 16h5" stroke="#B3261E" stroke-width="2" stroke-linecap="round"/></svg></span>
-        <span class="keep-line" id="schemeLine">계략 군량보급 · 빈칸</span>
-        <button class="link-btn p-btn" id="schemeBtn" type="button" data-i18n="schemeBtn">계략 상점 ›</button>
-      </div>
-    </div>
+    <details class="preview" id="previewBox">
+      <summary data-i18n="previewMap">전장 미리보기</summary>
+      <canvas class="map-scene" id="mapScene" width="358" height="150" aria-hidden="true"></canvas>
+      <p class="map-next" id="mapNext"></p>
+      <p class="map-desc" id="mapDesc"></p>
+    </details>
     </div>
     <div class="lobby-panel" id="lbDm" role="tabpanel" aria-labelledby="lbDmTab" hidden>
       <!-- v1.17.0 오늘의 임무: 날마다 셋, 해내면 엽전 -->

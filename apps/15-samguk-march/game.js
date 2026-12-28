@@ -1114,7 +1114,7 @@
     var block = $('teamBlock'), home = wide.matches ? $('teamHome') : $('lbTeam');
     if (block.parentNode !== home) home.insertBefore(block, home.firstChild);
     $('lbTeamLabel').textContent = t(wide.matches ? 'tab.codex' : 'tab.squad');
-    $('previewBox').open = wide.matches;
+    $('previewBox').open = true;   // v1.25.0: it lives in its own lobby tab now
   }
   if (wide.addEventListener) wide.addEventListener('change', lobbyLayout); else wide.addListener(lobbyLayout);
 
@@ -1236,10 +1236,15 @@
     $('wxLine').title = full[0]; $('fieldLine').title = full[1];
     var md = $('mapDesc'); md.textContent = '';
     full.forEach(function (line) { md.appendChild(el('span', '', line)); });
-    $('coinLine').textContent = t('coins', { n: rec.coins.toLocaleString() }) + (dailyOpen() ? ' · ' + t('dailyReady', { n: DAILY_BONUS }) : '');
+    $('coinLine').textContent = t('coins', { n: rec.coins.toLocaleString() });   // v1.25.0 hub tile: coins, and the first-win bonus as a badge
+    $('coinDaily').hidden = !dailyOpen();
+    $('coinDaily').textContent = '+' + DAILY_BONUS;
+    $('coinDaily').title = t('dailyReady', { n: DAILY_BONUS });
+    $('hubTeamSub').textContent = t('hubTeamSub', { n: rec.team.length });
     renderMissions();
     renderKeep();
-    $('schemeLine').textContent = schemeLineText();
+    $('schemeLine').textContent = rec.slots[0] ? schemeName(rec.slots[0]) : t('schemeEmpty');
+    $('schemeBtn').title = schemeLineText();
     renderSlots($('teamSlots'), rec.team, function () { openPrep(); });
     $('skillLine').textContent = skillLineText();
     $('bondLine').textContent = bondLineText(rec.team, true);
@@ -1548,6 +1553,8 @@
   function renderKeep() {
     var lv = rec.keep, k = E.KEEP[lv], c = E.keepCost(lv), b = $('keepBtn');
     $('keepLine').textContent = t('keepLine', { n: lv, name: keepName(lv), hp: Math.round(E.CASTLE_HP * k.hp).toLocaleString() }) + (k.every ? ' · ' + t('keepArch', { s: k.every }) : '');
+    $('keepShort').textContent = t('keepShort', { n: lv, name: keepName(lv) });   // v1.25.0 small keep tile; the full line is its bubble
+    $('keepTile').title = $('keepLine').textContent;
     if (lv >= E.KEEP_MAX) { b.textContent = t('keepMax'); b.disabled = true; }
     else { b.textContent = t('keepUp', { n: c.toLocaleString(), name: keepName(lv + 1) }); b.disabled = false; }
     $('keepNote').textContent = keepNote;
@@ -1998,6 +2005,7 @@
   $('gGrid').addEventListener('click', function () { if (gachaSkip) gachaSkip(); });
   $('pullTicket').addEventListener('click', doTicket);
   $('gachaBtn').addEventListener('click', openGacha);
+  $('hubTeam').addEventListener('click', function () { openPrep(); });
   $('keepBtn').addEventListener('click', upgradeKeep);
   $('gachaBack').addEventListener('click', function () { show('start'); });
   $('pull1').addEventListener('click', function () { doPull(1); });

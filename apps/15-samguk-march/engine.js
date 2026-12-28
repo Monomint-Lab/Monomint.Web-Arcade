@@ -52,6 +52,7 @@
      only the two opening places get the full rush; elsewhere one soldier is free and the enemy opens as before */
   function paceFor(st) {
     if (st.n <= 2) return { vanguard: 4, foeVanguard: 2, sally: 0.35 };
+    if (st.n === 3) return { vanguard: 3, foeVanguard: 1, sally: 0.6 };   /* v1.27.0 처음 3판: a step between the two, so stage 3 is not a wall */
     return { vanguard: 1, foeVanguard: 0, sally: 1 };
   }
   var SEP_GAP = 0.8, SEP_SPEED = 1.6, LANE_W = 64, CROWD = 40, STICK = 10;   /* sideways spread: lanes, lanes/s, px */
@@ -125,6 +126,14 @@
     TREASURE.forEach(function (tr) { var lv = Math.max(0, Math.min(3, Math.floor(+levels[tr.ch] || 0))); if (lv) o[tr.stat] += tr.steps[lv - 1]; });
     return o;
   }
+  /* v1.27.0 대장전: on the last place of a chapter or road the enemy commander is a boss: half again as tough, and every
+     few seconds a roar that shoves back the soldiers in front of it. Only a battle given cfg.boss (the page, on those
+     places) has one; the AI-versus-AI balance runs never do. */
+  /* v1.27.0 장수 진화: a hero or legend at Lv10 can be raised to ★1·★2·★3 with shards and coins; each star adds
+     STAR_STEP to its health and attack, on your side only (cfg.myStars). */
+  var STAR_MAX = 3, STAR_STEP = 0.05;
+  function starCost(n) { return { shards: 10 * (n + 1), coins: 600 * Math.pow(2, n) }; }
+  var BOSS_HP = 1.5, BOSS_ROAR = 9, BOSS_ROAR_FIRST = 4, BOSS_ROAR_R = 70, BOSS_KB = 26;
   var KILL_BOUNTY = 0.25;                 // v1.25.0 노획: a fallen foe feeds the side that felled it (a quarter of its food cost)
   var KILL_CAP = 12;                      // ...but never more than this, so felling a costly legend is no windfall
   var SPECIAL_WX_MUL = 2;
@@ -817,6 +826,8 @@
     var own = side === 0 ? Math.max(0, Math.min(COLLECT_MAX, this.cfg.myBonus || 0)) : 0;   /* 도감 모음 보너스 */
     hpMul *= 1 + own; atkMul *= 1 + own;
     if (s.tres) { hpMul *= 1 + s.tres.hp; atkMul *= 1 + s.tres.atk; }   /* v1.25.0 보물 */
+    var star = side === 0 && this.cfg.myStars ? Math.max(0, Math.min(STAR_MAX, Math.floor(+this.cfg.myStars[d.id] || 0))) : 0;
+    if (star) { hpMul *= 1 + STAR_STEP * star; atkMul *= 1 + STAR_STEP * star; }   /* v1.27.0 장수 진화 */
     var u = {
       uid: this.nextId++, side: side, def: d, nation: sl.nation, lv: lv,
       x: side === 0 ? RIGHT_FRONT - SPAWN_GAP : LEFT_FRONT + SPAWN_GAP,
@@ -830,6 +841,11 @@
     var rear = d.range >= RANGED ? 1 : 0, nth = (s.mustered || (s.mustered = [0, 0]))[rear]++;
     /* v1.25.0: the canyon road takes three files (lanes 1·2·3), each one queued on its own, instead of a single line */
     u.lane = this.terr.file ? (rear ? [1, 3, 2] : [2, 1, 3])[nth % 3] : (rear ? [0, 4, 1, 3, 2] : [2, 1, 3, 0, 4])[nth % 5];
+    if (side === 1 && this.cfg.boss && d.id === this.cfg.boss && !this.bossUid) {   /* v1.27.0 대장전 */
+      u.boss = true; u.hp = u.maxHp = Math.round(u.maxHp * BOSS_HP); u.roarT = BOSS_ROAR_FIRST; this.bossUid = u.uid;
+      this.emit({ k: 'bossIn', uid: u.uid, id: d.id, x: u.x, lane: u.lane });
+    }
+    u.star = star;
     this.units.push(u);
     s.deployed++;
     (s.byCls || (s.byCls = {}))[d.cls] = (s.byCls[d.cls] || 0) + 1;   // for the defeat tip
@@ -968,6 +984,23 @@
     return false;
   };
 
+  /* v1.27.0 the boss's roar: the soldiers close in front of it are shoved back toward their own castle */
+  Battle.prototype.stepBoss = function (dt) {
+    var b = null;
+    for (var i = 0; i < this.units.length; i++) if (this.units[i].uid === this.bossUid) { b = this.units[i]; break; }
+    if (!b || b.dead) return;
+    if (b.stun > 0) return;
+    b.roarT -= dt;
+    if (b.roarT > 0) return;
+    b.roarT = BOSS_ROAR;
+    var hit = 0;
+    for (var j = 0; j < this.units.length; j++) {
+      var u = this.units[j];
+      if (u.dead || u.side === b.side || Math.abs(u.x - b.x) > BOSS_ROAR_R) continue;
+      this.knock(u, BOSS_KB); hit++;
+    }
+    this.emit({ k: 'bossRoar', uid: b.uid, id: b.def.id, x: b.x, lane: b.lane, n: hit });
+  };
   Battle.prototype.knock = function (u, px) {
     if (!px || u.dead) return;
     u.kb = Math.max(u.kb, px);
@@ -990,6 +1023,7 @@
       to.deadT = 0;
       this.sides[bySide].kills++;
       this.emit({ k: 'down', side: to.side, x: to.x, lane: to.lane, uid: to.uid });
+      if (to.boss) this.emit({ k: 'bossDown', uid: to.uid, id: to.def.id, x: to.x, lane: to.lane });
       var bs = this.sides[bySide], loot = Math.min(KILL_CAP, Math.round((to.def.cost || 0) * KILL_BOUNTY));
       if (this.cfg.bounty && bySide === 0 && bs && loot > 0 && to.side === 1) {   // only the player's side, like a war chest; AI-vs-AI checks run without it
         var room = foodCap(bs.farm) - bs.food, got = Math.max(0, Math.min(loot, Math.floor(room)));
@@ -1247,6 +1281,7 @@
     this.stepUnits(dt);
     this.lastStand();
     if (this.cfg.sally) this.stepSally();
+    if (this.bossUid) this.stepBoss(dt);
 
     var mine = this.sides[0], theirs = this.sides[1];
     if (theirs.castle <= 0) this.finish(0, 'castle');
@@ -1533,7 +1568,7 @@
   }
 
   return {
-    VERSION: '1.26.0',
+    VERSION: '1.27.0',
     REVIVE_AT: REVIVE_AT, REVIVE_S: REVIVE_S,
     MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
     missionsFor: missionsFor, missionStep: missionStep,
@@ -1542,7 +1577,7 @@
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
     collectBonus: collectBonus, COLLECT_EVERY: COLLECT_EVERY, COLLECT_STEP: COLLECT_STEP, COLLECT_MAX: COLLECT_MAX,
     Battle: Battle,
-    SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, KILL_BOUNTY: KILL_BOUNTY, CAMP: CAMP, campCost: campCost, campOf: campOf, TREASURE: TREASURE, TREASURE_AT: TREASURE_AT, treasureLevel: treasureLevel, treasureFx: treasureFx, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
+    SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, KILL_BOUNTY: KILL_BOUNTY, CAMP: CAMP, campCost: campCost, campOf: campOf, TREASURE: TREASURE, STAR_MAX: STAR_MAX, STAR_STEP: STAR_STEP, starCost: starCost, BOSS_HP: BOSS_HP, BOSS_ROAR: BOSS_ROAR, TREASURE_AT: TREASURE_AT, treasureLevel: treasureLevel, treasureFx: treasureFx, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
     leadsOf: leadsOf, paceFor: paceFor, STYLES: STYLES, STYLE_IDS: STYLE_IDS, pickStyle: pickStyle, SKILL_SLOTS: SKILL_SLOTS, SKILL2_FILL: SKILL2_FILL, TEAM_MAX: TEAM_MAX,
     WX_SHIFT_FROM: WX_SHIFT_FROM, WX_SHIFT_SPAN: WX_SHIFT_SPAN,
     TERRAIN: TERRAIN, FIELD_IDS: FIELD_IDS, COMBOS: COMBOS, COMBO_IDS: COMBO_IDS, NAVAL: NAVAL,

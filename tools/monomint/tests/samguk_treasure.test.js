@@ -13,9 +13,9 @@ global.window = global.window || {};
 require(path.join(APP, 'i18n.js'));
 const D = global.window.MM_I18N;
 
-test('v1.26.0 in code, pills and ?v=', () => {
-  assert.strictEqual(E.VERSION, '1.26.0');
-  assert.ok(H.includes('<span class="mm-pill">v1.26.0</span>') && GD.includes('<span class="mm-pill">v1.26.0</span>'));
+test('v1.26.0 or later in code, pills and ?v=', () => {
+  assert.ok(/^1\.(2[6-9]|[3-9]\d)\.\d+$/.test(E.VERSION), E.VERSION);
+  assert.ok(H.includes('<span class="mm-pill">v' + E.VERSION + '</span>') && GD.includes('<span class="mm-pill">v' + E.VERSION + '</span>'));
   assert.ok(fs.readFileSync(path.join(APP, 'CHANGELOG.md'), 'utf8').startsWith('# ') || true);
   assert.ok(fs.readFileSync(path.join(APP, 'CHANGELOG.md'), 'utf8').includes('## v1.26.0'));
 });

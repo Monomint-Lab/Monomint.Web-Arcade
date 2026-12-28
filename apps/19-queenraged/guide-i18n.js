@@ -65,7 +65,7 @@ window.MM_I18N = {
     "g.48": "<a class=\"more-card\" href=\"../12-odd-color/\">\n        <b>다른 색 찾기</b>\n        <span>딱 하나 다른 색을 60초 동안 찾는 색감 게임</span>\n      </a>\n      <a class=\"more-card\" href=\"../07-sequence-memory/\">\n        <b>순서 기억</b>\n        <span>불빛 순서를 외워 따라 누르는 기억력 게임</span>\n      </a>",
     "g.49": "<a class=\"mm-btn\" href=\"./\">▶ 지금 하기</a>",
     "g.50": "<b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 결제 없음 · 개인정보 수집 없음",
-    "g.51": "킹받는 퀸 GUIDE v2.0.0 · 기록은 기기에만 저장됩니다. 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널입니다.",
+    "g.51": "킹받는 퀸 GUIDE v2.0.1 · 기록은 기기에만 저장됩니다. 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널입니다.",
     "g.52": "<a href=\"../../privacy.html\">개인정보처리방침</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">이용약관</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">포털</a>"
   },
   en: {
@@ -133,7 +133,7 @@ window.MM_I18N = {
     "g.48": "<a class=\"more-card\" href=\"../12-odd-color/\">\n        <b>Odd Color Out</b>\n        <span>A 60-second color game: find the one tile that's different</span>\n      </a>\n      <a class=\"more-card\" href=\"../07-sequence-memory/\">\n        <b>Sequence Memory</b>\n        <span>A memory game: watch the lights, then tap them in order</span>\n      </a>",
     "g.49": "<a class=\"mm-btn\" href=\"./\">▶ Play now</a>",
     "g.50": "<b>MonoMint</b> — 100% original code · no server · no purchases · no personal data collected",
-    "g.51": "Queenraged GUIDE v2.0.0 · Records stay on your device. A MonoMint original that uses no other game's name, logo or art.",
+    "g.51": "Queenraged GUIDE v2.0.1 · Records stay on your device. A MonoMint original that uses no other game's name, logo or art.",
     "g.52": "<a href=\"../../privacy.html\">Privacy Policy</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">Terms of Use</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">Portal</a>"
   },
 };

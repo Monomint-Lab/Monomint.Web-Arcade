@@ -2283,3 +2283,7 @@ button.hub-tile:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 1
 .hmap { box-shadow: 0 0 0 2px var(--gm-y2), 0 0 0 4px var(--edge); }
 .p-btn, .s-btn { background: linear-gradient(180deg, var(--c-azure-1), var(--c-azure-2) 55%, var(--c-azure-3)); }
 .stages .stage-btn:not(.is-locked):not(.is-clear), .stages .stage-btn.is-boss:not(.is-locked):not(.is-clear), .stages .stage-btn.is-on:not(.is-locked):not(.is-clear) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 54'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFFFFF'/%3E%3Cstop offset='1' stop-color='%23D6E4F7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M6 3h32v33L22 51 6 36z' fill='url%28%23g%29' stroke='%230E2350' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M9.5 6.5h25v28L22 46 9.5 34.5z' fill='none' stroke='%237FA6DD' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M10 7.5h11' stroke='%23FFFFFF' stroke-opacity='.7' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+/* 편성·도감 장수 카드도 같은 판 색(흰→얼음 파랑), 등급은 테두리·띠로만 */
+.u-card, .u-card--bench, .slot:not(.slot--empty) { background: linear-gradient(180deg, #FFFFFF 0%, #EAF2FD 100%); }
+.u-card canvas, .slot canvas { background: radial-gradient(ellipse 36% 12% at 50% 92%, rgba(20, 37, 74, .18), transparent 70%), linear-gradient(transparent 62%, rgba(111, 168, 245, .18)); }
+.app .u-card.is-in { background: linear-gradient(180deg, #F3F8FF 0%, #D6E7FF 100%); }

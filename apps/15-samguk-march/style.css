@@ -2382,3 +2382,26 @@ button.hub-tile:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 1
 .pk-foot { margin-top: 7px !important; color: #8A5A00; font-size: 14px; font-weight: 900; }
 .pk-foot.is-lock { color: #5F6E86; }
 .stages .stage-btn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* v1.25.0 보물 */
+.tres-note { margin: -4px 0 8px; }
+.tres-list { display: grid; gap: 8px; margin-bottom: 12px; }
+.tres-row { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 10px; padding: 8px 10px; border: 1.5px solid #CCDBEE; border-radius: 12px; background: #FFFFFF; }
+.tres-ico { display: grid; place-items: center; width: 48px; height: 48px; border: 2px solid var(--edge); border-radius: 12px; background: radial-gradient(circle at 50% 40%, #FFFFFF, #DCE8F8); }
+.tres-ico svg { width: 38px; height: 38px; }
+.tres-row.is-none .tres-ico svg { filter: grayscale(1); opacity: .45; }
+.tres-row.is-lv1 .tres-ico { background: radial-gradient(circle at 50% 40%, #FFFFFF, #CFE3FF); border-color: #3E7BDB; }
+.tres-row.is-lv2 .tres-ico { background: radial-gradient(circle at 50% 40%, #FFFFFF, #E2D2FF); border-color: #7A55C8; }
+.tres-row.is-lv3 .tres-ico { background: radial-gradient(circle at 50% 40%, #FFF8D8, #F6C84A); border-color: #B5780A; box-shadow: 0 0 0 3px rgba(246, 200, 74, .35); }
+.tres-txt { display: grid; gap: 2px; min-width: 0; }
+.tres-txt b { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 900; color: var(--ink); }
+.tres-lv { padding: 0 7px; border-radius: 99px; background: #14254A; color: #FFFFFF; font-size: 11px; font-style: normal; font-weight: 800; line-height: 18px; }
+.tres-row.is-none .tres-lv { background: #C9D6E8; color: #4A5A78; }
+.tres-row.is-lv3 .tres-lv { background: #B5780A; }
+.tres-story { color: var(--sub); font-size: 13px; font-weight: 700; line-height: 1.3; }
+.tres-fx { color: #1F5FB8; font-size: 13px; font-weight: 800; line-height: 1.3; }
+.tres-bar { position: relative; height: 7px; margin-top: 3px; border-radius: 99px; background: #DCE8F7; overflow: hidden; }
+.tres-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, #7FB0FF, #3E7BDB 50%, #F2C24A); }
+.tres-notch { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #FFFFFF; }
+.result-tres { margin: 8px auto 0; padding: 6px 12px; width: fit-content; max-width: 100%; border: 2px solid #B5780A; border-radius: 12px; background: linear-gradient(180deg, #FFF8D8, #F6D77A);
+  color: #4A3000; font-size: 16px; font-weight: 900; }
+.result-tres[hidden] { display: none; }

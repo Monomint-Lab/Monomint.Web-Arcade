@@ -1342,6 +1342,7 @@
     renderMissions();
     renderKeep();
     renderCamp();
+    renderTreasure();
     $('schemeLine').textContent = rec.slots[0] ? schemeName(rec.slots[0]) : t('schemeEmpty');
     $('schemeBtn').title = schemeLineText();
     renderSlots($('teamSlots'), rec.team, function () { openPrep(); });
@@ -1649,6 +1650,39 @@
      same drawing the battle uses (toon.js), and it grows into the new shape when bought. */
   var keepNote = '', keepGrow = false;
   function keepName(lv) { return t('keep.' + E.KEEP[lv].id); }
+  /* v1.25.0 보물: each chapter's stars open its treasure step by step (12 · 24 · 36). Nothing new is saved. */
+  function chStars(ch) { return STAGES.reduce(function (a, st) { return a + (st.ch === ch ? (rec.stars[st.n] || 0) : 0); }, 0); }
+  function treasureLevels() { var o = {}; E.TREASURE.forEach(function (tr) { o[tr.ch] = E.treasureLevel(chStars(tr.ch)); }); return o; }
+  function tresFx(tr, lv) { var v = tr.steps[lv - 1]; return t('tres.fx.' + tr.stat, { v: tr.stat === 'food' ? v : Math.round(v * 100) }); }
+  var TRES_ICON = {
+    qinggang: '<path d="M24 5l3 4v22h-6V9z" fill="#E6EEF8" stroke="#24324A" stroke-width="2" stroke-linejoin="round"/><path d="M24 8v22" stroke="#9FB3CF" stroke-width="1.5"/><path d="M14 31h20v4H14z" fill="#F2C24A" stroke="#24324A" stroke-width="2" stroke-linejoin="round"/><path d="M21 35h6v7h-6z" fill="#8A4A24" stroke="#24324A" stroke-width="2"/><circle cx="24" cy="44" r="2.5" fill="#F2C24A" stroke="#24324A" stroke-width="1.6"/>',
+    bazhen: '<path d="M24 5l13.4 5.6L43 24l-5.6 13.4L24 43l-13.4-5.6L5 24l5.6-13.4z" fill="#F6EAD0" stroke="#24324A" stroke-width="2" stroke-linejoin="round"/><path d="M24 12l8.5 3.5L36 24l-3.5 8.5L24 36l-8.5-3.5L12 24l3.5-8.5z" fill="none" stroke="#3F72C8" stroke-width="2"/><circle cx="24" cy="24" r="5" fill="#24324A"/><circle cx="24" cy="21.5" r="1.6" fill="#FFFFFF"/><circle cx="24" cy="26.5" r="1.6" fill="#24324A" stroke="#FFFFFF" stroke-width="1"/>',
+    muniu: '<path d="M8 20h28l4 6v8H8z" fill="#C98A4A" stroke="#24324A" stroke-width="2" stroke-linejoin="round"/><path d="M36 20l5-6 3 2-3 6" fill="#C98A4A" stroke="#24324A" stroke-width="2" stroke-linejoin="round"/><path d="M12 20v-5h18v5" fill="#F2D27A" stroke="#24324A" stroke-width="2" stroke-linejoin="round"/><circle cx="15" cy="37" r="5" fill="#7A4A24" stroke="#24324A" stroke-width="2"/><circle cx="33" cy="37" r="5" fill="#7A4A24" stroke="#24324A" stroke-width="2"/><circle cx="15" cy="37" r="1.6" fill="#F2C24A"/><circle cx="33" cy="37" r="1.6" fill="#F2C24A"/>',
+    liannu: '<path d="M8 18q16-12 32 0" fill="none" stroke="#7A4A24" stroke-width="4" stroke-linecap="round"/><path d="M8 18q16-12 32 0" fill="none" stroke="#24324A" stroke-width="1.2"/><path d="M8 18L24 22 40 18" fill="none" stroke="#E6EEF8" stroke-width="1.4"/><rect x="20" y="16" width="8" height="26" rx="2" fill="#C98A4A" stroke="#24324A" stroke-width="2"/><path d="M24 4v14" stroke="#24324A" stroke-width="2"/><path d="M24 3l-3 5h6z" fill="#E6EEF8" stroke="#24324A" stroke-width="1.4" stroke-linejoin="round"/><path d="M20 26h8M20 31h8" stroke="#24324A" stroke-width="1.6"/>',
+    yuxi: '<rect x="9" y="24" width="30" height="17" rx="3" fill="#7FC28A" stroke="#24324A" stroke-width="2"/><path d="M14 24c0-8 4-14 10-14s10 6 10 14" fill="#A8DCA6" stroke="#24324A" stroke-width="2"/><circle cx="24" cy="15" r="3" fill="#F2C24A" stroke="#24324A" stroke-width="1.6"/><path d="M15 30h18M15 35h18" stroke="#2E6B3A" stroke-width="1.6"/><path d="M18 41l-2 4h16l-2-4" fill="#C84A3A" stroke="#24324A" stroke-width="1.6" stroke-linejoin="round"/>'
+  };
+  function renderTreasure() {
+    var box = $('tresList'); if (!box) return;
+    box.textContent = '';
+    var lvs = treasureLevels();
+    E.TREASURE.forEach(function (tr) {
+      var lv = lvs[tr.ch], got = chStars(tr.ch), max = E.TREASURE_AT[2];
+      var row = el('div', 'tres-row' + (lv ? ' is-lv' + lv : ' is-none'));
+      var ic = el('span', 'tres-ico'); ic.setAttribute('aria-hidden', 'true');
+      ic.innerHTML = '<svg viewBox="0 0 48 48">' + TRES_ICON[tr.id] + '</svg>';
+      row.appendChild(ic);
+      var tx = el('span', 'tres-txt');
+      var hd = el('b', '', t('tres.' + tr.id)); hd.appendChild(el('em', 'tres-lv', lv ? t('tres.lv', { n: lv }) : t('tres.none'))); tx.appendChild(hd);
+      tx.appendChild(el('small', 'tres-story', t('tres.' + tr.id + '.d')));
+      var nextAt = E.TREASURE_AT[lv];
+      tx.appendChild(el('small', 'tres-fx', (lv ? tresFx(tr, lv) + ' · ' : '') + (lv < 3 ? t('tres.next', { ch: tr.ch, n: got, at: nextAt, fx: tresFx(tr, lv + 1) }) : t('tres.max'))));
+      var bar = el('i', 'tres-bar'); var fill = el('i', 'tres-fill'); fill.style.width = Math.round(Math.min(got, max) / max * 100) + '%'; bar.appendChild(fill);
+      [1, 2].forEach(function (k) { var nt = el('i', 'tres-notch'); nt.style.left = Math.round(E.TREASURE_AT[k - 1] / max * 100) + '%'; bar.appendChild(nt); });
+      tx.appendChild(bar);
+      row.appendChild(tx);
+      box.appendChild(row);
+    });
+  }
   /* v1.25.0 군영 강화: three lasting upgrades (start food, food speed, cannon charge), coins only */
   var CAMP_IDS = ['start', 'rate', 'cannon'], campNote = '';
   function campEffect(id, lv) {
@@ -2507,7 +2541,7 @@
     battle = new E.Battle({ seed: seed, bounty: true, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
       vanguard: pace.vanguard, foeVanguard: pace.foeVanguard, sally: pace.sally,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
-      myLevels: rec.lv, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, myCamp: rec.camp, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
+      myLevels: rec.lv, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, myCamp: rec.camp, myTreasure: treasureLevels(), weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
       schemes: rec.slots.slice(), enemySchemes: stage.schemes, bonds: true, leads: rec.leads.slice(),
       myNation: stage.ev || 'shu' });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};
@@ -4891,10 +4925,12 @@
     var daily = won && battle.endCause !== 'quit' && dailyOpen() ? DAILY_BONUS : 0;
     if (daily) rec.daily = dayKey();
     rec.coins += gain + daily;
+    var tresBefore = treasureLevels();
     if (won) {
       rec.wins++;
       if (stars > (rec.stars[stage.n] || 0)) rec.stars[stage.n] = stars;
     }
+    var tresAfter = treasureLevels(), tresUp = E.TREASURE.filter(function (tr) { return tresAfter[tr.ch] > tresBefore[tr.ch]; });
     /* v1.18.0: the first win at the last place of a 세력 사건 route gives one 영웅 이상 뽑기권 */
     var rt = routeOf(stage.n), gift = !!(first && rt && stage.n === rt.last);
     if (gift) rec.tickets = (rec.tickets || 0) + 1;
@@ -4929,6 +4965,11 @@
     $('resultDaily').hidden = !daily;
     $('resultGift').textContent = gift ? t('ev.gift', { name: t('ev.route.' + stage.ev) }) : '';
     $('resultGift').hidden = !gift;
+    /* v1.25.0 보물: a step opened by this win */
+    var ru = $('resultTres');
+    ru.textContent = tresUp.map(function (tr) { return t('tres.up', { name: t('tres.' + tr.id), n: tresAfter[tr.ch], fx: tresFx(tr, tresAfter[tr.ch]) }); }).join(' ');
+    ru.hidden = !tresUp.length;
+    if (tresUp.length) { sfx('reveal', 'hero'); buzz(30); }
     $('resultDm').textContent = dg.coins ? t(dg.all ? 'dm.gotAll' : 'dm.got', { n: dg.coins }) : '';
     $('resultDm').hidden = !dg.coins;
     $('shareMsg').textContent = '';

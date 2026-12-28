@@ -15,12 +15,12 @@ global.window = global.window || {};
 require(path.join(APP, 'i18n.js'));
 const D = global.window.MM_I18N;
 
-test('v1.25.0: version in code, page pill and every ?v=', () => {
-  assert.strictEqual(E.VERSION, '1.25.0');
-  assert.strictEqual(U.VERSION, '1.25.0');
-  assert.ok(H.includes('<span class="mm-pill">v1.25.0</span>'));
+test('v1.25.0 or later: version in code, page pill and every ?v= agree', () => {
+  assert.ok(/^1\.(2[5-9]|[3-9]\d)\.\d+$/.test(E.VERSION), E.VERSION);
+  assert.strictEqual(U.VERSION, E.VERSION);
+  assert.ok(H.includes('<span class="mm-pill">v' + E.VERSION + '</span>'));
   const vs = (H.match(/(?:src|href)="[a-z0-9]+\.(?:js|css)\?v=[^"]+/g) || []);
-  assert.ok(vs.length >= 7 && vs.every((s) => s.endsWith('?v=1.25.0')), vs.join(' '));
+  assert.ok(vs.length >= 7 && vs.every((s) => s.endsWith('?v=' + E.VERSION)), vs.join(' '));
 });
 
 test('one tap: a pressed map button keeps its centring, so the release lands on the same button', () => {

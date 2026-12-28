@@ -223,7 +223,7 @@
   function tRider(d, nat, lv, riding) {
     var gen = !d.soldier, skin = d.skin || SKIN, robe = d.robe, armored = gen ? !!d.arm : lv >= 2,
       armC = gen ? d.arm : (lv >= 3 ? NAT[nat].a : '#9AA7B2'), gold = gen || lv >= 3,
-      cape = gen ? d.cape : (lv >= 3 ? NAT[nat].a : 0), pd = gen ? (d.arm ? 'gold' : 0) : (lv >= 3 ? 'gold' : lv >= 2 ? 'steel' : 0), o = '';
+      cape = d.awake ? (d.cape || NAT[nat].a) : gen ? d.cape : (lv >= 3 ? NAT[nat].a : 0), pd = d.awake ? 'gold' : gen ? (d.arm ? 'gold' : 0) : (lv >= 3 ? 'gold' : lv >= 2 ? 'steel' : 0), o = '';
     if (cape) o += TP('M40 88 Q20 120 13 147 Q60 157 107 147 Q100 120 80 88Z', cape) + KL('M18 140 Q60 150 102 140', lt(cape, .7), 3);
     if (d.hat === 'scarf') o += TP('M84 28 Q114 40 110 88 Q101 74 92 66 Q97 50 78 40Z', d.hc);
     if (d.hat === 'fem' || d.hat === 'fem2') o += TP('M24 50 Q12 92 22 132 L44 124 Q34 90 40 52Z', HAIR, 4) + TP('M96 50 Q108 92 98 132 L76 124 Q86 90 80 52Z', HAIR, 4);   // v1.14.0 long hair behind
@@ -255,9 +255,28 @@
     o += TC('ellipse', 'cx="60" cy="54" rx="35" ry="33"', skin, 5, 8, 6) + G(41, 38, 10, 6);
     if (d.hat === 'helm' || d.hat === 'scarf') o += SP('M26 52 Q24 68 31 74 L35 56Z M94 52 Q96 68 89 74 L85 56Z', HAIR, 3);
     o += tFace(d, skin) + tHat(d, lv);
+    if (d.awake) o += tAwake(nat, cape);
     return o;
   }
+  /* 각성 (look 4 = Lv10): golden hems, a winged crest with a nation-colour gem. Baked into the image,
+     so the battle pays nothing extra per frame. */
+  function tAwake(nat, cape) {
+    var o = '';
+    if (cape) o += KL('M15 144 Q60 156 105 144', GOLD, 6);
+    o += KL('M28 138 Q60 148 92 138', GOLD, 5) + KL('M36 87 Q60 79 84 87', GOLD, 4);
+    var wing = 'M27 44 Q6 40 -8 8 Q4 18 12 18 Q0 4 2 -12 Q12 8 22 12 Q18 0 24 -8 Q28 18 38 36Z';
+    o += TP(wing, GOLD, 4, 3, 3) + '<g transform="translate(120 0) scale(-1 1)">' + TP(wing, GOLD, 4, 3, 3) + '</g>';
+    o += TL('M24 42 Q60 28 96 42', 6, GOLD) + SP('M60 18 L71 33 L60 46 L49 33Z', GOLD, 3.5) + TB(60, 33, 5.5, NAT[nat].A, 2.5);
+    return o;
+  }
+  function tAura(cx) {   // flames and a soft golden glow behind the figure, in frame units
+    return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFDE8"/><stop offset=".55" stop-color="#FFD24A" stop-opacity=".85"/><stop offset="1" stop-color="#FF9A1F" stop-opacity="0"/></radialGradient></defs>' +
+      '<g transform="translate(' + cx + ' 0)"><ellipse cx="0" cy="40" rx="37" ry="52" fill="url(#aw)"/>' +
+      '<path d="M-27 74 Q-42 52 -30 30 Q-30 44 -24 46 Q-34 18 -18 -4 Q-18 14 -10 16 Q-14 -14 2 -32 Q0 -10 12 -4 Q14 -14 20 -18 Q18 6 26 18 Q32 14 32 6 Q40 30 30 46 Q36 46 38 40 Q40 62 27 74Z" fill="#FFC21F" opacity=".55" stroke="#FFF2B0" stroke-width="1.6"/></g>';
+  }
   function toonUnit(d, nat, lv) {
+    var awake = lv >= 4;
+    if (awake) { var c = {}; for (var key in d) c[key] = d[key]; c.awake = 1; d = c; lv = 3; }
     if (!d.soldier) lv = 3;
     var A = NAT[nat].A, o = '';
     if (d.horse) {
@@ -266,14 +285,15 @@
       var rc = lt(d.robe, .8);
       o += TL('M58 92 Q74 100 70 122', 11, rc) + TC('rect', 'x="60" y="118" width="18" height="13" rx="6"', '#33261D', 4.5, 3, 2) + KL('M62 131 h15', GOLD, 3.5);
       o += KL('M124 79 Q104 96 87 90', '#6B4426', 3);
-      return '<g transform="translate(3.6 11) scale(.44)">' + o + '</g>';
+      return (awake ? tAura(32) : '') + '<g transform="translate(3.6 11) scale(.44)">' + o + '</g>';
     }
     o += '<ellipse cx="60" cy="160" rx="48" ry="8" fill="#000" opacity=".2"/><ellipse cx="60" cy="152" rx="46" ry="12" fill="' + lt(A, .55) + '" stroke="' + O + '" stroke-width="5"/>';
     o += TC('ellipse', 'cx="60" cy="146" rx="46" ry="12"', A, 5, 4, 3);
     if (!d.soldier) o += '<ellipse cx="60" cy="146" rx="37" ry="7.5" fill="none" stroke="' + GOLD + '" stroke-width="3"/>';
     else if (lv >= 3) o += SP('M60 139 l3 6 6.5 .6 -5 4.4 1.6 6.4 -6.1 -3.4 -6.1 3.4 1.6 -6.4 -5 -4.4 6.5 -.6z', GOLD, 2.4);
+    if (awake) o += '<ellipse cx="60" cy="150" rx="52" ry="14" fill="none" stroke="' + GOLD + '" stroke-width="5"/>';
     o += tRider(d, nat, lv, false);
-    return '<g transform="scale(.5)">' + o + '</g>';
+    return (awake ? tAura(30) : '') + '<g transform="scale(.5)">' + o + '</g>';
   }
 
   /* ---------- 장수 90명 (v1.14.0) · 고전 소설 속 특징(얼굴·수염·모자·무기)만 · 오리지널 그림 ---------- */
@@ -704,7 +724,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.23.1',
+    VERSION: '1.24.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     unitSvg: unitSvg, castleSvg: castleSvg, groundSvg: groundSvg,

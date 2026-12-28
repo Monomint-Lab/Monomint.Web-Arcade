@@ -1,0 +1,79 @@
+/* MonoMint · NO.20 썸 밀당 — 손맛 연출 · 도감 · 출석 · 도전장 (style.css 뒤에 읽는다) */
+.po-fxlayer { position: fixed; inset: 0; z-index: 39; overflow: hidden; pointer-events: none; }
+.po-say { position: absolute; z-index: 40; width: max-content; max-width: min(230px, calc(100% - 16px)); transform: translate(-50%, -105%); padding: 8px 12px; border: 2px solid #5a1836; border-radius: 16px; background: #fff; color: #5a1836; font-size: 14px; font-weight: 800; line-height: 1.35; text-align: center; word-break: keep-all; pointer-events: none; animation: po-say 1.5s ease-out forwards; }
+.po-say::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 10px; height: 10px; margin-left: -5px; background: #fff; border: solid #5a1836; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.po-combo { position: absolute; z-index: 41; transform: translate(-50%, -50%) rotate(-5deg); white-space: nowrap; font-size: 30px; font-weight: 900; color: #c92a5c; -webkit-text-stroke: 6px #fff; paint-order: stroke fill; pointer-events: none; animation: po-combo 1.1s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+.po-burst { position: absolute; z-index: 39; width: 0; height: 0; pointer-events: none; }
+.po-burst i { position: absolute; left: -9px; top: -9px; font-style: normal; font-size: 16px; line-height: 18px; animation: po-fly .65s ease-out forwards; }
+.po-confetti { position: fixed; inset: 0; z-index: 38; overflow: hidden; pointer-events: none; }
+.po-confetti i { position: absolute; top: -30px; font-style: normal; font-size: 20px; animation: po-fall 1.6s ease-in forwards; }
+@keyframes po-say { 0% { opacity: 0; scale: .6; } 12% { opacity: 1; scale: 1.06; } 20%, 85% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
+@keyframes po-combo { 0% { opacity: 0; scale: .3; } 25% { opacity: 1; scale: 1.15; } 40%, 80% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.1; } }
+@keyframes po-fly { from { transform: scale(.6); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; } }
+@keyframes po-fall { to { transform: translateY(105vh) rotate(220deg); opacity: .6; } }
+
+.po-meta { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.po-meta-row { display: flex; gap: 8px; }
+.po-meta-row button { flex: 1; min-width: 0; min-height: 48px; padding: 0 6px; border: 1px solid #e59ab1; border-radius: 999px; background: #fff; color: #5a1836; font-size: 15px; font-weight: 800; box-shadow: 0 4px 0 #e59ab1; cursor: pointer; touch-action: manipulation; }
+.po-week { display: flex; justify-content: space-between; align-items: center; gap: 4px; min-height: 48px; padding: 4px 10px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, .65); cursor: pointer; }
+.po-week i { flex: 1; max-width: 36px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #7a3553; font-style: normal; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.po-week i.on { background: #c92a5c; color: #fff; font-size: 16px; }
+.po-week i.today { outline: 2px solid #5a1836; outline-offset: 1px; }
+
+.po-album { padding: 16px 12px; }
+.po-album h2 { font-size: 20px; text-align: center; }
+.po-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.po-tabs button { flex: 1; min-height: 44px; border: 2px solid #e59ab1; border-radius: 999px; background: #fff; color: #5a1836; font-size: 15px; font-weight: 800; cursor: pointer; }
+.po-tabs button[aria-pressed="true"] { border-color: #c92a5c; background: #c92a5c; color: #fff; }
+#albumBody { margin-bottom: 12px; }
+.help ul.po-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.help ul.po-cards--e { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.help li.po-card { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; padding: 8px 4px; border: 2px dashed #e59ab1; border-radius: 14px; background: #fff6f9; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+.help li.po-card.got { border-style: solid; border-color: #c92a5c; background: #fff; box-shadow: 0 3px 0 #f3b6ca; }
+.po-card svg { width: 64px; height: 64px; }
+.po-card:not(.got) svg { filter: brightness(0) opacity(.22); }
+.po-emoji { font-size: 34px; line-height: 1.3; }
+.po-card b { font-size: 12.5px; line-height: 1.3; }
+.po-card small { font-size: 11.5px; line-height: 1.35; color: #7a3553; }
+.po-stats { display: flex; gap: 6px; }
+.po-stats p { flex: 1; margin: 0; padding: 6px 2px; border-radius: 12px; background: #fff0f5; text-align: center; }
+.po-stats small { display: block; font-size: 12px; color: #7a3553; }
+.po-stats b { font-size: 20px; color: #c92a5c; }
+.po-month { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 4px; }
+.po-month button { width: 44px; height: 44px; border: 1px solid #e59ab1; border-radius: 12px; background: #fff; color: #5a1836; font-size: 22px; cursor: pointer; }
+.po-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; }
+.po-cal em { font-style: normal; font-size: 12px; color: #7a3553; }
+.po-cal .d { position: relative; aspect-ratio: 1; display: grid; place-items: center; border-radius: 10px; background: #fff0f5; font-size: 13px; }
+.po-cal .d.on { background: #c92a5c; color: #fff; font-weight: 800; }
+.po-cal .d.on i { position: absolute; right: 2px; bottom: 0; font-style: normal; font-size: 10px; }
+.po-cal .d.today { outline: 2px solid #5a1836; }
+.po-cal .d.future { opacity: .4; }
+.po-goal { margin: 10px 0 0; text-align: center; font-size: 14px; font-weight: 800; word-break: keep-all; }
+
+.result .po-dare { width: 100%; min-height: 52px; font-size: 17px; background: #c92a5c; border-color: #c92a5c; color: #fff; box-shadow: 0 4px 0 #8a1a3e; }
+.po-vs { margin: 0; padding: 8px 12px; border-radius: 12px; background: #fff0f5; font-size: 16px; font-weight: 800; word-break: keep-all; }
+.po-toast { max-width: calc(100% - 24px); width: max-content; white-space: normal; text-align: center; }
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) { .po-meta { max-width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .po-burst, .po-confetti { display: none; } }
+/* 판 중에는 팝업 대신 결과에서 알림 · 첫 화면·판 화면은 덜어 낸다 */
+.po-say--below { transform: translate(-50%, 8px); }
+.po-say--below::after { bottom: auto; top: -7px; border-width: 2px 0 0 2px; }
+.main:has(#play:not([hidden]) #board.po-tut) .po-meta, .main:has(#play:not([hidden])) .po-week { display: none; }
+.po-news { margin: 0; width: 100%; padding: 8px 12px; border-radius: 12px; background: #fff0f5; text-align: center; font-size: 14px; line-height: 1.5; word-break: keep-all; }
+.po-news b, .po-news span { display: block; }
+.po-next-friend { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 64px; padding: 6px 12px; border: 2px dashed #e59ab1; border-radius: 16px; background: #fff; color: #5a1836; text-align: left; word-break: keep-all; cursor: pointer; }
+.po-next-friend svg { flex: none; width: 48px; height: 48px; filter: brightness(0) opacity(.25); }
+.po-next-friend b, .po-next-friend small { display: block; }
+.po-next-friend b { font-size: 15px; }
+.po-next-friend small { font-size: 14px; color: #7a3553; }
+.result-rank { white-space: pre-line; }
+/* 주 버튼은 도전장 하나: 공용 공유 버튼은 외곽선, 한 줄로 */
+.result:has(#dareBtn:not([hidden])) .share .btn { background: #fff; border-color: #e59ab1; color: #8a1a3e; }
+.share .btn { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: 14px; word-break: keep-all; }
+@media (max-width: 359px) { #board .po-rock::before, #board .po-pit::before { font-size: 10px; padding: 1px 2px; letter-spacing: -.02em; } }
+/* 긴 문장은 줄 길이를 고르게(한 단어만 다음 줄로 넘어가지 않게) · 좁은 영어 화면 푸터는 안내 링크를 한 줄 아래로 */
+.result-rank, .sayline, .skillline, .po-news span, .banner p, .po-goal { text-wrap: balance; }
+@media (max-width: 359px) {
+  html:lang(en) .foot .mm-foot-links span:last-of-type { display: none; }
+  html:lang(en) .foot .linkbtn { display: block; margin: 0 auto; }
+}

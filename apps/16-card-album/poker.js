@@ -164,6 +164,7 @@
     var fireN = cards.filter(function (c) { return c.el === 'fire'; }).length;
     j.cards.forEach(function (c) {
       var base = TIER_CHIPS[c.tier] * (1 + 0.25 * level(st, c.id)) * (lent[c.id] ? 0.5 : 1);
+      if (!lent[c.id] && st.owned) base *= 1 + C.setBonus(st, c.reg).chip;   /* 지역 세트 효과 */
       var m = C.matchup(c.el, foe.el), why = '';
       if (m < 1 && c.skill === 'pierce') m = 1;
       if (r.rule === 'same' && c.el === foe.el) m *= 0.5;
@@ -298,6 +299,63 @@
     }
     return rows;
   }
+  /* ---------- 오늘의 원정: the same map, foes and boss for everyone on a date ---------- */
+  var DAILY_D = 2, DAILY_COINS = 150;
+  function hashStr(t) { var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function dailyPlan(date) {
+    var h = hashStr('monomint-daily-' + date), reg = C.REGIONS[h % C.REGIONS.length].id;
+    var pool = C.cardsOf(reg).filter(function (c) { return c.tier >= 2 && c.tier <= 4; });
+    return { date: date, reg: reg, boss: pool[(h >>> 7) % pool.length].id, seed: h, d: DAILY_D, coins: DAILY_COINS };
+  }
+  /* one try a day: starting it uses the day's try, win or lose */
+  function dailyOpen(st, date) { return !(st.daily && st.daily.date === date); }
+  function newDailyRun(st, date) {
+    if (!dailyOpen(st, date)) return null;
+    var p = dailyPlan(date);
+    st.daily = { date: date, best: 0, won: false };
+    return { v: 1, reg: p.reg, d: p.d, map: makeMap(C.mulberry32(p.seed)), row: -1, col: 0, gold: 20, relics: [], next: {}, over: null, shop: null, event: null, fights: 0,
+      daily: date, boss: p.boss, seed: p.seed };
+  }
+  /* ---------- 주말 보스: on Saturday and Sunday a harder road to a region's 신화, one try a day ---------- */
+  var WEEKEND_D = 4, WEEKEND_TRIES = 2;
+  function ymd(t) { return new Date(t).toISOString().slice(0, 10); }
+  function dayParts(date) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || '');
+    if (!m) return null;
+    var t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    return { t: t, dow: new Date(t).getUTCDay() };
+  }
+  /* the Saturday of the weekend that date is in, or null on a weekday */
+  function weekendKey(date) {
+    var p = dayParts(date);
+    if (!p || (p.dow !== 6 && p.dow !== 0)) return null;
+    return ymd(p.t - (p.dow === 0 ? 86400000 : 0));
+  }
+  /* the Saturday of this weekend, or of the coming one on a weekday */
+  function nextWeekend(date) {
+    var p = dayParts(date);
+    if (!p) return null;
+    return weekendKey(date) || ymd(p.t + (6 - p.dow) * 86400000);
+  }
+  function weekendPlan(wk) {
+    var h = hashStr('monomint-weekend-' + wk), reg = C.REGIONS[h % C.REGIONS.length].id;
+    var top = C.cardsOf(reg).filter(function (c) { return c.tier === 5; });
+    return { wk: wk, reg: reg, boss: top[top.length - 1].id, seed: h, d: WEEKEND_D };
+  }
+  /* open on a weekend day, until the boss falls, once a day (so two tries a weekend) */
+  function weekendOpen(st, date) {
+    var wk = weekendKey(date), w = st.weekend;
+    if (!wk) return false;
+    if (!w || w.wk !== wk) return true;
+    return !w.won && w.last !== date && (w.tries || 0) < WEEKEND_TRIES;
+  }
+  function newWeekendRun(st, date) {
+    if (!weekendOpen(st, date)) return null;
+    var wk = weekendKey(date), p = weekendPlan(wk), w = st.weekend && st.weekend.wk === wk ? st.weekend : null;
+    st.weekend = { wk: wk, tries: (w ? w.tries || 0 : 0) + 1, last: date, won: false };
+    return { v: 1, reg: p.reg, d: p.d, map: makeMap(C.mulberry32(p.seed)), row: -1, col: 0, gold: 20, relics: [], next: {}, over: null, shop: null, event: null, fights: 0,
+      weekend: wk, boss: p.boss, seed: p.seed };
+  }
   function newRun(st, rnd, reg) {
     var d = runDiff(st, reg);
     return { v: 1, reg: reg, d: d, map: makeMap(rnd), row: -1, col: 0, gold: 20, relics: [], next: {}, over: null, shop: null, event: null, fights: 0 };
@@ -313,7 +371,7 @@
   function bossN(run) { return Math.min(STAGES, 13 + run.d * 2); }
   function foeFor(run, row, rnd) {
     var list = C.cardsOf(run.reg);
-    if (row >= ROWS) return list[list.length - 1].id;   /* the boss is the region's 신화 card */
+    if (row >= ROWS) return run.boss && C.BY_ID[run.boss] ? run.boss : list[list.length - 1].id;   /* the boss is the region's 신화 card (the day's pick on 오늘의 원정) */
     var tier = Math.min(3, Math.floor(row / 2) + (run.d >= 3 ? 1 : 0)), pool = list.filter(function (c) { return c.tier === tier; });
     return pool[Math.floor(rnd() * pool.length) % pool.length].id;
   }
@@ -322,6 +380,7 @@
   function step(st, run, col, rnd) {
     if (run.over || choices(run).indexOf(col) < 0) return null;
     run.row += 1; run.col = col;
+    if (run.daily || run.weekend) rnd = C.mulberry32((run.seed + run.row * 101 + col * 7) >>> 0);   /* same foes, shops and events for everyone today (or this weekend) */
     var node = run.map[run.row][col];
     node.seen = 1;
     if (node.t === 'fight' || node.t === 'boss') {
@@ -373,15 +432,38 @@
   }
   function leaveShop(run) { run.shop = null; }
   /* after a fight: a win pays coins of the road and goes on, a loss ends the run with nothing */
-  function afterFight(st, run, r) {
+  function afterFight(st, run, r, rnd) {
     run.fights += 1; run.fight = null;
-    if (r.over !== 'win') { run.over = 'lose'; st.runs = (st.runs || 0) + 1; return { lost: true, coins: 0 }; }
+    if (r.over !== 'win') {
+      run.over = 'lose'; st.runs = (st.runs || 0) + 1;
+      if (run.daily && st.daily && st.daily.date === run.daily) st.daily.best = Math.max(st.daily.best || 0, r.log.reduce(function (m, x) { return Math.max(m, x.total); }, 0));
+      return { lost: true, coins: 0 };
+    }
     var g = 20 + r.plays * 10 + (run.relics.indexOf('purse') >= 0 ? 15 : 0);
     run.gold += g;
     var best = r.log.reduce(function (m, x) { return Math.max(m, x.total); }, 0);
     st.pokerBest = Math.max(st.pokerBest || 0, best);
+    if (run.daily && st.daily && st.daily.date === run.daily) st.daily.best = Math.max(st.daily.best || 0, best);
     if (!r.boss) return { gold: g };
     run.over = 'win';
+    if (run.weekend) {
+      /* 주말 보스: a free 황금 팩 of the boss's region, once a weekend */
+      var w = st.weekend && st.weekend.wk === run.weekend ? st.weekend : null, pk = null;
+      st.runs = (st.runs || 0) + 1;
+      if (!(w && w.won)) {
+        if (w) w.won = true;
+        st.weekendWins = (st.weekendWins || 0) + 1;
+        pk = C.openPack(st, rnd || Math.random, run.reg, 'premium', (w && w.last) || run.weekend, true);
+      }
+      return { gold: g, weekend: true, pack: pk };
+    }
+    if (run.daily) {
+      var dc = DAILY_COINS, got = null;
+      st.coins += dc; st.runs = (st.runs || 0) + 1;
+      if (st.daily && st.daily.date === run.daily && !st.daily.won) { st.daily.won = true; st.dailyWins = (st.dailyWins || 0) + 1; }
+      got = C.giveCard(st, run.boss, run.daily);
+      return { gold: g, coins: dc, daily: true, card: got };
+    }
     st.runClear = st.runClear || {};
     var first = !st.runClear[run.reg], coins = runReward(run.d, first);
     st.runClear[run.reg] = Math.min(9, (st.runClear[run.reg] || 0) + 1);
@@ -394,12 +476,15 @@
     if (typeof raw.row !== 'number' || raw.row < -1 || raw.row > ROWS || typeof raw.gold !== 'number' || raw.over) return null;
     if (!Array.isArray(raw.relics) || raw.relics.some(function (id) { return !RELICS[id]; })) return null;
     if (raw.fight && (!raw.map[raw.row] || !C.BY_ID[raw.fight.foe])) return null;
+    if (raw.weekend && (typeof raw.weekend !== 'string' || !C.BY_ID[raw.boss] || typeof raw.seed !== 'number')) return null;
+    if (raw.daily && (typeof raw.daily !== 'string' || !C.BY_ID[raw.boss] || typeof raw.seed !== 'number')) return null;
     return raw;
   }
 
   var API = {
     RELICS: RELICS, RELIC_IDS: RELIC_IDS, EVENTS: EVENTS, ROWS: ROWS,
-    runDiff: runDiff, runReward: runReward, makeMap: makeMap, newRun: newRun, choices: choices, step: step, choose: choose,
+    runDiff: runDiff, runReward: runReward, dailyPlan: dailyPlan, dailyOpen: dailyOpen, newDailyRun: newDailyRun, DAILY_COINS: DAILY_COINS,
+    WEEKEND_D: WEEKEND_D, WEEKEND_TRIES: WEEKEND_TRIES, weekendKey: weekendKey, nextWeekend: nextWeekend, weekendPlan: weekendPlan, weekendOpen: weekendOpen, newWeekendRun: newWeekendRun, makeMap: makeMap, newRun: newRun, choices: choices, step: step, choose: choose,
     buy: buy, leaveShop: leaveShop, afterFight: afterFight, fightRound: fightRound, checkRun: checkRun, fightN: fightN, bossN: bossN,
     HANDS: HANDS, HAND: HAND, EFFECTS: EFFECTS, RULES: RULES, TIER_CHIPS: TIER_CHIPS, CYCLE: CYCLE,
     HAND_SIZE: HAND_SIZE, PLAYS: PLAYS, SWAPS: SWAPS, MAX_PLAY: MAX_PLAY, STAGES: STAGES,

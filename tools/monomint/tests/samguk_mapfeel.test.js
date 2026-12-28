@@ -1,0 +1,63 @@
+'use strict';
+// 15 삼국 대행진 v1.25.0 — the map answers one tap, locked places speak, the map is drawn richer.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const APP = path.join(__dirname, '..', '..', '..', 'apps', '15-samguk-march');
+const U = require(path.join(APP, 'units.js'));
+const E = require(path.join(APP, 'engine.js'));
+const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
+const H = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+global.window = global.window || {};
+require(path.join(APP, 'i18n.js'));
+const D = global.window.MM_I18N;
+
+test('v1.25.0: version in code, page pill and every ?v=', () => {
+  assert.strictEqual(E.VERSION, '1.25.0');
+  assert.strictEqual(U.VERSION, '1.25.0');
+  assert.ok(H.includes('<span class="mm-pill">v1.25.0</span>'));
+  const vs = (H.match(/(?:src|href)="[a-z0-9]+\.(?:js|css)\?v=[^"]+/g) || []);
+  assert.ok(vs.length >= 7 && vs.every((s) => s.endsWith('?v=1.25.0')), vs.join(' '));
+});
+
+test('one tap: a pressed map button keeps its centring, so the release lands on the same button', () => {
+  // the shared press style sets transform: translateY(2px); on a map button that dropped translate(-50%, -50%)
+  // and moved the button ~22px under the finger, so a tap needed a second try
+  const rules = C.match(/\.stages \.stage-btn[^{]*:active[^{]*\{[^}]*\}/g) || [];
+  assert.ok(rules.length >= 2, 'map buttons have their own press rules');
+  rules.forEach((r) => assert.ok(/transform:\s*translate\(-50%, -50%\)/.test(r), r));
+  assert.ok(/\.stages \.stage-btn\.is-on \{[^}]*transform: translate\(-50%, -50%\)/.test(C), 'the picked button stays centred');
+});
+
+test('locked places answer a tap and tell which place opens them (KO/EN)', () => {
+  assert.ok(!/b\.disabled = !open/.test(G), 'locked map buttons are not disabled');
+  assert.ok(G.includes("b.setAttribute('aria-disabled', open ? 'false' : 'true')"));
+  assert.ok(G.includes('function mapLocked(') && G.includes("t('mapLocked'"));
+  assert.ok(H.includes('id="mapToast"') && H.includes('id="ctaPick"') && H.includes('id="chProg"'));
+  for (const k of ['mapLocked', 'ctaPick']) {
+    assert.ok(D.ko[k] && D.en[k], k);
+    assert.ok(D.ko[k].includes('{name}') && D.en[k].includes('{name}'), k);
+  }
+});
+
+test('tap near a place on the map picks the nearest open one', () => {
+  assert.ok(/\$\('histMap'\)\.addEventListener\('click'/.test(G));
+  assert.ok(G.includes('function pickStage('));
+});
+
+test('richer map drawn in code: fields, ranges, forests, fog, land colours, our flag', () => {
+  const body = G.slice(G.indexOf('function mpDefs('), G.indexOf('function renderStart('));
+  for (const fn of ['mpFarm', 'mpMount', 'mpForests', 'mpCloud', 'mpBanner']) assert.ok(body.includes('function ' + fn + '('), fn);
+  assert.ok(body.includes("id: 'mapTerr'") && body.includes("id: 'mapFog'"));
+  assert.ok(!/\.(png|jpe?g|webp|gif)/.test(body), 'no picture files');
+});
+
+test('no decorative looping animation besides the next-place pulse (DESIGN.md)', () => {
+  const block = C.slice(C.indexOf('v1.25.0 지도 새 단장'));
+  const loops = block.match(/animation:[^;]*infinite/g) || [];
+  assert.strictEqual(loops.length, 1, loops.join(' | '));
+  assert.ok(/not \(prefers-reduced-motion: no-preference\)[\s\S]*is-next::after/.test(block), 'the pulse stops with reduced motion');
+});

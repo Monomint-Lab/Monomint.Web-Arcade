@@ -1203,7 +1203,15 @@
       : t('chapter', { n: chap.n, name: routeName, from: chap.from, to: chap.to });
     $('histMap').setAttribute('aria-label', t('a11y.map', { name: routeName }));
     drawHistMap(ev ? 'ev' + rec.fac : sel.ch, ev ? shown : null, ev ? U.NATIONS[rec.fac].A : null);
+    /* v1.25.0 how far along this road you are: stars out of all, as a short bar under the title */
+    var gotS = 0; shown.forEach(function (st) { gotS += rec.stars[st.n] || 0; });
+    var cp = $('chProg'); cp.textContent = '';
+    cp.appendChild(el('b', '', '★ ' + gotS + ' / ' + shown.length * 3));
+    var cpBar = el('i', 'ch-prog-bar', ''); var cpFill = el('i', '', ''); cpFill.style.width = Math.round(gotS / (shown.length * 3) * 100) + '%';
+    cpBar.appendChild(cpFill); cp.appendChild(cpBar);
+    cp.hidden = picking;
     var mn = $('mapNote'); mn.textContent = '';
+    mn.setAttribute('data-nat', sel.nation || 'wei');
     mn.appendChild(el('b', '', stNo(sel.n) + '. ' + t('stage.' + sel.n)));
     mn.appendChild(document.createTextNode(' · ' + t('mapNote', { y: sel.year, note: t('stage.' + sel.n + '.note') })));
     mn.appendChild(el('span', 'map-real', t('mapReal', { p: t('real.' + sel.castle) })));   // v1.23.0 where it is today

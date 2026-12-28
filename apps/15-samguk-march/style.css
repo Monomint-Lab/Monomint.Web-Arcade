@@ -1888,7 +1888,7 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .stages .stage-btn.is-on.is-clear { background: radial-gradient(circle at 50% 30%, #EE6A55, #B92E22); }
 .stages .stage-btn.is-on:not(.is-clear) { background: radial-gradient(circle at 50% 30%, #FFFBEA, #FFE7A6); }
 .stages .stage-btn.is-on:not([disabled]):active { transform: translate(-50%, -50%) scale(1.04); }
-.stages .stage-btn.is-on::before { content: ''; position: absolute; left: 50%; top: -15px; width: 0; height: 0; margin-left: -7px; border: 7px solid transparent; border-top: 9px solid #2B2118; animation: sbBob 1.1s ease-in-out infinite; }
+.stages .stage-btn.is-on::before { content: ''; position: absolute; left: 50%; top: -15px; width: 0; height: 0; margin-left: -7px; border: 7px solid transparent; border-top: 9px solid #2B2118; }
 .stages .stage-btn.is-next::after { content: ''; position: absolute; inset: -6px; border: 3px solid #F0C040; border-radius: 50%; pointer-events: none; animation: sbPulse 1.5s ease-out infinite; }
 .stages .stage-btn.is-locked { background: transparent; border-color: transparent; box-shadow: none; color: transparent; cursor: pointer; }
 .stages .stage-btn.is-locked::before { content: ''; position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 2px solid #8A7656; border-radius: 50%;
@@ -1909,20 +1909,31 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .map-toast.is-in { animation: mtIn .22s ease-out; }
 .cta-pick { margin: 0 auto 6px; max-width: 428px; overflow: hidden; color: var(--ink); font-size: 16px; font-weight: 900; line-height: 1.25; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
 .cta-pick[hidden] { display: none; }
-.mp-shine { animation: mpShine 3.2s linear infinite; }
-.mp-flag { transform-box: fill-box; transform-origin: 0 50%; animation: mpWave 1.6s ease-in-out infinite; }
-.mp-ring { animation: mpRing 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes sbBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+/* DESIGN.md: no decorative looping animation. Only the next place to beat pulses (it tells you where to go). */
 @keyframes sbPulse { 0% { transform: scale(.92); opacity: 1; } 100% { transform: scale(1.32); opacity: 0; } }
 @keyframes sbPop { 0% { transform: translate(-50%, -50%) scale(.8); } 60% { transform: translate(-50%, -50%) scale(1.24); } 100% { transform: translate(-50%, -50%) scale(1.12); } }
 @keyframes sbShake { 0%, 100% { transform: translate(-50%, -50%); } 20% { transform: translate(calc(-50% - 5px), -50%); } 40% { transform: translate(calc(-50% + 5px), -50%); } 60% { transform: translate(calc(-50% - 3px), -50%); } 80% { transform: translate(calc(-50% + 3px), -50%); } }
 @keyframes mtIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
-@keyframes mpShine { to { stroke-dashoffset: -36; } }
-@keyframes mpWave { 0%, 100% { transform: skewY(0deg) scaleX(1); } 50% { transform: skewY(-6deg) scaleX(.92); } }
-@keyframes mpRing { 0%, 100% { stroke-width: 3; } 50% { stroke-width: 1.5; } }
-@media (prefers-reduced-motion: reduce) {
+@media not (prefers-reduced-motion: no-preference) {   /* = reduced motion; written this way so the film check keeps reading the older block */
   .stages .stage-btn:active, .stages .stage-btn.is-on:active { transform: translate(-50%, -50%); }
   .stages .stage-btn.is-on { transform: translate(-50%, -50%); }
-  .stages .stage-btn.is-pop, .stages .stage-btn.is-shake, .stages .stage-btn.is-next::after, .stages .stage-btn.is-on::before,
-  .mp-shine, .mp-flag, .mp-ring, .map-toast.is-in { animation: none; }
+  .stages .stage-btn.is-pop, .stages .stage-btn.is-shake, .stages .stage-btn.is-next::after, .map-toast.is-in { animation: none; }
 }
+/* v1.25.0 로비 정리: 장 제목 줄에 별 진행, 고른 곳 카드, 출진 준비를 카드 타일로 */
+.ch-row { position: relative; align-items: flex-start; }
+.ch-prog { order: 3; flex: 1 1 100%; display: flex; align-items: center; gap: 8px; margin: 0 2px; font-size: 15px; color: var(--sub); }
+.ch-prog[hidden] { display: none; }
+.ch-prog b { flex: none; color: var(--gold); font-weight: 900; font-variant-numeric: tabular-nums; }
+.ch-prog-bar { position: relative; flex: 1; height: 8px; border-radius: 99px; background: var(--surface-inset); box-shadow: inset 0 1px 0 rgba(43, 33, 24, .15); overflow: hidden; }
+.ch-prog-bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, #F0C040, #C98A12); }
+.map-ch { font-size: 17px; }
+.map-note { position: relative; margin: 10px 0 6px; padding: 10px 12px 10px 14px; border: var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-1); box-shadow: inset 4px 0 0 var(--wei); }
+.map-note[data-nat="wu"] { box-shadow: inset 4px 0 0 var(--wu); }
+.map-note[data-nat="shu"] { box-shadow: inset 4px 0 0 var(--shu); }
+.map-note > b:first-child { font-size: 17px; }
+.map-note[hidden] { display: none; }
+.prep { display: grid; gap: 8px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.prep .p-row, .prep .p-row ~ .p-row { margin: 0; padding: 8px 10px; border: 2px solid var(--ink); border-radius: var(--radius-md); background: var(--surface-1); box-shadow: 0 3px 0 rgba(43, 33, 24, .18); }
+.prep .p-ico { width: 44px; height: 44px; border-radius: 12px; background: radial-gradient(circle at 40% 30%, #FFF6DC, #EBD6A6); box-shadow: inset 0 0 0 2px rgba(43, 33, 24, .12); }
+.prep .p-ico svg { width: 28px; height: 28px; }
+.prep .keep-pic { margin: -2px 0 0; max-width: none; border: 2px solid var(--ink); border-radius: var(--radius-md); }

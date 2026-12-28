@@ -17,8 +17,8 @@
       noHint: '노힌트', noMiss: '노실수', hints: '힌트 {n}', misses: '실수 {n}', streak: '{n}일 연속',
       head: '👑 킹받는 퀸 · {name} · {n}×{n}',
       ask: '내 기록 깰 수 있음?',
-      'reply.win': '되갚았다! 나 {mine} · 너 {theirs}. 또 덤벼 봐',
-      'reply.lose': '이번 판은 네 승. 너 {theirs} · 나 {mine}. 다음엔 안 봐줌',
+      'reply.win': '되갚았다! 나 {mine} · 너 {theirs}. 또 덤벼 봐 ㅋ',
+      'reply.lose': '이번 판은 네 승. 너 {theirs} · 나 {mine}. 다음엔 안 봐줌 ㅋ',
       'reply.tie': '{mine} 동점?! 이건 승부를 더 봐야겠는데',
       'vs.win': '친구보다 {d} 빠르게 컷!', 'vs.lose': '{d} 차이! 아깝다', 'vs.tie': '동점! 이게 된다고?',
       'again.win': '역도전장 보내기 ⚔️', 'again.lose': '한 판 더 설욕하기', 'again.tie': '결판 도전장 보내기 ⚔️',
@@ -32,7 +32,7 @@
       'dare.ask': '내 기록 깰 수 있음?',
       'dare.rule': '줄·열·색마다 👑 하나 · 붙으면 땡',
       send: '결과 공유 · 도전장 보내기', sendShort: '결과 공유', revenge: '되갚아주기 ⚔️',
-      shared: '보냈어요', copied: '복사했어요. 붙여 넣어 보내세요', manual: '아래 글을 길게 눌러 복사하세요', manualLabel: '공유할 글'
+      shared: '보냈어!', copied: '복사 완료! 붙여넣어 보내 봐', manual: '아래 글을 길게 눌러서 복사해!', manualLabel: '공유할 글'
     },
     en: {
       app: 'Queenraged',
@@ -61,7 +61,7 @@
       'dare.ask': 'Can you beat my time?',
       'dare.rule': '1 👑 per row, column, color · no touching',
       send: 'Share & challenge', sendShort: 'Share result', revenge: 'Payback ⚔️',
-      shared: 'Sent', copied: 'Copied. Paste it to a friend', manual: 'Press and hold the text below to copy', manualLabel: 'Text to share'
+      shared: 'Sent!', copied: 'Copied! Paste it and send it off', manual: 'Press and hold the text below to copy!', manualLabel: 'Text to share'
     }
   };
   function tr(lang, key, vars) {

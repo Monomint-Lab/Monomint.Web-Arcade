@@ -46,12 +46,12 @@ REPLACE = {
     "19": [
         ("game.js", "var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';", "var BASE_URL = '';"),
         ("game.js", "o.url = P.onPortal ? (P.pageUrl || '') : Share.link(BASE_URL, o);", "o.url = '';"),
-        ("guide.html", "광고 보상 버튼은 보상형 광고 공급자가 연결된 뒤에만 나타나며, 지금은 연결되어 있지 않습니다.", NO_ADS),
-        ("guide.html", "광고 보상은 아직 연결되어 있지 않습니다.", NO_ADS),
-        ("guide.html", "보상형 광고 버튼은 광고 공급자가 연결된 뒤에만 나타납니다.", ""),
-        ("guide.html", "어제 빠뜨렸다면 다시 하루를 채워 이어 가는 복구가 있지만, 광고 보상이 연결된 뒤에 7일에 1번만 쓸 수 있습니다.", "어제 빠뜨리면 연속 일수는 1부터 다시 셉니다."),
-        ("guide.html", " 저금은 이 기기에만 남고 광고로는 채워지지 않습니다.", " 저금은 이 기기에만 남습니다."),
-        ("guide.html", "플레이 중에는 광고가 나오지 않고, 사이트 공통 광고는 화면 아래쪽에만 보일 수 있습니다.", NO_ADS),
+        ("guide.html", "광고 보상 버튼은 보상형 광고 공급자가 연결된 뒤에만 나타나고, 지금은 연결돼 있지 않아.", NO_ADS),
+        ("guide.html", "광고 보상은 아직 연결돼 있지 않아.", NO_ADS),
+        ("guide.html", "보상형 광고 버튼은 광고 공급자가 연결된 뒤에만 나타나.", ""),
+        ("guide.html", "어제 빠뜨렸다면 다시 하루를 채워 이어 가는 복구가 있지만, 광고 보상이 연결된 뒤에 7일에 1번만 쓸 수 있어.", "어제 빠뜨리면 연속 일수는 1부터 다시 셉니다."),
+        ("guide.html", " 저금은 이 기기에만 남고 광고로는 안 채워져.", " 저금은 이 기기에만 남아."),
+        ("guide.html", "플레이 중에는 광고가 안 나오고, 사이트 공통 광고는 화면 아래쪽에만 보일 수 있어.", NO_ADS),
     ],
     "20": [
         ("game.js", "var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';", "var BASE_URL = '';"),

@@ -21,22 +21,22 @@
   /* face: [얼굴색, 옷·왕관 강조색, 눈 모양, 입 모양] */
   var CHAPTERS = [
     { color: '#9fd486', face: ['#ffd9b8', '#e8689a', 'sleepy', 'yawn'], rule: { hearts: 2 },
-      ko: { land: '꽃잠 들판', boss: '하품 여왕', intro: '하암… 2번 틀리기 전에 끝내 줄래요?', miss: '하암, 지루해지려고 해요.', beaten: '…방금 눈 떴는데 벌써 졌어요?' },
-      en: { land: 'Napping Meadow', boss: 'Queen Yawnabel', intro: 'Yaaawn… Finish before your second slip, would you?', miss: 'Yawn. You are boring me.', beaten: '…I just opened my eyes and I lost?' } },
+      ko: { land: '꽃잠 들판', boss: '하품 여왕', intro: '하암… 2번 틀리기 전에 끝내 줄래?', miss: '하암, 슬슬 지루해지려고 해.', beaten: '…방금 눈 떴는데 벌써 졌어?' },
+      en: { land: 'Napping Meadow', boss: 'Queen Yawnabel', intro: 'Yaaawn… wrap it up before you slip twice, \'kay?', miss: 'Yaaawn… you\'re boring me.', beaten: '…I just opened my eyes and I lost?' } },
     { color: '#ffd36b', face: ['#f2b98a', '#c9721f', 'wide', 'grin'], rule: { hearts: 2 },
-      ko: { land: '모래시계 사막', boss: '재촉 여왕', intro: '아직이에요? 아직? 아직이냐고요!', miss: '똑딱똑딱, 그 시간에 틀리기까지?', beaten: '치, 모래시계를 거꾸로 놨네!' },
-      en: { land: 'Hourglass Dunes', boss: 'Queen Hurrydot', intro: 'Done yet? Yet? I said, done YET?', miss: 'Tick tock. All that time and still wrong?', beaten: 'Hmph. Someone flipped my hourglass!' } },
+      ko: { land: '모래시계 사막', boss: '재촉 여왕', intro: '아직? 아직?? 아직이냐고!', miss: '똑딱똑딱, 그 시간에 틀리기야?', beaten: '치, 모래시계를 거꾸로 놨네!' },
+      en: { land: 'Hourglass Dunes', boss: 'Queen Hurrydot', intro: 'Done yet? Yet? I said, done YET?!', miss: 'Tick tock. All that time and still wrong?', beaten: 'Hmph. Someone flipped my hourglass!' } },
     { color: '#c0a47c', face: ['#e9c9a0', '#8a4fb0', 'side', 'smirk'], rule: { hearts: 3, noAuto: true },
-      ko: { land: '버섯 수다 늪', boss: '참견 여왕', intro: '자동 ×는 압수! 내가 지켜볼게요.', miss: '어머어머, 거기 둔 거 다 소문낼게요.', beaten: '흥, 혼자서도 잘하네. 소문은 안 낼게요.' },
-      en: { land: 'Gossip Marsh', boss: 'Queen Nosyweed', intro: 'Auto × is confiscated! I will be watching.', miss: 'Oh my. Everyone is hearing about that move.', beaten: 'Fine, you manage alone. I will keep it quiet.' } },
+      ko: { land: '버섯 수다 늪', boss: '참견 여왕', intro: '자동 ×는 압수! 내가 지켜볼게 ㅋ', miss: '어머어머, 거기 둔 거 다 소문낼 거야 ㅋ', beaten: '흥, 혼자서도 잘하네? 소문은 안 낼게 ㅋ' },
+      en: { land: 'Gossip Marsh', boss: 'Queen Nosyweed', intro: 'Auto × is confiscated! And I\'ll be watching~', miss: 'Oh my. Everyone\'s going to hear about that move.', beaten: 'Fine, you manage alone. I\'ll keep it quiet. Maybe.' } },
     { color: '#8fc3f0', face: ['#e4eefc', '#3f7fc4', 'closed', 'flat'], rule: { hearts: 2, noAuto: true },
-      ko: { land: '거울 얼음성', boss: '시치미 여왕', intro: '자동 ×요? 그런 거 처음 듣는데요.', miss: '전 아무것도 안 했어요. 당신이 틀린 거예요.', beaten: '진 게 아니라 져 준 거예요. 아마도.' },
-      en: { land: 'Mirror Ice Keep', boss: 'Queen Shrugelle', intro: 'Auto ×? Never heard of such a thing.', miss: 'I did nothing. That mistake is all yours.', beaten: 'I did not lose. I let you win. Probably.' } },
+      ko: { land: '거울 얼음성', boss: '시치미 여왕', intro: '자동 ×? 그런 거 처음 듣는데?', miss: '난 아무것도 안 했거든? 네가 틀린 거야.', beaten: '진 게 아니라 져 준 거야. 아마도 ㅋ' },
+      en: { land: 'Mirror Ice Keep', boss: 'Queen Shrugelle', intro: 'Auto ×? Never heard of such a thing.', miss: 'I did nothing! That mistake is all yours.', beaten: 'I didn\'t lose — I let you win. Probably.' } },
     { color: '#cdaaf0', face: ['#ffcfae', '#2f8f86', 'wink', 'grin'], rule: { hearts: 2, noHint: true },
-      ko: { land: '뜬구름 항구', boss: '허풍 여왕', intro: '힌트 없이 날 이긴 사람은 만 명뿐이죠!', miss: '내가 눈 감고 둬도 그것보단 낫겠다!', beaten: '만 한 번째라니… 숫자를 다시 세야겠군.' },
-      en: { land: 'Pufftop Harbor', boss: 'Queen Blusterby', intro: 'Only ten thousand have ever beaten me without hints!', miss: 'I could do better with my eyes shut!', beaten: 'Number ten thousand and one… I must recount.' } },
+      ko: { land: '뜬구름 항구', boss: '허풍 여왕', intro: '힌트 없이 날 이긴 사람이 만 명뿐이거든!', miss: '내가 눈 감고 둬도 그것보단 낫겠다!', beaten: '만 한 번째라니… 다시 세어 봐야겠네.' },
+      en: { land: 'Pufftop Harbor', boss: 'Queen Blusterby', intro: 'Only ten thousand people have ever beaten me without hints!', miss: 'I could do better with my eyes shut!', beaten: 'Number ten thousand and one… I need a recount.' } },
     { color: '#ff9e8a', face: ['#ffd9b8', '#c93a27', 'angry', 'smirk'], rule: { hearts: 1, noHint: true },
-      ko: { land: '별왕관 궁전', boss: '킹받네 대여왕', intro: '하트 하나, 힌트 없음. 울어도 안 봐줘요.', miss: '푸핫! 그걸 노렸던 거예요?', beaten: '아 진짜 킹받네!! …이 왕관, 가져가요.' },
+      ko: { land: '별왕관 궁전', boss: '킹받네 대여왕', intro: '하트 하나, 힌트 없음. 울어도 안 봐줄 거야.', miss: '푸핫! 그걸 노렸던 거야?', beaten: '아 진짜 킹받네!! …이 왕관, 가질래?' },
       en: { land: 'Starcrown Palace', boss: 'Empress Grrrace', intro: 'One heart. No hints. Cry all you like.', miss: 'Ha! Was that your master plan?', beaten: 'Ugh, I am SO mad!! …Fine. Take the crown.' } }
   ];
 
@@ -48,7 +48,7 @@
       twistHearts: '하트 {h}개', twistHint: '힌트 봉인', twistAuto: '자동 × 압수', hintOff: '힌트 봉인',
       win: '{s} 정복!', winBoss: '{boss} 격파!', winAll: '모든 왕국 정복!',
       c1: '클리어', c2: '실수·힌트 0', c3: '{time} 안에', stars: '별 3개 중 {n}개',
-      next: '다음 스테이지 ▶ {s}', retry: '다시 도전', map: '지도 보기', newLand: '새 왕국이 열렸어요: {land}', left: '{boss}까지 {n}판'
+      next: '다음 스테이지 ▶ {s}', retry: '다시 도전', map: '지도 보기', newLand: '새 왕국 열림! {land}', left: '{boss}까지 {n}판'
     },
     en: {
       title: 'Kingdom Conquest', entry: 'Kingdom Conquest', go: 'Continue · {s}', again: 'Play again from {s}', close: 'Close', total: '{a}/{b} stars',

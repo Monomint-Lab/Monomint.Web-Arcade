@@ -264,7 +264,7 @@
       box.innerHTML = list.map(function (x) {
         return '<span class="q-chip" role="listitem" data-ch="' + x.ch + '" style="--c:' + UI.art.PAPER[x.i] + '">' +
           '<svg class="q-chip-sym" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="#2b1d12">' + UI.symPath(x.i) + '</svg>' +
-          '<b class="q-chip-ok" aria-hidden="true">✓</b></span>';
+          '<svg class="q-chip-ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5 10 17.5 19 7"/></svg></span>';
       }).join('');
       box.setAttribute('data-sig', sig);
     }

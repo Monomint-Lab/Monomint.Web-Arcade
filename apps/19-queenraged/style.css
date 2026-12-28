@@ -521,3 +521,90 @@ button:focus-visible { outline: 3px solid var(--mm-mint); outline-offset: 2px; }
   .q-chip, .q-chip-ok, #board .mmg-cell.q-start::after, .q-start-tag, #board.mmg:not(.mmg-done) .mmg-s-place .mmg-glyph { animation: none !important; transition: none !important; }
   #board.q-start--out .mmg-cell.q-start::after, #board.q-start--out .q-start-tag { display: none; }
 }
+
+/* ============================================================================
+   v2.1.1 — 종이 스티커 버튼 입체감 · 인라인 SVG 아이콘 통일 · 눌림 피드백
+   ============================================================================ */
+
+/* 공통 눌림 손맛: 딱 3px 내려앉고 바로 돌아온다 */
+.icon-btn, .menu-btn, .rules-btn, .levels button, .q-modes button, .tool, .q-rib, .q-item, .q-days button, .mm-btn, .q-hud-say, .hud .mm-lang-btn {
+  transition: transform .08s ease, box-shadow .08s ease, background-color .14s ease, color .14s ease, border-color .14s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* 인라인 SVG 아이콘: 선 굵기·모서리를 한 벌로 (왕관은 자기 색/선을 그대로 씀) */
+.q-ic { width: 18px; height: 18px; flex: none; display: block; }
+.q-ic:not(.q-ic--crown) { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.q-ic--crown { width: 19px; height: 19px; }
+.q-ic--down { width: 16px; height: 16px; color: var(--q-red); stroke-width: 3; }
+
+/* 소리 버튼도 메뉴·규칙과 같은 종이 스티커로 */
+.hud .icon-btn { border-radius: var(--q-cut); background: var(--mm-bg-2); color: var(--mm-ink); box-shadow: 2px 3px 0 var(--q-sh); }
+.hud .icon-btn[aria-pressed="false"] { background: #f1e2bb; color: var(--mm-dim); }
+.hud .icon-btn:active { transform: translate(2px, 3px); box-shadow: 0 0 0 var(--q-sh); }
+.hud .mm-lang-btn { border-radius: var(--q-cut); box-shadow: 2px 3px 0 var(--q-sh); }
+.hud .mm-lang-btn:active { transform: translate(2px, 3px); box-shadow: 0 0 0 var(--q-sh); }
+.menu-btn:active, .rules-btn:active { transform: translate(2px, 3px); box-shadow: 0 0 0 var(--q-sh); }
+
+/* 난이도 탭: 고른 탭만 노란 스티커가 살짝 떠오르고, 누르면 톡 내려앉는다 */
+.levels { padding: 3px; gap: 5px; border-radius: 10px 18px 11px 16px; }
+.levels button { border-radius: 9px 13px 9px 12px; }
+.levels button:active { transform: translateY(1px); background: #f6e7c4; }
+.levels button[aria-pressed="true"] { box-shadow: 0 3px 0 #e0aa32, inset 0 1px 0 rgba(255,255,255,.6); transform: translateY(-1px); }
+.levels button[aria-pressed="true"]:active { transform: translateY(2px); box-shadow: 0 1px 0 #e0aa32; }
+
+/* 입력 방식 칩 [× 표시 | 👑 왕관 | ↻ 순환]: 같은 규칙의 작은 스티커 */
+.chips.q-modes { padding: 3px; gap: 5px; border-radius: 10px 18px 11px 16px; }
+.q-modes button { gap: 5px; border-radius: 9px 13px 9px 12px; }
+.q-modes button:active { transform: translateY(1px); background: #f6e7c4; }
+.q-modes button[aria-pressed="true"] { box-shadow: 0 3px 0 #e0aa32, inset 0 1px 0 rgba(255,255,255,.6); transform: translateY(-1px); }
+.q-modes button[aria-pressed="true"]:active { transform: translateY(2px); box-shadow: 0 1px 0 #e0aa32; }
+.q-modes #zenBtn[aria-pressed="true"] { box-shadow: 0 3px 0 var(--mm-mint-dim), inset 0 1px 0 rgba(255,255,255,.25); }
+.q-modes #zenBtn[aria-pressed="true"]:active { box-shadow: 0 1px 0 var(--mm-mint-dim); }
+
+/* 도구 줄: 크게 떠 있는 종이 스티커, 누르면 3px 꾹 */
+.tools { gap: 7px; grid-template-columns: repeat(3, 1fr) 74px; }
+.tool { min-height: 52px; gap: 2px; border-radius: 9px 15px 10px 14px; box-shadow: 0 4px 0 var(--q-sh), inset 0 1px 0 rgba(255,255,255,.65); }
+.tool:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--q-sh); }
+.tool--hint { box-shadow: 0 4px 0 var(--mm-mint-dim), inset 0 1px 0 rgba(255,255,255,.28); }
+.tool--hint:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--mm-mint-dim); }
+.tools .tool--auto { border-radius: 9px 15px 10px 14px; background: var(--mm-bg-2); box-shadow: 0 4px 0 var(--q-sh), inset 0 1px 0 rgba(255,255,255,.65); }
+.tools .tool--auto:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--q-sh); }
+.tool:disabled { transform: none; box-shadow: none; }
+.tool svg { width: 20px; height: 20px; }
+
+/* 진행 칩 완료 표시: 글자 ✓ 대신 동그라미 민트 배지 안 체크 SVG */
+.q-chip.is-done .q-chip-ok { display: block; flex: none; width: 14px; height: 14px; padding: 2px; border-radius: 50%; background: var(--mm-mint); box-sizing: content-box; fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; animation: q-chip-pop .34s cubic-bezier(.2,1.6,.4,1) both; }
+.q-chips[data-n="7"] .q-chip.is-done .q-chip-ok, .q-chips[data-n="8"] .q-chip.is-done .q-chip-ok { width: 12px; height: 12px; padding: 1.5px; }
+.q-rib-first .q-ic { margin-top: 1px; }
+
+/* 여왕 말풍선·리본·메뉴 항목도 같은 종이 눌림 */
+.q-hud-say:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--q-sh); }
+.q-rib:active { transform: translate(2px, 3px); box-shadow: 0 0 0 var(--q-sh); }
+.q-item { border-radius: 9px 15px 10px 14px; box-shadow: 2px 3px 0 var(--q-sh); }
+.q-item:active { transform: translate(2px, 3px); box-shadow: 0 0 0 var(--q-sh); }
+.q-days button { box-shadow: 2px 3px 0 var(--q-sh); }
+.q-days button:active { transform: translate(2px, 3px); box-shadow: 0 0 0 var(--q-sh); }
+
+/* 보조 버튼(흰색)도 종이 테두리를 살짝 보여 입체감을 맞춘다 */
+.mm-btn--ghost, .mm-btn--ghost:hover { border-color: #e8d5a7; }
+
+/* 좁은 폰: 도구 줄 간격만 살짝 줄여 한 화면 유지 */
+@media (max-width: 359px) {
+  .tools { gap: 5px; grid-template-columns: repeat(3, 1fr) 70px; }
+  .levels, .chips.q-modes { gap: 4px; padding: 2px; }
+}
+
+/* 낮은 세로 화면: 3px 여유가 아쉬울 때는 패딩을 한 단계 접는다 */
+@media (max-height: 760px) and (max-aspect-ratio: 5/4) {
+  .levels, .chips.q-modes { padding: 2px; gap: 4px; }
+  .tool { box-shadow: 0 3px 0 var(--q-sh); }
+  .tool--hint { box-shadow: 0 3px 0 var(--mm-mint-dim); }
+}
+
+/* 390×844 한 화면 수납 유지: 버튼이 통통해진 6px를 세로 간격에서 되찾는다 */
+@media (max-width: 480px) and (max-aspect-ratio: 5/6) {
+  .main { gap: 3px; }
+  .foot { margin-top: 0; }
+}

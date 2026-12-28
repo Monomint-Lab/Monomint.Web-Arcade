@@ -55,9 +55,10 @@ test('richer map drawn in code: fields, ranges, forests, fog, land colours, our 
   assert.ok(!/\.(png|jpe?g|webp|gif)/.test(body), 'no picture files');
 });
 
-test('no decorative looping animation besides the next-place pulse (DESIGN.md)', () => {
+test('only two loops: the next-place pulse and the 출진 sheen (owner asked for bling), both off with reduced motion', () => {
   const block = C.slice(C.indexOf('v1.25.0 지도 새 단장'));
-  const loops = block.match(/animation:[^;]*infinite/g) || [];
-  assert.strictEqual(loops.length, 1, loops.join(' | '));
+  const loops = (block.match(/animation:[^;]*infinite/g) || []).map((x) => x.split(' ')[1]).sort();
+  assert.deepStrictEqual(loops, ['bmSheen', 'sbPulse'], loops.join(' | '));
   assert.ok(/not \(prefers-reduced-motion: no-preference\)[\s\S]*is-next::after/.test(block), 'the pulse stops with reduced motion');
+  assert.ok(/not \(prefers-reduced-motion: no-preference\) \{ \.btn-main::after \{ animation: none;/.test(block), 'the sheen stops with reduced motion');
 });

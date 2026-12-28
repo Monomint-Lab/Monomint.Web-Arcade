@@ -12,18 +12,18 @@
     var en = o.en, base = o.mode === 'base';
     var head = (en ? 'Crush Pushover ' : '썸 밀당 ') + (base ? (en ? 'Board ' : '기본 판 ') + o.board : o.date);
     var score = base
-      ? (o.hurt ? '🩹' : '🛡️') + (en ? ' Held out ' + o.par + ' turns' : ' ' + o.par + '턴 버티기 성공')
+      ? (o.hurt ? '🩹' : '🛡️') + (en ? ' Held out ' + o.par + ' turns!' : ' ' + o.par + '턴 버티기 성공!')
       : hearts(o.turns, o.par) + (en ? ' Turns ' + o.turns + '/' + o.par + ' · undos ' + o.undos : ' ' + o.turns + '/' + o.par + '턴 · 되돌리기 ' + o.undos);
     var extra = [];
     if (o.mode === 'daily' && o.streak) { extra.push('🔥 ' + (en ? o.streak + '-day streak' : '연속 ' + o.streak + '일')); }
     if (o.found) { extra.push('📖 ' + (en ? 'Album ' : '도감 ') + o.found + '/' + o.total); }
     var call = base ? (en ? 'No install — can you hold out too? 👉' : '설치 없이 바로 도전! 너도 버틸 수 있어? 👉')
-      : (en ? 'I did it in ' + o.turns + ' turn(s). No install — can you beat me? 👉' : '나는 ' + o.turns + '턴! 설치 없이 바로, 너는 몇 턴에 고백할 수 있어? 👉');
+      : (en ? 'I did it in ' + o.turns + ' turn(s) — can you beat me? No install, just tap 👉' : '나 ' + o.turns + '턴에 고백 성공 ㅋ 설치 없이 바로, 너는 몇 턴? 👉');
     return [head + ' 💘', (o.ending ? o.ending + ' ' : '') + o.rank, score, extra.join(' · '), call, o.url].filter(Boolean).join('\n');
   }
   function verdict(mine, friend, en) {
     var k = mine < friend ? 0 : mine === friend ? 1 : 2;
-    var v = en ? ['You win! 🏆', "It's a tie 🤝", 'Your friend was faster 😤'] : ['내가 이겼다! 🏆', '비겼어요 🤝', '친구가 더 빨랐어요 😤'];
+    var v = en ? ['You win! 🏆', "It's a tie 🤝", 'Your friend was faster 😤'] : ['내가 이겼다! 🏆', '비겼어 🤝', '친구가 더 빨랐어 😤'];
     return (en ? 'Friend ' + friend + ' vs me ' + mine + ' — ' : '친구 ' + friend + '턴 vs 나 ' + mine + '턴 — ') + v[k];
   }
 
@@ -84,9 +84,9 @@
       try { if (typeof root.gtag === 'function') { root.gtag('event', 'share', { app_id: '20-pushover', method: method }); } } catch (e) { /* 무시 */ }
     }
     function copy() {
-      if (!nav.clipboard || !nav.clipboard.writeText) { toast(en ? 'Could not copy' : '복사하지 못했어요'); return; }
-      nav.clipboard.writeText(msg).then(function () { toast(en ? 'Challenge copied!' : '도전장을 복사했어요'); note('dare_copy'); },
-        function () { toast(en ? 'Could not copy' : '복사하지 못했어요'); });
+      if (!nav.clipboard || !nav.clipboard.writeText) { toast(en ? 'Could not copy…' : '복사 실패…'); return; }
+      nav.clipboard.writeText(msg).then(function () { toast(en ? 'Dare copied!' : '도전장 복사 완료!'); note('dare_copy'); },
+        function () { toast(en ? 'Could not copy…' : '복사 실패…'); });
     }
     if (nav.share) { nav.share({ text: msg }).then(function () { note('dare_share'); }, function (err) { if (!err || err.name !== 'AbortError') { copy(); } }); return; }
     copy();
@@ -113,7 +113,7 @@
     last = d.info ? d : null;
     btn.hidden = !last;
     retry.classList.toggle('mm-btn--ghost', !!last);
-    if (last) { btn.textContent = d.info.en ? '💌 Challenge a friend' : '💌 친구에게 도전장 보내기'; }
+    if (last) { btn.innerHTML = root.PushChars.icon('mail') + '<span>' + (d.info.en ? 'Challenge a friend' : '친구에게 도전장 보내기') + '</span>'; }
     vs.hidden = !(last && d.dare > 0 && d.info.mode !== 'base');
     if (!vs.hidden) { vs.textContent = verdict(d.info.turns, d.dare, d.info.en); }
   });

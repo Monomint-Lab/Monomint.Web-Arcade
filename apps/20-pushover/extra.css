@@ -225,3 +225,189 @@ body{min-height:100svh}
 @keyframes po-slamx{0%,35%{transform:none}45%,80%{transform:scale(.68,1.12)}100%{transform:none}}
 @keyframes po-slamy{0%,35%{transform:none}45%,80%{transform:scale(1.14,.68)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.po-unit.is-slammed.slam-E,.po-unit.is-slammed.slam-W,.po-unit.is-slammed.slam-N,.po-unit.is-slammed.slam-S{animation:none}}
+
+/* ============================================================================
+   v1.15.0 — 종이 스티커 버튼 입체감 · 인라인 SVG 아이콘 · 390×844 한 화면 수납 · PC 가로 균형
+   ============================================================================ */
+
+/* 인라인 SVG 아이콘 한 벌: 선 굵기·모서리 통일 (24×24 · 2.4 · 둥근 끝) */
+.po-ic { width: 18px; height: 18px; flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.po-ic--sm { width: 15px; height: 15px; vertical-align: -2px; }
+.icon-btn .po-ic { width: 22px; height: 22px; }
+.title-heart { width: 24px; height: 24px; margin-right: 5px; vertical-align: -3px; fill: #ff6b9d; stroke: #8a1a3e; stroke-width: 1.6; stroke-linejoin: round; }
+
+/* 누르는 손맛: 3px 내려앉고 바로 돌아온다 */
+.icon-btn, .mini, .chip, .tool, .go, .mm-btn, .share .btn, .po-meta-row button, .po-tabs button, .po-week, .po-next-friend, .hud .mm-lang-btn {
+  transition: transform .08s ease, box-shadow .08s ease, background-color .14s ease, color .14s ease, border-color .14s ease;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+
+/* 상단 HUD: 도움말·소리·KR/EN 도 종이 스티커 */
+.hud-right { gap: 6px; }
+.hud .icon-btn, .hud .mm-lang-btn { border: 1.5px solid #ffb3c8; border-radius: 11px 15px 11px 14px; background: #fff; color: #5a1836; box-shadow: 0 3px 0 #ffb3c8, inset 0 1px 0 #fff; }
+.hud .icon-btn:active, .hud .mm-lang-btn:active { transform: translateY(3px); box-shadow: 0 0 0 #ffb3c8; }
+.hud .icon-btn[aria-pressed="false"] { background: #f3dbe3; color: #7a3553; }
+.mm-pill { box-shadow: 0 2px 0 #ffd1df, inset 0 1px 0 #fff; font-weight: 800; }
+
+/* 작은 버튼(건너뛰기·처음부터) */
+.mini { display: inline-flex; align-items: center; gap: 4px; padding: 0 10px 0 8px; border: 1.5px solid #ffb3c8; border-radius: 11px 15px 11px 14px; background: #fff; color: #5a1836; font-size: 14px; font-weight: 800; box-shadow: 0 3px 0 #ffb3c8, inset 0 1px 0 #fff; }
+.mini .po-ic { width: 15px; height: 15px; color: #c92a5c; }
+.mini:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 #ffb3c8; }
+.mini:disabled { box-shadow: 0 2px 0 #ead0d8; opacity: .6; }
+
+/* 행동 칩: 동그란 아이콘 배지 + 두 줄 글자, 고르면 핑크 스티커가 톡 올라온다 */
+.chip { gap: 6px; padding: 0 12px 0 8px; border: 2px solid #ffb3c8; border-radius: 14px 19px 15px 18px; background: #fff; box-shadow: 0 4px 0 #f3b6ca, inset 0 1px 0 #fff; }
+.chip .chip-ic { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #ffe4ee; color: #c92a5c; flex: none; }
+.chip:active { transform: translateY(3px); box-shadow: 0 1px 0 #f3b6ca; }
+.chip[aria-pressed="true"] { background: linear-gradient(180deg, #fff4f8, #ffe1ed); border-color: #c92a5c; color: #8a1a3e; box-shadow: 0 4px 0 #e2809c, inset 0 1px 0 #fff; transform: translateY(-1px); }
+.chip[aria-pressed="true"]:active { transform: translateY(2px); box-shadow: 0 1px 0 #e2809c; }
+.chip[aria-pressed="true"]::before { content: ''; flex: none; width: 17px; height: 17px; border-radius: 50%; background: #c92a5c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 12.5l4.5 4.5 8.5-9.5' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat; }
+.chip[aria-pressed="true"] .chip-ic { display: none; }
+.chip--pick { border-style: dashed; }
+.chip--pick .chip-ic { background: #e6f4ff; color: #1d4a73; }
+
+/* 확정 버튼: 통통한 핑크 스티커 */
+.go { flex-direction: row; gap: 6px; padding: 0 12px 0 10px; border-radius: 15px 21px 16px 20px; border: 2px solid #b3124f; background: linear-gradient(180deg, #e0246a, #c2185b); box-shadow: 0 5px 0 #8a1a3e, inset 0 2px 0 rgba(255,255,255,.25); }
+.go .po-ic { width: 19px; height: 19px; }
+.go .go-tx { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.12; }
+.go:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #8a1a3e; }
+.go:disabled { background: #f6d5df; border-color: #f6d5df; color: #8a5468; box-shadow: 0 2px 0 #f0c5d3; }
+.go.is-danger { background: linear-gradient(180deg, #f59e0b, #d97706); border-color: #b45309; box-shadow: 0 5px 0 #92400e; }
+.go.is-danger:active:not(:disabled) { box-shadow: 0 2px 0 #92400e; }
+
+/* 도구 줄: 아이콘 + 두 줄 글자 */
+.tools { gap: 7px; }
+.tool { flex-direction: row; align-items: center; justify-content: center; gap: 5px; padding: 0 6px; border: 1.5px solid #ffb3c8; border-radius: 14px 19px 15px 18px; background: #fff; box-shadow: 0 4px 0 #f3b6ca, inset 0 1px 0 #fff; }
+.tool > .po-ic { width: 18px; height: 18px; color: #c92a5c; }
+.tool .tool-tx { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.12; text-align: left; min-width: 0; }
+.tool .tool-tx b { font-size: 14.5px; font-weight: 800; white-space: nowrap; }
+.tool .tool-tx small { font-size: 10.5px; font-weight: 700; color: #a04a68; white-space: nowrap; }
+.tool:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #f3b6ca; }
+.tool:disabled { background: #fbeef3; border-color: #f3cdd9; color: #a88897; box-shadow: 0 2px 0 #f1d7e0; }
+.tool:disabled > .po-ic { color: #c09fb0; }
+
+/* 결과·실패·도움말·도감·공유 버튼도 같은 종이 스티커 */
+.mm-btn, .share .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 14px 19px 15px 18px; }
+.mm-btn .po-ic, .share .btn .po-ic, .po-dare .po-ic { width: 18px; height: 18px; }
+.banner .mm-btn:active, .lose .mm-btn:active, .result .mm-btn:active, .share .btn:active, .help .mm-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a1a3e; }
+.mm-btn--ghost:active { box-shadow: 0 1px 0 #e59ab1 !important; }
+.mm-btn:disabled { box-shadow: 0 2px 0 #e9c7d3; }
+
+/* 도감·출석 버튼과 주간 줄 */
+.po-meta-row button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 8px; border: 1.5px solid #ffb3c8; border-radius: 14px 19px 15px 18px; background: #fff; color: #5a1836; font-size: 14px; font-weight: 800; box-shadow: 0 4px 0 #f3b6ca, inset 0 1px 0 #fff; }
+.po-meta-row button .po-ic { width: 17px; height: 17px; color: #c92a5c; }
+.po-meta-row button .po-ic--flame { color: #e8663d; }
+.po-meta-row button:active { transform: translateY(3px); box-shadow: 0 1px 0 #f3b6ca; }
+.po-week { border: 1.5px solid #ffb3c8; background: rgba(255,255,255,.85); box-shadow: 0 3px 0 #ffd1df; }
+.po-week .po-ic--wk { width: 15px; height: 15px; fill: #fff; stroke: #fff; stroke-width: 1.6; }
+
+/* 말풍선·알림·도감 카드 */
+.po-say { border-radius: 20px 20px 20px 7px; padding: 7px 12px; box-shadow: 0 4px 0 rgba(90,24,54,.16), inset 0 1px 0 #fff; }
+.po-say--below { border-radius: 7px 20px 20px 20px; }
+.po-news b { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.po-news b .po-ic { color: #c92a5c; }
+.po-endic { width: 44px; height: 44px; margin: 4px auto 2px; display: block; color: #c92a5c; }
+.po-card:not(.got) .po-emoji .po-endic { color: #cbb0bc; }
+.po-tabs button { border-radius: 12px 16px 13px 15px; box-shadow: 0 3px 0 #f3b6ca; }
+.po-tabs button:active { transform: translateY(2px); box-shadow: 0 1px 0 #f3b6ca; }
+.po-tabs button[aria-pressed="true"] { box-shadow: 0 3px 0 #8a1a3e; }
+
+/* ---------- 폰 세로: 판 크기를 화면 높이에 맞춰 한 화면에 수납 ---------- */
+@media (max-width: 639px) {
+  #board { width: min(100%, 336px, max(288px, calc(100svh - 512px))); max-width: none; margin-inline: auto; }
+}
+@media (max-width: 639px) and (max-height: 700px) {
+  #board { width: min(100%, 336px, max(288px, calc(100svh - 430px))); }
+}
+@media (max-width: 480px) and (min-height: 760px) {
+  .app { padding-left: 10px; padding-right: 10px; padding-bottom: 8px; }
+  .main { gap: 3px; }
+  .play { gap: 3px; }
+  .hud { min-height: 44px; }
+  .head { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .title { font-size: 26px; line-height: 1.15; }
+  .title-heart { width: 21px; height: 21px; margin-right: 4px; vertical-align: -2px; }
+  .tagline { font-size: 13.5px; line-height: 1.3; }
+  .quick { margin-top: 3px; }
+  .quick li { min-height: 28px; font-size: 12px; padding: 2px 5px; }
+  .quick b { width: 17px; height: 17px; font-size: 11px; }
+  .duo { gap: 18px; }
+  .main > #duo .po-face { width: 40px; height: 40px; }
+  .duo b { font-size: 17px; }
+  .statline { min-height: 44px; }
+  .stat { font-size: 13.5px; gap: 0 8px; }
+  .stat b { font-size: 18px; }
+  .mini { min-height: 44px; font-size: 13px; padding: 0 8px 0 7px; }
+  .goalline { font-size: 12.5px; padding: 3px 8px; line-height: 1.3; }
+  .sayline { min-height: 38px; font-size: 13.5px; padding: 3px 10px; line-height: 1.32; border-radius: 14px; }
+  .legend { font-size: 11.5px; gap: 2px 9px; }
+  .legend .sw { width: 14px; height: 14px; }
+  .chips { gap: 6px; }
+  .chip { min-height: 46px; gap: 5px; padding: 0 8px 0 6px; }
+  .chips-empty { min-height: 46px; padding: 0 10px; font-size: 13px; }
+  .chip .chip-ic { width: 22px; height: 22px; }
+  .chip[aria-pressed="true"]::before { width: 15px; height: 15px; background-size: 10px; }
+  .chip-tx b { font-size: 15px; }
+  .chip-tx small { font-size: 10px; }
+  .go { min-height: 46px; gap: 4px; padding: 0 8px 0 7px; }
+  .go .po-ic { width: 17px; height: 17px; }
+  .go b { font-size: 14.5px; }
+  .go small { font-size: 10px; }
+  .tool { min-height: 44px; }
+  .tool .tool-tx b { font-size: 14px; }
+  .acts { padding: 4px; border-radius: 16px; }
+  .po-meta { margin-top: 0; }
+  .po-meta-row button { min-height: 44px; font-size: 13.5px; }
+  .foot { margin-top: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 6px; }
+  .foot .mm-foot-links, .foot .mm-foot-links a, .foot .mm-foot-note { font-size: 11.5px; }
+  .foot .linkbtn { padding: 0 2px; }
+  .foot .mm-foot-links { margin: 0; line-height: 1.25; }
+  .foot .mm-foot-note { margin: 0; line-height: 1.25; }
+  .po-say { max-width: min(250px, calc(100% - 16px)); }
+  #board { width: min(100%, 336px, max(288px, calc(100svh - 513px))); }
+}
+
+/* ---------- PC 가로·큰 화면: 판을 키우고 오른쪽 안내 칸과 균형 ---------- */
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 980px) {
+  .app { max-width: 940px; padding-left: 20px; padding-right: 20px; padding-bottom: 10px; }
+  .hud { max-width: 900px; width: 100%; margin: 0 auto; }
+  .main { gap: 6px; }
+  .main > #duo { display: none; }
+  .head .title { font-size: 27px; }
+  .quick { margin-top: 4px; }
+  .play { display: grid; grid-template-columns: auto minmax(270px, 1fr); grid-template-rows: auto auto auto auto auto auto 1fr; gap: 6px 24px; }
+  .play > #board { grid-column: 1; grid-row: 1 / span 7; width: min(540px, calc(100svh - 232px)); max-width: none; }
+  .play .statline { min-height: 44px; }
+  .play .sayline { min-height: 44px; }
+  .po-meta, .po-meta-row { max-width: 520px; width: 100%; margin-left: auto; margin-right: auto; }
+  .foot { margin-top: 2px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 10px; }
+  .foot .mm-foot-links, .foot .mm-foot-links a, .foot .mm-foot-note { font-size: 12.5px; }
+  .foot .mm-foot-links, .foot .mm-foot-note { margin: 0; }
+}
+
+/* 좁은 폰(320~389px): 글꼴이 넓은 기기에서도 가로 넘침이 없도록 HUD·도구 줄·푸터·칩을 줄이거나 접는다 */
+@media (max-width: 389px) {
+  .hud, .hud-right { gap: 4px; }
+  .hud-brand { gap: 4px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
+  .hud-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hud-right { flex: none; }
+  .quick li { min-width: 0; }
+  .chips { gap: 6px; }
+  .chip { gap: 5px; padding: 0 8px 0 6px; }
+  .chip .chip-ic { width: 22px; height: 22px; }
+  .chip-tx small { font-size: 10px; }
+  .chips-empty { font-size: 12.5px; padding: 0 8px; }
+  .tools { gap: 5px; }
+  .tool { gap: 4px; padding: 0 4px; }
+  .tool > .po-ic { width: 16px; height: 16px; }
+  .tool .tool-tx b { font-size: 13px; }
+  .tool .tool-tx small { font-size: 9.5px; }
+  .foot .mm-foot-links { flex-wrap: wrap; justify-content: center; max-width: 100%; row-gap: 0; column-gap: 2px; }
+  .foot .mm-foot-links a, .foot .linkbtn { font-size: 13px; }
+  .foot .linkbtn { padding: 0 4px; }
+  .stat { min-width: 0; }
+}
+@media (max-width: 359px) {
+  .hud, .hud-right { gap: 2px; }
+  .hud .mm-pill { padding: 0 4px; letter-spacing: 0; font-weight: 700; }
+}

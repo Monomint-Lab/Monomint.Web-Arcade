@@ -2234,3 +2234,52 @@ button.hub-tile:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 1
 .ch-row { background: linear-gradient(180deg, #E5513E, #B8301F); box-shadow: inset 0 2px 0 rgba(255, 210, 190, .55), 0 3px 0 rgba(27, 40, 64, .25); }
 .ch-row .ch-btn:disabled { background: rgba(0, 0, 0, .22); color: #FFE3D8; }
 .hub-note { color: var(--sub); }
+
+/* ---------- v1.25.0 지도 표지: 동그라미 대신 깃발 방패 (대표님 12-28 16:10) ----------
+   누르는 자리는 그대로 44px 이상. 갈 수 있는 곳 흰 깃발, 깬 곳 붉은 깃발에 금테, 장 마지막 곳 금 깃발. */
+.stages .stage-btn:not(.is-locked) { width: 46px; height: 56px; padding: 0 0 12px; border: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 54'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFFFFF'/%3E%3Cstop offset='1' stop-color='%23D6E4F7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M6 3h32v33L22 51 6 36z' fill='url%28%23g%29' stroke='%230E2350' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M9.5 6.5h25v28L22 46 9.5 34.5z' fill='none' stroke='%237FA6DD' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M10 7.5h11' stroke='%23FFFFFF' stroke-opacity='.7' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  box-shadow: none; filter: drop-shadow(0 3px 0 rgba(14, 35, 80, .45)); color: #1B2840; }
+.stages .stage-btn:not(.is-locked) b { font-size: 17px; line-height: 1; }
+.stages .stage-btn:not(.is-locked) span { margin-top: 3px; font-size: 9px; color: #D98E10; }
+.stages .stage-btn.is-clear { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 54'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23F0614D'/%3E%3Cstop offset='1' stop-color='%23A8261C'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M6 3h32v33L22 51 6 36z' fill='url%28%23g%29' stroke='%230E2350' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M9.5 6.5h25v28L22 46 9.5 34.5z' fill='none' stroke='%23FFD76A' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M10 7.5h11' stroke='%23FFFFFF' stroke-opacity='.7' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; color: #FFFFFF; }
+.stages .stage-btn.is-clear b { -webkit-text-stroke: 3px #5E120A; paint-order: stroke fill; }
+.stages .stage-btn.is-clear span { color: #FFE27A; text-shadow: 0 1px 0 #5E120A; }
+.stages .stage-btn.is-boss:not(.is-locked) { width: 52px; height: 62px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 54'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFF0A0'/%3E%3Cstop offset='1' stop-color='%23E39A14'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M6 3h32v33L22 51 6 36z' fill='url%28%23g%29' stroke='%230E2350' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M9.5 6.5h25v28L22 46 9.5 34.5z' fill='none' stroke='%23FFFFFF' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M10 7.5h11' stroke='%23FFFFFF' stroke-opacity='.7' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.stages .stage-btn.is-boss.is-clear { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 54'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFE27A'/%3E%3Cstop offset='1' stop-color='%23D98E10'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M6 3h32v33L22 51 6 36z' fill='url%28%23g%29' stroke='%230E2350' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M9.5 6.5h25v28L22 46 9.5 34.5z' fill='none' stroke='%23B8301F' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M10 7.5h11' stroke='%23FFFFFF' stroke-opacity='.7' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; color: #FFFFFF; }
+.stages .stage-btn.is-boss .sb-crown { top: -10px; }
+.stages .stage-btn:not(.is-locked).is-on { background-color: transparent; box-shadow: none; transform: translate(-50%, -50%) scale(1.16);
+  filter: drop-shadow(0 0 0 #FFFFFF) drop-shadow(0 0 3px #FFE27A) drop-shadow(0 0 8px rgba(247, 197, 49, .95)) drop-shadow(0 3px 0 rgba(14, 35, 80, .5)); }
+.stages .stage-btn:not(.is-locked).is-on:not(.is-clear) { background-color: transparent; }
+.stages .stage-btn:not(.is-locked).is-on::before { top: -16px; }
+.stages .stage-btn.is-next:not(.is-locked)::after { inset: auto; left: 50%; top: 44%; width: 50px; height: 50px; margin: -25px 0 0 -25px; }
+.stages .stage-btn:not(.is-locked):not([disabled]):active { transform: translate(-50%, -50%) scale(.92); box-shadow: none; }
+.stages .stage-btn.is-on:not(.is-locked):not([disabled]):active { transform: translate(-50%, -50%) scale(1.06); }
+.stages .stage-btn--wei:not(.is-locked), .stages .stage-btn--wu:not(.is-locked) { box-shadow: none; }
+@media not (prefers-reduced-motion: no-preference) { .stages .stage-btn:not(.is-locked).is-on { transform: translate(-50%, -50%); } }
+
+/* ---------- v1.25.0 색 정리 (대표님 12-28 16:11 "디자이너답게") ----------
+   화면 틀은 세 색만: 남색(글자·외곽선) · 파랑(판·바탕) · 금(주 버튼·진행·별). 빨강은 알림 배지와 적 표시에만.
+   지도 안의 세력 땅 색(위 파랑·오 빨강·촉 초록)은 내용이라 그대로 둔다. 진행(깬 곳·걸은 길·별)은 모두 금색. */
+:root { --c-navy: #14254A; --c-azure-1: #6FA8F5; --c-azure-2: #3E7BDB; --c-azure-3: #2B5DB4; --c-azure-foot: #1B3F80; --c-ice: #EEF5FF; }
+.stages .stage-btn.is-clear { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 54'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFE98A'/%3E%3Cstop offset='1' stop-color='%23E39A14'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M6 3h32v33L22 51 6 36z' fill='url%28%23g%29' stroke='%230E2350' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M9.5 6.5h25v28L22 46 9.5 34.5z' fill='none' stroke='%23FFFFFF' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M10 7.5h11' stroke='%23FFFFFF' stroke-opacity='.7' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; color: #FFFFFF; }
+.stages .stage-btn.is-clear b { -webkit-text-stroke: 3px #6B4000; }
+.stages .stage-btn.is-clear span { color: #FFFFFF; text-shadow: 0 1px 0 #6B4000; }
+.stages .stage-btn.is-boss.is-clear { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 54'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFE98A'/%3E%3Cstop offset='1' stop-color='%23E39A14'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M6 3h32v33L22 51 6 36z' fill='url%28%23g%29' stroke='%230E2350' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M9.5 6.5h25v28L22 46 9.5 34.5z' fill='none' stroke='%23FFFFFF' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M10 7.5h11' stroke='%23FFFFFF' stroke-opacity='.7' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.ch-row { background: linear-gradient(180deg, #2F5AA8, var(--c-navy)); box-shadow: inset 0 2px 0 rgba(160, 200, 255, .35), 0 3px 0 rgba(14, 35, 80, .3); }
+.ch-row .ch-btn:disabled { background: rgba(255, 255, 255, .12); color: #C9D8F2; border-color: rgba(0, 0, 0, .4); }
+.hub-tile, .hub-tile--keep { background: linear-gradient(180deg, var(--c-azure-1) 0%, var(--c-azure-2) 45%, var(--c-azure-3) 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -4px 0 rgba(0, 0, 0, .14), 0 5px 0 var(--c-azure-foot), 0 5px 0 2px var(--edge); }
+.hub-tile--keep b { -webkit-text-stroke: 3.5px #0E2350; text-shadow: 0 2px 0 #0E2350; }
+.hub-tile--keep .hub-mini, .hub-mini { border: 2px solid var(--edge); background: linear-gradient(180deg, #FFFFFF, #DCE8F8); color: var(--c-navy); -webkit-text-stroke: 0; text-shadow: none;
+  box-shadow: inset 0 2px 0 #FFFFFF, 0 3px 0 var(--c-azure-foot); }
+.hub-mini:disabled { background: #C9D6E8; color: #5F6E86; }
+#gachaBtn .hub-sub { color: #FFE98A; }
+.lv-box .lv-btn, .lv-btn { background: linear-gradient(180deg, var(--gm-y1), var(--gm-y2) 50%, var(--gm-y3)); -webkit-text-stroke: 3px #6B4000; text-shadow: 0 2px 0 #6B4000; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), 0 4px 0 var(--gm-yE); }
+.lv-btn:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), 0 1px 0 var(--gm-yE); }
+.map-note { background: #FFFFFF; color: var(--ink); box-shadow: inset 4px 0 0 var(--gm-y2), 0 3px 0 rgba(14, 35, 80, .18); }
+.map-note[data-nat] { box-shadow: inset 4px 0 0 var(--gm-y2), 0 3px 0 rgba(14, 35, 80, .18); }
+.map-note > b:first-child { color: var(--c-navy); }
+.hmap .ch-prog { background: rgba(20, 37, 74, .85); }
+.hmap { box-shadow: 0 0 0 2px var(--gm-y2), 0 0 0 4px var(--edge); }
+.p-btn, .s-btn { background: linear-gradient(180deg, var(--c-azure-1), var(--c-azure-2) 55%, var(--c-azure-3)); }
+.stages .stage-btn:not(.is-locked):not(.is-clear), .stages .stage-btn.is-boss:not(.is-locked):not(.is-clear), .stages .stage-btn.is-on:not(.is-locked):not(.is-clear) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 54'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFFFFF'/%3E%3Cstop offset='1' stop-color='%23D6E4F7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M6 3h32v33L22 51 6 36z' fill='url%28%23g%29' stroke='%230E2350' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M9.5 6.5h25v28L22 46 9.5 34.5z' fill='none' stroke='%237FA6DD' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M10 7.5h11' stroke='%23FFFFFF' stroke-opacity='.7' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }

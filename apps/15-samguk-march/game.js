@@ -938,7 +938,7 @@
   function drawHistMap(ch, list, color) {
     var svg = $('mapSvg');
     var m = MAPS[ch] || MAP1;   // v1.23.0: each 세력 사건 road has its own map too (evwei, evwu)
-    var on = list || STAGES.filter(function (st) { return st.ch === ch; }), lineC = color || '#B03A2E';
+    var on = list || STAGES.filter(function (st) { return st.ch === ch; }), lineC = color || '#C98A12';
     if (mapDrawn !== ch + lang()) {
       mapDrawn = ch + lang();
       svg.textContent = '';
@@ -1026,7 +1026,7 @@
     var c = sv('g', { transform: 'translate(' + p[0] + ' ' + p[1] + ')' });
     c.appendChild(sv('ellipse', { cx: 0, cy: 6, rx: 9, ry: 2.6, fill: '#2B2118', opacity: '.22' }));
     if (on) c.appendChild(sv('circle', { r: 12, fill: '#FFF8E6', stroke: '#F0C040', 'stroke-width': 3, class: 'mp-ring' }));
-    c.appendChild(sv('path', { d: 'M-7 5 V-3 H-5 V-6 H-2 V-3 H2 V-6 H5 V-3 H7 V5 Z', fill: done ? '#B03A2E' : '#8A7350',
+    c.appendChild(sv('path', { d: 'M-7 5 V-3 H-5 V-6 H-2 V-3 H2 V-6 H5 V-3 H7 V5 Z', fill: done ? '#D99A1F' : '#8A7350',
       stroke: '#3A2A1A', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }));
     c.appendChild(sv('path', { d: 'M-2 5 V2 A2 2 0 0 1 2 2 V5 Z', fill: '#3A2A1A' }));
     return c;

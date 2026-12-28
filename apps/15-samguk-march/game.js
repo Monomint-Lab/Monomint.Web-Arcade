@@ -47,6 +47,8 @@
      v1.5.0: 4 the snow road at Hefei, 5 the fleet at Red Cliffs). field = the battlefield's effects (engine TERRAIN)
      v1.6.0: stage 2 enemy food 0.95 → 0.85, since single file in the canyon slows a blade-heavy line-up */
   var STAGES = [
+    /* v1.28.0 레벨이 필요한 곡선: enemy levels in chapters 1-2 climb faster (lv 2 from stage 4, 3 from 6, 4 from 8, 5 from 11, 6 from 16),
+       so the first three stages teach and from then on a levelled side clears and an unlevelled one stalls. */
     /* v1.16.0 역사 지도 캠페인: stages follow the years on the map, 12 to a chapter (100 in the end).
        at = where the stage sits on its chapter map (viewBox 0 0 360 380), year = the year of the battle.
        Chapter 1, 중원에서 장강으로 (200-215). The five older stages are 1 허창, 2 관도, 7 장강 나루, 8 적벽, 12 합비 now
@@ -54,26 +56,26 @@
     { n: 1, ch: 1, year: 200, at: [177, 92], castle: 'xuchang', field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'xiahoudun', 'dianwei'], foodMul: 0.8, enemyCastle: 2400, lv: 1, schemes: [] },
     { n: 2, ch: 1, year: 200, at: [119, 50], castle: 'guandu', field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'yujin', 'yuejin', 'xuhuang'], foodMul: 0.85, enemyCastle: 2600, lv: 1, schemes: ['discord'] },
     { n: 3, ch: 1, year: 201, at: [156, 181], castle: 'runan', field: 'gate', nation: 'wei', theirs: ['swordsman', 'archer', 'cavalry', 'caohong', 'lidian', 'caoren'], foodMul: 0.8, enemyCastle: 2600, lv: 1, schemes: ['supply'] },
-    { n: 4, ch: 1, year: 202, at: [107, 111], castle: 'bowang', field: 'canyon', nation: 'wei', theirs: ['spear', 'crossbow', 'cavalry', 'xiahoudun', 'yujin', 'lidian'], foodMul: 0.9, enemyCastle: 3000, lv: 1, schemes: ['feint'] },
+    { n: 4, ch: 1, year: 202, at: [107, 111], castle: 'bowang', field: 'canyon', nation: 'wei', theirs: ['spear', 'crossbow', 'cavalry', 'xiahoudun', 'yujin', 'lidian'], foodMul: 0.9, enemyCastle: 3000, lv: 2, schemes: ['feint'] },
     { n: 5, ch: 1, year: 208, at: [53, 155], castle: 'xinye', field: 'night', nation: 'wei', theirs: ['pikeman', 'archer', 'lightcav', 'caoren', 'caohong', 'xuchu'], foodMul: 0.9, enemyCastle: 3000, lv: 2, schemes: ['morale'] },
-    { n: 6, ch: 1, year: 208, at: [29, 237], castle: 'changban', field: 'gate', nation: 'wei', theirs: ['lightcav', 'horsearcher', 'cavalry', 'caochun', 'xiahouyuan', 'zhangliao'], foodMul: 0.95, enemyCastle: 3000, lv: 2, schemes: ['feint'] },
-    { n: 7, ch: 1, year: 208, at: [248, 292], castle: 'chaisang', field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu', 'huanggai'], foodMul: 1.1, enemyCastle: 3200, lv: 2, schemes: ['supply'] },
-    { n: 8, ch: 1, year: 208, at: [137, 331], castle: 'wulin', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'caocao', 'xuchu', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3000, lv: 2, schemes: ['morale'] },
-    { n: 9, ch: 1, year: 208, at: [81, 331], castle: 'huarong', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'archer', 'cavalry', 'caocao', 'xuchu', 'zhangliao'], foodMul: 0.9, enemyCastle: 2800, lv: 3, schemes: ['feint'] },
-    { n: 10, ch: 1, year: 209, at: [41, 292], castle: 'jiangling', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'caoren', 'caohong', 'manchong'], foodMul: 0.9, enemyCastle: 3000, lv: 3, schemes: ['supply'] },
-    { n: 11, ch: 1, year: 213, at: [330, 253], castle: 'ruxu', field: 'sea', nation: 'wu', theirs: ['rattan', 'crossbow', 'horsearcher', 'sunquan', 'lumeng', 'ganning'], foodMul: 0.9, enemyCastle: 3200, lv: 3, schemes: ['discord'] },
-    { n: 12, ch: 1, year: 215, at: [251, 200], castle: 'hefei', field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun', 'xuhuang'], foodMul: 1.15, enemyCastle: 4000, lv: 3, schemes: ['feint'] },
+    { n: 6, ch: 1, year: 208, at: [29, 237], castle: 'changban', field: 'gate', nation: 'wei', theirs: ['lightcav', 'horsearcher', 'cavalry', 'caochun', 'xiahouyuan', 'zhangliao'], foodMul: 0.95, enemyCastle: 3000, lv: 3, schemes: ['feint'] },
+    { n: 7, ch: 1, year: 208, at: [248, 292], castle: 'chaisang', field: 'canyon', nation: 'wu', theirs: ['spear', 'archer', 'ganning', 'taishici', 'zhouyu', 'huanggai'], foodMul: 1.1, enemyCastle: 3200, lv: 3, schemes: ['supply'] },
+    { n: 8, ch: 1, year: 208, at: [137, 331], castle: 'wulin', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'caocao', 'xuchu', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3000, lv: 4, schemes: ['morale'] },
+    { n: 9, ch: 1, year: 208, at: [81, 331], castle: 'huarong', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'archer', 'cavalry', 'caocao', 'xuchu', 'zhangliao'], foodMul: 0.9, enemyCastle: 2800, lv: 4, schemes: ['feint'] },
+    { n: 10, ch: 1, year: 209, at: [41, 292], castle: 'jiangling', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'caoren', 'caohong', 'manchong'], foodMul: 0.9, enemyCastle: 3000, lv: 4, schemes: ['supply'] },
+    { n: 11, ch: 1, year: 213, at: [330, 253], castle: 'ruxu', field: 'sea', nation: 'wu', theirs: ['rattan', 'crossbow', 'horsearcher', 'sunquan', 'lumeng', 'ganning'], foodMul: 0.9, enemyCastle: 3200, lv: 5, schemes: ['discord'] },
+    { n: 12, ch: 1, year: 215, at: [251, 200], castle: 'hefei', field: 'snowfield', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'zhangliao', 'xiahoudun', 'xuhuang'], foodMul: 1.15, enemyCastle: 4000, lv: 5, schemes: ['feint'] },
     /* v1.19.0 Chapter 2, 한중에서 이릉으로 (215-222): Liu Bei takes Hanzhong from Cao Cao, Guan Yu goes north to Fancheng
        and falls at Maicheng, and Liu Bei's march on Wu ends in the fire at Yiling. Its own map (MAP2) of the Han and the
        upper Yangtze. Enemy Lv 4 to 6, one step every four places; look = the foe keep's shape, picked for the place (passes get a gatehouse, Fancheng its moat, Yiling the great wall) */
-    { n: 13, ch: 2, year: 215, at: [115, 278], castle: 'wakou', field: 'canyon', nation: 'wei', theirs: ['spear', 'archer', 'lightcav', 'caohong', 'xuhuang', 'zhanghe'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['feint'], look: 2 },
-    { n: 14, ch: 2, year: 217, at: [88, 117], castle: 'yangping', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'xiahouba', 'zhanghe', 'xiahouyuan'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['supply'], look: 5 },
-    { n: 15, ch: 2, year: 218, at: [64, 66], castle: 'xiabian', field: 'snowfield', nation: 'wei', theirs: ['pikeman', 'horsearcher', 'ironcav', 'caoxiu', 'xuhuang', 'caohong'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['discord'], look: 1 },
-    { n: 16, ch: 2, year: 218, at: [26, 107], castle: 'tiandang', field: 'canyon', nation: 'wei', theirs: ['spear', 'firearrow', 'lightcav', 'xiahouba', 'xuhuang', 'zhanghe'], foodMul: 0.95, enemyCastle: 3600, lv: 4, schemes: ['supply'], look: 2 },
-    { n: 17, ch: 2, year: 219, at: [58, 176], castle: 'dingjun', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'crossbow', 'cavalry', 'zhanghe', 'xuhuang', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3800, lv: 5, schemes: ['feint'], look: 4 },
-    { n: 18, ch: 2, year: 219, at: [124, 172], castle: 'hanshui', field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'zhanghe', 'caocao'], foodMul: 1.0, enemyCastle: 3800, lv: 5, schemes: ['morale'], look: 6 },
-    { n: 19, ch: 2, year: 219, at: [151, 89], castle: 'xiegu', field: 'gate', nation: 'wei', theirs: ['halberdier', 'crossbow', 'ironcav', 'caozhang', 'xuchu', 'caocao'], foodMul: 0.95, enemyCastle: 4000, lv: 5, schemes: ['discord'], look: 5 },
-    { n: 20, ch: 2, year: 219, at: [243, 167], castle: 'shangyong', field: 'gate', nation: 'wei', theirs: ['swordsman', 'crossbow', 'lightcav', 'wenpin', 'manchong', 'caoxiu'], foodMul: 0.9, enemyCastle: 3800, lv: 5, schemes: ['supply'], look: 3 },
+    { n: 13, ch: 2, year: 215, at: [115, 278], castle: 'wakou', field: 'canyon', nation: 'wei', theirs: ['spear', 'archer', 'lightcav', 'caohong', 'xuhuang', 'zhanghe'], foodMul: 0.9, enemyCastle: 3400, lv: 5, schemes: ['feint'], look: 2 },
+    { n: 14, ch: 2, year: 217, at: [88, 117], castle: 'yangping', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'xiahouba', 'zhanghe', 'xiahouyuan'], foodMul: 0.9, enemyCastle: 3400, lv: 5, schemes: ['supply'], look: 5 },
+    { n: 15, ch: 2, year: 218, at: [64, 66], castle: 'xiabian', field: 'snowfield', nation: 'wei', theirs: ['pikeman', 'horsearcher', 'ironcav', 'caoxiu', 'xuhuang', 'caohong'], foodMul: 0.9, enemyCastle: 3400, lv: 5, schemes: ['discord'], look: 1 },
+    { n: 16, ch: 2, year: 218, at: [26, 107], castle: 'tiandang', field: 'canyon', nation: 'wei', theirs: ['spear', 'firearrow', 'lightcav', 'xiahouba', 'xuhuang', 'zhanghe'], foodMul: 0.95, enemyCastle: 3600, lv: 6, schemes: ['supply'], look: 2 },
+    { n: 17, ch: 2, year: 219, at: [58, 176], castle: 'dingjun', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'crossbow', 'cavalry', 'zhanghe', 'xuhuang', 'xiahouyuan'], foodMul: 1.0, enemyCastle: 3800, lv: 6, schemes: ['feint'], look: 4 },
+    { n: 18, ch: 2, year: 219, at: [124, 172], castle: 'hanshui', field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'zhanghe', 'caocao'], foodMul: 1.0, enemyCastle: 3800, lv: 6, schemes: ['morale'], look: 6 },
+    { n: 19, ch: 2, year: 219, at: [151, 89], castle: 'xiegu', field: 'gate', nation: 'wei', theirs: ['halberdier', 'crossbow', 'ironcav', 'caozhang', 'xuchu', 'caocao'], foodMul: 0.95, enemyCastle: 4000, lv: 6, schemes: ['discord'], look: 5 },
+    { n: 20, ch: 2, year: 219, at: [243, 167], castle: 'shangyong', field: 'gate', nation: 'wei', theirs: ['swordsman', 'crossbow', 'lightcav', 'wenpin', 'manchong', 'caoxiu'], foodMul: 0.9, enemyCastle: 3800, lv: 6, schemes: ['supply'], look: 3 },
     { n: 21, ch: 2, year: 219, at: [306, 173], castle: 'fancheng', field: 'sea', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'pangde', 'yujin', 'caoren'], foodMul: 0.95, enemyCastle: 4200, lv: 6, schemes: ['morale'], look: 7 },
     { n: 22, ch: 2, year: 219, at: [328, 264], castle: 'maicheng', field: 'snowfield', nation: 'wu', theirs: ['rattan', 'archer', 'lightcav', 'panzhang', 'zhuran', 'lumeng'], foodMul: 0.95, enemyCastle: 4200, lv: 6, schemes: ['discord'], look: 3 },
     { n: 23, ch: 2, year: 222, at: [262, 300], castle: 'xiaoting', field: 'canyon', nation: 'wu', theirs: ['shieldman', 'crossbow', 'horsearcher', 'sunhuan', 'handang', 'zhoutai'], foodMul: 0.9, enemyCastle: 4000, lv: 6, schemes: ['feint'], look: 4 },
@@ -88,7 +90,7 @@
     { n: 32, ch: 3, year: 229, at: [27, 310], castle: 'yinping', field: 'snowfield', nation: 'wei', theirs: ['pikeman', 'horsearcher', 'ironcav', 'wangyi', 'chentai', 'haozhao'], foodMul: 1.05, enemyCastle: 4400, lv: 8, schemes: ['feint'], look: 2 },
     { n: 33, ch: 3, year: 231, at: [172, 119], castle: 'shanggui', field: 'night', nation: 'wei', theirs: ['spear', 'crossbow', 'cavalry', 'zhanghe', 'xiahouba', 'simayi'], foodMul: 1.05, enemyCastle: 4600, lv: 9, schemes: ['morale'], look: 8 },
     { n: 34, ch: 3, year: 231, at: [53, 143], castle: 'mumen', field: 'canyon', nation: 'wei', theirs: ['halberdier', 'archer', 'ironcav', 'zhanghe', 'chentai', 'wangyi'], foodMul: 1.0, enemyCastle: 4600, lv: 9, schemes: ['feint'], look: 4 },
-    { n: 35, ch: 3, year: 234, at: [280, 191], castle: 'shangfang', field: 'night', nation: 'wei', theirs: ['bigshield', 'firearrow', 'ironcav', 'simayi', 'xiahouba', 'wangyi'], foodMul: 1.1, enemyCastle: 4800, lv: 9, schemes: ['supply'], look: 7 },
+    { n: 35, ch: 3, year: 234, at: [280, 191], castle: 'shangfang', field: 'night', nation: 'wei', theirs: ['bigshield', 'firearrow', 'ironcav', 'simayi', 'xiahouba', 'wangyi'], foodMul: 1.05, enemyCastle: 4800, lv: 9, schemes: ['supply'], look: 7 },
     { n: 36, ch: 3, year: 234, at: [294, 131], castle: 'weishui', field: 'sea', nation: 'wei', theirs: ['halberdier', 'repeater', 'ironcav', 'simayi', 'xiahouba', 'chentai'], foodMul: 1.05, enemyCastle: 5000, lv: 9, schemes: ['discord'], look: 10 },
     { n: 37, ch: 4, year: 240, at: [115, 143], castle: 'longxi', field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'chentai', 'wangyi', 'xiahouba'], foodMul: 0.86, enemyCastle: 4400, lv: 9, schemes: ['feint'], look: 3 },
     { n: 38, ch: 4, year: 244, at: [295, 221], castle: 'xingshi', field: 'canyon', nation: 'wei', theirs: ['shieldman', 'crossbow', 'lightcav', 'caohong', 'xiahouba', 'wenpin'], foodMul: 0.8, enemyCastle: 4400, lv: 9, schemes: ['supply'], look: 2 },
@@ -113,7 +115,7 @@
     { n: 57, ch: 5, year: 280, at: [197, 243], castle: 'xiakou', field: 'sea', nation: 'wu', theirs: ['rattan', 'repeater', 'lightcav', 'taishici', 'zhoutai', 'dongxi'], foodMul: 0.99, enemyCastle: 4800, lv: 10, schemes: ['supply'], look: 3 },
     { n: 58, ch: 5, year: 280, at: [199, 183], castle: 'wuchang', field: 'snowfield', nation: 'wu', theirs: ['halberdier', 'firearrow', 'ironcav', 'lumeng', 'chengpu', 'xusheng'], foodMul: 1.05, enemyCastle: 4800, lv: 10, schemes: ['feint'], look: 9 },
     { n: 59, ch: 5, year: 280, at: [277, 148], castle: 'banqiao', field: 'gate', nation: 'wu', theirs: ['bigshield', 'repeater', 'ironcav', 'zhangzhao', 'huanggai', 'zhoutai'], foodMul: 1.05, enemyCastle: 4800, lv: 10, schemes: ['discord'], look: 6 },
-    { n: 60, ch: 5, year: 280, at: [333, 143], castle: 'shitou', field: 'sea', nation: 'wu', theirs: ['rattan', 'firearrow', 'ironcav', 'sunquan', 'lumeng', 'ganning'], foodMul: 1.1, enemyCastle: 5000, lv: 10, schemes: ['morale'], look: 10 }
+    { n: 60, ch: 5, year: 280, at: [333, 143], castle: 'shitou', field: 'sea', nation: 'wu', theirs: ['rattan', 'firearrow', 'ironcav', 'sunquan', 'lumeng', 'ganning'], foodMul: 1.05, enemyCastle: 5000, lv: 10, schemes: ['morale'], look: 10 }
   ];
   /* v1.16.0: where the stars of the five older stages went (old number -> new number); a record with mapV 1 is already moved */
   var STAR_MOVE = { 1: 1, 2: 7, 3: 2, 4: 12, 5: 8 };
@@ -1274,12 +1276,13 @@
     var nextN = 0;
     shown.forEach(function (st) { if (!nextN && unlocked(st.n) && !rec.stars[st.n]) nextN = st.n; });
     var bossN = shown[shown.length - 1].n;
+    var lockFirst = 0; shown.forEach(function (st) { if (!lockFirst && !unlocked(st.n)) lockFirst = st.n; });   // v1.28.0: only the next locked place shows a full shield
     shown.forEach(function (st, j) {
       var b = document.createElement('button');
       b.type = 'button';
       var open = unlocked(st.n), got = rec.stars[st.n] || 0;
       b.className = 'stage-btn' + (got ? ' is-clear' : '') + (st.n === stageSel ? ' is-on' : '') + (ev ? ' stage-btn--' + st.ev : '')
-        + (open ? '' : ' is-locked') + (st.n === nextN ? ' is-next' : '') + (st.n === bossN ? ' is-boss' : '') + (st.n === mapPop ? ' is-pop' : '');
+        + (open ? '' : ' is-locked' + (st.n === lockFirst ? '' : ' is-far')) + (st.n === nextN ? ' is-next' : '') + (st.n === bossN ? ' is-boss' : '') + (st.n === mapPop ? ' is-pop' : '');
       b.style.left = ((st.at[0] + PAD_X) / (360 + PAD_X * 2) * 100) + '%';
       b.style.top = ((st.at[1] + PAD_Y) / (380 + PAD_Y * 2) * 100) + '%';
       b.setAttribute('aria-disabled', open ? 'false' : 'true');
@@ -1543,6 +1546,15 @@
     return { pct: pct, g: pct >= 0.9 ? 'S' : pct >= 0.7 ? 'A' : pct >= 0.45 ? 'B' : pct >= 0.2 ? 'C' : 'D' };
   }
 
+  /* v1.28.0: health and attack grow with the level, so their bars and grades go by the value now, out of the most any
+     unit can reach (Lv10 ★3); a faint bar behind shows how far this one can grow. Range and speed never change. */
+  var GROW_MAX = (1 + E.LV_STEP * (E.LV_MAX - 1)) * (1 + E.STAR_STEP * E.STAR_MAX), statTop = {};
+  function statNow(k, d, mul) {
+    if (k !== 'hp' && k !== 'atk') { var r = statRank(k, d); return { pct: r.pct, g: r.g, pot: r.pct }; }
+    if (!statTop[k]) statTop[k] = U.UNITS.reduce(function (m, o) { return Math.max(m, STAT_OF[k](o)); }, 0) * GROW_MAX;
+    var base = STAT_OF[k](d), pct = base * mul / statTop[k], pot = base * GROW_MAX / statTop[k];
+    return { pct: pct, pot: pot, g: pct >= 0.8 ? 'S' : pct >= 0.6 ? 'A' : pct >= 0.4 ? 'B' : pct >= 0.22 ? 'C' : 'D' };
+  }
   function renderDetail() {
     var box = $('detail');
     box.textContent = '';
@@ -1717,7 +1729,9 @@
   function renderTreasure() {
     var box = $('tresList'); if (!box) return;
     box.textContent = '';
-    var lvs = treasureLevels();
+    var lvs = treasureLevels(), sumLv = 0;
+    E.TREASURE.forEach(function (tr) { sumLv += lvs[tr.ch]; });
+    if ($('tresSum')) $('tresSum').textContent = t('tres.sum', { n: sumLv, max: E.TREASURE.length * 3 });
     E.TREASURE.forEach(function (tr) {
       var lv = lvs[tr.ch], got = chStars(tr.ch), max = E.TREASURE_AT[2];
       var row = el('div', 'tres-row' + (lv ? ' is-lv' + lv : ' is-none'));
@@ -3073,7 +3087,7 @@
   function unitTip(id, nation) {
     var d = U.BY_ID[id];
     if (!d) return null;
-    var have = !!rec.owned[id], lv = lvOf(id), mul = 1 + E.LV_STEP * (lv - 1);
+    var have = !!rec.owned[id], lv = lvOf(id), mul = (1 + E.LV_STEP * (lv - 1)) * (1 + E.STAR_STEP * starOf(id));
     var nat = nation || d.nation, artNat = nat === 'any' ? 'shu' : nat;
     var card = el('div', 'hc hc--' + d.tier + ' nat-' + artNat + (have && lv >= E.LV_MAX ? ' is-awake' : ''));
     var top = el('div', 'hc-top');
@@ -3088,7 +3102,7 @@
     top.appendChild(art);
     var body = el('div', 'hc-body');
     var name = el('b', 'hc-name', nm(d));
-    if (have) name.appendChild(el('em', 'hc-lv', t('lv', { n: lv })));
+    if (have) name.appendChild(el('em', 'hc-lv', lvTxt(id)));
     if (have && lv >= E.LV_MAX) name.appendChild(el('em', 'hc-awake', t('awake')));
     body.appendChild(name);
     var chips = el('div', 'hc-chips');
@@ -3099,12 +3113,13 @@
     var bars = el('div', 'hc-bars');
     [['hp', Math.round(d.hp * mul).toLocaleString()], ['atk', String(Math.round(d.atk * mul))],
       ['range', String(d.range)], ['speed', String(d.speed)]].forEach(function (r) {
-      var rk = statRank(r[0], d);
+      var rk = statNow(r[0], d, mul);
       var row = el('div', 'hc-bar hc-bar--' + r[0]);
       row.innerHTML = ico(r[0]);
       row.appendChild(el('span', 'hc-k', t(r[0] === 'speed' ? 'st.speedS' : 'st.' + r[0])));
       var tr = el('i', 'hc-tr'), fill = el('i');
-      fill.style.width = Math.max(8, Math.round(rk.pct * 100)) + '%';
+      fill.style.width = Math.max(6, Math.round(rk.pct * 100)) + '%';
+      if (rk.pot > rk.pct + 0.01) { var gh = el('i', 'hc-pot'); gh.style.width = Math.round(rk.pot * 100) + '%'; tr.appendChild(gh); }
       tr.appendChild(fill); row.appendChild(tr);
       row.appendChild(el('b', 'hc-v', r[1]));
       row.appendChild(el('em', 'hc-g hc-g--' + rk.g, rk.g));
@@ -5070,7 +5085,10 @@
     var near = !won && battle.endCause !== 'quit' && left <= NEAR_MISS;
     $('resultNear').textContent = near ? t('nearMiss', { n: Math.ceil(left * 100) }) : '';
     $('resultNear').hidden = !near;
-    $('strengthenBtn').hidden = won;
+    /* v1.28.0: after a win too, one button goes straight to strengthening; it says how many heroes can level up now */
+    var canUp = rec.team.filter(function (id) { var lv = lvOf(id), c = E.levelCost(lv, U.BY_ID[id].tier); return lv < E.LV_MAX && rec.coins >= c.coins && (rec.shards[id] || 0) >= c.shards; }).length;
+    $('strengthenBtn').hidden = false;
+    $('strengthenBtn').textContent = canUp ? t('strengthenN', { n: canUp }) : t('strengthen');
     perkBusy = false;
     reflectPerks();
     var next = $('nextBtn');

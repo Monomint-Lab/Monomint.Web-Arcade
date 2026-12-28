@@ -157,7 +157,7 @@ test('stages: the default team clears chapter 1 (Lv1 stages at Lv1, Lv2-3 stages
   for (const st of STAGES) {
     let wins = 0;
     for (let i = 0; i < 40; i++) {
-      const lv = st.lv > 1 ? 3 : 1, myLevels = {};
+      const lv = st.lv, myLevels = {};   // v1.28.0: stages need levels now, so the side is levelled to the stage
       team.forEach((id) => { myLevels[id] = lv; });
       const bt = run({ seed: 9000 + st.n * 100 + i, mine: team, theirs: st.theirs, enemyNation: st.nation,
         enemyFoodMul: st.foodMul, enemyCastle: st.enemyCastle, enemyLevel: st.lv, myLevels: myLevels });
@@ -235,11 +235,12 @@ test('events: first at 25 s, then every 30 s for 12 s, good ones to the side beh
   assert.strictEqual(off.eventCount, 0);
 });
 
-test('levels: +8% hp and attack per level, capped at 10', () => {
+test('levels: +10% hp and attack per level (v1.28.0, was 8%), capped at 10', () => {
   const b = new E.Battle({ seed: 1, mine: ['guanyu'], theirs: ['guanyu'], myLevels: { guanyu: 5 }, enemyLevel: 99 });
   b.sides[0].food = b.sides[1].food = 9999;
   const a = b.deploy(0, 0), c = b.deploy(1, 0);
-  assert.strictEqual(a.maxHp, Math.round(U.BY_ID.guanyu.hp * 1.32));
+  assert.strictEqual(E.LV_STEP, 0.1);
+  assert.strictEqual(a.maxHp, Math.round(U.BY_ID.guanyu.hp * 1.4));
   assert.strictEqual(c.lv, 10);
   assert.deepStrictEqual(E.levelCost(1), { coins: 40, shards: 0 });
   assert.deepStrictEqual(E.levelCost(6), { coins: 240, shards: 3 });
@@ -606,7 +607,7 @@ test('stages on their fields: the default team clears all twelve with specials o
   for (const st of STAGES) {
     let wins = 0;
     for (let i = 0; i < 40; i++) {
-      const lv = st.lv > 1 ? 3 : 1, myLevels = {};
+      const lv = st.lv, myLevels = {};   // v1.28.0: stages need levels now, so the side is levelled to the stage
       T5.forEach((id) => { myLevels[id] = lv; });
       const bt = run(Object.assign({ seed: 9000 + st.n * 100 + i, mine: T5, theirs: st.theirs, enemyNation: st.nation, field: st.field,
         enemyFoodMul: st.foodMul, enemyCastle: st.enemyCastle, enemyLevel: st.lv, myLevels: myLevels }, FUN));
@@ -703,7 +704,8 @@ test('bonds: the right line-ups make them, members get the bonus, every bond has
   b.sides[0].food = 9999;
   const gy = b.deploy(0, 1);
   const base = U.BY_ID.guanyu.hp;
-  assert.strictEqual(gy.maxHp, Math.round(base * (1 + U.NATION_BONUS.shu.hp) * 1.15), 'oath +15% HP on top of the Shu bonus');
+  assert.strictEqual(gy.maxHp, Math.round(base * (1 + U.NATION_BONUS.shu.hp) * (1 + E.BONDS.find((x) => x.id === 'oath').hp)), 'oath HP on top of the Shu bonus');
+  assert.strictEqual(E.BONDS.find((x) => x.id === 'oath').hp, 0.1, 'v1.28.0: bonds give 70% of what they did');
   const I18N = fs.readFileSync(path.join(APP, 'i18n.js'), 'utf8');
   const guide = fs.readFileSync(path.join(APP, 'guide.html'), 'utf8');
   for (const bd of E.BONDS) {

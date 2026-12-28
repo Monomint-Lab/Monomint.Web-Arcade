@@ -43,7 +43,7 @@ test('map: 12 places per chapter, numbered in order, years inside the chapter, n
     });
     assert.strictEqual(spots.size, 12);
   }
-  STAGES.filter((st) => st.ch === 1).forEach((st) => assert.ok([1, 2, 3].includes(st.lv), st.n + ' chapter 1 stays Lv1-3'));
+  STAGES.filter((st) => st.ch === 1).forEach((st) => assert.ok(st.lv >= 1 && st.lv <= 5, st.n + ' chapter 1 stays Lv1-5'));   // v1.28.0: the curve climbs faster
   for (let i = 1; i < STAGES.length; i++) assert.ok(STAGES[i].lv >= STAGES[i - 1].lv, 'enemy level never drops along the route');
   for (let i = 1; i < CHAPTERS.length; i++) assert.ok(CHAPTERS[i].from >= CHAPTERS[i - 1].to, 'chapters run on in time');
 });

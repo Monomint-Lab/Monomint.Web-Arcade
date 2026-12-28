@@ -95,7 +95,7 @@
   var KEEP_MAX = 10;
   function keepCost(lv) { return lv >= KEEP_MAX || !KEEP[lv] ? 0 : KEEP[lv].cost; }
   function keepFromOld(lv) { lv = +lv || 1; return lv >= 3 ? 7 : lv === 2 ? 4 : 1; }
-  var LV_STEP = 0.08;                     // +8% hp and atk per level
+  var LV_STEP = 0.1;                      // +10% hp and atk per level (v1.28.0: was 8%, so a level is felt)
   var EVENT_FIRST = 25, EVENT_EVERY = 30, EVENT_S = 12;
   /* v1.4.0 fun loop (both off unless the page asks, so older seeds replay the same):
      cfg.specials — the first hero of a line-up is its lead; a gauge fills with time and
@@ -257,12 +257,13 @@
      events stop: what used to happen by luck (supply, morale) is now the player's own call.
      cost: coins in the shop · s: how long it lasts */
   var SCHEMES = {
-    supply:  { cost: 0,   cd: 60, food: 35, rate: 0.2, s: 10 },   // 군량보급: +35 food now, food +20% for 10 s
-    morale:  { cost: 200, cd: 30, atk: 0.3, s: 12 },               // 사기진작: own attack +30% for 12 s
-    feint:   { cost: 300, cd: 30, back: 40, amb: 0.35, s: 8 },     // 거짓퇴각: own units step back, foes take +35% for 8 s
-    chain:   { cost: 400, cd: 30, slow: 0.45, weak: 0.25, fire: 0.6, s: 10 }, // 연환계: foes chained (slow 45%, hit 25% softer), fire on them +60%
+    /* v1.28.0 계략 조정: each one worth about what it costs (simulated: free supply the least, 공성계 the most) */
+    supply:  { cost: 0,   cd: 60, food: 30, rate: 0.15, s: 10 },  // 군량보급: +30 food now, food +15% for 10 s
+    morale:  { cost: 200, cd: 30, atk: 0.35, s: 12 },              // 사기진작: own attack +35% for 12 s
+    feint:   { cost: 300, cd: 30, back: 40, amb: 0.45, s: 8 },     // 거짓퇴각: own units step back, foes take +45% for 8 s
+    chain:   { cost: 400, cd: 30, slow: 0.55, weak: 0.35, fire: 0.6, s: 12 }, // 연환계: foes chained (slow 55%, hit 35% softer), fire on them +60%
     discord: { cost: 500, cd: 55, stun: 4, weak: 0.3, s: 10 },     // 이간계: the strongest foe stops 4 s, then hits 30% softer
-    empty:   { cost: 600, cd: 35, stun: 3.5 }                      // 공성계: every foe on the field stops 3.5 s
+    empty:   { cost: 600, cd: 40, stun: 5 }                        // 공성계: every foe on the field stops 5 s
   };
   var SCHEME_IDS = ['supply', 'morale', 'feint', 'chain', 'discord', 'empty'];
   var SCHEME_SLOTS = 1, SCHEME_READY = 8;
@@ -272,34 +273,35 @@
   /* v1.10.0: the more heroes a bond needs, the bigger it gets. Two-hero bonds stay small and narrow;
      the big ones grow by `steps` (3 → 4 → 5 members), so 오호대장 with all five tops every pair. */
   /* v1.14.0: every nation has its own bonds (Shu 5, Wei 5, Wu 5) and two cross the lines. */
+  /* v1.28.0: hp and atk from bonds are 70% of what they were, so friends help without carrying an unlevelled team. */
   var BONDS = [
     /* 촉 */
-    { id: 'oath',    ids: ['liubei', 'guanyu', 'zhangfei'], hp: 0.15, atk: 0.15 },          // 도원결의
+    { id: 'oath',    ids: ['liubei', 'guanyu', 'zhangfei'], hp: 0.1, atk: 0.1 },          // 도원결의
     { id: 'tigers',  ids: ['guanyu', 'zhangfei', 'zhaoyun', 'machao', 'huangzhong'], need: 3,   // 오호대장
-      steps: [{ n: 3, atk: 0.15 }, { n: 4, atk: 0.22, hp: 0.08 }, { n: 5, atk: 0.3, hp: 0.15 }] },
+      steps: [{ n: 3, atk: 0.1 }, { n: 4, atk: 0.15, hp: 0.05 }, { n: 5, atk: 0.21, hp: 0.1 }] },
     { id: 'fishwater', ids: ['liubei', 'zhugeliang'], food: 0.12 },                        // 수어지교
-    { id: 'phoenix', ids: ['zhugeliang', 'pangtong'], atk: 0.08, sp: 0.1 },                // 와룡봉추
+    { id: 'phoenix', ids: ['zhugeliang', 'pangtong'], atk: 0.05, sp: 0.1 },                // 와룡봉추
     { id: 'guanclan', ids: ['guanyu', 'guanping', 'guanxing', 'guanyinping'], need: 2,      // 관씨 일가
-      steps: [{ n: 2, hp: 0.08 }, { n: 3, hp: 0.12, atk: 0.08 }, { n: 4, hp: 0.16, atk: 0.14 }] },
+      steps: [{ n: 2, hp: 0.05 }, { n: 3, hp: 0.08, atk: 0.05 }, { n: 4, hp: 0.11, atk: 0.09 }] },
     /* 위 */
     { id: 'clan',    ids: ['caocao', 'xiahoudun', 'xiahouyuan', 'caoren', 'caohong', 'caochun', 'caoxiu', 'caozhang'], need: 2,  // 조씨·하후씨 일가
-      steps: [{ n: 2, hp: 0.08, atk: 0.08 }, { n: 3, hp: 0.16, atk: 0.16 }, { n: 4, hp: 0.2, atk: 0.2 }] },
-    { id: 'guards',  ids: ['xuchu', 'dianwei'], hp: 0.15 },                               // 호위 쌍벽
+      steps: [{ n: 2, hp: 0.05, atk: 0.05 }, { n: 3, hp: 0.11, atk: 0.11 }, { n: 4, hp: 0.14, atk: 0.14 }] },
+    { id: 'guards',  ids: ['xuchu', 'dianwei'], hp: 0.1 },                               // 호위 쌍벽
     { id: 'fivegen', ids: ['zhangliao', 'yujin', 'yuejin', 'zhanghe', 'xuhuang'], need: 3,  // 오자양장
-      steps: [{ n: 3, atk: 0.12, hp: 0.05 }, { n: 4, atk: 0.2, hp: 0.08 }, { n: 5, atk: 0.28, hp: 0.12 }] },
+      steps: [{ n: 3, atk: 0.08, hp: 0.03 }, { n: 4, atk: 0.14, hp: 0.05 }, { n: 5, atk: 0.19, hp: 0.08 }] },
     { id: 'advisors', ids: ['guojia', 'xunyu', 'jiaxu'], need: 2,                          // 위의 모사
       steps: [{ n: 2, sp: 0.12 }, { n: 3, sp: 0.2, food: 0.06 }] },
     { id: 'jianan',  ids: ['caopi', 'caiwenji', 'zhenji'], need: 2, food: 0.1 },           // 건안 문인
     /* 오 */
     { id: 'ruse',    ids: ['zhouyu', 'huanggai'], fire: 0.2 },                             // 고육지계
     { id: 'jiangdong', ids: ['sunquan', 'ganning', 'taishici', 'lumeng', 'luxun'], need: 3,  // 강동의 호걸
-      steps: [{ n: 3, atk: 0.12, food: 0.06 }, { n: 4, atk: 0.2, food: 0.1 }, { n: 5, atk: 0.28, hp: 0.12, food: 0.12 }] },
+      steps: [{ n: 3, atk: 0.08, food: 0.06 }, { n: 4, atk: 0.14, food: 0.1 }, { n: 5, atk: 0.19, hp: 0.08, food: 0.12 }] },
     { id: 'sunclan', ids: ['sunjian', 'sunce', 'sunquan', 'sunshangxiang', 'sunhuan', 'sunshao'], need: 2,  // 손씨 일가
-      steps: [{ n: 2, hp: 0.06, atk: 0.06 }, { n: 3, hp: 0.12, atk: 0.12 }, { n: 4, hp: 0.16, atk: 0.18 }] },
+      steps: [{ n: 2, hp: 0.04, atk: 0.04 }, { n: 3, hp: 0.08, atk: 0.08 }, { n: 4, hp: 0.11, atk: 0.12 }] },
     { id: 'qiao',    ids: ['sunce', 'daqiao', 'zhouyu', 'xiaoqiao'], need: 2,               // 강동이교
-      steps: [{ n: 2, atk: 0.06, sp: 0.06 }, { n: 4, atk: 0.12, sp: 0.15 }] },
+      steps: [{ n: 2, atk: 0.04, sp: 0.06 }, { n: 4, atk: 0.08, sp: 0.15 }] },
     { id: 'oldguard', ids: ['sunjian', 'chengpu', 'huanggai', 'handang'], need: 3,         // 손견의 숙장
-      steps: [{ n: 3, hp: 0.12 }, { n: 4, hp: 0.18, atk: 0.08 }] },
+      steps: [{ n: 3, hp: 0.08 }, { n: 4, hp: 0.12, atk: 0.05 }] },
     /* 나라를 넘어 */
     { id: 'rivals',  ids: ['zhugeliang', 'simayi'], sp: 0.2 },                             // 필생의 맞수
     { id: 'redcliff', ids: ['zhugeliang', 'zhouyu', 'lusu'], need: 2, fire: 0.15 }         // 적벽 연합
@@ -597,48 +599,50 @@
     if (!this.canSpecial(side, k)) return false;
     var s = this.sides[side], sid = s.leads[k], sp = SPECIALS[sid], boost = sp.wx === this.weather;
     var m = boost ? SPECIAL_WX_MUL : 1, foes = this.foesByThreat(side), i, u, own = [];
+    /* v1.28.0: a special hits and heals as hard as its hero's level (the enemy's at the stage level), so levelling is felt here too */
+    var lm = 1 + LV_STEP * (this.levelOf(side, U.BY_ID[sid] || { id: sid }) - 1);
     s.gauges[k] = 0;
     s.specials++;
     for (i = 0; i < this.units.length; i++) if (!this.units[i].dead && this.units[i].side === side) own.push(this.units[i]);
     this.emit({ k: 'special', side: side, id: sid, slot: k, kind: sp.kind, boost: boost });
     switch (sp.kind) {
       case 'strike':
-        for (i = 0; i < Math.min(sp.n, foes.length); i++) this.damage(null, foes[i], sp.dmg * m, side, true);
+        for (i = 0; i < Math.min(sp.n, foes.length); i++) this.damage(null, foes[i], sp.dmg * m * lm, side, true);
         break;
       case 'roar':
         for (i = 0; i < Math.min(sp.n, foes.length); i++) {
-          u = foes[i]; this.damage(null, u, sp.dmg * m, side, true);
+          u = foes[i]; this.damage(null, u, sp.dmg * m * lm, side, true);
           if (!u.dead) { u.stun = Math.max(u.stun, sp.stun * m); this.emit({ k: 'stun', x: u.x, lane: u.lane, uid: u.uid }); }
         }
         break;
       case 'charge':
-        for (i = 0; i < foes.length; i++) { this.damage(null, foes[i], sp.dmg * m, side, true); this.knock(foes[i], sp.kb * m); }
+        for (i = 0; i < foes.length; i++) { this.damage(null, foes[i], sp.dmg * m * lm, side, true); this.knock(foes[i], sp.kb * m); }
         break;
       case 'fire':
         var fm = m * this.fireMul(side), seal = this.sealed();
         if (seal) fm *= 0.5;   /* thunderstorm: fire is sealed, the special lands at half and lights nothing */
         for (i = 0; i < foes.length; i++) {
-          u = foes[i]; this.damage(null, u, sp.dmg * fm, side, true);
-          if (!u.dead && !seal) { u.burn = Math.max(u.burn, sp.dps * fm); u.burnT = Math.max(u.burnT, sp.s); }
+          u = foes[i]; this.damage(null, u, sp.dmg * fm * lm, side, true);
+          if (!u.dead && !seal) { u.burn = Math.max(u.burn, sp.dps * fm * lm); u.burnT = Math.max(u.burnT, sp.s); }
         }
         break;
       case 'volley':
-        for (i = 0; i < foes.length; i++) this.damage(null, foes[i], sp.dmg * m, side, true);
+        for (i = 0; i < foes.length; i++) this.damage(null, foes[i], sp.dmg * m * lm, side, true);
         break;
       case 'rally':
         s.rallyT = sp.s * m; s.rallyAtk = sp.atk;
         /* falls through: a rallying cry also patches your units up */
       case 'guard':
         for (i = 0; i < own.length; i++) {
-          u = own[i]; var hp = Math.min(u.maxHp - u.hp, Math.round(sp.hp * m));
+          u = own[i]; var hp = Math.min(u.maxHp - u.hp, Math.round(sp.hp * m * lm));
           if (hp > 0) { u.hp += hp; this.emit({ k: 'heal', x: u.x, lane: u.lane, uid: u.uid, n: hp, side: side }); }
         }
-        var mend = Math.min(s.castleMax - s.castle, Math.round((sp.castle || 0) * m));
+        var mend = Math.min(s.castleMax - s.castle, Math.round((sp.castle || 0) * m * lm));
         if (mend > 0) { s.castle += mend; this.emit({ k: 'mend', side: side, n: mend }); }
         break;
       case 'slow':
         for (i = 0; i < foes.length; i++) {
-          u = foes[i]; if (sp.dmg) this.damage(null, u, sp.dmg * m, side, true);
+          u = foes[i]; if (sp.dmg) this.damage(null, u, sp.dmg * m * lm, side, true);
           if (u.dead) continue;
           u.slow = Math.max(u.slow, sp.slow); u.weak = Math.max(u.weak, sp.weak); u.debT = Math.max(u.debT, sp.s * m);
         }
@@ -1568,7 +1572,7 @@
   }
 
   return {
-    VERSION: '1.27.0',
+    VERSION: '1.28.0',
     REVIVE_AT: REVIVE_AT, REVIVE_S: REVIVE_S,
     MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
     missionsFor: missionsFor, missionStep: missionStep,

@@ -6,13 +6,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const APP = path.join(__dirname, '..', '..', '..', 'apps', '15-samguk-march');
 const E = require(path.join(APP, 'engine.js'));
+const U = require(path.join(APP, 'units.js'));
 const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
 const H = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
 global.window = global.window || {};
 require(path.join(APP, 'i18n.js'));
 const D = global.window.MM_I18N;
 
-test('v1.27.0', () => { assert.strictEqual(E.VERSION, '1.27.0'); assert.ok(H.includes('<span class="mm-pill">v1.27.0</span>')); });
+test('v1.27.0 or later', () => { assert.ok(/^1\.(2[7-9]|[3-9]\d)\.\d+$/.test(E.VERSION)); assert.ok(H.includes('<span class="mm-pill">v' + E.VERSION + '</span>')); });
 
 test('a boss battle makes the commander tougher and it roars, shoving my front back', () => {
   const plain = new E.Battle({ seed: 1, mine: ['spear', 'archer'], theirs: ['caocao', 'spear'] });
@@ -63,4 +64,39 @@ test('처음 3판: stage 3 opens gentler than 4, and after-win tips point at 모
   assert.ok(/var NAV_TIPS = \[\{ st: 1, id: 'gachaBtn'/.test(G) && G.includes("id: 'hubTeam'") && G.includes("id: 'keepTile'"));
   assert.ok(G.includes('guide: Math.max(0, Math.min(3,'), 'the record keeps how many tips were seen');
   for (const k of ['navTip.recruit', 'navTip.team', 'navTip.camp', 'navTip.ok']) assert.ok(D.ko[k] && D.en[k], k);
+});
+
+test('v1.28.0 고칠 곳: troop colours, fixed wide menu, folded treasures, stats that grow, strengthen after a win, tuned stratagems', () => {
+  const T = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8'), C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
+  assert.strictEqual(E.VERSION, '1.28.0');
+  assert.ok(/var TROOP_ROBE = \{/.test(T) && T.includes("robe: TROOP_ROBE[id] || NAT[nat].A, hat: 'helm', hc: NAT[nat].A"), 'troops wear their own colour, the nation is on the helmet');
+  assert.ok(!T.includes('rx="6" ry="3.6" fill="\' + lt(P[1], .85)'), 'no ink-ringed road stones');
+  assert.ok(C.includes('.stages .stage-btn.is-on.is-clear { background: url('), 'a picked cleared place keeps its banner');
+  assert.ok(C.includes('.stages .stage-btn.is-locked.is-far::before'), 'far locks are smaller');
+  assert.ok(H.includes('<details class="tres-box" id="tresBox">') && !/<details class="tres-box" id="tresBox" open/.test(H), 'treasures fold');
+  assert.ok(/function statNow\(k, d, mul\)/.test(G) && G.includes("el('i', 'hc-pot')"), 'stat bars follow the level');
+  assert.ok(G.includes("$('strengthenBtn').hidden = false;"), 'strengthen shows after a win too');
+  assert.strictEqual(E.SCHEMES.empty.stun, 5); assert.strictEqual(E.SCHEMES.chain.s, 12); assert.strictEqual(E.SCHEMES.morale.atk, 0.35);
+  assert.ok(E.SCHEMES.supply.food < 35, 'the free one is the lightest');
+  for (const k of ['tres.sum', 'strengthenN']) assert.ok(D.ko[k] && D.en[k], k);
+});
+
+test('v1.28.0 밸런스: levels are needed after the first three places, Guan Yu is no longer a team on his own, bonds are lighter', () => {
+  const STAGES = Function('"use strict"; return ' + G.match(/var STAGES = (\[[\s\S]*?\]);/)[1])();
+  const lv = (n) => STAGES.find((s) => s.n === n).lv;
+  assert.strictEqual(E.LV_STEP, 0.1);
+  assert.deepStrictEqual([1, 3, 4, 6, 8, 11, 12, 16, 24].map(lv), [1, 1, 2, 3, 4, 5, 5, 6, 6]);
+  assert.ok(U.BY_ID.guanyu.hp <= 1700 && U.BY_ID.guanyu.atk <= 120, 'guan yu brought down to the other legends');
+  assert.strictEqual(E.BONDS.find((b) => b.id === 'oath').atk, 0.1);
+  const GD = fs.readFileSync(path.join(APP, 'guide.html'), 'utf8');
+  for (const d of U.UNITS.filter((u) => u.tier !== 'soldier')) assert.ok(GD.includes('<b>' + d.ko + '</b></td>') && new RegExp('<b>' + d.ko + '</b></td>(?:<td>[^<]*</td>){3}<td>' + d.hp + '</td><td>' + d.atk + '</td>').test(GD), d.id + ' guide row matches');
+  /* an unlevelled starter side stalls from place 8, the levelled one does not */
+  const team = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer', 'cavalry'];
+  const st = STAGES.find((s) => s.n === 8);
+  const play = (l) => { let w = 0; for (let s = 1; s <= 20; s++) { const pace = E.paceFor(st), my = {}; team.forEach((id) => { my[id] = l; });
+    const b = new E.Battle({ seed: s * 7 + 8, aiMine: true, bounty: true, mine: team, theirs: st.theirs, enemyNation: st.nation, vanguard: pace.vanguard, foeVanguard: pace.foeVanguard, sally: pace.sally,
+      enemyFoodMul: st.foodMul, enemyCastle: st.enemyCastle, enemyLevel: st.lv, myLevels: my, field: st.field, specials: true, bonds: true, schemes: ['supply'] });
+    while (!b.over && b.t < 240) b.step(1 / 20); if (b.winner === 0) w++; } return w; };
+  const w1 = play(1), wl = play(st.lv);
+  assert.ok(w1 <= 6 && wl >= w1 + 4, 'place 8: Lv1 won ' + w1 + ' of 20, Lv' + st.lv + ' won ' + wl);
 });

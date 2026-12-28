@@ -172,20 +172,29 @@ TRIO_TABS = 12
 QUEEN_PATH = "apps/19-queenraged/"
 QUEEN_KEY = "mm.kit.19-queenraged"
 QUEEN_VIEWS = ((360, 740, True), (375, 667, True), (360, 640, True))
+def _qday(ago):
+    """KST 기준 ago일 전 날짜. 저장 데이터 날짜를 고정하면 이틀 뒤부터 연속 기록이 끊겨 검사가 깨진다."""
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600 - ago * 86400))
+
+
+def _qmonday():
+    return _qday(time.gmtime(time.time() + 9 * 3600).tm_wday)
+
+
 # v1.9.0에서 실제로 쓰던 저장 구조(어제까지 3일 연속 · 여정 2판 · 도감 2명)
 QUEEN_V190 = {
-    "": {"v": 2, "daily": {"2026-12-26": {"time": 95, "hints": 0, "mistakes": 1, "hintRows": []}}, "bestStreak": 3,
-         "restoredOn": None, "recent": [{"d": "2026-12-26", "s": 95}], "best": 95, "plays": 4,
-         "streak": {"last": "2026-12-26", "count": 3}},
+    "": {"v": 2, "daily": {_qday(1): {"time": 95, "hints": 0, "mistakes": 1, "hintRows": []}}, "bestStreak": 3,
+         "restoredOn": None, "recent": [{"d": _qday(1), "s": 95}], "best": 95, "plays": 4,
+         "streak": {"last": _qday(1), "count": 3}},
     ".best": {"d8": 95, "p5": 40},
-    ".bank": {"n": 2, "day": "2026-12-26"},
-    ".dex": {"v": 1, "owned": {"cat": 1, "final": 1}, "shards": 0, "day": "2026-12-26", "got": {}},
+    ".bank": {"n": 2, "day": _qday(1)},
+    ".dex": {"v": 1, "owned": {"cat": 1, "final": 1}, "shards": 0, "day": _qday(1), "got": {}},
     ".journey": {"s": {"1": {"st": 3, "t": 40}, "2": {"st": 2, "t": 61}}},
-    ".habit": {"v": 1, "days": {"2026-12-24": "on", "2026-12-25": "on", "2026-12-26": "on"},
+    ".habit": {"v": 1, "days": {_qday(3): "on", _qday(2): "on", _qday(1): "on"},
                "sizes": {"5": {"n": 1, "sum": 40, "best": 40, "nh": 1}, "8": {"n": 1, "sum": 95, "best": 95, "nh": 1}},
-               "wk": {"2026-12-21": 3}, "q": {"date": "2026-12-26", "games": 2, "nohint": 1, "clean": 0, "fast": 1},
+               "wk": {_qmonday(): 3}, "q": {"date": _qday(1), "games": 2, "nohint": 1, "clean": 0, "fast": 1},
                "claimed": {}, "owed": 0},
-    ".growth": {"v": 1, "first": "2026-12-24", "last": "2026-12-26", "old": False, "tap": True, "solve": True,
+    ".growth": {"v": 1, "first": _qday(3), "last": _qday(1), "old": False, "tap": True, "solve": True,
                 "share": False, "solves": 4, "no": 0, "until": "", "installed": False},
     ".tour": "1",
 }

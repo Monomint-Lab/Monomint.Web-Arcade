@@ -78,3 +78,18 @@ test('노획: with bounty on, felling a foe feeds the player (capped); off, noth
   }
   assert.ok(D.ko.loot.includes('{n}') && D.en.loot.includes('{n}'));
 });
+
+test('군영 강화: camp levels raise start food, food speed and cannon charge for my side only, clamped', () => {
+  const base = new E.Battle({ seed: 1, mine: ['spear'], theirs: ['spear'] });
+  const up = new E.Battle({ seed: 1, mine: ['spear'], theirs: ['spear'], myCamp: { start: 2, rate: 5, cannon: 99 } });
+  assert.strictEqual(up.sides[0].food - base.sides[0].food, 2 * E.CAMP.start.per);
+  assert.ok(up.sides[0].foodMul > base.sides[0].foodMul);
+  assert.ok(up.sides[0].cannonS < base.sides[0].cannonS);
+  assert.strictEqual(E.campOf({ cannon: 99 }).cannon, E.CAMP.cannon.max);
+  assert.strictEqual(up.sides[1].food, base.sides[1].food, 'the enemy side is untouched');
+  assert.strictEqual(up.sides[1].cannonS, base.sides[1].cannonS);
+  assert.strictEqual(E.campCost(0), 60);
+  for (const k of ['camp.title', 'camp.start', 'camp.rate', 'camp.cannon', 'camp.up', 'camp.done']) assert.ok(D.ko[k] && D.en[k], k);
+  const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+  assert.ok(html.includes('id="campList"') && html.includes('id="campBox"'));
+});

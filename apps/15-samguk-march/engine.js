@@ -103,6 +103,10 @@
      cfg.wxShift — one seeded change of weather somewhere between 80 and 100 s. */
   var SPECIAL_FILL = 1 / 55;              // gauge per second (full in 55 s without kills)
   var SPECIAL_KILL = 0.06;                // extra gauge for each kill
+  /* v1.25.0 군영 강화: three lasting upgrades bought with coins on the start screen (your side only) */
+  var CAMP = { start: { per: 15, max: 10 }, rate: { per: 0.03, max: 10 }, cannon: { per: 0.04, max: 10 } };
+  function campCost(lv) { return 60 * (lv + 1); }
+  function campOf(c) { c = c || {}; var o = {}; for (var k in CAMP) o[k] = Math.max(0, Math.min(CAMP[k].max, Math.floor(+c[k] || 0))); return o; }
   var KILL_BOUNTY = 0.25;                 // v1.25.0 노획: a fallen foe feeds the side that felled it (a quarter of its food cost)
   var KILL_CAP = 12;                      // ...but never more than this, so felling a costly legend is no windfall
   var SPECIAL_WX_MUL = 2;
@@ -366,7 +370,9 @@
       bonds: bonds, bondHp: bHp, bondAtk: bAtk, bondFood: food, bondFire: fire, bondSp: spB,
       schemes: schemes, supT: 0, morT: 0, schemesUsed: 0,
       idx: idx, slots: slots, bonus: bn,
-      food: FOOD_START, farm: 1, foodMul: opts.foodMul || 1,
+      food: FOOD_START + CAMP.start.per * (opts.camp ? opts.camp.start : 0), farm: 1,
+      foodMul: (opts.foodMul || 1) * (1 + CAMP.rate.per * (opts.camp ? opts.camp.rate : 0)),
+      cannonS: CANNON_S * (1 - CAMP.cannon.per * (opts.camp ? opts.camp.cannon : 0)),
       castle: Math.round((opts.castleHp || CASTLE_HP) * KEEP[opts.keep].hp), castleMax: Math.round((opts.castleHp || CASTLE_HP) * KEEP[opts.keep].hp),
       keep: opts.keep, keepT: KEEP[opts.keep].every,
       cannon: 0, deployed: 0, kills: 0, cannons: 0,   // v1.17.0: cannons fired, for the daily missions
@@ -391,7 +397,7 @@
     this.rand = rng(cfg.seed || 1);
     this.enemyStyle = STYLES[cfg.enemyStyle] ? cfg.enemyStyle : pickStyle(cfg.seed);
     this.sides = [
-      makeSide(0, cfg.mine || [], { nation: cfg.myNation || 'shu', castleHp: cfg.myCastle, keep: cfg.myKeep, schemes: cfg.schemes, leads: cfg.leads }),
+      makeSide(0, cfg.mine || [], { nation: cfg.myNation || 'shu', castleHp: cfg.myCastle, keep: cfg.myKeep, camp: cfg.myCamp ? campOf(cfg.myCamp) : null, schemes: cfg.schemes, leads: cfg.leads }),
       makeSide(1, cfg.theirs || [], { nation: cfg.enemyNation || 'wei', foodMul: cfg.enemyFoodMul, castleHp: cfg.enemyCastle, keep: cfg.enemyKeep, schemes: cfg.enemySchemes, leads: cfg.enemyLeads })
     ];
     this.sides[1].foodMul *= STYLES[this.enemyStyle].eco;   /* each temperament's food is set so they all win about as often */
@@ -1207,7 +1213,7 @@
       if (s.morT > 0) s.morT = Math.max(0, s.morT - dt);
       if (this.schemesOn && this.ai[k]) this.thinkScheme(k);   /* v1.12.0: a bot playing my side uses my stratagem too */
       s.food = Math.min(foodCap(s.farm), s.food + farmRate(s.farm) * this.foodMulNow(k) * dt);
-      s.cannon = Math.min(1, s.cannon + dt / CANNON_S);
+      s.cannon = Math.min(1, s.cannon + dt / (s.cannonS || CANNON_S));
       for (var i = 0; i < s.slots.length; i++) if (s.slots[i].ready > 0) s.slots[i].ready = Math.max(0, s.slots[i].ready - dt);
       if (this.ai[k]) this.ai[k].think(dt);
     }
@@ -1513,7 +1519,7 @@
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
     collectBonus: collectBonus, COLLECT_EVERY: COLLECT_EVERY, COLLECT_STEP: COLLECT_STEP, COLLECT_MAX: COLLECT_MAX,
     Battle: Battle,
-    SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, KILL_BOUNTY: KILL_BOUNTY, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
+    SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, KILL_BOUNTY: KILL_BOUNTY, CAMP: CAMP, campCost: campCost, campOf: campOf, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
     leadsOf: leadsOf, paceFor: paceFor, STYLES: STYLES, STYLE_IDS: STYLE_IDS, pickStyle: pickStyle, SKILL_SLOTS: SKILL_SLOTS, SKILL2_FILL: SKILL2_FILL, TEAM_MAX: TEAM_MAX,
     WX_SHIFT_FROM: WX_SHIFT_FROM, WX_SHIFT_SPAN: WX_SHIFT_SPAN,
     TERRAIN: TERRAIN, FIELD_IDS: FIELD_IDS, COMBOS: COMBOS, COMBO_IDS: COMBO_IDS, NAVAL: NAVAL,

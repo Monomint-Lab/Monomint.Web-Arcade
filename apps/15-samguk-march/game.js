@@ -206,6 +206,7 @@
       /* v1.6.0: my keep (성채) level. v1.13.0: ten levels; a record from before (no keepV) had three, and its
          Lv2 and Lv3 become Lv4 and Lv7, which have the same strength and cost the same coins to reach */
       keep: Math.max(1, Math.min(E.KEEP_MAX, r.keepV === 2 ? (+r.keep || 1) : E.keepFromOld(r.keep))), keepV: 2,
+      camp: E.campOf(r.camp),   // v1.25.0 군영 강화 (same storage key, one more field)
       /* v1.7.0 계략: owned stratagems and the (up to) two carried into battle. 군량보급 comes free. */
       schemes: schemesOwned(r.schemes), slots: schemeSlots(r.slots, r.schemes) };
   }
@@ -1243,6 +1244,7 @@
     $('hubTeamSub').textContent = t('hubTeamSub', { n: rec.team.length });
     renderMissions();
     renderKeep();
+    renderCamp();
     $('schemeLine').textContent = rec.slots[0] ? schemeName(rec.slots[0]) : t('schemeEmpty');
     $('schemeBtn').title = schemeLineText();
     renderSlots($('teamSlots'), rec.team, function () { openPrep(); });
@@ -1550,6 +1552,43 @@
      same drawing the battle uses (toon.js), and it grows into the new shape when bought. */
   var keepNote = '', keepGrow = false;
   function keepName(lv) { return t('keep.' + E.KEEP[lv].id); }
+  /* v1.25.0 군영 강화: three lasting upgrades (start food, food speed, cannon charge), coins only */
+  var CAMP_IDS = ['start', 'rate', 'cannon'], campNote = '';
+  function campEffect(id, lv) {
+    var c = E.CAMP[id];
+    if (id === 'start') return '+' + (c.per * lv);
+    return '+' + Math.round(c.per * lv * 100) + '%';
+  }
+  function renderCamp() {
+    var box = $('campList'); if (!box) return;
+    box.textContent = '';
+    CAMP_IDS.forEach(function (id) {
+      var lv = rec.camp[id], max = E.CAMP[id].max, cost = E.campCost(lv);
+      var row = el('div', 'camp-row camp-row--' + id);
+      row.appendChild(el('span', 'camp-ico camp-ico--' + id, ''));
+      var tx = el('span', 'camp-txt');
+      tx.appendChild(el('b', '', t('camp.' + id) + ' Lv' + lv));
+      tx.appendChild(el('small', '', t('camp.' + id + '.d', { v: campEffect(id, lv), next: lv < max ? campEffect(id, lv + 1) : '' }).replace(/ · (다음|next) $/, '')));
+      var bar = el('i', 'camp-bar'); var fill = el('i', ''); fill.style.width = Math.round(lv / max * 100) + '%'; bar.appendChild(fill); tx.appendChild(bar);
+      row.appendChild(tx);
+      var b = el('button', 'camp-btn', lv >= max ? t('camp.max') : t('camp.up', { n: cost.toLocaleString() }));
+      b.type = 'button'; b.disabled = lv >= max;
+      b.addEventListener('click', function () { buyCamp(id); });
+      row.appendChild(b);
+      box.appendChild(row);
+    });
+    $('campNote').textContent = campNote;
+  }
+  function buyCamp(id) {
+    var lv = rec.camp[id];
+    if (lv >= E.CAMP[id].max) return;
+    var c = E.campCost(lv);
+    if (rec.coins < c) { campNote = t('noCoins'); sfx('no'); renderCamp(); return; }
+    rec.coins -= c; rec.camp[id] = lv + 1;
+    campNote = t('camp.done', { name: t('camp.' + id), n: lv + 1 });
+    saveRec(); sfx('coin'); buzz(10);
+    renderStart();
+  }
   function renderKeep() {
     var lv = rec.keep, k = E.KEEP[lv], c = E.keepCost(lv), b = $('keepBtn');
     $('keepLine').textContent = t('keepLine', { n: lv, name: keepName(lv), hp: Math.round(E.CASTLE_HP * k.hp).toLocaleString() }) + (k.every ? ' · ' + t('keepArch', { s: k.every }) : '');
@@ -2006,6 +2045,7 @@
   $('pullTicket').addEventListener('click', doTicket);
   $('gachaBtn').addEventListener('click', openGacha);
   $('hubTeam').addEventListener('click', function () { openPrep(); });
+  $('keepTile').addEventListener('click', function (e) { if (e.target.closest('#keepBtn')) return; lobbyTab('Prep'); var c = $('campBox'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' }); });
   $('keepBtn').addEventListener('click', upgradeKeep);
   $('gachaBack').addEventListener('click', function () { show('start'); });
   $('pull1').addEventListener('click', function () { doPull(1); });
@@ -2368,7 +2408,7 @@
     battle = new E.Battle({ seed: seed, bounty: true, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
       vanguard: pace.vanguard, foeVanguard: pace.foeVanguard, sally: pace.sally,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
-      myLevels: rec.lv, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
+      myLevels: rec.lv, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, myCamp: rec.camp, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
       schemes: rec.slots.slice(), enemySchemes: stage.schemes, bonds: true, leads: rec.leads.slice(),
       myNation: stage.ev || 'shu' });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};

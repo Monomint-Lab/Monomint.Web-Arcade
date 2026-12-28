@@ -168,6 +168,12 @@
       <button class="lobby-tab" id="lbTeamTab" type="button" role="tab" aria-selected="false" aria-controls="lbTeam"><span id="lbTeamLabel">출전 편성</span></button>
     </div>
     <div class="lobby-panel" id="lbPrep" role="tabpanel" aria-labelledby="lbPrepTab">
+    <!-- v1.25.0 군영 강화: 엽전으로 시작 군량 · 군량 속도 · 화포 충전을 영구로 올림 -->
+    <div class="camp-box" id="campBox">
+      <h3 class="camp-title" data-i18n="camp.title">군영 강화</h3>
+      <div class="camp-list" id="campList"></div>
+      <p class="d-note camp-note" id="campNote" aria-live="polite"></p>
+    </div>
     <details class="preview" id="previewBox">
       <summary data-i18n="previewMap">전장 미리보기</summary>
       <canvas class="map-scene" id="mapScene" width="358" height="150" aria-hidden="true"></canvas>

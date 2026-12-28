@@ -2287,3 +2287,28 @@ button.hub-tile:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 1
 .u-card, .u-card--bench, .slot:not(.slot--empty) { background: linear-gradient(180deg, #FFFFFF 0%, #EAF2FD 100%); }
 .u-card canvas, .slot canvas { background: radial-gradient(ellipse 36% 12% at 50% 92%, rgba(20, 37, 74, .18), transparent 70%), linear-gradient(transparent 62%, rgba(111, 168, 245, .18)); }
 .app .u-card.is-in { background: linear-gradient(180deg, #F3F8FF 0%, #D6E7FF 100%); }
+/* v1.25.0 군영 강화 판 */
+.camp-box { margin-top: 10px; padding: 10px; border: 2px solid var(--edge); border-radius: var(--radius-md); background: linear-gradient(180deg, #FFFFFF, #EEF5FF); box-shadow: inset 0 2px 0 #FFFFFF, 0 4px 0 #9DB7DB, 0 4px 0 2px var(--edge); }
+.camp-title { margin: 0 0 8px; color: var(--c-navy, #14254A); font-size: 18px; font-weight: 900; }
+.camp-list { display: grid; gap: 8px; }
+.camp-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 8px; border: 1.5px solid #CCDBEE; border-radius: 12px; background: #FFFFFF; }
+.camp-ico { display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid var(--edge); border-radius: 50%; color: #FFFFFF; font-size: 18px; font-weight: 900;
+  -webkit-text-stroke: 3px var(--edge); paint-order: stroke fill; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 3px 0 rgba(14, 35, 80, .35); }
+.camp-ico--start { background: radial-gradient(circle at 40% 30%, #FFF0A8, #E39A14); }
+.camp-ico--start::before { content: '米'; }
+.camp-ico--rate { background: radial-gradient(circle at 40% 30%, #C8F7A8, #3FA845); }
+.camp-ico--rate::before { content: '糧'; }
+.camp-ico--cannon { background: radial-gradient(circle at 40% 30%, #BFD6FF, #3E7BDB); }
+.camp-ico--cannon::before { content: '砲'; }
+.camp-txt { display: grid; gap: 2px; min-width: 0; }
+.camp-txt b { font-size: 16px; font-weight: 900; color: var(--ink); }
+.camp-txt small { color: var(--sub); font-size: 13px; font-weight: 700; line-height: 1.3; }
+.camp-bar { position: relative; height: 6px; border-radius: 99px; background: #DCE8F7; overflow: hidden; }
+.camp-bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, #FFE27A, #E39A14); }
+.camp-btn { min-width: 92px; min-height: 44px; padding: 2px 8px; border: 2px solid var(--edge); border-radius: 12px; background: linear-gradient(180deg, var(--gm-y1), var(--gm-y2) 50%, var(--gm-y3)); color: #FFFFFF;
+  font-size: 14px; font-weight: 900; line-height: 1.15; -webkit-text-stroke: 3px #6B4000; paint-order: stroke fill; text-shadow: 0 2px 0 #6B4000; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), 0 3px 0 var(--gm-yE); cursor: pointer; }
+.camp-btn:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), 0 1px 0 var(--gm-yE); }
+.camp-btn:disabled { background: #C9D6E8; color: #5F6E86; -webkit-text-stroke: 0; text-shadow: none; box-shadow: none; }
+.camp-note:empty { display: none; }
+.hub-tile--keep { cursor: pointer; }
+.app .camp-note { color: #1F7A35; font-weight: 800; }

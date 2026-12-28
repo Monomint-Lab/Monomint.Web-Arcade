@@ -1,11 +1,11 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.12.0
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.13.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.12.0';
+  var APP = '20-pushover', VER = '1.13.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   /* 연습 2판(밀기): 눈치 없는 친구를 도도 철벽에 박는다. 데일리·기본 판 팩과 따로 */
   var PUSH_LESSON = {
@@ -427,10 +427,36 @@
     $('tools').hidden = !!S.over || !!S.tut;   /* 처음 안내에는 쓸 도구가 없다 */
     $('acts').hidden = !!S.over;
   }
+  function renderStep() {
+    var step = S.act ? 3 : S.ally ? 2 : 1, q = document.querySelector('.quick');
+    if (!q) { return; }
+    q.setAttribute('data-step', step);
+    Array.prototype.forEach.call(q.children, function (li, i) {
+      li.classList.toggle('is-now', i + 1 === step);
+      li.classList.toggle('is-done', i + 1 < step);
+      if (i + 1 === step) { li.setAttribute('aria-current', 'step'); } else { li.removeAttribute('aria-current'); }
+    });
+    var danger = !!(S.act && E.turn(S.st, S.act).state && E.ids(S.st, true).some(function (id) {
+      var after = E.turn(S.st, S.act).state.units[id];
+      return !after || after.hp < S.st.units[id].hp;
+    }));
+    $('goBtn').classList.toggle('is-danger', danger);
+    $('sayLine').classList.toggle('is-danger', danger);
+    if (danger && S.act) { $('goBtn').setAttribute('aria-label', t('act.goDanger')); } else { $('goBtn').removeAttribute('aria-label'); }
+  }
+  function nearMiss(from, out) {
+    if (out.result || E.ids(out.state, true).some(function (id) { return !out.state.units[id] || out.state.units[id].hp < from.units[id].hp; })) { return false; }
+    var danger = {};
+    E.ids(from, false).forEach(function (id) { E.telegraph(from, id).cells.forEach(function (c) { danger[c[0] + ',' + c[1]] = 1; }); });
+    return E.ids(out.state, true).some(function (id) {
+      var u = out.state.units[id];
+      return [[1,0],[-1,0],[0,1],[0,-1]].some(function (d) { return danger[(u.r+d[0]) + ',' + (u.c+d[1])]; });
+    });
+  }
   function render(keepHint) {
     if (S.act) { draw(E.apply(S.st, S.act), { preview: true, moves: E.changes(S.st, S.act) }); }
     else { draw(S.st, { keepHint: keepHint }); }
-    renderStat(); renderActs(); renderTools();
+    renderStat(); renderActs(); renderTools(); renderStep();
     $('board').classList.toggle('po-tut', !!S.tut);
     $('board').setAttribute('data-tut', S.tut || 0);
   }
@@ -553,7 +579,7 @@
       S.combo = window.PushAlbum.nextCombo(S.combo, info);
       var tu = act.t && from.units[act.t], end = moves.filter(function (m) { return m.id === act.t; })[0];
       var hpOf = function (st) { return E.ids(st, true).reduce(function (n, id) { return n + st.units[id].hp; }, 0); };
-      emit('turn', { act: act, info: info, combo: S.combo, allyHurt: hpOf(out.state) < hpOf(from), play: play,
+      emit('turn', { act: act, info: info, combo: S.combo, allyHurt: hpOf(out.state) < hpOf(from), nearMiss: nearMiss(from, out), play: play,
         targetCell: tu ? cellAt([tu.r, tu.c]) : null, endCell: end ? cellAt(end.to) : tu ? cellAt([tu.r, tu.c]) : null });
     }
     /* v1.5.0 말이 도착할 때쯤 부딪힘 「쿵」·어장 「풍덩」 소리 */

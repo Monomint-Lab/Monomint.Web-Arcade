@@ -16,7 +16,7 @@
     guard: [['내 썸은 내가 지켜!', 'I guard my own crush!']],
     turn: [['어디 보고 있는 거야?', 'Where am I looking?']],
     hurt: [['힝… 들켰다', 'Aww… busted'], ['눈치 좀 챙겨!', 'Read the room!']],
-    ally: [['나만 봐줘…♡', 'Eyes on me… ♡'], ['저 친구 좀 치워줘', 'Please move that friend'], ['오늘은 둘이 있고 싶어', 'I want just us today'], ['빗금 칸은 피해줘!', 'Keep me off the stripes!']],
+    ally: [['나만 봐줘…♡', 'Eyes on me… ♡'], ['저 친구 좀 치워줘', 'Please move that friend'], ['오늘은 둘이 있고 싶어', 'I want just us today'], ['빗금 칸은 피해줘!', 'Keep me off the stripes!'], ['심장이 먼저 눌렀어…', 'My heart tapped first…'], ['눈치 게임 시작!', 'Room-reading game on!']],
     wait: [['기다리는 것도 밀당이지', 'Waiting is part of the game'], ['숨 고르고… 눈치 보기', 'Breathe… read the room'], ['지금은 가만히!', 'Stay still for now!']],
     undo: [['방금 건 없던 일로!', 'Pretend that never happened!'], ['시간을 되돌렸어…♡', 'We rewound time… ♡'], ['다시, 더 설레게!', 'Again, but cuter!']],
     hint: [['힌트야, 눈치 챙겨!', 'Hint time — read the room!'], ['점선을 잘 봐!', 'Watch the dashed preview!'], ['이 수, 느낌 왔어?', 'Feel this move?']],
@@ -163,6 +163,7 @@
       else if (d.info.wall) { reply(at, 'replyWall', mine); }
       else if (d.combo >= 3) { reply(at, 'combo3', mine); }
       else if (d.combo === 2) { reply(at, 'combo2', mine); }
+      else if (d.nearMiss && !d.allyHurt) { reply(at, 'near', mine); }
       var label = comboLabel(d.combo, lang());
       if (label) { put('po-combo', { left: br.left, width: br.width, top: br.top + br.height * 0.4 }, label, 1100); if (d.play) { d.play('combo'); } }
     }, calm() ? 0 : 200);

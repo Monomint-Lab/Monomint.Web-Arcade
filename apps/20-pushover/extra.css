@@ -78,7 +78,7 @@
   html:lang(en) .foot .linkbtn { display: block; margin: 0 auto; }
 }
 
-/* v1.12.0 첫 3초 설명 · 도움말 · 말풍선 톤 · 폰 맞춤 */
+/* v1.13.0 첫 3초 설명 · 도움말 · 말풍선 톤 · 폰 맞춤 */
 .quick{display:flex;gap:6px;justify-content:center;margin:6px auto 0;padding:0;list-style:none;max-width:520px}
 .quick li{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:4px 6px;border:1.5px solid #e59ab1;border-radius:999px;background:rgba(255,255,255,.82);font-size:14px;font-weight:800;white-space:nowrap}
 .quick b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#c92a5c;color:#fff;font-size:13px}
@@ -102,13 +102,13 @@
  .acts{position:sticky;bottom:calc(6px + env(safe-area-inset-bottom));z-index:20;padding:6px;border-radius:18px;background:rgba(255,246,236,.94);box-shadow:0 4px 18px rgba(90,24,54,.16)}
 }
 @media (max-height:760px){
- .quick{display:none}
+ .quick li{min-height:30px;font-size:12px}
  .hud{min-height:44px}.sayline{min-height:40px}
  #board{width:100%;max-width:min(100%,max(288px,calc(100svh - 330px)));margin:0 auto}
 }
 @media (prefers-reduced-motion:reduce){.po-say{animation:none}}
 
-/* v1.12.0 밝고 캐주얼한 아트스타일 — 사탕빛 배경·말랑한 판·통통한 버튼 */
+/* v1.13.0 밝고 캐주얼한 아트스타일 — 사탕빛 배경·말랑한 판·통통한 버튼 */
 :root{--mm-bg:#fff7e8;--mm-ink:#4a1730;--mm-soft:#7a3553;--mm-line-2:#ffb3c8}
 body{background:
  radial-gradient(circle at 12% 8%,rgba(255,214,102,.55) 0 90px,transparent 91px),
@@ -124,7 +124,7 @@ body{background:
 #board .mmg-cell:nth-child(odd){--mmg-bg:#fff8ec}
 .chip,.tool,.mini{border-radius:999px;box-shadow:0 4px 0 #f3b6ca}
 .chip:active,.tool:active,.mini:active,.go:active{transform:translateY(3px);box-shadow:0 1px 0 #e59ab1}
-.go{background:linear-gradient(180deg,#ff5c93,#d81b60);border-color:#d81b60;box-shadow:0 6px 0 #8a1a3e;font-size:18px;font-weight:900}
+.go{background:linear-gradient(180deg,#d81b60,#b3124f);border-color:#d81b60;box-shadow:0 6px 0 #8a1a3e;font-size:18px;font-weight:900}
 .result{border:3px solid #fff;border-radius:28px;background:linear-gradient(160deg,#fff,#fff0f6);box-shadow:0 8px 0 #ffb3c8,0 18px 34px rgba(201,42,92,.16)}
 .banner{border-radius:18px;background:rgba(255,255,255,.9);box-shadow:0 4px 0 #ffd1df}
 .po-say{border-radius:18px;box-shadow:0 5px 0 rgba(90,24,54,.16)}
@@ -134,3 +134,19 @@ body{background:
 @media (max-height:820px){.main,.play{gap:6px}.hud{min-height:44px}.sayline{min-height:44px}.chip,.go,.tool{min-height:48px}.result{padding:14px 12px}.duo--result .po-face{width:96px;height:96px}.result-big{font-size:44px}}
 @media (max-width:389px){.hud,.hud-right{gap:4px}.hud-brand{gap:4px}.hud .mm-pill{padding:0 4px}}
 body{min-height:100svh}
+
+/* v1.13.0 판매 기준 2차: 지금 단계 표시·위험 확정 경고 */
+.quick li{transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease}
+.quick li.is-now{transform:translateY(-2px) scale(1.03);border-color:#c92a5c;box-shadow:0 6px 0 #f3b6ca}
+.quick li.is-now b{background:#8a1a3e;box-shadow:0 0 0 3px #fff}
+.quick li.is-done{opacity:.72}.quick li.is-done b{background:#2f9e6e}
+.go.is-danger{background:linear-gradient(180deg,#f59e0b,#d97706);border-color:#b45309;box-shadow:0 6px 0 #92400e}
+.sayline.is-danger{color:#92400e;font-weight:900}
+@media (max-width:360px){.quick{gap:4px}.quick li{font-size:12px;min-height:34px}.quick b{width:18px;height:18px}}
+@media (prefers-reduced-motion:reduce){.quick li{transition:none}.quick li.is-now{transform:none}}
+
+#board{aspect-ratio:1}
+.chip[aria-pressed="true"]{outline:3px solid #8a1a3e;outline-offset:1px}
+.chip[aria-pressed="true"]::before{content:'✓ '}
+.result-k:focus-visible{outline:3px solid #8a1a3e;outline-offset:3px;border-radius:8px}
+@media (max-width:389px){.quick li{white-space:normal;text-align:center;line-height:1.15}}

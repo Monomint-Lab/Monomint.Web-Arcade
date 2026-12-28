@@ -840,6 +840,8 @@
     S.aim = Math.floor(COLS / 2);
     S.run = { bestChain: 0, bursts: 0 };
     S.drops = 0;
+    S.playSec = 0;
+    S.clearSec = 0;
     S.current = rollLevel();
     S.queue = [rollLevel(), rollLevel()];
     S.fall = null;
@@ -2159,6 +2161,7 @@
     if (S.mode === 'playing' && S.fall && !calm()) { emitFallSparks(dt); }
 
     if (S.mode === 'playing') {
+      S.playSec += dt;
       aimFeedback();
       var topNow = tallest();
       if (topNow >= DANGER_ROWS) {
@@ -2178,6 +2181,7 @@
       }
       if (S.dailyRun && !S.dailyCleared && S.score >= S.dailyRun.target) {
         S.dailyCleared = true;
+        S.clearSec = S.playSec;
         onDailyClear(justNewBest);
       }
     }
@@ -4098,14 +4102,25 @@
     }
   })();
 
-  /* v1.9.1 — the result panel's copy button. One tap puts today's score (this
-     run) and the device's best on the clipboard as a single line, in the
-     visitor's language; the toast says so. It reuses the share flow's
+  /* v1.9.1 — the result panel's copy button. v1.20.0 — one tap puts a
+     spoiler-free card (score, combo, clear or play time, one line of banter,
+     link) on the clipboard in the visitor's language. It reuses the share flow's
      clipboard path, so a browser without the async clipboard API still gets
      the text box it can copy by hand, and the event matches what the privacy
      page already lists for a copy/share (app id, mode, clipboard). */
   function scoreCopyText() {
-    return t('scoreCopy.text', { score: fmt(S.score), best: fmt(S.best) });
+    var daily = S.dailyRun;
+    var cleared = !!(daily && S.dailyCleared);
+    var sec = Math.floor(cleared ? S.clearSec : S.playSec);
+    var time = Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60);
+    return [
+      daily ? t('scoreCopy.daily', { day: daily.date }) : t('share.head'),
+      t('share.score', { score: fmt(S.score) }) + ' \u00b7 ' +
+        t('share.combo', { n: S.run && S.run.bestChain >= 2 ? S.run.bestChain : 0 }) + ' \u00b7 ' +
+        t(cleared ? 'scoreCopy.clearTime' : 'scoreCopy.playTime', { time: time }),
+      t(cleared ? 'scoreCopy.quipClear' : (daily ? 'scoreCopy.quipMiss' : 'scoreCopy.quip')),
+      shareUrl()
+    ].join('\n');
   }
   if (copyScoreBtn) {
     copyScoreBtn.addEventListener('click', function () {

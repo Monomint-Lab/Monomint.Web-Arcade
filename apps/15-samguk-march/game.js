@@ -2365,7 +2365,7 @@
     pickSel(n);
     var seed = seedOverride || (Date.now() & 0x7fffffff);
     var pace = E.paceFor(stage);   // 선봉 (free first soldiers), the enemy's opening soldiers, the sally at half castle
-    battle = new E.Battle({ seed: seed, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
+    battle = new E.Battle({ seed: seed, bounty: true, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
       vanguard: pace.vanguard, foeVanguard: pace.foeVanguard, sally: pace.sally,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
       myLevels: rec.lv, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
@@ -3149,6 +3149,8 @@
         /* 손맛: a class-advantage blow (the crit) stops for a beat too, at most once every 1.2s */
         else if (e.counter && e.n >= BIG_HIT / 2 && battle.t - critAt >= 1.2) { critAt = battle.t; hold(0.04); }
         sfx('hit', big);
+      } else if (e.k === 'bounty') {   // v1.25.0 노획: a foe you felled drops food, shown over where it fell
+        if (e.side === 0) { add({ k: 'loot', x: ex, y: ey - 70, n: e.n, life: 0.9 }); sfx('coin'); }
       } else if (e.k === 'heal') {
         add({ k: 'heal', x: ex, y: ey - 50, n: e.n, life: 0.8 });
       } else if (e.k === 'area') {
@@ -4455,15 +4457,15 @@
       var f = fx[k], p = f.t / f.life, a = 1 - p;
       if (f.wait > 0) continue;
       g.globalAlpha = Math.max(0, a);
-      if (f.k === 'num' || f.k === 'heal' || f.k === 'cnum' || f.k === 'miss' || f.k === 'amb') {
+      if (f.k === 'num' || f.k === 'heal' || f.k === 'cnum' || f.k === 'miss' || f.k === 'amb' || f.k === 'loot') {
         /* pop big, settle, rise, then fade */
         g.globalAlpha = p > 0.65 ? Math.max(0, 1 - (p - 0.65) / 0.35) : 1;
         var popT = Math.min(1, f.t / 0.12), sc = REDUCED ? 1 : 1 + (f.big ? 0.9 : 0.55) * (1 - popT);
         var rise = (1 - (1 - p) * (1 - p)) * (f.k === 'cnum' ? 22 : 30);
-        var txt = f.k === 'amb' ? t('ambush') : f.k === 'miss' ? t(f.amb || 'miss') : (f.k === 'heal' ? '+' : '-') + f.n;
+        var txt = f.k === 'loot' ? t('loot', { n: f.n }) : f.k === 'amb' ? t('ambush') : f.k === 'miss' ? t(f.amb || 'miss') : (f.k === 'heal' ? '+' : '-') + f.n;
         var size = f.k === 'cnum' ? (f.big ? 26 : 20) : f.big ? 24 : f.ctr ? 21 : 18;
         /* a class-advantage blow (spear > horse > bow > spear) shows big and gold, or hot red on yours */
-        var col = f.k === 'heal' ? '#9AF0B0' : f.k === 'amb' || f.amb === 'rock' ? '#FFB13A' : f.amb === 'boltHit' ? '#FFE27A' : f.k === 'miss' ? '#D9E2EA' : f.k === 'cnum' ? '#FFD24A'
+        var col = f.k === 'loot' ? '#C8F26A' : f.k === 'heal' ? '#9AF0B0' : f.k === 'amb' || f.amb === 'rock' ? '#FFB13A' : f.amb === 'boltHit' ? '#FFE27A' : f.k === 'miss' ? '#D9E2EA' : f.k === 'cnum' ? '#FFD24A'
           : f.side === 0 ? (f.ctr ? '#FF5A3A' : '#FF9E8E') : f.big || f.ctr ? '#FFD24A' : '#FFFFFF';
         popText(g, s, txt, f.x, f.y - rise, size, col, sc);
       } else if (f.k === 'bolt') {

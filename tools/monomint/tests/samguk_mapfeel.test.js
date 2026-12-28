@@ -62,3 +62,19 @@ test('only two loops: the next-place pulse and the 출진 sheen (owner asked for
   assert.ok(/not \(prefers-reduced-motion: no-preference\)[\s\S]*is-next::after/.test(block), 'the pulse stops with reduced motion');
   assert.ok(/not \(prefers-reduced-motion: no-preference\) \{ \.btn-main::after \{ animation: none;/.test(block), 'the sheen stops with reduced motion');
 });
+
+test('노획: with bounty on, felling a foe feeds the player (capped); off, nothing; foes never get it', () => {
+  for (const on of [true, false]) {
+    const b = new E.Battle({ seed: 1, bounty: on, mine: ['spear', 'archer'], theirs: ['spear', 'archer'] });
+    b.sides[0].food = 100; b.sides[1].food = 100;
+    const foe = b.deploy(1, 0), mine = b.deploy(0, 0);
+    const f0 = b.sides[0].food, f1 = b.sides[1].food;
+    b.damage(mine, foe, 1e6, 0);
+    const got = b.sides[0].food - f0;
+    if (on) { assert.ok(got > 0 && got <= 12, 'player got ' + got); assert.ok(b.events.some((e) => e.k === 'bounty' && e.side === 0 && e.n === got)); }
+    else assert.strictEqual(got, 0);
+    b.damage(foe, mine, 1e6, 1);
+    assert.strictEqual(b.sides[1].food, f1, 'the enemy side gets no bounty');
+  }
+  assert.ok(D.ko.loot.includes('{n}') && D.en.loot.includes('{n}'));
+});

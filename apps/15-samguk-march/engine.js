@@ -103,6 +103,8 @@
      cfg.wxShift — one seeded change of weather somewhere between 80 and 100 s. */
   var SPECIAL_FILL = 1 / 55;              // gauge per second (full in 55 s without kills)
   var SPECIAL_KILL = 0.06;                // extra gauge for each kill
+  var KILL_BOUNTY = 0.25;                 // v1.25.0 노획: a fallen foe feeds the side that felled it (a quarter of its food cost)
+  var KILL_CAP = 12;                      // ...but never more than this, so felling a costly legend is no windfall
   var SPECIAL_WX_MUL = 2;
   var WX_SHIFT_FROM = 80, WX_SHIFT_SPAN = 20;
   /* kind: strike (n nearest foes), roar (stun n nearest), charge (all foes pushed back),
@@ -959,6 +961,11 @@
       to.deadT = 0;
       this.sides[bySide].kills++;
       this.emit({ k: 'down', side: to.side, x: to.x, lane: to.lane, uid: to.uid });
+      var bs = this.sides[bySide], loot = Math.min(KILL_CAP, Math.round((to.def.cost || 0) * KILL_BOUNTY));
+      if (this.cfg.bounty && bySide === 0 && bs && loot > 0 && to.side === 1) {   // only the player's side, like a war chest; AI-vs-AI checks run without it
+        var room = foodCap(bs.farm) - bs.food, got = Math.max(0, Math.min(loot, Math.floor(room)));
+        if (got > 0) { bs.food += got; this.emit({ k: 'bounty', side: bySide, n: got, x: to.x, lane: to.lane }); }
+      }
     } else if (to.def.tier !== 'soldier') this.brace(to);
     return dmg;
   };
@@ -1506,7 +1513,7 @@
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
     collectBonus: collectBonus, COLLECT_EVERY: COLLECT_EVERY, COLLECT_STEP: COLLECT_STEP, COLLECT_MAX: COLLECT_MAX,
     Battle: Battle,
-    SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
+    SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, KILL_BOUNTY: KILL_BOUNTY, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
     leadsOf: leadsOf, paceFor: paceFor, STYLES: STYLES, STYLE_IDS: STYLE_IDS, pickStyle: pickStyle, SKILL_SLOTS: SKILL_SLOTS, SKILL2_FILL: SKILL2_FILL, TEAM_MAX: TEAM_MAX,
     WX_SHIFT_FROM: WX_SHIFT_FROM, WX_SHIFT_SPAN: WX_SHIFT_SPAN,
     TERRAIN: TERRAIN, FIELD_IDS: FIELD_IDS, COMBOS: COMBOS, COMBO_IDS: COMBO_IDS, NAVAL: NAVAL,

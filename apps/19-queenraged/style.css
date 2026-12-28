@@ -142,7 +142,7 @@ button { font: inherit; }
 @keyframes q-combo { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); } 25% { opacity: 1; transform: translate(-50%, -90%) scale(1.2); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -150%); } }
 .frame.q-shake { animation: q-shake .32s ease-in-out; }
 @keyframes q-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
-#missVal { color: var(--q-red); font-size: 18px; letter-spacing: 1px; }
+#missVal { color: var(--mm-coral-ink); font-size: 18px; letter-spacing: 1px; }
 @keyframes q-pop { from { transform: scale(.55); } to { transform: scale(1); } }
 @keyframes q-win { 35% { transform: translateY(-34%) scale(1.25) rotate(-6deg); } 65% { transform: scale(.96) rotate(3deg); } 100% { transform: none; } }
 .q-confetti { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }

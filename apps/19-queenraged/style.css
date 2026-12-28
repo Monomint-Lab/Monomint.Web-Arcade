@@ -608,3 +608,20 @@ button:focus-visible { outline: 3px solid var(--mm-mint); outline-offset: 2px; }
   .main { gap: 3px; }
   .foot { margin-top: 0; }
 }
+
+/* v2.1.1.1 QA 러너처럼 글꼴이 더 넓어도 EN 라벨이 가로 넘침을 만들지 않게:
+   그리드 칸을 minmax(0,1fr)로 고정하고, 긴 힌트 라벨은 두 줄로 접어 보여 준다 */
+.tools { grid-template-columns: repeat(3, minmax(0, 1fr)) 74px; }
+.levels { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.chips.q-modes { grid-auto-columns: minmax(0, 1fr); }
+.tool { min-width: 0; }
+.tool > span { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#hintBtn { overflow: hidden; }
+#hintBtn > span { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.08; text-align: center; word-break: keep-all; }
+@media (max-width: 380px) {
+  .tools { grid-template-columns: repeat(3, minmax(0, 1fr)) 70px; }
+  .tool { font-size: 14px; }
+  #hintBtn { font-size: 13px; }
+  .levels button { font-size: 14px; }
+  .q-modes button { font-size: 14px; }
+}

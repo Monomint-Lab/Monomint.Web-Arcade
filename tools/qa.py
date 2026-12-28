@@ -107,7 +107,7 @@ EN_TARGETS = (
     ("apps/16-card-album/?lang=en", "#startBtn", "Open a pack"),
     ("apps/18-signal-auction/?lang=en", "#startBtn", "Start"),
     ("apps/19-queenraged/?lang=en", "#hintBtn", "Hint · free"),
-    ("apps/20-pushover/?lang=en", "#waitBtn", "Wait"),
+    ("apps/20-pushover/?lang=en", "#waitBtn b", "Wait"),
     ("apps/21-cat-box/?lang=en", "#hintBtn", "Hint"),
 )
 

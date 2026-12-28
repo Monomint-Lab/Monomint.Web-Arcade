@@ -226,7 +226,7 @@ motion:
 - **포털 pill = 사이트 버전** (지금 `v1.9.3`). `assets/portal.css?v=`와 `assets/brand.css?v=`도 사이트 버전.
 - **앱·가이드 pill = 그 앱의 버전** (게임 `v1.8.0`, 02 앱 `v1.1.1`, 03 앱 `v1.0.2`, 04 도구 `v1.1.0`). 그 페이지의 `style.css`·`app.js`/`game.js` 쿼리도 같은 값.
 - `brand.css`는 모든 페이지가 함께 쓰므로 항상 사이트 버전으로 부릅니다.
-- 버전은 `vMAJOR.MINOR.PATCH`. 화면에 보이는 pill과 `CHANGELOG.md`의 절 제목이 같아야 합니다.
+- 버전은 `vMAJOR.MINOR.PATCH`. 화면에 보이는 pill과 그 앱 폴더 `apps/<폴더>/CHANGELOG.md`의 절 제목이 같아야 합니다.
 
 ## Voice
 

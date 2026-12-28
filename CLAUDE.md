@@ -42,7 +42,7 @@ git status                         # 남의 변경이 없는지 확인
 5. **되돌릴 수 없는 일은 스스로 하지 않습니다.** 도메인·계정·결제·발행·삭제는 Carpe.diem 결정 후에(`[꼬망확인필요]` 1줄 → 꼬망이 21:00 묶음으로 전달, 꼬망은 판단하지 않음). CI 통과 PR의 머지·Pages 배포는 햄찌가 처리합니다.
 6. **주소는 함부로 바꾸지 않습니다.** 기존 URL은 검색 색인·공유 링크 보존을 위해 남기고, 옮겨야 하면 이전 주소를 리다이렉트로 유지합니다.
 7. **커밋 메시지는 저장소 기존 형식**을 따릅니다 — 한국어 + `feat(범위): …` / `fix(범위): …` / `docs: …`.
-8. **버전 표기·CHANGELOG는 저장소 규칙대로 같은 커밋에서** 갱신합니다.
+8. **버전 표기·변경 이력은 같은 커밋에서** 갱신합니다. 앱 변경 이력은 `apps/<폴더>/CHANGELOG.md`에 씁니다(§6). 루트 `CHANGELOG.md`는 사이트 공통 변경만 씁니다.
 9. 검증 없이 "아마 될 것"이라고 보고하지 않습니다. 무엇을 어떻게 확인했는지 함께 적습니다.
 
 ## 4. 보고 / 확인이 필요할 때
@@ -129,7 +129,7 @@ tools/qa.py                    배포 전 검증 (Playwright)
 tools/content_check.js         웹게임 3종(01·19·20) 데일리 판 전수 검사·공개된 날짜 불변 (장부 content_published.json, 판을 늘리면 `--freeze` · 사용법 tools/README.md)
 tools/monomint/                수박이 봇 운영 코드 (inbox.json 큐)
 .claude/agents/Explore.md      읽기 전용 탐색 서브에이전트(model: haiku) — §5.8
-QA.md · DESIGN.md · CHANGELOG.md · sitemap.xml · privacy.html · terms.html
+QA.md · DESIGN.md · CHANGELOG.md(사이트 공통) · apps/*/CHANGELOG.md(앱별) · sitemap.xml · privacy.html · terms.html
 ```
 
 **푸시 전 필수 검증 (하나라도 실패하면 푸시 금지)**
@@ -143,8 +143,13 @@ python3 tools/qa.py --json    # 결과를 기계용으로 볼 때
 - **판정은 `QA.md`를 따릅니다.** P0(라이브 404·5xx / 콘솔 에러 / 계산 결과 오류 / 게임 진입·조작 불가 / 딥링크 실패 / 가로 스크롤 / 320px 깨짐)가 하나라도 있으면 **배포 금지**. P1은 같은 회차 안에 고칩니다.
 - **02·05 스텁을 지우지 않습니다.** 옛 주소는 Monomint.Services로 넘기는 리다이렉트이며 검색 색인의 자산입니다.
 - **디자인은 `DESIGN.md` 토큰과 `assets/brand.css`의 `.mm-*` 클래스**로 짭니다. 금지: 라이트 모드, 두 번째 포인트색, 외부 웹폰트, 프레임워크, 과한 그림자·그라데이션, 장식용 반복 애니메이션.
-- **버전은 같은 커밋에서**: 손댄 앱의 pill(`.mm-pill`)과 해당 `?v=` 쿼리(10분 캐시 무력화), `CHANGELOG.md` 절 제목을 함께 올립니다. 현재 값·규칙의 기준은 `QA.md` §4 표입니다. pill과 `?v=`·CHANGELOG가 어긋나면 P1.
-- **새 게임·도구를 추가하면 함께 고칠 것**: 포털 카드, 게임의 `guide.html`, `sitemap.xml`, `assets/i18n.js` 또는 앱 `i18n.js`의 KO/EN 문구, `tools/qa.py`의 `PAGES` 목록.
+- **버전은 같은 커밋에서**: 손댄 앱의 pill(`.mm-pill`)과 해당 `?v=` 쿼리(10분 캐시 무력화), 그 앱 폴더의 `CHANGELOG.md` 절 제목을 함께 올립니다. 현재 값·규칙의 기준은 `QA.md` §4 표입니다. pill과 `?v=`·절 제목이 어긋나면 P1.
+- **앱 변경 이력은 앱 폴더에 쓴다 (루트 충돌 방지, 2026-12-28)**: 여러 PR이 루트 `CHANGELOG.md` 한 파일을 함께 고쳐 계속 CONFLICTING이 나므로 게임 PR은 루트를 건드리지 않습니다.
+  - 앱을 고치면 `apps/<폴더>/CHANGELOG.md` 맨 위에 `## vX.Y.Z (YYYY-MM-DD)` 절을 추가합니다. 파일이 없으면 `# <앱 이름> CHANGELOG`를 첫 줄로 새로 만듭니다. 절 제목의 `vX.Y.Z`는 그 앱 화면 pill과 같은 값입니다.
+  - 루트 `CHANGELOG.md`는 포털·`brand.css`·`assets/*` 같은 사이트 공통 변경에만 씁니다.
+  - 기존 루트 절(예: 12·01·16)은 그대로 둡니다. 옮겨 쓰지 않고, 다음 변경부터 앱 파일에 씁니다.
+  - 1단계 범위: 점검 스크립트(`qa.py`)는 CHANGELOG를 읽지 않으므로 바꾸지 않았습니다. 절 제목·pill 일치 자동 점검은 후속 작업 후보입니다.
+- **새 게임·도구를 추가하면 함께 고칠 것**: 포털 카드, 게임의 `guide.html`, 앱 폴더의 `CHANGELOG.md`(첫 절), `sitemap.xml`, `assets/i18n.js` 또는 앱 `i18n.js`의 KO/EN 문구, `tools/qa.py`의 `PAGES` 목록.
 - **가이드와 실제 동작은 항상 일치**해야 합니다(불일치 P1). 게임 규칙·단계·문구를 바꾸면 가이드·포털 카드·영어 사전을 같은 커밋에서 손봅니다.
 - `.github/workflows/monomint-loop.yml`은 **수동 실행(`workflow_dispatch`) 전용**입니다. 푸시로 자동 실행되지 않으므로 검증은 로컬 `qa.py`로 직접 합니다. `GROQ_API_KEY`·`GEMINI_API_KEY_*` 같은 저장소 시크릿은 읽기만 하고 새로 만들지 않습니다.
 - `tools/itch_pack.py`는 itch.io 패키징용 보조 도구입니다. 제출·업로드 같은 외부 발행은 Carpe.diem 결정 후에(`[꼬망확인필요]` → 꼬망이 전달).

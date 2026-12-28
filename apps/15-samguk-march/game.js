@@ -844,9 +844,19 @@
     f.appendChild(sv('feTurbulence', { type: 'fractalNoise', baseFrequency: '.9', numOctaves: 2, seed: 7 }));
     f.appendChild(sv('feColorMatrix', { type: 'matrix', values: '0 0 0 0 .36  0 0 0 0 .25  0 0 0 0 .12  0 0 0 -1.6 1.05' }));
     d.appendChild(f);
+    /* v1.25.0 painted land: a bright meadow that turns sandy toward the edges, rock and water gradients */
+    var land = sv('radialGradient', { id: 'mpLand', cx: '50%', cy: '45%', r: '75%' });
+    [['0', '#D8EBA6'], ['.55', '#C7E08E'], ['.85', '#B9D27E'], ['1', '#D9C98E']].forEach(function (q) { land.appendChild(sv('stop', { offset: q[0], 'stop-color': q[1] })); });
+    d.appendChild(land);
+    var rock = sv('linearGradient', { id: 'mpRock', x1: 0, y1: 0, x2: 1, y2: 0 });
+    [['0', '#E9DCC0'], ['.48', '#C9B48A'], ['.52', '#9C845E'], ['1', '#7D6747']].forEach(function (q) { rock.appendChild(sv('stop', { offset: q[0], 'stop-color': q[1] })); });
+    d.appendChild(rock);
+    var lake = sv('radialGradient', { id: 'mpLake', cx: '40%', cy: '35%', r: '70%' });
+    [['0', '#BFE7F7'], ['1', '#6FB2D6']].forEach(function (q) { lake.appendChild(sv('stop', { offset: q[0], 'stop-color': q[1] })); });
+    d.appendChild(lake);
     var v = sv('radialGradient', { id: 'mpVig', cx: '50%', cy: '48%', r: '72%' });
-    v.appendChild(sv('stop', { offset: '.62', 'stop-color': '#6B4A22', 'stop-opacity': 0 }));
-    v.appendChild(sv('stop', { offset: '1', 'stop-color': '#6B4A22', 'stop-opacity': '.34' }));
+    v.appendChild(sv('stop', { offset: '.66', 'stop-color': '#2F4A1A', 'stop-opacity': 0 }));
+    v.appendChild(sv('stop', { offset: '1', 'stop-color': '#2F4A1A', 'stop-opacity': '.26' }));
     d.appendChild(v);
     ['shu', 'wei', 'wu'].forEach(function (k) {
       var g = sv('radialGradient', { id: 'mpT-' + k });
@@ -859,42 +869,76 @@
   }
   function mpFarm(svg, b, r) {   // a patchwork of fields instead of one flat blob
     var g = sv('g', { transform: 'rotate(' + (-14 + r() * 28).toFixed(1) + ' ' + b[0] + ' ' + b[1] + ')', opacity: '.92' });
-    var cols = ['#DCD49A', '#E9D08C', '#CDD58F', '#E4C77F', '#D6DCA0'], cw = 15, ch = 11;
+    var cols = ['#F2DE84', '#E8CF6A', '#B9DB7A', '#A8CF6A', '#F4E39C'], cw = 15, ch = 11;
     for (var y = b[1] - b[3]; y < b[1] + b[3]; y += ch + 2) {
       for (var x = b[0] - b[2]; x < b[0] + b[2]; x += cw + 2) {
         var nx = (x + cw / 2 - b[0]) / b[2], ny = (y + ch / 2 - b[1]) / b[3];
         if (nx * nx + ny * ny > 1) continue;
-        g.appendChild(sv('rect', { x: x, y: y, width: cw, height: ch, rx: 2, fill: cols[Math.floor(r() * cols.length)], stroke: '#B9A46C', 'stroke-width': '.8' }));
-        if (r() < .6) g.appendChild(sv('path', { d: 'M' + (x + 2) + ' ' + (y + 4) + 'h' + (cw - 4) + 'M' + (x + 2) + ' ' + (y + 7.5) + 'h' + (cw - 4), stroke: '#BFA867', 'stroke-width': '.7', opacity: '.8' }));
+        g.appendChild(sv('rect', { x: x, y: y, width: cw, height: ch, rx: 2, fill: cols[Math.floor(r() * cols.length)], stroke: '#8FA75A', 'stroke-width': '.8' }));
+        if (r() < .6) g.appendChild(sv('path', { d: 'M' + (x + 2) + ' ' + (y + 4) + 'h' + (cw - 4) + 'M' + (x + 2) + ' ' + (y + 7.5) + 'h' + (cw - 4), stroke: '#BFA867', 'stroke-width': '.7', opacity: '.55' }));
       }
     }
     svg.appendChild(g);
   }
+  /* v1.25.0 a little village of tiled roofs beside a castle, so the land looks lived in */
+  function mpVillage(svg, x, y, r) {
+    var g = sv('g', { transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')' });
+    var n = 2 + Math.floor(r() * 2), roofs = ['#C84A3A', '#3F6FC2', '#5E8A3A'];
+    for (var i = 0; i < n; i++) {
+      var hx = i * 9 - 6 + r() * 2, hy = (i % 2) * 5;
+      g.appendChild(sv('ellipse', { cx: hx + 1, cy: hy + 5, rx: 5.5, ry: 1.6, fill: '#3E5A22', opacity: '.25' }));
+      g.appendChild(sv('rect', { x: hx - 3.6, y: hy - 1, width: 7.2, height: 5.6, fill: '#F6EAD0', stroke: '#5A4630', 'stroke-width': .9 }));
+      g.appendChild(sv('path', { d: 'M' + (hx - 5.2) + ' ' + (hy - .6) + ' L' + hx + ' ' + (hy - 5.4) + ' L' + (hx + 5.2) + ' ' + (hy - .6) + ' Z', fill: roofs[Math.floor(r() * roofs.length)], stroke: '#3A2A1A', 'stroke-width': .9, 'stroke-linejoin': 'round' }));
+      g.appendChild(sv('rect', { x: hx - .9, y: hy + 1.6, width: 1.8, height: 3, fill: '#5A3A1C' }));
+    }
+    svg.appendChild(g);
+  }
+  /* v1.25.0 painted ground: soft darker and lighter patches of grass under everything else */
+  function mpGround(svg, VW, VH, r) {
+    var g = sv('g', { opacity: '.55' });
+    for (var i = 0; i < 26; i++) {
+      var x = -PAD_X + r() * VW, y = -PAD_Y + r() * VH, light = r() < .5;
+      g.appendChild(sv('ellipse', { cx: x, cy: y, rx: 18 + r() * 34, ry: 10 + r() * 18, fill: light ? '#E6F3B8' : '#A9CC74', opacity: light ? '.7' : '.5' }));
+    }
+    for (var k = 0; k < 60; k++) {   // tiny grass ticks
+      var gx = -PAD_X + r() * VW, gy = -PAD_Y + r() * VH;
+      g.appendChild(sv('path', { d: 'M' + gx.toFixed(1) + ' ' + gy.toFixed(1) + ' l1.4 -3.4 M' + (gx + 2.4).toFixed(1) + ' ' + gy.toFixed(1) + ' l-.6 -3', stroke: '#6E9A45', 'stroke-width': 1, 'stroke-linecap': 'round' }));
+    }
+    svg.appendChild(g);
+  }
   function mpPeak(g, x, y, s, snow) {
-    var L = x - 13 * s, R = x + 13 * s, T = y - 12 * s, B = y + 7 * s;
-    g.appendChild(sv('path', { d: 'M' + L + ' ' + B + ' L' + x + ' ' + T + ' L' + (x + 1.5 * s) + ' ' + B + ' Z', fill: '#DCC38C' }));
-    g.appendChild(sv('path', { d: 'M' + x + ' ' + T + ' L' + R + ' ' + B + ' L' + (x + 1.5 * s) + ' ' + B + ' Z', fill: '#AD905B' }));
+    s *= 1.15;
+    var L = x - 13 * s, R = x + 13 * s, T = y - 13 * s, B = y + 7 * s;
+    g.appendChild(sv('path', { d: 'M' + L + ' ' + B + ' L' + (x - 3 * s) + ' ' + (y - 6 * s) + ' L' + x + ' ' + T + ' L' + (x + 4 * s) + ' ' + (y - 7 * s) + ' L' + R + ' ' + B + ' Z', fill: 'url(#mpRock)' }));
+    g.appendChild(sv('path', { d: 'M' + L + ' ' + B + ' L' + (x - 3 * s) + ' ' + (y - 6 * s) + ' L' + x + ' ' + T + ' L' + (x + 1.5 * s) + ' ' + B + ' Z', fill: '#FFFFFF', opacity: '.22' }));
+    g.appendChild(sv('path', { d: 'M' + (L + 3 * s) + ' ' + B + ' q' + (8 * s) + ' ' + (-4 * s) + ' ' + (20 * s) + ' 0', fill: '#8FB46A', opacity: '.7' }));
     g.appendChild(sv('path', { d: 'M' + (x - 6 * s) + ' ' + (y + 1 * s) + ' L' + (x - 2 * s) + ' ' + (y - 3 * s) + 'M' + (x + 5 * s) + ' ' + (y + 2 * s) + ' L' + (x + 8 * s) + ' ' + (y - 1 * s), stroke: '#957A4A', 'stroke-width': 1.1, 'stroke-linecap': 'round' }));
     if (snow) g.appendChild(sv('path', { d: 'M' + (x - 4 * s) + ' ' + (y - 5.5 * s) + ' L' + x + ' ' + T + ' L' + (x + 4 * s) + ' ' + (y - 5.5 * s) + ' L' + (x + 1.6 * s) + ' ' + (y - 6.6 * s) + ' L' + x + ' ' + (y - 5 * s) + ' L' + (x - 1.6 * s) + ' ' + (y - 6.6 * s) + ' Z', fill: '#FFF8E6' }));
-    g.appendChild(sv('path', { d: 'M' + L + ' ' + B + ' L' + x + ' ' + T + ' L' + R + ' ' + B, fill: 'none', stroke: '#6E5636', 'stroke-width': 1.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    g.appendChild(sv('path', { d: 'M' + L + ' ' + B + ' L' + (x - 3 * s) + ' ' + (y - 6 * s) + ' L' + x + ' ' + T + ' L' + (x + 4 * s) + ' ' + (y - 7 * s) + ' L' + R + ' ' + B, fill: 'none', stroke: '#5E4A30', 'stroke-width': 1.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
   }
   function mpMount(svg, h, r) {
     var g = sv('g', {}), x = h[0], y = h[1], snow = r() < .45;
-    g.appendChild(sv('ellipse', { cx: x + 2, cy: y + 8, rx: 26, ry: 5, fill: '#B59E6C', opacity: '.35' }));
+    g.appendChild(sv('ellipse', { cx: x + 4, cy: y + 10, rx: 32, ry: 6.5, fill: '#4F6B2E', opacity: '.28' }));
     mpPeak(g, x - 12, y + 3, .62, false);
     mpPeak(g, x + 11, y + 4, .7, false);
     mpPeak(g, x, y, 1.05, snow);
     svg.appendChild(g);
   }
-  function mpTree(g, x, y, s) {
+  function mpTree(g, x, y, s, pine) {
+    g.appendChild(sv('ellipse', { cx: x + 1.5 * s, cy: y + 5.6 * s, rx: 4.8 * s, ry: 1.6 * s, fill: '#3E5A22', opacity: '.3' }));
     g.appendChild(sv('rect', { x: x - .9, y: y + 2 * s, width: 1.8, height: 3.4 * s, fill: '#6B4A2A' }));
-    g.appendChild(sv('circle', { cx: x, cy: y, r: 4.6 * s, fill: '#7FA35A', stroke: '#4F6B37', 'stroke-width': 1.1 }));
-    g.appendChild(sv('circle', { cx: x - 1.4 * s, cy: y - 1.5 * s, r: 1.7 * s, fill: '#A6C777' }));
+    if (pine) {
+      g.appendChild(sv('path', { d: 'M' + x + ' ' + (y - 7 * s) + ' L' + (x + 5 * s) + ' ' + (y + 3 * s) + ' L' + (x - 5 * s) + ' ' + (y + 3 * s) + ' Z', fill: '#3F8A4A', stroke: '#2A5A32', 'stroke-width': 1, 'stroke-linejoin': 'round' }));
+      g.appendChild(sv('path', { d: 'M' + x + ' ' + (y - 7 * s) + ' L' + (x - 2.5 * s) + ' ' + (y - 1 * s) + ' L' + x + ' ' + (y - 1.6 * s) + ' Z', fill: '#7CC07A' }));
+      return;
+    }
+    g.appendChild(sv('circle', { cx: x, cy: y, r: 4.8 * s, fill: '#5FA048', stroke: '#356B2C', 'stroke-width': 1.1 }));
+    g.appendChild(sv('circle', { cx: x - 1.5 * s, cy: y - 1.6 * s, r: 2 * s, fill: '#9BD06E' }));
   }
   function mpForests(svg, m, on, r, seed) {
     var placed = [], tries = 0;
     var castles = on.map(function (st) { return spot(m, st); });
-    while (placed.length < 13 && tries++ < 260) {
+    while (placed.length < 20 && tries++ < 400) {
       var x = 8 + r() * 344, y = 10 + r() * 360, ok = true, i, j;
       for (i = 0; ok && i < m.rivers.length; i++) for (j = 0; ok && j < m.rivers[i].pts.length - 1; j++) if (mpDist(x, y, m.rivers[i].pts[j], m.rivers[i].pts[j + 1]) < m.rivers[i].w + 11) ok = false;
       for (i = 0; ok && i < m.hills.length; i++) if (Math.abs(x - m.hills[i][0]) < 30 && Math.abs(y - m.hills[i][1]) < 20) ok = false;
@@ -910,15 +954,16 @@
     var g = sv('g', {});
     placed.forEach(function (p) {
       var n = 3 + Math.floor(r() * 2);
-      for (var k = 0; k < n; k++) mpTree(g, p[0] + (k % 2 ? 6 : -5) + r() * 4, p[1] + (k > 1 ? 5 : -2) + r() * 3, .9 + r() * .3);
+      var pine = r() < .4;
+      for (var k = 0; k < n; k++) mpTree(g, p[0] + (k % 2 ? 6 : -5) + r() * 4, p[1] + (k > 1 ? 5 : -2) + r() * 3, .9 + r() * .3, pine);
     });
     svg.appendChild(g);
   }
   function mpCloud(g, x, y, s, op) {
     var c = sv('g', { transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + s + ')', opacity: op, class: 'mp-cloud' });
     var puffs = [[-15, 3, 9], [-5, -4, 11.5], [8, -2, 10], [17, 4, 7.5], [1, 5, 10.5], [-11, 8, 7], [12, 9, 7]];
-    puffs.forEach(function (q) { c.appendChild(sv('circle', { cx: q[0], cy: q[1] + 2.5, r: q[2], fill: '#D8CBAA' })); });
-    puffs.forEach(function (q) { c.appendChild(sv('circle', { cx: q[0], cy: q[1], r: q[2], fill: '#FBF5E6' })); });
+    puffs.forEach(function (q) { c.appendChild(sv('circle', { cx: q[0], cy: q[1] + 2.5, r: q[2], fill: '#C4D3E2' })); });
+    puffs.forEach(function (q) { c.appendChild(sv('circle', { cx: q[0], cy: q[1], r: q[2], fill: '#FFFFFF' })); });
     c.appendChild(sv('path', { d: 'M-12 -6 q4 -5 9 -3 M6 -7 q4 -2 7 1', stroke: '#FFFFFF', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round', opacity: '.9' }));
     g.appendChild(c);
   }
@@ -946,27 +991,32 @@
       var VW = 360 + PAD_X * 2, VH = 380 + PAD_Y * 2, r = E.rng(String(ch).length * 97 + (+ch || 7) * 131);
       svg.setAttribute('viewBox', [-PAD_X, -PAD_Y, VW, VH].join(' '));
       mpDefs(svg);
-      svg.appendChild(sv('rect', { x: -PAD_X, y: -PAD_Y, width: VW, height: VH, fill: '#EFDDB2' }));
-      svg.appendChild(sv('rect', { x: -PAD_X, y: -PAD_Y, width: VW, height: VH, filter: 'url(#mpGrain)', opacity: '.55' }));
+      svg.appendChild(sv('rect', { x: -PAD_X, y: -PAD_Y, width: VW, height: VH, fill: 'url(#mpLand)' }));
+      mpGround(svg, VW, VH, r);
+      svg.appendChild(sv('rect', { x: -PAD_X, y: -PAD_Y, width: VW, height: VH, filter: 'url(#mpGrain)', opacity: '.18' }));
       svg.appendChild(sv('g', { id: 'mapTerr' }));   // who holds the land, drawn each time
       m.fields.forEach(function (b) { mpFarm(svg, b, r); });
       m.lakes.forEach(function (l) {
-        svg.appendChild(sv('ellipse', { cx: l[0], cy: l[1], rx: l[2] + 1.5, ry: l[3] + 1.5, fill: '#4E7F99' }));
-        svg.appendChild(sv('ellipse', { cx: l[0], cy: l[1], rx: l[2], ry: l[3], fill: '#8CC3DB' }));
+        svg.appendChild(sv('ellipse', { cx: l[0], cy: l[1], rx: l[2] + 5, ry: l[3] + 4, fill: '#EBDDA8' }));
+        svg.appendChild(sv('ellipse', { cx: l[0], cy: l[1], rx: l[2] + 1.5, ry: l[3] + 1.5, fill: '#3F7FA8' }));
+        svg.appendChild(sv('ellipse', { cx: l[0], cy: l[1], rx: l[2], ry: l[3], fill: 'url(#mpLake)' }));
         svg.appendChild(sv('path', { d: 'M' + (l[0] - l[2] * .5) + ' ' + (l[1] - l[3] * .35) + ' q' + (l[2] * .3) + ' ' + (-l[3] * .25) + ' ' + (l[2] * .6) + ' 0', stroke: '#E2F3F9', 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round' }));
       });
       m.rivers.forEach(function (rv) {
         var d = smooth(rv.pts);
-        svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#4E7F99', 'stroke-width': rv.w + 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-        svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#8CC3DB', 'stroke-width': rv.w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#EBDDA8', 'stroke-width': rv.w + 8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: '.9' }));   // sandy banks
+        svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#3F7FA8', 'stroke-width': rv.w + 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#7EC2E6', 'stroke-width': rv.w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#B8E2F4', 'stroke-width': Math.max(1, rv.w * .35), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: 'translate(-.8 -.8)' }));
         if (rv.w >= 4) svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#DDF0F7', 'stroke-width': Math.max(1.2, rv.w * .3), 'stroke-linecap': 'round', 'stroke-dasharray': '3 15', class: 'mp-shine' }));
       });
       m.hills.forEach(function (h) { mpMount(svg, h, r); });
       mpForests(svg, m, on, r);
+      on.forEach(function (st, j) { var c = spot(m, st), side = j % 2 ? 1 : -1; mpVillage(svg, c[0] + side * 17, c[1] + 9, r); });
       /* river names along the water, so it reads as a map */
       m.names.forEach(function (rn) {
         var hill = rn[0].indexOf('mount.') === 0;
-        var tx = sv('text', { x: rn[1], y: rn[2], fill: hill ? '#6B5232' : '#2F5F78', 'font-size': 13, 'font-weight': 800, 'font-style': hill ? 'normal' : 'italic', 'paint-order': 'stroke', stroke: '#F3E3BE', 'stroke-width': 3.5, 'letter-spacing': '.5' });
+        var tx = sv('text', { x: rn[1], y: rn[2], fill: hill ? '#6B5232' : '#2F5F78', 'font-size': 13, 'font-weight': 800, 'font-style': hill ? 'normal' : 'italic', 'paint-order': 'stroke', stroke: '#F4F8E4', 'stroke-width': 3.5, 'letter-spacing': '.5' });
         tx.textContent = t(rn[0]); svg.appendChild(tx);
       });
       svg.appendChild(sv('g', { id: 'mapRoute' }));
@@ -1027,9 +1077,10 @@
     var c = sv('g', { transform: 'translate(' + p[0] + ' ' + p[1] + ')' });
     c.appendChild(sv('ellipse', { cx: 0, cy: 6, rx: 9, ry: 2.6, fill: '#2B2118', opacity: '.22' }));
     if (on) c.appendChild(sv('circle', { r: 12, fill: '#FFF8E6', stroke: '#F0C040', 'stroke-width': 3, class: 'mp-ring' }));
-    c.appendChild(sv('path', { d: 'M-7 5 V-3 H-5 V-6 H-2 V-3 H2 V-6 H5 V-3 H7 V5 Z', fill: done ? '#D99A1F' : '#8A7350',
-      stroke: '#3A2A1A', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }));
-    c.appendChild(sv('path', { d: 'M-2 5 V2 A2 2 0 0 1 2 2 V5 Z', fill: '#3A2A1A' }));
+    c.appendChild(sv('path', { d: 'M-9 6 V-1 H-7 V-3 H-4.5 V-1 H4.5 V-3 H7 V-1 H9 V6 Z', fill: done ? '#F2C24A' : '#D9C7A0', stroke: '#3A2A1A', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }));
+    c.appendChild(sv('path', { d: 'M-5.5 -1 V-5 H5.5 V-1 Z', fill: done ? '#FFE08A' : '#EFE2C2', stroke: '#3A2A1A', 'stroke-width': 1.1 }));
+    c.appendChild(sv('path', { d: 'M-7.5 -5 L0 -10.5 L7.5 -5 Z', fill: done ? '#C84A3A' : '#5C7FB8', stroke: '#3A2A1A', 'stroke-width': 1.1, 'stroke-linejoin': 'round' }));
+    c.appendChild(sv('path', { d: 'M-2 6 V2.6 A2 2 0 0 1 2 2.6 V6 Z', fill: '#3A2A1A' }));
     return c;
   }
   /* ---------- v1.18.0 세력 사건 tabs and side pick ---------- */

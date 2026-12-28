@@ -2317,3 +2317,37 @@ button.hub-tile:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 1
 .hub-tile--keep .hub-mini, .app #keepBtn { min-height: 44px; }
 .hub-tile--keep .keep-pic { max-height: 30px; }
 @media (max-width: 370px) { .hub { gap: 5px; } .hub-tile { padding-top: 3px; padding-bottom: 3px; } }
+/* v1.25.0 아래 고정 메뉴 (냥코식 아래 줄): 모집 · 편성 · [출진] · 계략 · 군영 */
+.bnav { display: grid; grid-template-columns: 1fr 1fr 1.35fr 1fr 1fr; align-items: end; gap: 4px; max-width: 520px; margin: 0 auto; }
+.app .bnav-item { position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 60px; min-width: 0; padding: 4px 2px 3px; margin: 0;
+  border: 2px solid var(--edge); border-radius: 14px; background: linear-gradient(180deg, #FFFFFF, #DCE8F8); color: var(--c-navy, #14254A);
+  box-shadow: inset 0 2px 0 #FFFFFF, 0 3px 0 #9DB7DB, 0 3px 0 2px var(--edge); cursor: pointer; text-align: center; aspect-ratio: auto; }
+.app .bnav-item:active { transform: translateY(2px); box-shadow: inset 0 2px 0 #FFFFFF, 0 1px 0 #9DB7DB, 0 1px 0 2px var(--edge); }
+.app .bnav-item .hub-ico { width: 30px; height: 30px; margin: 0; }
+.app .bnav-item .hub-ico svg { width: 30px; height: 30px; }
+.app .bnav-item b { font-size: 14px; font-weight: 900; line-height: 1.1; color: var(--c-navy, #14254A); -webkit-text-stroke: 0; text-shadow: none; }
+.app .bnav-item .hub-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 800; line-height: 1.15; color: #4A5A78; }
+.app .bnav-item .hub-badge { position: absolute; top: -9px; right: -4px; }
+.app .bnav #startBtn { align-self: stretch; min-height: 72px; margin: -14px 0 0; padding: 0 4px; border-radius: 18px; font-size: 22px; letter-spacing: 0; white-space: nowrap; }
+.cta-bar .cta-pick { margin: 0 0 6px; }
+.keep-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 0 0 8px; }
+.keep-row .keep-pic { width: 100%; max-height: 64px; object-fit: contain; }
+.keep-row .hub-mini { width: auto; min-height: 44px; padding: 4px 12px; font-size: 14px; }
+.hub-note:empty { display: none; }
+@media (max-width: 959px) {
+  .cta-bar { padding: 14px 8px calc(8px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 370px) {
+  .bnav { gap: 3px; grid-template-columns: 1fr 1fr 1.25fr 1fr 1fr; }
+  .app .bnav-item b { font-size: 13px; }
+  .app .bnav #startBtn { font-size: 19px; }
+}
+.app .bnav-item .hub-sub, .app .bnav-item b { -webkit-text-stroke: 0; paint-order: normal; text-shadow: none; }
+.app #gachaBtn .hub-sub { color: #8A5A00; }
+@media (min-width: 960px) { .cta-bar .cta-pick { margin-bottom: 20px; } }
+/* v1.25.0 지도 고도화: locked places as slate shields with a lock, to match the flag markers */
+.stages .stage-btn.is-locked::before { width: 28px; height: 32px; margin: -16px 0 0 -14px; border: 2px solid #24324A; border-radius: 8px 8px 50% 50% / 8px 8px 60% 60%;
+  background: linear-gradient(180deg, #B9C6D8, #8496B0) ; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), 0 3px 0 rgba(27, 40, 64, .35); }
+.stages .stage-btn.is-locked::after { content: ''; display: block; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -10px 0 0 -8px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5.5' y='10.5' width='13' height='9.5' rx='2' fill='%23FFFFFF' stroke='%2324324A' stroke-width='1.6'/%3E%3Cpath d='M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5' fill='none' stroke='%2324324A' stroke-width='2.4'/%3E%3C/svg%3E") center / 16px no-repeat; }
+.stages .stage-btn.is-locked.is-next::after { display: block; }

@@ -77,3 +77,55 @@
   html:lang(en) .foot .mm-foot-links span:last-of-type { display: none; }
   html:lang(en) .foot .linkbtn { display: block; margin: 0 auto; }
 }
+
+/* v1.12.0 첫 3초 설명 · 도움말 · 말풍선 톤 · 폰 맞춤 */
+.quick{display:flex;gap:6px;justify-content:center;margin:6px auto 0;padding:0;list-style:none;max-width:520px}
+.quick li{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:4px 6px;border:1.5px solid #e59ab1;border-radius:999px;background:rgba(255,255,255,.82);font-size:14px;font-weight:800;white-space:nowrap}
+.quick b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#c92a5c;color:#fff;font-size:13px}
+.help-lead{font-size:17px;font-weight:900;line-height:1.45;word-break:keep-all}
+.help-steps{margin:10px 0;padding:10px 12px;border-radius:14px;background:#fff0f5;line-height:1.55;font-weight:700;list-style:none}
+.help-steps li+li{margin-top:4px}
+.po-say{box-shadow:0 4px 0 rgba(90,24,54,.18)}
+.po-say--heart{background:#fff0f6;border-color:#c92a5c;color:#8a1a3e}
+.po-say--heart::after{background:#fff0f6;border-color:#c92a5c}
+.po-say--danger{background:#fff3d6;border-color:#b45309;color:#7c2d12}
+.po-say--danger::after{background:#fff3d6;border-color:#b45309}
+.po-say--splash{background:#e0f2fe;border-color:#2f6c9e;color:#1d4a73}
+.po-say--splash::after{background:#e0f2fe;border-color:#2f6c9e}
+.po-say--think{border-style:dashed;background:#fff}
+.po-say--combo{background:#c92a5c;border-color:#8a1a3e;color:#fff;font-size:15px}
+.po-say--combo::after{background:#c92a5c;border-color:#8a1a3e}
+@media (max-width:430px){
+ .app{padding-left:10px;padding-right:10px}
+ .title{font-size:23px}.tagline{font-size:15px}
+ .quick li{font-size:13px;padding:3px 4px;gap:4px}
+ .acts{position:sticky;bottom:calc(6px + env(safe-area-inset-bottom));z-index:20;padding:6px;border-radius:18px;background:rgba(255,246,236,.94);box-shadow:0 4px 18px rgba(90,24,54,.16)}
+}
+@media (max-height:760px){
+ .quick{display:none}
+ .hud{min-height:44px}.sayline{min-height:40px}
+ #board{width:100%;max-width:min(100%,max(288px,calc(100svh - 330px)));margin:0 auto}
+}
+@media (prefers-reduced-motion:reduce){.po-say{animation:none}}
+
+/* v1.12.0 밝고 캐주얼한 아트스타일 — 사탕빛 배경·말랑한 판·통통한 버튼 */
+:root{--mm-bg:#fff7e8;--mm-ink:#4a1730;--mm-soft:#7a3553;--mm-line-2:#ffb3c8}
+body{background:
+ radial-gradient(circle at 12% 8%,rgba(255,214,102,.55) 0 90px,transparent 91px),
+ radial-gradient(circle at 88% 16%,rgba(125,211,252,.45) 0 80px,transparent 81px),
+ radial-gradient(circle at 82% 88%,rgba(255,158,196,.4) 0 110px,transparent 111px),
+ linear-gradient(180deg,#ffe4f0 0%,#fff7e8 52%,#e8fbff 100%)}
+.title{font-size:30px;letter-spacing:-.02em;color:#8a1a3e;text-shadow:0 3px 0 #fff,0 6px 0 rgba(255,179,200,.55)}
+.tagline{font-weight:800;color:#7a3553}
+.quick li{background:#fff;border-color:#ffb3c8;box-shadow:0 3px 0 #ffd1df}
+.quick li:nth-child(1){background:#fff3d6}.quick li:nth-child(2){background:#e0f2fe}.quick li:nth-child(3){background:#ffe4f0}
+#board.mmg{border:3px solid #fff;border-radius:26px;background:linear-gradient(145deg,#ffffff,#fff0f6);box-shadow:0 8px 0 #ffb3c8,0 18px 34px rgba(201,42,92,.18)}
+#board .mmg-cell{border-radius:16px;--mmg-bg:#fff1f6;box-shadow:0 4px 0 #f6bfd2,inset 0 2px 0 #fff}
+#board .mmg-cell:nth-child(odd){--mmg-bg:#fff8ec}
+.chip,.tool,.mini{border-radius:999px;box-shadow:0 4px 0 #f3b6ca}
+.chip:active,.tool:active,.mini:active,.go:active{transform:translateY(3px);box-shadow:0 1px 0 #e59ab1}
+.go{background:linear-gradient(180deg,#ff5c93,#d81b60);border-color:#d81b60;box-shadow:0 6px 0 #8a1a3e;font-size:18px;font-weight:900}
+.result{border:3px solid #fff;border-radius:28px;background:linear-gradient(160deg,#fff,#fff0f6);box-shadow:0 8px 0 #ffb3c8,0 18px 34px rgba(201,42,92,.16)}
+.banner{border-radius:18px;background:rgba(255,255,255,.9);box-shadow:0 4px 0 #ffd1df}
+.po-say{border-radius:18px;box-shadow:0 5px 0 rgba(90,24,54,.16)}
+@media (max-width:430px){.title{font-size:27px}}

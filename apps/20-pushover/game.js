@@ -1,11 +1,11 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.11.0
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.12.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.11.0';
+  var APP = '20-pushover', VER = '1.12.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   /* 연습 2판(밀기): 눈치 없는 친구를 도도 철벽에 박는다. 데일리·기본 판 팩과 따로 */
   var PUSH_LESSON = {
@@ -446,9 +446,9 @@
     }
     S.ally = id; S.target = S.act = null;
     if (S.tut && S.tut < 3) { S.tut = 3; }
-    defaultSay(); render();
+    defaultSay(); render(); emitPick(id);
   }
-  function emitPick(id) { var u = S.st.units[id]; if (!E.isAlly(id) && !S.tut) { emit('pick', { cell: cellAt([u.r, u.c]) }); } }
+  function emitPick(id) { var u = S.st.units[id]; if (!S.tut) { emit(E.isAlly(id) ? 'ally' : 'pick', { cell: cellAt([u.r, u.c]) }); } }
 
   function onCell(r, c) {
     if (S.busy || S.over || !S.st) { return; }
@@ -603,6 +603,7 @@
     clearPick(); $('lose').hidden = true;
     if (S.tut) { S.tut = 2; }
     render(); defaultSay(); clockOn(); saveRun();
+    if (!S.tut) { emit('undo', {}); }
     if (S.undos === FREE_UNDO && !S.tut) { say(t('say.undoUsed')); }
     focusBoard();
   }
@@ -645,7 +646,7 @@
     /* 시작 상태면 저장된 힌트 길, 그 뒤에는 지금 판에서 다시 푼다 */
     var line = S.st.turn === 0 ? S.puzzle.hintPath : E.solve(S.st);
     if (!line) { say(t('hint.stuck'), true); return; }
-    S.hints = 1; saveRun();
+    S.hints = 1; saveRun(); emit('hint', {});
     var a = line[0];
     renderTools();
     if (a.a === 'wait') { say(t('hint.wait'), true); return; }

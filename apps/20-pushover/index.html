@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffdbe9">
-<meta name="description" content="썸 밀당 — 눈치 없는 친구가 다음에 칠 칸을 미리 보고, 밀고 당기고 자리를 바꿔 피하는 한 손 전술 퍼즐. 매일 새 5×5 퍼즐과 5턴 버티기 기본 판. 설치·회원가입 없음.">
+<meta name="theme-color" content="#ffe4f0">
+<meta name="description" content="썸 밀당 — 빗금 칸은 위험! 눈치 없는 친구를 밀고 당기고 자리를 바꿔 피하세요. 매일 새 5×5 퍼즐, 친구에게 도전장 보내기, 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="썸 밀당 · MonoMint">
-<meta property="og:description" content="적이 칠 칸을 미리 보고 밀고 당겨 피하는 한 손 전술 퍼즐. 매일 새 퍼즐.">
+<meta property="og:description" content="빗금 칸은 위험! 친구를 밀고 당겨 피하고, 몇 턴에 고백했는지 친구와 겨뤄 보세요.">
 <meta property="og:url" content="https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/">
 <meta property="og:image" content="https://monomint-lab.github.io/Monomint.Web-Arcade/assets/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -60,8 +60,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.11.0">
-<link rel="stylesheet" href="extra.css?v=1.11.0">
+<link rel="stylesheet" href="style.css?v=1.12.0">
+<link rel="stylesheet" href="extra.css?v=1.12.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 </head>
@@ -78,7 +78,7 @@
       <span class="hud-title">Mono<span>Mint</span></span>
     </a>
     <div class="hud-right">
-      <span class="mm-pill">v1.11.0</span>
+      <span class="mm-pill">v1.12.0</span>
       <button class="icon-btn help-btn" id="helpBtn" type="button" aria-haspopup="dialog" aria-label="게임 설명" data-i18n-aria-label="a11y.help">?</button>
       <button class="icon-btn" id="sndBtn" type="button" aria-pressed="true" aria-label="소리" data-i18n-aria-label="a11y.sound">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="snd-on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="snd-off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
@@ -90,7 +90,12 @@
   <main class="main">
     <div class="head">
       <h1 class="title" data-i18n="h1">썸 밀당</h1>
-      <p class="tagline" data-i18n="tagline">끼어들 칸을 보고, 밀고 당겨 피하세요</p>
+      <p class="tagline" data-i18n="tagline">빗금 칸은 위험! 밀고 당겨 피하세요</p>
+      <ol class="quick" aria-label="3초 설명" data-i18n-aria-label="quick.aria">
+        <li><b>1</b><span data-i18n="quick.1">빗금=위험</span></li>
+        <li><b>2</b><span data-i18n="quick.2">내 말→대상</span></li>
+        <li><b>3</b><span data-i18n="quick.3">행동→고백!</span></li>
+      </ol>
     </div>
 
     <div class="duo" id="duo" aria-hidden="true"></div>
@@ -148,12 +153,20 @@
 
   <dialog class="help" id="helpDlg" aria-labelledby="helpTitle">
     <h2 id="helpTitle" data-i18n="help.title">게임 설명</h2>
+    <p class="help-lead" data-i18n="help.lead">빗금 칸에 서면 맞아요. 친구를 밀고 당겨, 우리 둘만 남기세요.</p>
+    <ol class="help-steps">
+      <li data-i18n="help.step1">① 썸녀·썸남을 누르세요.</li>
+      <li data-i18n="help.step2">② 테두리가 켜진 대상을 누르세요.</li>
+      <li data-i18n="help.step3">③ 밀기·당기기·바꾸기를 고르고 점선 결과를 보세요.</li>
+      <li data-i18n="help.step4">④ “고백!”을 누르면 내 행동 뒤 친구가 빗금 칸을 쳐요.</li>
+    </ol>
     <ul>
-      <li data-i18n="help.goal">빗금 칸은 훼방꾼이 이번 턴 끝에 끼어들 칸이에요. 피하거나 훼방꾼을 모두 보내세요.</li>
-      <li data-i18n="help.act">내 말을 누르고 대상을 고른 뒤 밀기 · 당기기 · 바꾸기 중 하나를 골라요.</li>
-      <li data-i18n="help.go">점선으로 결과를 확인하고 “고백!”을 누르면 움직여요.</li>
-      <li data-i18n="help.rock">철벽: 부딪히면 피해 1.</li>
-      <li data-i18n="help.pit">어장: 빠지면 바로 탈락.</li>
+      <li data-i18n="help.goal">오늘의 퍼즐: 정해진 턴 안에 훼방꾼을 모두 보내세요. 한 번 맞으면 실패예요.</li>
+      <li data-i18n="help.base">기본 판: 5턴만 버티면 이겨요. 다 보내지 않아도 돼요.</li>
+      <li data-i18n="help.act">밀기=한 칸 밀어내기 · 당기기=내 쪽으로 끌어오기 · 바꾸기=자리 교환.</li>
+      <li data-i18n="help.rock">철벽에 부딪히면 피해 1. 철벽은 친구 공격도 막아 줘요.</li>
+      <li data-i18n="help.pit">어장에 빠지면 바로 탈락. 친구를 빠뜨리면 한 번에 보내요.</li>
+      <li data-i18n="help.tip">막히면 기다리기·되돌리기·힌트를 써 보세요. 이기면 도전장으로 친구와 턴 수 대결!</li>
     </ul>
     <p><a href="guide.html" data-i18n="help.more">자세한 가이드 보기</a></p>
     <form method="dialog"><button class="mm-btn" type="submit" data-i18n="help.close">닫기</button></form>
@@ -171,18 +184,18 @@
   </footer>
 </div>
 
-<script src="i18n.js?v=1.11.0"></script>
+<script src="i18n.js?v=1.12.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
 <script src="../../assets/mm-kit.js?v=1.2.0"></script>
 <script src="../../assets/mm-adgate.js?v=1.0.1"></script>
 <script src="../../assets/mm-grid.js?v=1.0.1"></script>
-<script src="chars.js?v=1.11.0"></script>
+<script src="chars.js?v=1.12.0"></script>
 <script src="../../assets/portal.js?v=1.1.0"></script>
-<script src="engine.js?v=1.11.0"></script>
-<script src="fx.js?v=1.11.0"></script>
-<script src="album.js?v=1.11.0"></script>
-<script src="share.js?v=1.11.0"></script>
-<script src="game.js?v=1.11.0"></script>
+<script src="engine.js?v=1.12.0"></script>
+<script src="fx.js?v=1.12.0"></script>
+<script src="album.js?v=1.12.0"></script>
+<script src="share.js?v=1.12.0"></script>
+<script src="game.js?v=1.12.0"></script>
 <script src="../../assets/feel.js?v=1.0.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>

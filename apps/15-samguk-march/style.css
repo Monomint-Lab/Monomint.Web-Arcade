@@ -1942,3 +1942,10 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .g-grid .g-card.tier-rare { border-color: #2F6FB0; background: linear-gradient(#FFF8E6 62%, #DDEBF8); }
 .g-grid .g-card.tier-hero { border-color: #7A55A8; background: linear-gradient(#FFF8E6 55%, #E7DCF4); }
 .g-grid .g-card.tier-legend { border-color: #C98A12; background: linear-gradient(#FFF6DA 45%, #FFDF8E); box-shadow: 0 0 0 2px #FFE7A0, 0 2px 0 rgba(43, 33, 24, .18); }
+/* v1.25.0 결과 별: 하나씩 내려앉고, 못 받은 별은 빈 자리로 */
+.result-stars { display: flex; justify-content: center; gap: 6px; animation: none; letter-spacing: 0; }
+.rs-star { display: inline-block; color: #D9C59C; font-size: 48px; line-height: 1; animation: rsIn .42s cubic-bezier(.2, 1.6, .4, 1) both; }
+.rs-star.is-got { color: var(--gold); text-shadow: 0 3px 0 #8A5A08, 0 0 14px rgba(240, 192, 64, .55); }
+.rs-star:nth-child(2) { font-size: 58px; margin-top: -8px; }
+@keyframes rsIn { from { opacity: 0; transform: translateY(-26px) scale(1.8) rotate(-20deg); } 70% { transform: translateY(2px) scale(.92); } to { opacity: 1; transform: none; } }
+@media not (prefers-reduced-motion: no-preference) { .rs-star { animation: none; } }

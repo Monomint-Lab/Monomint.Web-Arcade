@@ -4753,7 +4753,13 @@
     var cause = battle.endCause;
     $('resultEnd').textContent = cause === 'quit' ? t('endQuit') : cause === 'castle' ? t(won ? 'endCastle' : 'endLost') : t(won ? 'endTimeWin' : 'endTimeLose');
     screens.result.classList.toggle('is-lose', !won);
-    $('resultStars').textContent = won ? starText(stars) : '';
+    /* v1.25.0 the stars land one by one; the ones you missed stay as empty sockets */
+    var rs = $('resultStars'); rs.textContent = '';
+    if (won) for (var si = 1; si <= 3; si++) {
+      var sp = el('span', 'rs-star' + (si <= stars ? ' is-got' : ''), si <= stars ? '★' : '☆');
+      sp.style.animationDelay = (REDUCED ? 0 : 180 + si * 220) + 'ms';
+      rs.appendChild(sp);
+    }
     $('resultStars').hidden = !won;
     var title = $('resultTitle');
     title.textContent = t(won ? 'win' : 'lose');

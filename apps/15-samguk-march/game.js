@@ -181,9 +181,11 @@
     FREE_SOLDIERS.forEach(function (id) { owned[id] = true; });
     team = team.filter(function (id) { return owned[id]; });
     if (!team.length) team = DEFAULT_TEAM.filter(function (id) { return owned[id]; });
-    var lv = {}, shards = {};
+    var lv = {}, shards = {}, star = {};
     for (var id in U.BY_ID) {
       lv[id] = Math.max(1, Math.min(E.LV_MAX, (r.lv && +r.lv[id]) || 1));
+      var sv0 = Math.max(0, Math.min(E.STAR_MAX, Math.floor((r.star && +r.star[id]) || 0)));   // v1.27.0 장수 진화
+      if (sv0 && lv[id] >= E.LV_MAX && U.BY_ID[id].tier !== 'soldier') star[id] = sv0;
       shards[id] = Math.max(0, (r.shards && +r.shards[id]) || 0);
     }
     /* v1.12.0 fix: stars for every stage are read back (it kept only 1-3, so stage 5 locked again after a reload) */
@@ -191,7 +193,7 @@
     EV_STAGES.forEach(function (e) { st[e.n] = Math.max(0, Math.min(3, +(r.stars && r.stars[e.n]) || 0)); });   // v1.18.0 세력 사건 stars
     return { team: team, stars: st, mapV: 1, leads: leadPicks(r.leads, team),
       muted: !!r.muted, buzzOff: !!r.buzzOff, plays: +r.plays || 0, wins: +r.wins || 0,
-      coins: r.coins == null ? START_COINS : Math.max(0, +r.coins || 0), owned: owned, lv: lv, shards: shards,
+      coins: r.coins == null ? START_COINS : Math.max(0, +r.coins || 0), owned: owned, lv: lv, shards: shards, star: star,
       /* v1.10.0: pity counts pulls toward the next 영웅 이상 뽑기권 (every E.TICKET_EVERY pulls); an old
          count past that turns into a ticket, so nobody loses the pulls they made toward the old sure legend */
       pity: Math.max(0, +r.pity || 0) % E.TICKET_EVERY,
@@ -203,6 +205,7 @@
       /* v1.18.0 세력 사건: the chosen side ('' until picked; it can be changed any time) and which map tab is open */
       fac: r.fac === 'wei' || r.fac === 'wu' ? r.fac : '', tab: r.tab === 'ev' ? 'ev' : 'main',
       coach: !!r.coach,   // v1.5.0: the first-battle guide was seen (same storage key, one more field)
+      guide: Math.max(0, Math.min(3, Math.floor(+r.guide || 0))),   // v1.27.0 처음 3판: how many after-win tips were seen
       /* v1.6.0: my keep (성채) level. v1.13.0: ten levels; a record from before (no keepV) had three, and its
          Lv2 and Lv3 become Lv4 and Lv7, which have the same strength and cost the same coins to reach */
       keep: Math.max(1, Math.min(E.KEEP_MAX, r.keepV === 2 ? (+r.keep || 1) : E.keepFromOld(r.keep))), keepV: 2,
@@ -600,7 +603,7 @@
         b.className = 'slot nat-' + d.nation + (awake(id) ? ' is-awake' : '');
         b.appendChild(framed(unitCanvas(id, natOf(id, team), 'idle', true)));
         var s = document.createElement('b'); s.textContent = nm(d); b.appendChild(s);
-        var lv = document.createElement('i'); lv.className = 'slot-lv'; lv.textContent = t('lv', { n: lvOf(id) }); b.appendChild(lv);
+        var lv = document.createElement('i'); lv.className = 'slot-lv'; lv.textContent = lvTxt(id); b.appendChild(lv);
         b.setAttribute('aria-label', t('a11y.slot', { n: i + 1, name: nm(d) }));
         (function (uid, tm) { tipOn(b, function () { return unitTip(uid, natOf(uid, tm)); }); })(id, team);
       } else {
@@ -1343,6 +1346,7 @@
     renderKeep();
     renderCamp();
     renderTreasure();
+    renderNavTip();
     $('schemeLine').textContent = rec.slots[0] ? schemeName(rec.slots[0]) : t('schemeEmpty');
     $('schemeBtn').title = schemeLineText();
     renderSlots($('teamSlots'), rec.team, function () { openPrep(); });
@@ -1517,7 +1521,7 @@
       if (!have) { var lk = document.createElement('span'); lk.className = 'lock-mark'; lk.textContent = t(d.tier === 'soldier' ? 'getTrain' : 'getRecruit'); b.appendChild(lk);
         var q = el('span', 'q-mark', '?'); q.setAttribute('aria-hidden', 'true'); b.appendChild(q); }
       else if (awake(d.id)) b.appendChild(el('span', 'awake-mark', t('awake')));
-      b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + (have ? ', ' + t('lv', { n: lvOf(d.id) }) + (awake(d.id) ? ' ' + t('awake') : '') : ', ' + t('notOwned')) + (inTeam ? ', ' + (draft.indexOf(d.id) + 1) : ''));
+      b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + (have ? ', ' + lvTxt(d.id) + (awake(d.id) ? ' ' + t('awake') : '') : ', ' + t('notOwned')) + (inTeam ? ', ' + (draft.indexOf(d.id) + 1) : ''));
       b.addEventListener('click', function () { pick = d.id; rosterNote = ''; renderRoster(); });
       tipOn(b, function () { return unitTip(d.id, d.nation === 'any' ? natOf(d.id, draft.length ? draft : rec.team) : d.nation); });
       stagger(b, di);
@@ -1594,6 +1598,26 @@
     }
     lvBox.appendChild(up);
     box.appendChild(lvBox);
+    if (have && d.tier !== 'soldier') {   // v1.27.0 장수 진화: ★1·★2·★3 after Lv10
+      var sn = starOf(d.id), sbx = el('div', 'star-box'), shd = el('div', 'star-head');
+      shd.appendChild(el('b', '', t('starTitle')));
+      var spp = el('span', 'star-pips'); spp.setAttribute('aria-label', t('starAria', { n: sn, max: E.STAR_MAX }));
+      for (var si = 1; si <= E.STAR_MAX; si++) spp.appendChild(el('i', si <= sn ? 'is-on' : '', '★'));
+      shd.appendChild(spp); sbx.appendChild(shd);
+      var sbt = el('button', 'lv-btn star-btn'); sbt.type = 'button';
+      if (lvOf(d.id) < E.LV_MAX) { sbx.appendChild(el('span', 'lv-shard lv-shard--free', t('starNeedLv', { n: E.LV_MAX }))); sbt.textContent = t('starLocked'); sbt.disabled = true; }
+      else if (sn >= E.STAR_MAX) { sbx.appendChild(el('span', 'lv-shard lv-shard--free', t('starMaxNote', { pct: Math.round(E.STAR_STEP * sn * 100) }))); sbt.textContent = t('starMax'); sbt.disabled = true; }
+      else {
+        var scst = E.starCost(sn), shv = rec.shards[d.id] || 0;
+        sbx.appendChild(el('span', 'lv-shard lv-shard--free', t('starNext', { n: sn + 1, pct: Math.round(E.STAR_STEP * (sn + 1) * 100) })));
+        var ssr = el('div', 'lv-shard'); ssr.appendChild(el('span', '', t('starShard', { s: shv, n: scst.shards })));
+        var str = el('i', 'lv-tr'), sf = el('i'); sf.style.width = Math.min(100, Math.round(shv / scst.shards * 100)) + '%'; str.appendChild(sf); ssr.appendChild(str); sbx.appendChild(ssr);
+        sbt.textContent = t('starUp', { n: sn + 1, c: scst.coins.toLocaleString(), s: scst.shards });
+        sbt.addEventListener('click', function () { starUp(d.id); });
+      }
+      sbx.appendChild(sbt);
+      box.appendChild(sbx);
+    }
     if (d.tier === 'soldier') box.appendChild(lineTrack(d.id));
 
     /* v1.12.0: no 넣기·빼기 here any more; one link takes this hero to 출전 준비 */
@@ -1614,6 +1638,20 @@
     if (lv + 1 === E.LV_MAX) showAwaken(id);
   }
   /* 각성: shown once, at the moment a unit reaches the max level (a level is only gained once) */
+  /* v1.27.0 장수 진화 */
+  function starOf(id) { return (rec.star && rec.star[id]) || 0; }
+  function lvTxt(id) { var n = starOf(id); return t('lv', { n: lvOf(id) }) + (n ? ' ' + '★'.repeat(n) : ''); }
+  function starUp(id) {
+    var d = U.BY_ID[id], n = starOf(id);
+    if (!d || d.tier === 'soldier' || lvOf(id) < E.LV_MAX || n >= E.STAR_MAX) return;
+    var c = E.starCost(n);
+    if (rec.coins < c.coins || (rec.shards[id] || 0) < c.shards) { rosterNote = t(rec.coins < c.coins ? 'noCoins' : 'noShards'); sfx('no'); renderDetail(); return; }
+    rec.coins -= c.coins; rec.shards[id] -= c.shards; rec.star[id] = n + 1;
+    saveRec(); sfx('reveal', n + 1 >= E.STAR_MAX ? 'legend' : 'hero'); buzz([30, 40, 60]);
+    rosterNote = t('starDone', { name: nm(d), n: n + 1, pct: Math.round(E.STAR_STEP * (n + 1) * 100) });
+    renderRoster();
+    if (n + 1 >= E.STAR_MAX) showAwaken(id);
+  }
   function showAwaken(id) {
     var back = document.activeElement;
     var ov = el('div', 'aw-ov');
@@ -1650,6 +1688,21 @@
      same drawing the battle uses (toon.js), and it grows into the new shape when bought. */
   var keepNote = '', keepGrow = false;
   function keepName(lv) { return t('keep.' + E.KEEP[lv].id); }
+  /* v1.27.0 처음 3판: after the first win of stages 1, 2 and 3, one tip points at the next menu to try
+     (모집, then 편성, then 군영). A tap on the tip or on that menu puts it away for good. */
+  var NAV_TIPS = [{ st: 1, id: 'gachaBtn', key: 'navTip.recruit' }, { st: 2, id: 'hubTeam', key: 'navTip.team' }, { st: 3, id: 'keepTile', key: 'navTip.camp' }];
+  function navTipNow() { var g = rec.guide || 0, tip = NAV_TIPS[g]; return tip && rec.stars[tip.st] > 0 && !ADMIN ? tip : null; }
+  function renderNavTip() {
+    var box = $('navTip'); if (!box) return;
+    NAV_TIPS.forEach(function (x) { var b = $(x.id); if (b) b.classList.remove('is-tip'); });
+    var tip = navTipNow();
+    box.hidden = !tip;
+    if (!tip) return;
+    $('navTipText').textContent = t(tip.key);
+    $(tip.id).classList.add('is-tip');
+    box.setAttribute('data-at', String(NAV_TIPS.indexOf(tip)));
+  }
+  function navTipDone() { var tip = navTipNow(); if (!tip) return; rec.guide = (rec.guide || 0) + 1; saveRec(); renderNavTip(); }
   /* v1.25.0 보물: each chapter's stars open its treasure step by step (12 · 24 · 36). Nothing new is saved. */
   function chStars(ch) { return STAGES.reduce(function (a, st) { return a + (st.ch === ch ? (rec.stars[st.n] || 0) : 0); }, 0); }
   function treasureLevels() { var o = {}; E.TREASURE.forEach(function (tr) { o[tr.ch] = E.treasureLevel(chStars(tr.ch)); }); return o; }
@@ -1760,7 +1813,7 @@
       b.appendChild(unitCanvas(sid, natOf(sid, draft.length ? draft : rec.team), 'idle', true));
       b.appendChild(el('span', 'line-n', String(i + 1)));
       b.appendChild(el('span', 'line-nm', nm(sd)));
-      b.setAttribute('aria-label', t('lineStepAria', { n: i + 1, name: nm(sd) }) + ', ' + (held ? t('lv', { n: lvOf(sid) }) : t('notOwned')));
+      b.setAttribute('aria-label', t('lineStepAria', { n: i + 1, name: nm(sd) }) + ', ' + (held ? lvTxt(sid) : t('notOwned')));
       if (sid === id) b.setAttribute('aria-current', 'true');
       b.addEventListener('click', function () { pick = sid; rosterNote = ''; renderRoster(); });
       row.appendChild(b);
@@ -2178,6 +2231,8 @@
   $('pullTicket').addEventListener('click', doTicket);
   $('gachaBtn').addEventListener('click', openGacha);
   $('hubTeam').addEventListener('click', function () { openPrep(); });
+  $('navTipOk').addEventListener('click', navTipDone);
+  NAV_TIPS.forEach(function (x) { $(x.id).addEventListener('click', function () { var tip = navTipNow(); if (tip && tip.id === x.id) navTipDone(); }); });
   $('keepTile').addEventListener('click', function (e) { if (e.target.closest('#keepBtn')) return; lobbyTab('Prep'); var c = $('campBox'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' }); });
   $('keepBtn').addEventListener('click', upgradeKeep);
   $('gachaBack').addEventListener('click', function () { show('start'); });
@@ -2226,10 +2281,10 @@
     b.type = 'button';
     b.appendChild(unitCanvas(id, natOf(id, rec.team), 'idle', true));
     b.appendChild(el('b', '', nm(d)));
-    b.appendChild(el('span', 'tier tier--' + d.tier, lbl(U.TIERS[d.tier]) + ' · ' + t('lv', { n: lvOf(id) })));
+    b.appendChild(el('span', 'tier tier--' + d.tier, lbl(U.TIERS[d.tier]) + ' · ' + lvTxt(id)));
     if (at >= 0) b.appendChild(el('span', 'in-mark', String(at + 1)));
     if (rc) b.appendChild(el('span', 'rec-mark', t('recMark')));
-    b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + ', ' + t('lv', { n: lvOf(id) }) + (at >= 0 ? ', ' + t('a11y.inSlot', { n: at + 1 }) : '') + (rc ? ', ' + t('recMark') : ''));
+    b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + ', ' + lvTxt(id) + (at >= 0 ? ', ' + t('a11y.inSlot', { n: at + 1 }) : '') + (rc ? ', ' + t('recMark') : ''));
     b.setAttribute('data-hero', id);
     dragOn(b, { hero: id });
     b.addEventListener('click', function () { if (dragJust()) return; popHero(id, b); });
@@ -2253,7 +2308,7 @@
         b.className = 'slot nat-' + d.nation + (prepSel === 'h:' + id ? ' is-pick' : '') + (awake(id) ? ' is-awake' : '');
         b.appendChild(framed(unitCanvas(id, natOf(id, rec.team), 'idle', true)));
         b.appendChild(el('b', '', nm(d)));
-        b.appendChild(el('i', 'slot-lv', t('lv', { n: lvOf(id) })));
+        b.appendChild(el('i', 'slot-lv', lvTxt(id)));
         if (rec.leads.indexOf(id) >= 0) b.appendChild(el('span', 'slot-sp', t('slotSp')));
         if (d.cls === good) b.appendChild(el('span', 'rec-mark rec-mark--slot', '▲'));
         b.setAttribute('aria-label', t('a11y.slot', { n: i + 1, name: nm(d) }) + (d.cls === good ? ', ' + t('recMark') : ''));
@@ -2374,7 +2429,7 @@
     pop.setAttribute('aria-label', nm(d));
     var hd = el('div', 'pp-h');
     hd.appendChild(el('b', '', nm(d)));
-    hd.appendChild(el('span', 'tier tier--' + d.tier, lbl(U.TIERS[d.tier]) + ' · ' + t('lv', { n: lvOf(id) })));
+    hd.appendChild(el('span', 'tier tier--' + d.tier, lbl(U.TIERS[d.tier]) + ' · ' + lvTxt(id)));
     pop.appendChild(hd);
     if (E.SPECIALS[id]) pop.appendChild(el('p', 'pp-sp', t('sp.' + id) + ' · ' + spDesc(id)));
     var row = el('div', 'pp-row');
@@ -2541,7 +2596,7 @@
     battle = new E.Battle({ seed: seed, bounty: true, boss: isBossStage(stage.n) ? pickBoss(stage.theirs) : null, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
       vanguard: pace.vanguard, foeVanguard: pace.foeVanguard, sally: pace.sally,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
-      myLevels: rec.lv, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, myCamp: rec.camp, myTreasure: treasureLevels(), weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
+      myLevels: rec.lv, myStars: rec.star, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, myCamp: rec.camp, myTreasure: treasureLevels(), weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
       schemes: rec.slots.slice(), enemySchemes: stage.schemes, bonds: true, leads: rec.leads.slice(),
       myNation: stage.ev || 'shu' });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};
@@ -2645,7 +2700,7 @@
       var art = framed(unitCanvas(sl.id, sl.nation, 'idle', false)), info = el('span', 'd-info');
       b.insertBefore(art, name); b.appendChild(info); info.appendChild(name);
       var cost = document.createElement('b'); cost.className = 'd-cost'; cost.textContent = String(sl.def.cost); info.appendChild(cost);
-      var lvl = document.createElement('span'); lvl.className = 'lv'; lvl.textContent = t('lv', { n: lvOf(sl.id) }); art.appendChild(lvl);
+      var lvl = document.createElement('span'); lvl.className = 'lv'; lvl.textContent = lvTxt(sl.id); art.appendChild(lvl);
       var wait = document.createElement('span'); wait.className = 'wait'; wait.hidden = true; art.appendChild(wait);
       var bar = document.createElement('i'); bar.className = 'cdbar'; art.appendChild(bar);
       b.addEventListener('click', function () { tryDeploy(i); });
@@ -4329,7 +4384,7 @@
       }
       /* v1.5.0: heroes wear a name tag in their side colour; soldiers a small pennant */
       /* v1.6.0: the tag sits under the feet (below the team disc), so it never covers a face or the fight */
-      if (u.def.tier !== 'soldier') tags.push([nm(u.def), ux, uy + 23, u.side]);
+      if (u.def.tier !== 'soldier') tags.push([nm(u.def) + (u.star ? ' ' + '★'.repeat(u.star) : ''), ux, uy + 23, u.side]);
     }
     drawTags(g, s, tags);
 

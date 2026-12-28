@@ -39,3 +39,28 @@ test('the page starts boss battles only on last places, with a cut-in and a heal
   assert.ok(H.includes('id="bossBar"') && H.includes('id="bossCut"'));
   for (const k of ['bossFight', 'bossRoar', 'bossDown', 'bossBar', 'bossCutTag']) assert.ok(D.ko[k] && D.en[k], k);
 });
+
+test('장수 진화: stars past Lv10 raise my hero only, cost shards and coins, and show next to the level', () => {
+  assert.deepStrictEqual(E.starCost(0), { shards: 10, coins: 600 });
+  assert.deepStrictEqual(E.starCost(2), { shards: 30, coins: 2400 });
+  const a = new E.Battle({ seed: 1, mine: ['guanyu'], theirs: ['guanyu'], myLevels: { guanyu: 10 } });
+  const b = new E.Battle({ seed: 1, mine: ['guanyu'], theirs: ['guanyu'], myLevels: { guanyu: 10 }, myStars: { guanyu: 3 } });
+  for (const x of [a, b]) x.sides[0].food = x.sides[1].food = 9999;
+  const ua = a.deploy(0, 0), ub = b.deploy(0, 0);
+  assert.ok(Math.abs(ub.maxHp - ua.maxHp * (1 + E.STAR_STEP * 3)) <= 2, ub.maxHp + ' vs ' + ua.maxHp);
+  assert.ok(ub.maxHp > ua.maxHp && ub.star === 3 && !ua.star);
+  assert.strictEqual(b.deploy(1, 0).maxHp, a.deploy(1, 0).maxHp, 'the enemy gets nothing');
+  assert.ok(/function lvTxt\(id\) \{ var n = starOf\(id\); return t\('lv', \{ n: lvOf\(id\) \}\)/.test(G), 'the level label adds stars without calling itself');
+  assert.ok(G.includes('myStars: rec.star') && /function starUp\(id\)/.test(G));
+  for (const k of ['starTitle', 'starUp', 'starDone', 'starShard', 'starNeedLv']) assert.ok(D.ko[k] && D.en[k], k);
+});
+
+test('처음 3판: stage 3 opens gentler than 4, and after-win tips point at 모집 · 편성 · 군영 once each', () => {
+  const p1 = E.paceFor({ n: 1 }), p3 = E.paceFor({ n: 3 }), p4 = E.paceFor({ n: 4 });
+  assert.ok(p3.vanguard < p1.vanguard && p3.vanguard > p4.vanguard, 'stage 3 sits between');
+  assert.ok(p3.sally > p1.sally && p3.sally < p4.sally);
+  assert.ok(H.includes('id="navTip"') && H.includes('id="navTipOk"'));
+  assert.ok(/var NAV_TIPS = \[\{ st: 1, id: 'gachaBtn'/.test(G) && G.includes("id: 'hubTeam'") && G.includes("id: 'keepTile'"));
+  assert.ok(G.includes('guide: Math.max(0, Math.min(3,'), 'the record keeps how many tips were seen');
+  for (const k of ['navTip.recruit', 'navTip.team', 'navTip.camp', 'navTip.ok']) assert.ok(D.ko[k] && D.en[k], k);
+});

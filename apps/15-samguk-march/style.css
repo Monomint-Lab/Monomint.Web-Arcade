@@ -2427,3 +2427,24 @@ button.hub-tile:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 1
 @keyframes bcFade { 0% { opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
 .boss-cut.is-on { animation: bcIn 1.9s ease-out both; }
 @media not (prefers-reduced-motion: no-preference) { .boss-cut.is-on { animation: bcFade 1.9s linear both; } }
+/* v1.27.0 장수 진화 */
+.star-box { display: grid; gap: 6px; margin-top: 10px; padding: 10px; border: 2px solid #B5780A; border-radius: var(--radius-md); background: linear-gradient(180deg, #FFFBEA, #FFF0BF); }
+.star-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.star-head b { font-size: 17px; font-weight: 900; color: #5A3A00; }
+.star-pips { display: inline-flex; gap: 4px; }
+.star-pips i { font-style: normal; font-size: 22px; line-height: 1; color: #E2D3A6; -webkit-text-stroke: 1.5px #8A6A20; paint-order: stroke fill; }
+.star-pips i.is-on { color: #FFD24A; -webkit-text-stroke: 1.5px #6B4000; }
+.star-btn { width: 100%; }
+/* v1.27.0 처음 3판: one tip over the bottom menu, pointing at the item to try next (no looping motion).
+   The bar is fixed on phones, which already anchors the tip; on a wide screen it sits in the side column. */
+@media (min-width: 960px) { .cta-bar { position: relative; } }
+.nav-tip { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 8px); z-index: 9; display: flex; align-items: center; gap: 10px; max-width: 500px; margin: 0 auto; padding: 10px 10px 10px 14px;
+  border: 2px solid var(--edge); border-radius: 14px; background: #14254A; color: #FFFFFF; box-shadow: 0 4px 0 rgba(0, 0, 0, .25), 0 10px 22px rgba(20, 37, 74, .3); }
+.nav-tip[hidden] { display: none; }
+.nav-tip p { flex: 1; margin: 0; font-size: 15px; font-weight: 800; line-height: 1.4; }
+.nav-tip::after { content: ''; position: absolute; bottom: -9px; width: 14px; height: 14px; background: #14254A; border-right: 2px solid var(--edge); border-bottom: 2px solid var(--edge); transform: rotate(45deg); }
+.nav-tip[data-at="0"]::after { left: 9%; }
+.nav-tip[data-at="1"]::after { left: 28%; }
+.nav-tip[data-at="2"]::after { right: 9%; }
+.nav-tip-ok { flex: none; min-width: 72px; min-height: 44px; border: 2px solid #FFD24A; border-radius: 12px; background: #FFD24A; color: #3A2600; font-size: 15px; font-weight: 900; cursor: pointer; }
+.app .bnav-item.is-tip { box-shadow: 0 0 0 4px #FFD24A, inset 0 2px 0 #FFFFFF, 0 3px 0 #9DB7DB, 0 3px 0 2px var(--edge); }

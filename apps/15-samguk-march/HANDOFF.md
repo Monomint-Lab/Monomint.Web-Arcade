@@ -22,3 +22,8 @@
 ## 검사
 - `node --test tools/monomint/tests/*.test.js` (새 `samguk_mapfeel.test.js`)
 - `python3 tools/qa.py` (CI 「PR QA gate」)
+
+## 6라운드 (냥코 수준 손맛)
+- 노획: engine `KILL_BOUNTY` 0.25 · `KILL_CAP` 12, `cfg.bounty`가 켜진 판(게임만)에서 내 쪽이 적을 쓰러뜨릴 때만. 밸런스 시험은 꺼진 채로 돎.
+- 군영 강화: `E.CAMP`(start +15 · rate +3% · cannon 4%, 각 10단계), `E.campCost(lv)=60×(lv+1)`, 기록 `rec.camp`, 전투에 `myCamp`. 시작 화면 성채 칸 → ‘군영 · 전장’ 탭의 `#campBox`.
+- 다음 후보: 적 종류 늘리기(방패병·투석차 같은 역할), 스테이지 보상 첫 클리어 보너스, 재도전 보물.

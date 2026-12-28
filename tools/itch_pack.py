@@ -212,7 +212,8 @@ def unlisted(game):
         dirs[:] = [d for d in dirs if not d.startswith(".")]
         found += [os.path.relpath(os.path.join(base, n), app).replace(os.sep, "/")
                   for n in names if not n.startswith(".")]
-    return sorted(set(found) - set(g["app"]) - {"BRIEF.md"})  # planning note, never packed
+    # planning note and the app's own change log / hand-off notes (CLAUDE.md: apps/<folder>/CHANGELOG.md), never packed
+    return sorted(set(found) - set(g["app"]) - {"BRIEF.md", "CHANGELOG.md", "HANDOFF.md"})
 
 
 # ---------------------------------------------------------------- verify

@@ -2312,3 +2312,8 @@ button.hub-tile:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 1
 .camp-note:empty { display: none; }
 .hub-tile--keep { cursor: pointer; }
 .app .camp-note { color: #1F7A35; font-weight: 800; }
+/* QA: a solid colour under the gradient so the white chapter title measures as it looks; the keep button reaches 44px */
+.ch-row { background-color: #1E3D7A; }
+.hub-tile--keep .hub-mini, .app #keepBtn { min-height: 44px; }
+.hub-tile--keep .keep-pic { max-height: 30px; }
+@media (max-width: 370px) { .hub { gap: 5px; } .hub-tile { padding-top: 3px; padding-bottom: 3px; } }

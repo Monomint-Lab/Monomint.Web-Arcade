@@ -300,7 +300,10 @@
     hud.mood = mood;
     hud.el.setAttribute('data-mood', mood);
     faceEl.innerHTML = hud.who && hud.who.face ? hud.who.face(mood) : face(FACE[mood]);
-    say.textContent = hud.tip ? (LINES[hud.lang] || LINES.ko).tip[hud.tipN % 5] : hudLine(kind);
+    /* 2.1.0 말풍선 짝대기(꼬리)를 위해 글자는 안쪽 span에. span이 없으면 그대로 버튼에 */
+    var inner = say.querySelector('.q-hud-t');
+    var line = hud.tip ? (LINES[hud.lang] || LINES.ko).tip[hud.tipN % 5] : hudLine(kind);
+    if (inner) { inner.textContent = line; } else { say.textContent = line; }
     say.setAttribute('aria-pressed', hud.tip ? 'true' : 'false');
     if (!calm()) { hud.el.classList.remove('q-hud--bump'); void hud.el.offsetWidth; hud.el.classList.add('q-hud--bump'); }
   }
@@ -322,7 +325,9 @@
     root.clearTimeout(hud.tSettle);
     if (!hud.bound) {
       hud.bound = true;
-      el.querySelector('.q-hud-say').addEventListener('click', hudToggle);
+      var sayBtn = el.querySelector('.q-hud-say');
+      if (sayBtn && !sayBtn.querySelector('.q-hud-t')) { sayBtn.innerHTML = '<span class="q-hud-t"></span>'; }
+      sayBtn.addEventListener('click', hudToggle);
       /* 판을 만지기만 해도 망설임은 풀린다 */
       root.document.addEventListener('pointerdown', function () { if (hud.idle) { hud.idle = 0; hudDraw(); } hudPing(); }, true);
     }

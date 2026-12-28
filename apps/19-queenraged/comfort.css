@@ -23,7 +23,7 @@
 .q-cx { display: flex; justify-content: center; align-items: flex-start; }
 .q-cx .mm-btn { min-height: 44px; font-size: 16px; }
 /* 실수 취소가 떠도 판 아래 도구 줄이 밀리지 않게: 안내 줄 자리를 나눠 쓴다. 1.12.0부터 칩 줄은 입력 방식 버튼이라 숨기지 않는다 */
-@media not all and (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) {
+@media not all and (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 960px) {
   .stage:has(.q-cx:not([hidden])) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
   .stage:has(.q-cx:not([hidden])) > * { grid-column: 1 / -1; }
   .stage:has(.q-cx:not([hidden])) > .frame { order: -2; }
@@ -34,13 +34,14 @@
 }
 /* 아주 낮은 화면: 안내 줄을 처음부터 32px로 잡고, 44px 버튼은 위아래 여백에 걸쳐 놓는다 */
 @media (max-height: 600px) and (max-aspect-ratio: 5/4) {
-  .stage > .hintline { min-height: 32px; }
+  .stage > .hintline { min-height: 20px; }
   .stage > .q-cx { margin: -7px 0; position: relative; z-index: 1; }
 }
 
+/* 2.1.0: 추측 없음 배지는 꼬리말 링크 줄에 나란히 들어가 한 화면 수납을 돕는다 */
 .q-trust { text-align: center; }
-.q-trust button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--mm-soft); font-size: 15px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.q-trust p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--mm-soft); word-break: keep-all; }
-.main:has(#tools[hidden]) .q-trust { display: none; }
+.foot .mm-foot-links .q-trust { display: contents; }
+.q-trust button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--mm-soft); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.q-trust p { flex-basis: 100%; margin: 0; padding: 0 10px 4px; font-size: 13px; line-height: 1.45; color: var(--mm-soft); word-break: keep-all; text-align: center; }
 
-@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) { .q-cx { grid-column: 2; } }
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 960px) { .q-cx { grid-column: 2; } }

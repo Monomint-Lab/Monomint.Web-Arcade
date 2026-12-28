@@ -178,7 +178,9 @@
     row.className = 'q-trust';
     row.innerHTML = '<button type="button" id="trustBtn" aria-expanded="false" data-i18n="trust.badge">' + t('trust.badge') + '</button>' +
       '<p id="trustNote" hidden data-i18n="trust.note">' + t('trust.note') + '</p>';
-    el('tools').parentNode.insertBefore(row, el('result'));
+    /* 2.1.0: 한 화면 수납을 위해 추측 없음 배지를 꼬리말 링크 줄에 나란히 — 줄 높이는 그대로 */
+    var links = doc.querySelector('.foot .mm-foot-links');
+    if (links) { links.appendChild(row); } else { el('tools').parentNode.insertBefore(row, el('result')); }
     el('trustBtn').addEventListener('click', function () {
       var p = el('trustNote');
       p.hidden = !p.hidden;

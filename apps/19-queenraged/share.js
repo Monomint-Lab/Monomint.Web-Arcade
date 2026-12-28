@@ -31,7 +31,7 @@
       'dare.replyHead': '⚔️ 친구의 답장 도착 · {time}',
       'dare.ask': '내 기록 깰 수 있음?',
       'dare.rule': '줄·열·색마다 👑 하나 · 붙으면 땡',
-      send: '결과 공유 · 도전장 보내기', revenge: '되갚아주기 ⚔️',
+      send: '결과 공유 · 도전장 보내기', sendShort: '결과 공유', revenge: '되갚아주기 ⚔️',
       shared: '보냈어요', copied: '복사했어요. 붙여 넣어 보내세요', manual: '아래 글을 길게 눌러 복사하세요', manualLabel: '공유할 글'
     },
     en: {
@@ -60,7 +60,7 @@
       'dare.replyHead': '⚔️ Your friend replied · {time}',
       'dare.ask': 'Can you beat my time?',
       'dare.rule': '1 👑 per row, column, color · no touching',
-      send: 'Share & challenge', revenge: 'Payback ⚔️',
+      send: 'Share & challenge', sendShort: 'Share result', revenge: 'Payback ⚔️',
       shared: 'Sent', copied: 'Copied. Paste it to a friend', manual: 'Press and hold the text below to copy', manualLabel: 'Text to share'
     }
   };

@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.26.0">
+<link rel="stylesheet" href="style.css?v=1.27.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 </head>
@@ -328,6 +328,9 @@
     <div class="field-wrap">
       <canvas class="field" id="field" width="390" height="470" role="img" aria-label="세로 전장. 위가 적의 성, 아래가 내 성입니다." data-i18n-aria-label="a11y.field"></canvas>
       <span class="adm-fps" id="admFps" hidden></span>
+      <!-- v1.27.0 대장전: 대장 체력 막대와 등장 장면 -->
+      <div class="boss-bar" id="bossBar" hidden><span id="bossName"></span><i class="hp-bar"><i id="bossFill"></i></i></div>
+      <div class="boss-cut" id="bossCut" aria-hidden="true" hidden><span class="bc-face" id="bossFace"></span><p><small data-i18n="bossCutTag">대장전</small><b id="bossCutName"></b></p></div>
     </div>
     <div class="hp-line hp-line--mine"><span id="myHp">내 성 3,000</span><i class="hp-bar"><i id="myFill"></i></i></div>
     <div class="field-ctrl-row">
@@ -433,19 +436,19 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.26.0</span>
+      <span class="mm-pill">v1.27.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.26.0"></script>
+<script src="i18n.js?v=1.27.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="units.js?v=1.26.0"></script>
-<script src="engine.js?v=1.26.0"></script>
-<script src="audio.js?v=1.26.0"></script>
-<script src="toon.js?v=1.26.0"></script>
-<script src="game.js?v=1.26.0"></script>
+<script src="units.js?v=1.27.0"></script>
+<script src="engine.js?v=1.27.0"></script>
+<script src="audio.js?v=1.27.0"></script>
+<script src="toon.js?v=1.27.0"></script>
+<script src="game.js?v=1.27.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

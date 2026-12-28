@@ -2538,7 +2538,7 @@
     pickSel(n);
     var seed = seedOverride || (Date.now() & 0x7fffffff);
     var pace = E.paceFor(stage);   // 선봉 (free first soldiers), the enemy's opening soldiers, the sally at half castle
-    battle = new E.Battle({ seed: seed, bounty: true, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
+    battle = new E.Battle({ seed: seed, bounty: true, boss: isBossStage(stage.n) ? pickBoss(stage.theirs) : null, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
       vanguard: pace.vanguard, foeVanguard: pace.foeVanguard, sally: pace.sally,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
       myLevels: rec.lv, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, myCamp: rec.camp, myTreasure: treasureLevels(), weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
@@ -2546,7 +2546,7 @@
       myNation: stage.ev || 'shu' });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};
     stopT = 0; stopAt = -1; streak = 0; streakT = -9; spBanner = null; ctrAt = -9;
-    vshake = 0; critAt = -9; bossId = pickBoss(stage.theirs); bossCalled = false;
+    vshake = 0; critAt = -9; bossId = pickBoss(stage.theirs); bossCalled = false; $('bossBar').hidden = true; $('bossCut').hidden = true;
     makeWeather();
     $('pauseOv').hidden = true;
     $('coachOv').hidden = true;
@@ -3265,6 +3265,17 @@
     return best;
   }
   function isBoss(u) { return u.side === 1 && u.def.id === bossId; }
+  /* v1.27.0 대장전: the last place of a chapter or of a 세력 사건 road */
+  function isBossStage(n) { var rt = routeOf(n); return CHAPTERS.some(function (c) { return c.last === n; }) || !!(rt && rt.last === n); }
+  var bossCutT = null;
+  function bossCut(id) {
+    var cut = $('bossCut'); if (!cut) return;
+    $('bossCutName').textContent = nm(U.BY_ID[id]);
+    var fc = $('bossFace'); fc.textContent = ''; fc.appendChild(faceCanvas(id, stage.nation, 72));
+    cut.hidden = false; cut.classList.remove('is-on'); void cut.offsetWidth; cut.classList.add('is-on');
+    if (bossCutT) clearTimeout(bossCutT);
+    bossCutT = setTimeout(function () { cut.hidden = true; cut.classList.remove('is-on'); }, 1900);
+  }
   /* hit-stop: the field holds still for a moment on a heavy blow, so the blow is felt.
      It only pauses drawing time (frame), never the engine maths, and never twice in a crowd. */
   function hold(sec, always) {
@@ -3455,6 +3466,25 @@
         if (e.side === 0) buzz(30);
         sfx('castleBig');
         say(lsT);
+      } else if (e.k === 'bossIn') {   // v1.27.0 대장전: the commander's cut-in
+        bossCalled = true;
+        bossCut(e.id);
+        spBanner = { text: t('bossFight', { name: nm(U.BY_ID[e.id]) }), until: battle.t + 3, boss: true };
+        add({ k: 'pillar', x: ex, y: ey + 8, col: '214, 64, 50', life: 1.1 });
+        add({ k: 'ring', x: ex, y: ey + 8, r: 60, life: 0.8 });
+        jolt(12, 0.6); flash = Math.max(flash, 0.5); buzz([40, 40, 80]); sfx('event');
+        say(t('bossFight', { name: nm(U.BY_ID[e.id]) }));
+      } else if (e.k === 'bossRoar') {   // the roar shoves back the soldiers in front of it
+        for (var br = 0; br < 2; br++) add({ k: 'shock', x: ex, y: ey, wait: br * 0.12, life: 0.7 });
+        spBanner = { text: t('bossRoar', { name: nm(U.BY_ID[e.id]) }), until: battle.t + 1.6, warn: true };
+        jolt(7, 0.35); sfx('event');
+      } else if (e.k === 'bossDown') {   // the commander falls
+        spBanner = { text: t('bossDown', { name: nm(U.BY_ID[e.id]) }), until: battle.t + 2.8, mine: true, boost: true };
+        add({ k: 'rays', x: ex, y: ey, col: '255, 210, 74', life: 1.3 });
+        add({ k: 'pillar', x: ex, y: ey + 8, col: '255, 210, 74', life: 1.0 });
+        sparks(ex, ey - 20, '#FFD24A', 18, 200);
+        jolt(10, 0.5); buzz([30, 40, 30, 40, 120]); sfx('reveal', 'legend');
+        say(t('bossDown', { name: nm(U.BY_ID[e.id]) }));
       } else if (e.k === 'sally') {
         spBanner = { text: e.id ? t('sally', { name: nm(U.BY_ID[e.id]) }) : t('sallyNoBoss'), until: battle.t + 3.2, warn: true };
         kick(0.5); buzz(40); sfx('event');
@@ -4816,6 +4846,11 @@
       $('enemyHp').textContent = t('enemyHp', { nation: lbl(U.NATIONS[stage.nation]), name: castleName(stage), n: Math.ceil(foe.castle).toLocaleString() });
       $('myHp').textContent = t('myHp', { lv: rec.keep, n: Math.ceil(me.castle).toLocaleString() });
       $('enemyFill').style.width = ep + '%';
+      /* v1.27.0 the commander's own health bar while it stands */
+      var bu = null; if (battle.bossUid) for (var bi = 0; bi < battle.units.length; bi++) if (battle.units[bi].uid === battle.bossUid) { bu = battle.units[bi]; break; }
+      var bb = $('bossBar'), bShow = !!(bu && !bu.dead);
+      if (bb.hidden === bShow) bb.hidden = !bShow;
+      if (bShow) { $('bossName').textContent = t('bossBar', { name: nm(bu.def) }); $('bossFill').style.width = Math.max(0, Math.round(bu.hp / bu.maxHp * 100)) + '%'; }
       $('myFill').style.width = mp + '%';
       $('foodFill').style.width = Math.round(me.food / E.foodCap(me.farm) * 100) + '%';
       $('clock').textContent = clock;

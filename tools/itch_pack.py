@@ -45,9 +45,12 @@ GAMES = {
     },
     "19": {
         "dir": "19-queenraged", "zip": "queenraged-itch.zip",
-        "app": ["index.html", "guide.html", "style.css", "fx.css", "habit.css", "collection.css", "journey.css", "share.css", "comfort.css", "growth.css",
-                "engine.js", "ui.js", "fx.js", "habit.js", "collection.js", "journey.js", "share.js", "comfort.js", "growth.js", "game.js",
-                "i18n.js", "guide-i18n.js", "puzzles.json", "manifest.webmanifest"],
+        "app": ["index.html", "guide.html", "style.css", "fx.css", "habit.css", "collection.css", "jigsaw.css", "journey.css", "share.css", "comfort.css", "growth.css",
+                "engine.js", "ui.js", "fx.js", "habit.js", "collection.js", "jigsaw.js", "journey.js", "share.js", "comfort.js", "growth.js", "game.js",
+                "i18n.js", "guide-i18n.js", "puzzles.json", "manifest.webmanifest",
+                "img/mochi-queen-avatar.webp",
+                "img/jigsaw/01-picnic.webp", "img/jigsaw/02-dessert.webp", "img/jigsaw/03-pajama.webp", "img/jigsaw/04-rainy.webp",
+                "img/jigsaw/05-gaming.webp", "img/jigsaw/06-selfie.webp", "img/jigsaw/07-sakura.webp", "img/jigsaw/08-throne.webp"],
         "assets": ["brand.css", "i18n.js", "portal.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js", "feel.js"] + ICONS,
     },
     "20": {

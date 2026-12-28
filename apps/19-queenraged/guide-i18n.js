@@ -1,5 +1,6 @@
 /* guide.html 전용 KO/EN 사전 — assets/i18n.js 보다 먼저 읽는다. ko 는 guide.html 본문과 같아야 한다.
-   v2.1.1: 여왕 목소리·안내 문구를 캐주얼 반말/구어체로 통일 */
+   v2.1.1: 여왕 목소리·안내 문구를 캐주얼 반말/구어체로 통일
+   v2.2.0: 모찌 흰냥 여왕 · 직소 8장(g.jigsaw·g.new220·g.jigQ·g.jigA) */
 window.MM_I18N = {
   "ko": {
     "doc.title": "킹받는 퀸 — 규칙·힌트·연속 기록·공유 (가이드·FAQ) | MonoMint",
@@ -34,6 +35,7 @@ window.MM_I18N = {
     "g.25": "더 하고 싶으면 위쪽에서 난이도를 골라. <b>입문</b> 5×5 · <b>보통</b> 6×6 · <b>어려움</b> 7×7과 8×8이야. 풀던 오늘 판은 그대로 남아 있어서 「오늘」을 누르면 이어져(페이지를 새로 열면 처음부터!). 내 최고 시간은 오늘 판과 난이도 판을 따로, 크기마다 기록해.",
     "g.26": "지나간 날의 판은 맨 위 <b>메뉴</b>의 <b>지난 판</b>에서 골라 다시 풀 수 있어. 날짜마다 가장 빠른 기록과 등급이 남고, 연속 기록에는 안 들어가.",
     "g.habit": "<b>내 기록</b>(맨 위 <b>메뉴</b> 안)에는 계절 도장 달력, 연속 3·7·14·30·100일 칭호, 크기별 최고·평균 시간과 최근 7일 판 수가 모여. 매일 <b>임무 3개</b>를 다 하면 힌트 1개, 새 칭호를 얻으면 힌트 1~3개가 저금통에 들어가! 저금통(최대 3개)이 가득 차면 자리가 날 때 들어가고. 결과 화면에서는 내일 판과 내일 임무를 미리 볼 수 있어.",
+    "g.jigsaw": "<b>모찌 여왕 직소</b> — 판을 깰 때마다 지금 카드의 안 열린 조각 1칸이 랜덤으로 열려! 같은 칸은 두 번 안 나오고, 3×3 = 9조각 × 8장이라 딱 72판이면 다 모여. 9칸이 다 차면 카드가 완성되고 다음 카드로 넘어가. 맨 위 <b>메뉴</b>의 <b>모찌 여왕 직소</b>(또는 결과 화면의 <b>직소 도감 보기</b>)에서 8장을 크게 감상할 수 있어. 8장을 다 모으면 「전설의 모찌 여왕 직소 올클리어!」",
     "g.new18": "<b>v1.8.0</b> · <b>왕국 정복 여정</b>: 6개 왕국 72스테이지를 앞에서부터 차례로 열며 깨! 별은 클리어, 실수·힌트 0, 제한 시간(5×5 1분 · 6×6 2분 · 7×7 4분 · 8×8 6분) 안에 각각 1개씩 최대 3개야. 보스 판은 하트가 1~2개이거나 자동 ×·힌트가 잠겨. <b>성깔 여왕 도감</b>: 판을 풀 때마다 여왕이 한 명 찾아와(결제·광고 없음). 오늘의 퍼즐은 도감을 다 채우기 전까지 새 여왕이 오고, 겹친 여왕은 조각이 돼서 10개가 모이면 다음 판에 새 여왕이 와. <b>실수 취소</b>는 판마다 1번이고, 그 판의 공유 기록에는 실수가 남아. <b>편의 설정</b>에서 색약 모드·안전 탭·기록 백업을 켤 수 있어.",
     "g.new19": "<b>v1.9.0</b> · 기록·도감·지난 판·편의 설정은 맨 위 <b>메뉴</b>에 모였어. 새로 만난 여왕은 <b>이 여왕 자랑하기</b> 카드로 보낼 수 있고, 두 번째 풀이부터 홈 화면에 추가하는 방법을 안내해.",
     "g.new110": "<b>v1.10.0</b> · 판을 한 장으로 붙였어. 같은 구역 안은 얇은 선, 구역이 바뀌는 곳은 굵은 잉크 선이라 ㄱ·ㄴ·지그재그 구역도 한 덩어리로 보여. 왕관이 들어간 행·열·구역의 남은 칸은 조금 어두워지고, 손가락·마우스·키보드가 있는 칸의 행·열·구역이 옅게 밝아져. 자동 ×는 손으로 그은 ×보다 작고 옅고.",
@@ -44,6 +46,7 @@ window.MM_I18N = {
     "g.new200": "<b>v2.0.0</b> · 리뉴얼 끝! 빈 기기와 v1.9.0 저장 데이터(연속 기록·여정 별·도감·도장)가 그대로 이어지는지, 360px 화면에서 판과 도구 줄이 한 화면에 들어오는지, 움직임 줄이기·색약 모드·한국어↔영어 전환, 드래그로 × 긋기·지우기·되돌리기, 하트 0 선택지, 도전장 고스트 막대를 자동 검사로 매번 확인해. 규칙과 기록 저장 방식은 그대로야.",
     "g.new210": "<b>v2.1.0</b> · <b>한 화면 수납</b> — 390×844 폰에서 헤더·시간·하트를 위 두 줄로 합치고 되돌리기·힌트 버튼까지 한 화면에 들어오게 다듬었어. 판을 열면 한 칸짜리 색에 점선과 「여기부터」 라벨이 3초 동안 떠서 첫 수를 알려 주고(없으면 가장 쉬운 시작점), 그 아래 <b>색별 진행 칩</b>에는 왕관을 놓은 색마다 ✓가 붙어. 완성하면 바로 <b>다음 판</b>·<b>결과 공유</b> 버튼이 눈에 들어오고, PC에서는 판이 더 커졌어.",
     "g.new211": "<b>v2.1.1</b> · <b>말투·버튼·아이콘 손질</b> — 여왕 목소리를 캐주얼 반말로 싹 바꿨어 ㅋ (영어도 짧고 재치 있게). 난이도 탭·입력 칩·도구 줄·메뉴 버튼은 종이 스티커처럼 통통 눌리는 입체감으로 다듬고, 이모지·글자 기호(✕·👑·↻·👇)는 게임 그림과 같은 <b>인라인 SVG 아이콘</b>으로 통일했어. 판·색감·규칙은 그대로야!",
+    "g.new220": "<b>v2.2.0</b> · <b>모찌 흰냥 여왕</b> — 말풍선 옆 얼굴이 코랄 망토에 윙크하는 모찌 흰냥 여왕으로 바뀌었어! 말풍선·종이 테두리도 크림·코랄·골드 결로 살짝 다듬었고, 판을 깰 때마다 <b>직소 조각</b>이 1칸씩 랜덤으로 열려. 3×3 9조각 × 8장 = 72판을 다 모으면 전설의 모찌 여왕 직소 올클리어!",
     "g.27": "05 · 등급과 결과 공유",
     "g.28": "끝내면 걸린 시간과 실수로 등급이 나와. 목표 시간은 5×5 30초 · 6×6 1분 · 7×7 2분 · 8×8 3분! 목표 안에 실수 없이 풀면 <b>그랜드마스터</b>, 목표의 2배 안에 실수 1번까지면 <b>S 등급</b>, 4배 안에 실수 3번까지면 <b>A 등급</b>, 그 밖에는 <b>클리어</b>야. 실수 취소를 쓴 판은 그랜드마스터가 안 되고 S 등급까지!",
     "g.29": "완성하면 <b>결과 공유 · 이미지 저장 · 결과 복사</b> 버튼이 나와. 이미지는 정사각 PNG로 기기 안에서 바로 그려져. 구역 색 대신 <b>구역 모양(실루엣)</b>, 걸린 시간·등급·칭호, 여왕 얼굴과 도발 한마디, 도전 링크 주소가 들어가. 공유 글은 메신저 한 화면에 들어가게 네 줄과 링크 한 줄! 날짜(또는 난이도)·판 크기, 기록에 따라 붙는 칭호, 걸린 시간·등급·힌트 수(없으면 노힌트)·실수 수(없으면 노실수)·연속 일수, 그리고 「내 기록 깰 수 있음?」. 공유 창이 없는 기기에서는 글이 바로 복사돼. <b>왕관 위치는 안 드러나!</b> 난이도 판 주소를 받은 사람은 같은 판을 바로 풀 수 있고, 오늘 판 주소는 날짜가 지나도 지난 판으로 같은 판이 열려. 공유 주소에는 걸린 시간·힌트 수·실수 수가 들어가서, 받은 사람 화면 위에 「친구의 도전장 · 1:23 — 내 기록 깰 수 있음?」이 뜨고 바로 풀 수 있어. 다 풀면 두 기록을 나란히 비교하고, <b>되갚아주기</b> 버튼으로 내 기록을 답장할 수 있어. 주소에 있는 판을 못 찾으면 그 이유를 한 줄로 알리고 오늘 퍼즐을 열어.",
@@ -60,6 +63,8 @@ window.MM_I18N = {
     "g.40": "오늘의 퍼즐을 끝내면 연속 일수가 하나 늘어! 어제 빠뜨렸다면 다시 하루를 채워 이어 가는 복구가 있지만, 광고 보상이 연결된 뒤에 7일에 1번만 쓸 수 있어. 난이도 판과 지난 판은 연속 기록에 안 들어가.",
     "g.41": "결과를 공유하면 정답이 드러나?",
     "g.42": "안 드러나! 공유 글과 이미지에는 날짜(또는 난이도)·판 크기·칭호·등급·걸린 시간·힌트 수·실수 수·연속 일수와 구역 모양만 들어가고, 왕관 위치는 안 들어가. 이미지의 판은 색을 지운 구역 경계선뿐이야.",
+    "g.jigQ": "모찌 여왕 직소는 어떻게 모아?",
+    "g.jigA": "판을 깰 때마다 지금 카드의 안 열린 칸 1개가 랜덤으로 열려! 같은 칸은 두 번 안 나오고, 9칸이 다 차면 카드 완성 → 다음 카드로 넘어가. 8장 × 9조각 = 딱 72판이고, 8장을 다 모으면 전설의 모찌 여왕 직소 올클리어! 모은 조각은 이 기기 localStorage(mm.kit.19-queenraged.jigsaw)에만 저장돼.",
     "g.43": "기록은 어디에 저장돼?",
     "g.44": "걸린 시간, 최고 기록, 연속 일수는 이 기기 브라우저의 localStorage(mm.kit.19-queenraged로 시작하는 이름)에만 저장돼. 서버로 보내지 않고, 브라우저의 사이트 데이터를 지우면 같이 사라져. 편의 설정의 백업 코드를 복사해 두면 다른 기기나 브라우저에서 불러올 수 있어. 불러오면 그 기기의 퀸 기록을 덮어써!",
     "g.45": "결제나 광고 있어?",
@@ -68,7 +73,7 @@ window.MM_I18N = {
     "g.48": "<a class=\"more-card\" href=\"../12-odd-color/\">\n        <b>다른 색 찾기</b>\n        <span>딱 하나 다른 색을 60초 동안 찾는 색감 게임</span>\n      </a>\n      <a class=\"more-card\" href=\"../07-sequence-memory/\">\n        <b>순서 기억</b>\n        <span>불빛 순서를 외워 따라 누르는 기억력 게임</span>\n      </a>",
     "g.49": "<a class=\"mm-btn\" href=\"./\">▶ 지금 하기</a>",
     "g.50": "<b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 결제 없음 · 개인정보 수집 없음",
-    "g.51": "킹받는 퀸 GUIDE v2.1.1 · 기록은 기기에만 저장돼! 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널이야.",
+    "g.51": "킹받는 퀸 GUIDE v2.2.0 · 기록은 기기에만 저장돼! 특정 게임의 이름·로고·그림을 쓰지 않은 MonoMint 오리지널이야.",
     "g.52": "<a href=\"../../privacy.html\">개인정보처리방침</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">이용약관</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">포털</a>"
   },
   "en": {
@@ -104,6 +109,7 @@ window.MM_I18N = {
     "g.25": "Want more? Pick a difficulty up top: <b>Easy</b> 5×5 · <b>Medium</b> 6×6 · <b>Hard</b> 7×7 and 8×8. Today's board waits where you left it, so tap “Today” to carry on (reloading starts it over!). Best times are kept separately for daily and difficulty boards, per size.",
     "g.26": "Replay earlier days from <b>Past boards</b> in the top <b>Menu</b>. Each date keeps your fastest time and grade; they don't touch your streak.",
     "g.habit": "<b>My record</b> (top <b>Menu</b>) gathers your seasonal stamp calendar, titles for 3, 7, 14, 30 and 100-day streaks, best and average time per size, and games over the last 7 days. Nail the <b>3 daily quests</b> for 1 hint; a new title drops 1–3 hints into your bank! If the bank (max 3) is full, they drop in as soon as there's room. The result screen previews tomorrow's board and quests.",
+    "g.jigsaw": "<b>Mochi Queen Jigsaw</b> — every board you clear unlocks one random piece on your current card! No square comes twice, and 3×3 = 9 pieces × 8 cards means exactly 72 boards to finish them all. Fill all 9 and the card is complete — on to the next one. See all 8 cards large from <b>Mochi Queen Jigsaw</b> in the top <b>Menu</b> (or <b>Open jigsaw book</b> on the result screen). Complete all 8 for the Legendary Mochi Queen Jigsaw!",
     "g.new18": "<b>v1.8.0</b> · <b>Kingdom Conquest</b>: 72 stages across 6 kingdoms, unlocked in order. Stars: 1 for a clear, 1 for no misses or hints, 1 for beating the time limit (5×5 1 min · 6×6 2 min · 7×7 4 min · 8×8 6 min). Boss stages have only 1–2 hearts, or lock auto × or hints. <b>Sassy Queen Book</b>: every solved board brings a queen (no purchases, no ads). Daily puzzles bring a new queen until the book is full; duplicates become shards, and 10 shards make your next solve a brand-new queen. <b>Cancel mistake</b> is once per board, and the shared record still shows that mistake. <b>Comfort settings</b> gives you color-blind mode, safe tap and backup.",
     "g.new19": "<b>v1.9.0</b> · Records, the queen book, past boards and comfort settings are all in the top <b>Menu</b> now. Send a newly met queen with the <b>Show off this queen</b> card, and from your second solve we show how to add the game to your home screen.",
     "g.new110": "<b>v1.10.0</b> · The board is one sheet now. Thin lines inside a region, thick ink lines where regions meet — so L, T and zigzag regions read as one shape. Rows, columns and regions that already hold a crown dim a little, and the row, column and region under your finger, mouse or keyboard glows softly. Auto × marks are smaller and lighter than your own.",
@@ -114,6 +120,7 @@ window.MM_I18N = {
     "g.new200": "<b>v2.0.0</b> · Renewal complete! Automated checks now confirm every time that a fresh device and v1.9.0 saves (streak, journey stars, queen book, stamps) carry over, that the board and tool row fit one 360px screen, and that reduced motion, color-blind mode, KO↔EN, drag to draw/erase/undo ×, the hearts-0 choices and the challenge ghost bar all work. Rules and saves are unchanged.",
     "g.new210": "<b>v2.1.0</b> · <b>One-screen fit</b> — on a 390×844 phone the header, timer and hearts now share two top rows, and undo and hint fit the same screen. A fresh board shows a dashed 「Start here」 label for 3 seconds on single-cell colors (or the easiest start), and the <b>color progress chips</b> below tick ✓ for each color that has its crown. After a clear, <b>Next board</b> and <b>Share result</b> sit right under your time, and the board is larger on desktop.",
     "g.new211": "<b>v2.1.1</b> · <b>Tone, buttons, icons</b> — the queen speaks casual now (both Korean and English), the difficulty tabs, mode chips, tool row and menu buttons pop like paper stickers, and the emoji/glyph icons (✕·👑·↻·👇) became matching <b>inline SVG icons</b>. Board, colors and rules: unchanged!",
+    "g.new220": "<b>v2.2.0</b> · <b>Mochi the white cat queen</b> — the face beside the speech bubble is now the winking Mochi queen in her coral cape! The bubble and paper borders got a cream, coral and gold touch, and every clear unlocks a random <b>jigsaw piece</b>. Collect 3×3 = 9 pieces × 8 cards = 72 boards for the Legendary Mochi Queen Jigsaw!",
     "g.27": "05 · Grades and sharing results",
     "g.28": "Finish and your time and mistakes earn a grade. Target times: 5×5 30s · 6×6 1 min · 7×7 2 min · 8×8 3 min! Within the target with zero mistakes = <b>Grandmaster</b>; within 2× the target with at most 1 mistake = <b>S</b>; within 4× with at most 3 mistakes = <b>A</b>; anything else = <b>Clear</b>. A board where you used the mistake cancel can't be Grandmaster — it tops out at S!",
     "g.29": "Solving it pops up <b>Share & challenge · Save image · Copy result</b>. The image is a square PNG drawn right on your device: instead of region colors it shows the <b>region shapes (silhouette)</b>, your time, grade and title, a smug queen with one taunt, and the challenge link. Share text fits one messenger screen: four lines plus the link — date (or difficulty) and board size, a title based on your run, time · grade · hints (or a no-hint badge) · mistakes (or a no-mistake badge) · streak, and “Can you beat my time?”. No share sheet? The text is copied right away. <b>Crown positions are never revealed!</b> A difficulty-board link lets anyone play the same board, and a daily link still opens that board as a past board after the date rolls over. The link carries time, hints and mistakes, so the other person sees “Friend challenge · 1:23 — Can you beat my time?” and can play right away. When they finish, both records sit side by side, and the <b>Payback</b> button replies with theirs. Can't find the board in a link? A one-line note says why and today's puzzle opens.",
@@ -130,6 +137,8 @@ window.MM_I18N = {
     "g.40": "Finishing today's puzzle adds a day! Missed yesterday? There's a recovery that fills the day in so you can keep going, but once ad rewards are connected it's only usable once every 7 days. Difficulty boards and past boards don't count.",
     "g.41": "Does sharing my result give away the answer?",
     "g.42": "Nope! The share text and image hold only the date (or difficulty), board size, title, grade, time, hints, mistakes, streak and the region shapes — no crown positions. The board in the image is just the region outlines, no colors.",
+    "g.jigQ": "How do I collect the Mochi Queen jigsaw?",
+    "g.jigA": "Every board you clear unlocks one random hidden square on your current card! No square repeats, and filling all 9 completes the card and moves you to the next. 8 cards × 9 pieces = exactly 72 boards; collect all 8 for the Legendary Mochi Queen Jigsaw! Your pieces stay on this device only, in localStorage (mm.kit.19-queenraged.jigsaw).",
     "g.43": "Where are my records saved?",
     "g.44": "Times, best records and streaks live only in this device's browser localStorage (names starting with mm.kit.19-queenraged). Nothing goes to a server, and clearing site data wipes them. Copy the backup code in Comfort settings to load them on another device or browser. Restoring overwrites that device's Queenraged records!",
     "g.45": "Are there purchases or ads?",
@@ -138,7 +147,7 @@ window.MM_I18N = {
     "g.48": "<a class=\"more-card\" href=\"../12-odd-color/\">\n        <b>Odd Color Out</b>\n        <span>A 60-second color game: find the one tile that's different</span>\n      </a>\n      <a class=\"more-card\" href=\"../07-sequence-memory/\">\n        <b>Sequence Memory</b>\n        <span>A memory game: watch the lights, then tap them in order</span>\n      </a>",
     "g.49": "<a class=\"mm-btn\" href=\"./\">▶ Play now</a>",
     "g.50": "<b>MonoMint</b> — 100% original code · no server · no purchases · no personal data collected",
-    "g.51": "Queenraged GUIDE v2.1.1 · Records stay on your device! A MonoMint original that uses no other game's name, logo or art.",
+    "g.51": "Queenraged GUIDE v2.2.0 · Records stay on your device! A MonoMint original that uses no other game's name, logo or art.",
     "g.52": "<a href=\"../../privacy.html\">Privacy Policy</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">Terms of Use</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">Portal</a>"
   }
 };

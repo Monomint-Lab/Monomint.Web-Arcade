@@ -40,7 +40,7 @@ for (const [dir, zip] of GAMES) {
   test(dir + ': 앱 파일 누락 0, 스크립트 순서와 데이터가 원본과 같다', () => {
     const files = unzip(path.join(tmp, zip));
     const app = path.join(root, 'apps', dir);
-    for (const n of fs.readdirSync(app).filter(n => !n.startsWith('.') && n !== 'BRIEF.md')) {
+    for (const n of fs.readdirSync(app).filter(n => !n.startsWith('.') && !['BRIEF.md', 'CHANGELOG.md', 'HANDOFF.md'].includes(n))) {   // notes, never packed
       assert.ok(n in files, n + ' 없음');
       const source = fs.readFileSync(path.join(app, n), 'utf8');
       if (/\.js$/.test(n) && /gtag|G-[A-Z0-9]{8,}/.test(source)) assert.deepEqual(codeWithoutGa(files[n]), codeWithoutGa(source), n);

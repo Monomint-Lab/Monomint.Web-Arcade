@@ -28,9 +28,9 @@ const seg = (p, a, b) => {
   return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
 };
 
-test('v1.24.0: version', () => {
-  assert.strictEqual(E.VERSION, '1.24.0');
-  assert.strictEqual(U.VERSION, '1.24.0');
+test('v1.24.0 or later: version', () => {
+  assert.ok(/^1\.(2[4-9]|[3-9]\d)\./.test(E.VERSION), 'v1.24.0 or later: ' + E.VERSION);
+  assert.strictEqual(U.VERSION, E.VERSION);
 });
 
 test('march: a bow walks up to the wall before it shoots the castle, it does not stop mid-field', () => {

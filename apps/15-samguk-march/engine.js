@@ -103,6 +103,12 @@
      cfg.wxShift — one seeded change of weather somewhere between 80 and 100 s. */
   var SPECIAL_FILL = 1 / 55;              // gauge per second (full in 55 s without kills)
   var SPECIAL_KILL = 0.06;                // extra gauge for each kill
+  /* v1.25.0 군영 강화: three lasting upgrades bought with coins on the start screen (your side only) */
+  var CAMP = { start: { per: 15, max: 10 }, rate: { per: 0.03, max: 10 }, cannon: { per: 0.04, max: 10 } };
+  function campCost(lv) { return 60 * (lv + 1); }
+  function campOf(c) { c = c || {}; var o = {}; for (var k in CAMP) o[k] = Math.max(0, Math.min(CAMP[k].max, Math.floor(+c[k] || 0))); return o; }
+  var KILL_BOUNTY = 0.25;                 // v1.25.0 노획: a fallen foe feeds the side that felled it (a quarter of its food cost)
+  var KILL_CAP = 12;                      // ...but never more than this, so felling a costly legend is no windfall
   var SPECIAL_WX_MUL = 2;
   var WX_SHIFT_FROM = 80, WX_SHIFT_SPAN = 20;
   /* kind: strike (n nearest foes), roar (stun n nearest), charge (all foes pushed back),
@@ -364,7 +370,9 @@
       bonds: bonds, bondHp: bHp, bondAtk: bAtk, bondFood: food, bondFire: fire, bondSp: spB,
       schemes: schemes, supT: 0, morT: 0, schemesUsed: 0,
       idx: idx, slots: slots, bonus: bn,
-      food: FOOD_START, farm: 1, foodMul: opts.foodMul || 1,
+      food: FOOD_START + CAMP.start.per * (opts.camp ? opts.camp.start : 0), farm: 1,
+      foodMul: (opts.foodMul || 1) * (1 + CAMP.rate.per * (opts.camp ? opts.camp.rate : 0)),
+      cannonS: CANNON_S * (1 - CAMP.cannon.per * (opts.camp ? opts.camp.cannon : 0)),
       castle: Math.round((opts.castleHp || CASTLE_HP) * KEEP[opts.keep].hp), castleMax: Math.round((opts.castleHp || CASTLE_HP) * KEEP[opts.keep].hp),
       keep: opts.keep, keepT: KEEP[opts.keep].every,
       cannon: 0, deployed: 0, kills: 0, cannons: 0,   // v1.17.0: cannons fired, for the daily missions
@@ -389,7 +397,7 @@
     this.rand = rng(cfg.seed || 1);
     this.enemyStyle = STYLES[cfg.enemyStyle] ? cfg.enemyStyle : pickStyle(cfg.seed);
     this.sides = [
-      makeSide(0, cfg.mine || [], { nation: cfg.myNation || 'shu', castleHp: cfg.myCastle, keep: cfg.myKeep, schemes: cfg.schemes, leads: cfg.leads }),
+      makeSide(0, cfg.mine || [], { nation: cfg.myNation || 'shu', castleHp: cfg.myCastle, keep: cfg.myKeep, camp: cfg.myCamp ? campOf(cfg.myCamp) : null, schemes: cfg.schemes, leads: cfg.leads }),
       makeSide(1, cfg.theirs || [], { nation: cfg.enemyNation || 'wei', foodMul: cfg.enemyFoodMul, castleHp: cfg.enemyCastle, keep: cfg.enemyKeep, schemes: cfg.enemySchemes, leads: cfg.enemyLeads })
     ];
     this.sides[1].foodMul *= STYLES[this.enemyStyle].eco;   /* each temperament's food is set so they all win about as often */
@@ -799,7 +807,8 @@
     /* v1.23.1: the die above is only kept so later rolls do not move; the column comes from the muster order.
        Swords fill from the middle, shooters from the wings. The canyon road keeps to its middle band. */
     var rear = d.range >= RANGED ? 1 : 0, nth = (s.mustered || (s.mustered = [0, 0]))[rear]++;
-    u.lane = this.terr.file ? 2 : (rear ? [0, 4, 1, 3, 2] : [2, 1, 3, 0, 4])[nth % 5];
+    /* v1.25.0: the canyon road takes three files (lanes 1·2·3), each one queued on its own, instead of a single line */
+    u.lane = this.terr.file ? (rear ? [1, 3, 2] : [2, 1, 3])[nth % 3] : (rear ? [0, 4, 1, 3, 2] : [2, 1, 3, 0, 4])[nth % 5];
     this.units.push(u);
     s.deployed++;
     (s.byCls || (s.byCls = {}))[d.cls] = (s.byCls[d.cls] || 0) + 1;   // for the defeat tip
@@ -878,7 +887,7 @@
 
   /* v1.23.1 sideways only: friends at the same depth push apart. Depth (x) is never touched, so march times stay. */
   Battle.prototype.separate = function (dt) {
-    if (this.terr.file) return;   /* v1.6.0: the canyon road takes one file */
+    if (this.terr.file) return;   /* v1.6.0: the canyon files keep their lanes (v1.25.0: three files) */
     var lo = 0, hi = 4, list = this.units, step = SEP_SPEED * dt;
     for (var i = 0; i < list.length; i++) {
       var a = list[i];
@@ -930,6 +939,7 @@
       if (o === u || o.dead || o.side !== u.side) continue;
       /* v1.23.0: a shooter standing to shoot steps aside for a sword behind it; before, the sword waited behind it */
       if (o.def.range >= RANGED && u.def.range < RANGED) continue;
+      if (Math.abs(o.lane - u.lane) > 0.5) continue;   /* v1.25.0: only the friend ahead in the same file */
       var gap = (o.x - u.x) * d;
       if (gap > 0 && gap < gapMax) return true;
       if (gap === 0 && o.uid < u.uid) return true;
@@ -959,6 +969,11 @@
       to.deadT = 0;
       this.sides[bySide].kills++;
       this.emit({ k: 'down', side: to.side, x: to.x, lane: to.lane, uid: to.uid });
+      var bs = this.sides[bySide], loot = Math.min(KILL_CAP, Math.round((to.def.cost || 0) * KILL_BOUNTY));
+      if (this.cfg.bounty && bySide === 0 && bs && loot > 0 && to.side === 1) {   // only the player's side, like a war chest; AI-vs-AI checks run without it
+        var room = foodCap(bs.farm) - bs.food, got = Math.max(0, Math.min(loot, Math.floor(room)));
+        if (got > 0) { bs.food += got; this.emit({ k: 'bounty', side: bySide, n: got, x: to.x, lane: to.lane }); }
+      }
     } else if (to.def.tier !== 'soldier') this.brace(to);
     return dmg;
   };
@@ -1200,7 +1215,7 @@
       if (s.morT > 0) s.morT = Math.max(0, s.morT - dt);
       if (this.schemesOn && this.ai[k]) this.thinkScheme(k);   /* v1.12.0: a bot playing my side uses my stratagem too */
       s.food = Math.min(foodCap(s.farm), s.food + farmRate(s.farm) * this.foodMulNow(k) * dt);
-      s.cannon = Math.min(1, s.cannon + dt / CANNON_S);
+      s.cannon = Math.min(1, s.cannon + dt / (s.cannonS || CANNON_S));
       for (var i = 0; i < s.slots.length; i++) if (s.slots[i].ready > 0) s.slots[i].ready = Math.max(0, s.slots[i].ready - dt);
       if (this.ai[k]) this.ai[k].think(dt);
     }
@@ -1497,7 +1512,7 @@
   }
 
   return {
-    VERSION: '1.24.0',
+    VERSION: '1.25.0',
     REVIVE_AT: REVIVE_AT, REVIVE_S: REVIVE_S,
     MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
     missionsFor: missionsFor, missionStep: missionStep,
@@ -1506,7 +1521,7 @@
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
     collectBonus: collectBonus, COLLECT_EVERY: COLLECT_EVERY, COLLECT_STEP: COLLECT_STEP, COLLECT_MAX: COLLECT_MAX,
     Battle: Battle,
-    SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
+    SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, KILL_BOUNTY: KILL_BOUNTY, CAMP: CAMP, campCost: campCost, campOf: campOf, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
     leadsOf: leadsOf, paceFor: paceFor, STYLES: STYLES, STYLE_IDS: STYLE_IDS, pickStyle: pickStyle, SKILL_SLOTS: SKILL_SLOTS, SKILL2_FILL: SKILL2_FILL, TEAM_MAX: TEAM_MAX,
     WX_SHIFT_FROM: WX_SHIFT_FROM, WX_SHIFT_SPAN: WX_SHIFT_SPAN,
     TERRAIN: TERRAIN, FIELD_IDS: FIELD_IDS, COMBOS: COMBOS, COMBO_IDS: COMBO_IDS, NAVAL: NAVAL,

@@ -637,6 +637,41 @@
     }
     return o;
   }
+  /* v1.25.0 전장 바닥을 덜 밋밋하게: 바퀴 자국, 길가 그늘, 자갈, 풀숲, 들꽃, 갈라진 땅(코드 그림, 정해진 자리) */
+  function lcg(seed) { var x = seed | 0; return function () { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }; }
+  function pebbles(r, n, x0, x1, H, col) {
+    var o = '', k;
+    for (k = 0; k < n; k++) {
+      var x = x0 + r() * (x1 - x0), y = r() * H, s = 1.6 + r() * 2.2;
+      o += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + s.toFixed(1) + '" ry="' + (s * .7).toFixed(1) + '" fill="' + col + '" opacity=".55"/>';
+    }
+    return o;
+  }
+  function tuft(x, y, c) { return '<path d="M' + (x - 6) + ' ' + y + ' q2 -9 4 -1 q1 -11 3 0 q2 -9 4 1 q2 -7 3 1" fill="none" stroke="' + c + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'; }
+  function roadDetail(field, W, H) {
+    var r = lcg(field.length * 977 + H), o = '', k;
+    var dark = field === 'snow' ? '#9FB6C8' : field === 'night' ? '#2C3757' : '#B8935A';
+    /* soft shade along both road edges, so the road reads as slightly sunken */
+    o += '<rect x="' + ROAD_L + '" y="-4" width="12" height="' + (H + 8) + '" fill="#000" opacity=".08"/>';
+    o += '<rect x="' + (ROAD_R - 12) + '" y="-4" width="12" height="' + (H + 8) + '" fill="#000" opacity=".08"/>';
+    /* two worn wheel ruts */
+    if (field !== 'snow') [150, 240].forEach(function (x) { o += '<path d="M' + x + ' -4 V' + (H + 4) + '" stroke="' + dark + '" stroke-width="5" opacity=".35" stroke-dasharray="40 14 70 10"/>'; });
+    o += pebbles(r, Math.round(H / 18), ROAD_L + 10, ROAD_R - 10, H, dark);
+    if (field === 'gate') {
+      for (k = 0; k < H; k += 34) { o += tuft(ROAD_L - 2 + (r() * 6), k + 14 + r() * 10, '#4E8F38') + tuft(ROAD_R + 4 + (r() * 6), k + 4 + r() * 10, '#4E8F38'); }
+      for (k = 0; k < 22; k++) { var fx = r() < .5 ? 4 + r() * 60 : 330 + r() * 56, fy = r() * H; o += '<circle cx="' + fx.toFixed(1) + '" cy="' + fy.toFixed(1) + '" r="2.2" fill="' + (k % 3 ? '#FFF3B0' : '#F7A8B8') + '" stroke="#5E8F3A" stroke-width=".8"/>'; }
+      for (k = 0; k < 4; k++) o += ball(10 + r() * 40, 60 + k * 120 + r() * 30, 4.5, '#B9B2A2', 2) + ball(344 + r() * 36, 100 + k * 120 + r() * 30, 4, '#B9B2A2', 2);
+    }
+    if (field === 'night') for (k = 0; k < H; k += 40) o += tuft(ROAD_L + 2, k + 18, '#4A5B86') + tuft(ROAD_R + 4, k + 4, '#4A5B86');
+    return o;
+  }
+  function canyonDetail(W, H) {
+    var r = lcg(4471 + H), o = '', k;
+    o += pebbles(r, Math.round(H / 14), 100, 290, H, '#93582C');
+    for (k = 0; k < 7; k++) { var cx = 110 + r() * 170, cy = 30 + r() * (H - 60); o += '<path d="M' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' l6 4 l-3 6 l7 3 M' + (cx + 6).toFixed(1) + ' ' + (cy + 4).toFixed(1) + ' l7 -3" fill="none" stroke="#9C5F30" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>'; }
+    for (k = 0; k < 5; k++) { var bx = r() < .5 ? 8 + r() * 30 : 352 + r() * 30, by = 40 + r() * (H - 80); o += ball(bx, by, 5 + r() * 3, '#C98B52', 2.2) + ball(bx + 7, by + 3, 3.5, '#B97A43', 2); }
+    return o;
+  }
   function ground(field, W, H) {
     var o = '', k, y, pl;
     var P = { gate: ['#8CCB5E', '#E3C48A'], canyon: ['#B97A43', '#C98B52'], night: ['#2A3558', '#3E4A70'], snow: ['#E8F1F7', '#CBDCE8'] }[field] || ['#8CCB5E', '#E3C48A'];
@@ -659,8 +694,10 @@
       pl = []; for (y = -10; y <= H + 10; y += 10) pl.push((edgeR(y) + 4).toFixed(1) + ' ' + y);
       o += '<path d="M' + pl.join(' L') + '" fill="none" stroke="#F8D898" stroke-width="4"/>';
       for (k = 0; k < 6; k++) { var sy = 60 + k * 74; o += ball(16 + (k * 11) % 18, sy + 30, 6, '#7FA845', 2.2) + ball(372 + (k * 7) % 10, sy + 10, 6, '#7FA845', 2.2); }
+      o += canyonDetail(W, H);
     } else {
       o += '<rect x="' + ROAD_L + '" y="-4" width="' + (ROAD_R - ROAD_L) + '" height="' + (H + 8) + '" fill="' + P[1] + '" stroke="' + O + '" stroke-width="3"/>';
+      o += roadDetail(field, W, H);
       if (field === 'snow') {
         o += '<path d="M130 -4 V' + (H + 4) + ' M260 -4 V' + (H + 4) + '" stroke="#AFC5D6" stroke-width="6"/>';
         for (k = 0; k < H; k += 30) o += '<ellipse cx="' + (192 + (k % 60 ? 6 : -6)) + '" cy="' + (k + 10) + '" rx="3.5" ry="5" fill="#AFC5D6"/>';
@@ -724,7 +761,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.24.0',
+    VERSION: '1.25.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     unitSvg: unitSvg, castleSvg: castleSvg, groundSvg: groundSvg,

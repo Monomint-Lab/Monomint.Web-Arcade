@@ -206,6 +206,7 @@
       /* v1.6.0: my keep (성채) level. v1.13.0: ten levels; a record from before (no keepV) had three, and its
          Lv2 and Lv3 become Lv4 and Lv7, which have the same strength and cost the same coins to reach */
       keep: Math.max(1, Math.min(E.KEEP_MAX, r.keepV === 2 ? (+r.keep || 1) : E.keepFromOld(r.keep))), keepV: 2,
+      camp: E.campOf(r.camp),   // v1.25.0 군영 강화 (same storage key, one more field)
       /* v1.7.0 계략: owned stratagems and the (up to) two carried into battle. 군량보급 comes free. */
       schemes: schemesOwned(r.schemes), slots: schemeSlots(r.slots, r.schemes) };
   }
@@ -828,68 +829,258 @@
     var g = GEO[st.castle], p = m.proj;
     return [Math.round(180 + (g[1] - p.lon) * p.k * Math.cos(p.lat * Math.PI / 180)), Math.round(190 - (g[0] - p.lat) * p.k)];
   }
+  /* v1.25.0 지도 새 그림: 종이 결, 밭 조각, 3단 명암 산맥, 숲, 물빛 반짝임, 세력 땅 색(깬 곳은 내 색으로 물듦),
+     아직 못 가는 땅은 구름(안개)에 가림, 고른 곳에 우리 깃발. 모두 코드로 그림(그림 파일 없음) */
+  var MP_INK = '#5A4630';
+  function mpDist(px, py, a, b) {   // point to segment
+    var dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t0 = l ? ((px - a[0]) * dx + (py - a[1]) * dy) / l : 0;
+    t0 = Math.max(0, Math.min(1, t0));
+    var x = a[0] + dx * t0 - px, y = a[1] + dy * t0 - py;
+    return Math.sqrt(x * x + y * y);
+  }
+  function mpDefs(svg) {
+    var d = sv('defs', {});
+    var f = sv('filter', { id: 'mpGrain', x: 0, y: 0, width: '100%', height: '100%' });
+    f.appendChild(sv('feTurbulence', { type: 'fractalNoise', baseFrequency: '.9', numOctaves: 2, seed: 7 }));
+    f.appendChild(sv('feColorMatrix', { type: 'matrix', values: '0 0 0 0 .36  0 0 0 0 .25  0 0 0 0 .12  0 0 0 -1.6 1.05' }));
+    d.appendChild(f);
+    /* v1.25.0 painted land: a bright meadow that turns sandy toward the edges, rock and water gradients */
+    var land = sv('radialGradient', { id: 'mpLand', cx: '50%', cy: '45%', r: '75%' });
+    [['0', '#D8EBA6'], ['.55', '#C7E08E'], ['.85', '#B9D27E'], ['1', '#D9C98E']].forEach(function (q) { land.appendChild(sv('stop', { offset: q[0], 'stop-color': q[1] })); });
+    d.appendChild(land);
+    var rock = sv('linearGradient', { id: 'mpRock', x1: 0, y1: 0, x2: 1, y2: 0 });
+    [['0', '#E9DCC0'], ['.48', '#C9B48A'], ['.52', '#9C845E'], ['1', '#7D6747']].forEach(function (q) { rock.appendChild(sv('stop', { offset: q[0], 'stop-color': q[1] })); });
+    d.appendChild(rock);
+    var lake = sv('radialGradient', { id: 'mpLake', cx: '40%', cy: '35%', r: '70%' });
+    [['0', '#BFE7F7'], ['1', '#6FB2D6']].forEach(function (q) { lake.appendChild(sv('stop', { offset: q[0], 'stop-color': q[1] })); });
+    d.appendChild(lake);
+    var v = sv('radialGradient', { id: 'mpVig', cx: '50%', cy: '48%', r: '72%' });
+    v.appendChild(sv('stop', { offset: '.66', 'stop-color': '#2F4A1A', 'stop-opacity': 0 }));
+    v.appendChild(sv('stop', { offset: '1', 'stop-color': '#2F4A1A', 'stop-opacity': '.26' }));
+    d.appendChild(v);
+    ['shu', 'wei', 'wu'].forEach(function (k) {
+      var g = sv('radialGradient', { id: 'mpT-' + k });
+      g.appendChild(sv('stop', { offset: '0', 'stop-color': U.NATIONS[k].A, 'stop-opacity': '.34' }));
+      g.appendChild(sv('stop', { offset: '.7', 'stop-color': U.NATIONS[k].A, 'stop-opacity': '.16' }));
+      g.appendChild(sv('stop', { offset: '1', 'stop-color': U.NATIONS[k].A, 'stop-opacity': 0 }));
+      d.appendChild(g);
+    });
+    svg.appendChild(d);
+  }
+  function mpFarm(svg, b, r) {   // a patchwork of fields instead of one flat blob
+    var g = sv('g', { transform: 'rotate(' + (-14 + r() * 28).toFixed(1) + ' ' + b[0] + ' ' + b[1] + ')', opacity: '.92' });
+    var cols = ['#F2DE84', '#E8CF6A', '#B9DB7A', '#A8CF6A', '#F4E39C'], cw = 15, ch = 11;
+    for (var y = b[1] - b[3]; y < b[1] + b[3]; y += ch + 2) {
+      for (var x = b[0] - b[2]; x < b[0] + b[2]; x += cw + 2) {
+        var nx = (x + cw / 2 - b[0]) / b[2], ny = (y + ch / 2 - b[1]) / b[3];
+        if (nx * nx + ny * ny > 1) continue;
+        g.appendChild(sv('rect', { x: x, y: y, width: cw, height: ch, rx: 2, fill: cols[Math.floor(r() * cols.length)], stroke: '#8FA75A', 'stroke-width': '.8' }));
+        if (r() < .6) g.appendChild(sv('path', { d: 'M' + (x + 2) + ' ' + (y + 4) + 'h' + (cw - 4) + 'M' + (x + 2) + ' ' + (y + 7.5) + 'h' + (cw - 4), stroke: '#BFA867', 'stroke-width': '.7', opacity: '.55' }));
+      }
+    }
+    svg.appendChild(g);
+  }
+  /* v1.25.0 a little village of tiled roofs beside a castle, so the land looks lived in */
+  function mpVillage(svg, x, y, r) {
+    var g = sv('g', { transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')' });
+    var n = 2 + Math.floor(r() * 2), roofs = ['#C84A3A', '#3F6FC2', '#5E8A3A'];
+    for (var i = 0; i < n; i++) {
+      var hx = i * 9 - 6 + r() * 2, hy = (i % 2) * 5;
+      g.appendChild(sv('ellipse', { cx: hx + 1, cy: hy + 5, rx: 5.5, ry: 1.6, fill: '#3E5A22', opacity: '.25' }));
+      g.appendChild(sv('rect', { x: hx - 3.6, y: hy - 1, width: 7.2, height: 5.6, fill: '#F6EAD0', stroke: '#5A4630', 'stroke-width': .9 }));
+      g.appendChild(sv('path', { d: 'M' + (hx - 5.2) + ' ' + (hy - .6) + ' L' + hx + ' ' + (hy - 5.4) + ' L' + (hx + 5.2) + ' ' + (hy - .6) + ' Z', fill: roofs[Math.floor(r() * roofs.length)], stroke: '#3A2A1A', 'stroke-width': .9, 'stroke-linejoin': 'round' }));
+      g.appendChild(sv('rect', { x: hx - .9, y: hy + 1.6, width: 1.8, height: 3, fill: '#5A3A1C' }));
+    }
+    svg.appendChild(g);
+  }
+  /* v1.25.0 painted ground: soft darker and lighter patches of grass under everything else */
+  function mpGround(svg, VW, VH, r) {
+    var g = sv('g', { opacity: '.55' });
+    for (var i = 0; i < 26; i++) {
+      var x = -PAD_X + r() * VW, y = -PAD_Y + r() * VH, light = r() < .5;
+      g.appendChild(sv('ellipse', { cx: x, cy: y, rx: 18 + r() * 34, ry: 10 + r() * 18, fill: light ? '#E6F3B8' : '#A9CC74', opacity: light ? '.7' : '.5' }));
+    }
+    for (var k = 0; k < 60; k++) {   // tiny grass ticks
+      var gx = -PAD_X + r() * VW, gy = -PAD_Y + r() * VH;
+      g.appendChild(sv('path', { d: 'M' + gx.toFixed(1) + ' ' + gy.toFixed(1) + ' l1.4 -3.4 M' + (gx + 2.4).toFixed(1) + ' ' + gy.toFixed(1) + ' l-.6 -3', stroke: '#6E9A45', 'stroke-width': 1, 'stroke-linecap': 'round' }));
+    }
+    svg.appendChild(g);
+  }
+  function mpPeak(g, x, y, s, snow) {
+    s *= 1.15;
+    var L = x - 13 * s, R = x + 13 * s, T = y - 13 * s, B = y + 7 * s;
+    g.appendChild(sv('path', { d: 'M' + L + ' ' + B + ' L' + (x - 3 * s) + ' ' + (y - 6 * s) + ' L' + x + ' ' + T + ' L' + (x + 4 * s) + ' ' + (y - 7 * s) + ' L' + R + ' ' + B + ' Z', fill: 'url(#mpRock)' }));
+    g.appendChild(sv('path', { d: 'M' + L + ' ' + B + ' L' + (x - 3 * s) + ' ' + (y - 6 * s) + ' L' + x + ' ' + T + ' L' + (x + 1.5 * s) + ' ' + B + ' Z', fill: '#FFFFFF', opacity: '.22' }));
+    g.appendChild(sv('path', { d: 'M' + (L + 3 * s) + ' ' + B + ' q' + (8 * s) + ' ' + (-4 * s) + ' ' + (20 * s) + ' 0', fill: '#8FB46A', opacity: '.7' }));
+    g.appendChild(sv('path', { d: 'M' + (x - 6 * s) + ' ' + (y + 1 * s) + ' L' + (x - 2 * s) + ' ' + (y - 3 * s) + 'M' + (x + 5 * s) + ' ' + (y + 2 * s) + ' L' + (x + 8 * s) + ' ' + (y - 1 * s), stroke: '#957A4A', 'stroke-width': 1.1, 'stroke-linecap': 'round' }));
+    if (snow) g.appendChild(sv('path', { d: 'M' + (x - 4 * s) + ' ' + (y - 5.5 * s) + ' L' + x + ' ' + T + ' L' + (x + 4 * s) + ' ' + (y - 5.5 * s) + ' L' + (x + 1.6 * s) + ' ' + (y - 6.6 * s) + ' L' + x + ' ' + (y - 5 * s) + ' L' + (x - 1.6 * s) + ' ' + (y - 6.6 * s) + ' Z', fill: '#FFF8E6' }));
+    g.appendChild(sv('path', { d: 'M' + L + ' ' + B + ' L' + (x - 3 * s) + ' ' + (y - 6 * s) + ' L' + x + ' ' + T + ' L' + (x + 4 * s) + ' ' + (y - 7 * s) + ' L' + R + ' ' + B, fill: 'none', stroke: '#5E4A30', 'stroke-width': 1.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  }
+  function mpMount(svg, h, r) {
+    var g = sv('g', {}), x = h[0], y = h[1], snow = r() < .45;
+    g.appendChild(sv('ellipse', { cx: x + 4, cy: y + 10, rx: 32, ry: 6.5, fill: '#4F6B2E', opacity: '.28' }));
+    mpPeak(g, x - 12, y + 3, .62, false);
+    mpPeak(g, x + 11, y + 4, .7, false);
+    mpPeak(g, x, y, 1.05, snow);
+    svg.appendChild(g);
+  }
+  function mpTree(g, x, y, s, pine) {
+    g.appendChild(sv('ellipse', { cx: x + 1.5 * s, cy: y + 5.6 * s, rx: 4.8 * s, ry: 1.6 * s, fill: '#3E5A22', opacity: '.3' }));
+    g.appendChild(sv('rect', { x: x - .9, y: y + 2 * s, width: 1.8, height: 3.4 * s, fill: '#6B4A2A' }));
+    if (pine) {
+      g.appendChild(sv('path', { d: 'M' + x + ' ' + (y - 7 * s) + ' L' + (x + 5 * s) + ' ' + (y + 3 * s) + ' L' + (x - 5 * s) + ' ' + (y + 3 * s) + ' Z', fill: '#3F8A4A', stroke: '#2A5A32', 'stroke-width': 1, 'stroke-linejoin': 'round' }));
+      g.appendChild(sv('path', { d: 'M' + x + ' ' + (y - 7 * s) + ' L' + (x - 2.5 * s) + ' ' + (y - 1 * s) + ' L' + x + ' ' + (y - 1.6 * s) + ' Z', fill: '#7CC07A' }));
+      return;
+    }
+    g.appendChild(sv('circle', { cx: x, cy: y, r: 4.8 * s, fill: '#5FA048', stroke: '#356B2C', 'stroke-width': 1.1 }));
+    g.appendChild(sv('circle', { cx: x - 1.5 * s, cy: y - 1.6 * s, r: 2 * s, fill: '#9BD06E' }));
+  }
+  function mpForests(svg, m, on, r, seed) {
+    var placed = [], tries = 0;
+    var castles = on.map(function (st) { return spot(m, st); });
+    while (placed.length < 20 && tries++ < 400) {
+      var x = 8 + r() * 344, y = 10 + r() * 360, ok = true, i, j;
+      for (i = 0; ok && i < m.rivers.length; i++) for (j = 0; ok && j < m.rivers[i].pts.length - 1; j++) if (mpDist(x, y, m.rivers[i].pts[j], m.rivers[i].pts[j + 1]) < m.rivers[i].w + 11) ok = false;
+      for (i = 0; ok && i < m.hills.length; i++) if (Math.abs(x - m.hills[i][0]) < 30 && Math.abs(y - m.hills[i][1]) < 20) ok = false;
+      for (i = 0; ok && i < m.lakes.length; i++) if (Math.abs(x - m.lakes[i][0]) < m.lakes[i][2] + 12 && Math.abs(y - m.lakes[i][1]) < m.lakes[i][3] + 12) ok = false;
+      for (i = 0; ok && i < m.fields.length; i++) { var nx = (x - m.fields[i][0]) / (m.fields[i][2] + 10), ny = (y - m.fields[i][1]) / (m.fields[i][3] + 10); if (nx * nx + ny * ny < 1) ok = false; }
+      for (i = 0; ok && i < on.length; i++) if (Math.abs(x - on[i].at[0]) < 32 && Math.abs(y - on[i].at[1]) < 32) ok = false;
+      for (i = 0; ok && i < castles.length; i++) if (Math.abs(x - castles[i][0]) < 18 && Math.abs(y - castles[i][1]) < 16) ok = false;
+      for (i = 0; ok && i < placed.length; i++) if (Math.abs(x - placed[i][0]) < 30 && Math.abs(y - placed[i][1]) < 24) ok = false;
+      for (i = 0; ok && i < m.names.length; i++) if (Math.abs(x - m.names[i][1] - 14) < 30 && Math.abs(y - m.names[i][2] + 4) < 12) ok = false;
+      if (x > 312 && y < 52) ok = false;   // compass
+      if (ok) placed.push([x, y]);
+    }
+    var g = sv('g', {});
+    placed.forEach(function (p) {
+      var n = 3 + Math.floor(r() * 2);
+      var pine = r() < .4;
+      for (var k = 0; k < n; k++) mpTree(g, p[0] + (k % 2 ? 6 : -5) + r() * 4, p[1] + (k > 1 ? 5 : -2) + r() * 3, .9 + r() * .3, pine);
+    });
+    svg.appendChild(g);
+  }
+  function mpCloud(g, x, y, s, op) {
+    var c = sv('g', { transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + s + ')', opacity: op, class: 'mp-cloud' });
+    var puffs = [[-15, 3, 9], [-5, -4, 11.5], [8, -2, 10], [17, 4, 7.5], [1, 5, 10.5], [-11, 8, 7], [12, 9, 7]];
+    puffs.forEach(function (q) { c.appendChild(sv('circle', { cx: q[0], cy: q[1] + 2.5, r: q[2], fill: '#C4D3E2' })); });
+    puffs.forEach(function (q) { c.appendChild(sv('circle', { cx: q[0], cy: q[1], r: q[2], fill: '#FFFFFF' })); });
+    c.appendChild(sv('path', { d: 'M-12 -6 q4 -5 9 -3 M6 -7 q4 -2 7 1', stroke: '#FFFFFF', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round', opacity: '.9' }));
+    g.appendChild(c);
+  }
+  function mpBanner(p, nat) {   // our army's flag over the picked castle
+    var N = U.NATIONS[nat] || U.NATIONS.shu;
+    var g = sv('g', { transform: 'translate(' + p[0] + ' ' + (p[1] - 8) + ')', class: 'mp-army' });
+    g.appendChild(sv('ellipse', { cx: 0, cy: 9, rx: 7, ry: 2.4, fill: '#2B2118', opacity: '.25' }));
+    g.appendChild(sv('rect', { x: -1.2, y: -20, width: 2.4, height: 29, rx: 1, fill: '#5B3A22', stroke: '#2B2118', 'stroke-width': '.8' }));
+    g.appendChild(sv('circle', { cx: 0, cy: -21, r: 2.4, fill: '#F0C040', stroke: '#2B2118', 'stroke-width': '.8' }));
+    var fl = sv('g', { class: 'mp-flag' });
+    fl.appendChild(sv('path', { d: 'M1 -19 h17 l-3.5 6.5 3.5 6.5 h-17 z', fill: N.A, stroke: '#2B2118', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }));
+    var tx = sv('text', { x: 8.5, y: -9.4, 'text-anchor': 'middle', 'font-size': 8.5, 'font-weight': 900, fill: '#FFF8E6' });
+    tx.textContent = { shu: '蜀', wei: '魏', wu: '吳' }[nat] || '蜀';
+    fl.appendChild(tx);
+    g.appendChild(fl);
+    return g;
+  }
   function drawHistMap(ch, list, color) {
     var svg = $('mapSvg');
     var m = MAPS[ch] || MAP1;   // v1.23.0: each 세력 사건 road has its own map too (evwei, evwu)
+    var on = list || STAGES.filter(function (st) { return st.ch === ch; }), lineC = color || '#C98A12';
     if (mapDrawn !== ch + lang()) {
       mapDrawn = ch + lang();
       svg.textContent = '';
-      svg.setAttribute('viewBox', [-PAD_X, -PAD_Y, 360 + PAD_X * 2, 380 + PAD_Y * 2].join(' '));
-      svg.appendChild(sv('rect', { x: -PAD_X, y: -PAD_Y, width: 360 + PAD_X * 2, height: 380 + PAD_Y * 2, fill: '#F3E3BE' }));
-      m.fields.forEach(function (b) {   // soft patches of farmland
-        svg.appendChild(sv('ellipse', { cx: b[0], cy: b[1], rx: b[2], ry: b[3], fill: '#EBD8AC', opacity: '.7' }));
-      });
-      m.hills.forEach(function (h) {
-        var x = h[0], y = h[1];
-        svg.appendChild(sv('path', { d: 'M' + (x - 13) + ' ' + (y + 7) + ' L' + x + ' ' + (y - 9) + ' L' + (x + 13) + ' ' + (y + 7) + ' Z', fill: '#C9B07A', stroke: '#8A7350', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }));
-        svg.appendChild(sv('path', { d: 'M' + x + ' ' + (y - 9) + ' L' + (x + 4) + ' ' + (y + 7), stroke: '#B0955F', 'stroke-width': 1.5 }));
-      });
+      var VW = 360 + PAD_X * 2, VH = 380 + PAD_Y * 2, r = E.rng(String(ch).length * 97 + (+ch || 7) * 131);
+      svg.setAttribute('viewBox', [-PAD_X, -PAD_Y, VW, VH].join(' '));
+      mpDefs(svg);
+      svg.appendChild(sv('rect', { x: -PAD_X, y: -PAD_Y, width: VW, height: VH, fill: 'url(#mpLand)' }));
+      mpGround(svg, VW, VH, r);
+      svg.appendChild(sv('rect', { x: -PAD_X, y: -PAD_Y, width: VW, height: VH, filter: 'url(#mpGrain)', opacity: '.18' }));
+      svg.appendChild(sv('g', { id: 'mapTerr' }));   // who holds the land, drawn each time
+      m.fields.forEach(function (b) { mpFarm(svg, b, r); });
       m.lakes.forEach(function (l) {
-        svg.appendChild(sv('ellipse', { cx: l[0], cy: l[1], rx: l[2], ry: l[3], fill: '#9CCBE0', stroke: '#5E8FA8', 'stroke-width': 1.5 }));
+        svg.appendChild(sv('ellipse', { cx: l[0], cy: l[1], rx: l[2] + 5, ry: l[3] + 4, fill: '#EBDDA8' }));
+        svg.appendChild(sv('ellipse', { cx: l[0], cy: l[1], rx: l[2] + 1.5, ry: l[3] + 1.5, fill: '#3F7FA8' }));
+        svg.appendChild(sv('ellipse', { cx: l[0], cy: l[1], rx: l[2], ry: l[3], fill: 'url(#mpLake)' }));
+        svg.appendChild(sv('path', { d: 'M' + (l[0] - l[2] * .5) + ' ' + (l[1] - l[3] * .35) + ' q' + (l[2] * .3) + ' ' + (-l[3] * .25) + ' ' + (l[2] * .6) + ' 0', stroke: '#E2F3F9', 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round' }));
       });
-      m.rivers.forEach(function (r) {
-        svg.appendChild(sv('path', { d: smooth(r.pts), fill: 'none', stroke: '#5E8FA8', 'stroke-width': r.w + 3, 'stroke-linecap': 'round' }));
-        svg.appendChild(sv('path', { d: smooth(r.pts), fill: 'none', stroke: '#9CCBE0', 'stroke-width': r.w, 'stroke-linecap': 'round' }));
+      m.rivers.forEach(function (rv) {
+        var d = smooth(rv.pts);
+        svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#EBDDA8', 'stroke-width': rv.w + 8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: '.9' }));   // sandy banks
+        svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#3F7FA8', 'stroke-width': rv.w + 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#7EC2E6', 'stroke-width': rv.w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#B8E2F4', 'stroke-width': Math.max(1, rv.w * .35), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: 'translate(-.8 -.8)' }));
+        if (rv.w >= 4) svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#DDF0F7', 'stroke-width': Math.max(1.2, rv.w * .3), 'stroke-linecap': 'round', 'stroke-dasharray': '3 15', class: 'mp-shine' }));
       });
+      m.hills.forEach(function (h) { mpMount(svg, h, r); });
+      mpForests(svg, m, on, r);
+      on.forEach(function (st, j) { var c = spot(m, st), side = j % 2 ? 1 : -1; mpVillage(svg, c[0] + side * 17, c[1] + 9, r); });
       /* river names along the water, so it reads as a map */
-      m.names.forEach(function (r) {
-        var hill = r[0].indexOf('mount.') === 0;
-        var tx = sv('text', { x: r[1], y: r[2], fill: hill ? '#6B5232' : '#2F5F78', 'font-size': 13, 'font-weight': 800, 'paint-order': 'stroke', stroke: '#F3E3BE', 'stroke-width': 3 });
-        tx.textContent = t(r[0]); svg.appendChild(tx);
+      m.names.forEach(function (rn) {
+        var hill = rn[0].indexOf('mount.') === 0;
+        var tx = sv('text', { x: rn[1], y: rn[2], fill: hill ? '#6B5232' : '#2F5F78', 'font-size': 13, 'font-weight': 800, 'font-style': hill ? 'normal' : 'italic', 'paint-order': 'stroke', stroke: '#F4F8E4', 'stroke-width': 3.5, 'letter-spacing': '.5' });
+        tx.textContent = t(rn[0]); svg.appendChild(tx);
       });
       svg.appendChild(sv('g', { id: 'mapRoute' }));
-      /* a compass in the corner: 北 up */
-      var cp = sv('g', { transform: 'translate(334 30)' });
-      cp.appendChild(sv('circle', { r: 14, fill: '#FFF8E6', stroke: '#5A4630', 'stroke-width': 1.5 }));
-      cp.appendChild(sv('path', { d: 'M0 -11 L4 0 L0 -3 L-4 0 Z', fill: '#C0392B' }));
-      cp.appendChild(sv('path', { d: 'M0 11 L4 0 L0 3 L-4 0 Z', fill: '#5A4630' }));
+      svg.appendChild(sv('g', { id: 'mapFog' }));
+      svg.appendChild(sv('rect', { x: -PAD_X, y: -PAD_Y, width: VW, height: VH, fill: 'url(#mpVig)', 'pointer-events': 'none' }));
+      /* a compass rose in the corner: 北 up */
+      var cp = sv('g', { transform: 'translate(334 32)' });
+      cp.appendChild(sv('circle', { r: 16, fill: '#FFF8E6', stroke: MP_INK, 'stroke-width': 1.6 }));
+      cp.appendChild(sv('circle', { r: 12, fill: 'none', stroke: '#C9B27C', 'stroke-width': 1 }));
+      cp.appendChild(sv('path', { d: 'M0 -13 L3.6 0 L0 -2.5 L-3.6 0 Z', fill: '#C0392B' }));
+      cp.appendChild(sv('path', { d: 'M0 13 L3.6 0 L0 2.5 L-3.6 0 Z', fill: MP_INK }));
+      cp.appendChild(sv('path', { d: 'M-13 0 L0 2.2 L13 0 L0 -2.2 Z', fill: '#C9B27C' }));
+      var nt = sv('text', { x: 0, y: -18.5, 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 900, fill: '#C0392B', 'paint-order': 'stroke', stroke: '#F3E3BE', 'stroke-width': 2.5 });
+      nt.textContent = '北'; cp.appendChild(nt);
       svg.appendChild(cp);
     }
+    var real = on.map(function (st) { return spot(m, st); });
+    var mine = isEv(on[0].n) ? rec.fac : 'shu';
+    /* the land around each castle wears its holder's colour; once you take it, it turns yours */
+    var tg = svg.querySelector('#mapTerr'); tg.textContent = '';
+    on.forEach(function (st, j) {
+      var k = rec.stars[st.n] > 0 ? mine : (U.NATIONS[st.nation] ? st.nation : 'wei');
+      tg.appendChild(sv('circle', { cx: real[j][0], cy: real[j][1], r: 52, fill: 'url(#mpT-' + k + ')' }));
+    });
     var g = svg.querySelector('#mapRoute');
     g.textContent = '';
-    /* v1.18.0: a 세력 사건 route draws its own line, in that side's colour */
-    var on = list || STAGES.filter(function (st) { return st.ch === ch; }), lineC = color || '#B03A2E';
-    /* v1.23.0 the road runs from castle to castle where they really stood */
-    var real = on.map(function (st) { return spot(m, st); });
+    /* v1.23.0 the road runs from castle to castle where they really stood; walked roads are solid with a light centre */
     for (var i = 0; i < on.length - 1; i++) {
       var a = real[i], b = real[i + 1], done = (rec.stars[on[i + 1].n] || 0) > 0;
-      g.appendChild(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: done ? lineC : '#7A6444',
-        'stroke-width': done ? 4 : 3, 'stroke-dasharray': done ? 'none' : '7 6', 'stroke-linecap': 'round', opacity: done ? '.9' : '.55' }));
+      if (done) {
+        g.appendChild(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: '#3A1A12', 'stroke-width': 6, 'stroke-linecap': 'round', opacity: '.35' }));
+        g.appendChild(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: lineC, 'stroke-width': 4, 'stroke-linecap': 'round' }));
+        g.appendChild(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: '#F6D8A8', 'stroke-width': 1.2, 'stroke-dasharray': '3 5', 'stroke-linecap': 'round' }));
+      } else {
+        g.appendChild(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: '#7A6444', 'stroke-width': 2.6, 'stroke-dasharray': '6 6', 'stroke-linecap': 'round', opacity: '.6' }));
+      }
     }
     /* a thin pin from each castle to its numbered button, then the small castles on top */
     on.forEach(function (st, j) {
-      g.appendChild(sv('line', { x1: real[j][0], y1: real[j][1], x2: st.at[0], y2: st.at[1], stroke: '#5A4630', 'stroke-width': 1.5, 'stroke-dasharray': '2 3', opacity: '.8' }));
+      if (!unlocked(st.n)) return;
+      g.appendChild(sv('line', { x1: real[j][0], y1: real[j][1], x2: st.at[0], y2: st.at[1], stroke: MP_INK, 'stroke-width': 1.4, 'stroke-dasharray': '2 3', opacity: '.65' }));
     });
-    on.forEach(function (st, j) { if (st.n !== stageSel) g.appendChild(castleIcon(real[j], rec.stars[st.n] > 0, false)); });
-    on.forEach(function (st, j) { if (st.n === stageSel) g.appendChild(castleIcon(real[j], rec.stars[st.n] > 0, true)); });
+    on.forEach(function (st, j) { if (st.n !== stageSel && unlocked(st.n)) g.appendChild(castleIcon(real[j], rec.stars[st.n] > 0, false)); });
+    on.forEach(function (st, j) { if (st.n === stageSel) { g.appendChild(castleIcon(real[j], rec.stars[st.n] > 0, true)); g.appendChild(mpBanner(real[j], mine)); } });
+    /* fog over the land you cannot reach yet: the next place is only half veiled */
+    var fg = svg.querySelector('#mapFog'); fg.textContent = '';
+    var firstLock = -1;
+    on.forEach(function (st, j) {
+      if (unlocked(st.n)) return;
+      if (firstLock < 0) firstLock = j;
+      var near = j === firstLock, op = near ? '.62' : '.94';
+      mpCloud(fg, (real[j][0] + st.at[0]) / 2, (real[j][1] + st.at[1]) / 2 + 2, near ? .95 : 1.25, op);
+      if (!near) mpCloud(fg, real[j][0] + (j % 2 ? 14 : -14), real[j][1] - 6, .8, op);
+    });
   }
   /* v1.23.0 a small castle (14 x 11) on the place itself: brown until cleared, red once taken, ringed when picked */
   function castleIcon(p, done, on) {
     var c = sv('g', { transform: 'translate(' + p[0] + ' ' + p[1] + ')' });
-    if (on) c.appendChild(sv('circle', { r: 11, fill: '#FFF8E6', stroke: '#B03A2E', 'stroke-width': 2 }));
-    c.appendChild(sv('path', { d: 'M-7 5 V-3 H-5 V-6 H-2 V-3 H2 V-6 H5 V-3 H7 V5 Z', fill: done ? '#B03A2E' : '#8A7350',
-      stroke: '#3A2A1A', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }));
-    c.appendChild(sv('path', { d: 'M-2 5 V2 A2 2 0 0 1 2 2 V5 Z', fill: '#3A2A1A' }));
+    c.appendChild(sv('ellipse', { cx: 0, cy: 6, rx: 9, ry: 2.6, fill: '#2B2118', opacity: '.22' }));
+    if (on) c.appendChild(sv('circle', { r: 12, fill: '#FFF8E6', stroke: '#F0C040', 'stroke-width': 3, class: 'mp-ring' }));
+    c.appendChild(sv('path', { d: 'M-9 6 V-1 H-7 V-3 H-4.5 V-1 H4.5 V-3 H7 V-1 H9 V6 Z', fill: done ? '#F2C24A' : '#D9C7A0', stroke: '#3A2A1A', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }));
+    c.appendChild(sv('path', { d: 'M-5.5 -1 V-5 H5.5 V-1 Z', fill: done ? '#FFE08A' : '#EFE2C2', stroke: '#3A2A1A', 'stroke-width': 1.1 }));
+    c.appendChild(sv('path', { d: 'M-7.5 -5 L0 -10.5 L7.5 -5 Z', fill: done ? '#C84A3A' : '#5C7FB8', stroke: '#3A2A1A', 'stroke-width': 1.1, 'stroke-linejoin': 'round' }));
+    c.appendChild(sv('path', { d: 'M-2 6 V2.6 A2 2 0 0 1 2 2.6 V6 Z', fill: '#3A2A1A' }));
     return c;
   }
   /* ---------- v1.18.0 세력 사건 tabs and side pick ---------- */
@@ -975,10 +1166,94 @@
     var block = $('teamBlock'), home = wide.matches ? $('teamHome') : $('lbTeam');
     if (block.parentNode !== home) home.insertBefore(block, home.firstChild);
     $('lbTeamLabel').textContent = t(wide.matches ? 'tab.codex' : 'tab.squad');
-    $('previewBox').open = wide.matches;
+    $('previewBox').open = true;   // v1.25.0: it lives in its own lobby tab now
   }
   if (wide.addEventListener) wide.addEventListener('change', lobbyLayout); else wide.addListener(lobbyLayout);
 
+  /* v1.25.0 one tap picks: the button, or anywhere on the map near an open place */
+  var mapPop = 0, mapToastT = 0;
+  function pickStage(n) {
+    pickSel(n); mapPop = n;
+    sfx('tap'); buzz(8);
+    renderStart();
+  }
+  function mapToast(s) {
+    var tEl = $('mapToast');
+    tEl.textContent = s; tEl.hidden = false;
+    tEl.classList.remove('is-in'); void tEl.offsetWidth; tEl.classList.add('is-in');
+    clearTimeout(mapToastT);
+    mapToastT = setTimeout(function () { tEl.classList.remove('is-in'); tEl.hidden = true; }, 2200);
+    say(s);
+  }
+  /* v1.25.0 지역 설명: hold a flag and a card tells the place's story (year, what happened, the field, the foe, where it is
+     today, your stars); let go and it is gone. A quick tap still picks the place as before. */
+  var peekHold = null;
+  function mapPeekHide() {
+    if (peekHold) { clearTimeout(peekHold); peekHold = null; }
+    var pk = $('mapPeek'); if (pk && !pk.hidden) { pk.hidden = true; pk.textContent = ''; }
+  }
+  function mapPeekShow(b, st, open, prev, got) {
+    var pk = $('mapPeek'), box = $('histMap'); if (!pk || !box) return;
+    pk.textContent = '';
+    var nat = U.NATIONS[st.nation] || U.NATIONS.wei;
+    var hd = el('p', 'pk-head');
+    hd.appendChild(el('b', '', stNo(st.n) + '. ' + t('stage.' + st.n)));
+    hd.appendChild(el('span', 'pk-year', t('peek.year', { y: st.year })));
+    pk.appendChild(hd);
+    pk.appendChild(el('p', 'pk-note', t('stage.' + st.n + '.note')));
+    var dl = el('dl', 'pk-rows');
+    var row = function (k, v) { dl.appendChild(el('dt', '', k)); dl.appendChild(el('dd', '', v)); };
+    var fld = st.field || 'gate';
+    row(t('peek.field'), FIELD_ICON[fld] + ' ' + t('field.' + fld) + ' · ' + t('field.' + fld + '.desc'));
+    row(t('peek.foe'), lbl(nat) + ' · ' + t('stage.' + st.n + '.foe'));
+    if (st.castle) row(t('peek.now'), t('real.' + st.castle));
+    pk.appendChild(dl);
+    pk.appendChild(el('p', 'pk-foot' + (open ? '' : ' is-lock'), open ? t('peek.stars', { n: got }) + ' ' + starText(got) : t('peek.lock', { n: stNo(prev.n), name: t('stage.' + prev.n) })));
+    pk.setAttribute('data-nat', st.nation || 'wei');
+    pk.hidden = false;
+    /* sit above the flag when there is room, else below; stay inside the map */
+    var mr = box.getBoundingClientRect(), br = b.getBoundingClientRect(), pw = pk.offsetWidth, ph = pk.offsetHeight;
+    var cx = br.left + br.width / 2 - mr.left, left = Math.max(6, Math.min(mr.width - pw - 6, cx - pw / 2));
+    var top = br.top - mr.top - ph - 10;
+    if (top < 6) top = Math.min(mr.height - ph - 6, br.bottom - mr.top + 10);
+    pk.style.left = left + 'px'; pk.style.top = Math.max(6, top) + 'px';
+    buzz(8);
+  }
+  function mapPeekOn(b, st, open, prev, got) {
+    b.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      b.peeked = false; mapPeekHide();
+      peekHold = setTimeout(function () { peekHold = null; b.peeked = true; mapPeekShow(b, st, open, prev, got); }, 380);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { b.addEventListener(ev, mapPeekHide); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // Android: a long press opens no menu
+    b.addEventListener('blur', mapPeekHide);
+  }
+  function mapLocked(b, prev) {
+    b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake');
+    buzz(18);
+    mapToast(t('mapLocked', { n: stNo(prev.n), name: t('stage.' + prev.n) }));
+  }
+  $('histMap').addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.stage-btn')) return;
+    var box = $('histMap').getBoundingClientRect();
+    if (!box.width) return;
+    var mx = (e.clientX - box.left) / box.width * (360 + PAD_X * 2) - PAD_X, my = (e.clientY - box.top) / box.height * (380 + PAD_Y * 2) - PAD_Y;
+    var ev = evMode(), sel = stg(stageSel);
+    var shown = ev ? EV_STAGES.filter(function (st) { return st.ev === rec.fac; }) : STAGES.filter(function (st) { return st.ch === sel.ch; });
+    var best = null, bd = 38;
+    shown.forEach(function (st) {
+      var d = Math.sqrt(Math.pow(st.at[0] - mx, 2) + Math.pow(st.at[1] - my, 2));
+      if (d < bd) { bd = d; best = st; }
+    });
+    if (!best) return;
+    if (!unlocked(best.n)) {
+      var i = shown.indexOf(best), b = $('stageList').children[i];
+      if (b) mapLocked(b, shown[i - 1] || best);
+      return;
+    }
+    if (best.n !== stageSel) pickStage(best.n);
+  });
   function renderStart() {
     lobbyOnce();
     if ($('lbTeamLabel').textContent !== t(wide.matches ? 'tab.codex' : 'tab.squad')) $('lbTeamLabel').textContent = t(wide.matches ? 'tab.codex' : 'tab.squad');
@@ -990,29 +1265,51 @@
     var list = $('stageList'), sel = stg(stageSel), chap = CHAPTERS[(ev ? 1 : sel.ch) - 1];
     var shown = ev ? EV_STAGES.filter(function (st) { return st.ev === rec.fac; }) : STAGES.filter(function (st) { return st.ch === sel.ch; });
     list.textContent = '';
-    /* v1.16.0 역사 지도: each stage is a round button at its place on the chapter map */
-    shown.forEach(function (st) {
+    /* v1.16.0 역사 지도: each stage is a round button at its place on the chapter map.
+       v1.25.0: a locked place still answers a tap (it shakes and says which place opens it), the next place to beat
+       pulses, the last place of a road wears a crown, and the picked one pops */
+    var nextN = 0;
+    shown.forEach(function (st) { if (!nextN && unlocked(st.n) && !rec.stars[st.n]) nextN = st.n; });
+    var bossN = shown[shown.length - 1].n;
+    shown.forEach(function (st, j) {
       var b = document.createElement('button');
       b.type = 'button';
       var open = unlocked(st.n), got = rec.stars[st.n] || 0;
-      b.className = 'stage-btn' + (got ? ' is-clear' : '') + (st.n === stageSel ? ' is-on' : '') + (ev ? ' stage-btn--' + st.ev : '');
+      b.className = 'stage-btn' + (got ? ' is-clear' : '') + (st.n === stageSel ? ' is-on' : '') + (ev ? ' stage-btn--' + st.ev : '')
+        + (open ? '' : ' is-locked') + (st.n === nextN ? ' is-next' : '') + (st.n === bossN ? ' is-boss' : '') + (st.n === mapPop ? ' is-pop' : '');
       b.style.left = ((st.at[0] + PAD_X) / (360 + PAD_X * 2) * 100) + '%';
       b.style.top = ((st.at[1] + PAD_Y) / (380 + PAD_Y * 2) * 100) + '%';
-      b.disabled = !open;
+      b.setAttribute('aria-disabled', open ? 'false' : 'true');
       b.setAttribute('aria-pressed', st.n === stageSel ? 'true' : 'false');
       var name = t('stage.' + st.n);
+      if (st.n === bossN) b.appendChild(el('i', 'sb-crown', ''));
       var bt = document.createElement('b'); bt.textContent = ev ? st.i : st.n; b.appendChild(bt);
       var bs = document.createElement('span'); bs.textContent = open ? starText(got) : ''; b.appendChild(bs);
       b.setAttribute('aria-label', t('a11y.stage', { n: stNo(st.n), name: name, state: open ? (got + '/3') : t('locked') }));
-      b.addEventListener('click', function () { if (!open) return; pickSel(st.n); renderStart(); });
+      mapPeekOn(b, st, open, shown[j - 1] || st, got);
+      b.addEventListener('click', function () {
+        if (b.peeked) { b.peeked = false; return; }   // v1.25.0: a long press only reads; letting go does not pick
+        if (!open) { mapLocked(b, shown[j - 1] || st); return; }
+        if (st.n === stageSel) { b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); return; }
+        pickStage(st.n);
+      });
       list.appendChild(b);
     });
+    mapPop = 0;
     var routeName = ev ? t('ev.route.' + rec.fac) : t('chapter.' + chap.n);
     $('mapCh').textContent = ev ? t('ev.title', { name: routeName, from: ROUTES[rec.fac].from, to: ROUTES[rec.fac].to })
       : t('chapter', { n: chap.n, name: routeName, from: chap.from, to: chap.to });
     $('histMap').setAttribute('aria-label', t('a11y.map', { name: routeName }));
     drawHistMap(ev ? 'ev' + rec.fac : sel.ch, ev ? shown : null, ev ? U.NATIONS[rec.fac].A : null);
+    /* v1.25.0 how far along this road you are: stars out of all, as a short bar under the title */
+    var gotS = 0; shown.forEach(function (st) { gotS += rec.stars[st.n] || 0; });
+    var cp = $('chProg'); cp.textContent = '';
+    cp.appendChild(el('b', '', '★ ' + gotS + ' / ' + shown.length * 3));
+    var cpBar = el('i', 'ch-prog-bar', ''); var cpFill = el('i', '', ''); cpFill.style.width = Math.round(gotS / (shown.length * 3) * 100) + '%';
+    cpBar.appendChild(cpFill); cp.appendChild(cpBar);
+    cp.hidden = picking;
     var mn = $('mapNote'); mn.textContent = '';
+    mn.setAttribute('data-nat', sel.nation || 'wei');
     mn.appendChild(el('b', '', stNo(sel.n) + '. ' + t('stage.' + sel.n)));
     mn.appendChild(document.createTextNode(' · ' + t('mapNote', { y: sel.year, note: t('stage.' + sel.n + '.note') })));
     mn.appendChild(el('span', 'map-real', t('mapReal', { p: t('real.' + sel.castle) })));   // v1.23.0 where it is today
@@ -1024,6 +1321,8 @@
     ['histMap', 'mapNote', 'selChips', 'previewBox', 'mapVs', 'wxLine', 'fieldLine'].forEach(function (id) { $(id).hidden = picking; });
     if (picking) $('mapCh').textContent = t('ev.tabEv');
     $('startBtn').disabled = picking;
+    $('ctaPick').textContent = picking ? '' : t('ctaPick', { n: stNo(sel.n), name: t('stage.' + sel.n), s: starText(rec.stars[sel.n] || 0) });
+    $('ctaPick').hidden = picking;
     renderVs($('mapVs'), sel);
     /* short chips; the full sentences sit in 전장 미리보기 */
     var fld = fieldPick(stageSel), cmb = E.COMBOS[weather.id + '|' + fld];
@@ -1035,10 +1334,16 @@
     $('wxLine').title = full[0]; $('fieldLine').title = full[1];
     var md = $('mapDesc'); md.textContent = '';
     full.forEach(function (line) { md.appendChild(el('span', '', line)); });
-    $('coinLine').textContent = t('coins', { n: rec.coins.toLocaleString() }) + (dailyOpen() ? ' · ' + t('dailyReady', { n: DAILY_BONUS }) : '');
+    $('coinLine').textContent = t('coins', { n: rec.coins.toLocaleString() });   // v1.25.0 hub tile: coins, and the first-win bonus as a badge
+    $('coinDaily').hidden = !dailyOpen();
+    $('coinDaily').textContent = '+' + DAILY_BONUS;
+    $('coinDaily').title = t('dailyReady', { n: DAILY_BONUS });
+    $('hubTeamSub').textContent = t('hubTeamSub', { n: rec.team.length });
     renderMissions();
     renderKeep();
-    $('schemeLine').textContent = schemeLineText();
+    renderCamp();
+    $('schemeLine').textContent = rec.slots[0] ? schemeName(rec.slots[0]) : t('schemeEmpty');
+    $('schemeBtn').title = schemeLineText();
     renderSlots($('teamSlots'), rec.team, function () { openPrep(); });
     $('skillLine').textContent = skillLineText();
     $('bondLine').textContent = bondLineText(rec.team, true);
@@ -1344,9 +1649,48 @@
      same drawing the battle uses (toon.js), and it grows into the new shape when bought. */
   var keepNote = '', keepGrow = false;
   function keepName(lv) { return t('keep.' + E.KEEP[lv].id); }
+  /* v1.25.0 군영 강화: three lasting upgrades (start food, food speed, cannon charge), coins only */
+  var CAMP_IDS = ['start', 'rate', 'cannon'], campNote = '';
+  function campEffect(id, lv) {
+    var c = E.CAMP[id];
+    if (id === 'start') return '+' + (c.per * lv);
+    return '+' + Math.round(c.per * lv * 100) + '%';
+  }
+  function renderCamp() {
+    var box = $('campList'); if (!box) return;
+    box.textContent = '';
+    CAMP_IDS.forEach(function (id) {
+      var lv = rec.camp[id], max = E.CAMP[id].max, cost = E.campCost(lv);
+      var row = el('div', 'camp-row camp-row--' + id);
+      row.appendChild(el('span', 'camp-ico camp-ico--' + id, ''));
+      var tx = el('span', 'camp-txt');
+      tx.appendChild(el('b', '', t('camp.' + id) + ' Lv' + lv));
+      tx.appendChild(el('small', '', t('camp.' + id + '.d', { v: campEffect(id, lv), next: lv < max ? campEffect(id, lv + 1) : '' }).replace(/ · (다음|next) $/, '')));
+      var bar = el('i', 'camp-bar'); var fill = el('i', ''); fill.style.width = Math.round(lv / max * 100) + '%'; bar.appendChild(fill); tx.appendChild(bar);
+      row.appendChild(tx);
+      var b = el('button', 'camp-btn', lv >= max ? t('camp.max') : t('camp.up', { n: cost.toLocaleString() }));
+      b.type = 'button'; b.disabled = lv >= max;
+      b.addEventListener('click', function () { buyCamp(id); });
+      row.appendChild(b);
+      box.appendChild(row);
+    });
+    $('campNote').textContent = campNote;
+  }
+  function buyCamp(id) {
+    var lv = rec.camp[id];
+    if (lv >= E.CAMP[id].max) return;
+    var c = E.campCost(lv);
+    if (rec.coins < c) { campNote = t('noCoins'); sfx('no'); renderCamp(); return; }
+    rec.coins -= c; rec.camp[id] = lv + 1;
+    campNote = t('camp.done', { name: t('camp.' + id), n: lv + 1 });
+    saveRec(); sfx('coin'); buzz(10);
+    renderStart();
+  }
   function renderKeep() {
     var lv = rec.keep, k = E.KEEP[lv], c = E.keepCost(lv), b = $('keepBtn');
     $('keepLine').textContent = t('keepLine', { n: lv, name: keepName(lv), hp: Math.round(E.CASTLE_HP * k.hp).toLocaleString() }) + (k.every ? ' · ' + t('keepArch', { s: k.every }) : '');
+    $('keepShort').textContent = t('keepShort', { n: lv, name: keepName(lv) });   // v1.25.0 small keep tile; the full line is its bubble
+    $('keepTile').title = $('keepLine').textContent;
     if (lv >= E.KEEP_MAX) { b.textContent = t('keepMax'); b.disabled = true; }
     else { b.textContent = t('keepUp', { n: c.toLocaleString(), name: keepName(lv + 1) }); b.disabled = false; }
     $('keepNote').textContent = keepNote;
@@ -1683,8 +2027,9 @@
     var order = { legend: 3, hero: 2, rare: 1, common: 0 }, best = gachaLast[0];
     gachaLast.forEach(function (r) { if (order[r.tier] > order[best.tier] || (order[r.tier] === order[best.tier] && r.isNew && !best.isNew)) best = r; });
     var bd = U.BY_ID[best.id];
-    var fresh = gachaFresh && !REDUCED; gachaFresh = false;
-    rv.className = 'g-reveal tier-' + best.tier + (REDUCED ? '' : ' is-anim') + (fresh && (best.tier === 'legend' || best.tier === 'hero') ? ' is-entrance' : '');
+    var gachaCalm = gachaFresh && REDUCED, fresh = gachaFresh && !REDUCED; gachaFresh = false;
+    /* v1.25.0: with reduced motion the reveal still shows, as a still fade and a glow in the grade's colour (nothing moves) */
+    rv.className = 'g-reveal tier-' + best.tier + (REDUCED ? (gachaCalm ? ' is-calm' : '') : ' is-anim') + (fresh && (best.tier === 'legend' || best.tier === 'hero') ? ' is-entrance' : '');
     if (fresh && (best.tier === 'legend' || best.tier === 'hero')) { var pil = document.createElement('i'); pil.className = 'g-pillar'; pil.setAttribute('aria-hidden', 'true'); rv.appendChild(pil); }
     var rays = document.createElement('i'); rays.className = 'g-rays'; rays.setAttribute('aria-hidden', 'true'); rv.appendChild(rays);
     for (var si = 0; si < 8; si++) { var sp = document.createElement('i'); sp.className = 'g-spark'; sp.style.setProperty('--a', (si * 45) + 'deg'); sp.style.animationDelay = (si * 70) + 'ms'; sp.setAttribute('aria-hidden', 'true'); rv.appendChild(sp); }
@@ -1712,7 +2057,8 @@
     grid.className = 'g-grid' + (seq ? ' is-seq' : '');
     shown.forEach(function (o, i) {
       var r = o.r, c = document.createElement('div');
-      c.className = 'g-card tier-' + r.tier + (REDUCED ? '' : ' is-anim');
+      c.className = 'g-card tier-' + r.tier + (REDUCED ? (gachaCalm ? ' is-calm' : '') : ' is-anim');
+      if (REDUCED) c.style.animationDelay = (i * 90) + 'ms';
       var d = (REDUCED ? 0 : seq ? 700 + i * 150 : i * 60);
       c.style.setProperty('--d', d + 'ms');
       c.style.animationDelay = d + 'ms';
@@ -1797,6 +2143,8 @@
   $('gGrid').addEventListener('click', function () { if (gachaSkip) gachaSkip(); });
   $('pullTicket').addEventListener('click', doTicket);
   $('gachaBtn').addEventListener('click', openGacha);
+  $('hubTeam').addEventListener('click', function () { openPrep(); });
+  $('keepTile').addEventListener('click', function (e) { if (e.target.closest('#keepBtn')) return; lobbyTab('Prep'); var c = $('campBox'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' }); });
   $('keepBtn').addEventListener('click', upgradeKeep);
   $('gachaBack').addEventListener('click', function () { show('start'); });
   $('pull1').addEventListener('click', function () { doPull(1); });
@@ -2156,10 +2504,10 @@
     pickSel(n);
     var seed = seedOverride || (Date.now() & 0x7fffffff);
     var pace = E.paceFor(stage);   // 선봉 (free first soldiers), the enemy's opening soldiers, the sally at half castle
-    battle = new E.Battle({ seed: seed, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
+    battle = new E.Battle({ seed: seed, bounty: true, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
       vanguard: pace.vanguard, foeVanguard: pace.foeVanguard, sally: pace.sally,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
-      myLevels: rec.lv, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
+      myLevels: rec.lv, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, myCamp: rec.camp, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
       schemes: rec.slots.slice(), enemySchemes: stage.schemes, bonds: true, leads: rec.leads.slice(),
       myNation: stage.ev || 'shu' });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};
@@ -2921,7 +3269,11 @@
       if (e.k === 'hit') {
         var big = e.n >= BIG_HIT;
         var hw = 0;   // v1.11.0: cannon hits now arrive when the shells land, so nothing waits
-        add({ k: 'num', x: ex + (Math.random() - 0.5) * 18, y: ey - 52, n: e.n, wait: hw, life: big ? 0.9 : 0.75, side: e.side, big: big, ctr: !!e.counter });
+        /* v1.25.0: hits on one soldier close together add up into one number, so a melee reads as a few clean totals, not a pile */
+        var near = null;
+        for (var q = fx.length - 1; q >= 0 && q >= fx.length - 40; q--) { var o = fx[q]; if (o.k === 'num' && o.uid === e.uid && e.uid != null && o.t < 0.3) { near = o; break; } }
+        if (near) { near.n += e.n; near.big = near.big || near.n >= BIG_HIT; near.ctr = near.ctr || !!e.counter; near.t = Math.min(near.t, 0.08); }
+        else add({ k: 'num', uid: e.uid, x: ex + (Math.random() - 0.5) * 18, y: ey - 52, n: e.n, wait: hw, life: big ? 0.9 : 0.75, side: e.side, big: big, ctr: !!e.counter });
         if (e.counter && e.side === 1 && battle.t - ctrAt >= 3) {   // my blow had the class edge
           ctrAt = battle.t;
           add({ k: 'ctr', x: Math.max(40, Math.min(350, ex)), y: Math.max(30, ey - 100), life: 0.9 });
@@ -2940,6 +3292,8 @@
         /* 손맛: a class-advantage blow (the crit) stops for a beat too, at most once every 1.2s */
         else if (e.counter && e.n >= BIG_HIT / 2 && battle.t - critAt >= 1.2) { critAt = battle.t; hold(0.04); }
         sfx('hit', big);
+      } else if (e.k === 'bounty') {   // v1.25.0 노획: a foe you felled drops food, shown over where it fell
+        if (e.side === 0) { add({ k: 'loot', x: ex, y: ey - 70, n: e.n, life: 0.9 }); sfx('coin'); }
       } else if (e.k === 'heal') {
         add({ k: 'heal', x: ex, y: ey - 50, n: e.n, life: 0.8 });
       } else if (e.k === 'area') {
@@ -2987,11 +3341,11 @@
       } else if (e.k === 'miss') {
         add({ k: 'miss', x: ex, y: ey - 48, life: 0.6 });
       } else if (e.k === 'ambush') {   // night: a unit's first blow lands as a surprise
-        add({ k: 'amb', x: ex, y: ey - 66, life: 0.7 });
+        if (!fx.some(function (o) { return o.k === 'amb' && o.t < 0.5 && Math.abs(o.x - ex) < 60 && Math.abs(o.y - (ey - 66)) < 40; })) add({ k: 'amb', x: ex, y: ey - 66, life: 0.7 });
       } else if (e.k === 'rock') {     // canyon: rocks crash onto one stretch of the one-file road (v1.6.0)
         var ry = e.x != null ? ey : (Y_TOP + Y_BOT) / 2, rs = e.x != null ? 36 : (Y_BOT - Y_TOP);
         for (var rk = 0; rk < (REDUCED ? 3 : 9); rk++) {
-          add({ k: 'debris', x: ex + (Math.random() - 0.5) * 40, y: ry + (Math.random() - 0.5) * rs - 20, vx: (Math.random() - 0.5) * 60,
+          add({ k: 'debris', x: ex + (Math.random() - 0.5) * 110, y: ry + (Math.random() - 0.5) * rs - 20, vx: (Math.random() - 0.5) * 60,
             vy: 60 + Math.random() * 80, col: Math.random() < 0.5 ? '#A3683A' : '#6E3418', life: 0.7, sz: 4 + Math.floor(Math.random() * 3) });
         }
         add({ k: 'miss', amb: 'rock', x: ex, y: ry - 30, life: 0.9 });
@@ -3105,7 +3459,7 @@
           var sx = uxOf(su), sy = yOf(su.x) + yJit(su.uid);
           if (e.id === 'chain' && su.side !== e.side) add({ k: 'links', x: sx, y: sy + 8, life: 0.9 });
           else if ((e.id === 'empty' || (e.id === 'discord' && su.uid === e.uid)) && su.side !== e.side) { add({ k: 'star', x: sx, y: sy - 40, big: true, life: 0.3 }); sparks(sx, sy - 40, '#D9C9F2', 5, 80); }
-          else if (e.id === 'feint' && su.side !== e.side) add({ k: 'amb', x: sx, y: sy - 50, life: 0.9 });
+          else if (e.id === 'feint' && su.side !== e.side) { if (fx.filter(function (o) { return o.k === 'amb'; }).length < 2 && !fx.some(function (o) { return o.k === 'amb' && Math.abs(o.x - sx) < 90 && Math.abs(o.y - (sy - 50)) < 90; })) add({ k: 'amb', x: sx, y: sy - 50, life: 0.9 }); }
           else if (e.id === 'feint' && su.side === e.side) add({ k: 'dust', x: sx, y: sy + 8, life: 0.4 });
           else if ((e.id === 'morale' || e.id === 'supply') && su.side === e.side) sparks(sx, sy - 24, e.id === 'morale' ? '#FF8A6A' : '#FFD24A', 3, 60);
         }
@@ -3903,7 +4257,11 @@
         for (var cl = 0; cl < 3; cl++) { rect(g, s, ux - 13 + cl * 9, uy + 12, 8, 2, '#8A93A3'); rect(g, s, ux - 13 + cl * 9, uy + 16, 8, 2, '#4A5260'); rect(g, s, ux - 13 + cl * 9, uy + 12, 2, 6, '#8A93A3'); }
       }
       if (u.ambT > 0) {   // v1.7.0 거짓퇴각: caught out, an orange mark over the head
-        rect(g, s, ux - 1, uy - 80 - tall, 3, 7, '#FF8A2A'); rect(g, s, ux - 1, uy - 71 - tall, 3, 3, '#FF8A2A');
+        var by = (uy - 76 - tall) * s, bx = ux * s, br = 6.5 * s;
+        g.beginPath(); g.arc(bx, by, br + 1.6 * s, 0, Math.PI * 2); g.fillStyle = INK; g.fill();
+        g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fillStyle = '#FF9A2E'; g.fill();
+        g.fillStyle = '#FFFFFF'; g.fillRect(Math.round(bx - 1.2 * s), Math.round(by - 4 * s), Math.max(2, Math.round(2.4 * s)), Math.round(4.6 * s));
+        g.fillRect(Math.round(bx - 1.2 * s), Math.round(by + 1.6 * s), Math.max(2, Math.round(2.4 * s)), Math.max(2, Math.round(2.4 * s)));
       }
       /* v1.5.0: heroes wear a name tag in their side colour; soldiers a small pennant */
       /* v1.6.0: the tag sits under the feet (below the team disc), so it never covers a face or the fight */
@@ -4246,15 +4604,15 @@
       var f = fx[k], p = f.t / f.life, a = 1 - p;
       if (f.wait > 0) continue;
       g.globalAlpha = Math.max(0, a);
-      if (f.k === 'num' || f.k === 'heal' || f.k === 'cnum' || f.k === 'miss' || f.k === 'amb') {
+      if (f.k === 'num' || f.k === 'heal' || f.k === 'cnum' || f.k === 'miss' || f.k === 'amb' || f.k === 'loot') {
         /* pop big, settle, rise, then fade */
         g.globalAlpha = p > 0.65 ? Math.max(0, 1 - (p - 0.65) / 0.35) : 1;
         var popT = Math.min(1, f.t / 0.12), sc = REDUCED ? 1 : 1 + (f.big ? 0.9 : 0.55) * (1 - popT);
         var rise = (1 - (1 - p) * (1 - p)) * (f.k === 'cnum' ? 22 : 30);
-        var txt = f.k === 'amb' ? t('ambush') : f.k === 'miss' ? t(f.amb || 'miss') : (f.k === 'heal' ? '+' : '-') + f.n;
+        var txt = f.k === 'loot' ? t('loot', { n: f.n }) : f.k === 'amb' ? t('ambush') : f.k === 'miss' ? t(f.amb || 'miss') : (f.k === 'heal' ? '+' : '-') + f.n;
         var size = f.k === 'cnum' ? (f.big ? 26 : 20) : f.big ? 24 : f.ctr ? 21 : 18;
         /* a class-advantage blow (spear > horse > bow > spear) shows big and gold, or hot red on yours */
-        var col = f.k === 'heal' ? '#9AF0B0' : f.k === 'amb' || f.amb === 'rock' ? '#FFB13A' : f.amb === 'boltHit' ? '#FFE27A' : f.k === 'miss' ? '#D9E2EA' : f.k === 'cnum' ? '#FFD24A'
+        var col = f.k === 'loot' ? '#C8F26A' : f.k === 'heal' ? '#9AF0B0' : f.k === 'amb' || f.amb === 'rock' ? '#FFB13A' : f.amb === 'boltHit' ? '#FFE27A' : f.k === 'miss' ? '#D9E2EA' : f.k === 'cnum' ? '#FFD24A'
           : f.side === 0 ? (f.ctr ? '#FF5A3A' : '#FF9E8E') : f.big || f.ctr ? '#FFD24A' : '#FFFFFF';
         popText(g, s, txt, f.x, f.y - rise, size, col, sc);
       } else if (f.k === 'bolt') {
@@ -4552,7 +4910,13 @@
     var cause = battle.endCause;
     $('resultEnd').textContent = cause === 'quit' ? t('endQuit') : cause === 'castle' ? t(won ? 'endCastle' : 'endLost') : t(won ? 'endTimeWin' : 'endTimeLose');
     screens.result.classList.toggle('is-lose', !won);
-    $('resultStars').textContent = won ? starText(stars) : '';
+    /* v1.25.0 the stars land one by one; the ones you missed stay as empty sockets */
+    var rs = $('resultStars'); rs.textContent = '';
+    if (won) for (var si = 1; si <= 3; si++) {
+      var sp = el('span', 'rs-star' + (si <= stars ? ' is-got' : ''), si <= stars ? '★' : '☆');
+      sp.style.animationDelay = (REDUCED ? 0 : 180 + si * 220) + 'ms';
+      rs.appendChild(sp);
+    }
     $('resultStars').hidden = !won;
     var title = $('resultTitle');
     title.textContent = t(won ? 'win' : 'lose');

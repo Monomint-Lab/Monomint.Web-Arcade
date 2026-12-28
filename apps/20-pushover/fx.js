@@ -16,6 +16,17 @@
     guard: [['내 썸은 내가 지켜!', 'I guard my own crush!']],
     turn: [['어디 보고 있는 거야?', 'Where am I looking?']],
     hurt: [['힝… 들켰다', 'Aww… busted'], ['눈치 좀 챙겨!', 'Read the room!']],
+    ally: [['나만 봐줘…♡', 'Eyes on me… ♡'], ['저 친구 좀 치워줘', 'Please move that friend'], ['오늘은 둘이 있고 싶어', 'I want just us today'], ['빗금 칸은 피해줘!', 'Keep me off the stripes!'], ['심장이 먼저 눌렀어…', 'My heart tapped first…'], ['눈치 게임 시작!', 'Room-reading game on!']],
+    wait: [['기다리는 것도 밀당이지', 'Waiting is part of the game'], ['숨 고르고… 눈치 보기', 'Breathe… read the room'], ['지금은 가만히!', 'Stay still for now!']],
+    undo: [['방금 건 없던 일로!', 'Pretend that never happened!'], ['시간을 되돌렸어…♡', 'We rewound time… ♡'], ['다시, 더 설레게!', 'Again, but cuter!']],
+    hint: [['힌트야, 눈치 챙겨!', 'Hint time — read the room!'], ['점선을 잘 봐!', 'Watch the dashed preview!'], ['이 수, 느낌 왔어?', 'Feel this move?']],
+    idle: [['…뭐 해? 빗금 봐봐', '…Hey, check the stripes'], ['고민 중? 힌트도 있어', 'Stuck? There is a hint'], ['친구가 끼어들려고 해!', 'The meddler is coming!'], ['내 말부터 눌러봐', 'Tap my piece first']],
+    near: [['휴, 아슬아슬했다!', 'Phew, that was close!'], ['빗금 바로 옆이었어!', 'Right next to the stripes!'], ['심장 쫄깃…♡', 'My heart is racing… ♡']],
+    combo2: [['오, 눈치 좀 있는데?', 'Ooh, you read the room!'], ['연속으로 보내네!', 'Back to back!']],
+    combo3: [['썸 폭발 직전!', 'Crush about to explode!'], ['친구들 줄줄이 퇴장!', 'Meddlers leaving in a line!']],
+    replyPond: [['어푸… 다음엔 눈치 챙길게', 'Blub… I will behave next time'], ['물고기랑 친해졌어', 'I made fish friends']],
+    replyWall: [['철벽은 원래 도도해', 'The wall is just snooty'], ['흥! (철벽)', 'Hmph! (the wall)']],
+    replyWin: [['이제 방해꾼 없어…♡', 'No more meddlers… ♡'], ['고백, 받아줄게', 'I accept your confession']],
     win: [['둘만 남았네…♡', 'Just the two of us… ♡'], ['오늘부터 1일!', 'Day one starts now!']],
     lose: [['다음엔 꼭… 둘이서', 'Next time… just us'], ['눈치 승… 친구 승…', 'The nosy friend wins…']]
   };
@@ -70,10 +81,16 @@
     return n;
   }
   function clear() { run += 1; Array.prototype.forEach.call(doc.querySelectorAll('.po-say, .po-combo, .po-burst, .po-confetti'), function (n) { n.remove(); }); }
-  function say(rect, kind) {
+  var TONE = { ally: 'heart', pull: 'heart', win: 'heart', replyWin: 'heart', pond: 'splash', replyPond: 'splash', wall: 'bump', replyWall: 'bump', hurt: 'danger', idle: 'think', hint: 'think', undo: 'think', near: 'danger', combo2: 'combo', combo3: 'combo' };
+  function say(rect, kind, keep) {
     if (!LINES[kind]) { return; }
-    Array.prototype.forEach.call(doc.querySelectorAll('.po-say'), function (n) { n.remove(); });
-    put('po-say', rect, pick(LINES[kind], seq++, lang()), 1500);
+    if (!keep) { Array.prototype.forEach.call(doc.querySelectorAll('.po-say'), function (n) { n.remove(); }); }
+    var n = put('po-say po-say--' + (TONE[kind] || 'talk'), rect, pick(LINES[kind], seq++, lang()), kind === 'idle' ? 2200 : 1700);
+    n.dataset.kind = kind;
+    return n;
+  }
+  function reply(rect, kind, mine) {
+    root.setTimeout(function () { if (mine === run) { say(rect, kind, true); } }, calm() ? 0 : 720);
   }
   function burst(rect, kind) {
     if (calm()) { return; }
@@ -107,10 +124,29 @@
     later(box, 2200);
   }
 
-  doc.addEventListener('pushover:start', clear);
+  var idleTimer = 0;
+  function armIdle() {
+    root.clearTimeout(idleTimer);
+    idleTimer = root.setTimeout(function () {
+      var board = doc.getElementById('board'), play = doc.getElementById('play');
+      if (!board || !play || play.hidden || doc.hidden) { return; }
+      var br = board.getBoundingClientRect();
+      if (br.width) { say({ left: br.left, width: br.width, top: br.top + br.height * 0.18, height: 0 }, 'idle'); }
+    }, 14000);
+  }
+  ['pointerdown', 'keydown'].forEach(function (ev) { doc.addEventListener(ev, armIdle, { passive: true }); });
+  doc.addEventListener('pushover:start', function () { clear(); armIdle(); });
   /* 결과 카드가 뜨면 색종이·말풍선이 글자와 버튼을 덮지 않게 걷는다 */
   doc.addEventListener('pushover:result', clear);
   doc.addEventListener('pushover:pick', function (e) { say(e.detail.cell.getBoundingClientRect(), 'pick'); });
+  doc.addEventListener('pushover:ally', function (e) { say(e.detail.cell.getBoundingClientRect(), 'ally'); });
+  ['undo', 'hint'].forEach(function (kind) {
+    doc.addEventListener('pushover:' + kind, function () {
+      var board = doc.getElementById('board'); if (!board) { return; }
+      var br = board.getBoundingClientRect();
+      say({ left: br.left, width: br.width, top: br.top + br.height * 0.18, height: 0 }, kind);
+    });
+  });
   doc.addEventListener('pushover:turn', function (e) {
     var d = e.detail, mine = run, kind = mood(d.info, d.act.a, d.allyHurt);
     var act = d.act.a === 'shove' ? 'push' : d.act.a;
@@ -123,6 +159,11 @@
       if (kind && kind !== act) { burst(at, kind); }
       if (d.info.wall || d.info.pond || d.allyHurt) { shake(board); }
       if (kind) { say(at, kind); }
+      if (d.info.pond) { reply(at, 'replyPond', mine); }
+      else if (d.info.wall) { reply(at, 'replyWall', mine); }
+      else if (d.combo >= 3) { reply(at, 'combo3', mine); }
+      else if (d.combo === 2) { reply(at, 'combo2', mine); }
+      else if (d.nearMiss && !d.allyHurt) { reply(at, 'near', mine); }
       var label = comboLabel(d.combo, lang());
       if (label) { put('po-combo', { left: br.left, width: br.width, top: br.top + br.height * 0.4 }, label, 1100); if (d.play) { d.play('combo'); } }
     }, calm() ? 0 : 200);
@@ -130,6 +171,8 @@
   doc.addEventListener('pushover:finish', function (e) {
     var board = doc.getElementById('board'), br = board.getBoundingClientRect();
     if (e.detail.result === 'win') { confetti(); }
-    say({ left: br.left, width: br.width, top: br.top + br.height * 0.16 }, e.detail.result === 'win' ? 'win' : 'lose');
+    var at = { left: br.left, width: br.width, top: br.top + br.height * 0.16, height: 0 };
+    say(at, e.detail.result === 'win' ? 'win' : 'lose');
+    if (e.detail.result === 'win') { reply(at, 'replyWin', run); }
   });
 })(typeof window !== 'undefined' ? window : this);

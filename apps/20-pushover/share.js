@@ -17,8 +17,8 @@
     var extra = [];
     if (o.mode === 'daily' && o.streak) { extra.push('🔥 ' + (en ? o.streak + '-day streak' : '연속 ' + o.streak + '일')); }
     if (o.found) { extra.push('📖 ' + (en ? 'Album ' : '도감 ') + o.found + '/' + o.total); }
-    var call = base ? (en ? 'Can you hold out too? 👉' : '너도 버틸 수 있어? 👉')
-      : (en ? 'I did it in ' + o.turns + ' turn(s). Can you beat me? 👉' : '나는 ' + o.turns + '턴! 너는 몇 턴에 고백할 수 있어? 👉');
+    var call = base ? (en ? 'No install — can you hold out too? 👉' : '설치 없이 바로 도전! 너도 버틸 수 있어? 👉')
+      : (en ? 'I did it in ' + o.turns + ' turn(s). No install — can you beat me? 👉' : '나는 ' + o.turns + '턴! 설치 없이 바로, 너는 몇 턴에 고백할 수 있어? 👉');
     return [head + ' 💘', (o.ending ? o.ending + ' ' : '') + o.rank, score, extra.join(' · '), call, o.url].filter(Boolean).join('\n');
   }
   function verdict(mine, friend, en) {

@@ -2437,7 +2437,6 @@ button.hub-tile:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 1
 .star-btn { width: 100%; }
 /* v1.27.0 처음 3판: one tip over the bottom menu, pointing at the item to try next (no looping motion).
    The bar is fixed on phones, which already anchors the tip; on a wide screen it sits in the side column. */
-@media (min-width: 960px) { .cta-bar { position: relative; } }
 .nav-tip { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 8px); z-index: 9; display: flex; align-items: center; gap: 10px; max-width: 500px; margin: 0 auto; padding: 10px 10px 10px 14px;
   border: 2px solid var(--edge); border-radius: 14px; background: #14254A; color: #FFFFFF; box-shadow: 0 4px 0 rgba(0, 0, 0, .25), 0 10px 22px rgba(20, 37, 74, .3); }
 .nav-tip[hidden] { display: none; }
@@ -2448,3 +2447,46 @@ button.hub-tile:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 1
 .nav-tip[data-at="2"]::after { right: 9%; }
 .nav-tip-ok { flex: none; min-width: 72px; min-height: 44px; border: 2px solid #FFD24A; border-radius: 12px; background: #FFD24A; color: #3A2600; font-size: 15px; font-weight: 900; cursor: pointer; }
 .app .bnav-item.is-tip { box-shadow: 0 0 0 4px #FFD24A, inset 0 2px 0 #FFFFFF, 0 3px 0 #9DB7DB, 0 3px 0 2px var(--edge); }
+
+/* v1.28.0: a cleared place that is also picked keeps its gold banner (it fell back to the old red disc) */
+.stages .stage-btn.is-on.is-clear { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 54'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFE98A'/%3E%3Cstop offset='1' stop-color='%23E39A14'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M6 3h32v33L22 51 6 36z' fill='url%28%23g%29' stroke='%230E2350' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M9.5 6.5h25v28L22 46 9.5 34.5z' fill='none' stroke='%23FFFFFF' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M10 7.5h11' stroke='%23FFFFFF' stroke-opacity='.7' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; color: #FFFFFF; }
+
+/* v1.28.0 넓은 화면: the bottom menu sits fixed at the bottom middle of the screen, as on a phone, instead of inside the
+   right column (where it leaned to one side and its raised 출진 button and edges were clipped by the column's scroll box) */
+@media (min-width: 960px) {
+  .app.is-start { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
+  .cta-bar { position: fixed; left: 50%; right: auto; bottom: 0; z-index: 40; width: min(620px, calc(100% - 32px)); transform: translateX(-50%);
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); border: 2px solid #FFFFFF; border-bottom: 0; border-radius: 20px 20px 0 0;
+    box-shadow: 0 -6px 22px rgba(27, 40, 64, .18); }
+  .cta-bar .cta-pick { margin: 0 0 18px; text-align: center; }
+  .lobby-side .cta-bar .btn-main { margin-top: -14px; }
+}
+@media (max-width: 959px) { .cta-bar { z-index: 40; } }
+@media (min-width: 960px) { .lobby-side { z-index: 45; } }   /* the fixed menu lives inside this sticky column, so the column carries its layer */
+/* v1.28.0 자물쇠: past the next locked place the shields shrink and fade under the clouds, so the locks do not crowd one side */
+.stages .stage-btn.is-locked.is-far::before { transform: scale(.72); opacity: .55; }
+.stages .stage-btn.is-locked.is-far::after { transform: scale(.72); opacity: .6; }
+.stages .stage-btn.is-locked.is-far .sb-crown { opacity: .85; }
+/* v1.28.0 보물 칸은 접어 두고, 한 줄 요약만 보입니다 */
+.tres-box { margin: 0 0 12px; border: 1.5px solid #CCDBEE; border-radius: 12px; background: #FFFFFF; }
+.tres-sum { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 6px 12px; cursor: pointer; list-style: none; }
+.tres-sum::-webkit-details-marker { display: none; }
+.tres-sum b { font-size: 18px; font-weight: 900; color: var(--c-navy, #14254A); }
+.tres-sum span { color: #1F5FB8; font-size: 14px; font-weight: 800; }
+.tres-sum::after { content: '▾'; color: #4A5A78; font-size: 16px; }
+.tres-box[open] .tres-sum::after { content: '▴'; }
+.tres-box .tres-note { margin: 0 12px 8px; }
+.tres-box .tres-list { margin: 0 8px 8px; }
+/* v1.28.0 능력치 막대: the solid bar is now, the faint one behind is how far this unit grows (Lv10 ★3) */
+.hc-tr { position: relative; }
+.hc-tr > i { position: relative; z-index: 1; }
+.app .hc-tr > i.hc-pot { position: absolute; left: 0; top: 0; bottom: 0; z-index: 0; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .75) 0 4px, rgba(255, 255, 255, .45) 4px 8px); box-shadow: inset 0 0 0 1px rgba(36, 50, 74, .18); }
+
+/* v1.28.0 결과 화면 아이콘: coloured badges in the same style as the bottom menu */
+.btn-ico::before { width: 28px; height: 28px; }
+.btn-ico--up::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23FFE08A' stroke='%2324324A' stroke-width='2.2'/%3E%3Cpath d='M16 7l7 8h-4.2v9h-5.6v-9H9z' fill='%233E9E5A' stroke='%2324324A' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M11 26h10' stroke='%2324324A' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.btn-ico--recruit::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 18a10 10 0 0 1 20 0v2H6z' fill='%23F2C24A' stroke='%2324324A' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M4 20h24v4H4z' fill='%23C84A3A' stroke='%2324324A' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M16 4v6' stroke='%2324324A' stroke-width='2.2'/%3E%3Cpath d='M16 3l5 3-5 2z' fill='%23E0463A' stroke='%2324324A' stroke-width='1.6' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='14' r='2.2' fill='%23FFFFFF' stroke='%2324324A' stroke-width='1.6'/%3E%3C/svg%3E"); }
+.btn-ico--share::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M10 16L22 9M10 16l12 7' stroke='%2324324A' stroke-width='2.4'/%3E%3Ccircle cx='9' cy='16' r='4.6' fill='%236FA3F0' stroke='%2324324A' stroke-width='2.2'/%3E%3Ccircle cx='23' cy='8.5' r='4.6' fill='%23F2C24A' stroke='%2324324A' stroke-width='2.2'/%3E%3Ccircle cx='23' cy='23.5' r='4.6' fill='%237CC07A' stroke='%2324324A' stroke-width='2.2'/%3E%3C/svg%3E"); }
+.btn-ico--home::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 15h4v-4h3v4h10v-4h3v4h4v13H4z' fill='%23FFE9A8' stroke='%2324324A' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M9 11L16 4l7 7z' fill='%234A7FD8' stroke='%2324324A' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M13 28v-6a3 3 0 0 1 6 0v6z' fill='%237A4A24' stroke='%2324324A' stroke-width='2'/%3E%3C/svg%3E"); }
+.result-actions .btn-ghost, #strengthenBtn { min-height: 52px; font-weight: 900; }
+#strengthenBtn { border-color: #B5780A; background: linear-gradient(180deg, #FFFBEA, #FFE7A6); color: #4A3000; }

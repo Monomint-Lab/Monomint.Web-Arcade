@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.27.0">
+<link rel="stylesheet" href="style.css?v=1.28.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 </head>
@@ -176,9 +176,11 @@
       <div class="keep-row"><img class="keep-pic" id="keepPic" alt="" width="390" height="106"><button class="hub-mini" id="keepBtn" type="button">토성 짓기 · 엽전 100</button><span class="sr-only" id="keepLine"></span></div>
       <p class="d-note p-note hub-note" id="keepNote" aria-live="polite"></p>
       <!-- v1.25.0 보물: 장마다 별 12 · 24 · 36개에서 열리는 영구 보너스 -->
-      <h3 class="camp-title" data-i18n="tres.title">보물</h3>
-      <p class="d-note tres-note" data-i18n="tres.note">장마다 별을 12 · 24 · 36개 모으면 그 장의 보물이 한 단계씩 깨어나요.</p>
-      <div class="tres-list" id="tresList"></div>
+      <details class="tres-box" id="tresBox">
+        <summary class="tres-sum"><b data-i18n="tres.title">보물</b><span id="tresSum"></span></summary>
+        <p class="d-note tres-note" data-i18n="tres.note">장마다 별을 12 · 24 · 36개 모으면 그 장의 보물이 한 단계씩 깨어나요.</p>
+        <div class="tres-list" id="tresList"></div>
+      </details>
       <h3 class="camp-title" data-i18n="camp.title">군영 강화</h3>
       <div class="camp-list" id="campList"></div>
       <p class="d-note camp-note" id="campNote" aria-live="polite"></p>
@@ -405,7 +407,7 @@
     <button class="btn-ghost result-perk" id="doubleBtn" type="button" hidden></button>
     <button class="btn-main" id="nextBtn" type="button"></button>
     <div class="result-acts">
-      <button class="btn-ghost" id="strengthenBtn" type="button" data-i18n="strengthen" hidden>장수 강화하기</button>
+      <button class="btn-ghost btn-ico btn-ico--up" id="strengthenBtn" type="button" hidden>장수 강화하기</button>
       <button class="btn-ghost btn-ico btn-ico--recruit" id="recruitBtn" type="button" hidden></button>
       <button class="btn-ghost btn-ico btn-ico--share" id="shareBtn" type="button" data-i18n="share">결과 공유</button>
       <button class="btn-ghost btn-ico btn-ico--home" id="homeBtn" type="button" data-i18n="home">처음으로</button>
@@ -438,19 +440,19 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.27.0</span>
+      <span class="mm-pill">v1.28.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.27.0"></script>
+<script src="i18n.js?v=1.28.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="units.js?v=1.27.0"></script>
-<script src="engine.js?v=1.27.0"></script>
-<script src="audio.js?v=1.27.0"></script>
-<script src="toon.js?v=1.27.0"></script>
-<script src="game.js?v=1.27.0"></script>
+<script src="units.js?v=1.28.0"></script>
+<script src="engine.js?v=1.28.0"></script>
+<script src="audio.js?v=1.28.0"></script>
+<script src="toon.js?v=1.28.0"></script>
+<script src="game.js?v=1.28.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

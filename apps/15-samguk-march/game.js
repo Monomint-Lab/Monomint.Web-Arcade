@@ -828,65 +828,204 @@
     var g = GEO[st.castle], p = m.proj;
     return [Math.round(180 + (g[1] - p.lon) * p.k * Math.cos(p.lat * Math.PI / 180)), Math.round(190 - (g[0] - p.lat) * p.k)];
   }
+  /* v1.25.0 지도 새 그림: 종이 결, 밭 조각, 3단 명암 산맥, 숲, 물빛 반짝임, 세력 땅 색(깬 곳은 내 색으로 물듦),
+     아직 못 가는 땅은 구름(안개)에 가림, 고른 곳에 우리 깃발. 모두 코드로 그림(그림 파일 없음) */
+  var MP_INK = '#5A4630';
+  function mpDist(px, py, a, b) {   // point to segment
+    var dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t0 = l ? ((px - a[0]) * dx + (py - a[1]) * dy) / l : 0;
+    t0 = Math.max(0, Math.min(1, t0));
+    var x = a[0] + dx * t0 - px, y = a[1] + dy * t0 - py;
+    return Math.sqrt(x * x + y * y);
+  }
+  function mpDefs(svg) {
+    var d = sv('defs', {});
+    var f = sv('filter', { id: 'mpGrain', x: 0, y: 0, width: '100%', height: '100%' });
+    f.appendChild(sv('feTurbulence', { type: 'fractalNoise', baseFrequency: '.9', numOctaves: 2, seed: 7 }));
+    f.appendChild(sv('feColorMatrix', { type: 'matrix', values: '0 0 0 0 .36  0 0 0 0 .25  0 0 0 0 .12  0 0 0 -1.6 1.05' }));
+    d.appendChild(f);
+    var v = sv('radialGradient', { id: 'mpVig', cx: '50%', cy: '48%', r: '72%' });
+    v.appendChild(sv('stop', { offset: '.62', 'stop-color': '#6B4A22', 'stop-opacity': 0 }));
+    v.appendChild(sv('stop', { offset: '1', 'stop-color': '#6B4A22', 'stop-opacity': '.34' }));
+    d.appendChild(v);
+    ['shu', 'wei', 'wu'].forEach(function (k) {
+      var g = sv('radialGradient', { id: 'mpT-' + k });
+      g.appendChild(sv('stop', { offset: '0', 'stop-color': U.NATIONS[k].A, 'stop-opacity': '.34' }));
+      g.appendChild(sv('stop', { offset: '.7', 'stop-color': U.NATIONS[k].A, 'stop-opacity': '.16' }));
+      g.appendChild(sv('stop', { offset: '1', 'stop-color': U.NATIONS[k].A, 'stop-opacity': 0 }));
+      d.appendChild(g);
+    });
+    svg.appendChild(d);
+  }
+  function mpFarm(svg, b, r) {   // a patchwork of fields instead of one flat blob
+    var g = sv('g', { transform: 'rotate(' + (-14 + r() * 28).toFixed(1) + ' ' + b[0] + ' ' + b[1] + ')', opacity: '.92' });
+    var cols = ['#DCD49A', '#E9D08C', '#CDD58F', '#E4C77F', '#D6DCA0'], cw = 15, ch = 11;
+    for (var y = b[1] - b[3]; y < b[1] + b[3]; y += ch + 2) {
+      for (var x = b[0] - b[2]; x < b[0] + b[2]; x += cw + 2) {
+        var nx = (x + cw / 2 - b[0]) / b[2], ny = (y + ch / 2 - b[1]) / b[3];
+        if (nx * nx + ny * ny > 1) continue;
+        g.appendChild(sv('rect', { x: x, y: y, width: cw, height: ch, rx: 2, fill: cols[Math.floor(r() * cols.length)], stroke: '#B9A46C', 'stroke-width': '.8' }));
+        if (r() < .6) g.appendChild(sv('path', { d: 'M' + (x + 2) + ' ' + (y + 4) + 'h' + (cw - 4) + 'M' + (x + 2) + ' ' + (y + 7.5) + 'h' + (cw - 4), stroke: '#BFA867', 'stroke-width': '.7', opacity: '.8' }));
+      }
+    }
+    svg.appendChild(g);
+  }
+  function mpPeak(g, x, y, s, snow) {
+    var L = x - 13 * s, R = x + 13 * s, T = y - 12 * s, B = y + 7 * s;
+    g.appendChild(sv('path', { d: 'M' + L + ' ' + B + ' L' + x + ' ' + T + ' L' + (x + 1.5 * s) + ' ' + B + ' Z', fill: '#DCC38C' }));
+    g.appendChild(sv('path', { d: 'M' + x + ' ' + T + ' L' + R + ' ' + B + ' L' + (x + 1.5 * s) + ' ' + B + ' Z', fill: '#AD905B' }));
+    g.appendChild(sv('path', { d: 'M' + (x - 6 * s) + ' ' + (y + 1 * s) + ' L' + (x - 2 * s) + ' ' + (y - 3 * s) + 'M' + (x + 5 * s) + ' ' + (y + 2 * s) + ' L' + (x + 8 * s) + ' ' + (y - 1 * s), stroke: '#957A4A', 'stroke-width': 1.1, 'stroke-linecap': 'round' }));
+    if (snow) g.appendChild(sv('path', { d: 'M' + (x - 4 * s) + ' ' + (y - 5.5 * s) + ' L' + x + ' ' + T + ' L' + (x + 4 * s) + ' ' + (y - 5.5 * s) + ' L' + (x + 1.6 * s) + ' ' + (y - 6.6 * s) + ' L' + x + ' ' + (y - 5 * s) + ' L' + (x - 1.6 * s) + ' ' + (y - 6.6 * s) + ' Z', fill: '#FFF8E6' }));
+    g.appendChild(sv('path', { d: 'M' + L + ' ' + B + ' L' + x + ' ' + T + ' L' + R + ' ' + B, fill: 'none', stroke: '#6E5636', 'stroke-width': 1.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  }
+  function mpMount(svg, h, r) {
+    var g = sv('g', {}), x = h[0], y = h[1], snow = r() < .45;
+    g.appendChild(sv('ellipse', { cx: x + 2, cy: y + 8, rx: 26, ry: 5, fill: '#B59E6C', opacity: '.35' }));
+    mpPeak(g, x - 12, y + 3, .62, false);
+    mpPeak(g, x + 11, y + 4, .7, false);
+    mpPeak(g, x, y, 1.05, snow);
+    svg.appendChild(g);
+  }
+  function mpTree(g, x, y, s) {
+    g.appendChild(sv('rect', { x: x - .9, y: y + 2 * s, width: 1.8, height: 3.4 * s, fill: '#6B4A2A' }));
+    g.appendChild(sv('circle', { cx: x, cy: y, r: 4.6 * s, fill: '#7FA35A', stroke: '#4F6B37', 'stroke-width': 1.1 }));
+    g.appendChild(sv('circle', { cx: x - 1.4 * s, cy: y - 1.5 * s, r: 1.7 * s, fill: '#A6C777' }));
+  }
+  function mpForests(svg, m, on, r, seed) {
+    var placed = [], tries = 0;
+    var castles = on.map(function (st) { return spot(m, st); });
+    while (placed.length < 13 && tries++ < 260) {
+      var x = 8 + r() * 344, y = 10 + r() * 360, ok = true, i, j;
+      for (i = 0; ok && i < m.rivers.length; i++) for (j = 0; ok && j < m.rivers[i].pts.length - 1; j++) if (mpDist(x, y, m.rivers[i].pts[j], m.rivers[i].pts[j + 1]) < m.rivers[i].w + 11) ok = false;
+      for (i = 0; ok && i < m.hills.length; i++) if (Math.abs(x - m.hills[i][0]) < 30 && Math.abs(y - m.hills[i][1]) < 20) ok = false;
+      for (i = 0; ok && i < m.lakes.length; i++) if (Math.abs(x - m.lakes[i][0]) < m.lakes[i][2] + 12 && Math.abs(y - m.lakes[i][1]) < m.lakes[i][3] + 12) ok = false;
+      for (i = 0; ok && i < m.fields.length; i++) { var nx = (x - m.fields[i][0]) / (m.fields[i][2] + 10), ny = (y - m.fields[i][1]) / (m.fields[i][3] + 10); if (nx * nx + ny * ny < 1) ok = false; }
+      for (i = 0; ok && i < on.length; i++) if (Math.abs(x - on[i].at[0]) < 32 && Math.abs(y - on[i].at[1]) < 32) ok = false;
+      for (i = 0; ok && i < castles.length; i++) if (Math.abs(x - castles[i][0]) < 18 && Math.abs(y - castles[i][1]) < 16) ok = false;
+      for (i = 0; ok && i < placed.length; i++) if (Math.abs(x - placed[i][0]) < 30 && Math.abs(y - placed[i][1]) < 24) ok = false;
+      for (i = 0; ok && i < m.names.length; i++) if (Math.abs(x - m.names[i][1] - 14) < 30 && Math.abs(y - m.names[i][2] + 4) < 12) ok = false;
+      if (x > 312 && y < 52) ok = false;   // compass
+      if (ok) placed.push([x, y]);
+    }
+    var g = sv('g', {});
+    placed.forEach(function (p) {
+      var n = 3 + Math.floor(r() * 2);
+      for (var k = 0; k < n; k++) mpTree(g, p[0] + (k % 2 ? 6 : -5) + r() * 4, p[1] + (k > 1 ? 5 : -2) + r() * 3, .9 + r() * .3);
+    });
+    svg.appendChild(g);
+  }
+  function mpCloud(g, x, y, s, op) {
+    var c = sv('g', { transform: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + s + ')', opacity: op, class: 'mp-cloud' });
+    var puffs = [[-15, 3, 9], [-5, -4, 11.5], [8, -2, 10], [17, 4, 7.5], [1, 5, 10.5], [-11, 8, 7], [12, 9, 7]];
+    puffs.forEach(function (q) { c.appendChild(sv('circle', { cx: q[0], cy: q[1] + 2.5, r: q[2], fill: '#D8CBAA' })); });
+    puffs.forEach(function (q) { c.appendChild(sv('circle', { cx: q[0], cy: q[1], r: q[2], fill: '#FBF5E6' })); });
+    c.appendChild(sv('path', { d: 'M-12 -6 q4 -5 9 -3 M6 -7 q4 -2 7 1', stroke: '#FFFFFF', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round', opacity: '.9' }));
+    g.appendChild(c);
+  }
+  function mpBanner(p, nat) {   // our army's flag over the picked castle
+    var N = U.NATIONS[nat] || U.NATIONS.shu;
+    var g = sv('g', { transform: 'translate(' + p[0] + ' ' + (p[1] - 8) + ')', class: 'mp-army' });
+    g.appendChild(sv('ellipse', { cx: 0, cy: 9, rx: 7, ry: 2.4, fill: '#2B2118', opacity: '.25' }));
+    g.appendChild(sv('rect', { x: -1.2, y: -20, width: 2.4, height: 29, rx: 1, fill: '#5B3A22', stroke: '#2B2118', 'stroke-width': '.8' }));
+    g.appendChild(sv('circle', { cx: 0, cy: -21, r: 2.4, fill: '#F0C040', stroke: '#2B2118', 'stroke-width': '.8' }));
+    var fl = sv('g', { class: 'mp-flag' });
+    fl.appendChild(sv('path', { d: 'M1 -19 h17 l-3.5 6.5 3.5 6.5 h-17 z', fill: N.A, stroke: '#2B2118', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }));
+    var tx = sv('text', { x: 8.5, y: -9.4, 'text-anchor': 'middle', 'font-size': 8.5, 'font-weight': 900, fill: '#FFF8E6' });
+    tx.textContent = { shu: '蜀', wei: '魏', wu: '吳' }[nat] || '蜀';
+    fl.appendChild(tx);
+    g.appendChild(fl);
+    return g;
+  }
   function drawHistMap(ch, list, color) {
     var svg = $('mapSvg');
     var m = MAPS[ch] || MAP1;   // v1.23.0: each 세력 사건 road has its own map too (evwei, evwu)
+    var on = list || STAGES.filter(function (st) { return st.ch === ch; }), lineC = color || '#B03A2E';
     if (mapDrawn !== ch + lang()) {
       mapDrawn = ch + lang();
       svg.textContent = '';
-      svg.setAttribute('viewBox', [-PAD_X, -PAD_Y, 360 + PAD_X * 2, 380 + PAD_Y * 2].join(' '));
-      svg.appendChild(sv('rect', { x: -PAD_X, y: -PAD_Y, width: 360 + PAD_X * 2, height: 380 + PAD_Y * 2, fill: '#F3E3BE' }));
-      m.fields.forEach(function (b) {   // soft patches of farmland
-        svg.appendChild(sv('ellipse', { cx: b[0], cy: b[1], rx: b[2], ry: b[3], fill: '#EBD8AC', opacity: '.7' }));
-      });
-      m.hills.forEach(function (h) {
-        var x = h[0], y = h[1];
-        svg.appendChild(sv('path', { d: 'M' + (x - 13) + ' ' + (y + 7) + ' L' + x + ' ' + (y - 9) + ' L' + (x + 13) + ' ' + (y + 7) + ' Z', fill: '#C9B07A', stroke: '#8A7350', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }));
-        svg.appendChild(sv('path', { d: 'M' + x + ' ' + (y - 9) + ' L' + (x + 4) + ' ' + (y + 7), stroke: '#B0955F', 'stroke-width': 1.5 }));
-      });
+      var VW = 360 + PAD_X * 2, VH = 380 + PAD_Y * 2, r = E.rng(String(ch).length * 97 + (+ch || 7) * 131);
+      svg.setAttribute('viewBox', [-PAD_X, -PAD_Y, VW, VH].join(' '));
+      mpDefs(svg);
+      svg.appendChild(sv('rect', { x: -PAD_X, y: -PAD_Y, width: VW, height: VH, fill: '#EFDDB2' }));
+      svg.appendChild(sv('rect', { x: -PAD_X, y: -PAD_Y, width: VW, height: VH, filter: 'url(#mpGrain)', opacity: '.55' }));
+      svg.appendChild(sv('g', { id: 'mapTerr' }));   // who holds the land, drawn each time
+      m.fields.forEach(function (b) { mpFarm(svg, b, r); });
       m.lakes.forEach(function (l) {
-        svg.appendChild(sv('ellipse', { cx: l[0], cy: l[1], rx: l[2], ry: l[3], fill: '#9CCBE0', stroke: '#5E8FA8', 'stroke-width': 1.5 }));
+        svg.appendChild(sv('ellipse', { cx: l[0], cy: l[1], rx: l[2] + 1.5, ry: l[3] + 1.5, fill: '#4E7F99' }));
+        svg.appendChild(sv('ellipse', { cx: l[0], cy: l[1], rx: l[2], ry: l[3], fill: '#8CC3DB' }));
+        svg.appendChild(sv('path', { d: 'M' + (l[0] - l[2] * .5) + ' ' + (l[1] - l[3] * .35) + ' q' + (l[2] * .3) + ' ' + (-l[3] * .25) + ' ' + (l[2] * .6) + ' 0', stroke: '#E2F3F9', 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round' }));
       });
-      m.rivers.forEach(function (r) {
-        svg.appendChild(sv('path', { d: smooth(r.pts), fill: 'none', stroke: '#5E8FA8', 'stroke-width': r.w + 3, 'stroke-linecap': 'round' }));
-        svg.appendChild(sv('path', { d: smooth(r.pts), fill: 'none', stroke: '#9CCBE0', 'stroke-width': r.w, 'stroke-linecap': 'round' }));
+      m.rivers.forEach(function (rv) {
+        var d = smooth(rv.pts);
+        svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#4E7F99', 'stroke-width': rv.w + 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#8CC3DB', 'stroke-width': rv.w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        if (rv.w >= 4) svg.appendChild(sv('path', { d: d, fill: 'none', stroke: '#DDF0F7', 'stroke-width': Math.max(1.2, rv.w * .3), 'stroke-linecap': 'round', 'stroke-dasharray': '3 15', class: 'mp-shine' }));
       });
+      m.hills.forEach(function (h) { mpMount(svg, h, r); });
+      mpForests(svg, m, on, r);
       /* river names along the water, so it reads as a map */
-      m.names.forEach(function (r) {
-        var hill = r[0].indexOf('mount.') === 0;
-        var tx = sv('text', { x: r[1], y: r[2], fill: hill ? '#6B5232' : '#2F5F78', 'font-size': 13, 'font-weight': 800, 'paint-order': 'stroke', stroke: '#F3E3BE', 'stroke-width': 3 });
-        tx.textContent = t(r[0]); svg.appendChild(tx);
+      m.names.forEach(function (rn) {
+        var hill = rn[0].indexOf('mount.') === 0;
+        var tx = sv('text', { x: rn[1], y: rn[2], fill: hill ? '#6B5232' : '#2F5F78', 'font-size': 13, 'font-weight': 800, 'font-style': hill ? 'normal' : 'italic', 'paint-order': 'stroke', stroke: '#F3E3BE', 'stroke-width': 3.5, 'letter-spacing': '.5' });
+        tx.textContent = t(rn[0]); svg.appendChild(tx);
       });
       svg.appendChild(sv('g', { id: 'mapRoute' }));
-      /* a compass in the corner: 北 up */
-      var cp = sv('g', { transform: 'translate(334 30)' });
-      cp.appendChild(sv('circle', { r: 14, fill: '#FFF8E6', stroke: '#5A4630', 'stroke-width': 1.5 }));
-      cp.appendChild(sv('path', { d: 'M0 -11 L4 0 L0 -3 L-4 0 Z', fill: '#C0392B' }));
-      cp.appendChild(sv('path', { d: 'M0 11 L4 0 L0 3 L-4 0 Z', fill: '#5A4630' }));
+      svg.appendChild(sv('g', { id: 'mapFog' }));
+      svg.appendChild(sv('rect', { x: -PAD_X, y: -PAD_Y, width: VW, height: VH, fill: 'url(#mpVig)', 'pointer-events': 'none' }));
+      /* a compass rose in the corner: 北 up */
+      var cp = sv('g', { transform: 'translate(334 32)' });
+      cp.appendChild(sv('circle', { r: 16, fill: '#FFF8E6', stroke: MP_INK, 'stroke-width': 1.6 }));
+      cp.appendChild(sv('circle', { r: 12, fill: 'none', stroke: '#C9B27C', 'stroke-width': 1 }));
+      cp.appendChild(sv('path', { d: 'M0 -13 L3.6 0 L0 -2.5 L-3.6 0 Z', fill: '#C0392B' }));
+      cp.appendChild(sv('path', { d: 'M0 13 L3.6 0 L0 2.5 L-3.6 0 Z', fill: MP_INK }));
+      cp.appendChild(sv('path', { d: 'M-13 0 L0 2.2 L13 0 L0 -2.2 Z', fill: '#C9B27C' }));
+      var nt = sv('text', { x: 0, y: -18.5, 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 900, fill: '#C0392B', 'paint-order': 'stroke', stroke: '#F3E3BE', 'stroke-width': 2.5 });
+      nt.textContent = '北'; cp.appendChild(nt);
       svg.appendChild(cp);
     }
+    var real = on.map(function (st) { return spot(m, st); });
+    var mine = isEv(on[0].n) ? rec.fac : 'shu';
+    /* the land around each castle wears its holder's colour; once you take it, it turns yours */
+    var tg = svg.querySelector('#mapTerr'); tg.textContent = '';
+    on.forEach(function (st, j) {
+      var k = rec.stars[st.n] > 0 ? mine : (U.NATIONS[st.nation] ? st.nation : 'wei');
+      tg.appendChild(sv('circle', { cx: real[j][0], cy: real[j][1], r: 52, fill: 'url(#mpT-' + k + ')' }));
+    });
     var g = svg.querySelector('#mapRoute');
     g.textContent = '';
-    /* v1.18.0: a 세력 사건 route draws its own line, in that side's colour */
-    var on = list || STAGES.filter(function (st) { return st.ch === ch; }), lineC = color || '#B03A2E';
-    /* v1.23.0 the road runs from castle to castle where they really stood */
-    var real = on.map(function (st) { return spot(m, st); });
+    /* v1.23.0 the road runs from castle to castle where they really stood; walked roads are solid with a light centre */
     for (var i = 0; i < on.length - 1; i++) {
       var a = real[i], b = real[i + 1], done = (rec.stars[on[i + 1].n] || 0) > 0;
-      g.appendChild(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: done ? lineC : '#7A6444',
-        'stroke-width': done ? 4 : 3, 'stroke-dasharray': done ? 'none' : '7 6', 'stroke-linecap': 'round', opacity: done ? '.9' : '.55' }));
+      if (done) {
+        g.appendChild(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: '#3A1A12', 'stroke-width': 6, 'stroke-linecap': 'round', opacity: '.35' }));
+        g.appendChild(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: lineC, 'stroke-width': 4, 'stroke-linecap': 'round' }));
+        g.appendChild(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: '#F6D8A8', 'stroke-width': 1.2, 'stroke-dasharray': '3 5', 'stroke-linecap': 'round' }));
+      } else {
+        g.appendChild(sv('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: '#7A6444', 'stroke-width': 2.6, 'stroke-dasharray': '6 6', 'stroke-linecap': 'round', opacity: '.6' }));
+      }
     }
     /* a thin pin from each castle to its numbered button, then the small castles on top */
     on.forEach(function (st, j) {
-      g.appendChild(sv('line', { x1: real[j][0], y1: real[j][1], x2: st.at[0], y2: st.at[1], stroke: '#5A4630', 'stroke-width': 1.5, 'stroke-dasharray': '2 3', opacity: '.8' }));
+      if (!unlocked(st.n)) return;
+      g.appendChild(sv('line', { x1: real[j][0], y1: real[j][1], x2: st.at[0], y2: st.at[1], stroke: MP_INK, 'stroke-width': 1.4, 'stroke-dasharray': '2 3', opacity: '.65' }));
     });
-    on.forEach(function (st, j) { if (st.n !== stageSel) g.appendChild(castleIcon(real[j], rec.stars[st.n] > 0, false)); });
-    on.forEach(function (st, j) { if (st.n === stageSel) g.appendChild(castleIcon(real[j], rec.stars[st.n] > 0, true)); });
+    on.forEach(function (st, j) { if (st.n !== stageSel && unlocked(st.n)) g.appendChild(castleIcon(real[j], rec.stars[st.n] > 0, false)); });
+    on.forEach(function (st, j) { if (st.n === stageSel) { g.appendChild(castleIcon(real[j], rec.stars[st.n] > 0, true)); g.appendChild(mpBanner(real[j], mine)); } });
+    /* fog over the land you cannot reach yet: the next place is only half veiled */
+    var fg = svg.querySelector('#mapFog'); fg.textContent = '';
+    var firstLock = -1;
+    on.forEach(function (st, j) {
+      if (unlocked(st.n)) return;
+      if (firstLock < 0) firstLock = j;
+      var near = j === firstLock, op = near ? '.62' : '.94';
+      mpCloud(fg, (real[j][0] + st.at[0]) / 2, (real[j][1] + st.at[1]) / 2 + 2, near ? .95 : 1.25, op);
+      if (!near) mpCloud(fg, real[j][0] + (j % 2 ? 14 : -14), real[j][1] - 6, .8, op);
+    });
   }
   /* v1.23.0 a small castle (14 x 11) on the place itself: brown until cleared, red once taken, ringed when picked */
   function castleIcon(p, done, on) {
     var c = sv('g', { transform: 'translate(' + p[0] + ' ' + p[1] + ')' });
-    if (on) c.appendChild(sv('circle', { r: 11, fill: '#FFF8E6', stroke: '#B03A2E', 'stroke-width': 2 }));
+    c.appendChild(sv('ellipse', { cx: 0, cy: 6, rx: 9, ry: 2.6, fill: '#2B2118', opacity: '.22' }));
+    if (on) c.appendChild(sv('circle', { r: 12, fill: '#FFF8E6', stroke: '#F0C040', 'stroke-width': 3, class: 'mp-ring' }));
     c.appendChild(sv('path', { d: 'M-7 5 V-3 H-5 V-6 H-2 V-3 H2 V-6 H5 V-3 H7 V5 Z', fill: done ? '#B03A2E' : '#8A7350',
       stroke: '#3A2A1A', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }));
     c.appendChild(sv('path', { d: 'M-2 5 V2 A2 2 0 0 1 2 2 V5 Z', fill: '#3A2A1A' }));
@@ -979,6 +1118,46 @@
   }
   if (wide.addEventListener) wide.addEventListener('change', lobbyLayout); else wide.addListener(lobbyLayout);
 
+  /* v1.25.0 one tap picks: the button, or anywhere on the map near an open place */
+  var mapPop = 0, mapToastT = 0;
+  function pickStage(n) {
+    pickSel(n); mapPop = n;
+    sfx('tap'); buzz(8);
+    renderStart();
+  }
+  function mapToast(s) {
+    var tEl = $('mapToast');
+    tEl.textContent = s; tEl.hidden = false;
+    tEl.classList.remove('is-in'); void tEl.offsetWidth; tEl.classList.add('is-in');
+    clearTimeout(mapToastT);
+    mapToastT = setTimeout(function () { tEl.classList.remove('is-in'); tEl.hidden = true; }, 2200);
+    say(s);
+  }
+  function mapLocked(b, prev) {
+    b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake');
+    buzz(18);
+    mapToast(t('mapLocked', { n: stNo(prev.n), name: t('stage.' + prev.n) }));
+  }
+  $('histMap').addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.stage-btn')) return;
+    var box = $('histMap').getBoundingClientRect();
+    if (!box.width) return;
+    var mx = (e.clientX - box.left) / box.width * (360 + PAD_X * 2) - PAD_X, my = (e.clientY - box.top) / box.height * (380 + PAD_Y * 2) - PAD_Y;
+    var ev = evMode(), sel = stg(stageSel);
+    var shown = ev ? EV_STAGES.filter(function (st) { return st.ev === rec.fac; }) : STAGES.filter(function (st) { return st.ch === sel.ch; });
+    var best = null, bd = 38;
+    shown.forEach(function (st) {
+      var d = Math.sqrt(Math.pow(st.at[0] - mx, 2) + Math.pow(st.at[1] - my, 2));
+      if (d < bd) { bd = d; best = st; }
+    });
+    if (!best) return;
+    if (!unlocked(best.n)) {
+      var i = shown.indexOf(best), b = $('stageList').children[i];
+      if (b) mapLocked(b, shown[i - 1] || best);
+      return;
+    }
+    if (best.n !== stageSel) pickStage(best.n);
+  });
   function renderStart() {
     lobbyOnce();
     if ($('lbTeamLabel').textContent !== t(wide.matches ? 'tab.codex' : 'tab.squad')) $('lbTeamLabel').textContent = t(wide.matches ? 'tab.codex' : 'tab.squad');
@@ -990,23 +1169,35 @@
     var list = $('stageList'), sel = stg(stageSel), chap = CHAPTERS[(ev ? 1 : sel.ch) - 1];
     var shown = ev ? EV_STAGES.filter(function (st) { return st.ev === rec.fac; }) : STAGES.filter(function (st) { return st.ch === sel.ch; });
     list.textContent = '';
-    /* v1.16.0 역사 지도: each stage is a round button at its place on the chapter map */
-    shown.forEach(function (st) {
+    /* v1.16.0 역사 지도: each stage is a round button at its place on the chapter map.
+       v1.25.0: a locked place still answers a tap (it shakes and says which place opens it), the next place to beat
+       pulses, the last place of a road wears a crown, and the picked one pops */
+    var nextN = 0;
+    shown.forEach(function (st) { if (!nextN && unlocked(st.n) && !rec.stars[st.n]) nextN = st.n; });
+    var bossN = shown[shown.length - 1].n;
+    shown.forEach(function (st, j) {
       var b = document.createElement('button');
       b.type = 'button';
       var open = unlocked(st.n), got = rec.stars[st.n] || 0;
-      b.className = 'stage-btn' + (got ? ' is-clear' : '') + (st.n === stageSel ? ' is-on' : '') + (ev ? ' stage-btn--' + st.ev : '');
+      b.className = 'stage-btn' + (got ? ' is-clear' : '') + (st.n === stageSel ? ' is-on' : '') + (ev ? ' stage-btn--' + st.ev : '')
+        + (open ? '' : ' is-locked') + (st.n === nextN ? ' is-next' : '') + (st.n === bossN ? ' is-boss' : '') + (st.n === mapPop ? ' is-pop' : '');
       b.style.left = ((st.at[0] + PAD_X) / (360 + PAD_X * 2) * 100) + '%';
       b.style.top = ((st.at[1] + PAD_Y) / (380 + PAD_Y * 2) * 100) + '%';
-      b.disabled = !open;
+      b.setAttribute('aria-disabled', open ? 'false' : 'true');
       b.setAttribute('aria-pressed', st.n === stageSel ? 'true' : 'false');
       var name = t('stage.' + st.n);
+      if (st.n === bossN) b.appendChild(el('i', 'sb-crown', ''));
       var bt = document.createElement('b'); bt.textContent = ev ? st.i : st.n; b.appendChild(bt);
       var bs = document.createElement('span'); bs.textContent = open ? starText(got) : ''; b.appendChild(bs);
       b.setAttribute('aria-label', t('a11y.stage', { n: stNo(st.n), name: name, state: open ? (got + '/3') : t('locked') }));
-      b.addEventListener('click', function () { if (!open) return; pickSel(st.n); renderStart(); });
+      b.addEventListener('click', function () {
+        if (!open) { mapLocked(b, shown[j - 1] || st); return; }
+        if (st.n === stageSel) { b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); return; }
+        pickStage(st.n);
+      });
       list.appendChild(b);
     });
+    mapPop = 0;
     var routeName = ev ? t('ev.route.' + rec.fac) : t('chapter.' + chap.n);
     $('mapCh').textContent = ev ? t('ev.title', { name: routeName, from: ROUTES[rec.fac].from, to: ROUTES[rec.fac].to })
       : t('chapter', { n: chap.n, name: routeName, from: chap.from, to: chap.to });
@@ -1024,6 +1215,8 @@
     ['histMap', 'mapNote', 'selChips', 'previewBox', 'mapVs', 'wxLine', 'fieldLine'].forEach(function (id) { $(id).hidden = picking; });
     if (picking) $('mapCh').textContent = t('ev.tabEv');
     $('startBtn').disabled = picking;
+    $('ctaPick').textContent = picking ? '' : t('ctaPick', { n: stNo(sel.n), name: t('stage.' + sel.n), s: starText(rec.stars[sel.n] || 0) });
+    $('ctaPick').hidden = picking;
     renderVs($('mapVs'), sel);
     /* short chips; the full sentences sit in 전장 미리보기 */
     var fld = fieldPick(stageSel), cmb = E.COMBOS[weather.id + '|' + fld];

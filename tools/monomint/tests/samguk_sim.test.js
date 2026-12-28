@@ -552,7 +552,7 @@ test('v1.6.0 thunderstorm: rain meeting lightning bolts every 5 s and seals fire
   assert.strictEqual(s.comboId, 'tempest'); assert.ok(Math.abs(s.arrowMiss() - 0.2) < 1e-9, 'storm at sea: arrows miss 20%');
 });
 
-test('v1.6.0 canyon single file and night sight', () => {
+test('v1.6.0 canyon files (three since v1.25.0) and night sight', () => {
   const b = new E.Battle({ aiMine: true, seed: 4, mine: T5, theirs: FOE, weather: 'clear', field: 'canyon' });
   let waits = 0, cut = 0;
   const F = E.TERRAIN.canyon.file;
@@ -560,7 +560,7 @@ test('v1.6.0 canyon single file and night sight', () => {
     const before = new Map(b.units.filter((u) => !u.dead).map((u) => [u, { x: u.x, kb: u.kb, stun: u.stun }]));
     b.step(1 / 20);
     for (const [u, p] of before) {
-      assert.strictEqual(u.lane, 2, 'one file on the canyon road');
+      assert.ok(u.lane >= 1 && u.lane <= 3, 'the canyon road keeps to its three middle files (v1.25.0)');
       if (u.dead) continue;
       const d = u.side === 0 ? -1 : 1, fwd = (u.x - p.x) * d;
       if (fwd <= 0) { if (p.kb <= 0 && p.stun <= 0 && b.queued(u)) waits++; continue; }
@@ -573,6 +573,7 @@ test('v1.6.0 canyon single file and night sight', () => {
         if (po && (o.x - po.x) * d < 0) continue;
         /* v1.23.0: a shooter standing to shoot steps aside for a sword behind it */
         if (o.def.range >= 60 && u.def.range < 60) continue;
+        if (Math.abs(o.lane - u.lane) > 0.5) continue;   /* v1.25.0: each file queues on its own */
         if (gap > 0 && gap < F - 3) cut++;
       }
     }

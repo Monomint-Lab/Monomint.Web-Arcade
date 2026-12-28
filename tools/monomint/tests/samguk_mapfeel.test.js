@@ -97,3 +97,12 @@ test('군영 강화: camp levels raise start food, food speed and cannon charge 
 test('피해 숫자: hits on one soldier close together merge into one number', () => {
   assert.ok(/o\.k === 'num' && o\.uid === e\.uid/.test(G) && /near\.n \+= e\.n/.test(G));
 });
+
+test('지역 설명: holding a flag shows a place card, a long press does not pick, reduced motion still gets a reveal', () => {
+  const H = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+  assert.ok(H.includes('id="mapPeek"'));
+  assert.ok(/function mapPeekShow\(/.test(G) && /if \(b\.peeked\) \{ b\.peeked = false; return; \}/.test(G));
+  for (const k of ['peek.field', 'peek.foe', 'peek.now', 'peek.stars', 'peek.lock']) assert.ok(D.ko[k] && D.en[k], k);
+  assert.ok(G.includes("' is-calm'") && C.includes('.g-reveal.is-calm'), 'a still reveal when motion is reduced');
+  assert.ok(!/한 줄로만/.test(D.ko['field.canyon.desc']), 'the canyon is three files now');
+});

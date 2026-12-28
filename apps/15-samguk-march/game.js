@@ -1185,6 +1185,50 @@
     mapToastT = setTimeout(function () { tEl.classList.remove('is-in'); tEl.hidden = true; }, 2200);
     say(s);
   }
+  /* v1.25.0 지역 설명: hold a flag and a card tells the place's story (year, what happened, the field, the foe, where it is
+     today, your stars); let go and it is gone. A quick tap still picks the place as before. */
+  var peekHold = null;
+  function mapPeekHide() {
+    if (peekHold) { clearTimeout(peekHold); peekHold = null; }
+    var pk = $('mapPeek'); if (pk && !pk.hidden) { pk.hidden = true; pk.textContent = ''; }
+  }
+  function mapPeekShow(b, st, open, prev, got) {
+    var pk = $('mapPeek'), box = $('histMap'); if (!pk || !box) return;
+    pk.textContent = '';
+    var nat = U.NATIONS[st.nation] || U.NATIONS.wei;
+    var hd = el('p', 'pk-head');
+    hd.appendChild(el('b', '', stNo(st.n) + '. ' + t('stage.' + st.n)));
+    hd.appendChild(el('span', 'pk-year', t('peek.year', { y: st.year })));
+    pk.appendChild(hd);
+    pk.appendChild(el('p', 'pk-note', t('stage.' + st.n + '.note')));
+    var dl = el('dl', 'pk-rows');
+    var row = function (k, v) { dl.appendChild(el('dt', '', k)); dl.appendChild(el('dd', '', v)); };
+    var fld = st.field || 'gate';
+    row(t('peek.field'), FIELD_ICON[fld] + ' ' + t('field.' + fld) + ' · ' + t('field.' + fld + '.desc'));
+    row(t('peek.foe'), lbl(nat) + ' · ' + t('stage.' + st.n + '.foe'));
+    if (st.castle) row(t('peek.now'), t('real.' + st.castle));
+    pk.appendChild(dl);
+    pk.appendChild(el('p', 'pk-foot' + (open ? '' : ' is-lock'), open ? t('peek.stars', { n: got }) + ' ' + starText(got) : t('peek.lock', { n: stNo(prev.n), name: t('stage.' + prev.n) })));
+    pk.setAttribute('data-nat', st.nation || 'wei');
+    pk.hidden = false;
+    /* sit above the flag when there is room, else below; stay inside the map */
+    var mr = box.getBoundingClientRect(), br = b.getBoundingClientRect(), pw = pk.offsetWidth, ph = pk.offsetHeight;
+    var cx = br.left + br.width / 2 - mr.left, left = Math.max(6, Math.min(mr.width - pw - 6, cx - pw / 2));
+    var top = br.top - mr.top - ph - 10;
+    if (top < 6) top = Math.min(mr.height - ph - 6, br.bottom - mr.top + 10);
+    pk.style.left = left + 'px'; pk.style.top = Math.max(6, top) + 'px';
+    buzz(8);
+  }
+  function mapPeekOn(b, st, open, prev, got) {
+    b.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      b.peeked = false; mapPeekHide();
+      peekHold = setTimeout(function () { peekHold = null; b.peeked = true; mapPeekShow(b, st, open, prev, got); }, 380);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { b.addEventListener(ev, mapPeekHide); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // Android: a long press opens no menu
+    b.addEventListener('blur', mapPeekHide);
+  }
   function mapLocked(b, prev) {
     b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake');
     buzz(18);
@@ -1242,7 +1286,9 @@
       var bt = document.createElement('b'); bt.textContent = ev ? st.i : st.n; b.appendChild(bt);
       var bs = document.createElement('span'); bs.textContent = open ? starText(got) : ''; b.appendChild(bs);
       b.setAttribute('aria-label', t('a11y.stage', { n: stNo(st.n), name: name, state: open ? (got + '/3') : t('locked') }));
+      mapPeekOn(b, st, open, shown[j - 1] || st, got);
       b.addEventListener('click', function () {
+        if (b.peeked) { b.peeked = false; return; }   // v1.25.0: a long press only reads; letting go does not pick
         if (!open) { mapLocked(b, shown[j - 1] || st); return; }
         if (st.n === stageSel) { b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); return; }
         pickStage(st.n);
@@ -1981,8 +2027,9 @@
     var order = { legend: 3, hero: 2, rare: 1, common: 0 }, best = gachaLast[0];
     gachaLast.forEach(function (r) { if (order[r.tier] > order[best.tier] || (order[r.tier] === order[best.tier] && r.isNew && !best.isNew)) best = r; });
     var bd = U.BY_ID[best.id];
-    var fresh = gachaFresh && !REDUCED; gachaFresh = false;
-    rv.className = 'g-reveal tier-' + best.tier + (REDUCED ? '' : ' is-anim') + (fresh && (best.tier === 'legend' || best.tier === 'hero') ? ' is-entrance' : '');
+    var gachaCalm = gachaFresh && REDUCED, fresh = gachaFresh && !REDUCED; gachaFresh = false;
+    /* v1.25.0: with reduced motion the reveal still shows, as a still fade and a glow in the grade's colour (nothing moves) */
+    rv.className = 'g-reveal tier-' + best.tier + (REDUCED ? (gachaCalm ? ' is-calm' : '') : ' is-anim') + (fresh && (best.tier === 'legend' || best.tier === 'hero') ? ' is-entrance' : '');
     if (fresh && (best.tier === 'legend' || best.tier === 'hero')) { var pil = document.createElement('i'); pil.className = 'g-pillar'; pil.setAttribute('aria-hidden', 'true'); rv.appendChild(pil); }
     var rays = document.createElement('i'); rays.className = 'g-rays'; rays.setAttribute('aria-hidden', 'true'); rv.appendChild(rays);
     for (var si = 0; si < 8; si++) { var sp = document.createElement('i'); sp.className = 'g-spark'; sp.style.setProperty('--a', (si * 45) + 'deg'); sp.style.animationDelay = (si * 70) + 'ms'; sp.setAttribute('aria-hidden', 'true'); rv.appendChild(sp); }
@@ -2010,7 +2057,8 @@
     grid.className = 'g-grid' + (seq ? ' is-seq' : '');
     shown.forEach(function (o, i) {
       var r = o.r, c = document.createElement('div');
-      c.className = 'g-card tier-' + r.tier + (REDUCED ? '' : ' is-anim');
+      c.className = 'g-card tier-' + r.tier + (REDUCED ? (gachaCalm ? ' is-calm' : '') : ' is-anim');
+      if (REDUCED) c.style.animationDelay = (i * 90) + 'ms';
       var d = (REDUCED ? 0 : seq ? 700 + i * 150 : i * 60);
       c.style.setProperty('--d', d + 'ms');
       c.style.animationDelay = d + 'ms';
@@ -3293,11 +3341,11 @@
       } else if (e.k === 'miss') {
         add({ k: 'miss', x: ex, y: ey - 48, life: 0.6 });
       } else if (e.k === 'ambush') {   // night: a unit's first blow lands as a surprise
-        add({ k: 'amb', x: ex, y: ey - 66, life: 0.7 });
+        if (!fx.some(function (o) { return o.k === 'amb' && o.t < 0.5 && Math.abs(o.x - ex) < 60 && Math.abs(o.y - (ey - 66)) < 40; })) add({ k: 'amb', x: ex, y: ey - 66, life: 0.7 });
       } else if (e.k === 'rock') {     // canyon: rocks crash onto one stretch of the one-file road (v1.6.0)
         var ry = e.x != null ? ey : (Y_TOP + Y_BOT) / 2, rs = e.x != null ? 36 : (Y_BOT - Y_TOP);
         for (var rk = 0; rk < (REDUCED ? 3 : 9); rk++) {
-          add({ k: 'debris', x: ex + (Math.random() - 0.5) * 40, y: ry + (Math.random() - 0.5) * rs - 20, vx: (Math.random() - 0.5) * 60,
+          add({ k: 'debris', x: ex + (Math.random() - 0.5) * 110, y: ry + (Math.random() - 0.5) * rs - 20, vx: (Math.random() - 0.5) * 60,
             vy: 60 + Math.random() * 80, col: Math.random() < 0.5 ? '#A3683A' : '#6E3418', life: 0.7, sz: 4 + Math.floor(Math.random() * 3) });
         }
         add({ k: 'miss', amb: 'rock', x: ex, y: ry - 30, life: 0.9 });
@@ -3411,7 +3459,7 @@
           var sx = uxOf(su), sy = yOf(su.x) + yJit(su.uid);
           if (e.id === 'chain' && su.side !== e.side) add({ k: 'links', x: sx, y: sy + 8, life: 0.9 });
           else if ((e.id === 'empty' || (e.id === 'discord' && su.uid === e.uid)) && su.side !== e.side) { add({ k: 'star', x: sx, y: sy - 40, big: true, life: 0.3 }); sparks(sx, sy - 40, '#D9C9F2', 5, 80); }
-          else if (e.id === 'feint' && su.side !== e.side) add({ k: 'amb', x: sx, y: sy - 50, life: 0.9 });
+          else if (e.id === 'feint' && su.side !== e.side) { if (fx.filter(function (o) { return o.k === 'amb'; }).length < 2 && !fx.some(function (o) { return o.k === 'amb' && Math.abs(o.x - sx) < 90 && Math.abs(o.y - (sy - 50)) < 90; })) add({ k: 'amb', x: sx, y: sy - 50, life: 0.9 }); }
           else if (e.id === 'feint' && su.side === e.side) add({ k: 'dust', x: sx, y: sy + 8, life: 0.4 });
           else if ((e.id === 'morale' || e.id === 'supply') && su.side === e.side) sparks(sx, sy - 24, e.id === 'morale' ? '#FF8A6A' : '#FFD24A', 3, 60);
         }
@@ -4209,7 +4257,11 @@
         for (var cl = 0; cl < 3; cl++) { rect(g, s, ux - 13 + cl * 9, uy + 12, 8, 2, '#8A93A3'); rect(g, s, ux - 13 + cl * 9, uy + 16, 8, 2, '#4A5260'); rect(g, s, ux - 13 + cl * 9, uy + 12, 2, 6, '#8A93A3'); }
       }
       if (u.ambT > 0) {   // v1.7.0 거짓퇴각: caught out, an orange mark over the head
-        rect(g, s, ux - 1, uy - 80 - tall, 3, 7, '#FF8A2A'); rect(g, s, ux - 1, uy - 71 - tall, 3, 3, '#FF8A2A');
+        var by = (uy - 76 - tall) * s, bx = ux * s, br = 6.5 * s;
+        g.beginPath(); g.arc(bx, by, br + 1.6 * s, 0, Math.PI * 2); g.fillStyle = INK; g.fill();
+        g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fillStyle = '#FF9A2E'; g.fill();
+        g.fillStyle = '#FFFFFF'; g.fillRect(Math.round(bx - 1.2 * s), Math.round(by - 4 * s), Math.max(2, Math.round(2.4 * s)), Math.round(4.6 * s));
+        g.fillRect(Math.round(bx - 1.2 * s), Math.round(by + 1.6 * s), Math.max(2, Math.round(2.4 * s)), Math.max(2, Math.round(2.4 * s)));
       }
       /* v1.5.0: heroes wear a name tag in their side colour; soldiers a small pennant */
       /* v1.6.0: the tag sits under the feet (below the team disc), so it never covers a face or the fight */

@@ -807,7 +807,8 @@
     /* v1.23.1: the die above is only kept so later rolls do not move; the column comes from the muster order.
        Swords fill from the middle, shooters from the wings. The canyon road keeps to its middle band. */
     var rear = d.range >= RANGED ? 1 : 0, nth = (s.mustered || (s.mustered = [0, 0]))[rear]++;
-    u.lane = this.terr.file ? 2 : (rear ? [0, 4, 1, 3, 2] : [2, 1, 3, 0, 4])[nth % 5];
+    /* v1.25.0: the canyon road takes three files (lanes 1·2·3), each one queued on its own, instead of a single line */
+    u.lane = this.terr.file ? (rear ? [1, 3, 2] : [2, 1, 3])[nth % 3] : (rear ? [0, 4, 1, 3, 2] : [2, 1, 3, 0, 4])[nth % 5];
     this.units.push(u);
     s.deployed++;
     (s.byCls || (s.byCls = {}))[d.cls] = (s.byCls[d.cls] || 0) + 1;   // for the defeat tip
@@ -886,7 +887,7 @@
 
   /* v1.23.1 sideways only: friends at the same depth push apart. Depth (x) is never touched, so march times stay. */
   Battle.prototype.separate = function (dt) {
-    if (this.terr.file) return;   /* v1.6.0: the canyon road takes one file */
+    if (this.terr.file) return;   /* v1.6.0: the canyon files keep their lanes (v1.25.0: three files) */
     var lo = 0, hi = 4, list = this.units, step = SEP_SPEED * dt;
     for (var i = 0; i < list.length; i++) {
       var a = list[i];
@@ -938,6 +939,7 @@
       if (o === u || o.dead || o.side !== u.side) continue;
       /* v1.23.0: a shooter standing to shoot steps aside for a sword behind it; before, the sword waited behind it */
       if (o.def.range >= RANGED && u.def.range < RANGED) continue;
+      if (Math.abs(o.lane - u.lane) > 0.5) continue;   /* v1.25.0: only the friend ahead in the same file */
       var gap = (o.x - u.x) * d;
       if (gap > 0 && gap < gapMax) return true;
       if (gap === 0 && o.uid < u.uid) return true;

@@ -76,7 +76,8 @@ test('fx: moods and combo labels', () => {
   assert.strictEqual(Fx.mood(x, 'shove', false), 'push');
   assert.strictEqual(Fx.mood({ ...x, pond: 1 }, 'pull', false), 'pond');
   assert.strictEqual(Fx.mood(x, 'pull', true), 'hurt');
-  assert.strictEqual(Fx.mood(x, 'wait', false), '');
+  assert.strictEqual(Fx.mood(x, 'wait', false), 'wait');
+  for (const k of ['ally', 'wait', 'undo', 'hint', 'idle', 'near', 'combo2', 'combo3', 'replyPond', 'replyWall', 'replyWin']) { assert.ok(Fx.LINES[k].length >= 2, k); }
   assert.strictEqual(Fx.comboLabel(1, 'ko'), '');
   assert.match(Fx.comboLabel(2, 'en'), /^COMBO ×2 /);
   for (const list of Object.values(Fx.LINES)) { for (const l of list) { assert.ok(l[0] && l[1]); } }
@@ -89,7 +90,7 @@ test('share: challenge text keeps the link and never names the solution', () => 
   assert.match(t, /연속 3일/);
   assert.ok(t.endsWith(o.url));
   assert.doesNotMatch(t, /밀기|당기기|바꾸기/);
-  assert.match(Share.text({ ...o, en: true }), /Can you beat me/);
+  assert.match(Share.text({ ...o, en: true }), /can you beat me/);
   assert.match(Share.text({ ...o, mode: 'base', board: 4, par: 5 }), /기본 판 4/);
   assert.match(Share.verdict(1, 2, false), /이겼다/);
   assert.match(Share.verdict(2, 2, true), /tie/);

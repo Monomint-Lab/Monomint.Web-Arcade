@@ -1039,3 +1039,54 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: .001ms !important; animation-duration: .001ms !important; }
 }
+
+/* v1.9.23 — NO.23 모찌 배달: 크림색 디저트 상자 위에 딸기 모찌와 냠냠 고양이,
+   그 사이로 다시 묶는 황금 고리(Re-tie)와 실 한 줄. 그림은 apps/23-mochi-drop/img의
+   기존 WebP 두 장, 나머지는 CSS. */
+.card-art--mochi {
+  background:
+    radial-gradient(circle at 18% 26%, rgba(255, 255, 255, .7) 0 2px, transparent 2.6px) 0 0 / 48px 48px,
+    radial-gradient(circle at 76% 34%, rgba(255, 255, 255, .55) 0 2px, transparent 2.6px) 0 0 / 64px 64px,
+    linear-gradient(180deg, #f7e2bd 0%, #ffe9c8 58%, #f2cd97 100%);
+}
+.art-mochi-thread {
+  position: absolute;
+  left: 20%; right: 20%; top: 20px;
+  width: 60%; height: 24px;
+}
+.art-mochi-ring {
+  position: absolute;
+  left: 50%; top: 44%;
+  width: 26px; height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  border: 5px solid #f08a1c;
+  background: rgba(255, 248, 234, .28);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .6), 0 0 14px rgba(240, 138, 28, .55);
+}
+.art-mochi-spark {
+  position: absolute;
+  width: 8px; height: 8px;
+  background: #ffb347;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+.art-mochi-spark--a { left: 36%; top: 14px; }
+.art-mochi-spark--b { right: 34%; top: 30px; width: 6px; height: 6px; }
+.art-mochi-mochi, .art-mochi-cat { position: absolute; bottom: -3px; display: block; width: auto; }
+.art-mochi-mochi { left: 15%; height: 84px; }
+.art-mochi-cat { right: 13%; height: 92px; }
+
+/* v1.9.23 — 신규 게임 표시. kicker 줄 높이(11px)를 넘지 않게 두어 카드 높이는 그대로. */
+.kicker-new {
+  display: inline-flex;
+  align-items: center;
+  height: 11px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--mint);
+  color: #04120e;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1;
+}

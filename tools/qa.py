@@ -37,7 +37,7 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.22"},
+    {"path": "", "label": "/", "pill": "v1.9.23"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.20.1"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.20.1"},
     {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.3.0"},
@@ -75,6 +75,8 @@ PAGES = (
     {"path": "apps/20-pushover/guide.html", "label": "/apps/20-pushover/guide.html", "pill": "v1.17.0"},
     {"path": "apps/21-cat-box/", "label": "/apps/21-cat-box/", "pill": "v1.3.0"},
     {"path": "apps/21-cat-box/guide.html", "label": "/apps/21-cat-box/guide.html", "pill": "v1.3.0"},
+    {"path": "apps/23-mochi-drop/", "label": "/apps/23-mochi-drop/", "pill": "v0.1.1"},
+    {"path": "apps/23-mochi-drop/guide.html", "label": "/apps/23-mochi-drop/guide.html", "pill": "v0.1.1"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -109,6 +111,7 @@ EN_TARGETS = (
     ("apps/19-queenraged/?lang=en", "#hintBtn", "Hint · free"),
     ("apps/20-pushover/?lang=en", "#waitBtn b", "Wait"),
     ("apps/21-cat-box/?lang=en", "#hintBtn", "Hint"),
+    ("apps/23-mochi-drop/?lang=en", "#startBtn", "Start"),
 )
 
 # Moved apps (2026-12-11): 02 and 05 now live on Monomint.Services. The old
@@ -244,7 +247,7 @@ JS_FOCUS = r"""
 """
 
 JS_PILL = r"""
-() => { const e = document.querySelector('.mm-pill, .st-ver'); return e ? e.textContent.trim() : null; }
+() => { const e = document.querySelector('.mm-pill, .st-ver, .guide-pill'); return e ? e.textContent.trim() : null; }
 """
 
 JS_SCROLL = r"""

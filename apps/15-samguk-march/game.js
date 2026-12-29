@@ -595,6 +595,33 @@
     $('pVibeBtn').setAttribute('aria-pressed', rec.buzzOff ? 'false' : 'true');
   }
   vibeBtn.addEventListener('click', function () { rec.buzzOff = !rec.buzzOff; saveRec(); reflectVibe(); if (!rec.buzzOff) buzz(20); });
+  /* v1.31.0 전체화면: the whole page goes full screen and back (Fullscreen API, webkit prefix for older Android).
+     iPhone Safari has no such API: the button stays and says how to open the game edge to edge from the home screen.
+     Opened from the home screen (standalone) it is already full screen, so both buttons hide. */
+  var fsBtn = $('fsBtn'), pFsBtn = $('pFsBtn'), DOCEL = document.documentElement;
+  var FS_API = !!(DOCEL.requestFullscreen || DOCEL.webkitRequestFullscreen) && document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false;
+  var STANDALONE = (window.matchMedia && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) || navigator.standalone === true;
+  function fsNow() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function reflectFs() {
+    var on = fsNow();
+    fsBtn.hidden = STANDALONE && !on;
+    pFsBtn.hidden = !FS_API || (STANDALONE && !on);
+    fsBtn.classList.toggle('is-muted', on);   // .is-muted swaps to the second icon (shrink)
+    fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    fsBtn.setAttribute('aria-label', t(on ? 'a11y.fsOff' : 'a11y.fsOn'));
+    pFsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  function toggleFs() {
+    if (!FS_API) { mapToast(t('fsHint')); return; }
+    try {
+      if (fsNow()) { var x = document.exitFullscreen || document.webkitExitFullscreen; if (x) { var r = x.call(document); if (r && r.catch) r.catch(function () {}); } }
+      else { var q = DOCEL.requestFullscreen || DOCEL.webkitRequestFullscreen; var p = q.call(DOCEL, { navigationUI: 'hide' }); if (p && p.catch) p.catch(function () { reflectFs(); }); }
+    } catch (e) { reflectFs(); }
+  }
+  fsBtn.addEventListener('click', toggleFs);
+  pFsBtn.addEventListener('click', toggleFs);
+  document.addEventListener('fullscreenchange', reflectFs);
+  document.addEventListener('webkitfullscreenchange', reflectFs);
   function sfx(name, arg) { if (A && !rec.muted && A[name]) A[name](arg); }
 
   /* ---------- start ---------- */
@@ -5373,7 +5400,7 @@
 
   /* ---------- language ---------- */
   function relabel() {
-    reflectSound(); reflectVibe();
+    reflectSound(); reflectVibe(); reflectFs();
     if (current === 'start') renderStart();
     else if (current === 'roster') renderRoster();
     else if (current === 'gacha') renderGacha();
@@ -5452,7 +5479,7 @@
     reset: function () { if (!ADMIN) try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ } rec = loadRec(); mainSel = 1; evSel = { wei: 501, wu: 601 }; stageSel = 1; seedOverride = 0; battle = null; loopStop(); show('start'); reflectSound(); reflectVibe(); }
   };
 
-  reflectSound(); reflectVibe();
+  reflectSound(); reflectVibe(); reflectFs();
   toonPreload();
   show('start');
 })();

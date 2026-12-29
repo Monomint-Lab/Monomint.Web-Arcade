@@ -748,7 +748,7 @@ test('v1.10.0 bonds grow with members; every stage names its castle; admin mode 
   const castles = [...G.matchAll(/\{ n: \d+, ch: \d+, year: \d+, at: \[\d+, \d+\], castle: '([a-z]+)'/g)].map((m) => m[1]);
   assert.ok(castles.length >= 12, 'stages carry a castle name');
   for (const c of castles) assert.strictEqual((I18N.match(new RegExp("'castle\\." + c + "':", 'g')) || []).length, 2, c + ' KO and EN');
-  assert.ok(/function saveRec\(\) \{\s*if \(ADMIN\) return;/.test(G), 'saveRec stops in admin mode');
+  assert.ok(G.includes("localStorage.setItem(ADMIN ? ADMIN_STORE : STORE,"), 'admin mode never writes the real record (v1.31.0: it keeps its own)');
   assert.ok(G.includes("admin=mintgm"), 'hidden admin door');
   for (const k of ['admin.badge', 'admin.note', 'admin.leave']) assert.strictEqual((I18N.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length, 2, k);
 });

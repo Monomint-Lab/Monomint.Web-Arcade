@@ -126,7 +126,7 @@ test('v1.29.0: motion follows the in-game switch, one colour per side, centred m
 
 test('v1.30.0: every stat bar is the printed number out of the game-wide top, one grade scale; 군량창고', () => {
   global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D2 = window.MM_I18N;
-  assert.strictEqual(E.VERSION, '1.30.0');
+  assert.ok(E.VERSION >= '1.30.0');
   assert.ok(!/function statRank|STAT_OF|U\.dps\(d\)/.test(G), 'no second scale left (rank or damage per second)');
   assert.ok(/function statNow\(k, d, mul\) \{\s*var grow = STAT_GROWS\[k\] \? GROW_MAX : 1/.test(G), 'one rule for all four bars');
   assert.ok(G.includes("[['hp', Math.round(d.hp * mul).toLocaleString()], ['atk', String(Math.round(d.atk * mul))]"), 'the bar and the printed number are the same value');
@@ -135,4 +135,42 @@ test('v1.30.0: every stat bar is the printed number out of the game-wide top, on
     assert.ok(!/[Ff]arm/.test(D2.en[k]) && /[Gg]ranary/.test(D2.en[k]), 'en ' + k);
   }
   assert.ok(!fs.readFileSync(path.join(APP, 'index.html'), 'utf8').includes('군량밭'));
+});
+
+test('v1.31.0: the next-place ring traces the shield, full screen toggle, top bar stays with the back button', () => {
+  assert.strictEqual(E.VERSION, '1.31.0');
+  const CSS = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
+  const HTML = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+
+  const ring = CSS.slice(CSS.indexOf('.stages .stage-btn.is-next:not(.is-locked)::after { inset: -6px'));
+  assert.ok(ring.length && /border-radius: 0;[\s\S]*M1\.5 -1\.5H42\.5V37\.95L22 57\.17L1\.5 37\.95Z/.test(ring.slice(0, 700)), 'ring is the shield outline, not a circle');
+  assert.ok(CSS.includes('.stages .stage-btn:focus-visible { outline: none; }'), 'no square focus box on the map');
+  assert.ok(/id="fsBtn"/.test(HTML) && /id="pFsBtn"/.test(HTML), 'both full screen buttons');
+  assert.ok(/requestFullscreen \|\| DOCEL\.webkitRequestFullscreen/.test(G) && G.includes("mapToast(t('fsHint'))"), 'API with fallback');
+  assert.ok(/\.screen--roster > \.bar[^{]*\{ position: sticky; top: 0;/.test(CSS), 'back button bar stays');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D2 = window.MM_I18N;
+  for (const k of ['a11y.fsOn', 'a11y.fsOff', 'fsHint', 'fsLabel']) assert.ok(D2.ko[k] && D2.en[k], k);
+
+});
+
+test('v1.31.0: each hero its own final form, grade-graded awakening, soldier lines evolve, admin stays, ten at once', () => {
+  global.SamgukUnits = U;
+  delete require.cache[require.resolve(path.join(APP, 'toon.js'))];
+  const T = require(path.join(APP, 'toon.js'));
+  const heroes = U.UNITS.filter((d) => d.tier !== 'soldier');
+  const chars = heroes.map((d) => { assert.ok(T.EVO[d.id], 'evo ' + d.id); return T.EVO[d.id][0]; });
+  assert.strictEqual(new Set(chars).size, heroes.length, 'every hero has its own banner character');
+  for (const d of heroes) assert.ok(['flame', 'bolt', 'star', 'petal', 'wave'].includes(T.EVO[d.id][2]) && /^#[0-9A-F]{6}$/i.test(T.EVO[d.id][1]), d.id);
+  const a = T.unitSvg('guanyu', 'shu', 5), b = T.unitSvg('zhangfei', 'shu', 5);
+  assert.ok(a.includes('關') && b.includes('飛') && !a.includes('飛'), 'the banner shows the hero’s own character');
+  assert.notStrictEqual(T.unitSvg('guanyu', 'shu', 4), T.unitSvg('zhangfei', 'shu', 4).replace(/zhangfei/g, 'guanyu'), 'awakened looks differ by hero');
+  assert.ok(T.unitSvg('guanyu', 'shu', 4).includes('id="awr"') && !T.unitSvg('wangping', 'shu', 4).includes('id="awr"'), 'a legend’s awakening has the sun rays, a common one does not');
+  assert.ok(/function lookOf\(lv, star\) \{ return lv >= E\.LV_MAX \? \(star >= E\.STAR_MAX \? 5 : 4\)/.test(G), 'look 5 at Lv10 ★3');
+  assert.ok(G.includes('function lineFix(r)') && G.includes('lineCard(x.d)') && G.includes('setLineStage(id);'), 'one soldier per line, evolving takes its place');
+  assert.ok(/function awake\(id\) \{ return lvOf\(id\) >= E\.LV_MAX && lastStage\(id\); \}/.test(G), 'only the last stage awakens');
+  assert.ok(G.includes("ADMIN_FLAG = 'monomint.samguk.adminOn'") && G.includes('adminFill(') && G.includes('ADMIN_SHARDS'), 'admin mode stays and fills');
+  assert.ok(G.includes('function gachaMulti(') && G.includes('G_MULTI_STEP = 110'), 'ten recruits on one board');
+  assert.ok(G.includes("e.k === 'hit' && e.burn") && /if \(this\.burning\) ev\.burn = true;/.test(fs.readFileSync(path.join(APP, 'engine.js'), 'utf8')), 'burn ticks are drawn quietly');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D2 = window.MM_I18N;
+  for (const k of ['evoTitle', 'evoSub', 'castTotal', 'lineOn', 'lineChosen', 'gachaTen', 'admin.leaveSure', 'admin.maxAll', 'admin.fresh', 'autoLockedCh1']) assert.ok(D2.ko[k] && D2.en[k], k);
 });

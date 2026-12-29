@@ -63,8 +63,8 @@ PAGES = (
     {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.2.0"},
     {"path": "apps/14-perfect-moment/", "label": "/apps/14-perfect-moment/", "pill": "v1.1.0"},
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
-    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.30.0"},
-    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.30.0"},
+    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.31.0"},
+    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.31.0"},
     {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.16.0"},
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.16.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
@@ -511,7 +511,7 @@ JS_SAMGUK = r"""
           start: vis('startScreen'), play: vis('playScreen'), roster: vis('rosterScreen'), panel: vis('resultPanel'),
           pause: vis('pauseOv'), deployBtns: document.querySelectorAll('#deployRow .d-btn').length,
           codexCards: document.querySelectorAll('#codex button').length,
-          gachaCards: document.querySelectorAll('#gGrid .g-card').length, coins: st.coins, owned: st.owned,
+          gachaCards: document.querySelectorAll('#gGrid .g-card, #gReveal .g-mgrid .g-card').length, coins: st.coins, owned: st.owned,
           gacha: vis('gachaScreen'), fieldW: Math.round(fb.width), fieldH: Math.round(fb.height),
           resultStars: document.getElementById('resultStars') ? document.getElementById('resultStars').textContent.trim() : null,
           spBtn: vis('spBtn'), special: st.special};
@@ -2880,8 +2880,9 @@ def run(live=False):
                 if not (int((rec.get("stars") or {}).get("1", 0)) >= 1 and int(rec.get("wins", 0)) == 1):
                     sg_fail("monomint.samguk.v1 did not keep stage stars and wins (%s)" % sg["store"]); sg_ok = False
             ro = sg.get("roster")
-            if ro is not None and not (ro.get("roster") and ro.get("codexCards") == 110):
-                sg_fail("the roster did not list all 110 units (%s)" % ro); sg_ok = False
+            # v1.31.0: the codex shows 90 heroes and one card per soldier line (5), so 95 cards; a 10-pull shows its ten on the reveal board
+            if ro is not None and not (ro.get("roster") and ro.get("codexCards") == 95):
+                sg_fail("the roster did not list all 95 cards (90 heroes + 5 soldier lines) (%s)" % ro); sg_ok = False
             ga = sg.get("gacha")
             if ga is not None and not (ga.get("gacha") and ga.get("gachaCards") == 10 and ga.get("coins") == 100
                                        and (ga.get("owned") or 0) >= 6):

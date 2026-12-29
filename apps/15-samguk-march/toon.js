@@ -223,7 +223,8 @@
   function tRider(d, nat, lv, riding) {
     var gen = !d.soldier, skin = d.skin || SKIN, robe = d.robe, armored = gen ? !!d.arm : lv >= 2,
       armC = gen ? d.arm : (lv >= 3 ? NAT[nat].a : '#9AA7B2'), gold = gen || lv >= 3,
-      cape = d.awake ? (d.cape || NAT[nat].a) : gen ? d.cape : (lv >= 3 ? NAT[nat].a : 0), pd = d.awake ? 'gold' : gen ? (d.arm ? 'gold' : 0) : (lv >= 3 ? 'gold' : lv >= 2 ? 'steel' : 0), o = '';
+      cape = d.evo ? lt(d.evo[1], .62) : d.awake ? (d.cape || NAT[nat].a) : gen ? d.cape : (lv >= 3 ? NAT[nat].a : 0), pd = d.awake ? 'gold' : gen ? (d.arm ? 'gold' : 0) : (lv >= 3 ? 'gold' : lv >= 2 ? 'steel' : 0), o = '';
+    if (d.evo) o += tBanner(d.evo);
     if (cape) o += TP('M40 88 Q20 120 13 147 Q60 157 107 147 Q100 120 80 88Z', cape) + KL('M18 140 Q60 150 102 140', lt(cape, .7), 3);
     if (d.hat === 'scarf') o += TP('M84 28 Q114 40 110 88 Q101 74 92 66 Q97 50 78 40Z', d.hc);
     if (d.hat === 'fem' || d.hat === 'fem2') o += TP('M24 50 Q12 92 22 132 L44 124 Q34 90 40 52Z', HAIR, 4) + TP('M96 50 Q108 92 98 132 L76 124 Q86 90 80 52Z', HAIR, 4);   // v1.14.0 long hair behind
@@ -245,7 +246,7 @@
     o += TP('M42 88 Q25 94 23 118 L38 122 Q40 104 51 96Z', robe, 4.5, 4, 3) + TB(30, 122, 8.5, skin, 4.5);
     if (pd) o += pauldron(36, 92, pd);
     if (d.shield) o += tShield(d.shield, nat);
-    o += tWeapon(d.wpn);
+    o += d.evo || d.own ? '<g filter="url(#evg)">' + tWeapon(d.wpn) + '</g>' : tWeapon(d.wpn);
     if (d.flame) o += TL('M68 120 L118 98', 3, WOOD) + SP('M126 86 Q134 98 126 104 Q116 106 116 98 Q118 90 126 86Z', '#F28C28', 3) + TB(123, 98, 3.4, '#FFD24A', 2);
     o += TP('M69 92 Q90 92 101 110 L88 121 Q82 106 67 102Z', robe, 4.5, 4, 3);
     if (pd) o += pauldron(84, 92, pd);
@@ -255,28 +256,212 @@
     o += TC('ellipse', 'cx="60" cy="54" rx="35" ry="33"', skin, 5, 8, 6) + G(41, 38, 10, 6);
     if (d.hat === 'helm' || d.hat === 'scarf') o += SP('M26 52 Q24 68 31 74 L35 56Z M94 52 Q96 68 89 74 L85 56Z', HAIR, 3);
     o += tFace(d, skin) + tHat(d, lv);
-    if (d.awake) o += tAwake(nat, cape);
+    if (d.evo) o += tEvo(d.evo, cape);
+    else if (d.awake) o += tAwake(nat, cape, d.tier, d.own);
     return o;
   }
   /* 각성 (look 4 = Lv10): golden hems, a winged crest with a nation-colour gem. Baked into the image,
      so the battle pays nothing extra per frame. */
-  function tAwake(nat, cape) {
-    var o = '';
+  /* v1.31.0 (대표님 "등급별 각성 모습도 조금씩 달라야", "전설 각성이 더 멋있어야"): the crest grows with the grade.
+     일반 two short wings · 희귀 the full wings · 영웅 the full wings with a second feather row · 전설 three rows and a red
+     gem; the aura behind (tAura) steps up the same way: 일반 a soft glow, 희귀 glow and sparks, 영웅 the gold flame,
+     전설 sun rays, a halo behind the head and a white-hot flame inside the gold one. */
+  var WING = { common: 'M30 44 Q16 40 8 20 Q16 26 22 24 Q16 14 20 4 Q26 18 32 22 Q32 32 38 38Z',
+    full: 'M27 44 Q6 40 -8 8 Q4 18 12 18 Q0 4 2 -12 Q12 8 22 12 Q18 0 24 -8 Q28 18 38 36Z',
+    top: 'M26 40 Q0 30 -14 -14 Q-2 -2 6 -2 Q-6 -18 -4 -34 Q8 -12 16 -8 Q12 -24 20 -34 Q24 -4 34 26Z' };
+  function tAwake(nat, cape, tier, own) {
+    var o = '', rank = { common: 0, soldier: 1, rare: 1, hero: 2, legend: 3 }[tier] == null ? 1 : { common: 0, soldier: 1, rare: 1, hero: 2, legend: 3 }[tier];
     if (cape) o += KL('M15 144 Q60 156 105 144', GOLD, 6);
     o += KL('M28 138 Q60 148 92 138', GOLD, 5) + KL('M36 87 Q60 79 84 87', GOLD, 4);
-    var wing = 'M27 44 Q6 40 -8 8 Q4 18 12 18 Q0 4 2 -12 Q12 8 22 12 Q18 0 24 -8 Q28 18 38 36Z';
+    if (rank >= 3) o += TP(WING.top, GOLD, 4, 3, 3) + '<g transform="translate(120 0) scale(-1 1)">' + TP(WING.top, GOLD, 4, 3, 3) + '</g>';
+    if (rank >= 2) o += '<g transform="translate(-6 -6)">' + TP(WING.full, lt(GOLD, 1.25), 4, 3, 3) + '</g><g transform="translate(126 -6) scale(-1 1)">' + TP(WING.full, lt(GOLD, 1.25), 4, 3, 3) + '</g>';
+    var wing = rank === 0 ? WING.common : WING.full;
     o += TP(wing, GOLD, 4, 3, 3) + '<g transform="translate(120 0) scale(-1 1)">' + TP(wing, GOLD, 4, 3, 3) + '</g>';
-    o += TL('M24 42 Q60 28 96 42', 6, GOLD) + SP('M60 18 L71 33 L60 46 L49 33Z', GOLD, 3.5) + TB(60, 33, 5.5, NAT[nat].A, 2.5);
+    if (own) o += KL('M12 18 Q20 26 30 30', own[1], 2.6) + KL('M108 18 Q100 26 90 30', own[1], 2.6);   // wing veins in the hero's colour
+    o += TL('M24 42 Q60 28 96 42', 6, GOLD) + SP('M60 18 L71 33 L60 46 L49 33Z', GOLD, 3.5) + TB(60, 33, 5.5, own ? own[1] : rank >= 3 ? '#D23A2E' : NAT[nat].A, 2.5);
     return o;
   }
-  function tAura(cx) {   // flames and a soft golden glow behind the figure, in frame units
+  function tAura(cx, tier, own) { return tAura0(cx, tier) + (own ? tOwn(cx, own) : ''); }
+  /* v1.31.0 (대표님 "케릭터별 각성 모습이 다 똑같아"): from Lv10 each hero already wears its own colour: a glow and its
+     motif around the figure, the crest gem and wing veins, and a glow on the weapon; ★3 adds the banner, horns and cape. */
+  function tOwn(cx, ev) {
+    var c = ev[1], hi = lt(c, 1.6), id = uid('ow');
+    return '<defs><radialGradient id="' + id + '"><stop offset=".2" stop-color="' + hi + '" stop-opacity=".55"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>' +
+      '<filter id="evg" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="2.4" flood-color="' + hi + '"/><feDropShadow dx="0" dy="0" stdDeviation="1.2" flood-color="' + c + '"/></filter></defs>' +
+      '<g transform="translate(' + cx + ' 0)"><ellipse cx="0" cy="44" rx="30" ry="40" fill="url(#' + id + ')"/>' + tMotif(ev[2], c, hi) + '</g>';
+  }
+  function tAura0(cx, tier) {   // flames and a soft golden glow behind the figure, in frame units; v1.31.0: by grade
+    var rank = { common: 0, soldier: 1, rare: 1, hero: 2, legend: 3 }[tier]; if (rank == null) rank = 1;
+    if (rank === 0) return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFDE8"/><stop offset=".6" stop-color="#FFE38A" stop-opacity=".6"/><stop offset="1" stop-color="#FFD24A" stop-opacity="0"/></radialGradient></defs>' +
+      '<ellipse cx="' + cx + '" cy="44" rx="34" ry="46" fill="url(#aw)"/>';
+    var flame = '<path d="M-27 74 Q-42 52 -30 30 Q-30 44 -24 46 Q-34 18 -18 -4 Q-18 14 -10 16 Q-14 -14 2 -32 Q0 -10 12 -4 Q14 -14 20 -18 Q18 6 26 18 Q32 14 32 6 Q40 30 30 46 Q36 46 38 40 Q40 62 27 74Z"';
+    var sparks = ''; [[-30, -6], [30, -18], [-34, 34], [34, 26]].forEach(function (p) { sparks += '<path d="M' + p[0] + ' ' + (p[1] - 5) + ' L' + (p[0] + 1.6) + ' ' + (p[1] - 1.6) + ' L' + (p[0] + 5) + ' ' + p[1] + ' L' + (p[0] + 1.6) + ' ' + (p[1] + 1.6) + ' L' + p[0] + ' ' + (p[1] + 5) + ' L' + (p[0] - 1.6) + ' ' + (p[1] + 1.6) + ' L' + (p[0] - 5) + ' ' + p[1] + ' L' + (p[0] - 1.6) + ' ' + (p[1] - 1.6) + 'Z" fill="#FFF6C8" stroke="#F0C040" stroke-width="1"/>'; });
+    if (rank === 1) return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFDE8"/><stop offset=".55" stop-color="#FFD24A" stop-opacity=".8"/><stop offset="1" stop-color="#FF9A1F" stop-opacity="0"/></radialGradient></defs>' +
+      '<g transform="translate(' + cx + ' 0)"><ellipse cx="0" cy="40" rx="36" ry="50" fill="url(#aw)"/>' + sparks + '</g>';
+    if (rank >= 3) {   // 전설: sun rays, a white-hot inner flame inside the gold one, and sparks
+      var rays = ''; for (var a = 0; a < 12; a++) { var r1 = a * 30 * Math.PI / 180, r2 = r1 + .16; rays += 'M0 30 L' + (Math.sin(r1) * 62).toFixed(1) + ' ' + (30 - Math.cos(r1) * 62).toFixed(1) + ' L' + (Math.sin(r2) * 62).toFixed(1) + ' ' + (30 - Math.cos(r2) * 62).toFixed(1) + 'Z '; }
+      return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#FFE38A" stop-opacity=".95"/><stop offset="1" stop-color="#FF7A1F" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="awr"><stop offset="0" stop-color="#FFF6C8" stop-opacity=".9"/><stop offset="1" stop-color="#FFD24A" stop-opacity="0"/></radialGradient></defs>' +
+        '<g transform="translate(' + cx + ' 0)"><path d="' + rays + '" fill="url(#awr)"/><ellipse cx="0" cy="40" rx="40" ry="56" fill="url(#aw)"/>' +
+        '<circle cx="0" cy="18" r="27" fill="none" stroke="' + GOLD + '" stroke-width="3" opacity=".9"/><circle cx="0" cy="18" r="31" fill="none" stroke="#FFF2B0" stroke-width="1.4" opacity=".8"/>' +
+        '<g transform="translate(0 -4) scale(1.18 1.12)">' + flame + ' fill="#FF8A1F" opacity=".6" stroke="#FFE38A" stroke-width="1.6"/></g>' +
+        flame + ' fill="#FFC21F" opacity=".75" stroke="#FFF2B0" stroke-width="1.6"/>' +
+        '<g transform="translate(0 14) scale(.62 .6)">' + flame + ' fill="#FFFDE8" opacity=".75"/></g>' + sparks + '</g>';
+    }
     return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFDE8"/><stop offset=".55" stop-color="#FFD24A" stop-opacity=".85"/><stop offset="1" stop-color="#FF9A1F" stop-opacity="0"/></radialGradient></defs>' +
       '<g transform="translate(' + cx + ' 0)"><ellipse cx="0" cy="40" rx="37" ry="52" fill="url(#aw)"/>' +
       '<path d="M-27 74 Q-42 52 -30 30 Q-30 44 -24 46 Q-34 18 -18 -4 Q-18 14 -10 16 Q-14 -14 2 -32 Q0 -10 12 -4 Q14 -14 20 -18 Q18 6 26 18 Q32 14 32 6 Q40 30 30 46 Q36 46 38 40 Q40 62 27 74Z" fill="#FFC21F" opacity=".55" stroke="#FFF2B0" stroke-width="1.6"/></g>';
   }
-  function toonUnit(d, nat, lv) {
-    var awake = lv >= 4;
-    if (awake) { var c = {}; for (var key in d) c[key] = d[key]; c.awake = 1; d = c; lv = 3; }
+  /* v1.31.0 진화 완성 (look 5 = Lv10 ★3): every hero's own final form. EVO[id] = [the hero's own character on a back
+     banner, the hero's colour, the aura's motif]. Nothing here is shared between two heroes: the character is unique
+     (tested), and the cape, horned crest, gem, weapon glow, base ring and aura all take that hero's colour. */
+  var EVO = {
+    guanyu: ['關', '#12A58A', 'flame'],
+    zhugeliang: ['亮', '#7A5BD6', 'star'],
+    caocao: ['操', '#6B3FA0', 'bolt'],
+    simayi: ['懿', '#3E4C8A', 'star'],
+    zhouyu: ['周', '#E2563A', 'flame'],
+    liubei: ['劉', '#3FAE5A', 'petal'],
+    zhangfei: ['飛', '#4B3A8C', 'bolt'],
+    zhaoyun: ['趙', '#3A9BE0', 'wave'],
+    machao: ['超', '#D8E4F0', 'bolt'],
+    huangzhong: ['忠', '#E0A020', 'flame'],
+    xiahoudun: ['惇', '#2F5FA8', 'flame'],
+    zhangliao: ['遼', '#5A7FD8', 'bolt'],
+    xuchu: ['許', '#B5552B', 'flame'],
+    dianwei: ['韋', '#8A2E22', 'flame'],
+    xiahouyuan: ['淵', '#2E8CB8', 'wave'],
+    sunquan: ['權', '#C8312A', 'petal'],
+    ganning: ['甘', '#E8862A', 'wave'],
+    taishici: ['慈', '#C24A7A', 'bolt'],
+    lumeng: ['呂', '#A23434', 'star'],
+    huanggai: ['蓋', '#D0602A', 'flame'],
+    weiyan: ['延', '#7A2E6E', 'bolt'],
+    luxun: ['陸', '#F2703A', 'flame'],
+    xuhuang: ['徐', '#4A6E9A', 'bolt'],
+    pangtong: ['統', '#8A6A3A', 'star'],
+    guanping: ['平', '#2E9C78', 'flame'],
+    jiangwei: ['姜', '#2BA0A8', 'star'],
+    yanyan: ['顏', '#B08A2E', 'flame'],
+    fazheng: ['法', '#5E6FB8', 'star'],
+    huangyueying: ['月', '#D07A2E', 'petal'],
+    wangping: ['王', '#6E8A3E', 'wave'],
+    liyan: ['嚴', '#5A7A5A', 'wave'],
+    wuyi: ['吳', '#4E9A6E', 'petal'],
+    guanyinping: ['銀', '#E06A9A', 'petal'],
+    zhangyi: ['翼', '#3E8E4E', 'bolt'],
+    liaohua: ['廖', '#A0783A', 'flame'],
+    fuqian: ['傅', '#8A3A3A', 'flame'],
+    madai: ['岱', '#6A8AB0', 'wave'],
+    guanxing: ['興', '#1E8E7A', 'flame'],
+    zhangbao: ['苞', '#5A4A9E', 'bolt'],
+    huangquan: ['衡', '#8AA03A', 'star'],
+    chendao: ['到', '#7A8A9A', 'bolt'],
+    wuban: ['班', '#3E7A8A', 'wave'],
+    masu: ['謖', '#9A7AB8', 'star'],
+    maliang: ['良', '#C8C8D8', 'star'],
+    jiangwan: ['琬', '#6AA07A', 'petal'],
+    guojia: ['郭', '#5A8AD0', 'star'],
+    xunyu: ['荀', '#9E6AB8', 'petal'],
+    caoren: ['仁', '#3A5A8A', 'wave'],
+    zhanghe: ['郃', '#4A8AC8', 'wave'],
+    pangde: ['德', '#6A6A7A', 'flame'],
+    wangyi: ['異', '#C05A8A', 'petal'],
+    caohong: ['洪', '#2E6EB8', 'flame'],
+    lidian: ['李', '#4A7AA0', 'star'],
+    manchong: ['滿', '#5A6AA0', 'wave'],
+    yujin: ['于', '#6A7A8A', 'bolt'],
+    yuejin: ['樂', '#E08A3A', 'flame'],
+    caozhang: ['彰', '#C8A030', 'bolt'],
+    wenpin: ['文', '#3A7AA0', 'wave'],
+    caochun: ['純', '#2A4A9A', 'bolt'],
+    xiahouba: ['霸', '#3A6ACA', 'flame'],
+    caoxiu: ['休', '#4A9AD0', 'wave'],
+    haozhao: ['郝', '#6A5A8A', 'star'],
+    caopi: ['丕', '#7A4AB0', 'star'],
+    chentai: ['陳', '#5A8AA0', 'bolt'],
+    zhenji: ['甄', '#A8C8F0', 'petal'],
+    caiwenji: ['蔡', '#D8A8E0', 'star'],
+    jiaxu: ['賈', '#4A4A6A', 'star'],
+    sunce: ['策', '#F04A3A', 'bolt'],
+    lusu: ['魯', '#C07A4A', 'petal'],
+    sunjian: ['堅', '#B8302A', 'flame'],
+    zhoutai: ['泰', '#A84A3A', 'flame'],
+    chengpu: ['程', '#C8603A', 'wave'],
+    sunshangxiang: ['香', '#F07AA0', 'petal'],
+    daqiao: ['喬', '#F0A0B8', 'petal'],
+    handang: ['韓', '#C0503A', 'wave'],
+    xusheng: ['盛', '#D07A5A', 'wave'],
+    zhuran: ['然', '#E0503A', 'flame'],
+    lingtong: ['凌', '#E05A6A', 'bolt'],
+    dingfeng: ['丁', '#C8704A', 'wave'],
+    panzhang: ['潘', '#9A5A3A', 'flame'],
+    sunhuan: ['桓', '#D05A4A', 'bolt'],
+    zhuhuan: ['朱', '#E0403A', 'flame'],
+    chenwu: ['武', '#B0603A', 'bolt'],
+    sunshao: ['韶', '#E07A6A', 'wave'],
+    jiangqin: ['欽', '#C0604A', 'wave'],
+    zhuzhi: ['治', '#D08A6A', 'star'],
+    dongxi: ['董', '#A0504A', 'wave'],
+    xiaoqiao: ['小', '#F0B0C8', 'petal'],
+    bulianshi: ['步', '#E890B0', 'petal'],
+    zhangzhao: ['昭', '#B07A7A', 'star']
+  };
+  function tBanner(ev) {   // 등 깃발 behind the left shoulder: a swallow-tailed banner with the hero's character
+    var c = ev[1], o = TL('M18 112 V-66', 4.5, '#5B3A22') + TB(18, -68, 4.5, GOLD, 3);
+    o += TP('M17 -62 H-10 V-8 L-1.5 -15 L3.5 -6 L9 -15 L17 -8Z', c, 4, 3, 3) + KL('M14 -59 H-7 V-14', lt(c, 1.45), 2.2);
+    o += '<text x="3.5" y="-26" text-anchor="middle" font-family="\'Noto Serif CJK KR\',\'Noto Serif CJK SC\',\'Noto Sans CJK KR\',\'Songti SC\',\'PingFang SC\',serif" font-size="22" font-weight="900" fill="#FFFFFF" stroke="' + O + '" stroke-width="3.4" paint-order="stroke" stroke-linejoin="round">' + ev[0] + '</text>';
+    return '<g transform="translate(0 10)">' + o + '</g>';
+  }
+  function tEvo(ev, cape) {   // gold hems, a horned crest in the hero's colour with a gold edge, a gem of that colour
+    var c = ev[1], o = '';
+    if (cape) o += KL('M15 144 Q60 156 105 144', GOLD, 6);
+    o += KL('M28 138 Q60 148 92 138', GOLD, 5) + KL('M36 87 Q60 79 84 87', GOLD, 4);
+    var horn = 'M34 42 Q8 30 6 -22 Q14 -6 22 0 Q18 -26 30 -44 Q30 -14 44 14 Q46 30 42 40Z';
+    o += TP(horn, c, 4, 3, 3) + KL('M30 -38 Q30 -12 40 12', GOLD, 2.6) + '<g transform="translate(120 0) scale(-1 1)">' + TP(horn, c, 4, 3, 3) + KL('M30 -38 Q30 -12 40 12', GOLD, 2.6) + '</g>';
+    o += TL('M24 42 Q60 28 96 42', 6, GOLD) + SP('M60 12 L73 31 L60 48 L47 31Z', GOLD, 3.5) + TB(60, 31, 7, c, 2.6) + '<circle cx="57.5" cy="28.5" r="2.2" fill="#FFFFFF" opacity=".8"/>';
+    o += TB(60, 104, 6, c, 2.6);   // chest gem over the gold boss
+    return o;
+  }
+  function tMotif(m, c, hi) {   // one of five motifs around the figure in the hero's colour (frame units, centred on the figure)
+    var o = '';
+    var st = ' fill="' + c + '" opacity=".72" stroke="' + hi + '" stroke-width="1.4" stroke-linejoin="round"';
+    if (m === 'flame') o += '<path d="M-27 74 Q-42 52 -30 30 Q-30 44 -24 46 Q-34 18 -18 -4 Q-18 14 -10 16 Q-14 -14 2 -32 Q0 -10 12 -4 Q14 -14 20 -18 Q18 6 26 18 Q32 14 32 6 Q40 30 30 46 Q36 46 38 40 Q40 62 27 74Z"' + st + '/>';
+    else if (m === 'bolt') [[-30, 2, 1], [24, -6, -1], [-22, 44, 1], [30, 36, -1]].forEach(function (b) {
+      o += '<path transform="translate(' + b[0] + ' ' + b[1] + ') scale(' + b[2] + ' 1)" d="M4 -14 L-6 4 L0 4 L-5 18 L8 -2 L2 -2 L8 -14Z"' + st + '/>';
+    });
+    else if (m === 'star') [[-28, -4, 7], [26, -14, 9], [-32, 40, 5], [32, 30, 6], [0, -30, 6]].forEach(function (s2) {
+      var r = s2[2], q = r * .32;
+      o += '<path d="M' + s2[0] + ' ' + (s2[1] - r) + ' Q' + (s2[0] + q) + ' ' + (s2[1] - q) + ' ' + (s2[0] + r) + ' ' + s2[1] + ' Q' + (s2[0] + q) + ' ' + (s2[1] + q) + ' ' + s2[0] + ' ' + (s2[1] + r) +
+        ' Q' + (s2[0] - q) + ' ' + (s2[1] + q) + ' ' + (s2[0] - r) + ' ' + s2[1] + ' Q' + (s2[0] - q) + ' ' + (s2[1] - q) + ' ' + s2[0] + ' ' + (s2[1] - r) + 'Z"' + st + '/>';
+    });
+    else if (m === 'petal') [[-30, 0, 30], [28, -10, -40], [-30, 44, 70], [31, 34, -20], [-6, -28, 10], [12, 62, 50]].forEach(function (p) {
+      o += '<path transform="translate(' + p[0] + ' ' + p[1] + ') rotate(' + p[2] + ')" d="M0 -8 Q7 -2 0 8 Q-7 -2 0 -8Z"' + st + '/>';
+    });
+    else o += '<path d="M-36 66 Q-44 40 -30 20 Q-24 34 -14 30 Q-26 10 -12 -10 Q-6 6 4 4 Q-4 -16 10 -30 Q12 -10 22 -6 Q16 10 30 18 Q40 30 34 50 Q28 40 22 46 Q36 58 30 72Z"' + st + '/>' +
+      '<path d="M-30 58 Q-22 50 -14 58 Q-6 66 2 58 M6 60 Q14 52 22 60" fill="none" stroke="' + hi + '" stroke-width="2.2" stroke-linecap="round"/>';
+    return o;
+  }
+  function tEvoAura(cx, ev, tier) {   // the hero's colour behind the figure, and one of five motifs around it, in frame units
+    var c = ev[1], m = ev[2], hi = lt(c, 1.6), id = uid('ea'), big = tier === 'legend';
+    var o = '<defs><radialGradient id="' + id + '"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="' + hi + '" stop-opacity=".9"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>' +
+      '<filter id="evg" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="' + hi + '"/><feDropShadow dx="0" dy="0" stdDeviation="1.5" flood-color="' + c + '"/></filter></defs>';
+    o += '<g transform="translate(' + cx + ' 0)">';
+    if (big || tier === 'hero') {   // 영웅 a ring of light, 전설 rays in the hero's colour as well
+      if (big) { var rays = ''; for (var a = 0; a < 12; a++) { var r1 = a * 30 * Math.PI / 180, r2 = r1 + .16; rays += 'M0 30 L' + (Math.sin(r1) * 64).toFixed(1) + ' ' + (30 - Math.cos(r1) * 64).toFixed(1) + ' L' + (Math.sin(r2) * 64).toFixed(1) + ' ' + (30 - Math.cos(r2) * 64).toFixed(1) + 'Z '; }
+        o += '<path d="' + rays + '" fill="' + hi + '" opacity=".55"/>'; }
+      o += '<circle cx="0" cy="20" r="' + (big ? 33 : 29) + '" fill="none" stroke="' + hi + '" stroke-width="' + (big ? 3 : 2) + '" opacity=".85"/>';
+    }
+    o += '<ellipse cx="0" cy="40" rx="' + (big ? 42 : 38) + '" ry="' + (big ? 58 : 54) + '" fill="url(#' + id + ')"/>';
+    o += tMotif(m, c, hi);
+    return o + '</g>';
+  }
+  function toonUnit(d, nat, lv, id, tier) {
+    var awake = lv >= 4, ev = lv >= 5 && !d.soldier ? EVO[id] : null;
+    var own = awake && !d.soldier ? EVO[id] : null;
+    if (awake) { var c = {}; for (var key in d) c[key] = d[key]; c.awake = 1; if (ev) c.evo = ev; if (own) c.own = own; d = c; lv = 3; }
+    var aura = function (cx) { return ev ? tEvoAura(cx, ev, tier) : tAura(cx, tier, own); };
+    if (awake) d.tier = tier;
     if (!d.soldier) lv = 3;
     var A = NAT[nat].A, o = '';
     if (d.horse) {
@@ -285,15 +470,16 @@
       var rc = lt(d.robe, .8);
       o += TL('M58 92 Q74 100 70 122', 11, rc) + TC('rect', 'x="60" y="118" width="18" height="13" rx="6"', '#33261D', 4.5, 3, 2) + KL('M62 131 h15', GOLD, 3.5);
       o += KL('M124 79 Q104 96 87 90', '#6B4426', 3);
-      return (awake ? tAura(32) : '') + '<g transform="translate(3.6 11) scale(.44)">' + o + '</g>';
+      return (awake ? aura(32) : '') + '<g transform="translate(3.6 11) scale(.44)">' + o + '</g>';
     }
     o += '<ellipse cx="60" cy="160" rx="48" ry="8" fill="#000" opacity=".2"/><ellipse cx="60" cy="152" rx="46" ry="12" fill="' + lt(A, .55) + '" stroke="' + O + '" stroke-width="5"/>';
     o += TC('ellipse', 'cx="60" cy="146" rx="46" ry="12"', A, 5, 4, 3);
     if (!d.soldier) o += '<ellipse cx="60" cy="146" rx="37" ry="7.5" fill="none" stroke="' + GOLD + '" stroke-width="3"/>';
     else if (lv >= 3) o += SP('M60 139 l3 6 6.5 .6 -5 4.4 1.6 6.4 -6.1 -3.4 -6.1 3.4 1.6 -6.4 -5 -4.4 6.5 -.6z', GOLD, 2.4);
     if (awake) o += '<ellipse cx="60" cy="150" rx="52" ry="14" fill="none" stroke="' + GOLD + '" stroke-width="5"/>';
+    if (ev) o += '<ellipse cx="60" cy="150" rx="58" ry="17" fill="none" stroke="' + ev[1] + '" stroke-width="4"/>';
     o += tRider(d, nat, lv, false);
-    return (awake ? tAura(30) : '') + '<g transform="scale(.5)">' + o + '</g>';
+    return (awake ? aura(30) : '') + '<g transform="scale(.5)">' + o + '</g>';
   }
 
   /* ---------- 장수 90명 (v1.14.0) · 고전 소설 속 특징(얼굴·수염·모자·무기)만 · 오리지널 그림 ---------- */
@@ -780,9 +966,13 @@
   function svgDoc(vb, w, h, body) {
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '" width="' + w + '" height="' + h + '">' + defs() + body + '</svg>';
   }
+  function tierOf(id) {   // the grade from units.js when it is loaded (the page loads it first)
+    var Us = typeof SamgukUnits !== 'undefined' ? SamgukUnits : root.SamgukUnits;
+    return Us && Us.BY_ID && Us.BY_ID[id] ? Us.BY_ID[id].tier : '';
+  }
   function unitSvg(id, nat, look) {
     var B = UNIT_BOX;
-    return svgDoc(B.x + ' ' + B.y + ' ' + B.w + ' ' + B.h, B.w * 4, B.h * 4, toonUnit(defOf(id, nat), nat, look || 1));
+    return svgDoc(B.x + ' ' + B.y + ' ' + B.w + ' ' + B.h, B.w * 4, B.h * 4, toonUnit(defOf(id, nat), nat, look || 1, id, tierOf(id)));
   }
   function castleSvg(lv, nat, dmg) { return svgDoc('0 0 390 106', 390 * 3, 106 * 3, castle(lv, nat, dmg || 0)); }
   function groundSvg(field, W, H) { return svgDoc('0 0 ' + W + ' ' + H, W * 2, H * 2, ground(field, W, H)); }
@@ -807,9 +997,10 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.30.0',
+    VERSION: '1.31.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
+    EVO: EVO,
     unitSvg: unitSvg, castleSvg: castleSvg, groundSvg: groundSvg,
     unit: function (id, nat, look) { look = look || 1; nat = nz(nat); return image('u|' + id + '|' + nat + '|' + look, function () { return unitSvg(id, nat, look); }); },
     castle: function (lv, nat, dmg) { nat = nz(nat); return image('c|' + lv + '|' + nat + '|' + dmg, function () { return castleSvg(lv, nat, dmg); }); },

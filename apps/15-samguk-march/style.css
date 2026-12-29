@@ -2525,3 +2525,51 @@ html.mm-calm .boss-cut.is-on { animation: bcFade 1.9s linear both; }
 .st-face { flex: none; width: 56px; height: 56px; border: 2px solid var(--edge, #1C2A44); border-radius: 50%; background: #DCEBFF; object-fit: cover; object-position: center 20%; }
 .st-who { display: block; font-size: 14px; font-weight: 900; color: #1C4F8A; }
 .story-card .btn-main { width: 100%; }
+
+/* v1.31.0 고른 곳 표시가 방패 모양 그대로 (대표님 12-29 "동그라미 말고 오각형에 딱 맞춰서"):
+   the pulsing ring around the next place was a circle (border-radius 50%) around the shield. It is now the shield's own
+   outline, drawn 4.5 units outside it, so the gold ring and its pulse trace the pentagon. A focused place glows along the
+   shield (drop-shadow follows the shape) instead of a square outline; a locked place's lock no longer wears a ring. */
+.stages .stage-btn.is-next:not(.is-locked)::after { inset: -6px; left: -6px; top: -6px; width: auto; height: auto; margin: 0; border: 0; border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5.75 -5.8 55.5 65.6' preserveAspectRatio='none'%3E%3Cpath d='M1.5 -1.5H42.5V37.95L22 57.17L1.5 37.95Z' fill='none' stroke='%23F0C040' stroke-width='3.2' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0 2px rgba(247, 197, 49, .9)); }
+.stages .stage-btn.is-locked.is-next::after { border: 0; border-radius: 0; animation: none; }
+.stages .stage-btn:focus-visible { outline: none; }
+.stages .stage-btn:not(.is-on):focus-visible { filter: drop-shadow(0 0 0 #FFFFFF) drop-shadow(0 0 3px #FFE27A) drop-shadow(0 0 7px rgba(247, 197, 49, .95)) drop-shadow(0 3px 0 rgba(14, 35, 80, .45)); }
+
+/* v1.31.0 전체화면 */
+.chip-btn#fsBtn[hidden], .pause-toggle#pFsBtn[hidden] { display: none; }
+@media (max-width: 359px) { .bar .chip-btn { padding: 0 10px; } .app .bar .mm-lang-btn { padding: 0 9px; } }
+
+/* v1.31.0 뒤로 버튼이 늘 보이게 (대표님 12-29 "모바일에서 되돌아가는 버튼이 안 보일 때가 있음"): the top bar scrolled away with the
+   page, so a long 장수 도감 or 모집 list hid the back button. On the four screens with a back button the bar now stays at the top.
+   The page is drawn under the notch (viewport-fit=cover), so every bar also clears the status bar / notch in full screen and from the home screen. */
+.screen--prep > .bar, .screen--roster > .bar, .screen--gacha > .bar, .screen--scheme > .bar { position: sticky; top: 0; z-index: 7; }
+.app > .screen > .bar { box-sizing: border-box; height: calc(56px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
+.app > .screen--start > .bar { height: calc(52px + env(safe-area-inset-top)); }
+/* v1.31.0 관리자 모드 버튼 */
+.adm-act { min-height: 44px; padding: 0 12px; border: 2px solid #5B36B8; border-radius: 10px; background: #5B36B8; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; }
+/* v1.31.0 10회 모집: ten cards on one board in the reveal frame */
+.g-reveal.g-multi { display: block; min-height: 0; padding: 12px 10px 14px; cursor: pointer; }
+.g-reveal.g-multi .g-mhead { margin: 0 0 8px; color: #FFFFFF; font-size: 16px; font-weight: 900; text-align: center; -webkit-text-stroke: 3px #0E2350; paint-order: stroke fill; }
+.g-mgrid { margin: 0; gap: 6px; }
+.g-mgrid .g-card { padding: 4px 2px 5px; }
+.g-mgrid .g-card canvas { width: 100%; height: auto; aspect-ratio: 1; max-width: 64px; }
+.g-reveal .g-mgrid b.g-mtier { display: block; margin: 0 0 2px; padding: 1px 7px; border-radius: 9px; background: #FFFFFF; font-size: 11px; line-height: 1.25; color: #4A3A28; }
+.g-reveal .g-mgrid .tier-rare .g-mtier { color: #1F5A99; }
+.g-reveal .g-mgrid .tier-hero .g-mtier { color: #5E3A98; }
+.g-reveal .g-mgrid .tier-legend .g-mtier { color: #8A5A00; background: #FFE7A0; }
+.g-mgrid .g-mname { display: block; max-width: 100%; overflow: hidden; font-size: 12px; font-weight: 900; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; color: #2B2118; }
+.g-mgrid .g-card > span:last-child { font-size: 11px; }
+.g-mgrid.is-fast .g-card { animation: gmIn .26s var(--d, 0ms) cubic-bezier(.2, 1.5, .4, 1) both; }
+.g-mgrid.is-fast .g-card.is-best { animation: gmIn .26s var(--d, 0ms) cubic-bezier(.2, 1.5, .4, 1) both, gmBest .9s calc(var(--d, 0ms) + 260ms) ease-out both; }
+.g-mgrid.is-done .g-card { animation: none; }
+.g-mgrid .g-card.is-best { box-shadow: 0 0 0 3px #FFE27A, 0 0 14px rgba(255, 210, 74, .9); }
+@keyframes gmIn { from { opacity: 0; transform: translateY(14px) scale(.4); } 60% { opacity: 1; transform: translateY(-2px) scale(1.1); } to { opacity: 1; transform: none; } }
+@keyframes gmBest { 0% { filter: brightness(1.6); } 100% { filter: none; } }
+html.mm-calm .g-mgrid.is-fast .g-card, html.mm-calm .g-mgrid.is-fast .g-card.is-best { animation: gCalmIn .45s var(--d, 0ms) ease-out both; }
+/* v1.31.0 병사 진화 단계 · 총 장수 수 */
+.cx-total { margin: 0 0 6px; font-size: 16px; font-weight: 900; color: var(--ink); }
+.line-step.is-on { box-shadow: 0 0 0 3px #F0C040; }
+.line-step .line-on { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); padding: 1px 6px; border-radius: 8px; background: #D2432F; color: #FFFFFF; font-size: 11px; font-weight: 900; white-space: nowrap; }
+.line-step { position: relative; }

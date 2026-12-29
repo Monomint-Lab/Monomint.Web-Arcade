@@ -166,9 +166,26 @@
 
   /* ---------- record ---------- */
   var STORE = 'monomint.samguk.v1';
-  function loadRec() {
+  /* v1.31.0 병사 진화 단계 (대표님 12-29 "궁병 노병 연노병 이런 식으로", 1번 "계열을 하나로 묶어 진화"): each 병과 line is one
+     soldier in the codex and the bench. 진화 (the old 훈련) takes it to the next stage; any stage already reached can be
+     chosen to march (rec.lineSel), because each stage keeps its own job. Only the last stage awakens at Lv10.
+     A line is in the line-up at most once (an old record that held two stages of one line keeps the first). */
+  function loadRec(key) { return lineFix(loadRec0(key)); }
+  function lineFix(r) {
+    var seen = {}, sel = {};
+    for (var k in U.LINES) { var v = r.lineSel && r.lineSel[k]; if (v && U.LINES[k].indexOf(v) >= 0 && r.owned[v]) sel[k] = v; }
+    r.team = r.team.filter(function (id) {
+      var at = U.lineOf(id); if (!at) return true;
+      if (seen[at.line]) return false;
+      seen[at.line] = 1; sel[at.line] = id; return true;
+    });
+    r.leads = r.leads.filter(function (id) { return r.team.indexOf(id) >= 0; });
+    r.lineSel = sel;
+    return r;
+  }
+  function loadRec0(key) {
     var r = null;
-    try { r = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { r = null; }
+    try { r = JSON.parse(localStorage.getItem(key || STORE) || 'null'); } catch (e) { r = null; }
     if (!r || typeof r !== 'object') r = {};
     var team = Array.isArray(r.team) ? r.team.filter(function (id, i, a) { return U.BY_ID[id] && a.indexOf(id) === i; }) : [];
     /* v1.12.0: a line-up is 1 to E.TEAM_MAX heroes (an old five stays as it was) */
@@ -218,7 +235,8 @@
       keep: Math.max(1, Math.min(E.KEEP_MAX, r.keepV === 2 ? (+r.keep || 1) : E.keepFromOld(r.keep))), keepV: 2,
       camp: E.campOf(r.camp),   // v1.25.0 군영 강화 (same storage key, one more field)
       /* v1.7.0 계략: owned stratagems and the (up to) two carried into battle. 군량보급 comes free. */
-      schemes: schemesOwned(r.schemes), slots: schemeSlots(r.slots, r.schemes) };
+      schemes: schemesOwned(r.schemes), slots: schemeSlots(r.slots, r.schemes),
+      lineSel: r.lineSel && typeof r.lineSel === 'object' ? r.lineSel : {} };
   }
   /* v1.12.0 장수 스킬: up to E.SKILL_SLOTS heroes whose special goes into battle; they must be in the line-up.
      An old record has none: the line-up's first heroes with a special fill the slots. */
@@ -247,30 +265,58 @@
      Hidden door: open the page with ?admin=mintgm, or tap the title emblem 7 times quickly.
      Everything is unlocked and coins and food run free, and NOTHING is written back: saveRec stops,
      so the real record (and any best stars) stays as it was. Leaving reloads the page from the real record. */
-  var ADMIN = null;
+  /* v1.31.0 (대표님 12-29 "관리자 모드 유지되게, 아님 저장되게", "다 만땅"): admin mode stays on until 끝내기 is pressed
+     twice (a flag in its own key survives reloads and stray taps), and what is done in it is kept in its own record
+     (ADMIN_STORE), never in the real one. Each time it opens, every currency is topped up again: coins, 뽑기권, and the
+     shards of every hero and soldier. Every hero, soldier, stratagem and place (campaign and both 세력 사건 roads) is open. */
+  var ADMIN = null, ADMIN_STORE = 'monomint.samguk.admin.v1', ADMIN_FLAG = 'monomint.samguk.adminOn';
+  var ADMIN_COINS = 9999999, ADMIN_TICKETS = 999, ADMIN_SHARDS = 9999;
+  function adminFill(r) {
+    U.UNITS.forEach(function (d) { r.owned[d.id] = true; r.shards[d.id] = Math.max(r.shards[d.id] || 0, ADMIN_SHARDS); });
+    r.coins = Math.max(r.coins, ADMIN_COINS); r.tickets = Math.max(r.tickets || 0, ADMIN_TICKETS);
+    E.SCHEME_IDS.forEach(function (id) { r.schemes[id] = true; });
+    STAGES.forEach(function (st) { r.stars[st.n] = Math.max(1, r.stars[st.n] || 0); });
+    EV_STAGES.forEach(function (st) { r.stars[st.n] = Math.max(1, r.stars[st.n] || 0); });
+    r.coach = true; r.guide = 3;
+    return r;
+  }
   function enterAdmin() {
     if (ADMIN) return;
     ADMIN = { field: '', food: true };
-    var r = JSON.parse(JSON.stringify(rec));
-    U.UNITS.forEach(function (d) { r.owned[d.id] = true; });
-    r.coins = 999999;
-    E.SCHEME_IDS.forEach(function (id) { r.schemes[id] = true; });
-    STAGES.forEach(function (st) { r.stars[st.n] = Math.max(1, r.stars[st.n] || 0); });
-    r.coach = true;
-    rec = r;
+    var had = null; try { had = localStorage.getItem(ADMIN_STORE); } catch (e) { had = null; }
+    rec = adminFill(had ? loadRec(ADMIN_STORE) : JSON.parse(JSON.stringify(rec)));
+    try { localStorage.setItem(ADMIN_FLAG, '1'); } catch (e) { /* private mode: admin lasts this visit */ }
+    saveRec();
   }
+  var leaveArm = 0;
   function leaveAdmin() {
+    var b = document.querySelector('#adminBar .adm-out');
+    if (Date.now() - leaveArm > 3000) {   // a first press only asks; a stray tap does not end admin mode
+      leaveArm = Date.now();
+      if (b) { b.textContent = t('admin.leaveSure'); setTimeout(function () { if (b.isConnected && Date.now() - leaveArm >= 3000) b.textContent = t('admin.leave'); }, 3100); }
+      return;
+    }
+    try { localStorage.removeItem(ADMIN_FLAG); } catch (e) { /* ignore */ }
     var q = location.search.replace(/[?&]admin=[^&]*/g, '').replace(/^&/, '?');
     location.replace(location.pathname + q + location.hash);
   }
+  /* 관리자: every hero to Lv10 ★3, to see each hero's final form and test the top of the growth path */
+  function adminMaxAll() {
+    U.UNITS.forEach(function (d) { rec.lv[d.id] = E.LV_MAX; if (d.tier !== 'soldier') rec.star[d.id] = E.STAR_MAX; });
+    saveRec(); renderStart();
+  }
+  function adminFresh() {   // back to the real record's levels, with everything open and full again
+    rec = adminFill(JSON.parse(JSON.stringify(loadRec())));
+    saveRec(); renderStart();
+  }
   function fieldPick(n) { return (ADMIN && ADMIN.field) || stg(n).field; }
-  if (/[?&]admin=mintgm(?:&|$)/.test(location.search)) enterAdmin();
+  var adminOn = false; try { adminOn = localStorage.getItem(ADMIN_FLAG) === '1'; } catch (e) { adminOn = false; }
+  if (adminOn || /[?&]admin=mintgm(?:&|$)/.test(location.search)) enterAdmin();
   function saveRec() {
-    if (ADMIN) return;   // admin mode never writes the record
     var out = {}; for (var k in rec) out[k] = rec[k];
     out.owned = Object.keys(rec.owned).filter(function (id) { return rec.owned[id]; });
     out.schemes = Object.keys(rec.schemes).filter(function (id) { return rec.schemes[id]; });
-    try { localStorage.setItem(STORE, JSON.stringify(out)); } catch (e) { /* private mode: play on */ }
+    try { localStorage.setItem(ADMIN ? ADMIN_STORE : STORE, JSON.stringify(out)); } catch (e) { /* private mode: play on */ }   // admin mode never writes the real record
   }
   function lvOf(id) { return rec.lv[id] || 1; }
   /* the first win of each day pays a little extra: a reason to come back tomorrow */
@@ -474,13 +520,30 @@
   }
   /* soldiers dress up with level (1-3 plain, 4-6 veteran, 7+ elite); heroes always full gear.
      Look 4 is 각성, the max level, for both. */
-  function lookOf(lv) { return lv >= E.LV_MAX ? 4 : lv >= 7 ? 3 : lv >= 4 ? 2 : 1; }
-  function awake(id) { return lvOf(id) >= E.LV_MAX; }
+  /* v1.31.0: look 5 is 진화 완성 (Lv10 and ★3): each hero's own final form (toon.js EVO) */
+  function lookOf(lv, star) { return lv >= E.LV_MAX ? (star >= E.STAR_MAX ? 5 : 4) : lv >= 7 ? 3 : lv >= 4 ? 2 : 1; }
+  function lastStage(id) { var at = U.lineOf(id); return !at || at.step === U.LINES[at.line].length - 1; }
+  function awake(id) { return lvOf(id) >= E.LV_MAX && lastStage(id); }   // v1.31.0: a soldier awakens only at its line's last stage
+  function lookFor(id, lv, star) { var lk = lookOf(lv, star); return lk >= 4 && !lastStage(id) ? 3 : lk; }
+  function lineHead(line) {   // the stage of this line that marches (and shows in the codex and the bench)
+    var L = U.LINES[line], v = rec.lineSel && rec.lineSel[line];
+    if (v && rec.owned[v]) return v;
+    for (var i = L.length - 1; i >= 0; i--) if (rec.owned[L[i]]) return L[i];
+    return L[0];
+  }
+  function lineCard(d) { var at = d.tier === 'soldier' && U.lineOf(d.id); return !at || lineHead(at.line) === d.id; }
+  function setLineStage(id) {   // march with this stage of its line: it takes the place of any other stage in the line-up
+    var at = U.lineOf(id); if (!at || !rec.owned[id]) return;
+    rec.lineSel[at.line] = id;
+    [rec.team, draft].forEach(function (tm) { for (var i = 0; i < tm.length; i++) { var o = U.lineOf(tm[i]); if (o && o.line === at.line && tm[i] !== id) tm[i] = id; } });
+    rec.leads = rec.leads.filter(function (x) { return rec.team.indexOf(x) >= 0; });
+    saveRec();
+  }
   function toonImg(id, nation, look) {
     if (!TOON) return null;
     var d = U.BY_ID[id];
-    var lk = look || lookOf(lvOf(id));
-    if (d.tier !== 'soldier') lk = lk === 4 ? 4 : 3;
+    var lk = look || lookFor(id, lvOf(id), starOf(id));
+    if (d.tier !== 'soldier') lk = lk >= 4 ? lk : 3;
     var im = TOON.unit(id, nation, lk);
     return TOON.ready(im) ? im : null;
   }
@@ -569,6 +632,7 @@
     app.classList.toggle('is-play', name === 'play');
     ['start', 'result', 'prep', 'roster', 'gacha', 'scheme'].forEach(function (k) { app.classList.toggle('is-' + k, name === k); });
     if (name !== 'prep') popClose();
+    if (name !== 'start') mapPeekHide();
     if (name === 'start') { renderStart(); startMap(); } else stopMap();
     if (name !== 'play' && name !== 'result' && name !== prev) sfx('tap');
     window.scrollTo(0, 0);
@@ -595,6 +659,33 @@
     $('pVibeBtn').setAttribute('aria-pressed', rec.buzzOff ? 'false' : 'true');
   }
   vibeBtn.addEventListener('click', function () { rec.buzzOff = !rec.buzzOff; saveRec(); reflectVibe(); if (!rec.buzzOff) buzz(20); });
+  /* v1.31.0 전체화면: the whole page goes full screen and back (Fullscreen API, webkit prefix for older Android).
+     iPhone Safari has no such API: the button stays and says how to open the game edge to edge from the home screen.
+     Opened from the home screen (standalone) it is already full screen, so both buttons hide. */
+  var fsBtn = $('fsBtn'), pFsBtn = $('pFsBtn'), DOCEL = document.documentElement;
+  var FS_API = !!(DOCEL.requestFullscreen || DOCEL.webkitRequestFullscreen) && document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false;
+  var STANDALONE = (window.matchMedia && window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) || navigator.standalone === true;
+  function fsNow() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function reflectFs() {
+    var on = fsNow();
+    fsBtn.hidden = STANDALONE && !on;
+    pFsBtn.hidden = !FS_API || (STANDALONE && !on);
+    fsBtn.classList.toggle('is-muted', on);   // .is-muted swaps to the second icon (shrink)
+    fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    fsBtn.setAttribute('aria-label', t(on ? 'a11y.fsOff' : 'a11y.fsOn'));
+    pFsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  function toggleFs() {
+    if (!FS_API) { mapToast(t('fsHint')); return; }
+    try {
+      if (fsNow()) { var x = document.exitFullscreen || document.webkitExitFullscreen; if (x) { var r = x.call(document); if (r && r.catch) r.catch(function () {}); } }
+      else { var q = DOCEL.requestFullscreen || DOCEL.webkitRequestFullscreen; var p = q.call(DOCEL, { navigationUI: 'hide' }); if (p && p.catch) p.catch(function () { reflectFs(); }); }
+    } catch (e) { reflectFs(); }
+  }
+  fsBtn.addEventListener('click', toggleFs);
+  pFsBtn.addEventListener('click', toggleFs);
+  document.addEventListener('fullscreenchange', reflectFs);
+  document.addEventListener('webkitfullscreenchange', reflectFs);
   function sfx(name, arg) { if (A && !rec.muted && A[name]) A[name](arg); }
 
   /* ---------- start ---------- */
@@ -635,14 +726,14 @@
   }
   /* v1.10.0: the codex line is a progress bar (how many of the cast you hold) with a count per tier */
   function renderCodex() {
-    var by = { legend: [0, 0], hero: [0, 0], rare: [0, 0], common: [0, 0], soldier: [0, 0] }, got = 0;
+    var by = { legend: [0, 0], hero: [0, 0], rare: [0, 0], common: [0, 0], soldier: [0, 0] }, cc = castCount(), got = cc.got;
     U.UNITS.forEach(function (d) {
       var have = !!rec.owned[d.id];   // v1.15.0: soldiers are trained now, so they count only when held
-      if (by[d.tier]) { by[d.tier][1]++; if (have) by[d.tier][0]++; }
-      if (have) got++;
+      if (d.tier !== 'soldier' && by[d.tier]) { by[d.tier][1]++; if (have) by[d.tier][0]++; }
     });
-    $('codexCount').textContent = got + ' / ' + U.UNITS.length;
-    $('codexFill').style.width = Math.round(got / U.UNITS.length * 100) + '%';
+    by.soldier = [cc.line, cc.lineAll];   // v1.31.0: a soldier line counts once
+    $('codexCount').textContent = got + ' / ' + cc.all;
+    $('codexFill').style.width = Math.round(got / cc.all * 100) + '%';
     var tw = $('codexTiers'); tw.textContent = '';
     ['legend', 'hero', 'rare', 'common', 'soldier'].forEach(function (k) {
       var c = el('span', 'cx-t cx-t--' + k);
@@ -651,7 +742,7 @@
       tw.appendChild(c);
     });
     $('codexBonus').textContent = collectText();
-    $('codexBtn').setAttribute('aria-label', t('codexAria', { a: got, b: U.UNITS.length }) + ' · ' + collectText());
+    $('codexBtn').setAttribute('aria-label', t('codexAria', { a: got, b: cc.all }) + ' · ' + t('castTotal', { a: cc.hero, b: cc.heroAll, c: cc.line, d: cc.lineAll }) + ' · ' + collectText());
   }
   function renderAdmin() {
     var bar = $('adminBar');
@@ -682,6 +773,10 @@
       cb.addEventListener('change', function () { ADMIN.food = cb.checked; });
       fl.appendChild(cb); fl.appendChild(el('span', '', t('admin.food'))); row.appendChild(fl);
       bar.appendChild(row);
+      var acts = el('div', 'adm-row');
+      var mx = el('button', 'adm-act', t('admin.maxAll')); mx.type = 'button'; mx.addEventListener('click', adminMaxAll); acts.appendChild(mx);
+      var fr = el('button', 'adm-act', t('admin.fresh')); fr.type = 'button'; fr.addEventListener('click', adminFresh); acts.appendChild(fr);
+      bar.appendChild(acts);
       var out = el('button', 'adm-out', t('admin.leave')); out.type = 'button'; out.addEventListener('click', leaveAdmin);
       bar.appendChild(out);
     }
@@ -1198,9 +1293,14 @@
   }
   /* v1.25.0 지역 설명: hold a flag and a card tells the place's story (year, what happened, the field, the foe, where it is
      today, your stars); let go and it is gone. A quick tap still picks the place as before. */
-  var peekHold = null;
+  /* v1.31.0 (대표님 12-29 "성을 고르면 스토리가 떠 있게, 바깥을 누르면 닫히게"): picking a place opens its card and it
+     stays (peekN). Tapping anywhere outside the card closes it; on the map's empty land that tap only closes (it does
+     not also jump to the nearest place), while a tap on another flag opens that place's card and buttons such as 출진! work
+     as usual. Esc closes it too. A long press still opens the card of a locked place without picking anything. */
+  var peekHold = null, peekN = 0, peekEat = false;
   function mapPeekHide() {
     if (peekHold) { clearTimeout(peekHold); peekHold = null; }
+    peekN = 0;
     var pk = $('mapPeek'); if (pk && !pk.hidden) { pk.hidden = true; pk.textContent = ''; }
   }
   function mapPeekShow(b, st, open, prev, got) {
@@ -1234,19 +1334,34 @@
     b.addEventListener('pointerdown', function (e) {
       if (e.button) return;
       b.peeked = false; mapPeekHide();
-      peekHold = setTimeout(function () { peekHold = null; b.peeked = true; mapPeekShow(b, st, open, prev, got); }, 380);
+      peekHold = setTimeout(function () { peekHold = null; b.peeked = true; mapPeekShow(b, st, open, prev, got); peekN = st.n; }, 380);
     });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { b.addEventListener(ev, mapPeekHide); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { b.addEventListener(ev, function () { if (peekHold) { clearTimeout(peekHold); peekHold = null; } }); });
     b.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // Android: a long press opens no menu
-    b.addEventListener('blur', mapPeekHide);
   }
+  function mapPeekAgain() {   // after the map is drawn again, put the open card back on its (new) flag
+    if (!peekN || current !== 'start') return;
+    var shown = $('stageList').children;
+    for (var i = 0; i < shown.length; i++) if (shown[i].peekSt && shown[i].peekSt.n === peekN) { var a = shown[i].peekArgs; mapPeekShow(shown[i], a[0], a[1], a[2], a[3]); peekN = a[0].n; return; }
+    mapPeekHide();
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var pk = $('mapPeek');
+    if (!pk || pk.hidden || !e.target.closest) return;
+    if (e.target.closest('#mapPeek') || e.target.closest('#stageList .stage-btn')) return;
+    peekEat = !!e.target.closest('#histMap');   // the click that follows on the empty map only closes the card
+    mapPeekHide();
+  }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && peekN) mapPeekHide(); });
   function mapLocked(b, prev) {
     b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake');
     buzz(18);
     mapToast(t('mapLocked', { n: stNo(prev.n), name: t('stage.' + prev.n) }));
   }
   $('histMap').addEventListener('click', function (e) {
+    if (peekEat) { peekEat = false; return; }
     if (e.target.closest && e.target.closest('.stage-btn')) return;
+    if (e.target.closest && e.target.closest('#mapPeek')) return;
     var box = $('histMap').getBoundingClientRect();
     if (!box.width) return;
     var mx = (e.clientX - box.left) / box.width * (360 + PAD_X * 2) - PAD_X, my = (e.clientY - box.top) / box.height * (380 + PAD_Y * 2) - PAD_Y;
@@ -1299,15 +1414,18 @@
       var bs = document.createElement('span'); bs.textContent = open ? starText(got) : ''; b.appendChild(bs);
       b.setAttribute('aria-label', t('a11y.stage', { n: stNo(st.n), name: name, state: open ? (got + '/3') : t('locked') }));
       mapPeekOn(b, st, open, shown[j - 1] || st, got);
+      b.peekSt = st; b.peekArgs = [st, open, shown[j - 1] || st, got];
       b.addEventListener('click', function () {
         if (b.peeked) { b.peeked = false; return; }   // v1.25.0: a long press only reads; letting go does not pick
-        if (!open) { mapLocked(b, shown[j - 1] || st); return; }
-        if (st.n === stageSel) { b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); return; }
+        if (!open) { mapPeekHide(); mapLocked(b, shown[j - 1] || st); return; }
+        peekN = st.n;
+        if (st.n === stageSel) { b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); mapPeekAgain(); return; }
         pickStage(st.n);
       });
       list.appendChild(b);
     });
     mapPop = 0;
+    mapPeekAgain();
     var routeName = ev ? t('ev.route.' + rec.fac) : t('chapter.' + chap.n);
     $('mapCh').textContent = ev ? t('ev.title', { name: routeName, from: ROUTES[rec.fac].from, to: ROUTES[rec.fac].to })
       : t('chapter', { n: chap.n, name: routeName, from: chap.from, to: chap.to });
@@ -1502,7 +1620,7 @@
   function cast(where) {
     var f = natPick[where] || 'all';
     return U.UNITS.map(function (d, i) { return { d: d, i: i }; })
-      .filter(function (x) { return f === 'all' || x.d.nation === f || x.d.nation === 'any'; })
+      .filter(function (x) { return (f === 'all' || x.d.nation === f || x.d.nation === 'any') && lineCard(x.d); })
       .sort(function (a, b) { return (TIER_RANK[a.d.tier] - TIER_RANK[b.d.tier]) || (lineRank(a.d) - lineRank(b.d)) || (a.i - b.i); })
       .map(function (x) { return x.d; });
   }
@@ -1525,10 +1643,17 @@
     });
   }
   function stagger(el, i) { if (cardsIn && !REDUCED) { el.classList.add('is-in-anim'); el.style.animationDelay = Math.min(i, 24) * 30 + 'ms'; } }
+  /* v1.31.0 총 장수 수: heroes held out of all 90, and soldier lines opened out of 5 (a line counts once, whatever stage) */
+  function castCount() {
+    var hs = U.UNITS.filter(function (d) { return d.tier !== 'soldier'; }), hg = hs.filter(function (d) { return rec.owned[d.id]; }).length;
+    var lg = U.LINE_IDS.filter(function (k) { return U.LINES[k].some(function (id) { return rec.owned[id]; }); }).length;
+    return { hero: hg, heroAll: hs.length, line: lg, lineAll: U.LINE_IDS.length, got: hg + lg, all: hs.length + U.LINE_IDS.length };
+  }
   function renderRoster() {
-    var got = U.UNITS.filter(function (d) { return rec.owned[d.id]; }).length;
-    $('slotCount').textContent = got + '/' + U.UNITS.length;
-    $('rosterFill').style.width = Math.round(got / U.UNITS.length * 100) + '%';
+    var cc = castCount();
+    $('slotCount').textContent = cc.got + '/' + cc.all;
+    $('rosterTotal').textContent = t('castTotal', { a: cc.hero, b: cc.heroAll, c: cc.line, d: cc.lineAll });
+    $('rosterFill').style.width = Math.round(cc.got / cc.all * 100) + '%';
     $('rosterBonus').textContent = collectText();
     var box = $('codex');
     box.textContent = '';
@@ -1690,9 +1815,9 @@
     saveRec(); sfx('reveal', n + 1 >= E.STAR_MAX ? 'legend' : 'hero'); buzz([30, 40, 60]);
     rosterNote = t('starDone', { name: nm(d), n: n + 1, pct: Math.round(E.STAR_STEP * (n + 1) * 100) });
     renderRoster();
-    if (n + 1 >= E.STAR_MAX) showAwaken(id);
+    if (n + 1 >= E.STAR_MAX) showAwaken(id, true);
   }
-  function showAwaken(id) {
+  function showAwaken(id, evo) {
     var back = document.activeElement;
     var ov = el('div', 'aw-ov');
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'awTitle');
@@ -1700,12 +1825,13 @@
     art.appendChild(el('i', 'aw-rays'));
     if (TOON) {
       var img = el('img'); img.alt = '';
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TOON.unitSvg(id, natOf(id, rec.team), 4));
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TOON.unitSvg(id, natOf(id, rec.team), evo ? 5 : 4));
       art.appendChild(img);
     } else art.appendChild(unitCanvas(id, natOf(id, rec.team), 'idle', false, 2, true));
     card.appendChild(art);
-    var h = el('b', 'aw-title', t('awakeTitle', { name: nm(U.BY_ID[id]) })); h.id = 'awTitle'; card.appendChild(h);
-    card.appendChild(el('p', 'aw-sub', t('awakeSub', { n: E.LV_MAX })));
+    var h = el('b', 'aw-title', t(evo ? 'evoTitle' : 'awakeTitle', { name: nm(U.BY_ID[id]) })); h.id = 'awTitle'; card.appendChild(h);
+    var ev = evo && TOON && TOON.EVO ? TOON.EVO[id] : null;
+    card.appendChild(el('p', 'aw-sub', ev ? t('evoSub', { name: nm(U.BY_ID[id]), ch: ev[0], aura: t('evoAura.' + ev[2]) }) : t('awakeSub', { n: E.LV_MAX })));
     var ok = el('button', 'lv-btn aw-ok', t('awakeOk')); ok.type = 'button'; card.appendChild(ok);
     ov.appendChild(card);
     function close() {
@@ -1850,14 +1976,20 @@
     var row = el('div', 'line-row');
     U.LINES[at.line].forEach(function (sid, i) {
       var sd = U.BY_ID[sid], held = !!rec.owned[sid];
-      var b = el('button', 'line-step' + (held ? ' is-held' : '') + (sid === id ? ' is-pick' : ''));
+      var on = held && lineHead(at.line) === sid;
+      var b = el('button', 'line-step' + (held ? ' is-held' : '') + (sid === id ? ' is-pick' : '') + (on ? ' is-on' : ''));
       b.type = 'button';
       b.appendChild(unitCanvas(sid, natOf(sid, draft.length ? draft : rec.team), 'idle', true));
       b.appendChild(el('span', 'line-n', String(i + 1)));
       b.appendChild(el('span', 'line-nm', nm(sd)));
-      b.setAttribute('aria-label', t('lineStepAria', { n: i + 1, name: nm(sd) }) + ', ' + (held ? lvTxt(sid) : t('notOwned')));
+      if (on) b.appendChild(el('span', 'line-on', t('lineOn')));
+      b.setAttribute('aria-label', t('lineStepAria', { n: i + 1, name: nm(sd) }) + ', ' + (held ? lvTxt(sid) : t('notOwned')) + (on ? ', ' + t('lineOn') : ''));
       if (sid === id) b.setAttribute('aria-current', 'true');
-      b.addEventListener('click', function () { pick = sid; rosterNote = ''; renderRoster(); });
+      b.addEventListener('click', function () {   // a stage you have is chosen to march; one you have not is shown with its 진화 button
+        if (held && !on) { setLineStage(sid); rosterNote = t('lineChosen', { name: nm(sd) }); sfx('tap'); }
+        else rosterNote = '';
+        pick = sid; renderRoster();
+      });
       row.appendChild(b);
       if (i < 3) row.appendChild(el('i', 'line-arrow' + (rec.owned[U.LINES[at.line][i + 1]] ? ' is-held' : ''), ''));
     });
@@ -1868,6 +2000,7 @@
     var tc = E.trainCheck(id, rec);
     if (!tc.ok) { if (tc.why === 'coins') { rosterNote = t('noCoins'); sfx('no'); renderDetail(); } return; }
     rec.coins -= tc.cost; rec.owned[id] = true;
+    setLineStage(id);   // v1.31.0: the evolved stage marches in the old one's place
     saveRec(); sfx('levelUp'); rosterNote = t('trained', { name: nm(U.BY_ID[id]) });
     renderRoster();
   }
@@ -2157,6 +2290,7 @@
     gachaLast.forEach(function (r) { if (order[r.tier] > order[best.tier] || (order[r.tier] === order[best.tier] && r.isNew && !best.isNew)) best = r; });
     var bd = U.BY_ID[best.id];
     var gachaCalm = gachaFresh && REDUCED, fresh = gachaFresh && !REDUCED; gachaFresh = false;
+    if (gachaLast.length > 1) { gachaMulti(rv, best, fresh, gachaCalm); return; }
     /* v1.25.0: with reduced motion the reveal still shows, as a still fade and a glow in the grade's colour (nothing moves) */
     rv.className = 'g-reveal tier-' + best.tier + (REDUCED ? (gachaCalm ? ' is-calm' : '') : ' is-anim') + (fresh && (best.tier === 'legend' || best.tier === 'hero') ? ' is-entrance' : '');
     if (fresh && (best.tier === 'legend' || best.tier === 'hero')) { var pil = document.createElement('i'); pil.className = 'g-pillar'; pil.setAttribute('aria-hidden', 'true'); rv.appendChild(pil); }
@@ -2203,17 +2337,41 @@
       grid.appendChild(c);
     });
   }
+  /* v1.31.0 10회 모집 (대표님 12-29 "10개 한꺼번에 다다다다"): all ten come out on one board in the reveal frame, one card every
+     110 ms in the order they were drawn, each popping with its grade's sound; the best card is lit last. No single
+     big reveal and no grade steps first. Reduced motion (phone setting or 움직임 줄이기): the same board, cards fade in. */
+  var G_MULTI_STEP = 110, G_MULTI_AT = 160;
+  function gachaMulti(rv, best, fresh, calm) {
+    rv.className = 'g-reveal g-multi tier-' + best.tier + (REDUCED ? (calm ? ' is-calm' : '') : ' is-anim');
+    $('gRecent').hidden = true;
+    var head = el('p', 'g-mhead', t('gachaTen', { n: gachaLast.length })); rv.appendChild(head);
+    var grid = el('div', 'g-grid g-mgrid' + (fresh ? ' is-seq is-fast' : ''));
+    gachaLast.forEach(function (r, i) {
+      var c = el('div', 'g-card tier-' + r.tier + (r === best ? ' is-best' : '') + (REDUCED ? (calm ? ' is-calm' : '') : ' is-anim'));
+      var d = REDUCED ? i * 60 : fresh ? G_MULTI_AT + i * G_MULTI_STEP : 0;
+      c.style.setProperty('--d', d + 'ms'); c.style.animationDelay = d + 'ms';
+      if (fresh) gLater(d, function () { sfx(r.tier === 'legend' || r.tier === 'hero' ? 'capPop' : 'capDrop', r.tier); buzz(r.tier === 'legend' ? 30 : 6); });
+      c.appendChild(el('b', 'g-mtier', t('tier.' + r.tier)));
+      c.appendChild(bigCanvas(r.id, natOf(r.id), 64));
+      c.appendChild(el('span', 'g-mname', nm(U.BY_ID[r.id])));
+      var l = el('span', r.isNew ? 'is-new' : '', r.isNew ? 'NEW' : t('shard', { n: r.shard }));
+      c.appendChild(l);
+      c.setAttribute('aria-label', t('tier.' + r.tier) + ' ' + nm(U.BY_ID[r.id]) + ' ' + l.textContent);
+      grid.appendChild(c);
+    });
+    rv.appendChild(grid);
+  }
   function runGacha(res) {
     gachaBusy = res.some(function (r) { return r.tier === 'legend'; }) ? 'legend' : res.some(function (r) { return r.tier === 'hero'; }) ? 'hero' : res.some(function (r) { return r.tier === 'rare'; }) ? 'rare' : 'common';
     var top = gachaBusy;
     gClear();
     var done = false, reveal = function () {
       if (done) return; done = true; gClear();
-      gachaSkip = function () { gClear(); $('gGrid').classList.add('is-done'); gachaSkip = null; };
+      gachaSkip = function () { gClear(); $('gGrid').classList.add('is-done'); var mg = document.querySelector('#gReveal .g-mgrid'); if (mg) mg.classList.add('is-done'); gachaSkip = null; };
       gachaBusy = false; gachaLast = res; gachaFresh = true; renderGacha(); sfx('reveal', top);
       if (top === 'legend') buzz([30, 50, 30, 50, 120]); else if (top === 'hero') buzz(40);
       if (top === 'legend' && !NOSHAKE) { var ov = $('gFlash'); ov.hidden = false; ov.classList.remove('is-on'); void ov.offsetWidth; ov.classList.add('is-on'); setTimeout(function () { ov.hidden = true; }, 900); }
-      if (res.length > 1 && !REDUCED) gLater(700 + res.length * 150 + 400, function () { gachaSkip = null; });
+      if (res.length > 1 && !REDUCED) gLater(G_MULTI_AT + res.length * G_MULTI_STEP + 400, function () { gachaSkip = null; });
       else gachaSkip = null;
       var earned = res.some(function (r) { return r.earned; });
       $('gNote').textContent = earned ? t('ticketEarned') : '';
@@ -2223,6 +2381,7 @@
     renderGacha();
     var m = document.querySelector('#gReveal .g-machine');
     gachaSkip = reveal;
+    if (res.length > 1) { sfx('roll'); gLater(520, reveal); return; }   // v1.31.0: ten at once, straight after one crank
     /* 1 crank: the ticking roll; 2 the capsule drops and bounces twice */
     sfx('roll');
     gLater(700, function () { sfx('capDrop'); buzz(12); });
@@ -2660,8 +2819,8 @@
     /* draw both line-ups ahead at their levels, so an awakened foe does not arrive in pixel art first */
     if (TOON) battle.sides.forEach(function (sd, side) {
       sd.slots.forEach(function (sl) {
-        var lk = lookOf(battle.levelOf(side, sl.def));
-        TOON.unit(sl.id, sl.nation, sl.def.tier === 'soldier' || lk === 4 ? lk : 3);
+        var lk = lookFor(sl.id, battle.levelOf(side, sl.def), side === 0 ? starOf(sl.id) : 0);
+        TOON.unit(sl.id, sl.nation, sl.def.tier === 'soldier' || lk >= 4 ? lk : 3);
       });
     });
     if (rec.auto && autoOpen()) battle.setAuto(0, true);
@@ -2694,7 +2853,10 @@
      Speed is kept for the next battle. Auto plays my side with the same bot the enemy uses, only on a place
      already cleared once (the first win is the player's own). Taps still work while auto runs. */
   function showBanner(text) { if (battle) spBanner = { text: text, until: battle.t + 2.2, mine: true }; say(text); }
-  function autoOpen() { return !!(stage && rec.stars[stage.n]); }
+  /* v1.31.0 (대표님 12-29 "자동 기능은 1장을 다 깨야 되도록"): auto battle opens once every place of chapter 1 is won,
+     and then on any place won once, as before. Admin mode has it everywhere. */
+  function ch1Done() { return STAGES.filter(function (st) { return st.ch === 1; }).every(function (st) { return rec.stars[st.n] > 0; }); }
+  function autoOpen() { return !!ADMIN || !!(stage && ch1Done() && rec.stars[stage.n]); }
   function reflectRun() {
     var sb = $('spdBtn'), ab = $('autoBtn'), on = !!(battle && battle.isAuto(0)), open = autoOpen();
     sb.firstChild.textContent = '×' + rec.spd;
@@ -2714,7 +2876,7 @@
   }
   function toggleAuto() {
     if (!battle || battle.over) return;
-    if (!autoOpen()) { sfx('no'); showBanner(t('autoLocked')); return; }
+    if (!autoOpen()) { sfx('no'); showBanner(t(ch1Done() ? 'autoLocked' : 'autoLockedCh1')); return; }
     var on = !battle.isAuto(0);
     battle.setAuto(0, on);
     rec.auto = on;
@@ -3412,6 +3574,16 @@
 
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i], ey = e.x != null ? yOf(e.x) + yJit(e.uid) : 0, ex = e.lane != null ? xAt(e.lane, e.uid) : 195;
+      if (e.k === 'hit' && e.burn) {
+        /* v1.31.0 (대표님 "화전병이 다다다다 하는 게 멀리서도"): a fire burns in small ticks (several a second). Each tick drew a
+           full blow (starburst, sparks, the hit sound) on a foe the far archer shot long ago, so it read as rapid fire from
+           far away. A tick now only adds to one orange number over the burning soldier and a small flame, with no sound. */
+        var bn = null;
+        for (var bq = fx.length - 1; bq >= 0 && bq >= fx.length - 40; bq--) { var bo = fx[bq]; if (bo.k === 'num' && bo.burn && bo.uid === e.uid && bo.t < 0.6) { bn = bo; break; } }
+        if (bn) bn.n += e.n;
+        else { add({ k: 'num', uid: e.uid, x: ex + (Math.random() - 0.5) * 12, y: ey - 58, n: e.n, wait: 0, life: 0.8, side: e.side, big: false, ctr: false, burn: true }); if (!lowFx()) sparks(ex, ey - 26, '#FF8A2A', 2, 40); }
+        continue;
+      }
       if (e.k === 'hit') {
         var big = e.n >= BIG_HIT;
         var hw = 0;   // v1.11.0: cannon hits now arrive when the shells land, so nothing waits
@@ -4334,7 +4506,7 @@
         else if (moving && u.stun <= 0 && u.kb <= 0) kind = Math.floor(u.walkT * 6) % 2 ? 'walk' : 'walk2';
       }
       var flip = u.side === 1;
-      var look = lookOf(u.lv || 1);
+      var look = lookFor(u.def.id, u.lv || 1, u.star || 0);
       /* v1.6.0: toon figures use one standing picture and get their motion from smooth curves below
          (walk bob, wind-up and strike, flinch, falling over) instead of swapping a few fixed poses */
       var smooth = !REDUCED && !!TOON;
@@ -4781,7 +4953,7 @@
         var txt = f.k === 'loot' ? t('loot', { n: f.n }) : f.k === 'amb' ? t('ambush') : f.k === 'miss' ? t(f.amb || 'miss') : (f.k === 'heal' ? '+' : '-') + f.n;
         var size = f.k === 'cnum' ? (f.big ? 26 : 20) : f.big ? 24 : f.ctr ? 21 : 18;
         /* a class-advantage blow (spear > horse > bow > spear) shows big and gold, or hot red on yours */
-        var col = f.k === 'loot' ? '#C8F26A' : f.k === 'heal' ? '#9AF0B0' : f.k === 'amb' || f.amb === 'rock' ? '#FFB13A' : f.amb === 'boltHit' ? '#FFE27A' : f.k === 'miss' ? '#D9E2EA' : f.k === 'cnum' ? '#FFD24A'
+        var col = f.burn ? '#FF9A3A' : f.k === 'loot' ? '#C8F26A' : f.k === 'heal' ? '#9AF0B0' : f.k === 'amb' || f.amb === 'rock' ? '#FFB13A' : f.amb === 'boltHit' ? '#FFE27A' : f.k === 'miss' ? '#D9E2EA' : f.k === 'cnum' ? '#FFD24A'
           : f.side === 0 ? (f.ctr ? '#FF5A3A' : '#FF9E8E') : f.big || f.ctr ? '#FFD24A' : '#FFFFFF';
         popText(g, s, txt, f.x, f.y - rise, size, col, sc);
       } else if (f.k === 'bolt') {
@@ -5373,7 +5545,7 @@
 
   /* ---------- language ---------- */
   function relabel() {
-    reflectSound(); reflectVibe();
+    reflectSound(); reflectVibe(); reflectFs();
     if (current === 'start') renderStart();
     else if (current === 'roster') renderRoster();
     else if (current === 'gacha') renderGacha();
@@ -5452,7 +5624,7 @@
     reset: function () { if (!ADMIN) try { localStorage.removeItem(STORE); } catch (e) { /* ignore */ } rec = loadRec(); mainSel = 1; evSel = { wei: 501, wu: 601 }; stageSel = 1; seedOverride = 0; battle = null; loopStop(); show('start'); reflectSound(); reflectVibe(); }
   };
 
-  reflectSound(); reflectVibe();
+  reflectSound(); reflectVibe(); reflectFs();
   toonPreload();
   show('start');
 })();

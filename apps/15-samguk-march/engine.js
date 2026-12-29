@@ -1024,6 +1024,7 @@
     var ev = { k: 'hit', side: to.side, x: to.x, lane: to.lane, n: dmg, uid: to.uid, cls: to.def.cls };
     if (counter) ev.counter = true;
     if (sp) ev.sp = true;
+    if (this.burning) ev.burn = true;   // v1.31.0: a burn tick, so the page draws it as a quiet flame, not a blow
     this.emit(ev);
     if (dmg >= to.maxHp * 0.15) this.knock(to, 6);   // the plan's small knockback when hit hard
     if (to.hp <= 0) {
@@ -1167,7 +1168,7 @@
       if (u.burnT > 0) {
         u.burnT -= dt;
         u.burnAcc = (u.burnAcc || 0) + u.burn * this.burnMul() * dt;
-        if (u.burnAcc >= 1) { var bd = Math.floor(u.burnAcc); u.burnAcc -= bd; this.damage(null, u, bd, 1 - u.side); }
+        if (u.burnAcc >= 1) { var bd = Math.floor(u.burnAcc); u.burnAcc -= bd; this.burning = true; this.damage(null, u, bd, 1 - u.side); this.burning = false; }
         if (u.burnT <= 0) u.burn = 0;
         if (u.dead) continue;
       }
@@ -1576,7 +1577,7 @@
   }
 
   return {
-    VERSION: '1.30.0',
+    VERSION: '1.31.0',
     REVIVE_AT: REVIVE_AT, REVIVE_S: REVIVE_S,
     MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
     missionsFor: missionsFor, missionStep: missionStep,

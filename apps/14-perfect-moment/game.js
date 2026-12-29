@@ -1,4 +1,4 @@
-/* MonoMint · NO.14 딱 맞는 순간 — Game logic (v1.1.0)
+/* MonoMint · NO.14 딱 맞는 순간 — Game logic (v1.2.0)
    100% vanilla JS + inline SVG, 0 dependencies, localStorage only.
    Loop: idle → play (⇄ paused) → over.
 
@@ -979,7 +979,10 @@
       resultVs.hidden = true;
     }
     resultGrid.textContent = gridText();
-    resultBest.textContent = S.best > 0 ? t('result.best', { best: fmt(S.best) }) : t('result.noBest');
+    /* the gap to the record: hidden on a new best (S.best already holds this round) or with no record yet */
+    var toBest = S.best - S.score;
+    resultBest.hidden = S.newBest || S.best <= 0 || toBest <= 0;
+    resultBest.textContent = resultBest.hidden ? '' : t('result.toBest', { n: fmt(toBest) });
   }
 
   /* ---------- share: score, a grid of hits, and a dare link ---------- */

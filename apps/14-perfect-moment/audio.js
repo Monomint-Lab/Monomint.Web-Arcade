@@ -1,4 +1,4 @@
-/* MonoMint · NO.14 딱 맞는 순간 — Audio engine (v1.1.0)
+/* MonoMint · NO.14 딱 맞는 순간 — Audio engine (v1.2.0)
    Web Audio API runtime synthesis only. No external WAV/MP3 files, 0 dependencies.
    The mute flag lives in the game's own record object (monomint.moment.v1);
    this module only follows whatever value game.js hands it.

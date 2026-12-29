@@ -1,4 +1,4 @@
-/* MonoMint · NO.12 너만 다름 — KO/EN dictionary (v2.0.1)
+/* MonoMint · NO.12 너만 다름 — KO/EN dictionary (v2.2.1)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {

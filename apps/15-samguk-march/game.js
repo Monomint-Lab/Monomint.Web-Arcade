@@ -1565,26 +1565,19 @@
   }
 
   /* bar lengths: against the strongest unit in that stat */
-  var MAXS = { hp: 0, atk: 0, range: 0, speed: 0 };
-  U.UNITS.forEach(function (d) { MAXS.hp = Math.max(MAXS.hp, d.hp); MAXS.atk = Math.max(MAXS.atk, U.dps(d)); MAXS.range = Math.max(MAXS.range, d.range); MAXS.speed = Math.max(MAXS.speed, d.speed); });
-  /* v1.10.0: every stat bar uses one yardstick — where the unit stands among all units (0..1),
-     shown as a grade S·A·B·C·D — so a 1300 HP bar and a 46 attack bar mean the same thing */
-  var STAT_OF = { hp: function (d) { return d.hp; }, atk: function (d) { return U.dps(d); }, range: function (d) { return d.range; }, speed: function (d) { return d.speed; } };
-  function statRank(k, d) {
-    var v = STAT_OF[k](d), below = 0, same = 0;
-    U.UNITS.forEach(function (o) { var w = STAT_OF[k](o); if (w < v) below++; else if (w === v) same++; });
-    var pct = (below + same / 2) / U.UNITS.length;
-    return { pct: pct, g: pct >= 0.9 ? 'S' : pct >= 0.7 ? 'A' : pct >= 0.45 ? 'B' : pct >= 0.2 ? 'C' : 'D' };
-  }
-
-  /* v1.28.0: health and attack grow with the level, so their bars and grades go by the value now, out of the most any
-     unit can reach (Lv10 ★3); a faint bar behind shows how far this one can grow. Range and speed never change. */
+  /* v1.30.0 능력치 막대 통일: every bar is the number printed beside it, out of the highest that number goes in the game,
+     with one set of grade steps for all four. (Before, attack drew damage per second while it printed the hit, and
+     range and speed drew a rank among all units, so bars and numbers disagreed from row to row and hero to hero.)
+     Health and attack grow with level and stars, so their top is the most any unit reaches at Lv10 ★3,
+     and a faint bar shows how far this one can grow; range and speed never change. */
   var GROW_MAX = (1 + E.LV_STEP * (E.LV_MAX - 1)) * (1 + E.STAR_STEP * E.STAR_MAX), statTop = {};
+  var STAT_GROWS = { hp: true, atk: true };
+  function statGrade(pct) { return pct >= 0.8 ? 'S' : pct >= 0.6 ? 'A' : pct >= 0.4 ? 'B' : pct >= 0.22 ? 'C' : 'D'; }
   function statNow(k, d, mul) {
-    if (k !== 'hp' && k !== 'atk') { var r = statRank(k, d); return { pct: r.pct, g: r.g, pot: r.pct }; }
-    if (!statTop[k]) statTop[k] = U.UNITS.reduce(function (m, o) { return Math.max(m, STAT_OF[k](o)); }, 0) * GROW_MAX;
-    var base = STAT_OF[k](d), pct = base * mul / statTop[k], pot = base * GROW_MAX / statTop[k];
-    return { pct: pct, pot: pot, g: pct >= 0.8 ? 'S' : pct >= 0.6 ? 'A' : pct >= 0.4 ? 'B' : pct >= 0.22 ? 'C' : 'D' };
+    var grow = STAT_GROWS[k] ? GROW_MAX : 1, m = STAT_GROWS[k] ? mul : 1;
+    if (!statTop[k]) statTop[k] = U.UNITS.reduce(function (t0, o) { return Math.max(t0, o[k]); }, 0) * grow;
+    var pct = Math.min(1, d[k] * m / statTop[k]), pot = Math.min(1, d[k] * grow / statTop[k]);
+    return { pct: pct, pot: pot, g: statGrade(pct) };
   }
   function renderDetail() {
     var box = $('detail');

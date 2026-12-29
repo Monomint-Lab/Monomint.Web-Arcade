@@ -228,6 +228,7 @@
       spd: r.spd === 2 ? 2 : 1, auto: !!r.auto, dm: dmRead(r.dm),
       /* v1.18.0 세력 사건: the chosen side ('' until picked; it can be changed any time) and which map tab is open */
       fac: r.fac === 'wei' || r.fac === 'wu' ? r.fac : '', tab: r.tab === 'ev' ? 'ev' : 'main',
+      opSeen: !!r.opSeen, edSeen: !!r.edSeen,   // v1.32.0 오프닝·엔딩 seen (same key, two more fields)
       coach: !!r.coach,   // v1.5.0: the first-battle guide was seen (same storage key, one more field)
       guide: Math.max(0, Math.min(3, Math.floor(+r.guide || 0))),   // v1.27.0 처음 3판: how many after-win tips were seen
       /* v1.6.0: my keep (성채) level. v1.13.0: ten levels; a record from before (no keepV) had three, and its
@@ -1599,6 +1600,108 @@
     btn.focus();
   }
   $('startBtn').addEventListener('click', function () { showStory(stageSel, function () { startBattle(stageSel); }); });
+
+  /* ---------- v1.32.0 오프닝 · 엔딩 (대표님 12-29 "오프닝 엔딩 만들고") ----------
+     Four scenes each, drawn in code (no picture files): the sky and land of the scene, the heroes' own portraits,
+     a year, a title and two lines. Tap 다음 (or Enter) to go on, 건너뛰기 (or Esc) to close. The opening plays once,
+     the first time the game opens; the ending plays once, after the first win at the campaign's last place (280년).
+     Both can be watched again from the start screen (the ending once it has been seen). */
+  var SCENES = {
+    opening: [{ art: 'chaos', key: 'op.1' }, { art: 'peach', key: 'op.2', faces: ['liubei', 'guanyu', 'zhangfei'] },
+      { art: 'three', key: 'op.3', faces: ['caocao', 'sunquan', 'liubei'] }, { art: 'march', key: 'op.4', faces: ['zhaoyun', 'liubei', 'zhugeliang'] }],
+    ending: [{ art: 'unity', key: 'ed.1' }, { art: 'hall', key: 'ed.2', team: true }, { art: 'scroll', key: 'ed.3', record: true }, { art: 'march', key: 'ed.4' }]
+  };
+  function sceneArt(kind) {
+    var sky = { chaos: ['#5A1E1A', '#C2452E'], peach: ['#FFE3EC', '#FFF7E6'], three: ['#BFD8F2', '#F2EEDC'], march: ['#FFD98A', '#FFF1CF'],
+      unity: ['#FFE38A', '#FFF8E0'], hall: ['#3A2A4A', '#7A4A3A'], scroll: ['#E8D9B5', '#F6EED8'] }[kind] || ['#BFD8F2', '#FFF'];
+    var o = '<svg viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="scSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + sky[0] + '"/><stop offset="1" stop-color="' + sky[1] + '"/></linearGradient></defs>' +
+      '<rect width="360" height="200" fill="url(#scSky)"/>';
+    var hills = '<path d="M0 150 Q60 112 120 140 T240 132 T360 140 V200 H0Z" fill="#8FBF7A" stroke="#2B2118" stroke-width="2"/><path d="M0 172 Q90 150 180 168 T360 164 V200 H0Z" fill="#6E9F5C" stroke="#2B2118" stroke-width="2"/>';
+    if (kind === 'chaos') {
+      o += '<circle cx="290" cy="46" r="26" fill="#FFB13A" opacity=".85"/>';
+      o += '<path d="M0 150 Q80 128 160 146 T360 138 V200 H0Z" fill="#3A2A22" stroke="#1A120E" stroke-width="2"/>';
+      o += '<path d="M120 150 V112 H140 V100 H220 V112 H240 V150Z" fill="#2B1E18" stroke="#1A120E" stroke-width="2"/><path d="M132 100 L180 74 L228 100Z" fill="#2B1E18" stroke="#1A120E" stroke-width="2"/>';
+      [[150, 92], [196, 82], [228, 108], [126, 108]].forEach(function (f) { o += '<path d="M' + f[0] + ' ' + f[1] + ' q-10 -14 0 -30 q4 12 10 10 q-2 -10 6 -18 q8 22 -4 38Z" fill="#FF7A1F" stroke="#FFD24A" stroke-width="1.4" class="sc-fire"/>'; });
+      o += '<path d="M40 60 q30 -20 60 0 q30 -18 60 2" fill="none" stroke="#7A5A4A" stroke-width="10" stroke-linecap="round" opacity=".5"/>';
+      o += '<g transform="translate(60 118)"><path d="M0 34 V-14" stroke="#5B3A22" stroke-width="3"/><path d="M1 -14 h30 l-6 9 6 9 h-30Z" fill="#E8C030" stroke="#2B2118" stroke-width="2"/><text x="15" y="-1" text-anchor="middle" font-size="11" font-weight="900" fill="#5A1E1A">黃</text></g>';
+    } else if (kind === 'peach') {
+      o += hills;
+      o += '<path d="M180 150 C176 120 170 96 150 80 M180 150 C184 120 190 98 214 84 M180 120 C200 110 214 104 240 100" fill="none" stroke="#6B4426" stroke-width="8" stroke-linecap="round"/>';
+      [[120, 70, 34], [180, 54, 40], [244, 72, 34], [150, 96, 26], [214, 98, 26]].forEach(function (c) { o += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="#F6A6C0" stroke="#2B2118" stroke-width="2"/>'; });
+      for (var i = 0; i < 14; i++) o += '<g transform="translate(' + (30 + i * 23) + ' ' + (30 + (i * 37) % 120) + ') rotate(' + (i * 40) + ')"><path class="sc-petal" style="--i:' + i + '" d="M0 -5 Q4 -1 0 5 Q-4 -1 0 -5Z" fill="#FFD3E0" stroke="#E07A9A" stroke-width=".8"/></g>';
+    } else if (kind === 'three') {
+      o += hills + '<path d="M0 158 Q120 150 180 166 T360 156" fill="none" stroke="#4A8FC8" stroke-width="9" stroke-linecap="round"/>';
+      [[70, 'wei', '魏'], [180, 'shu', '蜀'], [290, 'wu', '吳']].forEach(function (f) {
+        var c = U.NATIONS[f[1]].A;
+        o += '<g transform="translate(' + f[0] + ' 136)"><path d="M0 14 V-70" stroke="#5B3A22" stroke-width="4"/><circle cx="0" cy="-72" r="4" fill="#F0C040" stroke="#2B2118" stroke-width="2"/>' +
+          '<path d="M2 -66 h46 l-9 15 9 15 h-46Z" fill="' + c + '" stroke="#2B2118" stroke-width="2.4" class="sc-flag"/><text x="23" y="-44" text-anchor="middle" font-size="20" font-weight="900" fill="#FFFFFF" stroke="#2B2118" stroke-width="3" paint-order="stroke">' + f[2] + '</text></g>';
+      });
+    } else if (kind === 'march') {
+      o += '<circle cx="180" cy="120" r="44" fill="#FFB13A" opacity=".9"/>' + hills;
+      o += '<path d="M160 200 Q170 160 176 140 L184 140 Q190 160 200 200Z" fill="#E0C48A" stroke="#2B2118" stroke-width="2"/>';
+      for (var j = 0; j < 6; j++) o += '<g transform="translate(' + (172 + (j % 2) * 8) + ' ' + (190 - j * 9) + ') scale(' + (1 - j * .12) + ')"><path d="M0 0 V-14" stroke="#5B3A22" stroke-width="1.6"/><path d="M1 -14 h8 l-2 3 2 3 h-8Z" fill="#3E9E5A" stroke="#2B2118" stroke-width="1"/></g>';
+    } else if (kind === 'unity') {
+      for (var r = 0; r < 16; r++) { var a1 = r * 22.5 * Math.PI / 180, a2 = a1 + .2; o += '<path d="M180 120 L' + (180 + Math.sin(a1) * 260).toFixed(1) + ' ' + (120 - Math.cos(a1) * 260).toFixed(1) + ' L' + (180 + Math.sin(a2) * 260).toFixed(1) + ' ' + (120 - Math.cos(a2) * 260).toFixed(1) + 'Z" fill="#FFFFFF" opacity=".35"/>'; }
+      o += '<circle cx="180" cy="120" r="40" fill="#FFF6C8" stroke="#F0C040" stroke-width="4"/>' + hills;
+      o += '<path d="M110 150 V108 H130 V96 H230 V108 H250 V150Z" fill="#F4E6C2" stroke="#2B2118" stroke-width="2.4"/><path d="M122 96 L180 62 L238 96Z" fill="#F0C040" stroke="#2B2118" stroke-width="2.4"/><rect x="166" y="122" width="28" height="28" rx="12" fill="#6B4426" stroke="#2B2118" stroke-width="2"/>';
+      o += '<g transform="translate(180 62)"><path d="M0 0 V-46" stroke="#5B3A22" stroke-width="3"/><path d="M2 -44 h52 l-9 13 9 13 h-52Z" fill="#D2432F" stroke="#2B2118" stroke-width="2.4" class="sc-flag"/><text x="27" y="-25" text-anchor="middle" font-size="14" font-weight="900" fill="#FFF4D6">天下</text></g>';
+    } else if (kind === 'hall') {
+      o += '<rect y="150" width="360" height="50" fill="#5A3A2A" stroke="#2B2118" stroke-width="2"/>';
+      [40, 120, 240, 320].forEach(function (x) { o += '<rect x="' + (x - 9) + '" y="20" width="18" height="132" fill="#B8302A" stroke="#2B2118" stroke-width="2"/><rect x="' + (x - 13) + '" y="16" width="26" height="8" fill="#F0C040" stroke="#2B2118" stroke-width="2"/>'; });
+      o += '<path d="M0 20 H360" stroke="#F0C040" stroke-width="6"/>';
+    } else {   // scroll
+      o += '<rect x="40" y="26" width="280" height="148" rx="8" fill="#FFF8E6" stroke="#2B2118" stroke-width="2.4"/><rect x="28" y="20" width="16" height="160" rx="8" fill="#8A5A2B" stroke="#2B2118" stroke-width="2.4"/><rect x="316" y="20" width="16" height="160" rx="8" fill="#8A5A2B" stroke="#2B2118" stroke-width="2.4"/>';
+      for (var k = 0; k < 6; k++) o += '<path d="M' + (290 - k * 42) + ' 44 V' + (150 - (k % 3) * 18) + '" stroke="#C9B27C" stroke-width="5" stroke-linecap="round"/>';
+    }
+    return o + '</svg>';
+  }
+  var sceneOn = null;
+  function showScenes(name, done) {
+    var list = SCENES[name], ov = $('sceneOv'); if (!list || !ov) { if (done) done(); return; }
+    var i = 0, back = document.activeElement;
+    function close() {
+      ov.hidden = true; sceneOn = null; document.removeEventListener('keydown', key, true);
+      if (name === 'opening') rec.opSeen = true; else rec.edSeen = true;
+      saveRec(); reflectScenes();
+      if (back && back.focus && document.body.contains(back)) back.focus();
+      if (done) done();
+    }
+    function key(e) { if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.key === 'Enter' && document.activeElement !== $('sceneSkip')) { e.preventDefault(); go(); } }
+    function go() { if (i < list.length - 1) { i++; paint(); sfx('tap'); } else close(); }
+    function paint() {
+      var sc = list[i];
+      var art = $('sceneArt'); art.innerHTML = sceneArt(sc.art);
+      var ids = sc.team ? rec.team.filter(function (id) { return U.BY_ID[id]; }).slice(0, 6) : sc.faces || [];
+      if (ids.length && TOON) {
+        var row = el('div', 'sc-faces' + (ids.length > 3 ? ' is-many' : ''));
+        ids.forEach(function (id, n) {
+          var d = U.BY_ID[id], im = document.createElement('img');
+          im.className = 'sc-face'; im.alt = ''; im.style.setProperty('--i', n);
+          im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TOON.unitSvg(id, d.nation === 'any' ? natOf(id, rec.team) : d.nation, sc.team ? lookFor(id, lvOf(id), starOf(id)) : 3));   // the opening shows them as they start out; the ending as you raised them
+          row.appendChild(im);
+        });
+        art.appendChild(row);
+      }
+      var stars = 0; STAGES.forEach(function (st) { stars += rec.stars[st.n] || 0; });
+      var arg = { n: ids.length, plays: rec.plays, wins: rec.wins, stars: stars, all: STAGES.length * 3, heroes: castCount().hero };
+      $('sceneKicker').textContent = t(sc.key + '.k', arg);
+      $('sceneTitle').textContent = t(sc.key + '.t', arg);
+      $('sceneText').textContent = t(sc.key + '.x', arg);
+      var dots = $('sceneDots'); dots.textContent = '';
+      list.forEach(function (_, n) { dots.appendChild(el('i', n === i ? 'is-on' : '')); });
+      $('sceneNext').textContent = t(i < list.length - 1 ? 'scene.next' : name === 'opening' ? 'scene.start' : 'scene.end');
+      var card = ov.querySelector('.scene-card'); card.classList.remove('is-in'); void card.offsetWidth; card.classList.add('is-in');
+      say(t(sc.key + '.t', arg) + '. ' + t(sc.key + '.x', arg));
+    }
+    $('sceneNext').onclick = go;
+    $('sceneSkip').onclick = close;
+    $('sceneArt').onclick = go;
+    document.addEventListener('keydown', key, true);
+    sceneOn = name; ov.hidden = false; paint(); $('sceneNext').focus();
+  }
+  function reflectScenes() { var b = $('edAgain'); if (b) b.hidden = !(rec.edSeen || ADMIN); }
+  $('opAgain').addEventListener('click', function () { showScenes('opening'); });
+  $('edAgain').addEventListener('click', function () { showScenes('ending'); });
 
   /* ---------- roster / codex ---------- */
   /* v1.12.0: 장수 도감 is its own screen (look, level up, recruit); the line-up is made on 출전 준비 */
@@ -5321,6 +5424,8 @@
     buzz(won ? [40, 70, 40, 70, 90] : [120]);
     if (won) setTimeout(function () { if (current === 'result') sfx('coin'); }, 700);
     show('result');
+    /* v1.32.0 엔딩: the first win at the campaign's last place (280년) plays the ending over the result */
+    if (won && first && !rt && stage.n === LAST) setTimeout(function () { if (current === 'result') showScenes('ending'); }, REDUCED ? 300 : 1600);
   }
   var nextStageN = 1;
   /* enough coins for a recruit? one tap takes you there */
@@ -5589,6 +5694,7 @@
       };
     },
     setSeed: function (n) { seedOverride = n | 0; },
+    scenes: function (name) { showScenes(name || 'opening'); return sceneOn; },
     setWeather: function (id, wind) { if (E.WEATHER[id]) { weather = { id: id, wind: wind ? 1 : 0 }; if (current === 'start') renderStart(); } },
     gacha: function () { openGacha(); },
     pull: function (n) { doPull(n || 1); },
@@ -5627,4 +5733,7 @@
   reflectSound(); reflectVibe(); reflectFs();
   toonPreload();
   show('start');
+  reflectScenes();
+  /* v1.32.0: the opening plays the first time the game opens (not in admin mode, nor for the page checks, which drive a test browser) */
+  if (!rec.opSeen && !ADMIN && !navigator.webdriver) showScenes('opening');
 })();

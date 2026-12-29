@@ -138,7 +138,7 @@ test('v1.30.0: every stat bar is the printed number out of the game-wide top, on
 });
 
 test('v1.31.0: the next-place ring traces the shield, full screen toggle, top bar stays with the back button', () => {
-  assert.strictEqual(E.VERSION, '1.31.0');
+  assert.ok(E.VERSION >= '1.31.0');
   const CSS = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
   const HTML = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
 
@@ -173,4 +173,17 @@ test('v1.31.0: each hero its own final form, grade-graded awakening, soldier lin
   assert.ok(G.includes("e.k === 'hit' && e.burn") && /if \(this\.burning\) ev\.burn = true;/.test(fs.readFileSync(path.join(APP, 'engine.js'), 'utf8')), 'burn ticks are drawn quietly');
   global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D2 = window.MM_I18N;
   for (const k of ['evoTitle', 'evoSub', 'castTotal', 'lineOn', 'lineChosen', 'gachaTen', 'admin.leaveSure', 'admin.maxAll', 'admin.fresh', 'autoLockedCh1']) assert.ok(D2.ko[k] && D2.en[k], k);
+});
+
+test('v1.32.0: an opening and an ending of four scenes each, once, and again from the start screen', () => {
+  assert.strictEqual(E.VERSION, '1.32.0');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D2 = window.MM_I18N;
+  for (const p of ['op', 'ed']) for (let i = 1; i <= 4; i++) for (const k of ['k', 't', 'x']) assert.ok(D2.ko[p + '.' + i + '.' + k] && D2.en[p + '.' + i + '.' + k], p + '.' + i + '.' + k);
+  for (const k of ['scene.next', 'scene.skip', 'scene.start', 'scene.end', 'scene.opAgain', 'scene.edAgain']) assert.ok(D2.ko[k] && D2.en[k], k);
+  assert.ok(/opening: \[\{ art: 'chaos'[\s\S]*?\],\s*ending: \[\{ art: 'unity'/.test(G), 'four scenes each');
+  assert.ok(G.includes("if (!rec.opSeen && !ADMIN && !navigator.webdriver) showScenes('opening');"), 'the opening plays once');
+  assert.ok(G.includes("if (won && first && !rt && stage.n === LAST) setTimeout(function () { if (current === 'result') showScenes('ending'); }"), 'the ending after the first win at the last place');
+  assert.ok(G.includes('opSeen: !!r.opSeen, edSeen: !!r.edSeen'), 'both are remembered');
+  assert.ok(H.includes('id="sceneOv"') && H.includes('id="opAgain"') && H.includes('id="edAgain"'), 'overlay and replay buttons');
+  assert.ok(!/<img[^>]+src="[^"d]/.test(G.slice(G.indexOf('function sceneArt'), G.indexOf('var sceneOn'))), 'scenes are drawn in code');
 });

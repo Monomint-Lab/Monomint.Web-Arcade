@@ -262,7 +262,7 @@
   }
   /* 각성 (look 4 = Lv10): golden hems, a winged crest with a nation-colour gem. Baked into the image,
      so the battle pays nothing extra per frame. */
-  /* v1.31.0 (대표님 "등급별 각성 모습도 조금씩 달라야", "전설 각성이 더 멋있어야"): the crest grows with the grade.
+  /* v1.32.0 (대표님 "등급별 각성 모습도 조금씩 달라야", "전설 각성이 더 멋있어야"): the crest grows with the grade.
      일반 two short wings · 희귀 the full wings · 영웅 the full wings with a second feather row · 전설 three rows and a red
      gem; the aura behind (tAura) steps up the same way: 일반 a soft glow, 희귀 glow and sparks, 영웅 the gold flame,
      전설 sun rays, a halo behind the head and a white-hot flame inside the gold one. */
@@ -282,7 +282,7 @@
     return o;
   }
   function tAura(cx, tier, own) { return tAura0(cx, tier) + (own ? tOwn(cx, own) : ''); }
-  /* v1.31.0 (대표님 "케릭터별 각성 모습이 다 똑같아"): from Lv10 each hero already wears its own colour: a glow and its
+  /* v1.32.0 (대표님 "케릭터별 각성 모습이 다 똑같아"): from Lv10 each hero already wears its own colour: a glow and its
      motif around the figure, the crest gem and wing veins, and a glow on the weapon; ★3 adds the banner, horns and cape. */
   function tOwn(cx, ev) {
     var c = ev[1], hi = lt(c, 1.6), id = uid('ow');
@@ -290,7 +290,7 @@
       '<filter id="evg" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="2.4" flood-color="' + hi + '"/><feDropShadow dx="0" dy="0" stdDeviation="1.2" flood-color="' + c + '"/></filter></defs>' +
       '<g transform="translate(' + cx + ' 0)"><ellipse cx="0" cy="44" rx="30" ry="40" fill="url(#' + id + ')"/>' + tMotif(ev[2], c, hi) + '</g>';
   }
-  function tAura0(cx, tier) {   // flames and a soft golden glow behind the figure, in frame units; v1.31.0: by grade
+  function tAura0(cx, tier) {   // flames and a soft golden glow behind the figure, in frame units; v1.32.0: by grade
     var rank = { common: 0, soldier: 1, rare: 1, hero: 2, legend: 3 }[tier]; if (rank == null) rank = 1;
     if (rank === 0) return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFDE8"/><stop offset=".6" stop-color="#FFE38A" stop-opacity=".6"/><stop offset="1" stop-color="#FFD24A" stop-opacity="0"/></radialGradient></defs>' +
       '<ellipse cx="' + cx + '" cy="44" rx="34" ry="46" fill="url(#aw)"/>';
@@ -312,7 +312,7 @@
       '<g transform="translate(' + cx + ' 0)"><ellipse cx="0" cy="40" rx="37" ry="52" fill="url(#aw)"/>' +
       '<path d="M-27 74 Q-42 52 -30 30 Q-30 44 -24 46 Q-34 18 -18 -4 Q-18 14 -10 16 Q-14 -14 2 -32 Q0 -10 12 -4 Q14 -14 20 -18 Q18 6 26 18 Q32 14 32 6 Q40 30 30 46 Q36 46 38 40 Q40 62 27 74Z" fill="#FFC21F" opacity=".55" stroke="#FFF2B0" stroke-width="1.6"/></g>';
   }
-  /* v1.31.0 진화 완성 (look 5 = Lv10 ★3): every hero's own final form. EVO[id] = [the hero's own character on a back
+  /* v1.32.0 진화 완성 (look 5 = Lv10 ★3): every hero's own final form. EVO[id] = [the hero's own character on a back
      banner, the hero's colour, the aura's motif]. Nothing here is shared between two heroes: the character is unique
      (tested), and the cape, horned crest, gem, weapon glow, base ring and aura all take that hero's colour. */
   var EVO = {
@@ -997,7 +997,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.31.0',
+    VERSION: '1.32.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     EVO: EVO,

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>세계 신화 카드 시험판</title>
+<meta name="claude:search" content="A playable test build of a collectible card game about myths from ten regions. You tear foil packs, fill a binder of 400 drawn cards, and use them in duels and an expedition with poker-like hands. Dark purple table, metal card frames, holographic foil. Korean and English. Other names: 세계 신화 카드, Mythic Cards, card battler, deck builder.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#09080e;color:#f4efe2;overflow:hidden;font:17px/1.6 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;touch-action:none}
+canvas{display:block;outline:none}
+#load,#turn{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#241a40,#09080e 70%)}
+h1{margin:0;font:700 40px/1.2 "Nanum Myeongjo","AppleMyungjo",serif}
+#track{width:min(320px,70vw);height:8px;border-radius:4px;background:#2b2442;overflow:hidden}
+#bar{height:100%;width:0;background:#e9b95a}
+p{margin:0;color:#c9c0dc}
+#turn{display:none;z-index:2}
+@media (orientation:portrait) and (max-width:700px){#turn{display:grid}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">이 브라우저에서는 게임을 그릴 수 없어요.</canvas>
+<div id="load"><h1>세계 신화 카드</h1><div id="track"><div id="bar"></div></div><p id="msg">카드를 꺼내는 중이에요</p></div>
+<div id="turn"><h1>가로로 돌려 주세요</h1><p>이 게임은 넓은 화면에 맞춰 만들었어요.<br>Please turn your phone sideways.</p></div>
+<script src="index.js"></script>
+<script>
+{
+/* The engine is 39 MB raw, so it travels gzipped (tools/build.sh) and is unpacked here. */
+const PACKED = 10084297, DATA = 4062600; /* filled in by tools/build.sh */
+const bar = document.getElementById('bar'), msg = document.getElementById('msg'), real = window.fetch.bind(window);
+let got = 0;
+const count = () => new TransformStream({ transform(chunk, out) {
+  got += chunk.byteLength;
+  bar.style.width = Math.min(100, 100 * got / (PACKED + DATA)) + '%';
+  if (got >= PACKED + DATA) msg.textContent = '거의 다 됐어요';
+  out.enqueue(chunk);
+} });
+window.fetch = async (url, init) => {
+  const name = String(url.url || url);
+  if (name.endsWith('index.wasm')) {
+    const r = await real('engine.bin', init);
+    if (!r.ok) return r;
+    return new Response(r.body.pipeThrough(count()).pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': 'application/wasm' } });
+  }
+  if (name.endsWith('index.pck')) {
+    const r = await real('game.bin', init);
+    return r.ok ? new Response(r.body.pipeThrough(count())) : r;
+  }
+  return real(url, init);
+};
+const fail = e => { console.error(e); msg.textContent = '게임을 열지 못했어요. 최신 크롬, 엣지, 사파리에서 다시 열어 주세요. (' + (e && e.message || e) + ')'; };
+const missing = Engine.getMissingFeatures({ threads: false });
+if (missing.length) fail(missing.join(', '));
+else new Engine({ args: [], canvasResizePolicy: 2, executable: 'index', focusCanvas: true, gdextensionLibs: [], fileSizes: {} })
+  .startGame().then(() => document.getElementById('load').remove(), fail);
+}
+</script>
+</body>
+</html>

@@ -1,12 +1,13 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.17.0
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.18.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    v1.17.0: 완벽 클리어 축포·금빛 칭호 뱃지 · 실패 「한 턴만 다르게!」 원탭 재도전 · 하트·선택·스킬 소리 보강.
+   v1.18.0: 결과 복사(execCommand 폴백 + 「복사 완료!」 라벨 1.7초 전환) · 누적 클리어·최고 연승 배지(validStats) · 터치·포커스 링 마감.
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.17.0';
+  var APP = '20-pushover', VER = '1.18.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   /* 연습 2판(밀기): 눈치 없는 친구를 도도 철벽에 박는다. 데일리·기본 판 팩과 따로 */
   var PUSH_LESSON = {
@@ -16,7 +17,7 @@
     hintPath: [{ u: 'a1', a: 'push', t: 'f1', d: 'E' }]
   };
   var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';
-  var DAY_MS = 86400000, FREE_UNDO = 1, AD_UNDO = 2, STEP_MS = 330;
+  var DAY_MS = 86400000, FREE_UNDO = 1, AD_UNDO = 2, STEP_MS = 330, COPY_MS = 1700;
   var ARROW = { N: '↑', E: '→', S: '↓', W: '←' };
   var TURN_DEG = { N: 0, E: 90, S: 180, W: 270 };
   var DV = { N: [-1, 0], E: [0, 1], S: [1, 0], W: [0, -1] };
@@ -65,6 +66,34 @@
     prog.won = saved.won || null;
   } catch (e) { /* 무시 */ }
   function saveProg() { try { window.localStorage.setItem(PKEY, JSON.stringify(prog)); } catch (e) { /* 무시 */ } }
+
+  /* v1.18.0: 누적 클리어·연속 클리어(연승) 기록. 깨진 저장 데이터여도 절대 오류 없이 0부터 다시 센다 */
+  var STKEY = 'mm.kit.' + APP + '.stats';
+  function validStats(raw) {
+    var out = { clears: 0, streak: 0, best: 0 };
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) { return out; }
+    var num = function (v) {
+      if (typeof v !== 'number' || !isFinite(v) || v <= 0) { return 0; }
+      return Math.min(999999, Math.floor(v));
+    };
+    out.clears = num(raw.clears);
+    out.streak = num(raw.streak);
+    out.best = num(raw.best);
+    if (out.streak > out.clears) { out.streak = out.clears; }
+    if (out.best < out.streak) { out.best = out.streak; }
+    if (out.best > out.clears) { out.best = out.clears; }
+    return out;
+  }
+  function loadStats() {
+    try {
+      var raw = window.localStorage.getItem(STKEY);
+      return validStats(raw ? JSON.parse(raw) : null);
+    } catch (e) { return validStats(null); }
+  }
+  function saveStats() { try { window.localStorage.setItem(STKEY, JSON.stringify(stats)); } catch (e) { /* 무시 */ } }
+  var stats = loadStats();
+  function recordClear() { stats.clears += 1; stats.streak += 1; if (stats.streak > stats.best) { stats.best = stats.streak; } saveStats(); }
+  function recordLoss() { if (stats.streak) { stats.streak = 0; saveStats(); } }
 
   /* 새로고침해도 풀던 판이 이어지게 한 칸만 저장한다(처음 안내 제외). 이기면 지운다 */
   var RKEY = 'mm.kit.' + APP + '.run';
@@ -885,6 +914,8 @@
     render();
     track('game_over', { app: APP, mode: S.mode, result: result, undos: S.undos, hints: S.hints });
     if (result === 'lose') {
+      /* v1.18.0: 실패하면 연승은 끊긴다(누적 클리어·최고 연승은 그대로) */
+      if (S.mode === 'daily' || S.mode === 'base') { recordLoss(); }
       play('lose');
       emitFinish(result);
       showLose();
@@ -904,6 +935,8 @@
     if (S.mode === 'daily') { var first = log.finishDaily({ time: Math.round(S.elapsed / 1000), hints: S.hints }, S.now); S.won = { turns: S.st.turn, undos: S.undos, last: S.lastAct }; if (first) { saveWon(); } }
     /* 지난 판은 기록·연속에 넣지 않고 이번 결과만 들고 있는다 */
     if (S.mode === 'past') { S.pastWon = { turns: S.st.turn, undos: S.undos, last: S.lastAct }; }
+    /* v1.18.0: 누적 클리어·연속 클리어 기록(오늘의 퍼즐·기본 판만 · 지난 판 연습·처음 안내는 제외) */
+    if (S.mode === 'daily' || S.mode === 'base') { recordClear(); }
     /* v1.17.0: 완벽 클리어(최소 턴·무피해)는 전용 팡파르 + 결과 카드 축포 */
     var scored = S.mode === 'daily' || S.mode === 'past' || S.mode === 'base';
     S.perfect = scored && (rank() === 'ace' || rank() === 'iron');
@@ -980,13 +1013,45 @@
     document.body.appendChild(e);
     window.setTimeout(function () { e.remove(); }, 2200);
   }
-  function copyResult() {
-    var fail = function () { toast(t('copy.fail')); };
-    if (!navigator.clipboard || !navigator.clipboard.writeText) { fail(); return; }
-    var o = shareParts();
-    navigator.clipboard.writeText(o.shareText).then(function () {
+  /* v1.18.0: 클립보드 복사 — navigator.clipboard 먼저, 막히면 textarea + execCommand('copy') 폴백 */
+  function copyText(text) {
+    function legacy() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.left = '0'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        if (ta.setSelectionRange) { ta.setSelectionRange(0, text.length); }
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        return !!ok;
+      } catch (e) { return false; }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacy(); });
+    }
+    return Promise.resolve(legacy());
+  }
+  /* 복사한 버튼 라벨을 「복사 완료!」로 바꿨다가 1.7초 뒤 원래대로 (그사이 버튼이 다시 그려지면 옛 타이머는 무시) */
+  function flashCopied(btn, restore) {
+    if (!btn) { return; }
+    if (btn._copyTimer) { window.clearTimeout(btn._copyTimer); }
+    var seq = (btn._copySeq = (btn._copySeq || 0) + 1);
+    btn.textContent = t('copy.copied'); btn.classList.add('is-copied');
+    btn._copyTimer = window.setTimeout(function () {
+      if (btn._copySeq !== seq) { return; }
+      btn.textContent = restore; btn.classList.remove('is-copied'); btn._copyTimer = 0;
+    }, COPY_MS);
+  }
+  function copyResult(btn) {
+    var o = shareParts(), restore = t('btn.copy');
+    copyText(o.shareText).then(function (ok) {
+      if (!ok) { toast(t('copy.fail'), false); return; }
       toast(t('copy.done'), true); track('share', { app: APP, method: 'copy' });
-    }, fail);
+      flashCopied(btn, restore);
+    });
   }
   function retry() {
     if (S.over) { start(S.puzzle, S.mode); }
@@ -1055,7 +1120,17 @@
     var cp = $('shareBar').querySelector('[data-mm-share="copy"]');
     if (cp) {
       var mine = cp.cloneNode(false);
-      mine.textContent = t('btn.copy'); mine.addEventListener('click', copyResult); cp.replaceWith(mine);
+      mine.textContent = t('btn.copy'); mine.addEventListener('click', function () { copyResult(mine); }); cp.replaceWith(mine);
+    }
+    /* v1.18.0: 누적 클리어·최고 연승 배지 — localStorage 기록을 방어적으로 읽어 표시 */
+    var rec = $('resultStats');
+    if (rec) {
+      rec.hidden = !(daily || base);
+      if (daily || base) {
+        $('statClears').textContent = t('stats.clears', { n: stats.clears });
+        $('statBest').textContent = t('stats.best', { n: stats.best });
+        $('recBest').classList.toggle('is-hot', stats.streak > 1 && stats.streak === stats.best);
+      }
     }
     $('resultRank').hidden = $('retryBtn').hidden = !(daily || base);
     var rk = daily || base ? rank() : '';
@@ -1289,7 +1364,7 @@
   $('sndBtn').addEventListener('click', toggleSound);
   var helpClock = false;
   $('helpBtn').addEventListener('click', function () { helpClock = !!S.since; clockOff(); $('helpDlg').showModal(); });
-  $('ruleOk').addEventListener('click', function () { prog.rules = 1; rulesOpen = false; saveProg(); renderRules(); play('pick'); });
+  $('ruleOk').addEventListener('click', function () { prog.rules = 1; rulesOpen = false; saveProg(); renderRules(); play('pick'); focusBoard(); });
   $('rulesAgain').addEventListener('click', function () {
     if ($('helpDlg').open) { $('helpDlg').close(); }
     rulesOpen = true; renderRules(); window.scrollTo(0, 0);
@@ -1319,7 +1394,11 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey || !S.st || $('play').hidden || document.querySelector('dialog[open]')) { return; }
-    if (e.key === 'Escape' && S.ally && !S.busy && !S.over) { clearPick(); if (S.tut) { S.tut = 2; } render(); defaultSay(); }
+    if (e.key === 'Escape') {
+      /* v1.18.0: Esc는 규칙 카드 → 고른 말 순서로 한 단계씩 닫고 판으로 초점을 돌린다 */
+      if (!$('ruleCard').hidden) { prog.rules = 1; rulesOpen = false; saveProg(); renderRules(); focusBoard(); return; }
+      if (S.ally && !S.busy && !S.over) { clearPick(); if (S.tut) { S.tut = 2; } render(); defaultSay(); }
+    }
     else if (e.key === 'z' || e.key === 'Z') { undo(); }
   });
   function relang() {

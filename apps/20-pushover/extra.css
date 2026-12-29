@@ -698,3 +698,61 @@ body {
 @media (max-width: 639px) and (max-height: 700px) {
   .main:has(#lose:not([hidden])) .play > #board { width: min(100%, max(130px, calc(100svh - 500px))); }
 }
+
+/* ============================================================================
+   v1.18.0 — 기록 배지(누적 클리어·최고 연승) · 복사 완료 라벨/토스트 · 터치·포커스 링 마감
+   ============================================================================ */
+
+/* 결과 카드 기록 배지: 누적 클리어(분홍) · 최고 연승(금빛) */
+.po-records { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 0; }
+.po-rec { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 1px 10px 1px 7px; border-radius: 999px;
+  border: 1.5px solid #f3a9c0; background: #fff; color: #8a1a3e; font-size: 12.5px; font-weight: 800; line-height: 1.2;
+  white-space: nowrap; font-variant-numeric: tabular-nums; }
+.po-rec .po-ic { width: 13px; height: 13px; color: #c92a5c; }
+.po-rec--best { border-color: #f0c24a; background: #fff7d6; color: #6b3d00; }
+.po-rec--best .po-ic { color: #e8663d; }
+.po-rec--best.is-hot { animation: po-rechot 1.5s ease-out 2; }
+@keyframes po-rechot { 0% { box-shadow: 0 0 0 0 rgba(255, 209, 102, .65); } 100% { box-shadow: 0 0 0 7px rgba(255, 209, 102, 0); } }
+
+/* 복사 완료: 버튼 라벨이 「복사 완료!」로 바뀌며 초록빛으로 반짝(1.7초 뒤 원래대로) */
+.share .btn.is-copied, .result .po-dare.is-copied { background: #1f8a5b !important; border-color: #1f8a5b !important; color: #fff !important;
+  box-shadow: 0 4px 0 #14633f !important; animation: po-copypop .32s cubic-bezier(.2, 1.6, .4, 1); }
+.is-copied .po-ic { color: #fff; }
+@keyframes po-copypop { 0% { transform: scale(.94); } 60% { transform: scale(1.05); } 100% { transform: none; } }
+
+/* 빠른 연속 탭에서 글자가 선택되지 않게 — 입력·복사용 칸은 예외 */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable="true"], .po-selectable { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+html, body, a, button, [role="button"], .mmg-cell, .chip, .tool, .mini, .go, .mm-btn, .share .btn { touch-action: manipulation; }
+/* 판 칸은 mm-grid의 `all:unset`이 touch-action을 auto로 되돌리므로 더 구체적으로 한 번 더 */
+#board .mmg-cell { touch-action: manipulation; }
+
+/* 키보드 포커스 링: 밝은 분홍 바탕에서도 또렷한 짙은 분홍 고리로 통일 */
+:where(a, button, input, summary, [role="button"]):focus-visible { outline: 3px solid #8a1a3e; outline-offset: 2px; }
+.chip:focus-visible, .tool:focus-visible, .mini:focus-visible, .linkbtn:focus-visible, .icon-btn:focus-visible { outline: 3px solid #8a1a3e; outline-offset: 2px; }
+#board .mmg-cell:focus-visible { outline: 3px solid #8a1a3e !important; outline-offset: -3px; }
+.result-k:focus:not(:focus-visible) { outline: none; }
+
+/* 결과 카드 한 화면 수납(390×844): 기록 배지 한 줄을 넣고 간격·얼굴·숫자를 조금씩 덜어 냄 */
+@media (max-width: 639px) {
+  .result { gap: 3px; padding: 8px 12px 10px; }
+  .result-k { font-size: 19px; }
+  .result .duo--result .po-face { width: 84px; height: 84px; }
+  .result-big b { font-size: 48px; }
+  .result-big small { font-size: 20px; }
+  .result-rank { line-height: 1.25; }
+  .result-rank b { font-size: 14.5px; padding: 1px 11px; }
+  .result-rank span { font-size: 13px; }
+  .result .po-news { padding: 3px 10px; font-size: 13px; line-height: 1.35; }
+  .result .po-next-friend { min-height: 52px; padding: 4px 10px; gap: 8px; }
+  .result .po-next-friend svg { width: 40px; height: 40px; }
+}
+/* PC 가로(1280×720) 결과 카드: 배지가 들어가도 한 화면에 */
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 980px) {
+  #result { padding: 6px 18px; row-gap: 2px; }
+  #result .po-records { margin-top: -1px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .po-rec--best.is-hot, .share .btn.is-copied, .result .po-dare.is-copied { animation: none; }
+}

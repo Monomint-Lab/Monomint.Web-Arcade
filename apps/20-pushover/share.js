@@ -1,4 +1,4 @@
-/* MonoMint · NO.20 썸 밀당 — 결과 카드·친구 도전장 (v1.17.0: 도전 문구 재치있게 KO/EN 다듬음 · 복사 완료 토스트 쫀득하게)
+/* MonoMint · NO.20 썸 밀당 — 결과 카드·친구 도전장 (v1.18.0: 클립보드 execCommand 폴백 · 도전장 버튼 「복사 완료!」 1.7초 라벨 전환)
    글에는 날짜·턴·칭호·연속·도감 수만 담고 정답(말·방향)은 담지 않는다. */
 (function (root) {
   'use strict';
@@ -78,18 +78,53 @@
     doc.body.appendChild(n);
     root.setTimeout(function () { n.remove(); }, 2200);
   }
+  /* v1.18.0: 클립보드 복사 — navigator.clipboard 먼저, 막히면 textarea + execCommand('copy') 폴백 */
+  var COPY_MS = 1700, copySeq = 0;
+  function legacyCopy(txt) {
+    try {
+      var ta = doc.createElement('textarea');
+      ta.value = txt; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.left = '0'; ta.style.opacity = '0';
+      doc.body.appendChild(ta); ta.select();
+      if (ta.setSelectionRange) { ta.setSelectionRange(0, txt.length); }
+      var ok = false;
+      try { ok = doc.execCommand('copy'); } catch (e) { ok = false; }
+      doc.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function copyText(txt) {
+    var nav = root.navigator;
+    if (nav && nav.clipboard && nav.clipboard.writeText) {
+      return nav.clipboard.writeText(txt).then(function () { return true; }, function () { return legacyCopy(txt); });
+    }
+    return Promise.resolve(legacyCopy(txt));
+  }
+  /* 복사한 버튼 라벨을 「복사 완료!」로 바꿨다가 1.7초 뒤 원래대로 */
+  function flashCopied(b, en) {
+    if (!b) { return; }
+    var span = b.querySelector('span');
+    if (!span) { return; }
+    if (!b._copyBase) { b._copyBase = span.textContent; }
+    copySeq += 1;
+    var seq = copySeq, base = b._copyBase;
+    span.textContent = en ? 'Copied!' : '복사 완료!';
+    b.classList.add('is-copied');
+    root.setTimeout(function () {
+      if (seq !== copySeq) { return; }
+      b.classList.remove('is-copied'); span.textContent = base;
+    }, COPY_MS);
+  }
   function send() {
     if (!last) { return; }
     var en = last.info.en, msg = text(last.info), nav = root.navigator;
     function note(method) {
       try { if (typeof root.gtag === 'function') { root.gtag('event', 'share', { app_id: '20-pushover', method: method }); } } catch (e) { /* 무시 */ }
     }
-    function copy() {
-      if (!nav.clipboard || !nav.clipboard.writeText) { toast(en ? 'Could not copy…' : '복사 실패…', false); return; }
-      nav.clipboard.writeText(msg).then(function () { toast(en ? 'Dare copied — go make them sweat! ㅋ' : '도전장 복사 완료! 이제 보내 버려 ㅋ', true); note('dare_copy'); },
-        function () { toast(en ? 'Could not copy…' : '복사 실패…', false); });
-    }
-    if (nav.share) { nav.share({ text: msg }).then(function () { note('dare_share'); }, function (err) { if (!err || err.name !== 'AbortError') { copy(); } }); return; }
+    function copied() { toast(en ? 'Dare copied — go make them sweat! ㅋ' : '도전장 복사 완료! 이제 보내 버려 ㅋ', true); flashCopied(btn, en); note('dare_copy'); }
+    function failed() { toast(en ? 'Could not copy…' : '복사 실패…', false); }
+    function copy() { copyText(msg).then(function (ok) { if (ok) { copied(); } else { failed(); } }); }
+    if (nav && nav.share) { nav.share({ text: msg }).then(function () { note('dare_share'); }, function (err) { if (!err || err.name !== 'AbortError') { copy(); } }); return; }
     copy();
   }
 
@@ -114,6 +149,7 @@
     last = d.info ? d : null;
     btn.hidden = !last;
     retry.classList.toggle('mm-btn--ghost', !!last);
+    copySeq += 1; btn.classList.remove('is-copied'); btn._copyBase = '';
     if (last) { btn.innerHTML = root.PushChars.icon('mail') + '<span>' + (d.info.en ? 'Challenge a friend' : '친구에게 도전장 보내기') + '</span>'; }
     vs.hidden = !(last && d.dare > 0 && d.info.mode !== 'base');
     if (!vs.hidden) { vs.textContent = verdict(d.info.turns, d.dare, d.info.en); }

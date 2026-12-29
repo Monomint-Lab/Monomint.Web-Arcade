@@ -225,3 +225,27 @@ test('v1.33.0: an awakened hero is that hero’s own drawing made grander, with 
   assert.ok(src.includes("pd = d.awake ? (gen && !d.arm ? 0 : 'gold')"), 'only the armoured take gold shoulders');
   assert.ok(zf.includes('stroke="#F0C040"'), 'gold trim');
 });
+
+test('v1.33.0: 강화 and 설정 screens, the bottom menu, the phone back button, no battlefield preview', () => {
+  const H2 = fs.readFileSync(path.join(APP, 'index.html'), 'utf8'), G2 = fs.readFileSync(path.join(APP, 'game.js'), 'utf8'), C2 = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
+  const nav = H2.slice(H2.indexOf('<nav class="bnav"'), H2.indexOf('</nav>'));
+  const order = ['gachaBtn', 'hubTeam', 'startBtn', 'keepTile', 'setBtn'].map((id) => nav.indexOf('id="' + id + '"'));
+  assert.ok(order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])), 'bottom menu: 모집 · 편성 · 출진 · 강화 · 설정');
+  assert.ok(!nav.includes('id="schemeBtn"'), '계략 left the bottom menu');
+  const camp = H2.slice(H2.indexOf('id="campScreen"'), H2.indexOf('id="setScreen"'));
+  assert.ok(camp.includes('id="campBox"') && camp.includes('id="schemeBtn"') && camp.includes('id="campBack"'), '강화 holds the camp, treasures and 계략');
+  const set = H2.slice(H2.indexOf('id="setScreen"'), H2.indexOf('<!-- v1.12.0 출전 준비'));
+  for (const id of ['soundBtn', 'vibeBtn', 'fsBtn', 'opAgain', 'edAgain', 'setBack']) assert.ok(set.includes('id="' + id + '"'), id + ' in 설정');
+  assert.ok(set.includes('data-lang-slot'), 'language in 설정');
+  const bar = H2.slice(H2.indexOf('id="startScreen"'), H2.indexOf('</div>', H2.indexOf('class="title"')));
+  assert.ok(!/soundBtn|vibeBtn|fsBtn|data-lang-slot/.test(bar), 'the start screen top bar is the title alone');
+  assert.ok(/\.screen--start \.bar \.brand \.title \{ white-space: nowrap;/.test(C2), 'the title stays on one line');
+  assert.ok(!H2.includes('id="previewBox"') && !H2.includes('id="lbPrepTab"'), 'no battlefield preview, no camp tab in the lobby');
+  assert.ok(G2.includes("$('keepTile').addEventListener('click', function () { show('camp'); });") && G2.includes("$('setBtn').addEventListener('click', function () { show('set'); });"), 'the menu opens the screens');
+  assert.ok(G2.includes("window.addEventListener('popstate'") && G2.includes('function goBack()') && G2.includes('histSync();'), 'the phone back button goes back a screen');
+  assert.ok(/\.detail \{ position: static; scroll-margin-top:/.test(C2), 'the codex detail is not pinned to the bottom');
+  assert.ok(/#stageList \.stage-btn\.is-on:not\(\.is-locked\) \{/.test(C2), 'the chosen place stands out');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D3 = window.MM_I18N;
+  for (const k of ['nav.set', 'nav.setSub', 'campTitle', 'setTitle', 'set.lang', 'set.sound', 'set.vibe', 'set.fs']) assert.ok(D3.ko[k] && D3.en[k], k);
+  assert.strictEqual(D3.ko['nav.camp'], '강화');
+});

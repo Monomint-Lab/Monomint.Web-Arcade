@@ -624,20 +624,47 @@
   }
 
   /* ---------- screens ---------- */
-  var screens = { start: $('startScreen'), roster: $('rosterScreen'), prep: $('prepScreen'), gacha: $('gachaScreen'), scheme: $('schemeScreen'), play: $('playScreen'), result: $('resultPanel') };
+  var screens = { start: $('startScreen'), roster: $('rosterScreen'), prep: $('prepScreen'), gacha: $('gachaScreen'), scheme: $('schemeScreen'), camp: $('campScreen'), set: $('setScreen'), play: $('playScreen'), result: $('resultPanel') };
   var current = 'start';
   function show(name) {
     var prev = current;
     current = name;
     for (var k in screens) screens[k].hidden = k !== name;
     app.classList.toggle('is-play', name === 'play');
-    ['start', 'result', 'prep', 'roster', 'gacha', 'scheme'].forEach(function (k) { app.classList.toggle('is-' + k, name === k); });
+    ['start', 'result', 'prep', 'roster', 'gacha', 'scheme', 'camp', 'set'].forEach(function (k) { app.classList.toggle('is-' + k, name === k); });
     if (name !== 'prep') popClose();
     if (name !== 'start') mapPeekHide();
     if (name === 'start') { renderStart(); startMap(); } else stopMap();
     if (name !== 'play' && name !== 'result' && name !== prev) sfx('tap');
     window.scrollTo(0, 0);
+    histSync();
   }
+
+  /* v1.33.0 (대표님 "폰에서 취소 버튼 누르면 게임 안 꺼지고 뒤로 가게"): off the start screen the page holds one history
+     entry, so the phone's back button (and the browser's) goes back a screen instead of leaving the game: an open card
+     closes first, a battle pauses, any other screen goes back the way its own back button does. */
+  var histOn = !!(window.history && history.pushState), histHeld = false, histSkip = false;
+  function histPush() { try { history.pushState({ samguk: 1 }, ''); histHeld = true; } catch (e) { histOn = false; } }
+  function histSync() {
+    if (!histOn) return;
+    if (current !== 'start' && !histHeld) histPush();
+    else if (current === 'start' && histHeld) { histHeld = false; histSkip = true; try { history.back(); } catch (e) { histSkip = false; } }
+  }
+  function goBack() {
+    var aw = document.querySelector('.aw-ov .aw-ok');
+    if (aw) { aw.click(); return; }
+    if ($('sceneOv') && !$('sceneOv').hidden) { $('sceneSkip').click(); return; }
+    if (current === 'play') { if (!paused && battle && !battle.over) setPaused(true); return; }
+    var b = { roster: 'rosterBack', gacha: 'gachaBack', prep: 'prepBack', scheme: 'schemeBack', camp: 'campBack', set: 'setBack', result: 'homeBtn' }[current];
+    if (b && $(b)) $(b).click(); else show('start');
+  }
+  window.addEventListener('popstate', function () {
+    if (histSkip) { histSkip = false; return; }
+    if (!histHeld) return;
+    histHeld = false;
+    goBack();
+    if (current !== 'start' && !histHeld) histPush();
+  });
 
   /* ---------- sound ---------- */
   var soundBtn = $('soundBtn');
@@ -652,7 +679,7 @@
   /* v1.11.0: vibration has its own switch, so a quiet phone can still feel the hits */
   var vibeBtn = $('vibeBtn'), CAN_BUZZ = typeof navigator.vibrate === 'function';
   function reflectVibe() {
-    vibeBtn.hidden = !CAN_BUZZ;
+    vibeBtn.hidden = !CAN_BUZZ; $('vibeRow').hidden = !CAN_BUZZ;
     vibeBtn.classList.toggle('is-muted', rec.buzzOff);
     vibeBtn.setAttribute('aria-pressed', rec.buzzOff ? 'false' : 'true');
     vibeBtn.setAttribute('aria-label', t(rec.buzzOff ? 'a11y.vibeOn' : 'a11y.vibeOff'));
@@ -669,7 +696,7 @@
   function fsNow() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
   function reflectFs() {
     var on = fsNow();
-    fsBtn.hidden = STANDALONE && !on;
+    fsBtn.hidden = STANDALONE && !on; $('fsRow').hidden = fsBtn.hidden;
     pFsBtn.hidden = !FS_API || (STANDALONE && !on);
     fsBtn.classList.toggle('is-muted', on);   // .is-muted swaps to the second icon (shrink)
     fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -1257,7 +1284,7 @@
   }
   /* lobby tabs; from 960px the line-up leaves its tab and stands above 출진 */
   var PAD_X = 18, PAD_Y = 6;
-  var LB = ['Prep', 'Dm', 'Team'], wide = window.matchMedia('(min-width: 960px)');
+  var LB = ['Dm', 'Team'], wide = window.matchMedia('(min-width: 960px)');
   function lobbyTab(name) {
     LB.forEach(function (k) {
       var on = k === name;
@@ -1273,7 +1300,6 @@
     var block = $('teamBlock'), home = wide.matches ? $('teamHome') : $('lbTeam');
     if (block.parentNode !== home) home.insertBefore(block, home.firstChild);
     $('lbTeamLabel').textContent = t(wide.matches ? 'tab.codex' : 'tab.squad');
-    $('previewBox').open = true;   // v1.25.0: it lives in its own lobby tab now
   }
   if (wide.addEventListener) wide.addEventListener('change', lobbyLayout); else wide.addListener(lobbyLayout);
 
@@ -1447,9 +1473,9 @@
     renderChNav(ev || picking ? null : chap);
     var allClear = shown.every(function (st) { return rec.stars[st.n]; }), lastN = shown[shown.length - 1].n;
     var doneTxt = ev ? t('evAllClear') : t(CHAPTERS[chap.n] ? 'allClearNext' : chap.to >= 280 ? 'allClearEnd' : 'allClear', { n: chap.n, m: chap.n + 1 });
-    $('mapNext').textContent = (allClear && stageSel === lastN && rec.stars[lastN] === 3 ? doneTxt
+    if ($('mapNext')) $('mapNext').textContent = (allClear && stageSel === lastN && rec.stars[lastN] === 3 ? doneTxt
       : t(ev ? 'ev.next' : 'next', { n: stNo(stageSel), name: t('stage.' + stageSel + '.foe') })) + ' · ' + t('enemyLv', { n: sel.lv });
-    ['histMap', 'mapNote', 'selChips', 'previewBox', 'mapVs', 'wxLine', 'fieldLine'].forEach(function (id) { $(id).hidden = picking; });
+    ['histMap', 'mapNote', 'selChips', 'mapVs', 'wxLine', 'fieldLine'].forEach(function (id) { $(id).hidden = picking; });
     if (picking) $('mapCh').textContent = t('ev.tabEv');
     $('startBtn').disabled = picking;
     $('ctaPick').textContent = picking ? '' : t('ctaPick', { n: stNo(sel.n), name: t('stage.' + sel.n), s: starText(rec.stars[sel.n] || 0) });
@@ -1463,8 +1489,7 @@
       FIELD_ICON[fld] + ' ' + t('fieldLine', { name: t('field.' + fld), desc: t('field.' + fld + '.desc') }) +
         (cmb ? ' · ' + t('comboLine', { name: t('combo.' + cmb.id), desc: t('combo.' + cmb.id + '.desc') }) : '')];
     $('wxLine').title = full[0]; $('fieldLine').title = full[1];
-    var md = $('mapDesc'); md.textContent = '';
-    full.forEach(function (line) { md.appendChild(el('span', '', line)); });
+    var md = $('mapDesc'); if (md) { md.textContent = ''; full.forEach(function (line) { md.appendChild(el('span', '', line)); }); }
     $('coinLine').textContent = t('coins', { n: rec.coins.toLocaleString() });   // v1.25.0 hub tile: coins, and the first-win bonus as a badge
     $('coinDaily').hidden = !dailyOpen();
     $('coinDaily').textContent = '+' + DAILY_BONUS;
@@ -1561,7 +1586,7 @@
     drawMap(dt);
     if (!REDUCED) mapRaf = requestAnimationFrame(mapLoop);
   }
-  function startMap() { stopMap(); mapLast = 0; mapRaf = requestAnimationFrame(mapLoop); }
+  function startMap() { stopMap(); if (!mapCv) return; mapLast = 0; mapRaf = requestAnimationFrame(mapLoop); }   // v1.33.0: 전장 미리보기 is gone, so nothing to animate
   function stopMap() { if (mapRaf) cancelAnimationFrame(mapRaf); mapRaf = 0; }
 
   $('editBtn').addEventListener('click', function () { openPrep(); });
@@ -1784,7 +1809,7 @@
         var q = el('span', 'q-mark', '?'); q.setAttribute('aria-hidden', 'true'); b.appendChild(q); }
       else if (awake(d.id)) b.appendChild(el('span', 'awake-mark', t('awake')));
       b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + (have ? ', ' + lvTxt(d.id) + (awake(d.id) ? ' ' + t('awake') : '') : ', ' + t('notOwned')) + (inTeam ? ', ' + (draft.indexOf(d.id) + 1) : ''));
-      b.addEventListener('click', function () { pick = d.id; rosterNote = ''; renderRoster(); });
+      b.addEventListener('click', function () { pick = d.id; rosterNote = ''; renderRoster(); var dt = $('detail'); if (dt && dt.scrollIntoView) dt.scrollIntoView({ block: 'start', behavior: REDUCED ? 'auto' : 'smooth' }); });
       tipOn(b, function () { return unitTip(d.id, d.nation === 'any' ? natOf(d.id, draft.length ? draft : rec.team) : d.nation); });
       stagger(b, di);
       box.appendChild(b);
@@ -2301,8 +2326,8 @@
     renderSchemes();
   }
   var schemeFrom = 'start';
-  $('schemeBtn').addEventListener('click', function () { schemeFrom = 'start'; openSchemes(); });
-  $('schemeBack').addEventListener('click', function () { if (schemeFrom === 'prep') openPrep(); else show('start'); });
+  $('schemeBtn').addEventListener('click', function () { schemeFrom = 'camp'; openSchemes(); });
+  $('schemeBack').addEventListener('click', function () { if (schemeFrom === 'prep') openPrep(); else if (schemeFrom === 'camp') show('camp'); else show('start'); });
 
   /* ---------- recruit (장수 모집): coins from battles only, no money, no ads ---------- */
   /* v1.10.0: a gacha machine (뽑기 기계). v1.11.0 stages it like a short film, in five steps:
@@ -2537,7 +2562,11 @@
   $('hubTeam').addEventListener('click', function () { openPrep(); });
   $('navTipOk').addEventListener('click', navTipDone);
   NAV_TIPS.forEach(function (x) { $(x.id).addEventListener('click', function () { var tip = navTipNow(); if (tip && tip.id === x.id) navTipDone(); }); });
-  $('keepTile').addEventListener('click', function (e) { if (e.target.closest('#keepBtn')) return; lobbyTab('Prep'); var c = $('campBox'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' }); });
+  /* v1.33.0 (대표님 "군영은 별도 페이지로"): 강화 and 설정 are screens of their own */
+  $('keepTile').addEventListener('click', function () { show('camp'); });
+  $('setBtn').addEventListener('click', function () { show('set'); });
+  $('campBack').addEventListener('click', function () { show('start'); });
+  $('setBack').addEventListener('click', function () { show('start'); });
   $('keepBtn').addEventListener('click', upgradeKeep);
   $('gachaBack').addEventListener('click', function () { show('start'); });
   $('pull1').addEventListener('click', function () { doPull(1); });

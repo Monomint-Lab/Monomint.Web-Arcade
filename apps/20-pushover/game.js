@@ -1,11 +1,12 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.16.0
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.17.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
+   v1.17.0: 완벽 클리어 축포·금빛 칭호 뱃지 · 실패 「한 턴만 다르게!」 원탭 재도전 · 하트·선택·스킬 소리 보강.
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.16.0';
+  var APP = '20-pushover', VER = '1.17.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   /* 연습 2판(밀기): 눈치 없는 친구를 도도 철벽에 박는다. 데일리·기본 판 팩과 따로 */
   var PUSH_LESSON = {
@@ -125,7 +126,8 @@
     ally: null, target: null, act: null, busy: false, over: null, run: 0,
     undos: 0, hints: 0, hurt: false, cause: '', tut: 0, lesson: 0, note: '',
     elapsed: 0, since: 0, now: Date.now(), countdown: 0,
-    pastDate: null, pastWon: null, baseIdx: null, loading: false
+    pastDate: null, pastWon: null, baseIdx: null, loading: false,
+    fresh: false, perfect: false
   };
 
   /* ---------- 날짜·시간 ---------- */
@@ -181,6 +183,8 @@
     s.setAttribute('data-id', id);
     if (u.atk) { s.setAttribute('data-atk', u.atk.dir); }
     s.style.setProperty('--bob', ((id.charCodeAt(0) * 7 + id.length * 13) % 10) / 5 + 's');
+    s.style.setProperty('--blink', ((id.charCodeAt(0) * 5 + id.length * 11) % 40) / 10 + 's');
+    s.style.setProperty('--tilt', (((id.charCodeAt(0) * 3) % 5) - 2) * 0.6 + 'deg');
     return s;
   }
 
@@ -424,6 +428,8 @@
       g.classList.add(+prev > left ? 'is-spend' : 'is-gain');
       var hit = g.children[+prev > left ? left : left - 1];
       if (hit) { hit.classList.remove('pop'); void hit.offsetWidth; hit.classList.add('pop'); }
+      /* v1.17.0: 하트가 꺼지고 켜질 때 소리 (끝난 판·결과로 넘어갈 때는 승/패 소리만) */
+      if (!S.over) { play(+prev > left ? 'heart' : 'heartUp'); }
     }
     g.setAttribute('data-left', String(left));
   }
@@ -606,7 +612,7 @@
     if (S.tut && S.tut < 3) { S.tut = 3; }
     defaultSay(); render(); if (S.tut) { flagTut(); } emitPick(id);
   }
-  function emitPick(id) { var u = S.st.units[id]; if (!S.tut) { emit(E.isAlly(id) ? 'ally' : 'pick', { cell: cellAt([u.r, u.c]) }); } }
+  function emitPick(id) { var u = S.st.units[id]; if (!S.tut) { play('tap'); emit(E.isAlly(id) ? 'ally' : 'pick', { cell: cellAt([u.r, u.c]) }); } }
 
   function nope(r, c) {
     var cell = cellAt([r, c]);
@@ -653,10 +659,16 @@
     o.connect(g); g.connect(ac.destination); o.start(s); o.stop(s + len + 0.02);
   }
   var NOTES = {          /* [시작음, 끝음, 늦추기, 길이, 파형, 크기] */
+    tap: [[660, 880, 0, 0.045, 'sine', 0.05]],
     pick: [[520, 620, 0, 0.05, 'triangle', 0.05]],
+    heart: [[880, 520, 0, 0.09, 'sine', 0.06], [440, 330, 0.05, 0.08, 'triangle', 0.04]],
+    heartUp: [[440, 660, 0, 0.07, 'sine', 0.05], [660, 990, 0.05, 0.09, 'sine', 0.05]],
     push: [[190, 95, 0, 0.14, 'triangle', 0.18]],
+    shove: [[170, 80, 0, 0.16, 'triangle', 0.2], [320, 140, 0.02, 0.08, 'sine', 0.07]],
     pull: [[240, 430, 0, 0.14, 'triangle', 0.12]],
     swap: [[392, 587, 0, 0.1, 'triangle', 0.1], [587, 392, 0.07, 0.1, 'triangle', 0.1]],
+    guard: [[440, 660, 0, 0.08, 'sine', 0.08], [660, 880, 0.06, 0.1, 'triangle', 0.06]],
+    turn: [[520, 392, 0, 0.08, 'sine', 0.07], [392, 587, 0.07, 0.09, 'triangle', 0.06]],
     wait: [[330, 300, 0, 0.08, 'sine', 0.06]],
     hurt: [[150, 62, 0, 0.2, 'triangle', 0.2]],
     bump: [[180, 90, 0, 0.12, 'square', 0.08], [120, 70, 0.05, 0.12, 'triangle', 0.12]],
@@ -664,9 +676,10 @@
     splash: [[900, 300, 0, 0.18, 'sine', 0.08], [500, 180, 0.06, 0.22, 'sine', 0.06]],
     combo: [[659, 880, 0, 0.09, 'triangle', 0.1], [988, 1319, 0.08, 0.14, 'triangle', 0.1]],
     lose: [[330, 247, 0, 0.2, 'triangle', 0.1], [247, 165, 0.18, 0.3, 'triangle', 0.1]],
-    win: [[523, 523, 0, 0.3, 'triangle', 0.1], [659, 659, 0.09, 0.3, 'triangle', 0.1], [784, 784, 0.18, 0.3, 'triangle', 0.1], [1047, 1047, 0.27, 0.36, 'triangle', 0.1]]
+    win: [[523, 523, 0, 0.3, 'triangle', 0.1], [659, 659, 0.09, 0.3, 'triangle', 0.1], [784, 784, 0.18, 0.3, 'triangle', 0.1], [1047, 1047, 0.27, 0.36, 'triangle', 0.1]],
+    perfect: [[659, 659, 0, 0.22, 'triangle', 0.1], [784, 784, 0.08, 0.22, 'triangle', 0.1], [988, 988, 0.16, 0.24, 'triangle', 0.1], [1319, 1319, 0.24, 0.3, 'triangle', 0.1], [1568, 1568, 0.34, 0.36, 'sine', 0.08], [2093, 2093, 0.44, 0.44, 'sine', 0.05]]
   };
-  var BUZZ = { push: 15, pull: 15, swap: 15, bump: 25, clang: [45, 30, 20], splash: 20, hurt: [20, 40, 20], lose: [20, 40, 20], win: 30 };
+  var BUZZ = { push: 15, shove: 20, pull: 15, swap: 15, bump: 25, clang: [45, 30, 20], splash: 20, hurt: [20, 40, 20], lose: [20, 40, 20], win: 30, perfect: [25, 40, 25, 40, 60] };
   function play(kind) {
     if (sndOn && BUZZ[kind] && navigator.vibrate) { try { navigator.vibrate(BUZZ[kind]); } catch (e) { /* 무시 */ } }
     if (!sndOn || !NOTES[kind]) { return; }
@@ -829,7 +842,7 @@
   function restart() {
     if (S.busy || !S.puzzle) { return; }
     if (S.over) { P.gameplayStart(); }
-    S.run += 1; S.over = null; S.saves = []; S.hurt = false; S.combo = 0; emit('start');
+    S.run += 1; S.over = null; S.saves = []; S.hurt = false; S.combo = 0; S.fresh = false; S.perfect = false; emit('start');
     var gone = $('lose').contains(document.activeElement);
     $('lose').hidden = true;
     S.st = E.create(S.puzzle);
@@ -869,10 +882,10 @@
     S.over = result;
     if (result === 'win') { clearRun(); }
     P.gameplayStop();
-    play(result);
     render();
     track('game_over', { app: APP, mode: S.mode, result: result, undos: S.undos, hints: S.hints });
     if (result === 'lose') {
+      play('lose');
       emitFinish(result);
       showLose();
       return;
@@ -880,6 +893,7 @@
     /* 연습 1(당기기)을 마치면 결과 화면 없이 바로 연습 2(밀기) */
     if (S.tut && S.lesson === 1) {
       if (!prog.rules) { prog.rules = 1; saveProg(); }
+      play('win');
       emitFinish(result);
       say(t('tut.pull.done'), true);
       wait(1100, function () { start(PUSH_LESSON, 'tutorial', true, true); });
@@ -890,6 +904,11 @@
     if (S.mode === 'daily') { var first = log.finishDaily({ time: Math.round(S.elapsed / 1000), hints: S.hints }, S.now); S.won = { turns: S.st.turn, undos: S.undos, last: S.lastAct }; if (first) { saveWon(); } }
     /* 지난 판은 기록·연속에 넣지 않고 이번 결과만 들고 있는다 */
     if (S.mode === 'past') { S.pastWon = { turns: S.st.turn, undos: S.undos, last: S.lastAct }; }
+    /* v1.17.0: 완벽 클리어(최소 턴·무피해)는 전용 팡파르 + 결과 카드 축포 */
+    var scored = S.mode === 'daily' || S.mode === 'past' || S.mode === 'base';
+    S.perfect = scored && (rank() === 'ace' || rank() === 'iron');
+    S.fresh = true;
+    play(S.perfect ? 'perfect' : 'win');
     emitFinish(result);
     say(t('say.win'), true);
     /* v1.5.0 고백 성공: 우리 편 말 위로 하트 3개 */
@@ -903,7 +922,9 @@
   function showLose() {
     sayLose();
     renderLose();
-    $('lose').hidden = false;
+    var box = $('lose');
+    box.hidden = false;
+    box.classList.remove('is-in'); void box.offsetWidth; box.classList.add('is-in');
     ($('loseUndo').hidden ? $('loseRestart') : $('loseUndo')).focus({ preventScroll: true });
   }
 
@@ -925,6 +946,8 @@
     b.innerHTML = Chars.icon(w === 'revive' ? 'wait' : 'undo') + '<span></span>';
     b.querySelector('span').textContent = t(w === 'free' ? 'btn.undoFree' : w === 'revive' ? 'btn.revive' : 'tool.undoAd');
     $('loseRestart').classList.toggle('mm-btn--ghost', w !== 'none');
+    var tip = $('loseTipTx');
+    if (tip) { tip.textContent = t('lose.tip.' + (S.cause === 'fall' ? 'fall' : S.cause === 'turns' ? 'turns' : 'hit')); }
   }
   function onLoseUndo() {
     var w = loseWay();
@@ -951,18 +974,18 @@
     return w.undos ? 'retry' : 'ace';
   }
   function rankLine() { var k = rank(); return t('rank.' + k) + ' — ' + t('rank.' + k + '.quip'); }
-  function toast(msg) {
+  function toast(msg, ok) {
     var e = document.createElement('div');
-    e.className = 'po-toast'; e.setAttribute('role', 'status'); e.textContent = msg;
+    e.className = 'po-toast ' + (ok ? 'po-toast--ok' : 'po-toast--fail'); e.setAttribute('role', 'status'); e.textContent = msg;
     document.body.appendChild(e);
-    window.setTimeout(function () { e.remove(); }, 1800);
+    window.setTimeout(function () { e.remove(); }, 2200);
   }
   function copyResult() {
     var fail = function () { toast(t('copy.fail')); };
     if (!navigator.clipboard || !navigator.clipboard.writeText) { fail(); return; }
     var o = shareParts();
     navigator.clipboard.writeText(o.shareText).then(function () {
-      toast(t('copy.done')); track('share', { app: APP, method: 'copy' });
+      toast(t('copy.done'), true); track('share', { app: APP, method: 'copy' });
     }, fail);
   }
   function retry() {
@@ -1035,11 +1058,21 @@
       mine.textContent = t('btn.copy'); mine.addEventListener('click', copyResult); cp.replaceWith(mine);
     }
     $('resultRank').hidden = $('retryBtn').hidden = !(daily || base);
+    var rk = daily || base ? rank() : '';
+    var perfect = (daily || base) && (rk === 'ace' || rk === 'iron');
     if (daily || base) {
       $('resultRank').innerHTML = '<b></b><span></span>';
-      $('resultRank').querySelector('b').textContent = t('rank.' + rank());
-      $('resultRank').querySelector('span').textContent = t('rank.' + rank() + '.quip');
+      var rb = $('resultRank').querySelector('b');
+      if (perfect) {
+        /* v1.17.0: 완벽 클리어·무피해는 금빛 왕관 칭호 뱃지 (안쪽에 span을 넣지 않아야 아래 quip 선택자가 안 가려진다) */
+        rb.innerHTML = Chars.icon('crown', 'po-ic--crown');
+        rb.appendChild(document.createTextNode(t('rank.' + rk)));
+      } else { rb.textContent = t('rank.' + rk); }
+      $('resultRank').querySelector('span').textContent = t('rank.' + rk + '.quip');
+      $('resultRank').classList.toggle('is-gold', perfect);
     }
+    $('result').classList.toggle('is-perfect', perfect);
+    $('result').classList.toggle('is-fresh', !!S.fresh);
     $('nextBtn').innerHTML = Chars.icon('next') + '<span></span>';
     $('nextBtn').querySelector('span').textContent = t(base ? 'btn.nextBase' : daily && !past ? 'btn.base' : 'btn.today');
     $('nextBtn').classList.toggle('mm-btn--ghost', daily || base);
@@ -1053,7 +1086,8 @@
     }
     var dare = /^\d{1,2}$/.test(new URLSearchParams(window.location.search).get('t') || '') ? Number(new URLSearchParams(window.location.search).get('t')) : 0;
     renderRules();
-    emit('result', { info: daily || base ? shareInfo(shareParts().url) : null, dare: dare > S.st.turns && !base ? 0 : dare });
+    emit('result', { info: daily || base ? shareInfo(shareParts().url) : null, dare: dare > S.st.turns && !base ? 0 : dare, fresh: !!S.fresh, perfect: perfect });
+    S.fresh = false;
   }
 
   /* ---------- 온보딩 (연습 1: 당기기 2탭 → 연습 2: 밀기 4탭) ---------- */
@@ -1078,7 +1112,7 @@
   function start(puzzle, mode, tut, quiet) {
     S.run += 1;
     window.clearInterval(S.countdown);
-    S.puzzle = puzzle; S.mode = mode; S.over = null; S.busy = false; S.saves = []; S.combo = 0; emit('start');
+    S.puzzle = puzzle; S.mode = mode; S.over = null; S.busy = false; S.saves = []; S.combo = 0; S.fresh = false; S.perfect = false; emit('start');
     S.undos = 0; S.hints = 0; S.hurt = false; S.elapsed = 0; S.since = 0; S.tut = tut ? 2 : 0; S.lesson = tut ? (puzzle === PUSH_LESSON ? 2 : 1) : 0;
     rulesOpen = false;
     S.maxHp = {};

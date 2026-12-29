@@ -1,5 +1,6 @@
 /* MonoMint · NO.20 썸 밀당 — 캐릭터(썸녀·썸남·눈치 없는 친구)와 결과 카드, 인라인 SVG 아이콘. 이미지 파일 없이 SVG·canvas.
-   v1.16.0: 헤어핀·별 머리핀·안경·주근깨·블러시·반짝이를 더해 표정을 한 단계 더 귀엽게. */
+   v1.16.0: 헤어핀·별 머리핀·안경·주근깨·블러시·반짝이를 더해 표정을 한 단계 더 귀엽게.
+   v1.17.0: 눈동자를 <g class="po-eye">로 묶어 가만히 있어도 눈을 깜빡이게(CSS po-blink). */
 (function (root) {
   'use strict';
   var LOOK = { her: ['#8a4b2f', '#ff7fa8', '#9a5634'], him: ['#3b2a24', '#5aa7ff', '#35679c'], bug: ['#6b45c9', '#9b7bf0', '#8a5bd6'] };
@@ -108,9 +109,10 @@
       }
       if (wink) { b += '<path d="M27 52q8-8 15 0" fill="none" stroke="#2c1710" stroke-width="3.6" stroke-linecap="round"/>'; }
       (wink ? [65] : [35, 65]).forEach(function (x) {
-        b += '<ellipse cx="' + x + '" cy="52" rx="8" ry="9.5" fill="#2c1710"/><ellipse cx="' + x + '" cy="55.5" rx="5.5" ry="4.5" fill="' + c[2] + '"/>' +
+        b += '<g class="po-eye"><ellipse cx="' + x + '" cy="52" rx="8" ry="9.5" fill="#2c1710"/><ellipse cx="' + x + '" cy="55.5" rx="5.5" ry="4.5" fill="' + c[2] + '"/>' +
           '<circle cx="' + (x - 2.5) + '" cy="48" r="3.4" fill="#fff"/><circle cx="' + (x + 3) + '" cy="55" r="1.7" fill="#fff"/>';
         if (who === 'her') { b += '<path d="M' + (x < 50 ? x - 8 : x + 8) + ' 47l' + (x < 50 ? -4 : 4) + '-2.6" stroke="#2c1710" stroke-width="2.4" stroke-linecap="round"/>'; }
+        b += '</g>';
       });
     }
     if (foe) { b += '<path d="M26 40l16 3M74 40l-16 3" stroke="#2c1710" stroke-width="3" stroke-linecap="round"/>'; }

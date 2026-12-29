@@ -1,4 +1,5 @@
-/* MonoMint · NO.20 썸 밀당 — 결과 카드·친구 도전장 (v1.16.0: EN 낱말 다듬음). 글에는 날짜·턴·칭호·연속·도감 수만 담고 정답(말·방향)은 담지 않는다. */
+/* MonoMint · NO.20 썸 밀당 — 결과 카드·친구 도전장 (v1.17.0: 도전 문구 재치있게 KO/EN 다듬음 · 복사 완료 토스트 쫀득하게)
+   글에는 날짜·턴·칭호·연속·도감 수만 담고 정답(말·방향)은 담지 않는다. */
 (function (root) {
   'use strict';
 
@@ -17,13 +18,13 @@
     var extra = [];
     if (o.mode === 'daily' && o.streak) { extra.push('🔥 ' + (en ? o.streak + '-day streak' : '연속 ' + o.streak + '일')); }
     if (o.found) { extra.push('📖 ' + (en ? 'Album ' : '도감 ') + o.found + '/' + o.total); }
-    var call = base ? (en ? 'No install — can you hold out too? 👉' : '설치 없이 바로 도전! 너도 버틸 수 있어? 👉')
-      : (en ? 'I did it in ' + o.turns + (o.turns === 1 ? ' turn' : ' turns') + ' — can you beat me? No install, just tap 👉' : '나 ' + o.turns + '턴에 고백 성공 ㅋ 설치 없이 바로, 너는 몇 턴? 👉');
+    var call = base ? (en ? 'One thumb, no install — can you hold out too? 👉' : '설치 없이 한 손으로! 너도 버틸 수 있어? 👉')
+      : (en ? 'Confessed in ' + o.turns + (o.turns === 1 ? ' turn' : ' turns') + ' — can you beat me? One thumb, no install 👉' : '나 ' + o.turns + '턴에 고백 성공 ㅋ 너는 몇 턴에 넘어갈래? 설치 없이 한 손으로 👉');
     return [head + ' 💘', (o.ending ? o.ending + ' ' : '') + o.rank, score, extra.join(' · '), call, o.url].filter(Boolean).join('\n');
   }
   function verdict(mine, friend, en) {
     var k = mine < friend ? 0 : mine === friend ? 1 : 2;
-    var v = en ? ['You win! 🏆', "It's a tie 🤝", 'Your friend was faster 😤'] : ['내가 이겼다! 🏆', '비겼어 🤝', '친구가 더 빨랐어 😤'];
+    var v = en ? ['You win! 🏆', "It's a tie 🤝 rematch?", 'Your friend was faster 😤'] : ['내가 이겼다! 🏆', '비겼어 🤝 한 판 더?', '친구가 더 빨랐어 😤 다음엔 이기자'];
     return (en ? 'Friend ' + friend + ' vs me ' + mine + ' — ' : '친구 ' + friend + '턴 vs 나 ' + mine + '턴 — ') + v[k];
   }
 
@@ -67,15 +68,15 @@
     x.fillStyle = '#c92a5c'; x.beginPath();
     if (x.roundRect) { x.roundRect(250, 484, 700, 70, 35); } else { x.rect(250, 484, 700, 70); }
     x.fill();
-    line(base ? (o.en ? 'Can you hold out too?' : '너도 버틸 수 있어?') : (o.en ? 'Can you confess in fewer turns?' : '너는 몇 턴에 고백할래?'), 34, 531, '#fff', 800, 650);
+    line(base ? (o.en ? 'Can you hold out too? ㅋ' : '너도 버틸 수 있어? ㅋ') : (o.en ? 'Can you beat my turn count? ㅋ' : '너는 몇 턴에 고백할래? ㅋ'), 34, 531, '#fff', 800, 650);
     line('MonoMint · ' + String(o.url).replace(/^https?:\/\//, '').replace(/\?.*$/, ''), 20, 584, '#8a5468', 500, 900);
   }
 
-  function toast(msg) {
+  function toast(msg, ok) {
     var n = doc.createElement('div');
-    n.className = 'po-toast'; n.setAttribute('role', 'status'); n.textContent = msg;
+    n.className = 'po-toast ' + (ok ? 'po-toast--ok' : 'po-toast--fail'); n.setAttribute('role', 'status'); n.textContent = msg;
     doc.body.appendChild(n);
-    root.setTimeout(function () { n.remove(); }, 1800);
+    root.setTimeout(function () { n.remove(); }, 2200);
   }
   function send() {
     if (!last) { return; }
@@ -84,9 +85,9 @@
       try { if (typeof root.gtag === 'function') { root.gtag('event', 'share', { app_id: '20-pushover', method: method }); } } catch (e) { /* 무시 */ }
     }
     function copy() {
-      if (!nav.clipboard || !nav.clipboard.writeText) { toast(en ? 'Could not copy…' : '복사 실패…'); return; }
-      nav.clipboard.writeText(msg).then(function () { toast(en ? 'Dare copied!' : '도전장 복사 완료!'); note('dare_copy'); },
-        function () { toast(en ? 'Could not copy…' : '복사 실패…'); });
+      if (!nav.clipboard || !nav.clipboard.writeText) { toast(en ? 'Could not copy…' : '복사 실패…', false); return; }
+      nav.clipboard.writeText(msg).then(function () { toast(en ? 'Dare copied — go make them sweat! ㅋ' : '도전장 복사 완료! 이제 보내 버려 ㅋ', true); note('dare_copy'); },
+        function () { toast(en ? 'Could not copy…' : '복사 실패…', false); });
     }
     if (nav.share) { nav.share({ text: msg }).then(function () { note('dare_share'); }, function (err) { if (!err || err.name !== 'AbortError') { copy(); } }); return; }
     copy();

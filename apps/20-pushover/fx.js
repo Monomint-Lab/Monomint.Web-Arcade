@@ -1,4 +1,5 @@
-/* MonoMint · NO.20 썸 밀당 — 손맛 연출: 말풍선 대사 · 콤보 · 먼지·물보라·별 · 흔들림 · 성공 색종이 (v1.16.0: 내 말 고르면 하트가 퐁)
+/* MonoMint · NO.20 썸 밀당 — 손맛 연출: 말풍선 대사 · 콤보 · 먼지·물보라·별 · 흔들림 · 성공 색종이
+   v1.17.0: 결과 카드 축포(심쿵 하트·반짝이 양쪽 캐논) · 완벽 클리어 금빛 축하 · 실패는 말풍선만.
    game.js가 보내는 pushover:* 이벤트만 듣는다. 규칙·판은 건드리지 않는다. 모션 줄이기면 글자만 남긴다. */
 (function (root) {
   'use strict';
@@ -80,7 +81,7 @@
     later(n, ms);
     return n;
   }
-  function clear() { run += 1; Array.prototype.forEach.call(doc.querySelectorAll('.po-say, .po-combo, .po-burst, .po-confetti'), function (n) { n.remove(); }); }
+  function clear() { run += 1; Array.prototype.forEach.call(doc.querySelectorAll('.po-say, .po-combo, .po-burst, .po-confetti, .po-fete'), function (n) { n.remove(); }); }
   var TONE = { ally: 'heart', pull: 'heart', win: 'heart', replyWin: 'heart', pond: 'splash', replyPond: 'splash', wall: 'bump', replyWall: 'bump', hurt: 'danger', idle: 'think', hint: 'think', undo: 'think', near: 'danger', combo2: 'combo', combo3: 'combo' };
   function say(rect, kind, keep) {
     if (!LINES[kind]) { return; }
@@ -121,20 +122,51 @@
     if (calm() || !node.animate) { return; }
     node.animate([{ transform: 'none' }, { transform: 'translate(-6px,2px)' }, { transform: 'translate(5px,-2px)' }, { transform: 'translate(-3px,1px)' }, { transform: 'none' }], { duration: 280, easing: 'ease-out' });
   }
-  function confetti() {
+  function confetti(perfect) {
     if (calm()) { return; }
     var box = doc.createElement('div');
-    box.className = 'po-confetti'; box.setAttribute('aria-hidden', 'true');
-    var glyph = ['💗', '💕', '✨', '🌸'];
-    for (var i = 0; i < 28; i++) {
+    box.className = 'po-confetti' + (perfect ? ' po-confetti--perfect' : ''); box.setAttribute('aria-hidden', 'true');
+    var glyph = perfect ? ['💖', '💘', '💗', '💕', '✨', '🌟', '🎀'] : ['💗', '💕', '✨', '🌸'];
+    var count = perfect ? 48 : 28;
+    for (var i = 0; i < count; i++) {
       var p = doc.createElement('i');
-      p.textContent = glyph[i % 4];
+      p.textContent = glyph[i % glyph.length];
       p.style.left = ((i * 37) % 100) + '%';
       p.style.animationDelay = ((i % 7) * 0.08) + 's';
+      if (perfect) { p.style.fontSize = (20 + (i % 3) * 7) + 'px'; }
       box.appendChild(p);
     }
     doc.body.appendChild(box);
-    later(box, 2200);
+    later(box, perfect ? 2600 : 2200);
+  }
+  /* v1.17.0: 결과 카드가 뜰 때 양쪽 아래에서 하트 캐논이 퐁퐁 — 카드 글자를 가리지 않게 화면 가장자리에서 쏘아 올린다.
+     perfect(완벽 클리어·무피해)면 두 배로 풍성하고 금빛 반짝이까지. 모션 줄이기면 아무것도 그리지 않는다(금빛 뱃지는 CSS 색만) */
+  function celebrate(perfect) {
+    if (calm()) { return; }
+    var box = doc.createElement('div');
+    box.className = 'po-fete' + (perfect ? ' po-fete--perfect' : '');
+    box.setAttribute('aria-hidden', 'true');
+    var glyphs = perfect ? ['💖', '💘', '💕', '✨', '🌟', '🎀'] : ['💗', '💕', '✨', '🌸'];
+    var n = perfect ? 20 : 11;
+    for (var side = 0; side < 2; side++) {
+      for (var i = 0; i < n; i++) {
+        var p = doc.createElement('i');
+        p.textContent = glyphs[i % glyphs.length];
+        var ang = (16 + (i / n) * 62) * Math.PI / 180;
+        var dist = (perfect ? 230 : 170) + (i % 4) * 26;
+        p.style.left = side ? 'auto' : '0';
+        p.style.right = side ? '0' : 'auto';
+        p.style.bottom = (perfect ? 34 : 56) + (i % 3) * 14 + 'px';
+        p.style.setProperty('--dx', Math.round((side ? -1 : 1) * Math.cos(ang) * dist) + 'px');
+        p.style.setProperty('--dy', Math.round(-Math.sin(ang) * dist) + 'px');
+        p.style.setProperty('--rot', ((side ? -1 : 1) * (70 + i * 23)) + 'deg');
+        p.style.animationDelay = (i * 16) + 'ms';
+        p.style.fontSize = (16 + (i % 3) * 6) + 'px';
+        box.appendChild(p);
+      }
+    }
+    doc.body.appendChild(box);
+    later(box, perfect ? 2300 : 1800);
   }
 
   var idleTimer = 0;
@@ -149,8 +181,12 @@
   }
   ['pointerdown', 'keydown'].forEach(function (ev) { doc.addEventListener(ev, armIdle, { passive: true }); });
   doc.addEventListener('pushover:start', function () { clear(); armIdle(); });
-  /* 결과 카드가 뜨면 색종이·말풍선이 글자와 버튼을 덮지 않게 걷는다 */
-  doc.addEventListener('pushover:result', clear);
+  /* 결과 카드가 뜨면 색종이·말풍선이 글자와 버튼을 덮지 않게 걷고, 방금 이긴 판이면 양쪽 캐논 축포를 새로 쏜다 */
+  doc.addEventListener('pushover:result', function (e) {
+    clear();
+    var d = e.detail || {};
+    if (d.fresh && d.info) { celebrate(!!d.perfect); }
+  });
   doc.addEventListener('pushover:pick', function (e) { say(e.detail.cell.getBoundingClientRect(), 'pick'); });
   doc.addEventListener('pushover:ally', function (e) { say(e.detail.cell.getBoundingClientRect(), 'ally'); burst(e.detail.cell.getBoundingClientRect(), 'pull'); sparkles(e.detail.cell.getBoundingClientRect()); });
   ['undo', 'hint'].forEach(function (kind) {
@@ -184,7 +220,7 @@
   });
   doc.addEventListener('pushover:finish', function (e) {
     var board = doc.getElementById('board'), br = board.getBoundingClientRect();
-    if (e.detail.result === 'win') { confetti(); }
+    if (e.detail.result === 'win') { confetti(e.detail.rank === 'ace' || e.detail.rank === 'iron'); }
     var at = { left: br.left, width: br.width, top: br.top + br.height * 0.16, height: 0 };
     say(at, e.detail.result === 'win' ? 'win' : 'lose');
     if (e.detail.result === 'win') { reply(at, 'replyWin', run); }

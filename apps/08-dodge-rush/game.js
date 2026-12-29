@@ -122,6 +122,7 @@
   var resultOrbs = document.getElementById('resultOrbs');
   var resultGraze = document.getElementById('resultGraze');
   var resultBest = document.getElementById('resultBest');
+  var resultGap = document.getElementById('resultGap');
   var newBestBadge = document.getElementById('newBestBadge');
   var gradeBadge = document.getElementById('gradeBadge');
   var gradeLetter = document.getElementById('gradeLetter');
@@ -927,6 +928,13 @@
     if (gradeLetter) gradeLetter.textContent = t('grade.' + g + '.tag');
     if (gradeName) gradeName.textContent = t('grade.' + g + '.name');
     resultBest.textContent = t('result.best', { best: S.best });
+    // 신기록이 아니고 기록이 있을 때만: 최고까지 남은 점수 (동점이면 0이라 숨김)
+    var gap = S.best - S.score;
+    var showGap = !S.newBest && S.best > 0 && gap > 0;
+    if (resultGap) {
+      resultGap.hidden = !showGap;
+      resultGap.textContent = showGap ? t('result.gap', { gap: gap }) : '';
+    }
     newBestBadge.textContent = t('result.newBest');
     newBestBadge.hidden = !S.newBest;
     overHint.textContent = t('over.hint');

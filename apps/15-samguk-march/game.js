@@ -2853,7 +2853,10 @@
      Speed is kept for the next battle. Auto plays my side with the same bot the enemy uses, only on a place
      already cleared once (the first win is the player's own). Taps still work while auto runs. */
   function showBanner(text) { if (battle) spBanner = { text: text, until: battle.t + 2.2, mine: true }; say(text); }
-  function autoOpen() { return !!(stage && rec.stars[stage.n]); }
+  /* v1.31.0 (대표님 12-29 "자동 기능은 1장을 다 깨야 되도록"): auto battle opens once every place of chapter 1 is won,
+     and then on any place won once, as before. Admin mode has it everywhere. */
+  function ch1Done() { return STAGES.filter(function (st) { return st.ch === 1; }).every(function (st) { return rec.stars[st.n] > 0; }); }
+  function autoOpen() { return !!ADMIN || !!(stage && ch1Done() && rec.stars[stage.n]); }
   function reflectRun() {
     var sb = $('spdBtn'), ab = $('autoBtn'), on = !!(battle && battle.isAuto(0)), open = autoOpen();
     sb.firstChild.textContent = '×' + rec.spd;
@@ -2873,7 +2876,7 @@
   }
   function toggleAuto() {
     if (!battle || battle.over) return;
-    if (!autoOpen()) { sfx('no'); showBanner(t('autoLocked')); return; }
+    if (!autoOpen()) { sfx('no'); showBanner(t(ch1Done() ? 'autoLocked' : 'autoLockedCh1')); return; }
     var on = !battle.isAuto(0);
     battle.setAuto(0, on);
     rec.auto = on;
@@ -3571,6 +3574,16 @@
 
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i], ey = e.x != null ? yOf(e.x) + yJit(e.uid) : 0, ex = e.lane != null ? xAt(e.lane, e.uid) : 195;
+      if (e.k === 'hit' && e.burn) {
+        /* v1.31.0 (대표님 "화전병이 다다다다 하는 게 멀리서도"): a fire burns in small ticks (several a second). Each tick drew a
+           full blow (starburst, sparks, the hit sound) on a foe the far archer shot long ago, so it read as rapid fire from
+           far away. A tick now only adds to one orange number over the burning soldier and a small flame, with no sound. */
+        var bn = null;
+        for (var bq = fx.length - 1; bq >= 0 && bq >= fx.length - 40; bq--) { var bo = fx[bq]; if (bo.k === 'num' && bo.burn && bo.uid === e.uid && bo.t < 0.6) { bn = bo; break; } }
+        if (bn) bn.n += e.n;
+        else { add({ k: 'num', uid: e.uid, x: ex + (Math.random() - 0.5) * 12, y: ey - 58, n: e.n, wait: 0, life: 0.8, side: e.side, big: false, ctr: false, burn: true }); if (!lowFx()) sparks(ex, ey - 26, '#FF8A2A', 2, 40); }
+        continue;
+      }
       if (e.k === 'hit') {
         var big = e.n >= BIG_HIT;
         var hw = 0;   // v1.11.0: cannon hits now arrive when the shells land, so nothing waits
@@ -4940,7 +4953,7 @@
         var txt = f.k === 'loot' ? t('loot', { n: f.n }) : f.k === 'amb' ? t('ambush') : f.k === 'miss' ? t(f.amb || 'miss') : (f.k === 'heal' ? '+' : '-') + f.n;
         var size = f.k === 'cnum' ? (f.big ? 26 : 20) : f.big ? 24 : f.ctr ? 21 : 18;
         /* a class-advantage blow (spear > horse > bow > spear) shows big and gold, or hot red on yours */
-        var col = f.k === 'loot' ? '#C8F26A' : f.k === 'heal' ? '#9AF0B0' : f.k === 'amb' || f.amb === 'rock' ? '#FFB13A' : f.amb === 'boltHit' ? '#FFE27A' : f.k === 'miss' ? '#D9E2EA' : f.k === 'cnum' ? '#FFD24A'
+        var col = f.burn ? '#FF9A3A' : f.k === 'loot' ? '#C8F26A' : f.k === 'heal' ? '#9AF0B0' : f.k === 'amb' || f.amb === 'rock' ? '#FFB13A' : f.amb === 'boltHit' ? '#FFE27A' : f.k === 'miss' ? '#D9E2EA' : f.k === 'cnum' ? '#FFD24A'
           : f.side === 0 ? (f.ctr ? '#FF5A3A' : '#FF9E8E') : f.big || f.ctr ? '#FFD24A' : '#FFFFFF';
         popText(g, s, txt, f.x, f.y - rise, size, col, sc);
       } else if (f.k === 'bolt') {

@@ -80,7 +80,7 @@ test('screen: speed and auto chips, the missions box, the share button and the w
   for (const id of ['spdBtn', 'autoBtn', 'dmBox', 'dmList', 'dmAll', 'resultDm', 'shareBtn', 'shareMsg']) assert.ok(H.includes('id="' + id + '"'), id);
   assert.ok(/acc \+= dt \* rec\.spd/.test(G), 'speed scales the step clock');
   assert.ok(/spd: r\.spd === 2 \? 2 : 1, auto: !!r\.auto, dm: dmRead\(r\.dm\)/.test(G), 'saved fields read back safely');
-  assert.ok(/function autoOpen\(\) \{ return !!\(stage && rec\.stars\[stage\.n\]\); \}/.test(G), 'auto only on a cleared place');
+  assert.ok(/function autoOpen\(\) \{ return !!ADMIN \|\| !!\(stage && ch1Done\(\) && rec\.stars\[stage\.n\]\); \}/.test(G), 'auto only on a cleared place (v1.31.0: and after chapter 1)');
   const keys = ['auto', 'a11y.spd', 'a11y.autoOn', 'a11y.autoOff', 'a11y.autoLocked', 'autoLocked', 'autoOnMsg', 'autoOffMsg',
     'dm.title', 'dm.coin', 'dm.paid', 'dm.allReward', 'dm.allDone', 'dm.got', 'dm.gotAll',
     'share', 'share.win', 'share.lose', 'share.cardSub', 'share.year', 'share.yearOnly', 'share.sent', 'share.kills', 'share.time',

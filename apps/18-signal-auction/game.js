@@ -1,4 +1,4 @@
-/* MonoMint · NO.18 시그널 경매전 — screens (v1.0.0)
+/* MonoMint · NO.18 시그널 경매전 — screens (v1.0.1)
    Rules live in engine.js (MMSignal). This file only draws the five screens
    (start · bid · pass · reveal · result), keeps the record in localStorage
    (monomint.signal.v1) and answers keys: ←/→ ±1, ↑/↓ ±5, 1–4 mark a card,

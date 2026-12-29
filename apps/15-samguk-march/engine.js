@@ -224,9 +224,13 @@
     canyon: { cav: 0.8, bowRange: 1.15, rockEvery: 30, rockDmg: 70, rockR: 26, file: 16 }, // a narrow road in single file, archers on the cliffs, falling rocks
     night: { ambush: 1.5, arrowMiss: 0.1, sight: 0.7 },               // each unit's first blow is a surprise; arrows fly blind; shooters see 30% less far
     snowfield: { speed: 0.8, fire: 0.7, chillEvery: 10, chill: 0.03 },// deep snow, smothered fire, cold bites the soldiers
-    sea: { cav: 0.75, fire: 1.5, naval: 1.2 }                         // horses stand on boats, fire jumps ship to ship, Wu admirals at home
+    sea: { cav: 0.75, fire: 1.5, naval: 1.2 },                        // horses stand on boats, fire jumps ship to ship, Wu admirals at home
+    /* v1.29.0 three more battlefields */
+    plain: { cav: 1.1, bowRange: 1.1 },                               // open fields: horses charge freely, shooters see far
+    forest: { ambush: 1.3, bowRange: 0.85, fire: 1.3 },               // trees hide the first blow, block arrows, and catch fire
+    marsh: { speed: 0.85, cav: 0.75, fire: 0.8 }                      // mud slows everyone, horses sink, wet reeds damp fire
   };
-  var FIELD_IDS = ['gate', 'canyon', 'night', 'snowfield', 'sea'];
+  var FIELD_IDS = ['gate', 'canyon', 'night', 'snowfield', 'sea', 'plain', 'forest', 'marsh'];
   var NAVAL = { zhouyu: 1, ganning: 1, huanggai: 1, luxun: 1 };
   /* weather on a field: six named mixes, each one makes one thing stronger */
   var COMBOS = {
@@ -1572,7 +1576,7 @@
   }
 
   return {
-    VERSION: '1.28.0',
+    VERSION: '1.29.0',
     REVIVE_AT: REVIVE_AT, REVIVE_S: REVIVE_S,
     MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
     missionsFor: missionsFor, missionStep: missionStep,

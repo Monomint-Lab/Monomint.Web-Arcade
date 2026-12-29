@@ -166,9 +166,9 @@
 
   /* ---------- record ---------- */
   var STORE = 'monomint.samguk.v1';
-  function loadRec() {
+  function loadRec(key) {
     var r = null;
-    try { r = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { r = null; }
+    try { r = JSON.parse(localStorage.getItem(key || STORE) || 'null'); } catch (e) { r = null; }
     if (!r || typeof r !== 'object') r = {};
     var team = Array.isArray(r.team) ? r.team.filter(function (id, i, a) { return U.BY_ID[id] && a.indexOf(id) === i; }) : [];
     /* v1.12.0: a line-up is 1 to E.TEAM_MAX heroes (an old five stays as it was) */
@@ -247,30 +247,58 @@
      Hidden door: open the page with ?admin=mintgm, or tap the title emblem 7 times quickly.
      Everything is unlocked and coins and food run free, and NOTHING is written back: saveRec stops,
      so the real record (and any best stars) stays as it was. Leaving reloads the page from the real record. */
-  var ADMIN = null;
+  /* v1.31.0 (대표님 12-29 "관리자 모드 유지되게, 아님 저장되게", "다 만땅"): admin mode stays on until 끝내기 is pressed
+     twice (a flag in its own key survives reloads and stray taps), and what is done in it is kept in its own record
+     (ADMIN_STORE), never in the real one. Each time it opens, every currency is topped up again: coins, 뽑기권, and the
+     shards of every hero and soldier. Every hero, soldier, stratagem and place (campaign and both 세력 사건 roads) is open. */
+  var ADMIN = null, ADMIN_STORE = 'monomint.samguk.admin.v1', ADMIN_FLAG = 'monomint.samguk.adminOn';
+  var ADMIN_COINS = 9999999, ADMIN_TICKETS = 999, ADMIN_SHARDS = 9999;
+  function adminFill(r) {
+    U.UNITS.forEach(function (d) { r.owned[d.id] = true; r.shards[d.id] = Math.max(r.shards[d.id] || 0, ADMIN_SHARDS); });
+    r.coins = Math.max(r.coins, ADMIN_COINS); r.tickets = Math.max(r.tickets || 0, ADMIN_TICKETS);
+    E.SCHEME_IDS.forEach(function (id) { r.schemes[id] = true; });
+    STAGES.forEach(function (st) { r.stars[st.n] = Math.max(1, r.stars[st.n] || 0); });
+    EV_STAGES.forEach(function (st) { r.stars[st.n] = Math.max(1, r.stars[st.n] || 0); });
+    r.coach = true; r.guide = 3;
+    return r;
+  }
   function enterAdmin() {
     if (ADMIN) return;
     ADMIN = { field: '', food: true };
-    var r = JSON.parse(JSON.stringify(rec));
-    U.UNITS.forEach(function (d) { r.owned[d.id] = true; });
-    r.coins = 999999;
-    E.SCHEME_IDS.forEach(function (id) { r.schemes[id] = true; });
-    STAGES.forEach(function (st) { r.stars[st.n] = Math.max(1, r.stars[st.n] || 0); });
-    r.coach = true;
-    rec = r;
+    var had = null; try { had = localStorage.getItem(ADMIN_STORE); } catch (e) { had = null; }
+    rec = adminFill(had ? loadRec(ADMIN_STORE) : JSON.parse(JSON.stringify(rec)));
+    try { localStorage.setItem(ADMIN_FLAG, '1'); } catch (e) { /* private mode: admin lasts this visit */ }
+    saveRec();
   }
+  var leaveArm = 0;
   function leaveAdmin() {
+    var b = document.querySelector('#adminBar .adm-out');
+    if (Date.now() - leaveArm > 3000) {   // a first press only asks; a stray tap does not end admin mode
+      leaveArm = Date.now();
+      if (b) { b.textContent = t('admin.leaveSure'); setTimeout(function () { if (b.isConnected && Date.now() - leaveArm >= 3000) b.textContent = t('admin.leave'); }, 3100); }
+      return;
+    }
+    try { localStorage.removeItem(ADMIN_FLAG); } catch (e) { /* ignore */ }
     var q = location.search.replace(/[?&]admin=[^&]*/g, '').replace(/^&/, '?');
     location.replace(location.pathname + q + location.hash);
   }
+  /* 관리자: every hero to Lv10 ★3, to see each hero's final form and test the top of the growth path */
+  function adminMaxAll() {
+    U.UNITS.forEach(function (d) { rec.lv[d.id] = E.LV_MAX; if (d.tier !== 'soldier') rec.star[d.id] = E.STAR_MAX; });
+    saveRec(); renderStart();
+  }
+  function adminFresh() {   // back to the real record's levels, with everything open and full again
+    rec = adminFill(JSON.parse(JSON.stringify(loadRec())));
+    saveRec(); renderStart();
+  }
   function fieldPick(n) { return (ADMIN && ADMIN.field) || stg(n).field; }
-  if (/[?&]admin=mintgm(?:&|$)/.test(location.search)) enterAdmin();
+  var adminOn = false; try { adminOn = localStorage.getItem(ADMIN_FLAG) === '1'; } catch (e) { adminOn = false; }
+  if (adminOn || /[?&]admin=mintgm(?:&|$)/.test(location.search)) enterAdmin();
   function saveRec() {
-    if (ADMIN) return;   // admin mode never writes the record
     var out = {}; for (var k in rec) out[k] = rec[k];
     out.owned = Object.keys(rec.owned).filter(function (id) { return rec.owned[id]; });
     out.schemes = Object.keys(rec.schemes).filter(function (id) { return rec.schemes[id]; });
-    try { localStorage.setItem(STORE, JSON.stringify(out)); } catch (e) { /* private mode: play on */ }
+    try { localStorage.setItem(ADMIN ? ADMIN_STORE : STORE, JSON.stringify(out)); } catch (e) { /* private mode: play on */ }   // admin mode never writes the real record
   }
   function lvOf(id) { return rec.lv[id] || 1; }
   /* the first win of each day pays a little extra: a reason to come back tomorrow */
@@ -474,13 +502,14 @@
   }
   /* soldiers dress up with level (1-3 plain, 4-6 veteran, 7+ elite); heroes always full gear.
      Look 4 is 각성, the max level, for both. */
-  function lookOf(lv) { return lv >= E.LV_MAX ? 4 : lv >= 7 ? 3 : lv >= 4 ? 2 : 1; }
+  /* v1.31.0: look 5 is 진화 완성 (Lv10 and ★3): each hero's own final form (toon.js EVO) */
+  function lookOf(lv, star) { return lv >= E.LV_MAX ? (star >= E.STAR_MAX ? 5 : 4) : lv >= 7 ? 3 : lv >= 4 ? 2 : 1; }
   function awake(id) { return lvOf(id) >= E.LV_MAX; }
   function toonImg(id, nation, look) {
     if (!TOON) return null;
     var d = U.BY_ID[id];
-    var lk = look || lookOf(lvOf(id));
-    if (d.tier !== 'soldier') lk = lk === 4 ? 4 : 3;
+    var lk = look || lookOf(lvOf(id), starOf(id));
+    if (d.tier !== 'soldier') lk = lk >= 4 ? lk : 3;
     var im = TOON.unit(id, nation, lk);
     return TOON.ready(im) ? im : null;
   }
@@ -569,6 +598,7 @@
     app.classList.toggle('is-play', name === 'play');
     ['start', 'result', 'prep', 'roster', 'gacha', 'scheme'].forEach(function (k) { app.classList.toggle('is-' + k, name === k); });
     if (name !== 'prep') popClose();
+    if (name !== 'start') mapPeekHide();
     if (name === 'start') { renderStart(); startMap(); } else stopMap();
     if (name !== 'play' && name !== 'result' && name !== prev) sfx('tap');
     window.scrollTo(0, 0);
@@ -709,6 +739,10 @@
       cb.addEventListener('change', function () { ADMIN.food = cb.checked; });
       fl.appendChild(cb); fl.appendChild(el('span', '', t('admin.food'))); row.appendChild(fl);
       bar.appendChild(row);
+      var acts = el('div', 'adm-row');
+      var mx = el('button', 'adm-act', t('admin.maxAll')); mx.type = 'button'; mx.addEventListener('click', adminMaxAll); acts.appendChild(mx);
+      var fr = el('button', 'adm-act', t('admin.fresh')); fr.type = 'button'; fr.addEventListener('click', adminFresh); acts.appendChild(fr);
+      bar.appendChild(acts);
       var out = el('button', 'adm-out', t('admin.leave')); out.type = 'button'; out.addEventListener('click', leaveAdmin);
       bar.appendChild(out);
     }
@@ -1225,9 +1259,14 @@
   }
   /* v1.25.0 지역 설명: hold a flag and a card tells the place's story (year, what happened, the field, the foe, where it is
      today, your stars); let go and it is gone. A quick tap still picks the place as before. */
-  var peekHold = null;
+  /* v1.31.0 (대표님 12-29 "성을 고르면 스토리가 떠 있게, 바깥을 누르면 닫히게"): picking a place opens its card and it
+     stays (peekN). Tapping anywhere outside the card closes it; on the map's empty land that tap only closes (it does
+     not also jump to the nearest place), while a tap on another flag opens that place's card and buttons such as 출진! work
+     as usual. Esc closes it too. A long press still opens the card of a locked place without picking anything. */
+  var peekHold = null, peekN = 0, peekEat = false;
   function mapPeekHide() {
     if (peekHold) { clearTimeout(peekHold); peekHold = null; }
+    peekN = 0;
     var pk = $('mapPeek'); if (pk && !pk.hidden) { pk.hidden = true; pk.textContent = ''; }
   }
   function mapPeekShow(b, st, open, prev, got) {
@@ -1261,19 +1300,34 @@
     b.addEventListener('pointerdown', function (e) {
       if (e.button) return;
       b.peeked = false; mapPeekHide();
-      peekHold = setTimeout(function () { peekHold = null; b.peeked = true; mapPeekShow(b, st, open, prev, got); }, 380);
+      peekHold = setTimeout(function () { peekHold = null; b.peeked = true; mapPeekShow(b, st, open, prev, got); peekN = st.n; }, 380);
     });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { b.addEventListener(ev, mapPeekHide); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { b.addEventListener(ev, function () { if (peekHold) { clearTimeout(peekHold); peekHold = null; } }); });
     b.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // Android: a long press opens no menu
-    b.addEventListener('blur', mapPeekHide);
   }
+  function mapPeekAgain() {   // after the map is drawn again, put the open card back on its (new) flag
+    if (!peekN || current !== 'start') return;
+    var shown = $('stageList').children;
+    for (var i = 0; i < shown.length; i++) if (shown[i].peekSt && shown[i].peekSt.n === peekN) { var a = shown[i].peekArgs; mapPeekShow(shown[i], a[0], a[1], a[2], a[3]); peekN = a[0].n; return; }
+    mapPeekHide();
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var pk = $('mapPeek');
+    if (!pk || pk.hidden || !e.target.closest) return;
+    if (e.target.closest('#mapPeek') || e.target.closest('#stageList .stage-btn')) return;
+    peekEat = !!e.target.closest('#histMap');   // the click that follows on the empty map only closes the card
+    mapPeekHide();
+  }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && peekN) mapPeekHide(); });
   function mapLocked(b, prev) {
     b.classList.remove('is-shake'); void b.offsetWidth; b.classList.add('is-shake');
     buzz(18);
     mapToast(t('mapLocked', { n: stNo(prev.n), name: t('stage.' + prev.n) }));
   }
   $('histMap').addEventListener('click', function (e) {
+    if (peekEat) { peekEat = false; return; }
     if (e.target.closest && e.target.closest('.stage-btn')) return;
+    if (e.target.closest && e.target.closest('#mapPeek')) return;
     var box = $('histMap').getBoundingClientRect();
     if (!box.width) return;
     var mx = (e.clientX - box.left) / box.width * (360 + PAD_X * 2) - PAD_X, my = (e.clientY - box.top) / box.height * (380 + PAD_Y * 2) - PAD_Y;
@@ -1326,15 +1380,18 @@
       var bs = document.createElement('span'); bs.textContent = open ? starText(got) : ''; b.appendChild(bs);
       b.setAttribute('aria-label', t('a11y.stage', { n: stNo(st.n), name: name, state: open ? (got + '/3') : t('locked') }));
       mapPeekOn(b, st, open, shown[j - 1] || st, got);
+      b.peekSt = st; b.peekArgs = [st, open, shown[j - 1] || st, got];
       b.addEventListener('click', function () {
         if (b.peeked) { b.peeked = false; return; }   // v1.25.0: a long press only reads; letting go does not pick
-        if (!open) { mapLocked(b, shown[j - 1] || st); return; }
-        if (st.n === stageSel) { b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); return; }
+        if (!open) { mapPeekHide(); mapLocked(b, shown[j - 1] || st); return; }
+        peekN = st.n;
+        if (st.n === stageSel) { b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); mapPeekAgain(); return; }
         pickStage(st.n);
       });
       list.appendChild(b);
     });
     mapPop = 0;
+    mapPeekAgain();
     var routeName = ev ? t('ev.route.' + rec.fac) : t('chapter.' + chap.n);
     $('mapCh').textContent = ev ? t('ev.title', { name: routeName, from: ROUTES[rec.fac].from, to: ROUTES[rec.fac].to })
       : t('chapter', { n: chap.n, name: routeName, from: chap.from, to: chap.to });
@@ -1717,9 +1774,9 @@
     saveRec(); sfx('reveal', n + 1 >= E.STAR_MAX ? 'legend' : 'hero'); buzz([30, 40, 60]);
     rosterNote = t('starDone', { name: nm(d), n: n + 1, pct: Math.round(E.STAR_STEP * (n + 1) * 100) });
     renderRoster();
-    if (n + 1 >= E.STAR_MAX) showAwaken(id);
+    if (n + 1 >= E.STAR_MAX) showAwaken(id, true);
   }
-  function showAwaken(id) {
+  function showAwaken(id, evo) {
     var back = document.activeElement;
     var ov = el('div', 'aw-ov');
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'awTitle');
@@ -1727,12 +1784,13 @@
     art.appendChild(el('i', 'aw-rays'));
     if (TOON) {
       var img = el('img'); img.alt = '';
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TOON.unitSvg(id, natOf(id, rec.team), 4));
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TOON.unitSvg(id, natOf(id, rec.team), evo ? 5 : 4));
       art.appendChild(img);
     } else art.appendChild(unitCanvas(id, natOf(id, rec.team), 'idle', false, 2, true));
     card.appendChild(art);
-    var h = el('b', 'aw-title', t('awakeTitle', { name: nm(U.BY_ID[id]) })); h.id = 'awTitle'; card.appendChild(h);
-    card.appendChild(el('p', 'aw-sub', t('awakeSub', { n: E.LV_MAX })));
+    var h = el('b', 'aw-title', t(evo ? 'evoTitle' : 'awakeTitle', { name: nm(U.BY_ID[id]) })); h.id = 'awTitle'; card.appendChild(h);
+    var ev = evo && TOON && TOON.EVO ? TOON.EVO[id] : null;
+    card.appendChild(el('p', 'aw-sub', ev ? t('evoSub', { name: nm(U.BY_ID[id]), ch: ev[0], aura: t('evoAura.' + ev[2]) }) : t('awakeSub', { n: E.LV_MAX })));
     var ok = el('button', 'lv-btn aw-ok', t('awakeOk')); ok.type = 'button'; card.appendChild(ok);
     ov.appendChild(card);
     function close() {
@@ -2687,8 +2745,8 @@
     /* draw both line-ups ahead at their levels, so an awakened foe does not arrive in pixel art first */
     if (TOON) battle.sides.forEach(function (sd, side) {
       sd.slots.forEach(function (sl) {
-        var lk = lookOf(battle.levelOf(side, sl.def));
-        TOON.unit(sl.id, sl.nation, sl.def.tier === 'soldier' || lk === 4 ? lk : 3);
+        var lk = lookOf(battle.levelOf(side, sl.def), side === 0 ? starOf(sl.id) : 0);
+        TOON.unit(sl.id, sl.nation, sl.def.tier === 'soldier' || lk >= 4 ? lk : 3);
       });
     });
     if (rec.auto && autoOpen()) battle.setAuto(0, true);
@@ -4361,7 +4419,7 @@
         else if (moving && u.stun <= 0 && u.kb <= 0) kind = Math.floor(u.walkT * 6) % 2 ? 'walk' : 'walk2';
       }
       var flip = u.side === 1;
-      var look = lookOf(u.lv || 1);
+      var look = lookOf(u.lv || 1, u.star || 0);
       /* v1.6.0: toon figures use one standing picture and get their motion from smooth curves below
          (walk bob, wind-up and strike, flinch, falling over) instead of swapping a few fixed poses */
       var smooth = !REDUCED && !!TOON;

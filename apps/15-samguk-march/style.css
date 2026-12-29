@@ -2547,3 +2547,5 @@ html.mm-calm .boss-cut.is-on { animation: bcFade 1.9s linear both; }
 .screen--prep > .bar, .screen--roster > .bar, .screen--gacha > .bar, .screen--scheme > .bar { position: sticky; top: 0; z-index: 7; }
 .app > .screen > .bar { box-sizing: border-box; height: calc(56px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
 .app > .screen--start > .bar { height: calc(52px + env(safe-area-inset-top)); }
+/* v1.31.0 관리자 모드 버튼 */
+.adm-act { min-height: 44px; padding: 0 12px; border: 2px solid #5B36B8; border-radius: 10px; background: #5B36B8; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; }

@@ -1,4 +1,4 @@
-/* MonoMint · NO.23 모찌 배달 (Mochi Drop) v0.1.0 — 따뜻한 디저트 상자 테마
+/* MonoMint · NO.23 모찌 배달 (Mochi Drop) v0.1.1 — 따뜻한 디저트 상자 테마
    공용 토큰(assets/brand.css)을 이 앱만의 크림·카라멜 팔레트로 덮어쓴다. */
 
 :root {
@@ -107,7 +107,7 @@ p { margin: 0; }
 }
 .hud-btn:active { transform: scale(.94); }
 :is(a, button, input, summary, [role="button"]):focus-visible,
-.hud-btn:focus-visible, .chip-btn:focus-visible, .primary:focus-visible, .ghost:focus-visible, .level-btn:focus-visible, .skin-btn:focus-visible {
+.hud-btn:focus-visible, .chip-btn:focus-visible, .primary:focus-visible, .ghost:focus-visible, .share-btn:focus-visible, .level-btn:focus-visible, .skin-btn:focus-visible {
   outline: 3px solid var(--focus-ring) !important;
   outline-offset: 3px !important;
 }
@@ -150,6 +150,8 @@ p { margin: 0; }
 }
 .hud-stars i::before { content: "★"; }
 .hud-stars i.on { color: #ffc531; -webkit-text-stroke: 1px #b97a08; text-shadow: 0 0 8px rgba(255, 190, 40, .8); transform: scale(1.16); }
+.hud-stars i.pop { animation: hudStarPop .5s cubic-bezier(.2, 1.9, .45, 1) both; }
+@keyframes hudStarPop { 0% { transform: scale(.4) rotate(-35deg); } 55% { transform: scale(1.65) rotate(10deg); } 100% { transform: scale(1.16) rotate(0); } }
 .retie-badge {
   display: inline-flex; align-items: center; gap: 3px;
   height: 26px; padding: 0 9px; border-radius: 999px;
@@ -242,7 +244,49 @@ p { margin: 0; }
 .tip-line { font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); word-break: keep-all; }
 .menu-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 
-.result-card { gap: 6px; }
+.result-card { gap: 6px; position: relative; z-index: 2; }
+.result-card.master {
+  border-color: #f0b429;
+  box-shadow: 0 14px 34px rgba(120, 68, 20, .32), 0 0 0 4px rgba(255, 211, 77, .28),
+    inset 0 0 0 5px rgba(255, 255, 255, .7), inset 0 0 0 6.5px rgba(240, 180, 41, .7);
+}
+.res-master {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 3px 14px; border-radius: 999px;
+  background: linear-gradient(180deg, #fff3c4, #ffd968); border: 1.5px solid #c98a1c;
+  color: #6b4208; font-size: 12px; font-weight: 900; letter-spacing: .01em;
+  box-shadow: 0 2px 0 rgba(150, 95, 15, .42);
+}
+.share-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 42px; padding: 0 18px; margin-top: 2px;
+  border: 1.5px dashed #c9915a; border-radius: 999px;
+  background: rgba(255, 255, 255, .72); color: var(--caramel-deep);
+  font-size: 13px; font-weight: 800;
+  transition: transform .08s ease, border-color .15s, background .15s, color .15s;
+}
+.share-btn:active { transform: scale(.97); }
+.share-btn.copied { border-style: solid; border-color: #37cfa6; background: #e9fff8; color: #14795f; }
+/* 결과 축포 — 디저트 색종이·하트 */
+.overlay.result { overflow: hidden; }
+.res-fx { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.fx-piece {
+  position: absolute; top: 0; left: var(--x); width: var(--w); height: var(--h);
+  background: var(--c); border-radius: var(--r, 2px); opacity: 0;
+  animation: fxFall var(--d) cubic-bezier(.22, .6, .45, 1) var(--del) forwards;
+}
+.fx-piece.heart {
+  background: none; width: auto; height: auto;
+  color: var(--c); font-size: var(--fs, 22px); line-height: 1;
+  font-style: normal; text-shadow: 0 2px 6px rgba(120, 50, 20, .2);
+}
+.fx-piece.heart::before { content: "♥"; }
+@keyframes fxFall {
+  0% { opacity: 0; transform: translate3d(0, -14vh, 0) rotate(0deg) scale(.7); }
+  10% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--drift), 112vh, 0) rotate(var(--spin)) scale(1); }
+}
 .res-title { margin: 0; font-family: var(--font-ui); font-size: clamp(26px, 7.4vw, 36px); font-weight: 800; letter-spacing: -.03em; color: #6b3108; text-shadow: 0 2px 6px rgba(120, 60, 15, .20); }
 .res-stars { display: inline-flex; gap: 6px; margin: 4px 0 2px; }
 .res-stars i {
@@ -391,6 +435,8 @@ p { margin: 0; }
   .menu-card, .result-card { padding: 20px 16px 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .overlay, .res-stars i.pop { animation: none; }
+  .overlay, .res-stars i.pop, .hud-stars i.pop { animation: none; }
   .rail { transition: none; }
+  .res-fx { display: none; }
+  .fx-piece { animation: none; }
 }

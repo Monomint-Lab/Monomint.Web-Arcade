@@ -1,4 +1,4 @@
-/* 23 모찌 배달 (Mochi Drop) — Web Audio 효과음 (외부 파일 없음, 합성 전용)
+/* 23 모찌 배달 (Mochi Drop) v0.1.1 — Web Audio 효과음 (외부 파일 없음, 합성 전용)
  * window.MochiAudio: unlock(), setMuted(bool), play(name, opts)
  */
 (function (root) {
@@ -71,16 +71,28 @@
     if (c.state === 'suspended') c.resume().catch(function () {});
     const now = c.currentTime + 0.005;
     switch (name) {
-      case 'snap': // 실 끊김 — 날카로운 스냅 + 짧은 탄성
-        noise(now, 0.09, 0.34, 3600, 1.1);
+      case 'snap': // 실 끊김 — 날카로운 스냅 + 금속 칼날 울림 + 낮은 타격
+        noise(now, 0.085, 0.36, 3600, 1.1);
+        noise(now + 0.006, 0.05, 0.16, 5600, 2.2, 'highpass');
         tone(880, now, 0.12, 'triangle', 0.22, 240);
         tone(1760, now + 0.01, 0.07, 'sine', 0.1, 900);
+        tone(2380, now + 0.012, 0.14, 'sine', 0.07, 1500);
+        tone(150, now, 0.1, 'sine', 0.3, 58);
         break;
       case 'star': {
-        const n = STAR_NOTES[Math.min(3, Math.max(0, (opts.index || 0)))];
-        tone(n, now, 0.42, 'sine', 0.24);
-        tone(n * 2, now, 0.3, 'triangle', 0.09);
-        tone(n * 3, now + 0.03, 0.22, 'sine', 0.04);
+        // 획득할수록 도→미→솔→도로 이어 치며 피치 상승이 확실히 들린다
+        const idx = Math.min(3, Math.max(0, opts.index || 0));
+        for (let i = 0; i <= idx; i++) {
+          const f = STAR_NOTES[i];
+          const t = now + i * 0.055;
+          tone(f, t, 0.36, 'sine', i === idx ? 0.3 : 0.12);
+          if (i === idx) {
+            tone(f * 2, t, 0.32, 'triangle', 0.13);
+            tone(f * 3, t + 0.02, 0.24, 'sine', 0.05);
+            tone(f * 1.5, t + 0.11, 0.22, 'sine', 0.09);
+            noise(t, 0.14, 0.05, 7200, 0.8, 'highpass');
+          }
+        }
         break;
       }
       case 'bumper': // 와플 말랑 튕김
@@ -113,6 +125,18 @@
         seq.forEach(function (f, i) { tone(f, now + i * 0.085, 0.34, 'triangle', 0.24); tone(f * 2, now + i * 0.085, 0.2, 'sine', 0.07); });
         tone(1568, now + 0.52, 0.6, 'sine', 0.16);
         noise(now + 0.5, 0.32, 0.1, 6200, 0.9, 'highpass');
+        break;
+      }
+      case 'grand': { // 15/15 전관왕 — 한 옥타브 위 종소리 팡파르
+        const seq = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568, 2093];
+        seq.forEach(function (f, i) {
+          tone(f, now + i * 0.075, 0.5, 'triangle', 0.22);
+          tone(f * 2, now + i * 0.075, 0.34, 'sine', 0.1);
+        });
+        tone(1046.5, now + 0.62, 1.1, 'sine', 0.16);
+        tone(1318.5, now + 0.62, 1.1, 'sine', 0.1);
+        tone(1568, now + 0.62, 1.1, 'sine', 0.1);
+        noise(now + 0.55, 0.5, 0.1, 6800, 0.9, 'highpass');
         break;
       }
       case 'lose': // 띠용

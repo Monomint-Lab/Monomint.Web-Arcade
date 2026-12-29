@@ -138,7 +138,7 @@ test('v1.30.0: every stat bar is the printed number out of the game-wide top, on
 });
 
 test('v1.31.0: the next-place ring traces the shield, full screen toggle, top bar stays with the back button', () => {
-  assert.strictEqual(E.VERSION, '1.31.0');
+  assert.ok(E.VERSION >= '1.31.0');
   const CSS = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
   const HTML = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
 
@@ -173,4 +173,31 @@ test('v1.31.0: each hero its own final form, grade-graded awakening, soldier lin
   assert.ok(G.includes("e.k === 'hit' && e.burn") && /if \(this\.burning\) ev\.burn = true;/.test(fs.readFileSync(path.join(APP, 'engine.js'), 'utf8')), 'burn ticks are drawn quietly');
   global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D2 = window.MM_I18N;
   for (const k of ['evoTitle', 'evoSub', 'castTotal', 'lineOn', 'lineChosen', 'gachaTen', 'admin.leaveSure', 'admin.maxAll', 'admin.fresh', 'autoLockedCh1']) assert.ok(D2.ko[k] && D2.en[k], k);
+});
+
+test('v1.32.0: an opening and an ending of four scenes each, once, and again from the start screen', () => {
+  assert.strictEqual(E.VERSION, '1.32.0');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D2 = window.MM_I18N;
+  for (const p of ['op', 'ed']) for (let i = 1; i <= 4; i++) for (const k of ['k', 't', 'x']) assert.ok(D2.ko[p + '.' + i + '.' + k] && D2.en[p + '.' + i + '.' + k], p + '.' + i + '.' + k);
+  for (const k of ['scene.next', 'scene.skip', 'scene.start', 'scene.end', 'scene.opAgain', 'scene.edAgain']) assert.ok(D2.ko[k] && D2.en[k], k);
+  assert.ok(/opening: \[\{ art: 'chaos'[\s\S]*?\],\s*ending: \[\{ art: 'unity'/.test(G), 'four scenes each');
+  assert.ok(G.includes("if (!rec.opSeen && !ADMIN && !navigator.webdriver) showScenes('opening');"), 'the opening plays once');
+  assert.ok(G.includes("if (won && first && !rt && stage.n === LAST) setTimeout(function () { if (current === 'result') showScenes('ending'); }"), 'the ending after the first win at the last place');
+  assert.ok(G.includes('opSeen: !!r.opSeen, edSeen: !!r.edSeen'), 'both are remembered');
+  assert.ok(H.includes('id="sceneOv"') && H.includes('id="opAgain"') && H.includes('id="edAgain"'), 'overlay and replay buttons');
+  assert.ok(!/<img[^>]+src="[^"d]/.test(G.slice(G.indexOf('function sceneArt'), G.indexOf('var sceneOn'))), 'scenes are drawn in code');
+});
+
+test('v1.32.0: awakened flames and wings in the hero’s colour, soldier stages add gear, the opening shows final forms', () => {
+  global.SamgukUnits = U;
+  delete require.cache[require.resolve(path.join(APP, 'toon.js'))];
+  const T = require(path.join(APP, 'toon.js'));
+  const g = T.unitSvg('guanyu', 'shu', 4), f = T.unitSvg('zhugeliang', 'shu', 4);
+  const flame = (svg) => (svg.match(/opacity="\.75" stroke="#FFF2B0"/) ? svg.match(/fill="(#[0-9a-f]{6})" opacity="\.75" stroke="#FFF2B0"/i)[1] : '');
+  assert.ok(flame(g) && flame(f) && flame(g) !== flame(f), 'two legends burn in their own colours');
+  const st = ['archer', 'crossbow', 'repeater', 'firearrow'].map((id) => T.unitSvg(id, 'shu', 1));
+  assert.strictEqual(new Set(st).size, 4, 'each stage of a line looks different');
+  assert.ok(st[3].includes('>蜀</text>') && !st[0].includes('>蜀</text>'), 'the last stage carries the nation banner');
+  assert.ok(T.unitSvg('firearrow', 'shu', 4) !== T.unitSvg('halberdier', 'shu', 4).replace(/halberdier/g, 'firearrow'), 'last-stage soldiers awaken in their own colour');
+  assert.ok(G.includes("sc.team ? lookFor(id, lvOf(id), starOf(id)) : 5));"), 'the opening shows final forms');
 });

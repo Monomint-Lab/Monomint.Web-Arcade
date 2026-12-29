@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.31.0">
+<link rel="stylesheet" href="style.css?v=1.32.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 </head>
@@ -232,6 +232,11 @@
       </span>
       <span class="cx-go" aria-hidden="true">›</span>
     </button>
+    <!-- v1.32.0 오프닝·엔딩 다시 보기 -->
+    <div class="scene-links">
+      <button class="link-btn" id="opAgain" type="button" data-i18n="scene.opAgain">오프닝 다시 보기 ›</button>
+      <button class="link-btn" id="edAgain" type="button" data-i18n="scene.edAgain" hidden>엔딩 다시 보기 ›</button>
+    </div>
     </div>
     </div>
   </section>
@@ -429,6 +434,20 @@
 
   <!-- v1.9.0: 다른 게임은 한곳에. 공용 추천 2개(결과 화면에서만) + 같은 장르 2개, 가이드는 작은 글 링크 -->
   <!-- v1.29.0 출진 전 이야기 -->
+  <!-- v1.32.0 오프닝·엔딩: 장면 4개씩, 그림은 코드로 -->
+  <div class="scene-ov" id="sceneOv" role="dialog" aria-modal="true" aria-labelledby="sceneTitle" hidden>
+    <div class="scene-card">
+      <div class="scene-art" id="sceneArt" aria-hidden="true"></div>
+      <p class="scene-kicker" id="sceneKicker"></p>
+      <p class="scene-title" id="sceneTitle"></p>
+      <p class="scene-text" id="sceneText"></p>
+      <div class="scene-dots" id="sceneDots" aria-hidden="true"></div>
+      <div class="scene-btns">
+        <button class="btn-ghost" id="sceneSkip" type="button" data-i18n="scene.skip">건너뛰기</button>
+        <button class="btn-main" id="sceneNext" type="button" data-i18n="scene.next">다음</button>
+      </div>
+    </div>
+  </div>
   <div class="story-ov" id="storyOv" role="dialog" aria-modal="true" aria-labelledby="storyTitle" hidden>
     <div class="story-card">
       <p class="story-kicker" data-i18n="story.head">이야기</p>
@@ -462,19 +481,19 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.31.0</span>
+      <span class="mm-pill">v1.32.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.31.0"></script>
+<script src="i18n.js?v=1.32.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="units.js?v=1.31.0"></script>
-<script src="engine.js?v=1.31.0"></script>
-<script src="audio.js?v=1.31.0"></script>
-<script src="toon.js?v=1.31.0"></script>
-<script src="game.js?v=1.31.0"></script>
+<script src="units.js?v=1.32.0"></script>
+<script src="engine.js?v=1.32.0"></script>
+<script src="audio.js?v=1.32.0"></script>
+<script src="toon.js?v=1.32.0"></script>
+<script src="game.js?v=1.32.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

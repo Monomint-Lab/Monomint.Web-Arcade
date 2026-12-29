@@ -13,6 +13,11 @@
     return '#' + ((1 << 24) | (c[0] << 16) | (c[1] << 8) | c[2]).toString(16).slice(1);
   }
 
+  function mix(a, b, k) {   // a toward b by k (0..1)
+    var x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16), o = 0;
+    for (var sh = 16; sh >= 0; sh -= 8) { var u = x >> sh & 255, v = y >> sh & 255; o = o << 8 | Math.round(u + (v - u) * k); }
+    return '#' + ((1 << 24) | o).toString(16).slice(1);
+  }
   function cel(tag, a, fill, sh, sw) {
     var id = uid('c');
     return '<clipPath id="' + id + '"><' + tag + ' ' + a + '/></clipPath><' + tag + ' ' + a + ' fill="' + fill + '"/>' +
@@ -223,7 +228,11 @@
   function tRider(d, nat, lv, riding) {
     var gen = !d.soldier, skin = d.skin || SKIN, robe = d.robe, armored = gen ? !!d.arm : lv >= 2,
       armC = gen ? d.arm : (lv >= 3 ? NAT[nat].a : '#9AA7B2'), gold = gen || lv >= 3,
-      cape = d.evo ? lt(d.evo[1], .62) : d.awake ? (d.cape || NAT[nat].a) : gen ? d.cape : (lv >= 3 ? NAT[nat].a : 0), pd = d.awake ? 'gold' : gen ? (d.arm ? 'gold' : 0) : (lv >= 3 ? 'gold' : lv >= 2 ? 'steel' : 0), o = '';
+      st = d.soldier ? d.stage || 0 : 0,
+      cape = d.evo ? lt(d.evo[1], .62) : d.awake ? (d.cape || NAT[nat].a) : gen ? d.cape : (lv >= 3 || st >= 2 ? NAT[nat].a : 0),
+      pd = d.awake ? 'gold' : gen ? (d.arm ? 'gold' : 0) : (lv >= 3 || st >= 3 ? 'gold' : lv >= 2 || st >= 1 ? 'steel' : 0), o = '';
+    if (st >= 3) o += '<g transform="translate(0 10)">' + TL('M18 112 V-40', 4, '#5B3A22') + TP('M17 -38 H-6 V2 L5 -6 L17 2Z', NAT[nat].A, 4, 3, 3) +
+      '<text x="5.5" y="-12" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF" stroke="' + O + '" stroke-width="3" paint-order="stroke">' + NAT[nat].h + '</text></g>';
     if (d.evo) o += tBanner(d.evo);
     if (cape) o += TP('M40 88 Q20 120 13 147 Q60 157 107 147 Q100 120 80 88Z', cape) + KL('M18 140 Q60 150 102 140', lt(cape, .7), 3);
     if (d.hat === 'scarf') o += TP('M84 28 Q114 40 110 88 Q101 74 92 66 Q97 50 78 40Z', d.hc);
@@ -232,6 +241,7 @@
     if (!riding) o += TC('rect', 'x="41" y="122" width="17" height="27" rx="7"', '#33261D', 4.5, 3, 3) + TC('rect', 'x="62" y="122" width="17" height="27" rx="7"', '#33261D', 4.5, 3, 3);
     o += TP(armored || riding ? 'M38 98 Q32 126 26 142 Q60 150 94 142 Q88 126 82 98Z' : 'M38 96 Q30 128 22 148 Q60 156 98 148 Q90 128 82 96Z', robe);
     if (!armored && d.trim) o += KL('M25 144 Q60 152 95 144', d.trim, 5);
+    var sash = st >= 2 ? KL('M40 90 L82 120', GOLD, 5) : '';
     if (armored) o += scaled('M35 114 L58 114 L56 138 Q46 143 37 138Z', armC) + scaled('M62 114 L85 114 L83 138 Q74 143 64 138Z', armC);
     var T = 'M36 86 Q60 78 84 86 Q90 104 86 120 Q60 126 34 120 Q30 104 36 86Z';
     if (armored) {
@@ -241,7 +251,7 @@
       o += TP(T, robe);
       o += KL('M46 84 Q55 100 70 118', d.trim || lt(robe, .62), d.trim ? 6 : 3.4) + KL('M74 84 Q67 92 62 98', d.trim || lt(robe, .62), d.trim ? 6 : 3.4);
     }
-    o += TC('rect', 'x="32" y="113" width="56" height="11" rx="5"', gold ? '#C9962E' : '#6B4426', 4.5, 3, 2);
+    o += sash + TC('rect', 'x="32" y="113" width="56" height="11" rx="5"', gold ? '#C9962E' : '#6B4426', 4.5, 3, 2);
     o += gen ? TB(60, 118.5, 7.5, GOLD, 3.5) + '<circle cx="60" cy="118.5" r="3.2" fill="' + NAT[nat].A + '" stroke="' + O + '" stroke-width="2"/>' : '<rect x="55" y="114" width="10" height="9" rx="2" fill="' + (gold ? GOLD : '#B8C2CA') + '" stroke="' + O + '" stroke-width="2.6"/>';
     o += TP('M42 88 Q25 94 23 118 L38 122 Q40 104 51 96Z', robe, 4.5, 4, 3) + TB(30, 122, 8.5, skin, 4.5);
     if (pd) o += pauldron(36, 92, pd);
@@ -262,7 +272,7 @@
   }
   /* 각성 (look 4 = Lv10): golden hems, a winged crest with a nation-colour gem. Baked into the image,
      so the battle pays nothing extra per frame. */
-  /* v1.31.0 (대표님 "등급별 각성 모습도 조금씩 달라야", "전설 각성이 더 멋있어야"): the crest grows with the grade.
+  /* v1.32.0 (대표님 "등급별 각성 모습도 조금씩 달라야", "전설 각성이 더 멋있어야"): the crest grows with the grade.
      일반 two short wings · 희귀 the full wings · 영웅 the full wings with a second feather row · 전설 three rows and a red
      gem; the aura behind (tAura) steps up the same way: 일반 a soft glow, 희귀 glow and sparks, 영웅 the gold flame,
      전설 sun rays, a halo behind the head and a white-hot flame inside the gold one. */
@@ -276,13 +286,14 @@
     if (rank >= 3) o += TP(WING.top, GOLD, 4, 3, 3) + '<g transform="translate(120 0) scale(-1 1)">' + TP(WING.top, GOLD, 4, 3, 3) + '</g>';
     if (rank >= 2) o += '<g transform="translate(-6 -6)">' + TP(WING.full, lt(GOLD, 1.25), 4, 3, 3) + '</g><g transform="translate(126 -6) scale(-1 1)">' + TP(WING.full, lt(GOLD, 1.25), 4, 3, 3) + '</g>';
     var wing = rank === 0 ? WING.common : WING.full;
-    o += TP(wing, GOLD, 4, 3, 3) + '<g transform="translate(120 0) scale(-1 1)">' + TP(wing, GOLD, 4, 3, 3) + '</g>';
+    var wc = own ? mix(GOLD, own[1], .35) : GOLD;   // v1.32.0: the main wings take some of the hero's own colour
+    o += TP(wing, wc, 4, 3, 3) + '<g transform="translate(120 0) scale(-1 1)">' + TP(wing, wc, 4, 3, 3) + '</g>';
     if (own) o += KL('M12 18 Q20 26 30 30', own[1], 2.6) + KL('M108 18 Q100 26 90 30', own[1], 2.6);   // wing veins in the hero's colour
     o += TL('M24 42 Q60 28 96 42', 6, GOLD) + SP('M60 18 L71 33 L60 46 L49 33Z', GOLD, 3.5) + TB(60, 33, 5.5, own ? own[1] : rank >= 3 ? '#D23A2E' : NAT[nat].A, 2.5);
     return o;
   }
-  function tAura(cx, tier, own) { return tAura0(cx, tier) + (own ? tOwn(cx, own) : ''); }
-  /* v1.31.0 (대표님 "케릭터별 각성 모습이 다 똑같아"): from Lv10 each hero already wears its own colour: a glow and its
+  function tAura(cx, tier, own) { return tAura0(cx, tier, own ? own[1] : '') + (own ? tOwn(cx, own) : ''); }
+  /* v1.32.0 (대표님 "케릭터별 각성 모습이 다 똑같아"): from Lv10 each hero already wears its own colour: a glow and its
      motif around the figure, the crest gem and wing veins, and a glow on the weapon; ★3 adds the banner, horns and cape. */
   function tOwn(cx, ev) {
     var c = ev[1], hi = lt(c, 1.6), id = uid('ow');
@@ -290,7 +301,7 @@
       '<filter id="evg" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="2.4" flood-color="' + hi + '"/><feDropShadow dx="0" dy="0" stdDeviation="1.2" flood-color="' + c + '"/></filter></defs>' +
       '<g transform="translate(' + cx + ' 0)"><ellipse cx="0" cy="44" rx="30" ry="40" fill="url(#' + id + ')"/>' + tMotif(ev[2], c, hi) + '</g>';
   }
-  function tAura0(cx, tier) {   // flames and a soft golden glow behind the figure, in frame units; v1.31.0: by grade
+  function tAura0(cx, tier, oc) {   // flames (v1.32.0: in the hero's own colour, oc, blended with gold) and a soft golden glow behind the figure, in frame units; v1.32.0: by grade
     var rank = { common: 0, soldier: 1, rare: 1, hero: 2, legend: 3 }[tier]; if (rank == null) rank = 1;
     if (rank === 0) return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFDE8"/><stop offset=".6" stop-color="#FFE38A" stop-opacity=".6"/><stop offset="1" stop-color="#FFD24A" stop-opacity="0"/></radialGradient></defs>' +
       '<ellipse cx="' + cx + '" cy="44" rx="34" ry="46" fill="url(#aw)"/>';
@@ -304,15 +315,15 @@
         '<radialGradient id="awr"><stop offset="0" stop-color="#FFF6C8" stop-opacity=".9"/><stop offset="1" stop-color="#FFD24A" stop-opacity="0"/></radialGradient></defs>' +
         '<g transform="translate(' + cx + ' 0)"><path d="' + rays + '" fill="url(#awr)"/><ellipse cx="0" cy="40" rx="40" ry="56" fill="url(#aw)"/>' +
         '<circle cx="0" cy="18" r="27" fill="none" stroke="' + GOLD + '" stroke-width="3" opacity=".9"/><circle cx="0" cy="18" r="31" fill="none" stroke="#FFF2B0" stroke-width="1.4" opacity=".8"/>' +
-        '<g transform="translate(0 -4) scale(1.18 1.12)">' + flame + ' fill="#FF8A1F" opacity=".6" stroke="#FFE38A" stroke-width="1.6"/></g>' +
-        flame + ' fill="#FFC21F" opacity=".75" stroke="#FFF2B0" stroke-width="1.6"/>' +
+        '<g transform="translate(0 -4) scale(1.18 1.12)">' + flame + ' fill="' + (oc ? mix('#FF8A1F', oc, .7) : '#FF8A1F') + '" opacity=".6" stroke="#FFE38A" stroke-width="1.6"/></g>' +
+        flame + ' fill="' + (oc ? mix('#FFC21F', oc, .45) : '#FFC21F') + '" opacity=".75" stroke="#FFF2B0" stroke-width="1.6"/>' +
         '<g transform="translate(0 14) scale(.62 .6)">' + flame + ' fill="#FFFDE8" opacity=".75"/></g>' + sparks + '</g>';
     }
     return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFDE8"/><stop offset=".55" stop-color="#FFD24A" stop-opacity=".85"/><stop offset="1" stop-color="#FF9A1F" stop-opacity="0"/></radialGradient></defs>' +
       '<g transform="translate(' + cx + ' 0)"><ellipse cx="0" cy="40" rx="37" ry="52" fill="url(#aw)"/>' +
-      '<path d="M-27 74 Q-42 52 -30 30 Q-30 44 -24 46 Q-34 18 -18 -4 Q-18 14 -10 16 Q-14 -14 2 -32 Q0 -10 12 -4 Q14 -14 20 -18 Q18 6 26 18 Q32 14 32 6 Q40 30 30 46 Q36 46 38 40 Q40 62 27 74Z" fill="#FFC21F" opacity=".55" stroke="#FFF2B0" stroke-width="1.6"/></g>';
+      '<path d="M-27 74 Q-42 52 -30 30 Q-30 44 -24 46 Q-34 18 -18 -4 Q-18 14 -10 16 Q-14 -14 2 -32 Q0 -10 12 -4 Q14 -14 20 -18 Q18 6 26 18 Q32 14 32 6 Q40 30 30 46 Q36 46 38 40 Q40 62 27 74Z" fill="' + (oc ? mix('#FFC21F', oc, .6) : '#FFC21F') + '" opacity=".6" stroke="#FFF2B0" stroke-width="1.6"/></g>';
   }
-  /* v1.31.0 진화 완성 (look 5 = Lv10 ★3): every hero's own final form. EVO[id] = [the hero's own character on a back
+  /* v1.32.0 진화 완성 (look 5 = Lv10 ★3): every hero's own final form. EVO[id] = [the hero's own character on a back
      banner, the hero's colour, the aura's motif]. Nothing here is shared between two heroes: the character is unique
      (tested), and the cape, horned crest, gem, weapon glow, base ring and aura all take that hero's colour. */
   var EVO = {
@@ -458,7 +469,7 @@
   }
   function toonUnit(d, nat, lv, id, tier) {
     var awake = lv >= 4, ev = lv >= 5 && !d.soldier ? EVO[id] : null;
-    var own = awake && !d.soldier ? EVO[id] : null;
+    var own = awake ? (d.soldier ? SOLDIER_OWN[id] : EVO[id]) || null : null;
     if (awake) { var c = {}; for (var key in d) c[key] = d[key]; c.awake = 1; if (ev) c.evo = ev; if (own) c.own = own; d = c; lv = 3; }
     var aura = function (cx) { return ev ? tEvoAura(cx, ev, tier) : tAura(cx, tier, own); };
     if (awake) d.tier = tier;
@@ -608,9 +619,21 @@
     drummer: 1.15, medic: 1.6, taoist: 0.66, fireman: 1.05,
     shieldman: 0.9, bigshield: 0.7, bodyguard: 0.8, halberdier: 0.95
   };
+  /* v1.32.0 병사 진화 단계 모습: each stage of a line adds gear on top of what level gives, so 궁병 → 노병 → 연노병 → 화전병
+     reads as one soldier growing: 2단계 a red plume and steel shoulders, 3단계 a cape and a gold sash as well,
+     4단계 (the last) a gold crest and gold shoulders and a small back banner with the nation's character.
+     The last stage's awakening (Lv10) also takes the soldier's own colour and motif (SOLDIER_OWN). */
+  var SOLDIER_OWN = { rattan: ['', '#B07A2E', 'wave'], firearrow: ['', '#E0602A', 'flame'], ironcav: ['', '#5A6A9A', 'bolt'], fireman: ['', '#E0402A', 'flame'], halberdier: ['', '#8A94A6', 'star'] };
+  function stageOf(id) {
+    var Us = typeof SamgukUnits !== 'undefined' ? SamgukUnits : root.SamgukUnits, at = Us && Us.lineOf ? Us.lineOf(id) : null;
+    return at ? at.step : 0;
+  }
   function soldier(id, nat) {
     var d = { robe: lt(NAT[nat].A, TROOP_TONE[id] || 1), hat: 'helm', hc: NAT[nat].A, wpn: 'spear', eyeT: 'bright', mouth: 'smile', soldier: 1 }, k = SOLDIER[id] || {};
     for (var key in k) d[key] = k[key];
+    d.stage = stageOf(id);
+    if (d.stage >= 1 && d.hat === 'helm') d.plume = '#D23A2E';
+    if (d.stage >= 3 && d.hat === 'helm') { d.crest = 1; d.rim = GOLD; }
     return d;
   }
   function defOf(id, nat) { return HEROES[id] || soldier(id, nat); }
@@ -997,7 +1020,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.31.0',
+    VERSION: '1.32.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     EVO: EVO,

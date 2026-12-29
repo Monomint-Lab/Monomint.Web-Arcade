@@ -2573,3 +2573,37 @@ html.mm-calm .g-mgrid.is-fast .g-card, html.mm-calm .g-mgrid.is-fast .g-card.is-
 .line-step.is-on { box-shadow: 0 0 0 3px #F0C040; }
 .line-step .line-on { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); padding: 1px 6px; border-radius: 8px; background: #D2432F; color: #FFFFFF; font-size: 11px; font-weight: 900; white-space: nowrap; }
 .line-step { position: relative; }
+
+/* v1.32.0 오프닝 · 엔딩 (DESIGN.md: no endless loop — the flames, flags and petals move a few times while a scene is read, then rest) */
+.scene-ov { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); background: rgba(14, 26, 48, .86); }
+.scene-ov[hidden] { display: none; }
+.scene-card { width: 100%; max-width: 420px; overflow: hidden; border: 3px solid #0E2350; border-radius: 20px; background: #FFFBEA; box-shadow: 0 6px 0 rgba(0, 0, 0, .3); color: #2B2118; text-align: center; }
+.scene-art { position: relative; aspect-ratio: 360 / 200; border-bottom: 3px solid #0E2350; cursor: pointer; overflow: hidden; }
+.scene-art svg { display: block; width: 100%; height: 100%; }
+.sc-faces { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; justify-content: center; gap: 2px; pointer-events: none; }
+.sc-face { width: 30%; max-width: 116px; height: auto; aspect-ratio: 76 / 126; object-fit: contain; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .25)); }
+.sc-faces.is-many .sc-face { width: 16%; }
+.scene-kicker { margin: 12px 16px 0; font-size: 14px; font-weight: 900; color: #8A5A12; }
+.scene-title { margin: 2px 16px 6px; font-size: 24px; font-weight: 900; line-height: 1.2; }
+.scene-text { min-height: 72px; margin: 0 18px; font-size: 16px; line-height: 1.55; color: #3A2C1E; }
+.scene-dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 4px; }
+.scene-dots i { width: 8px; height: 8px; border-radius: 50%; background: #D8CBA8; }
+.scene-dots i.is-on { width: 22px; border-radius: 4px; background: #D2432F; }
+.scene-btns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; padding: 8px 14px 14px; }
+.scene-btns .btn-ghost, .scene-btns .btn-main { width: 100%; min-height: 52px; margin: 0; }
+.scene-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 10px 0 0; }
+.scene-card.is-in .scene-art svg { animation: scIn .6s ease-out both; }
+.scene-card.is-in .sc-face { animation: scFace .45s calc(var(--i, 0) * 120ms + 200ms) cubic-bezier(.2, 1.4, .4, 1) both; }
+.scene-card.is-in .scene-title, .scene-card.is-in .scene-text { animation: scText .4s .15s ease-out both; }
+.scene-art .sc-fire { transform-box: fill-box; transform-origin: 50% 100%; animation: scFlick .5s ease-in-out 6 alternate; }
+.scene-art .sc-flag { transform-box: fill-box; transform-origin: 0 50%; animation: scWave 1.6s ease-in-out 4 alternate; }
+.scene-art .sc-petal { animation: scPetal 4s calc(var(--i, 0) * 150ms) linear 2 both; }
+@keyframes scIn { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+@keyframes scFace { from { opacity: 0; transform: translateY(24px) scale(.8); } to { opacity: 1; transform: none; } }
+@keyframes scText { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes scFlick { from { transform: scaleY(.88); } to { transform: scaleY(1.08); } }
+@keyframes scWave { from { transform: skewY(-3deg); } to { transform: skewY(3deg); } }
+@keyframes scPetal { from { transform: translate(0, -20px); opacity: 0; } 15% { opacity: 1; } to { transform: translate(-40px, 200px) rotate(200deg); opacity: 0; } }
+html.mm-calm .scene-card.is-in .scene-art svg, html.mm-calm .scene-card.is-in .sc-face, html.mm-calm .scene-card.is-in .scene-title, html.mm-calm .scene-card.is-in .scene-text,
+html.mm-calm .scene-art .sc-fire, html.mm-calm .scene-art .sc-flag, html.mm-calm .scene-art .sc-petal { animation: none; }
+@media not (prefers-reduced-motion: no-preference) { .scene-art .sc-fire, .scene-art .sc-flag, .scene-art .sc-petal { animation: none; } }

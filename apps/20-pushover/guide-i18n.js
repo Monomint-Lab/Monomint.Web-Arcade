@@ -1,5 +1,6 @@
 /* guide.html 전용 KO/EN 사전 — assets/i18n.js 보다 먼저 읽는다. ko 는 guide.html 본문과 같아야 한다.
-   v1.15.0: 가이드·FAQ·JSON-LD 를 캐주얼 구어체 KO/EN 으로 다듬음 */
+   v1.15.0: 가이드·FAQ·JSON-LD 를 캐주얼 구어체 KO/EN 으로 다듬음
+   v1.16.0: g.new116 추가(규칙 카드·링 힌트·깨진 저장 판 수정) · 실제 화면과 다른 공유 안내 문구·저장 키 목록을 맞춤 */
 window.MM_I18N = {
   ko: {
     "doc.title": "썸 밀당 — 하는 법·친구 읽기·스킬·연속 기록 (가이드·FAQ) | MonoMint",
@@ -30,8 +31,9 @@ window.MM_I18N = {
     "g.21": "공격은 편을 안 가려. 친구를 다른 친구의 빗금 칸으로 옮기면 <b>친구끼리 부딪혀</b> ㅋ",
     "g.22": "04 · 오늘의 퍼즐과 연속 기록",
     "g.23": "5×5 판이고 1턴, 2턴, 3턴 퍼즐이 차례로 돌아와. 목표는 「훼방꾼을 모두 보내기」 아니면 「정해진 턴 동안 방해받지 않기」이고 판 위에 적혀 있어. 「방해받지 않기」(버티기) 판은 훼방꾼을 다 안 보내도 되고, 처음 만날 때 화면에 한 줄로 알려 줘. 우리 편이 <b>한 번이라도 맞거나 빠지면 실패</b>야. 퍼즐은 <b>한국 시간 자정</b>에 바뀌고, 풀면 연속 일수가 1 늘어. 되돌리기와 힌트는 판마다 무료로 1번씩, 처음부터 다시 하기는 늘 무료!",
-    "g.24": "<b>공유 주소</b> — 오늘의 퍼즐 결과를 공유하면 주소에 날짜와 쓴 턴 수가 들어가서, 받은 사람 화면 위에 「친구는 2턴 · 그 안에 풀어 보세요」 한 줄이 떠. 날짜가 지난 주소는 그날 퍼즐을 <b>연습으로</b> 열고 기록·연속에는 안 넣어. 그날 퍼즐이 없으면 이유를 한 줄로 알리고 「오늘의 퍼즐로」 버튼을 보여 줘. 기본 판 결과 주소는 같은 판을 열고, 그 판을 마치면 받은 사람 자신의 기본 판 순서로 돌아가. 처음 온 사람은 처음 안내를 먼저 하고 그 판으로 넘어가.",
+    "g.24": "<b>공유 주소</b> — 오늘의 퍼즐 결과를 공유하면 주소에 날짜와 쓴 턴 수가 들어가서, 받은 사람 화면 위에 「친구는 2턴! 그 안에 풀어 봐」 한 줄이 떠. 날짜가 지난 주소는 그날 퍼즐을 <b>연습으로</b> 열고 기록·연속에는 안 넣어. 그날 퍼즐이 없으면 이유를 한 줄로 알리고 「오늘의 퍼즐로」 버튼을 보여 줘. 기본 판 결과 주소는 같은 판을 열고, 그 판을 마치면 받은 사람 자신의 기본 판 순서로 돌아가. 처음 온 사람은 처음 안내를 먼저 하고 그 판으로 넘어가.",
     "g.24b": "<b>도감·출석·도전장</b> — 친구를 어장에 빠뜨리거나 철벽에 박는 등 여러 방법으로 <b>눈치 없는 친구 12종</b>을, 성공·실패 방식에 따라 <b>엔딩 8종</b>을 모아. 화면 아래 「도감」에서 만나는 법을 볼 수 있고, 「출석」 달력에는 오늘의 퍼즐을 푼 날에 하트가 찍혀(3일·7일 연속이면 새 친구!). 결과 화면의 「친구에게 도전장 보내기」는 날짜(기본 판은 판 번호), 칭호, 턴 수, 되돌리기 수, 연속 일수, 도감 수와 주소를 담은 글을 보내. 연달아 친구를 맞히면 콤보가 떠 ㅋ",
+    "g.new116": "<b>v1.16.0</b> · 처음 켜면 <b>한눈에 규칙 카드</b>(빗금=맞을 칸 · 하트=남은 턴 · 내 말→친구→행동→확정)가 먼저 뜨고, 처음 안내에서는 누를 칩과 확정 버튼에 콩닥콩닥 링이 떠. 남은 턴을 하트로 보여 주는 밀당 게이지, 말풍선·칩 탄성, 내 말을 고르면 하트·반짝이 퐁, 캐릭터 표정·소품(헤어핀·안경·별핀)도 더했어. 결과 카드는 머리말을 접어 390×844 한 화면에, PC에서는 가운데 두 칸으로 정리했고 320px 좁은 폰도 도구·도감 버튼까지 한 화면에 들어와 ㅋ 예전에 저장된 깨진 판 때문에 화면이 멈추던 문제도 고쳤어.",
     "g.new115": "<b>v1.15.0</b> · 말투를 썸·밀당 감성 캐주얼 구어체로 싹 다듬고, 버튼을 종이 스티커처럼 입체감 있게 바꿨어(누르면 톡 내려앉음). 글자 기호·이모지 아이콘은 인라인 SVG로 통일했고, 폰 390×844에서는 판부터 도구·도감 버튼까지 한 화면에 들어와 ㅋ 규칙·퍼즐·기록은 그대로야.",
     "g.new112": "<b>v1.13.0</b> · 첫 화면 3초 설명과 도움말을 쉽게 다시 쓰고, 우리 편·기다리기·되돌리기·힌트·무입력·콤보·답글 말풍선을 더했어. 폰에서는 행동 줄이 아래에 붙고, 지금 단계와 위험한 확정은 색으로 알려 줘.",
     "g.new111": "<b>v1.11.0</b> · 진행 중인 판은 새로고침해도 이어지고 되돌리기 횟수도 그대로야(연습 판 제외). 결과 화면의 <b>다음에 만날 친구</b>를 누르면 도감이 열려.",
@@ -57,14 +59,14 @@ window.MM_I18N = {
     "g.44": "결과 공유하면 정답 드러나?",
     "g.45": "아니! 공유 글에는 날짜, 쓴 턴 수, 되돌리기 수, 칭호, 연속 일수, 도감 수와 주소만 들어가. 어떤 말을 어디로 움직였는지는 안 들어가.",
     "g.46": "기록은 어디에 저장돼?",
-    "g.47": "걸린 시간과 연속 일수, 기본 판 진행, 도감, 소리 설정은 이 기기 브라우저의 localStorage(mm.kit.20-pushover, mm.kit.20-pushover.p, mm.kit.20-pushover.album, mm.kit.20-pushover.snd)에만 저장돼. 서버로 안 보내고, 브라우저의 사이트 데이터를 지우면 같이 사라져.",
+    "g.47": "걸린 시간과 연속 일수, 기본 판 진행, 도감, 소리 설정은 이 기기 브라우저의 localStorage(mm.kit.20-pushover, mm.kit.20-pushover.p, mm.kit.20-pushover.run, mm.kit.20-pushover.album, mm.kit.20-pushover.snd)에만 저장돼. 서버로 안 보내고, 브라우저의 사이트 데이터를 지우면 같이 사라져.",
     "g.48": "결제나 광고 있어?",
     "g.49": "결제는 없어. 사이트 공통 광고가 화면에 보일 수 있어. 광고를 보고 보상을 받는 버튼은 보상형 광고가 연결된 뒤에만 나타나고, 지금은 연결돼 있지 않아.",
     "g.50": "함께 하는 게임",
     "g.51": "<a class=\"more-card\" href=\"../12-odd-color/\">\n        <b>다른 색 찾기</b>\n        <span>딱 하나 다른 색을 60초 동안 찾는 색감 게임</span>\n      </a>\n      <a class=\"more-card\" href=\"../07-sequence-memory/\">\n        <b>순서 기억</b>\n        <span>불빛 순서를 외워 따라 누르는 기억력 게임</span>\n      </a>",
     "g.52": "<a class=\"mm-btn\" href=\"./\">▶ 지금 하기</a>",
     "g.53": "<b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 결제 없음 · 개인정보 수집 없음",
-    "g.54": "썸 밀당 GUIDE v1.15.0 · 기록은 기기에만 저장돼. 특정 게임의 이름·로고·그림을 안 쓴 MonoMint 오리지널이야.",
+    "g.54": "썸 밀당 GUIDE v1.16.0 · 기록은 기기에만 저장돼. 특정 게임의 이름·로고·그림을 안 쓴 MonoMint 오리지널이야.",
     "g.55": "<a href=\"../../privacy.html\">개인정보처리방침</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">이용약관</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">포털</a>"
   },
   en: {
@@ -98,6 +100,7 @@ window.MM_I18N = {
     "g.23": "The board is 5×5, rotating through 1-turn, 2-turn and 3-turn puzzles. The goal, written on the board, is either “send every meddler away” or “don't get interrupted for a set number of turns.” On survival boards you don't have to clear everyone, and a one-line note tells you so the first time you meet one. If anyone on your side <b>takes even one hit or falls</b>, you fail. The puzzle flips at <b>midnight Korea time</b>, and solving it adds 1 day to your streak. One free undo and one free hint per board, and restarting is always free!",
     "g.24": "<b>Share links</b> — sharing a daily result puts the date and the turns you used into the link, so whoever opens it sees a line like “Friend: 2 turns · Can you match it?” A past-date link opens that day's puzzle <b>as practice</b>, with no record or streak. If there's no puzzle for that date, a short note says why and offers a “Today's puzzle” button. A survival result link opens the same board, and after finishing it the visitor goes back to their own board order. First-timers see the intro first, then land on that board.",
     "g.24b": "<b>Album, streak, challenges</b> — collect <b>12 nosy friends</b> by dropping them in the pond, slamming them into walls and more, plus <b>8 endings</b> from how you win or lose. “Album” below the board shows how to meet each one, and the “Streak” calendar stamps a heart on every day you clear the daily puzzle (new friends at 3 and 7 days in a row!). “Challenge a friend” on the result screen sends a message with the date (board number for survival boards), your title, turns, undos, streak, album count and a link. Hit friends on back-to-back turns and you get a combo!",
+    "g.new116": "<b>v1.16.0</b> · The very first screen now opens with a <b>rules card</b> (stripes = hit tile · hearts = turns left · your piece → friend → action → confirm), and the intro pulses a ring on the chip and Confirm button you should tap. Added the crush gauge (hearts = turns left), springy bubbles and chips, heart-and-sparkle bursts when you pick your piece, and richer character faces and props (hair pin, glasses, star clip). The result card drops its header to fit one 390×844 screen and centres in two columns on desktop; small 320px phones fit the tools and album buttons in one screen too. Fixed a frozen board caused by a stale saved run.",
     "g.new115": "<b>v1.15.0</b> · Full casual-tone rewrite (KO + EN), paper-sticker buttons with press feedback, and inline SVG icons in place of text glyphs and emoji. On a 390×844 phone the board, tools and album buttons all fit in one screen. Rules, puzzles and records are unchanged.",
     "g.new112": "<b>v1.13.0</b> · A friendlier three-second guide and help dialog, plus new speech bubbles for your piece, waiting, undo, hints, idle time, combos and replies. On phones the action row sticks to the bottom, and colour shows your current step and risky confirms.",
     "g.new111": "<b>v1.11.0</b> · A game in progress survives a reload, undo count included (not the intro). Tap <b>Next friend to meet</b> on the result screen to open the collection.",
@@ -123,14 +126,14 @@ window.MM_I18N = {
     "g.44": "Does sharing give away the answer?",
     "g.45": "Nope! The shared text only has the date, turns used, undo count, title, streak, album count and link — never which pieces moved or where.",
     "g.46": "Where are my records saved?",
-    "g.47": "Solve times, streaks, survival progress, the album and the sound setting live only in this device's browser localStorage (mm.kit.20-pushover, mm.kit.20-pushover.p, mm.kit.20-pushover.album, mm.kit.20-pushover.snd). Nothing is sent to a server, and clearing your browser's site data erases it.",
+    "g.47": "Solve times, streaks, survival progress, the album and the sound setting live only in this device's browser localStorage (mm.kit.20-pushover, mm.kit.20-pushover.p, mm.kit.20-pushover.run, mm.kit.20-pushover.album, mm.kit.20-pushover.snd). Nothing is sent to a server, and clearing your browser's site data erases it.",
     "g.48": "Are there purchases or ads?",
     "g.49": "No purchases. Site-wide ads may show on screen. Watch-an-ad reward buttons only appear once rewarded ads are connected — which they aren't yet.",
     "g.50": "More games",
     "g.51": "<a class=\"more-card\" href=\"../12-odd-color/\">\n        <b>Odd Color Out</b>\n        <span>A 60-second color game: find the one tile that's different</span>\n      </a>\n      <a class=\"more-card\" href=\"../07-sequence-memory/\">\n        <b>Sequence Memory</b>\n        <span>A memory game: watch the lights, then tap them in order</span>\n      </a>",
     "g.52": "<a class=\"mm-btn\" href=\"./\">▶ Play now</a>",
     "g.53": "<b>MonoMint</b> — 100% original code · no server · no purchases · no personal data collected",
-    "g.54": "Crush Pushover GUIDE v1.15.0 · Records stay on your device. A MonoMint original that uses no other game's name, logo or art.",
+    "g.54": "Crush Pushover GUIDE v1.16.0 · Records stay on your device. A MonoMint original that uses no other game's name, logo or art.",
     "g.55": "<a href=\"../../privacy.html\">Privacy Policy</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">Terms of Use</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">Portal</a>"
   },
 };

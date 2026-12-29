@@ -32,7 +32,7 @@ func _ready() -> void:
 	Game.s = Album.new_state()
 	Game.s.coins = 9000
 	Game.run = {}
-	Game.opt.tips = {"duel": true, "road": true, "fight": true}
+	Game.opt.tips = {"boss": true, "duel": true, "road": true, "fight": true}
 	Game.opt.calm = true
 	Game.rng = Rng.new(7)
 	var i := 0
@@ -58,9 +58,12 @@ func _ready() -> void:
 	M.screen._step(0)
 	await w(0.8)
 	await walk("fight", M.screen)
-	Game.go("duel", {"stage": 1})
+	Game.s.deck = Duel.best_deck(Game.s)
+	Game.go("summon", {"stage": 1})
 	await w(1.0)
-	await walk("duel", M.screen)
+	M.screen._summon(0)
+	await w(1.0)
+	await walk("summon", M.screen)
 	Game.go("packs")
 	await w(0.5)
 	M.screen.open("basic")

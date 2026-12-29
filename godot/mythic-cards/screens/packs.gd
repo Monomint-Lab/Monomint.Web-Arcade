@@ -152,15 +152,21 @@ func show_results(before: Dictionary) -> void:
 	big = PackView.make(results[0].reg, 420, results[0].gold)
 	big.position = -big.size / 2
 	stage.add_child(big)
-	big.pressed.connect(_tear.bind(before))
+	big.swipeable = true
+	big.button_mask = 0            ## the mouse and a finger tear by swiping; keys press it
+	big.pressed.connect(big.finish)
+	big.opened.connect(_tear.bind(before))
 	big.grab_focus()
-	foot.add_child(UI.label(Game.t("팩을 눌러 뜯어요", "Press the pack to tear it open"), 28, UI.DIM))
+	foot.add_child(UI.label(Game.t("팩 윗부분을 옆으로 밀어서 뜯어요", "Swipe across the top to tear it open"), 28, UI.DIM))
 	if not Game.opt.calm:
 		var tw := big.create_tween()
 		tw.tween_property(big, "scale", Vector2.ONE, 0.35).from(Vector2.ONE * 0.75).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 		var idle := big.create_tween().set_loops()
 		idle.tween_property(big, "rotation", 0.018, 1.2).set_trans(Tween.TRANS_SINE)
 		idle.tween_property(big, "rotation", -0.018, 1.2).set_trans(Tween.TRANS_SINE)
+		var hand := Hint.new()
+		hand.pack = big
+		big.add_child(hand)
 
 func _all_cards() -> Array:
 	var out: Array = []
@@ -183,7 +189,11 @@ func _tear(before: Dictionary) -> void:
 	tw.tween_callback(func(): big.tear())
 	tw.tween_interval(0.05 if Game.opt.calm else 0.42)
 	tw.tween_callback(func():
-		UI.burst(stage.global_position + Vector2(0, -260), UI.RAR[top_tier], 46, 760)
+		var mouth := stage.global_position + Vector2(0, -260)
+		Fx.flash(UI.RAR[top_tier].lightened(0.4), 0.25 + top_tier * 0.09, 0.45)
+		Fx.rays(mouth, UI.RAR[top_tier].lightened(0.15), 700 + top_tier * 150, 1.1)
+		Fx.impact(mouth, "spirit", UI.RAR[top_tier], 0.8 + top_tier * 0.12)
+		UI.burst(mouth, UI.RAR[top_tier], 46, 760)
 		var out := big.create_tween().set_parallel()
 		out.tween_property(big, "position:y", 900.0, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
 		out.tween_property(big, "modulate:a", 0.0, 0.35)
@@ -339,3 +349,18 @@ func _unhandled_input(e: InputEvent) -> void:
 	if phase == "shelf" and Game.main.top_sheet() == null:
 		if e.is_action_pressed("ui_page_up") or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP): _move(posmod(at - 1, 10))
 		elif e.is_action_pressed("ui_page_down") or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN): _move(posmod(at + 1, 10))
+
+## A light that shows the swipe, until the first touch.
+class Hint extends Node2D:
+	var pack: PackView
+	var t := 0.0
+	func _process(d: float) -> void:
+		t += d
+		visible = pack.peel <= 0.0
+		queue_redraw()
+	func _draw() -> void:
+		var k := fmod(t / 1.3, 1.0)
+		var y := pack.size.y * PackView.CUT
+		for i in 8:
+			var x := pack.size.x * (0.08 + maxf(0.0, k - i * 0.035) * 0.84)
+			draw_circle(Vector2(x, y), 17 - i * 1.8, Color(1, 0.95, 0.75, (0.85 - i * 0.1) * sin(k * PI)), true, -1, true)

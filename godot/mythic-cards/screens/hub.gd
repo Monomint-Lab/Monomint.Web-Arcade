@@ -26,7 +26,7 @@ func _ready() -> void:
 	for x in [
 		[Game.t("카드팩", "Packs"), Game.t("코인 100부터", "From 100 coins"), "star", func(): Game.go("packs"), false],
 		[Game.t("바인더", "Binder"), "%d / 400" % own, "shop", func(): Game.go("binder"), false],
-		[Game.t("카드 대결", "Card duel"), Game.t("%d / 30 스테이지", "Stage %d / 30") % s.stage, "fight", func(): Game.go("duel_setup"), false],
+		[Game.t("보스 대결", "Boss battle"), Game.t("%d / 30 스테이지", "Stage %d / 30") % s.stage, "fight", func(): Game.go("duel_setup"), false],
 		[Game.t("신화 원정", "Expedition"), Game.t("진행 중 · 이어서 하기", "In progress · continue") if not Game.run.is_empty() else Game.t("오늘의 원정 열림", "Daily road open") if Expedition.daily_open(s, Game.today()) else Game.t("보스를 찾아가는 길", "A road to the boss"), "event", func(): Game.go("road"), Expedition.daily_open(s, Game.today())],
 		[Game.t("목표와 보상", "Goals & rewards"), Game.t("받을 보상이 있어요", "Rewards waiting") if Game.has_alert() else Game.t("배지 %d / 30", "Badges %d / 30") % s.ach.size(), "check", func(): Game.go("goals"), Game.has_alert()],
 		[Game.t("설정", "Settings"), Game.t("소리 · 언어 · 화면", "Sound · language"), "gear", UI.settings, false]]:

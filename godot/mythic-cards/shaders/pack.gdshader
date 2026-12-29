@@ -7,6 +7,8 @@ uniform float tilt = 0.0;
 uniform float torn = 0.0;    // 1 = the top strip is gone
 uniform float strip = 0.0;   // 1 = draw only the top strip
 uniform float calm = 0.0;
+uniform float peel = 0.0;    // how far the top has been torn across
+uniform float from_right = 0.0;
 vec3 hue(float x) { return clamp(abs(fract(x + vec3(0.0, 0.667, 0.333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }
 void fragment() {
 	vec2 u = UV;
@@ -17,6 +19,10 @@ void fragment() {
 	float cut = 0.115 + 0.006 * sin(u.x * 40.0) + 0.004 * sin(u.x * 97.0);
 	if (torn > 0.5) a *= smoothstep(cut - aa, cut + aa, u.y);
 	if (strip > 0.5) a *= smoothstep(cut + aa, cut - aa, u.y);
+	float along = from_right > 0.5 ? 1.0 - u.x : u.x;
+	float gone = step(along, peel) * step(0.001, peel);
+	if (strip > 0.5) a *= gone;
+	else if (u.y < cut) a *= 1.0 - gone;
 	float L = u.x * 1.1 + u.y * 0.5 + tilt * 0.6 + 0.04 * sin(T * 0.6);
 	float sh = pow(0.5 + 0.5 * sin(L * 10.0), 3.0);
 	vec3 base = gold > 0.5 ? mix(vec3(0.50, 0.32, 0.08), vec3(1.0, 0.85, 0.48), 0.5 + 0.5 * sin(L * 6.0)) : mix(el * 0.32, el * 0.95 + 0.05, 0.5 + 0.5 * sin(L * 6.0));
@@ -33,5 +39,9 @@ void fragment() {
 	float edge = min(u.x, 1.0 - u.x);
 	col *= 0.55 + 0.45 * smoothstep(0.0, 0.06, edge);
 	col += 0.10 * smoothstep(0.02, 0.0, abs(edge - 0.03));
+	if (strip < 0.5 && peel > 0.001) {   // light spills from the opening
+		float lit = step(along, peel) * exp(-max(u.y - cut, 0.0) * 22.0);
+		col += vec3(1.0, 0.9, 0.62) * lit * (0.8 + 0.2 * sin(T * 30.0 + u.x * 50.0));
+	}
 	COLOR = vec4(col, a) * COLOR;
 }

@@ -12,7 +12,7 @@ func _ready() -> void:
 	var s: Dictionary = Game.s
 	s.deck = s.deck.filter(func(id): return Album.has(s, id))
 	if s.deck.is_empty() and Album.owned_count(s) >= 5: s.deck = Duel.best_deck(s)
-	UI.top_bar(self, Game.t("카드 대결", "Card duel"), func(): Game.go("hub"), [UI.button(Game.t("덱 코드", "Deck code"), _code)])
+	UI.top_bar(self, Game.t("보스 대결", "Boss battle"), func(): Game.go("hub"), [UI.button(Game.t("덱 코드", "Deck code"), _code)])
 	left.add_theme_constant_override("separation", 14)
 	UI.pin(left, 0, 0, 0.56, 1, 60, 118, -20, -40)
 	add_child(left)
@@ -38,7 +38,7 @@ func _ready() -> void:
 	m.add_child(grid)
 	fill_left()
 	fill_right()
-	UI.tip("duel", Game.t("카드 대결", "Card duel"), [Game.t("카드 5장으로 덱을 짜요. 왼쪽 첫 카드부터 한 장씩 나가 싸워요.", "Build a deck of five. They fight one at a time, starting from the left."), Game.t("내 차례에는 공격이나 기술을 골라요. 기술은 한 번 쓰면 몇 턴 쉬어야 해요.", "On your turn, attack or use the card's skill. Skills need a few turns to recharge."), Game.t("속성이 유리하면 피해가 1.5배예요. 물 → 불 → 영혼 → 땅 → 폭풍 → 물 순서로 이겨요.", "A good element match deals 1.5× damage: water → fire → spirit → earth → storm → water.")])
+	UI.tip("boss", Game.t("보스 대결", "Boss battle"), [Game.t("카드 5장을 챙겨 가요. 기운을 써서 최대 3명까지 소환해요. 기운은 턴마다 2씩 차고, 등급이 높을수록 더 들어요.", "Bring five cards. Spend energy to summon up to three. You gain 2 energy a turn; rarer cards cost more."), Game.t("소환한 캐릭터마다 공격이나 고유 스킬을 골라요. 보스는 다음에 뭘 할지 미리 보여 줘요. 힘을 모을 때는 막거나 먼저 잡으세요.", "Each summoned hero attacks or uses its skill. The boss shows its next move: when it charges, guard or finish it first."), Game.t("속성이 유리하면 피해가 1.5배예요. 물 → 불 → 영혼 → 땅 → 폭풍 → 물 순서로 이겨요.", "A good element match deals 1.5× damage: water → fire → spirit → earth → storm → water.")])
 
 func back() -> void: Game.go("hub")
 
@@ -80,24 +80,30 @@ func fill_left() -> void:
 		d.add_theme_stylebox_override("panel", UI.box(UI.TEXT if i + 1 == n else UI.GOLD if i < s.stage else Color(1, 1, 1, 0.14), Color.TRANSPARENT, 4, 0, 0))
 		tr.add_child(d)
 	left.add_child(tr)
-	left.add_child(UI.label(Game.t("상대", "Opponent"), 24, UI.DIM, UI.bold))
-	var foe := UI.hbox(16)
-	for id in sg.ids:
-		var u := Duel.unit(id, sg.mult)
-		foe.add_child(CardView.make(id, 150, {"plain": true, "stats": {"atk": u.atk, "hp": u.hp}, "disabled": true, "focus_mode": FOCUS_NONE}))
+	left.add_child(UI.label(Game.t("상대 보스", "The boss"), 24, UI.DIM, UI.bold))
+	var st := Boss.stats(n)
+	var foe := UI.hbox(24)
+	foe.add_child(CardView.make(st.id, 190, {"plain": true, "stats": {"atk": st.atk, "hp": st.hp}, "disabled": true, "focus_mode": FOCUS_NONE}))
+	var about := UI.vbox(10)
+	about.alignment = BoxContainer.ALIGNMENT_CENTER
+	var bc: Dictionary = DB.by_id[st.id]
+	about.add_child(UI.label(Game.nm(bc), 40, UI.TEXT, UI.display))
+	about.add_child(UI.label(Game.t("체력 %s · 공격 %d", "%s health · %d attack") % [Game.fmt(st.hp), st.atk], 28, UI.TEXT, UI.bold))
+	about.add_child(UI.label(Game.t("속성 %s", "Element: %s") % Game.nm(DB.g.elements[bc.el]), 24, UI.el_color(bc.el), UI.bold))
+	foe.add_child(about)
 	left.add_child(foe)
 	left.add_child(UI.grow())
 	var mh := UI.hbox(16)
 	mh.add_child(UI.label(Game.t("내 덱  %d / 5", "Your deck  %d / 5") % s.deck.size(), 24, UI.DIM, UI.bold))
 	mh.add_child(UI.grow())
-	mh.add_child(UI.label(Game.t("누르면 빠져요 · 왼쪽부터 싸워요", "Press to remove · left fights first"), 20, UI.DIM))
+	mh.add_child(UI.label(Game.t("누르면 빠져요", "Press to remove"), 20, UI.DIM))
 	left.add_child(mh)
 	var row := UI.hbox(16)
 	for i in 5:
 		if i < s.deck.size():
 			var id: String = s.deck[i]
 			var u := Duel.unit(id, 1.0 + Album.set_tier(s, DB.by_id[id].reg) * 0.02)
-			var c := CardView.make(id, 176, {"stats": {"atk": u.atk, "hp": u.hp}})
+			var c := CardView.make(id, 176, {"stats": {"atk": u.atk, "hp": u.hp}, "note": Game.t("기운 %d", "%d energy") % Boss.COST[DB.by_id[id].tier]})
 			c.picked.connect(func(v: CardView): _toggle(v.id))
 			row.add_child(c)
 		else:
@@ -118,7 +124,7 @@ func fill_left() -> void:
 			Game.save()
 			fill_left()
 			fill_right(), "", 220, 88))
-		var go := UI.button(Game.t("대결 시작", "Start duel"), func(): Game.go("duel", {"stage": n}), "Primary", 420, 88)
+		var go := UI.button(Game.t("대결 시작", "Start duel"), func(): Game.go("summon", {"stage": n}), "Primary", 420, 88)
 		go.disabled = not Duel.valid(s, s.deck)
 		go.size_flags_horizontal = SIZE_EXPAND_FILL
 		act.add_child(go)

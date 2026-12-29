@@ -355,6 +355,9 @@ func _play() -> void:
 	var share: float = res.total / float(rd.maxHp)
 	Sfx.play("crit" if share > 0.3 else "hit")
 	UI.float_text(foe.global_position + foe.size / 2, Game.fmt(res.total), UI.GOLD if share > 0.3 else Color.WHITE, 112 if share > 0.3 else 84)
+	var hit_el: String = DB.by_id[res.cards[0]].el
+	Fx.impact(foe.global_position + foe.size / 2, hit_el, UI.el_color(hit_el).lightened(0.25), 0.9 + minf(share, 1) * 0.8)
+	Fx.flash(UI.el_color(hit_el).lightened(0.5), 0.12 + minf(share, 1) * 0.2)
 	UI.burst(foe.global_position + foe.size / 2, UI.GOLD, 24 + int(minf(share, 1) * 50), 500 + minf(share, 1) * 500)
 	if share > 0.3: UI.shake(self, 10 + minf(share, 1) * 14)
 	if not Game.opt.calm:

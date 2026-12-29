@@ -4,7 +4,7 @@ signal wallet_changed
 signal lang_changed
 
 const SAVE := "user://album.json"
-const VERSION := "0.1.0"
+const VERSION := "0.2.0"
 var s: Dictionary
 var run: Dictionary = {}          ## the expedition in progress, or {}
 var opt := {"lang": "", "sfx": 0.8, "music": 0.5, "x2": false, "auto": false, "calm": false, "full": false, "tips": {}}
@@ -15,6 +15,8 @@ var fake_today := ""              ## tests only
 func _init() -> void:
 	DB.ready()
 	DB.g.goals = DB.g.goals.filter(func(x): return x.k != "plays")   ## the web version's mini games are not here
+	for r in DB.g.regions:
+		if r.id == "sla": r.ko = "슬라브(동유럽)"   ## people asked what "슬라브" is
 	s = Album.new_state()
 
 func _ready() -> void:

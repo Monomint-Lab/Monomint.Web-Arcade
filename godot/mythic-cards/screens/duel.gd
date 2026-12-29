@@ -293,29 +293,46 @@ func _play(ev: Array) -> void:
 				var skill: bool = e.t == "skill"
 				var cd: Dictionary = DB.by_id[e.id]
 				log_l.text = "%s · %s" % [name, (cd.sko if Game.ko() else cd.sen) if skill else Game.t("공격", "Attack")]
+				var hue := UI.el_color(cd.el)
+				var other := "e" if who == "p" else "p"
+				var strikes: bool = not skill or cd.skill not in ["poison", "rage", "dodge", "shield", "heal", "reflect"]
 				if skill:
 					Sfx.play("skill")
-					UI.float_text(_center(who) + Vector2(0, -c.size.y * 0.58), cd.sko if Game.ko() else cd.sen, UI.el_color(cd.el).lightened(0.3), 40)
-					UI.burst(_center(who), UI.el_color(cd.el), 26, 420)
+					Fx.cut_in(cd, who == "p")
+					await _wait(0.72)
+					Fx.rays(_center(who), hue.lightened(0.2), 560, 0.7)
+					match cd.skill:
+						"shield", "dodge", "reflect": Fx.guard(_center(who), hue.lightened(0.2))
+						"rage": Fx.rise(_center(who), UI.RED)
+						"poison": Fx.bolt(_center(who), _center(other), cd.el, Color("#9ad64a"), 0.3)
 				if not Game.opt.calm:
 					var tw := c.create_tween()
 					var x0 := -c.size.x / 2
 					tw.tween_property(c, "position:x", x0 - side * 46, 0.12 if not skill else 0.24).set_ease(Tween.EASE_OUT)
-					if not skill or cd.skill not in ["poison", "rage", "dodge", "shield", "heal", "reflect"]: tw.tween_property(c, "position:x", x0 + side * 210, 0.09).set_ease(Tween.EASE_IN)
+					if strikes: tw.tween_property(c, "position:x", x0 + side * 210, 0.09).set_ease(Tween.EASE_IN)
 					tw.tween_property(c, "position:x", x0, 0.28).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-				await _wait(0.42 if skill else 0.22)
+				if strikes:
+					await _wait(0.16 if skill else 0.08)
+					Fx.bolt(_center(who), _center(other), cd.el, hue.lightened(0.15), 0.2 * (0.45 if Game.opt.x2 else 1.0))
+					await _wait(0.2)
+				else: await _wait(0.3)
 			"hit":
 				var big: bool = e.adv > 0 or e.amt > c.stats.max * 0.4
 				Sfx.play("crit" if big else "hit", randf_range(0.94, 1.06))
 				_hp_to(who, -e.amt)
 				UI.float_text(_center(who) + Vector2(randf_range(-40, 40), -40), str(e.amt), UI.GOLD if e.adv > 0 else Color("#b9b0c8") if e.adv < 0 else Color.WHITE, 104 if big else 78)
-				UI.burst(_center(who), Color("#ffd9a0") if big else Color.WHITE, 34 if big else 16, 620 if big else 380)
+				var by: String = c.id
+				var foe_c: CardView = act["e" if who == "p" else "p"]
+				var el: String = DB.by_id[foe_c.id].el if foe_c.id != "" else DB.by_id[by].el
+				Fx.impact(_center(who), el, UI.el_color(el).lightened(0.2), 1.45 if big else 1.0)
+				Fx.flash(UI.el_color(el).lightened(0.5), 0.30 if big else 0.12)
+				UI.burst(_center(who), Color("#ffd9a0") if big else Color.WHITE, 60 if big else 30, 820 if big else 520)
 				if e.adv != 0: log_l.text = Game.t("상성 유리! 피해 1.5배", "Good match! 1.5× damage") if e.adv > 0 else Game.t("상성 불리 · 피해 0.7배", "Bad match · 0.7× damage")
 				if not Game.opt.calm:
 					c.modulate = Color(2.2, 1.7, 1.6)
 					c.create_tween().tween_property(c, "modulate", Color.WHITE, 0.22)
 					c.create_tween().tween_property(c, "rotation", 0.0, 0.3).from(-side * 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-					if big: UI.shake(table, 18)
+					UI.shake(table, 34 if big else 14)
 				await _wait(0.50 if big else 0.36)
 			"miss":
 				log_l.text = Game.t("%s 회피!", "%s evades!") % name
@@ -325,6 +342,7 @@ func _play(ev: Array) -> void:
 			"heal", "revive":
 				Sfx.play("heal")
 				_hp_to(who, e.amt)
+				Fx.rise(_center(who), UI.MINT)
 				UI.float_text(_center(who), "+%d" % e.amt, UI.MINT, 72)
 				if e.t == "revive": log_l.text = Game.t("%s 다시 일어나요!", "%s rises again!") % name
 				await _wait(0.6)
@@ -332,10 +350,12 @@ func _play(ev: Array) -> void:
 				if e.t == "reflect": log_l.text = Game.t("되갚기!", "Reflected!")
 				Sfx.play("hit", 1.2)
 				_hp_to(who, -e.amt)
+				Fx.impact(_center(who), "fire" if e.get("s", "") == "burn" else "spirit", Color("#9ad64a") if e.get("s", "") == "poison" else Color("#ff6a4a"), 0.65)
 				UI.float_text(_center(who), str(e.amt), UI.RED if e.get("s", "") != "poison" else Color("#b8e06a"), 64)
 				await _wait(0.42)
 			"status":
 				Sfx.play("buff")
+				Fx.rays(_center(who), {"burn": Color("#ff7a3c"), "stun": UI.GOLD, "curse": Color("#b07cff"), "rage": UI.RED}.get(e.s, Color("#9fd8ff")), 380, 0.55)
 				await _wait(0.3)
 			"stunned":
 				log_l.text = Game.t("%s 기절! 한 턴 쉬어요", "%s is stunned and skips a turn") % name
@@ -344,7 +364,9 @@ func _play(ev: Array) -> void:
 			"ko":
 				Sfx.play("ko")
 				log_l.text = Game.t("%s 쓰러졌어요", "%s falls") % name
-				UI.burst(_center(who), UI.el_color(DB.by_id[e.id].el), 60, 800)
+				Fx.flash(Color.WHITE, 0.4)
+				Fx.impact(_center(who), "earth", UI.el_color(DB.by_id[e.id].el).lightened(0.3), 1.7)
+				UI.burst(_center(who), UI.el_color(DB.by_id[e.id].el), 90, 1000)
 				var tw := c.create_tween().set_parallel()
 				tw.tween_property(c, "modulate:a", 0.0, 0.02 if Game.opt.calm else 0.4)
 				if not Game.opt.calm:

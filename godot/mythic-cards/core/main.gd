@@ -1,7 +1,7 @@
 extends Control
 ## Background, the current screen, sheets on top of it, and the fade between screens.
 const SCREENS := {"hub": "res://screens/hub.gd", "packs": "res://screens/packs.gd", "binder": "res://screens/binder.gd", "duel_setup": "res://screens/duel_setup.gd",
-	"duel": "res://screens/duel.gd", "road": "res://screens/road.gd", "fight": "res://screens/fight.gd", "goals": "res://screens/goals.gd"}
+	"duel": "res://screens/duel.gd", "summon": "res://screens/summon.gd", "road": "res://screens/road.gd", "fight": "res://screens/fight.gd", "goals": "res://screens/goals.gd"}
 var screen: Control
 var screen_name := ""
 var layer := Control.new()
@@ -61,8 +61,8 @@ func go(n: String, args := {}) -> void:
 		screen.set("args", args)
 		screen.set_anchors_preset(PRESET_FULL_RECT)
 		layer.add_child(screen)
-		if n not in ["duel", "fight"]: tint()
-		Sfx.track("music_duel" if n in ["duel", "fight"] else "music_hub")
+		if n not in ["duel", "summon", "fight"]: tint()
+		Sfx.track("music_duel" if n in ["duel", "summon", "fight"] else "music_hub")
 		busy = false)
 	tw.tween_property(veil, "modulate:a", 0.0, 0.0 if quick else 0.22)
 

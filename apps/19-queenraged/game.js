@@ -13,6 +13,7 @@
   var E = window.QueenEngine, Kit = window.MMKit, Gate = window.MMAdGate, Grid = window.MMGrid, UI = window.QueenUI, FX = window.QueenFX, Habit = window.QueenHabit, J = window.QueenJourney, Share = window.QueenShare;
   var I18N = window.MonoMintI18n || null;
   var Dex = window.QueenDex || null;
+  var Jz = window.QueenJigsaw || null;
   var Growth = window.QueenGrowth || null;
   var DAY_MS = 86400000;
   var HEARTS = 3;
@@ -59,7 +60,7 @@
     mistakes: 0, hints: 0, reveals: 0, selfs: 0, hintRows: {}, ctx: null, now: Date.now(),
     countdown: 0, level: 'daily', stash: null, cleared: null, newBest: false, archDate: null, auto: true,
     bankUsed: 0, bankNote: null, dare: null, stage: null, rules: null, friend: null, card: null,
-    inMode: 'cycle', zen: false, zenRun: false, assist: false
+    inMode: 'cycle', zen: false, zenRun: false, assist: false, jigsaw: null
   };
   function fouls() { return S.mistakes + (S.canceled ? 1 : 0); }
   function maxHearts() { return S.mode === 'journey' ? S.rules.hearts : HEARTS; }
@@ -426,7 +427,7 @@
 
   function startPuzzle(p, mode) {
     S.puzzle = p; S.mode = mode; S.over = false; S.started = false; S.run = (S.run || 0) + 1;
-    S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.selfs = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false; S.reward = null;
+    S.elapsed = 0; S.mistakes = 0; S.hints = 0; S.reveals = 0; S.selfs = 0; S.hintRows = {}; S.ctx = null; S.cleared = null; S.newBest = false; S.reward = null; S.jigsaw = null;
     S.bankUsed = 0; S.bankNote = null; S.combo = 0; S.hearts = maxHearts();
     S.canceled = false; S.lastMiss = null; S.assist = false; S.zenRun = false; S.rematch = false; renderCancel(); renderOut();
     P.gameplayStart();
@@ -906,6 +907,9 @@
     }
     UI.play('win'); FX.win({ lang: lang(), mistakes: fouls(), hints: S.hints });
     S.reward = dexClaim();
+    /* 모찌 여왕 직소: 판을 깰 때마다 1조각 (8장 × 9조각 = 72판). 실패해도 게임은 계속 */
+    S.jigsaw = null;
+    if (Jz) { try { S.jigsaw = Jz.claim(); } catch (e) { S.jigsaw = null; } }
     if (friendNow()) { track('challenge_finish', { app_id: APP, outcome: Share.verdict(time, S.dare.time).k }); }
     /* 이 방문에서 실수 없이 이어 푼 판 수 */
     S.clearRun = S.mistakes || S.canceled || S.assist ? 0 : (S.clearRun || 0) + 1;
@@ -966,6 +970,7 @@
       reward = S.reward || dexClaim();
       Dex.showReward($('dexReward'), reward, lang());
     }
+    if (Jz) { Jz.showReward($('jigsawReward'), S.jigsaw, lang()); }
     showJourneyResult(time);
     renderJourneyEntry();
     $('result').hidden = false;
@@ -1151,7 +1156,7 @@
     if (pick.mode === 'shared') { S.level = levelOf(pick.puzzle.size); startPuzzle(pick.puzzle, 'practice'); dareLine(); return; }
     if (pick.mode === 'done') {
       pauseTimer(); S.level = 'daily';
-      S.puzzle = pick.puzzle; S.mode = 'daily'; S.over = true; S.bankNote = null; S.reward = null;
+      S.puzzle = pick.puzzle; S.mode = 'daily'; S.over = true; S.bankNote = null; S.reward = null; S.jigsaw = null;
       useSavedDaily();
       showResult(true); /* 이미 푼 사람이 친구 링크로 오면 결과 카드의 맞대결이 두 기록을 나란히 보여 준다 */
       return;
@@ -1246,6 +1251,7 @@
   $('autoBtn').addEventListener('click', toggleAuto);
   $('archBtn').addEventListener('click', showArchive);
   if (Dex) { $('dexBtn').addEventListener('click', function () { pauseTimer(); Dex.openBook(lang(), resumeTimer); }); }
+  if (Jz) { $('jigsawBtn').addEventListener('click', function () { pauseTimer(); Jz.openGallery(lang(), resumeTimer); }); }
   $('archBtn2').addEventListener('click', showArchive);
   $('saveBtn').addEventListener('click', saveImage);
   $('shareBtn').addEventListener('click', shareResult);
@@ -1293,6 +1299,7 @@
     if (S.loading) { showBanner(tr('banner.loading')); return; }
     if ($('helpDlg').open) { $('helpDlg').close(); }
     if ($('jyDlg') && $('jyDlg').open) { $('jyDlg').close(); }
+    if ($('jzDlg') && $('jzDlg').open) { $('jzDlg').close(); }
     if (S.grid && !S.over) {
       /* 설명을 보던 중이면 새 언어로 다시 말해 준다 */
       var keep = S.ctx && S.ctx.stage === 1 ? S.ctx : null;

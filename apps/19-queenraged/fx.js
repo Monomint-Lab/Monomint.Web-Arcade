@@ -173,12 +173,20 @@
 
   var MOOD = { miss: 'laugh', out: 'laugh', combo: 'shock', last: 'shock', hint: 'smug' };
 
+  /* 2.2.0 모찌 흰냥 여왕(코랄 망토 · 윙크): 말풍선 옆 아바타·축하 카드·도발 말풍선에 쓰는 그림.
+     기존 빨간 얼굴 SVG(face)는 여정 왕국 여왕이 없을 때의 대비용으로만 남긴다 */
+  var MOCHI = 'img/mochi-queen-avatar.webp';
+  function mochi(mood) {
+    return '<img class="fx-face q-face-img" src="' + MOCHI + '" alt="" aria-hidden="true" draggable="false" width="192" height="192"' +
+      (mood ? ' data-mood="' + mood + '"' : '') + '>';
+  }
+
   /* 판 바로 위에 잠깐 튀어나오는 말풍선. 한 번에 하나 */
   function queen(kind, lang) {
     var doc = root.document, board = doc.getElementById('board'), box;
     if (!board || hud.el) { return; }  /* 라이브 HUD가 있으면 HUD가 말한다(1.11.0) */
     if (queenEl && queenEl.parentNode) { queenEl.parentNode.removeChild(queenEl); }
-    queenEl = make(doc.body, 'fx-queen', face(MOOD[kind]) + '<p></p>', 1800);
+    queenEl = make(doc.body, 'fx-queen', mochi(MOOD[kind]) + '<p></p>', 1800);
     queenEl.lastChild.textContent = quip(kind, lang);
     /* 난이도 탭·여정 버튼·상태줄은 가리지 않는다: 탭 위(제목 줄)에서 말한다. 탭을 접은 화면은 상태줄 위 */
     var above = doc.getElementById('levels');
@@ -268,7 +276,7 @@
       }
       make(root.document.body, 'fx-rain', s, 1600);
     }
-    var card = make(root.document.body, 'fx-win fx-win--' + tier, face('pout') + '<b></b><p></p>', 1500);
+    var card = make(root.document.body, 'fx-win fx-win--' + tier, (hud.who && hud.who.face ? hud.who.face('win') : mochi('win')) + '<b></b><p></p>', 1500);
     card.childNodes[1].textContent = L.head[tier];
     card.childNodes[2].textContent = quip(tier, o.lang);
     if (tier === 'perfect') { tones([1047, 1319, 1568, 2093, 1568, 2093], 0.08, 'sine', 0.06, 0.22, 0.55); }
@@ -299,7 +307,8 @@
     if (mood === 'win' && !hud.kind) { kind = 'done'; }
     hud.mood = mood;
     hud.el.setAttribute('data-mood', mood);
-    faceEl.innerHTML = hud.who && hud.who.face ? hud.who.face(mood) : face(FACE[mood]);
+    faceEl.innerHTML = hud.who && hud.who.face ? hud.who.face(mood) : mochi(FACE[mood]);
+    faceEl.classList.toggle('q-face-mochi', !(hud.who && hud.who.face));
     /* 2.1.0 말풍선 짝대기(꼬리)를 위해 글자는 안쪽 span에. span이 없으면 그대로 버튼에 */
     var inner = say.querySelector('.q-hud-t');
     var line = hud.tip ? (LINES[hud.lang] || LINES.ko).tip[hud.tipN % 5] : hudLine(kind);
@@ -361,7 +370,7 @@
   }
 
   var FX = {
-    correct: correct, mistake: mistake, win: win, hint: hint, reset: reset, skip: skip, face: face,
+    correct: correct, mistake: mistake, win: win, hint: hint, reset: reset, skip: skip, face: face, mochi: mochi, MOCHI: MOCHI,
     hudMount: hudMount, hud: hudEvent, hudMood: hudMood, HUD_IDLE: HUD_IDLE,
     unitCells: unitCells, comboTier: comboTier, comboNotes: comboNotes, queenMoment: queenMoment, winTier: winTier, quip: quip, lines: LINES
   };

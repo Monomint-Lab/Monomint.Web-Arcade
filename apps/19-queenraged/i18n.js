@@ -1,7 +1,8 @@
-/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — KO/EN dictionary (v2.1.1)
+/* MonoMint · NO.19 킹받는 퀸 (Queenraged) — KO/EN dictionary (v2.2.0)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup and in
    game.js fallbacks. Placeholders: {n} {date} {time} {hints} {mistakes} {streak} {left}.
-   v2.1.1: 여왕 목소리를 캐주얼 반말·구어체로 통일 (KO/EN). */
+   v2.1.1: 여왕 목소리를 캐주얼 반말·구어체로 통일 (KO/EN).
+   v2.2.0: 모찌 흰냥 여왕 직소 8장 메뉴(menu.jigsaw). */
 window.MM_I18N = {
   ko: {
     'doc.title': '킹받는 퀸 — 내 왕관 기록 깰 수 있음? 매일 무료 퀸즈 퍼즐 · MonoMint',
@@ -200,6 +201,8 @@ window.MM_I18N = {
     'menu.habitNote': '도장 달력 · 임무 · 통계',
     'menu.dex': '여왕 도감',
     'menu.dexNote': '찾아온 여왕 모음',
+    'menu.jigsaw': '모찌 여왕 직소',
+    'menu.jigsawNote': '판 깰 때마다 1조각 · 8장 72판',
     'menu.arch': '지난 판',
     'menu.archNote': '지나간 날의 퍼즐',
     'menu.cf': '편의 설정',
@@ -421,6 +424,8 @@ window.MM_I18N = {
     'menu.habitNote': 'Stamps · quests · stats',
     'menu.dex': 'Queen book',
     'menu.dexNote': 'Queens who visited you',
+    'menu.jigsaw': 'Mochi Queen Jigsaw',
+    'menu.jigsawNote': '1 piece per clear · 8 cards · 72 boards',
     'menu.arch': 'Past boards',
     'menu.archNote': 'Puzzles from earlier days',
     'menu.cf': 'Comfort settings',

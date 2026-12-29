@@ -644,3 +644,27 @@ html[lang="en"] .title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-ov
   html[lang="en"] .statline b { font-size: 15px; }
   html[lang="en"] #missVal { font-size: 15px; letter-spacing: 0; }
 }
+
+/* ============================================================================
+   v2.2.0 — 모찌 흰냥 여왕(코랄 망토 · 윙크) · 따뜻한 크림 + 코랄/골드 종이 결 · 직소 8장
+   (아래 규칙이 위의 2.1.x 블록을 덮는다. 크기·간격은 그대로라 390×844 한 화면 수납 유지)
+   ============================================================================ */
+
+/* 종이 결 미세 튜닝: 크림은 조금 더 따뜻하게, 그림자는 코랄이 섞인 종이빛으로 */
+:root {
+  --mm-bg: #f9ebc9; --mm-bg-2: #fffbf0;
+  --q-sh: #d6ad91; --q-gold: #f0b93c; --q-coral-soft: #f6b6a9;
+}
+
+/* 말풍선: 따뜻한 크림 종이 + 코랄 테두리 (글자·대비는 그대로) */
+.q-hud-say { background: #fff7e4; border-color: #b5482f; }
+.q-hud-say::before { background: #fff7e4; border-left-color: #b5482f; border-bottom-color: #b5482f; }
+.q-hud-say[aria-pressed="true"] { background: #ffefc2; }
+.q-hud[data-mood="win"] .q-hud-say { background: #ffe9a3; }
+
+/* 말풍선 옆 모찌 여왕: 동그란 아바타 + 얇은 코랄/골드 링 + 부드러운 그림자 + 통통 튀는 반짝이(장식) */
+.q-hud-face.q-face-mochi { position: relative; border-radius: 50%; background: #fff4e6; }
+.q-hud-face.q-face-mochi .q-face-img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #fff4e6; border: 2px solid #e27a6a; box-shadow: 0 0 0 1.5px var(--q-gold), 0 2px 5px rgba(70,45,20,.28); }
+.q-hud-face.q-face-mochi::after { content: '✦'; position: absolute; top: -8px; right: -7px; font-size: 12px; line-height: 1; color: var(--q-gold); text-shadow: 1px 1px 0 #b5482f; pointer-events: none; animation: q-av-spark 2.6s ease-in-out infinite; }
+@keyframes q-av-spark { 0%, 100% { transform: translateY(0) scale(1) rotate(0deg); } 50% { transform: translateY(-3px) scale(1.22) rotate(16deg); } }
+@media (prefers-reduced-motion: reduce) { .q-hud-face.q-face-mochi::after { animation: none !important; } }

@@ -67,3 +67,7 @@
 @keyframes fx-slam { 0% { opacity: 0; transform: scale(1.7) rotate(-8deg); } 12% { opacity: 1; transform: scale(.94) rotate(2deg); } 20%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-24px); } }
 
 /* 움직임 줄이기: style.css가 애니메이션을 모두 끈다. 말풍선·축하 카드는 그대로 잠깐 보였다 사라진다 */
+
+/* 2.2.0 모찌 흰냥 여왕(코랄 망토 · 윙크): 축하 카드·도발 말풍선의 동그란 얼굴 */
+.fx-face.q-face-img { border-radius: 50%; object-fit: cover; background: #fff4e6; border: 2px solid #e27a6a; box-shadow: 0 0 0 2px #f2c14e, 0 3px 6px rgba(70,45,20,.28); }
+.fx-queen .fx-face.q-face-img { filter: none; }

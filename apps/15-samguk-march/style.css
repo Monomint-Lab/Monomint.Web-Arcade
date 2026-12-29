@@ -2549,3 +2549,27 @@ html.mm-calm .boss-cut.is-on { animation: bcFade 1.9s linear both; }
 .app > .screen--start > .bar { height: calc(52px + env(safe-area-inset-top)); }
 /* v1.31.0 관리자 모드 버튼 */
 .adm-act { min-height: 44px; padding: 0 12px; border: 2px solid #5B36B8; border-radius: 10px; background: #5B36B8; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; }
+/* v1.31.0 10회 모집: ten cards on one board in the reveal frame */
+.g-reveal.g-multi { display: block; min-height: 0; padding: 12px 10px 14px; cursor: pointer; }
+.g-reveal.g-multi .g-mhead { margin: 0 0 8px; color: #FFFFFF; font-size: 16px; font-weight: 900; text-align: center; -webkit-text-stroke: 3px #0E2350; paint-order: stroke fill; }
+.g-mgrid { margin: 0; gap: 6px; }
+.g-mgrid .g-card { padding: 4px 2px 5px; }
+.g-mgrid .g-card canvas { width: 100%; height: auto; aspect-ratio: 1; max-width: 64px; }
+.g-reveal .g-mgrid b.g-mtier { display: block; margin: 0 0 2px; padding: 1px 7px; border-radius: 9px; background: #FFFFFF; font-size: 11px; line-height: 1.25; color: #4A3A28; }
+.g-reveal .g-mgrid .tier-rare .g-mtier { color: #1F5A99; }
+.g-reveal .g-mgrid .tier-hero .g-mtier { color: #5E3A98; }
+.g-reveal .g-mgrid .tier-legend .g-mtier { color: #8A5A00; background: #FFE7A0; }
+.g-mgrid .g-mname { display: block; max-width: 100%; overflow: hidden; font-size: 12px; font-weight: 900; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; color: #2B2118; }
+.g-mgrid .g-card > span:last-child { font-size: 11px; }
+.g-mgrid.is-fast .g-card { animation: gmIn .26s var(--d, 0ms) cubic-bezier(.2, 1.5, .4, 1) both; }
+.g-mgrid.is-fast .g-card.is-best { animation: gmIn .26s var(--d, 0ms) cubic-bezier(.2, 1.5, .4, 1) both, gmBest .9s calc(var(--d, 0ms) + 260ms) ease-out both; }
+.g-mgrid.is-done .g-card { animation: none; }
+.g-mgrid .g-card.is-best { box-shadow: 0 0 0 3px #FFE27A, 0 0 14px rgba(255, 210, 74, .9); }
+@keyframes gmIn { from { opacity: 0; transform: translateY(14px) scale(.4); } 60% { opacity: 1; transform: translateY(-2px) scale(1.1); } to { opacity: 1; transform: none; } }
+@keyframes gmBest { 0% { filter: brightness(1.6); } 100% { filter: none; } }
+html.mm-calm .g-mgrid.is-fast .g-card, html.mm-calm .g-mgrid.is-fast .g-card.is-best { animation: gCalmIn .45s var(--d, 0ms) ease-out both; }
+/* v1.31.0 병사 진화 단계 · 총 장수 수 */
+.cx-total { margin: 0 0 6px; font-size: 16px; font-weight: 900; color: var(--ink); }
+.line-step.is-on { box-shadow: 0 0 0 3px #F0C040; }
+.line-step .line-on { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); padding: 1px 6px; border-radius: 8px; background: #D2432F; color: #FFFFFF; font-size: 11px; font-weight: 900; white-space: nowrap; }
+.line-step { position: relative; }

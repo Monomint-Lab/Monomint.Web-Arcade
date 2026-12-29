@@ -166,7 +166,24 @@
 
   /* ---------- record ---------- */
   var STORE = 'monomint.samguk.v1';
-  function loadRec(key) {
+  /* v1.31.0 병사 진화 단계 (대표님 12-29 "궁병 노병 연노병 이런 식으로", 1번 "계열을 하나로 묶어 진화"): each 병과 line is one
+     soldier in the codex and the bench. 진화 (the old 훈련) takes it to the next stage; any stage already reached can be
+     chosen to march (rec.lineSel), because each stage keeps its own job. Only the last stage awakens at Lv10.
+     A line is in the line-up at most once (an old record that held two stages of one line keeps the first). */
+  function loadRec(key) { return lineFix(loadRec0(key)); }
+  function lineFix(r) {
+    var seen = {}, sel = {};
+    for (var k in U.LINES) { var v = r.lineSel && r.lineSel[k]; if (v && U.LINES[k].indexOf(v) >= 0 && r.owned[v]) sel[k] = v; }
+    r.team = r.team.filter(function (id) {
+      var at = U.lineOf(id); if (!at) return true;
+      if (seen[at.line]) return false;
+      seen[at.line] = 1; sel[at.line] = id; return true;
+    });
+    r.leads = r.leads.filter(function (id) { return r.team.indexOf(id) >= 0; });
+    r.lineSel = sel;
+    return r;
+  }
+  function loadRec0(key) {
     var r = null;
     try { r = JSON.parse(localStorage.getItem(key || STORE) || 'null'); } catch (e) { r = null; }
     if (!r || typeof r !== 'object') r = {};
@@ -218,7 +235,8 @@
       keep: Math.max(1, Math.min(E.KEEP_MAX, r.keepV === 2 ? (+r.keep || 1) : E.keepFromOld(r.keep))), keepV: 2,
       camp: E.campOf(r.camp),   // v1.25.0 군영 강화 (same storage key, one more field)
       /* v1.7.0 계략: owned stratagems and the (up to) two carried into battle. 군량보급 comes free. */
-      schemes: schemesOwned(r.schemes), slots: schemeSlots(r.slots, r.schemes) };
+      schemes: schemesOwned(r.schemes), slots: schemeSlots(r.slots, r.schemes),
+      lineSel: r.lineSel && typeof r.lineSel === 'object' ? r.lineSel : {} };
   }
   /* v1.12.0 장수 스킬: up to E.SKILL_SLOTS heroes whose special goes into battle; they must be in the line-up.
      An old record has none: the line-up's first heroes with a special fill the slots. */
@@ -504,11 +522,27 @@
      Look 4 is 각성, the max level, for both. */
   /* v1.31.0: look 5 is 진화 완성 (Lv10 and ★3): each hero's own final form (toon.js EVO) */
   function lookOf(lv, star) { return lv >= E.LV_MAX ? (star >= E.STAR_MAX ? 5 : 4) : lv >= 7 ? 3 : lv >= 4 ? 2 : 1; }
-  function awake(id) { return lvOf(id) >= E.LV_MAX; }
+  function lastStage(id) { var at = U.lineOf(id); return !at || at.step === U.LINES[at.line].length - 1; }
+  function awake(id) { return lvOf(id) >= E.LV_MAX && lastStage(id); }   // v1.31.0: a soldier awakens only at its line's last stage
+  function lookFor(id, lv, star) { var lk = lookOf(lv, star); return lk >= 4 && !lastStage(id) ? 3 : lk; }
+  function lineHead(line) {   // the stage of this line that marches (and shows in the codex and the bench)
+    var L = U.LINES[line], v = rec.lineSel && rec.lineSel[line];
+    if (v && rec.owned[v]) return v;
+    for (var i = L.length - 1; i >= 0; i--) if (rec.owned[L[i]]) return L[i];
+    return L[0];
+  }
+  function lineCard(d) { var at = d.tier === 'soldier' && U.lineOf(d.id); return !at || lineHead(at.line) === d.id; }
+  function setLineStage(id) {   // march with this stage of its line: it takes the place of any other stage in the line-up
+    var at = U.lineOf(id); if (!at || !rec.owned[id]) return;
+    rec.lineSel[at.line] = id;
+    [rec.team, draft].forEach(function (tm) { for (var i = 0; i < tm.length; i++) { var o = U.lineOf(tm[i]); if (o && o.line === at.line && tm[i] !== id) tm[i] = id; } });
+    rec.leads = rec.leads.filter(function (x) { return rec.team.indexOf(x) >= 0; });
+    saveRec();
+  }
   function toonImg(id, nation, look) {
     if (!TOON) return null;
     var d = U.BY_ID[id];
-    var lk = look || lookOf(lvOf(id), starOf(id));
+    var lk = look || lookFor(id, lvOf(id), starOf(id));
     if (d.tier !== 'soldier') lk = lk >= 4 ? lk : 3;
     var im = TOON.unit(id, nation, lk);
     return TOON.ready(im) ? im : null;
@@ -692,14 +726,14 @@
   }
   /* v1.10.0: the codex line is a progress bar (how many of the cast you hold) with a count per tier */
   function renderCodex() {
-    var by = { legend: [0, 0], hero: [0, 0], rare: [0, 0], common: [0, 0], soldier: [0, 0] }, got = 0;
+    var by = { legend: [0, 0], hero: [0, 0], rare: [0, 0], common: [0, 0], soldier: [0, 0] }, cc = castCount(), got = cc.got;
     U.UNITS.forEach(function (d) {
       var have = !!rec.owned[d.id];   // v1.15.0: soldiers are trained now, so they count only when held
-      if (by[d.tier]) { by[d.tier][1]++; if (have) by[d.tier][0]++; }
-      if (have) got++;
+      if (d.tier !== 'soldier' && by[d.tier]) { by[d.tier][1]++; if (have) by[d.tier][0]++; }
     });
-    $('codexCount').textContent = got + ' / ' + U.UNITS.length;
-    $('codexFill').style.width = Math.round(got / U.UNITS.length * 100) + '%';
+    by.soldier = [cc.line, cc.lineAll];   // v1.31.0: a soldier line counts once
+    $('codexCount').textContent = got + ' / ' + cc.all;
+    $('codexFill').style.width = Math.round(got / cc.all * 100) + '%';
     var tw = $('codexTiers'); tw.textContent = '';
     ['legend', 'hero', 'rare', 'common', 'soldier'].forEach(function (k) {
       var c = el('span', 'cx-t cx-t--' + k);
@@ -708,7 +742,7 @@
       tw.appendChild(c);
     });
     $('codexBonus').textContent = collectText();
-    $('codexBtn').setAttribute('aria-label', t('codexAria', { a: got, b: U.UNITS.length }) + ' · ' + collectText());
+    $('codexBtn').setAttribute('aria-label', t('codexAria', { a: got, b: cc.all }) + ' · ' + t('castTotal', { a: cc.hero, b: cc.heroAll, c: cc.line, d: cc.lineAll }) + ' · ' + collectText());
   }
   function renderAdmin() {
     var bar = $('adminBar');
@@ -1586,7 +1620,7 @@
   function cast(where) {
     var f = natPick[where] || 'all';
     return U.UNITS.map(function (d, i) { return { d: d, i: i }; })
-      .filter(function (x) { return f === 'all' || x.d.nation === f || x.d.nation === 'any'; })
+      .filter(function (x) { return (f === 'all' || x.d.nation === f || x.d.nation === 'any') && lineCard(x.d); })
       .sort(function (a, b) { return (TIER_RANK[a.d.tier] - TIER_RANK[b.d.tier]) || (lineRank(a.d) - lineRank(b.d)) || (a.i - b.i); })
       .map(function (x) { return x.d; });
   }
@@ -1609,10 +1643,17 @@
     });
   }
   function stagger(el, i) { if (cardsIn && !REDUCED) { el.classList.add('is-in-anim'); el.style.animationDelay = Math.min(i, 24) * 30 + 'ms'; } }
+  /* v1.31.0 총 장수 수: heroes held out of all 90, and soldier lines opened out of 5 (a line counts once, whatever stage) */
+  function castCount() {
+    var hs = U.UNITS.filter(function (d) { return d.tier !== 'soldier'; }), hg = hs.filter(function (d) { return rec.owned[d.id]; }).length;
+    var lg = U.LINE_IDS.filter(function (k) { return U.LINES[k].some(function (id) { return rec.owned[id]; }); }).length;
+    return { hero: hg, heroAll: hs.length, line: lg, lineAll: U.LINE_IDS.length, got: hg + lg, all: hs.length + U.LINE_IDS.length };
+  }
   function renderRoster() {
-    var got = U.UNITS.filter(function (d) { return rec.owned[d.id]; }).length;
-    $('slotCount').textContent = got + '/' + U.UNITS.length;
-    $('rosterFill').style.width = Math.round(got / U.UNITS.length * 100) + '%';
+    var cc = castCount();
+    $('slotCount').textContent = cc.got + '/' + cc.all;
+    $('rosterTotal').textContent = t('castTotal', { a: cc.hero, b: cc.heroAll, c: cc.line, d: cc.lineAll });
+    $('rosterFill').style.width = Math.round(cc.got / cc.all * 100) + '%';
     $('rosterBonus').textContent = collectText();
     var box = $('codex');
     box.textContent = '';
@@ -1935,14 +1976,20 @@
     var row = el('div', 'line-row');
     U.LINES[at.line].forEach(function (sid, i) {
       var sd = U.BY_ID[sid], held = !!rec.owned[sid];
-      var b = el('button', 'line-step' + (held ? ' is-held' : '') + (sid === id ? ' is-pick' : ''));
+      var on = held && lineHead(at.line) === sid;
+      var b = el('button', 'line-step' + (held ? ' is-held' : '') + (sid === id ? ' is-pick' : '') + (on ? ' is-on' : ''));
       b.type = 'button';
       b.appendChild(unitCanvas(sid, natOf(sid, draft.length ? draft : rec.team), 'idle', true));
       b.appendChild(el('span', 'line-n', String(i + 1)));
       b.appendChild(el('span', 'line-nm', nm(sd)));
-      b.setAttribute('aria-label', t('lineStepAria', { n: i + 1, name: nm(sd) }) + ', ' + (held ? lvTxt(sid) : t('notOwned')));
+      if (on) b.appendChild(el('span', 'line-on', t('lineOn')));
+      b.setAttribute('aria-label', t('lineStepAria', { n: i + 1, name: nm(sd) }) + ', ' + (held ? lvTxt(sid) : t('notOwned')) + (on ? ', ' + t('lineOn') : ''));
       if (sid === id) b.setAttribute('aria-current', 'true');
-      b.addEventListener('click', function () { pick = sid; rosterNote = ''; renderRoster(); });
+      b.addEventListener('click', function () {   // a stage you have is chosen to march; one you have not is shown with its 진화 button
+        if (held && !on) { setLineStage(sid); rosterNote = t('lineChosen', { name: nm(sd) }); sfx('tap'); }
+        else rosterNote = '';
+        pick = sid; renderRoster();
+      });
       row.appendChild(b);
       if (i < 3) row.appendChild(el('i', 'line-arrow' + (rec.owned[U.LINES[at.line][i + 1]] ? ' is-held' : ''), ''));
     });
@@ -1953,6 +2000,7 @@
     var tc = E.trainCheck(id, rec);
     if (!tc.ok) { if (tc.why === 'coins') { rosterNote = t('noCoins'); sfx('no'); renderDetail(); } return; }
     rec.coins -= tc.cost; rec.owned[id] = true;
+    setLineStage(id);   // v1.31.0: the evolved stage marches in the old one's place
     saveRec(); sfx('levelUp'); rosterNote = t('trained', { name: nm(U.BY_ID[id]) });
     renderRoster();
   }
@@ -2242,6 +2290,7 @@
     gachaLast.forEach(function (r) { if (order[r.tier] > order[best.tier] || (order[r.tier] === order[best.tier] && r.isNew && !best.isNew)) best = r; });
     var bd = U.BY_ID[best.id];
     var gachaCalm = gachaFresh && REDUCED, fresh = gachaFresh && !REDUCED; gachaFresh = false;
+    if (gachaLast.length > 1) { gachaMulti(rv, best, fresh, gachaCalm); return; }
     /* v1.25.0: with reduced motion the reveal still shows, as a still fade and a glow in the grade's colour (nothing moves) */
     rv.className = 'g-reveal tier-' + best.tier + (REDUCED ? (gachaCalm ? ' is-calm' : '') : ' is-anim') + (fresh && (best.tier === 'legend' || best.tier === 'hero') ? ' is-entrance' : '');
     if (fresh && (best.tier === 'legend' || best.tier === 'hero')) { var pil = document.createElement('i'); pil.className = 'g-pillar'; pil.setAttribute('aria-hidden', 'true'); rv.appendChild(pil); }
@@ -2288,17 +2337,41 @@
       grid.appendChild(c);
     });
   }
+  /* v1.31.0 10회 모집 (대표님 12-29 "10개 한꺼번에 다다다다"): all ten come out on one board in the reveal frame, one card every
+     110 ms in the order they were drawn, each popping with its grade's sound; the best card is lit last. No single
+     big reveal and no grade steps first. Reduced motion (phone setting or 움직임 줄이기): the same board, cards fade in. */
+  var G_MULTI_STEP = 110, G_MULTI_AT = 160;
+  function gachaMulti(rv, best, fresh, calm) {
+    rv.className = 'g-reveal g-multi tier-' + best.tier + (REDUCED ? (calm ? ' is-calm' : '') : ' is-anim');
+    $('gRecent').hidden = true;
+    var head = el('p', 'g-mhead', t('gachaTen', { n: gachaLast.length })); rv.appendChild(head);
+    var grid = el('div', 'g-grid g-mgrid' + (fresh ? ' is-seq is-fast' : ''));
+    gachaLast.forEach(function (r, i) {
+      var c = el('div', 'g-card tier-' + r.tier + (r === best ? ' is-best' : '') + (REDUCED ? (calm ? ' is-calm' : '') : ' is-anim'));
+      var d = REDUCED ? i * 60 : fresh ? G_MULTI_AT + i * G_MULTI_STEP : 0;
+      c.style.setProperty('--d', d + 'ms'); c.style.animationDelay = d + 'ms';
+      if (fresh) gLater(d, function () { sfx(r.tier === 'legend' || r.tier === 'hero' ? 'capPop' : 'capDrop', r.tier); buzz(r.tier === 'legend' ? 30 : 6); });
+      c.appendChild(el('b', 'g-mtier', t('tier.' + r.tier)));
+      c.appendChild(bigCanvas(r.id, natOf(r.id), 64));
+      c.appendChild(el('span', 'g-mname', nm(U.BY_ID[r.id])));
+      var l = el('span', r.isNew ? 'is-new' : '', r.isNew ? 'NEW' : t('shard', { n: r.shard }));
+      c.appendChild(l);
+      c.setAttribute('aria-label', t('tier.' + r.tier) + ' ' + nm(U.BY_ID[r.id]) + ' ' + l.textContent);
+      grid.appendChild(c);
+    });
+    rv.appendChild(grid);
+  }
   function runGacha(res) {
     gachaBusy = res.some(function (r) { return r.tier === 'legend'; }) ? 'legend' : res.some(function (r) { return r.tier === 'hero'; }) ? 'hero' : res.some(function (r) { return r.tier === 'rare'; }) ? 'rare' : 'common';
     var top = gachaBusy;
     gClear();
     var done = false, reveal = function () {
       if (done) return; done = true; gClear();
-      gachaSkip = function () { gClear(); $('gGrid').classList.add('is-done'); gachaSkip = null; };
+      gachaSkip = function () { gClear(); $('gGrid').classList.add('is-done'); var mg = document.querySelector('#gReveal .g-mgrid'); if (mg) mg.classList.add('is-done'); gachaSkip = null; };
       gachaBusy = false; gachaLast = res; gachaFresh = true; renderGacha(); sfx('reveal', top);
       if (top === 'legend') buzz([30, 50, 30, 50, 120]); else if (top === 'hero') buzz(40);
       if (top === 'legend' && !NOSHAKE) { var ov = $('gFlash'); ov.hidden = false; ov.classList.remove('is-on'); void ov.offsetWidth; ov.classList.add('is-on'); setTimeout(function () { ov.hidden = true; }, 900); }
-      if (res.length > 1 && !REDUCED) gLater(700 + res.length * 150 + 400, function () { gachaSkip = null; });
+      if (res.length > 1 && !REDUCED) gLater(G_MULTI_AT + res.length * G_MULTI_STEP + 400, function () { gachaSkip = null; });
       else gachaSkip = null;
       var earned = res.some(function (r) { return r.earned; });
       $('gNote').textContent = earned ? t('ticketEarned') : '';
@@ -2308,6 +2381,7 @@
     renderGacha();
     var m = document.querySelector('#gReveal .g-machine');
     gachaSkip = reveal;
+    if (res.length > 1) { sfx('roll'); gLater(520, reveal); return; }   // v1.31.0: ten at once, straight after one crank
     /* 1 crank: the ticking roll; 2 the capsule drops and bounces twice */
     sfx('roll');
     gLater(700, function () { sfx('capDrop'); buzz(12); });
@@ -2745,7 +2819,7 @@
     /* draw both line-ups ahead at their levels, so an awakened foe does not arrive in pixel art first */
     if (TOON) battle.sides.forEach(function (sd, side) {
       sd.slots.forEach(function (sl) {
-        var lk = lookOf(battle.levelOf(side, sl.def), side === 0 ? starOf(sl.id) : 0);
+        var lk = lookFor(sl.id, battle.levelOf(side, sl.def), side === 0 ? starOf(sl.id) : 0);
         TOON.unit(sl.id, sl.nation, sl.def.tier === 'soldier' || lk >= 4 ? lk : 3);
       });
     });
@@ -4419,7 +4493,7 @@
         else if (moving && u.stun <= 0 && u.kb <= 0) kind = Math.floor(u.walkT * 6) % 2 ? 'walk' : 'walk2';
       }
       var flip = u.side === 1;
-      var look = lookOf(u.lv || 1, u.star || 0);
+      var look = lookFor(u.def.id, u.lv || 1, u.star || 0);
       /* v1.6.0: toon figures use one standing picture and get their motion from smooth curves below
          (walk bob, wind-up and strike, flinch, falling over) instead of swapping a few fixed poses */
       var smooth = !REDUCED && !!TOON;

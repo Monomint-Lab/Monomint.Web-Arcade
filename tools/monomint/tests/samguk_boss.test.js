@@ -187,3 +187,17 @@ test('v1.32.0: an opening and an ending of four scenes each, once, and again fro
   assert.ok(H.includes('id="sceneOv"') && H.includes('id="opAgain"') && H.includes('id="edAgain"'), 'overlay and replay buttons');
   assert.ok(!/<img[^>]+src="[^"d]/.test(G.slice(G.indexOf('function sceneArt'), G.indexOf('var sceneOn'))), 'scenes are drawn in code');
 });
+
+test('v1.32.0: awakened flames and wings in the hero’s colour, soldier stages add gear, the opening shows final forms', () => {
+  global.SamgukUnits = U;
+  delete require.cache[require.resolve(path.join(APP, 'toon.js'))];
+  const T = require(path.join(APP, 'toon.js'));
+  const g = T.unitSvg('guanyu', 'shu', 4), f = T.unitSvg('zhugeliang', 'shu', 4);
+  const flame = (svg) => (svg.match(/opacity="\.75" stroke="#FFF2B0"/) ? svg.match(/fill="(#[0-9a-f]{6})" opacity="\.75" stroke="#FFF2B0"/i)[1] : '');
+  assert.ok(flame(g) && flame(f) && flame(g) !== flame(f), 'two legends burn in their own colours');
+  const st = ['archer', 'crossbow', 'repeater', 'firearrow'].map((id) => T.unitSvg(id, 'shu', 1));
+  assert.strictEqual(new Set(st).size, 4, 'each stage of a line looks different');
+  assert.ok(st[3].includes('>蜀</text>') && !st[0].includes('>蜀</text>'), 'the last stage carries the nation banner');
+  assert.ok(T.unitSvg('firearrow', 'shu', 4) !== T.unitSvg('halberdier', 'shu', 4).replace(/halberdier/g, 'firearrow'), 'last-stage soldiers awaken in their own colour');
+  assert.ok(G.includes("sc.team ? lookFor(id, lvOf(id), starOf(id)) : 5));"), 'the opening shows final forms');
+});

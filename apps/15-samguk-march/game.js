@@ -1677,7 +1677,7 @@
         ids.forEach(function (id, n) {
           var d = U.BY_ID[id], im = document.createElement('img');
           im.className = 'sc-face'; im.alt = ''; im.style.setProperty('--i', n);
-          im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TOON.unitSvg(id, d.nation === 'any' ? natOf(id, rec.team) : d.nation, sc.team ? lookFor(id, lvOf(id), starOf(id)) : 3));   // the opening shows them as they start out; the ending as you raised them
+          im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TOON.unitSvg(id, d.nation === 'any' ? natOf(id, rec.team) : d.nation, sc.team ? lookFor(id, lvOf(id), starOf(id)) : 5));   // v1.32.0: the opening shows each hero in its own final form (its banner, colour and aura); the ending as you raised them
           row.appendChild(im);
         });
         art.appendChild(row);

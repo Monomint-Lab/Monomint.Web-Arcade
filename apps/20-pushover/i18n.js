@@ -1,7 +1,8 @@
-/* MonoMint · NO.20 썸 밀당 (Pushover) — KO/EN dictionary (v1.16.0)
+/* MonoMint · NO.20 썸 밀당 (Pushover) — KO/EN dictionary (v1.17.0)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup.
    v1.15.0: 썸·밀당 감성의 캐주얼 구어체로 KO/EN 다듬음. 접근성 라벨·법적 안내는 뜻 그대로 보존.
-   v1.16.0: 한눈에 규칙 카드(rules.*) 추가 · 버티기 첫 안내를 한 줄로 줄이고, EN 고백 성공 문구·튜토리얼 문장을 자연스럽게 다듬음. */
+   v1.16.0: 한눈에 규칙 카드(rules.*) 추가 · 버티기 첫 안내를 한 줄로 줄이고, EN 고백 성공 문구·튜토리얼 문장을 자연스럽게 다듬음.
+   v1.17.0: 실패 「한 턴만 다르게!」 팁(lose.tip*)·원탭 되돌리기 라벨 · 복사 완료 문구 쫀득하게. */
 window.MM_I18N = {
   ko: {
     'doc.title': '썸 밀당 · MonoMint',
@@ -158,7 +159,11 @@ window.MM_I18N = {
     'lose.hit': '들켰다! 빗금 칸 다시 봐!',
     'lose.fall': '어장에 빠졌다!',
     'lose.turns': '턴 끝! 친구 {n}명이 남았어',
-    'btn.undoFree': '한 수 되돌리기',
+    'lose.tipTitle': '한 턴만 다르게!',
+    'lose.tip.hit': '빗금 칸만 피하는 그 한 수! 되돌려서 다른 칸을 눌러 봐 ㅋ',
+    'lose.tip.fall': '어장 앞에선 한 칸 물러서기! 방금 그 수만 바꾸면 돼',
+    'lose.tip.turns': '한 마리만 남았어! 그 한 수만 다르게 가면 끝나 ㅋ',
+    'btn.undoFree': '한 턴만 다르게 · 되돌리기',
     'btn.revive': '광고 보고 한 턴 전으로',
     'btn.today': '오늘의 퍼즐로',
     'btn.retry': '다시 불러오기',
@@ -180,7 +185,7 @@ window.MM_I18N = {
     'banner.streak': '연속 {n}일 기록 이어 갈 수 있어!',
     'btn.again': '바로 다시 도전',
     'btn.copy': '결과 복사',
-    'copy.done': '결과 복사 완료!',
+    'copy.done': '결과 복사 완료! 자랑하러 가자 ㅋ',
     'copy.fail': '복사 실패…',
     'rank.ace': '눈치 만렙 연애 설계자',
     'rank.ace.quip': '친구가 끼어들 틈이 없었네 ㅋ',
@@ -367,7 +372,11 @@ window.MM_I18N = {
     'lose.hit': 'Busted! Check the striped tiles',
     'lose.fall': 'Splash — into the fish pond!',
     'lose.turns': 'Out of turns! Nosy friends left: {n}',
-    'btn.undoFree': 'Undo one move',
+    'lose.tipTitle': 'One turn different!',
+    'lose.tip.hit': 'Dodge the stripes this time — rewind and tap the other tile ㅋ',
+    'lose.tip.fall': 'Step back from the pond — change that one move!',
+    'lose.tip.turns': 'One friend left! One different move and it is done ㅋ',
+    'btn.undoFree': 'One turn different · rewind',
     'btn.revive': 'Watch an ad to go back one turn',
     'btn.today': "Today's puzzle",
     'btn.retry': 'Try again',
@@ -389,7 +398,7 @@ window.MM_I18N = {
     'banner.streak': 'You can keep your {n}-day streak!',
     'btn.again': 'Play again now',
     'btn.copy': 'Copy result',
-    'copy.done': 'Result copied!',
+    'copy.done': 'Result copied — go show off!',
     'copy.fail': 'Could not copy…',
     'rank.ace': 'Mastermind of romance',
     'rank.ace.quip': 'Your nosy friend never had a chance',

@@ -1,4 +1,4 @@
-/* 밀당 v1.16.0 손맛·도감·출석·도전장 — node --test tools/monomint/tests/pushover_extra.test.js */
+/* 밀당 v1.17.0 손맛·도감·출석·도전장 — node --test tools/monomint/tests/pushover_extra.test.js */
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -139,8 +139,8 @@ test('v1.16.0: EN share reads turn/turns right and the turn gauge is wired', () 
   const js = fs.readFileSync(path.join(app, 'game.js'), 'utf8');
   const css = fs.readFileSync(path.join(app, 'extra.css'), 'utf8');
   assert.match(html, /id="turnGauge"/);
-  assert.match(html, /v1\.16\.0/);
-  assert.match(js, /VER = '1\.16\.0'/);
+  assert.match(html, /v1\.17\.0/);
+  assert.match(js, /VER = '1\.17\.0'/);
   assert.match(js, /function renderGauge\(/);
   assert.match(css, /\.po-gauge \.po-h\.on\.last/);
 });
@@ -175,4 +175,85 @@ test('v1.16.0: the rules card is in the markup with KO and EN text', () => {
     assert.ok(box.MM_I18N.ko[k], 'ko ' + k);
     assert.ok(box.MM_I18N.en[k], 'en ' + k);
   }
+});
+
+test('v1.17.0: lose panel shows a "one turn different" tip for every cause in KO and EN', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(path.join(app, 'index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(app, 'game.js'), 'utf8');
+  const src = fs.readFileSync(path.join(app, 'i18n.js'), 'utf8');
+  const box = {}; new Function('window', src)(box);
+  assert.match(html, /id="loseTip"/);
+  assert.match(html, /id="loseTipTx"/);
+  assert.match(html, /data-i18n="lose\.tipTitle"/);
+  assert.match(js, /lose\.tip\.' \+ \(S\.cause === 'fall'/);
+  for (const k of ['lose.tipTitle', 'lose.tip.hit', 'lose.tip.fall', 'lose.tip.turns', 'btn.undoFree', 'copy.done']) {
+    assert.ok(box.MM_I18N.ko[k], 'ko ' + k);
+    assert.ok(box.MM_I18N.en[k], 'en ' + k);
+  }
+  assert.match(box.MM_I18N.ko['lose.tipTitle'], /한 턴만 다르게!/);
+  assert.match(box.MM_I18N.en['lose.tipTitle'], /One turn different!/);
+  assert.match(box.MM_I18N.ko['btn.undoFree'], /한 턴만 다르게/);
+});
+
+test('v1.17.0: perfect clear gets a gold crown badge and result cannons, muted under reduced motion', () => {
+  const fs = require('node:fs');
+  const js = fs.readFileSync(path.join(app, 'game.js'), 'utf8');
+  const fx = fs.readFileSync(path.join(app, 'fx.js'), 'utf8');
+  const css = fs.readFileSync(path.join(app, 'extra.css'), 'utf8');
+  assert.match(js, /S\.perfect = scored && \(rank\(\) === 'ace' \|\| rank\(\) === 'iron'\)/);
+  assert.match(js, /is-gold/);
+  assert.match(js, /rb\.appendChild\(document\.createTextNode\(t\('rank\.' \+ rk\)\)\)/);
+  assert.doesNotMatch(js, /rb\.innerHTML = Chars\.icon\('crown', 'po-ic--crown'\) \+ '<span>/);
+  assert.match(js, /fresh: !!S\.fresh, perfect: perfect/);
+  assert.match(fx, /function celebrate\(perfect\)/);
+  assert.match(fx, /if \(d\.fresh && d\.info\) \{ celebrate\(!!d\.perfect\); \}/);
+  assert.match(fx, /if \(calm\(\)\) \{ return; \}/);
+  assert.match(css, /\.result-rank\.is-gold b/);
+  assert.match(css, /\.po-fete/);
+  assert.match(css, /@keyframes po-cannon/);
+  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.po-fete \{ display: none; \}/);
+});
+
+test('v1.17.0: pick/skill/heart/perfect sounds exist and muting never creates an AudioContext', () => {
+  const fs = require('node:fs');
+  const js = fs.readFileSync(path.join(app, 'game.js'), 'utf8');
+  for (const k of ['tap', 'heart', 'heartUp', 'shove', 'guard', 'turn', 'perfect']) {
+    assert.match(js, new RegExp('\\n    ' + k + ': \\['), k);
+  }
+  const play = js.match(/function play\(kind\) \{[\s\S]*?\n  \}/)[0];
+  assert.ok(play.indexOf('if (!sndOn || !NOTES[kind]) { return; }') < play.indexOf('new (window.AudioContext'), 'mute guard comes before AudioContext');
+  assert.match(js, /play\('tap'\)/);
+  assert.match(js, /play\(\+prev > left \? 'heart' : 'heartUp'\)/);
+  assert.match(js, /play\(S\.perfect \? 'perfect' : 'win'\)/);
+});
+
+test('v1.17.0: characters blink at idle and every game file is stamped 1.17.0', () => {
+  const fs = require('node:fs');
+  const chars = fs.readFileSync(path.join(app, 'chars.js'), 'utf8');
+  const css = fs.readFileSync(path.join(app, 'extra.css'), 'utf8');
+  const html = fs.readFileSync(path.join(app, 'index.html'), 'utf8');
+  const guide = fs.readFileSync(path.join(app, 'guide.html'), 'utf8');
+  const qa = fs.readFileSync(path.join(__dirname, '../../../tools/qa.py'), 'utf8');
+  const qmd = fs.readFileSync(path.join(__dirname, '../../../QA.md'), 'utf8');
+  assert.match(chars, /<g class="po-eye">/);
+  assert.match(css, /\.po-eye \{ transform-box: fill-box/);
+  assert.match(css, /@keyframes po-blink/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{ \.po-eye \{ animation: none; \}/);
+  for (const f of ['style.css?v=1.17.0', 'extra.css?v=1.17.0', 'game.js?v=1.17.0', 'fx.js?v=1.17.0', 'share.js?v=1.17.0', 'chars.js?v=1.17.0']) assert.ok(html.includes(f), f);
+  assert.ok(html.includes('>v1.17.0<'));
+  assert.ok(guide.includes('>v1.17.0<') && guide.includes('guide-i18n.js?v=1.17.0'));
+  assert.ok(qa.includes('"path": "apps/20-pushover/", "label": "/apps/20-pushover/", "pill": "v1.17.0"'));
+  assert.ok(qmd.includes('| 20 앱·20 가이드 pill | `v1.17.0` |'));
+  const names = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]);
+  assert.deepStrictEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+});
+
+test('v1.17.0: share wording stays playful and readable in KO and EN', () => {
+  const o = { mode: 'daily', en: false, date: '2026-12-30', turns: 2, par: 3, undos: 0, rank: '되감기 장인', ending: '⏪', streak: 0, found: 0, total: 20, url: 'https://x.test/?d=2026-12-30&t=2' };
+  assert.match(Share.text(o), /너는 몇 턴에 넘어갈래/);
+  assert.match(Share.text({ ...o, en: true }), /Confessed in 2 turns — can you beat me\?/);
+  assert.match(Share.text({ ...o, mode: 'base', board: 4, par: 5 }), /버틸 수 있어/);
+  assert.match(Share.text({ ...o, mode: 'base', board: 4, par: 5, en: true }), /hold out too/);
+  assert.match(Share.verdict(2, 2, false), /한 판 더/);
 });

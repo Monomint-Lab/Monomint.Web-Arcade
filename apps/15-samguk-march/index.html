@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2B2118">
-<meta name="description" content="삼국 대행진 — 촉·위·오 장수 90명과 병사 20종 가운데 최대 6명 편성해 세로 전장에서 적의 성을 무너뜨리는 도트 디펜스 게임. 군량을 모아 장수를 내보내고, 군량밭으로 군량을 늘리고, 화포로 막으세요. 역사 지도 1장 12곳 · 전장 5종 · 별 3개. 설치·회원가입 없음.">
+<meta name="description" content="삼국 대행진 — 촉·위·오 장수 90명과 병사 20종 가운데 최대 6명 편성해 세로 전장에서 적의 성을 무너뜨리는 도트 디펜스 게임. 군량을 모아 장수를 내보내고, 군량창고로 군량을 늘리고, 화포로 막으세요. 역사 지도 1장 12곳 · 전장 5종 · 별 3개. 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
@@ -27,7 +27,7 @@
    "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/15-samguk-march/#game",
    "name": "삼국 대행진",
    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/15-samguk-march/",
-   "description": "촉·위·오 도트 장수 90명과 병사 20종 가운데 최대 6명 편성해 세로 전장에서 적의 성을 무너뜨리는 디펜스 게임. 군량·군량밭·화포, 역사 지도 1장 12곳과 별, 전장 5종.",
+   "description": "촉·위·오 도트 장수 90명과 병사 20종 가운데 최대 6명 편성해 세로 전장에서 적의 성을 무너뜨리는 디펜스 게임. 군량·군량창고·화포, 역사 지도 1장 12곳과 별, 전장 5종.",
    "applicationCategory": "GameApplication",
    "genre": "Strategy",
    "gamePlatform": "Web browser",
@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.29.0">
+<link rel="stylesheet" href="style.css?v=1.30.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 </head>
@@ -319,7 +319,7 @@
     <p class="fine" data-i18n="schemeFine">돈을 내는 상점과 광고는 없어요 · 엽전은 전투로만 모아요</p>
   </section>
 
-  <!-- play: 예상 이미지(390px) 그대로 — 위 적 성 체력 / 세로 전장(위 적 성, 아래 내 성) / 내 성 체력 / 군량 / 장수 버튼 5개 / 군량밭·화포 -->
+  <!-- play: 예상 이미지(390px) 그대로 — 위 적 성 체력 / 세로 전장(위 적 성, 아래 내 성) / 내 성 체력 / 군량 / 장수 버튼 5개 / 군량창고·화포 -->
   <section class="screen screen--play" id="playScreen" hidden>
     <div class="bar">
       <button class="chip-btn" id="pauseBtn" type="button" aria-label="일시정지" data-i18n-aria-label="a11y.pause">
@@ -352,9 +352,9 @@
     </div>
     <div class="food-line"><span class="food" id="foodLine">군량 50 / 450</span><i class="food-bar"><i id="foodFill"></i></i><span class="field-n" id="outLine">출전 0/10</span></div>
     <div class="deploy" id="deployRow"></div>
-    <!-- v1.12.0: 그림 타일 한 줄을 세 구역으로(군량밭·화포 | 장수 스킬 2 | 대표 계략 1). 이름과 값만 보이고, 설명은 마우스를 올리거나 길게 누르면 나와요 -->
+    <!-- v1.12.0: 그림 타일 한 줄을 세 구역으로(군량창고·화포 | 장수 스킬 2 | 대표 계략 1). 이름과 값만 보이고, 설명은 마우스를 올리거나 길게 누르면 나와요 -->
     <div class="tools" id="toolsRow">
-      <button class="tool-btn tool-btn--farm" id="farmBtn" type="button"><span class="t-ring" id="farmRing"><svg class="t-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 40l19-6 19 6-19 6z" fill="#8FBF5A" stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 40l12-4M36 40l-12-4M24 34v12" stroke="#5E8F3E" stroke-width="1.6"/><path d="M24 38V12" stroke="#6B4A1E" stroke-width="3" stroke-linecap="round"/><path d="M24 30c-5-2-10-8-11-14 6 1 10 6 11 14zM24 30c5-2 10-8 11-14-6 1-10 6-11 14z" fill="#6FBF4A" stroke="#2B2118" stroke-width="1.8" stroke-linejoin="round"/><g fill="#F2C23A" stroke="#2B2118" stroke-width="1.8"><ellipse cx="24" cy="9" rx="4" ry="6"/><ellipse cx="17" cy="16" rx="3.4" ry="5.2" transform="rotate(-35 17 16)"/><ellipse cx="31" cy="16" rx="3.4" ry="5.2" transform="rotate(35 31 16)"/><ellipse cx="18.5" cy="24" rx="3" ry="4.6" transform="rotate(-35 18.5 24)"/><ellipse cx="29.5" cy="24" rx="3" ry="4.6" transform="rotate(35 29.5 24)"/></g><path d="M22.5 6.5l1 4M15.6 13.8l2 3M30.4 13.8l-2 3" stroke="#FFF1A8" stroke-width="1.4" stroke-linecap="round"/></svg></span><b class="t-name" id="farmLabel">군량밭 Lv1</b><span class="t-cost" id="farmCost">40</span></button>
+      <button class="tool-btn tool-btn--farm" id="farmBtn" type="button"><span class="t-ring" id="farmRing"><svg class="t-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 40l19-6 19 6-19 6z" fill="#8FBF5A" stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 40l12-4M36 40l-12-4M24 34v12" stroke="#5E8F3E" stroke-width="1.6"/><path d="M24 38V12" stroke="#6B4A1E" stroke-width="3" stroke-linecap="round"/><path d="M24 30c-5-2-10-8-11-14 6 1 10 6 11 14zM24 30c5-2 10-8 11-14-6 1-10 6-11 14z" fill="#6FBF4A" stroke="#2B2118" stroke-width="1.8" stroke-linejoin="round"/><g fill="#F2C23A" stroke="#2B2118" stroke-width="1.8"><ellipse cx="24" cy="9" rx="4" ry="6"/><ellipse cx="17" cy="16" rx="3.4" ry="5.2" transform="rotate(-35 17 16)"/><ellipse cx="31" cy="16" rx="3.4" ry="5.2" transform="rotate(35 31 16)"/><ellipse cx="18.5" cy="24" rx="3" ry="4.6" transform="rotate(-35 18.5 24)"/><ellipse cx="29.5" cy="24" rx="3" ry="4.6" transform="rotate(35 29.5 24)"/></g><path d="M22.5 6.5l1 4M15.6 13.8l2 3M30.4 13.8l-2 3" stroke="#FFF1A8" stroke-width="1.4" stroke-linecap="round"/></svg></span><b class="t-name" id="farmLabel">군량창고 Lv1</b><span class="t-cost" id="farmCost">40</span></button>
       <button class="tool-btn tool-btn--cannon" id="cannonBtn" type="button"><span class="t-ring" id="cannonRing"><svg class="t-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 30l27-14 6 10-27 13z" fill="#4A4F57" stroke="#2B2118" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 29l25-13" stroke="#8A93A3" stroke-width="2.2" stroke-linecap="round"/><path d="M17 25l4 8M27 20l4 8" stroke="#C98A12" stroke-width="3.2"/><path d="M33 16l6 10 3-1-6-11z" fill="#2B2118"/><circle cx="16" cy="36" r="7.5" fill="#A3683A" stroke="#2B2118" stroke-width="2.4"/><circle cx="16" cy="36" r="2.4" fill="#C98A12" stroke="#2B2118" stroke-width="1.4"/><path d="M16 29v14M9 36h14M11 31l10 10M21 31L11 41" stroke="#6B4A1E" stroke-width="1.4"/><circle cx="16" cy="36" r="2.4" fill="#C98A12" stroke="#2B2118" stroke-width="1.4"/><path d="M41 12c2-3 5-3 5-6M43 18h4M37 9l1-5" stroke="#E06A12" stroke-width="2.6" stroke-linecap="round"/><circle cx="44" cy="10" r="2.4" fill="#FFD24A"/></svg></span><b class="t-name" data-i18n="cannon">화포</b><em class="t-now" data-i18n="tapNowShort">지금!</em></button>
       <div class="t-zone t-zone--sp" id="spZone" role="group" aria-label="장수 스킬" data-i18n-aria-label="zoneSp" hidden></div>
       <div class="t-zone t-zone--scheme" id="schemeZone" role="group" aria-label="대표 계략" data-i18n-aria-label="zoneScheme" hidden></div>
@@ -379,7 +379,7 @@
         <p class="coach-title" id="coachTitle" data-i18n="coach.title">처음이라면 이렇게!</p>
         <ol class="coach-list">
           <li data-i18n="coach.1">아래 장수 카드를 누르면 군량을 쓰고 출전해요. 카드 아래 숫자가 필요한 군량이에요.</li>
-          <li data-i18n="coach.2">군량밭을 올리면 군량이 더 빨리 차요.</li>
+          <li data-i18n="coach.2">군량창고를 올리면 군량이 더 빨리 차요.</li>
           <li data-i18n="coach.3">화포·필살기·계략 버튼이 다 차면 '지금!'이 떠요.</li>
           <li data-i18n="coach.4">위쪽 적의 성을 먼저 무너뜨리면 이겨요. 초록 체력바가 내 편, 빨강 체력바가 적이에요.</li>
         </ol>
@@ -451,19 +451,19 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.29.0</span>
+      <span class="mm-pill">v1.30.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.29.0"></script>
+<script src="i18n.js?v=1.30.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="units.js?v=1.29.0"></script>
-<script src="engine.js?v=1.29.0"></script>
-<script src="audio.js?v=1.29.0"></script>
-<script src="toon.js?v=1.29.0"></script>
-<script src="game.js?v=1.29.0"></script>
+<script src="units.js?v=1.30.0"></script>
+<script src="engine.js?v=1.30.0"></script>
+<script src="audio.js?v=1.30.0"></script>
+<script src="toon.js?v=1.30.0"></script>
+<script src="game.js?v=1.30.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

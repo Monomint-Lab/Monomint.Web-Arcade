@@ -104,7 +104,7 @@ test('v1.28.0 밸런스: levels are needed after the first three places, Guan Yu
 test('v1.29.0: motion follows the in-game switch, one colour per side, centred menu, 군량밭, three new fields in every chapter, stories', () => {
   const T = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8'), C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
   global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D2 = window.MM_I18N;
-  assert.strictEqual(E.VERSION, '1.29.0');
+  assert.ok(/^1\.(29|[3-9]\d)\.\d+$/.test(E.VERSION));
   assert.ok(G.includes("var OS_CALM = !!(window.matchMedia") && G.includes('var REDUCED = false, NOSHAKE = OS_CALM;') && G.includes('setCalm(rec.calm);'), 'the phone setting alone does not make the game still');
   assert.ok(G.includes('function kick(n) { if (!NOSHAKE)') && G.includes('if (flash > 0 && !NOSHAKE)'), 'but it does stop shakes and flashes');
   assert.ok(H.includes('id="pCalmBtn"') && D2.ko.calmLabel && D2.en.calmLabel, 'an in-game 움직임 줄이기 switch');
@@ -112,7 +112,7 @@ test('v1.29.0: motion follows the in-game switch, one colour per side, centred m
   assert.ok(G.includes("k: 'slash'") && G.includes("k: 'kring'"), 'slash crescent and fall ring');
   assert.ok(/var TROOP_TONE = \{/.test(T) && !/robe: '#/.test(T.slice(T.indexOf('var SOLDIER = {'), T.indexOf('var TROOP_TONE'))), 'no soldier overrides its side colour');
   assert.ok(C.includes('.app .bnav-item { grid-template-columns: minmax(0, 1fr);'), 'menu lines centre in the tile');
-  assert.ok(!/둔전/.test(D2.ko.farmTile) && D2.ko.farmTile.includes('군량밭') && !fs.readFileSync(path.join(APP, 'index.html'), 'utf8').includes('둔전'), '둔전 is now 군량밭');
+  assert.ok(!/둔전|군량밭/.test(D2.ko.farmTile) && D2.ko.farmTile.includes('군량창고') && !fs.readFileSync(path.join(APP, 'index.html'), 'utf8').includes('둔전'), '둔전 is now 군량밭');
   const STAGES = Function('"use strict"; return ' + G.match(/var STAGES = (\[[\s\S]*?\]);/)[1])();
   for (const f of ['plain', 'forest', 'marsh']) {
     assert.ok(E.FIELD_IDS.includes(f) && D2.ko['field.' + f] && D2.en['field.' + f + '.desc'], f);
@@ -122,4 +122,17 @@ test('v1.29.0: motion follows the in-game switch, one colour per side, centred m
   for (const u of U.UNITS.filter((x) => x.tier !== 'soldier')) assert.ok(D2.ko['bio.' + u.id] && D2.en['bio.' + u.id], 'bio ' + u.id);
   const GD = fs.readFileSync(path.join(APP, 'guide.html'), 'utf8');
   for (const st of STAGES) assert.ok(new RegExp('<tr><td>' + st.n + ' [^<]*</td><td>' + st.year + '</td><td>' + D2.ko['field.' + st.field] + '</td>(?:<td>[^<]*</td>){2}<td>' + st.lv + '</td></tr>').test(GD), 'guide row ' + st.n);
+});
+
+test('v1.30.0: every stat bar is the printed number out of the game-wide top, one grade scale; 군량창고', () => {
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D2 = window.MM_I18N;
+  assert.strictEqual(E.VERSION, '1.30.0');
+  assert.ok(!/function statRank|STAT_OF|U\.dps\(d\)/.test(G), 'no second scale left (rank or damage per second)');
+  assert.ok(/function statNow\(k, d, mul\) \{\s*var grow = STAT_GROWS\[k\] \? GROW_MAX : 1/.test(G), 'one rule for all four bars');
+  assert.ok(G.includes("[['hp', Math.round(d.hp * mul).toLocaleString()], ['atk', String(Math.round(d.atk * mul))]"), 'the bar and the printed number are the same value');
+  for (const k of ['farmTile', 'farm', 'farmMax', 'coach.2', 'dm.farm']) {
+    assert.ok(!/군량밭|둔전/.test(D2.ko[k]) && D2.ko[k].includes('군량창고'), 'ko ' + k);
+    assert.ok(!/[Ff]arm/.test(D2.en[k]) && /[Gg]ranary/.test(D2.en[k]), 'en ' + k);
+  }
+  assert.ok(!fs.readFileSync(path.join(APP, 'index.html'), 'utf8').includes('군량밭'));
 });

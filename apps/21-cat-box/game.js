@@ -20,6 +20,8 @@
   function persist() { try { localStorage.setItem(SAVE, JSON.stringify(store)); } catch (e) { /* 저장 불가여도 진행 */ } }
 
   var mode, st, P, placed, order, sel, flagged, softUsed, bigUsed, started, won, runKey, mute = !!store.mute;
+  /* 플레이 시간(ms): 실제로 풀 때만 쌓는다. 탭이 숨겨졌거나 힌트 창이 열린 동안은 멈춘다 */
+  var played = 0, clockAt = 0, live = false;
 
   function puzzle() {
     if (mode === 0) { var day = Kit.dayKeyKST(); var d = E.daily(day); return { stage: d.stage, seed: d.seed, key: 'd' + day }; }
@@ -27,15 +29,16 @@
     return { stage: p.stage, seed: p.seed, key: 'p' + mode + ':' + (store.n[mode] || 0) };
   }
   function load(next) {
+    if (placed) { accrue(); live = false; save(); }
     mode = next; store.mode = mode;
     var pz = puzzle(); runKey = pz.key; st = E.STAGES[pz.stage - 1];
     P = E.make(st.id, pz.seed);
     var run = store.run[mode];
     if (run && run.key === runKey && run.placed.length === P.length) {
-      placed = run.placed; order = run.order; softUsed = run.soft; bigUsed = run.big; started = run.started; won = run.won;
+      placed = run.placed; order = run.order; softUsed = run.soft; bigUsed = run.big; started = run.started; won = run.won; played = run.played || 0;
       run.shapes.forEach(function (s, i) { P[i].shape = s; });
     } else {
-      placed = P.map(function () { return null; }); order = []; softUsed = 0; bigUsed = 0; started = 0; won = 0;
+      placed = P.map(function () { return null; }); order = []; softUsed = 0; bigUsed = 0; started = 0; won = 0; played = 0;
     }
     sel = null; flagged = -1;
     closeSheets();
@@ -44,7 +47,8 @@
     if (won) { showWin(); }
   }
   function save() {
-    store.run[mode] = { key: runKey, placed: placed, order: order, soft: softUsed, big: bigUsed, started: started, won: won, shapes: P.map(function (p) { return p.shape; }) };
+    accrue();
+    store.run[mode] = { key: runKey, placed: placed, order: order, soft: softUsed, big: bigUsed, started: started, won: won, played: Math.round(played), shapes: P.map(function (p) { return p.shape; }) };
     persist();
   }
 
@@ -162,8 +166,13 @@
   }
 
   /* ---------- 행동 ---------- */
+  /* 플레이 시간 계산: live인 동안의 경과만 더한다. 상태가 바뀌기 전에 accrue, 바뀐 뒤 syncLive */
+  function accrue() { var now = Date.now(); if (live) { played += now - clockAt; } clockAt = now; }
+  function wantLive() { return !!started && !won && !document.hidden && $('hsheet').hidden; }
+  function syncLive() { accrue(); live = wantLive(); }
+  function resetClock() { live = false; played = 0; clockAt = Date.now(); }
   function begin() {
-    if (!started) { started = Date.now(); track('game_start', { app_id: APP, mode: mode ? 'practice' : 'daily' }); }
+    if (!started) { started = 1; syncLive(); track('game_start', { app_id: APP, mode: mode ? 'practice' : 'daily' }); }
   }
   function put(i, x, y, grab, px, py) {
     var cells = E.fitAt(st.W, st.H, placed, P[i].shape, x, y, grab);
@@ -179,7 +188,9 @@
   }
   function finishOrSave() {
     if (placed.every(Boolean)) {
-      won = Math.max(1, Math.round((Date.now() - started) / 1000));
+      accrue();
+      won = Math.max(1, Math.round(played / 1000));
+      syncLive();
       if (mode === 0) { log.add(won); }
       track('game_over', { app_id: APP, mode: mode ? 'practice' : 'daily', stage: st.id, hints: softUsed + bigUsed });
     }
@@ -217,7 +228,7 @@
   }
 
   /* ---------- 힌트 ---------- */
-  function closeSheets() { $('hsheet').hidden = true; $('win').hidden = true; }
+  function closeSheets() { $('hsheet').hidden = true; $('win').hidden = true; syncLive(); }
   function softLeft() { return st.soft < 0 ? Infinity : st.soft - softUsed; }
   function openHints() {
     var soft = softLeft(), big = st.big - bigUsed;
@@ -227,6 +238,7 @@
     $('bigBtn').hidden = !(Ad && big > 0 && Ad.available(APP, 'hint_big', st.big));
     $('bigLeft').textContent = t('h.left', { n: big });
     $('hsheet').hidden = false;
+    syncLive();
   }
   function smallHint() {
     closeSheets();
@@ -326,7 +338,7 @@
   window.addEventListener('pointercancel', drop);
   /* 끄는 중 앱 전환·Esc: 놓지 않은 것으로 되돌린다 */
   window.addEventListener('blur', cancelDrag);
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { cancelDrag(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { cancelDrag(); } syncLive(); save(); });
 
   function onCell(el, px, py) {
     if (sel === null || won) { return; }
@@ -342,7 +354,7 @@
     if (b.classList.contains('pc')) { sel = +b.getAttribute('data-i'); renderTray(); sound(700, 950, 0.12); }
     else if (b.id === 'dayBtn') { load(0); persist(); }
     else if (b.id === 'outBtn') { if (order.length) { take(order[order.length - 1]); } }
-    else if (b.id === 'restartBtn') { placed = P.map(function () { return null; }); order = []; sel = null; flagged = -1; won = 0; started = 0; closeSheets(); save(); render(); }
+    else if (b.id === 'restartBtn') { placed = P.map(function () { return null; }); order = []; sel = null; flagged = -1; won = 0; started = 0; resetClock(); closeSheets(); save(); render(); }
     else if (b.id === 'turnBtn') { if (sel !== null) { P[sel].shape = E.rot(P[sel].shape); save(); renderTray(); } }
     else if (b.id === 'hintBtn') { openHints(); }
     else if (b.id === 'softBtn') { smallHint(); }

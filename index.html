@@ -71,7 +71,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="assets/portal.css?v=1.9.21">
+<link rel="stylesheet" href="assets/portal.css?v=1.9.23">
 <link rel="stylesheet" href="assets/brand.css?v=1.9.2">
 <style>
   /* 검은망고 제휴 배지 — 푸터 문구·링크 아래 한 줄. 페이지 CSS에만 두어(portal.css·
@@ -109,7 +109,7 @@
       </span>
     </a>
     <div class="mm-top-right">
-      <span class="mm-pill">v1.9.22</span>
+      <span class="mm-pill">v1.9.23</span>
       <a class="mm-navlink" href="https://monomint-lab.github.io/Monomint.Services/">도구함</a>
     </div>
   </div>
@@ -659,6 +659,44 @@
     </div>
     <!--/MM:CARD:20-pushover-->
 
+    <!--MM:CARD:23-mochi-drop-->
+    <div class="card card--live">
+      <a class="card-main" href="apps/23-mochi-drop/" data-app-id="23-mochi-drop">
+        <div class="card-art card-art--mochi" aria-hidden="true">
+          <svg class="art-mochi-thread" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path d="M0 16 Q 25 3 50 11 T 100 15" fill="none" stroke="#b4691f" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 5.4"/>
+          </svg>
+          <span class="art-mochi-ring"></span>
+          <span class="art-mochi-spark art-mochi-spark--a"></span>
+          <span class="art-mochi-spark art-mochi-spark--b"></span>
+          <img class="art-mochi-mochi" src="apps/23-mochi-drop/img/mochi-strawberry.webp" alt="" width="207" height="220" loading="lazy" decoding="async">
+          <img class="art-mochi-cat" src="apps/23-mochi-drop/img/cat-yum.webp" alt="" width="245" height="330" loading="lazy" decoding="async">
+        </div>
+        <div class="card-body">
+          <p class="kicker"><span class="dot"></span>NO.23 · PLAYABLE<span class="kicker-new">NEW</span></p>
+          <h2>모찌 배달</h2>
+          <p class="desc">실을 끊어 모찌를 떨어뜨리고, 황금 고리로 다시 묶어 고양이 입으로 배달하는 정예 5판 물리 퍼즐. 판마다 별 3개와 모찌 스킨 4종.</p>
+          <div class="tags">
+            <span>물리 퍼즐</span><span>정예 5판</span><span>Re-tie 고리</span>
+          </div>
+          <p class="card-meta">
+            <span><i>모은 별</i> <b id="mdStars">0</b><b class="u">/15</b></span>
+            <span><i>스킨</i> <b id="mdSkins">1</b><b class="u">/4</b></span>
+          </p>
+          <span class="cta">바로 하기 <i aria-hidden="true">→</i></span>
+        </div>
+      </a>
+      <div class="card-aux">
+        <a class="card-guide mm-btn mm-btn--ghost mm-btn--chip" href="apps/23-mochi-drop/guide.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.5 5.2c2.6-.9 5-.9 7.5.6v13c-2.5-1.5-4.9-1.5-7.5-.6zM19.5 5.2c-2.6-.9-5-.9-7.5.6v13c2.5-1.5 4.9-1.5 7.5-.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span>가이드</span>
+        </a>
+        <a class="card-daily" href="apps/23-mochi-drop/"><span>바로 하기</span> <i aria-hidden="true">→</i></a>
+      </div>
+    </div>
+    <!--/MM:CARD:23-mochi-drop-->
 
   </section>
 
@@ -908,8 +946,21 @@
     set('saPlays', fmt(raw ? num(raw.plays) : 0));
   }
 
+  /* NO.23 — 모은 별(5판 × 3) · 연 스킨(별 3·6·9) */
+  function renderMochi() {
+    var raw = read('mm.kit.23-mochi-drop.v1');
+    var st = raw && raw.stars && typeof raw.stars === 'object' ? raw.stars : {};
+    var stars = 0;
+    for (var k in st) {
+      if (Object.prototype.hasOwnProperty.call(st, k)) { stars += Math.min(3, num(st[k])); }
+    }
+    stars = Math.min(15, stars);
+    set('mdStars', fmt(stars));
+    set('mdSkins', String(1 + (stars >= 3 ? 1 : 0) + (stars >= 6 ? 1 : 0) + (stars >= 9 ? 1 : 0)));
+  }
+
   function render() {
-    var jobs = [renderOrbit, renderFive, renderSeq, renderDodge, renderRunner, renderCircle, renderChosung, renderOddColor, renderTower, renderMoment, renderSamguk, renderAlbum, renderSignal];
+    var jobs = [renderOrbit, renderFive, renderSeq, renderDodge, renderRunner, renderCircle, renderChosung, renderOddColor, renderTower, renderMoment, renderSamguk, renderAlbum, renderSignal, renderMochi];
     for (var i = 0; i < jobs.length; i++) {
       try { jobs[i](); } catch (e) { /* one card's store must not blank the rest */ }
     }

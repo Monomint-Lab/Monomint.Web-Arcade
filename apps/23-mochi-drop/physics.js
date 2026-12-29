@@ -1,5 +1,6 @@
-/* 23 모찌 배달 (Mochi Drop) — Verlet 로프·모찌 물리 엔진
+/* 23 모찌 배달 (Mochi Drop) v0.1.1 — Verlet 로프·모찌 물리 엔진
  * 브라우저 전역(MochiPhysics) + Node(module.exports) 겸용. 화면과 무관한 순수 시뮬레이션.
+ * v0.1.1: 절단 순간 양쪽 잘린 끝이 쫀득하게 되감기는 반동(recoil) 추가.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -328,11 +329,27 @@
     const n = rope.pts.length - 1;
     const pa = rope.pts[k], pb = rope.pts[k + 1];
     const cx = (pa.x + pb.x) / 2, cy = (pa.y + pb.y) / 2;
+    // 쫀득한 실 반동: 잘린 양쪽 끝이 각자의 고정점 쪽으로 말려 들어가며 튄다
+    const dts = 1 / (CFG.FPS * CFG.SUB);
+    const sdx = pb.x - pa.x, sdy = pb.y - pa.y;
+    const sl = Math.hypot(sdx, sdy) || 1;
+    const ux = sdx / sl, uy = sdy / sl;   // 절단점에서 모찌 쪽으로 뻗은 실 방향
+    const nx = -uy, ny = ux;              // 직각 방향
+    const side = (k % 2 ? 1 : -1);
     // 고정된 쪽 잔해
     if (k >= 1) {
       const pts = [];
       for (let j = 0; j <= k; j++) pts.push(clonePt(rope.pts[j]));
-      w.remnants.push({ pts: pts, rest: rope.rest, pin: 'anchor', ax: rope.ax, ay: rope.ay, life: 1.55, max: 1.55, kind: 'up', drag: 0.997 });
+      const tip = pts[pts.length - 1];
+      const fl = 210, sd = side * 95;
+      tip.px = tip.x - (-ux * fl + nx * sd) * dts;
+      tip.py = tip.y - (-uy * fl + ny * sd) * dts;
+      if (pts.length > 2) {
+        const mid = pts[pts.length - 2];
+        mid.px = mid.x - (-ux * fl * 0.35 + nx * sd * 0.5) * dts;
+        mid.py = mid.y - (-uy * fl * 0.35 + ny * sd * 0.5) * dts;
+      }
+      w.remnants.push({ pts: pts, rest: rope.rest, pin: 'anchor', ax: rope.ax, ay: rope.ay, life: 1.55, max: 1.55, kind: 'up', drag: 0.997, recoil: true });
     }
     // 모찌 쪽 꼬리 잔해
     if (k < n && w.mochi.attached.indexOf(rope.id) >= 0) {
@@ -340,7 +357,13 @@
       const nd = w.mochi.node;
       tail.push({ x: nd.x, y: nd.y, px: nd.px, py: nd.py });
       for (let j = n - 1; j >= k + 1; j--) tail.push(clonePt(rope.pts[j]));
-      if (tail.length > 1) w.remnants.push({ pts: tail, rest: rope.rest, pin: 'mochi', life: 0.95, max: 0.95, kind: 'tail', drag: 0.994 });
+      if (tail.length > 1) {
+        const tip = tail[tail.length - 1];
+        const fl = 190, sd = -side * 85;
+        tip.px = tip.x - (ux * fl + nx * sd) * dts;
+        tip.py = tip.y - (uy * fl + ny * sd) * dts;
+        w.remnants.push({ pts: tail, rest: rope.rest, pin: 'mochi', life: 1.05, max: 1.05, kind: 'tail', drag: 0.994, recoil: true });
+      }
       w.mochi.attached = w.mochi.attached.filter(function (id) { return id !== rope.id; });
       if (w.mochi.attached.length === 0) w.mochi.mode = 'free';
     }

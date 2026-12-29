@@ -1,5 +1,7 @@
-/* 23 모찌 배달 (Mochi Drop) v0.1.0 — 화면·입력·연출·저장
+/* 23 모찌 배달 (Mochi Drop) v0.1.1 — 화면·입력·연출·저장
  * 물리는 physics.js(MochiPhysics), 판은 levels.js(MochiLevels). 이 파일은 그림과 손맛만 담당한다.
+ * v0.1.1: 고양이 입 벌리기 기대감(cat-anticipate) · 절단 히트스톱/스파크 · 별 획득 금빛 파동 ·
+ * 15/15 전관왕 색종이·하트 축포 + 결과 복사 버튼.
  */
 (function () {
   'use strict';
@@ -26,6 +28,8 @@
   const elStripLv = $('stripLv'), elHudStars = $('hudStars'), elRetie = $('retieBadge'), elRetieCount = $('retieCount');
   const elResKicker = $('resKicker'), elResTitle = $('resTitle'), elResStars = $('resStars'), elResLine = $('resLine');
   const elResRetry = $('resRetryBtn'), elResNext = $('resNextBtn');
+  const elResCard = elResult.querySelector('.result-card');
+  const elResMaster = $('resMaster'), elResShare = $('resShareBtn'), elResFx = $('resFx');
   const elFootTip = $('footTip'), elMenuStars = $('menuStars'), elStartBtn = $('startBtn');
   const elSnd = $('sndBtn'), elSheetBack = $('sheetBack');
   const railL = $('levelRail'), railR = $('skinRail');
@@ -92,6 +96,17 @@
   let swiping = false, swipeMoved = false, swipeStart = 0, lastPt = null, swipeStartPt = null;
   let starsShown = 0;
   let hintAlpha = 1;
+  // v0.1.1 손맛·생동감 상태
+  const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let hitstop = 0;                 // 칼날 절단 순간 2~3프레임 미세 정지
+  let cutFlash = null;             // { x, y, ang, t } 절단 섬광
+  let mochiSq = 0, mochiSqV = 0;   // 모찌 말랑 스쿼시/스트레치 스프링
+  let mochiGlow = 0;               // 별 획득 금빛 반짝
+  let catAnticipate = 0;           // 고양이 입 벌리기 기대감 0~1
+  let catAntTimer = 0, catAntKind = 0, catNoticed = false;
+  let lastSwipeAng = 0;
+  let hudStarsOn = 0;
+  let shareTimer = null;
 
   // ───────────────────────── 캔버스 크기 ─────────────────────────
   let viewScaleX = 1, viewScaleY = 1;
@@ -357,6 +372,20 @@
         c.translate(p.x, p.y); c.rotate(p.rot);
         c.fillStyle = p.color;
         c.fillRect(-p.size, -p.size * 0.55, p.size * 2, p.size * 1.1);
+      } else if (p.shape === 'streak') {
+        // 절단 스파크 — 진행 방향으로 길게 번쩍이는 칼날 불똥
+        c.translate(p.x, p.y); c.rotate(p.rot);
+        const len = p.size * (0.5 + k * 1.5);
+        c.strokeStyle = p.color; c.shadowColor = p.color; c.shadowBlur = 9;
+        c.lineCap = 'round'; c.lineWidth = Math.max(1.2, p.size * 0.3 * k);
+        c.beginPath(); c.moveTo(-len, 0); c.lineTo(len * 0.3, 0); c.stroke();
+      } else if (p.shape === 'note') {
+        // 고양이 설렘 음표 ♪
+        c.translate(p.x, p.y); c.rotate(p.rot * 0.25);
+        c.fillStyle = p.color; c.strokeStyle = p.color; c.lineWidth = Math.max(2, p.size * 0.36); c.lineCap = 'round';
+        c.beginPath(); c.ellipse(-p.size * 0.2, p.size * 0.5, p.size * 0.52, p.size * 0.38, -0.4, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.moveTo(p.size * 0.24, p.size * 0.4); c.lineTo(p.size * 0.24, -p.size * 0.95);
+        c.quadraticCurveTo(p.size * 0.98, -p.size * 0.62, p.size * 0.72, -p.size * 0.02); c.stroke();
       } else if (p.shape === 'drop') {
         c.translate(p.x, p.y);
         c.fillStyle = p.color; c.globalAlpha *= 0.85;
@@ -401,6 +430,37 @@
   function sighPuff(x, y) {
     burst(x, y, 5, { shape: 'dot', colors: ['rgba(255,255,255,.9)', '#efe6d6'], sp0: 25, sp1: 80, size0: 7, size1: 13, g: -40, drag: 0.96, life0: 0.6, life1: 1.0 });
   }
+  // v0.1.1 절단 임팩트 — 칼날 방향으로 칼자국 불똥 + 금빛/민트 스파크
+  function cutSparks(x, y, ang) {
+    const cols = ['#ffffff', '#ffd257', '#ffb347', '#ff8a3d', '#2fc79c', '#fff1bf'];
+    for (let i = 0; i < 16; i++) {
+      const a = ang + rand(-1.15, 1.15) + (i % 3 === 0 ? Math.PI : 0);
+      const sp = rand(200, 660);
+      addP({
+        x: x + rand(-4, 4), y: y + rand(-4, 4), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        g: 340, drag: 0.93, life: rand(0.16, 0.4), max: 1, size: rand(6, 16),
+        color: cols[i % cols.length], shape: 'streak', rot: a, vr: 0
+      });
+      const p = particles[particles.length - 1]; p.max = p.life;
+    }
+    burst(x, y, 10, { shape: 'spark', colors: cols, sp0: 120, sp1: 420, size0: 3, size1: 6.5, g: 220, drag: 0.94, life0: 0.25, life1: 0.55 });
+  }
+  // v0.1.1 고양이 기대감 반짝이 — 하트 / 음표 / 침 방울 / 반짝이를 번갈아
+  function emitAnticipationFx(w) {
+    const gx = w.goal.x, gy = w.goal.y;
+    const kind = (catAntKind++) % 4;
+    const x = gx + rand(-62, 62), y = gy - rand(52, 98);
+    if (kind === 0) {
+      addP({ x: x, y: y, vx: rand(-26, 26), vy: rand(-125, -72), g: -10, drag: 0.99, life: rand(0.75, 1.15), max: 1, size: rand(7, 11), color: ['#ff7f9c', '#ff9db4', '#ff5f87'][Math.floor(rand(0, 3))], shape: 'heart', rot: rand(-0.3, 0.3), vr: 0 });
+    } else if (kind === 1) {
+      addP({ x: x, y: y, vx: rand(-30, 30), vy: rand(-118, -66), g: 0, drag: 0.985, life: rand(0.7, 1.1), max: 1, size: rand(8, 12), color: ['#ffb347', '#e8873a', '#c96a2a'][Math.floor(rand(0, 3))], shape: 'note', rot: rand(-0.35, 0.35), vr: rand(-0.4, 0.4) });
+    } else if (kind === 2) {
+      addP({ x: gx + rand(-28, 28), y: gy + 22, vx: rand(-10, 10), vy: rand(-45, -12), g: 420, drag: 0.995, life: rand(0.55, 0.85), max: 1, size: rand(3.5, 5.5), color: ['#bfeaff', '#dff6ff', '#9ad9f6'][Math.floor(rand(0, 3))], shape: 'drop', rot: 0, vr: 0 });
+    } else {
+      addP({ x: x, y: y, vx: rand(-22, 22), vy: rand(-85, -42), g: -8, drag: 0.97, life: rand(0.45, 0.8), max: 1, size: rand(2.6, 4.4), color: '#ffe27a', shape: 'spark', rot: rand(0, 6.28), vr: rand(-2, 2) });
+    }
+    const p = particles[particles.length - 1]; p.max = p.life;
+  }
 
   // ───────────────────────── 사운드 ─────────────────────────
   function sfx(name, opts) { if (window.MochiAudio) window.MochiAudio.play(name, opts); }
@@ -414,7 +474,11 @@
     // 별 HUD
     const got = world ? P.starsGot(world) : 0;
     const kids = elHudStars.children;
-    for (let i = 0; i < 3; i++) kids[i].classList.toggle('on', i < got);
+    for (let i = 0; i < 3; i++) {
+      if (i < got && i >= hudStarsOn) { kids[i].classList.remove('pop'); void kids[i].offsetWidth; kids[i].classList.add('pop'); }
+      kids[i].classList.toggle('on', i < got);
+    }
+    hudStarsOn = Math.max(hudStarsOn, got);
     // Re-tie 배지
     if (lv.ring) {
       elRetie.hidden = false;
@@ -508,8 +572,14 @@
     particles = []; blade = []; trail = [];
     shake = 0; flash = 0; catExpr = 'wait'; catBounce = 0; mochiSquish = 0; mochiGone = false;
     winAnim = 0; loseShake = 0; acc = 0; resultTimer = 0; pendingResult = null;
+    hitstop = 0; cutFlash = null; mochiSq = 0; mochiSqV = 0; mochiGlow = 0;
+    catAnticipate = 0; catAntTimer = 0; catAntKind = 0; catNoticed = false; lastSwipeAng = 0; hudStarsOn = 0;
     mode = 'play';
     lastResult = null; toastKey = null;
+    if (shareTimer) { clearTimeout(shareTimer); shareTimer = null; }
+    if (elResFx) elResFx.innerHTML = '';
+    elResMaster.hidden = true; elResShare.hidden = true; elResShare.classList.remove('copied');
+    elResCard.classList.remove('master');
     elMenu.hidden = true; elResult.hidden = true; hideToast();
     refreshAll();
     if (lv.id !== 1) showToast(i18nT('tip.' + lv.id), 2600, 'tip.' + lv.id);
@@ -551,20 +621,22 @@
     const prev = Math.min(3, +save.stars[lv.id] || 0);
     if (stars > prev) save.stars[lv.id] = stars;
     persist();
+    const master = totalStars() >= LEVELS.length * 3;
     // 연출
     ringFx(world.goal.x, world.goal.y, 190, '#ffe9a0', 0.6);
     if (stars >= 3) {
-      confettiBurst(world.goal.x, world.goal.y - 40, 60);
-      hearts(world.goal.x, world.goal.y - 30, 8);
-      sfx('yum'); setTimeout(function () { sfx('win'); }, 220);
+      confettiBurst(world.goal.x, world.goal.y - 40, master ? 96 : 60);
+      hearts(world.goal.x, world.goal.y - 30, master ? 16 : 8);
+      sfx('yum'); setTimeout(function () { if (mode === 'win') sfx('win'); }, 220);
+    if (master) setTimeout(function () { if (mode === 'win') sfx('grand'); }, 640);
     } else {
       hearts(world.goal.x, world.goal.y - 20, 12);
       sfx('yum');
       setTimeout(function () { if (mode === 'win') sfx('win'); }, 260);
     }
-    flash = 0.4; flashHue = 1;
-    pendingResult = { win: true, stars: stars };
-    resultTimer = 1.05;
+    flash = master ? 0.6 : 0.4; flashHue = 1;
+    pendingResult = { win: true, stars: stars, master: master };
+    resultTimer = master ? 1.3 : 1.05;
     refreshAll();
   }
 
@@ -583,7 +655,11 @@
   function fillResult(res) {
     const lv = LEVELS[cur];
     const nm = lv.name[lang] || lv.name.ko;
+    const master = !!res.win && totalStars() >= LEVELS.length * 3;
     elResKicker.textContent = lv.id + '판 · ' + nm;
+    elResCard.classList.toggle('master', master);
+    elResMaster.hidden = !master;
+    if (master) elResMaster.textContent = i18nT('result.master');
     if (res.win) {
       elResTitle.textContent = i18nT(res.stars >= 3 ? 'result.win3' : 'result.win');
       elResLine.textContent = i18nT('result.stars', { n: res.stars });
@@ -594,6 +670,63 @@
       elResLine.textContent = i18nT('result.loseSub');
       elResNext.hidden = true;
     }
+    elResShare.hidden = !res.win;
+    if (res.win) {
+      if (shareTimer) { clearTimeout(shareTimer); shareTimer = null; }
+      elResShare.classList.remove('copied');
+      elResShare.textContent = i18nT('result.share');
+    }
+  }
+  // v0.1.1 결과 축포 — 디저트 색종이 + 하트 (prefers-reduced-motion 이면 생략)
+  function spawnResultFx(master) {
+    if (!elResFx) return;
+    elResFx.innerHTML = '';
+    if (REDUCED) return;
+    const cols = ['#ff9db4', '#ffd34d', '#8ef0d0', '#c9a0ff', '#ffb347', '#fff3b8', '#ff7f9c', '#7fdcff', '#f2a65a'];
+    const n = master ? 72 : 40;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < n; i++) {
+      const el = document.createElement('i');
+      const heart = master && i % 4 === 0;
+      el.className = 'fx-piece' + (heart ? ' heart' : '');
+      el.style.setProperty('--x', rand(-2, 102).toFixed(1) + '%');
+      el.style.setProperty('--c', cols[i % cols.length]);
+      el.style.setProperty('--w', rand(6, 11).toFixed(1) + 'px');
+      el.style.setProperty('--h', rand(9, 16).toFixed(1) + 'px');
+      el.style.setProperty('--r', Math.random() < 0.35 ? '999px' : '2px');
+      el.style.setProperty('--drift', rand(-70, 70).toFixed(0) + 'px');
+      el.style.setProperty('--spin', rand(-540, 540).toFixed(0) + 'deg');
+      el.style.setProperty('--d', rand(master ? 1.7 : 1.5, master ? 2.7 : 2.3).toFixed(2) + 's');
+      el.style.setProperty('--del', rand(0, master ? 0.5 : 0.35).toFixed(2) + 's');
+      el.style.setProperty('--fs', rand(18, 30).toFixed(0) + 'px');
+      frag.appendChild(el);
+    }
+    elResFx.appendChild(frag);
+  }
+  // v0.1.1 복사용 기록 한 줄 (15/15 전관왕이면 대표 문구)
+  function shareLine() {
+    const total = totalStars();
+    if (total >= LEVELS.length * 3) return i18nT('result.shareFull');
+    const lv = LEVELS[cur];
+    const n = (lastResult && lastResult.win) ? lastResult.stars : Math.min(3, +save.stars[lv.id] || 0);
+    return i18nT('result.shareOne', { lv: lv.id, n: n });
+  }
+  function copyText(txt) {
+    function legacy() {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) { return false; }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(txt).then(function () { return true; }, legacy);
+    }
+    return Promise.resolve(legacy());
   }
   function showResult() {
     if (!pendingResult) return;
@@ -603,6 +736,8 @@
     const ks = elResStars.children;
     for (let i = 0; i < 3; i++) { ks[i].className = ''; }
     elResult.hidden = false;
+    if (res.win && res.stars >= 3) spawnResultFx(!!res.master);
+    else if (elResFx) elResFx.innerHTML = '';
     for (let i = 0; i < 3; i++) {
       if (i < res.stars) {
         (function (i) { setTimeout(function () { if (elResStars.children[i]) { elResStars.children[i].className = 'on pop'; sfx('star', { index: i }); } }, 140 * i + 60); })(i);
@@ -618,17 +753,28 @@
     for (let i = 0; i < evs.length; i++) {
       const e = evs[i];
       if (e.type === 'cut') {
-        sfx('snap'); shake = Math.max(shake, 5);
-        stringScraps(e.x, e.y, 12); ringFx(e.x, e.y, 52, '#ffffff', 0.3);
+        sfx('snap');
+        hitstop = Math.max(hitstop, 0.05);        // 3프레임 미세 정지
+        shake = Math.max(shake, REDUCED ? 2 : 7);
+        cutFlash = { x: e.x, y: e.y, ang: lastSwipeAng, t: clock };
+        cutSparks(e.x, e.y, lastSwipeAng);
+        stringScraps(e.x, e.y, 14);
+        ringFx(e.x, e.y, 58, '#ffffff', 0.3);
+        ringFx(e.x, e.y, 86, '#b9ffe9', 0.36);
+        mochiSqV += 5.2;                          // 쫀득한 모찌 탄성
         updateHud();
       } else if (e.type === 'star') {
         sfx('star', { index: Math.max(0, e.count - 1) });
-        starSparks(e.x, e.y, 12); ringFx(e.x, e.y, 96, '#ffe27a', 0.5);
+        starSparks(e.x, e.y, 18);
+        ringFx(e.x, e.y, 120, '#ffe27a', 0.55);
+        ringFx(e.x, e.y, 72, '#ffffff', 0.34);
+        burst(e.x, e.y, 14, { shape: 'spark', colors: ['#ffe27a', '#ffd034', '#fff3b8', '#ffffff'], sp0: 140, sp1: 420, size0: 3, size1: 6, g: 60, drag: 0.94, life0: 0.45, life1: 0.95 });
+        mochiGlow = 1; mochiSqV += 3.2;
         updateHud();
       } else if (e.type === 'bumper') {
         sfx('bumper'); shake = Math.max(shake, 6 + Math.min(6, e.speed / 400));
         crumbs(e.x, e.y, 12, Math.atan2(e.y - world.bumpers[e.idx].y, e.x - world.bumpers[e.idx].x));
-        mochiSquish = 1;
+        mochiSquish = 1; mochiSqV += 3.4;
       } else if (e.type === 'bubbleGrab') {
         sfx('bubbleGrab'); ringFx(e.x, e.y, 80, '#c9f2ff', 0.4);
       } else if (e.type === 'bubblePop') {
@@ -675,6 +821,7 @@
       if (blade.length > 40) blade.shift();
     }
     // 실제 절단
+    lastSwipeAng = Math.atan2(p.y - lastPt.y, p.x - lastPt.x);
     const evs = P.swipeCut(world, lastPt.x, lastPt.y, p.x, p.y);
     if (evs.length) handleEvents(evs);
     if (Math.random() < 0.6) {
@@ -744,6 +891,19 @@
   $('retryBtn').addEventListener('click', function () { if (world && mode !== 'menu') retryLevel(); });
   elResRetry.addEventListener('click', function () { sfx('click'); startLevel(cur); });
   elResNext.addEventListener('click', function () { sfx('click'); goNext(); });
+  elResShare.addEventListener('click', function () {
+    const txt = shareLine();
+    sfx('click');
+    copyText(txt).then(function (ok) {
+      elResShare.classList.toggle('copied', !!ok);
+      elResShare.textContent = i18nT(ok ? 'result.copied' : 'result.copyFail');
+      if (shareTimer) clearTimeout(shareTimer);
+      shareTimer = setTimeout(function () {
+        shareTimer = null;
+        if (!elResShare.hidden) { elResShare.classList.remove('copied'); elResShare.textContent = i18nT('result.share'); }
+      }, 1700);
+    });
+  });
   $('lvBtn').addEventListener('click', function () { sfx('click'); railL.classList.contains('open') ? closeSheets() : openSheet('levels'); });
   $('skinBtn').addEventListener('click', function () { sfx('click'); railR.classList.contains('open') ? closeSheets() : openSheet('skins'); });
   $('menuLvBtn').addEventListener('click', function () { sfx('click'); openSheet('levels'); });
@@ -1016,21 +1176,74 @@
     const hgt = 330 * (cat.s || 0.72) * CAT_SCALE_UP;
     // 이미지 속 입 위치가 골인 지점에 오도록 스케일만큼 기저를 살짝 내린다
     const baseY = cat.y + (CAT_SCALE_UP - 1) * Math.max(0, cat.y - w.goal.y);
-    // 기대 들썩
+    // cat-anticipate: 모찌가 가까워질수록 고양이가 모찌 쪽으로 기울며 설렘에 들썩
+    const ant = mode === 'play' ? catAnticipate : 0;
     let bob = 0, sc = 1 + catBounce * 0.07, rot = 0;
     if (mode === 'play') {
-      const d = Math.hypot(w.mochi.node.x - w.goal.x, w.mochi.node.y - w.goal.y);
-      if (d < 340) { const k = 1 - d / 340; sc = 1 + 0.035 * k + 0.02 * k * Math.sin(clock * 12); bob = Math.sin(clock * 12) * 3.5 * k; }
+      if (ant > 0.01) {
+        sc = 1 + 0.06 * ant;
+        if (!REDUCED) {
+          const dir = clamp((w.mochi.node.x - w.goal.x) / 220, -1, 1);
+          rot = dir * 0.085 * ant + Math.sin(clock * 16) * 0.012 * ant;
+          bob = Math.abs(Math.sin(clock * 13)) * 4.4 * ant;
+          sc += 0.02 * ant * Math.sin(clock * 13);
+        }
+      }
     } else if (mode === 'lose') { sc = 1 - 0.03 * Math.min(1, loseShake); }
     if (catExpr === 'win') rot = Math.sin(clock * 10) * 0.03;
-    // 입 골인 자리 은은한 빛
-    const gl = 0.5 + 0.5 * Math.sin(clock * 3);
-    const rg = c.createRadialGradient(w.goal.x, w.goal.y, 4, w.goal.x, w.goal.y, w.goal.r * 1.9);
-    rg.addColorStop(0, 'rgba(255,214,110,' + (mode === 'play' ? 0.34 + gl * 0.16 : 0.25) + ')');
-    rg.addColorStop(1, 'rgba(255,214,110,0)');
+    // 입 골인 자리 은은한 빛 — 기대감이 차오르면 더 밝고 붉게 달아오름
+    const gl = 0.5 + 0.5 * Math.sin(clock * (3 + ant * 4));
+    const glowR = w.goal.r * (1.9 + ant * 0.8);
+    const gg = Math.round(214 - ant * 58), gb = Math.round(110 - ant * 22);
+    const rg = c.createRadialGradient(w.goal.x, w.goal.y, 4, w.goal.x, w.goal.y, glowR);
+    rg.addColorStop(0, 'rgba(255,' + gg + ',' + gb + ',' + (mode === 'play' ? 0.32 + gl * 0.16 + ant * 0.2 : 0.25) + ')');
+    rg.addColorStop(1, 'rgba(255,' + gg + ',' + gb + ',0)');
     c.fillStyle = rg;
-    c.beginPath(); c.arc(w.goal.x, w.goal.y, w.goal.r * 1.9, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(w.goal.x, w.goal.y, glowR, 0, Math.PI * 2); c.fill();
     drawCatSprite(c, img, cat.x, baseY, hgt, { sc: sc, bob: bob, rot: rot });
+    if (mode === 'play' && ant > 0.05) drawCatAnticipation(c, w, ant);
+  }
+
+  // v0.1.1 cat-anticipate — 입 벌리기 기대감: 입가 숨결 고리 · 애타는 침 방울 · 와쿠와쿠 선
+  function drawCatAnticipation(c, w, k) {
+    const gx = w.goal.x, gy = w.goal.y, gr = w.goal.r;
+    const beat = 0.5 + 0.5 * Math.sin(clock * 11);
+    c.save();
+    // 입 주변 금빛 기대감 파동 고리 (두 겹)
+    c.strokeStyle = '#ffd257'; c.shadowColor = 'rgba(255,190,60,.9)'; c.shadowBlur = 14;
+    c.globalAlpha = 0.55 * k; c.lineWidth = 3 + 2.2 * beat;
+    c.beginPath(); c.arc(gx, gy, gr * (1.04 + 0.1 * beat * k), 0, Math.PI * 2); c.stroke();
+    c.globalAlpha = 0.3 * k; c.lineWidth = 2.4;
+    c.beginPath(); c.arc(gx, gy, gr * (1.34 + 0.18 * (1 - beat) * k), 0, Math.PI * 2); c.stroke();
+    c.shadowBlur = 0;
+    // 입가에 맺혀 출렁이는 침 방울
+    const dx = gx + Math.sin(clock * 7) * 3 * k;
+    const dy = gy + gr * 0.72 + Math.abs(Math.sin(clock * 5)) * 5 * k;
+    const dr = 4.4 + 3.6 * k;
+    c.globalAlpha = 0.88 * k;
+    const dg = c.createRadialGradient(dx - dr * 0.3, dy - dr * 0.4, 0.5, dx, dy, dr * 1.7);
+    dg.addColorStop(0, 'rgba(255,255,255,.95)'); dg.addColorStop(0.6, 'rgba(190,236,255,.85)'); dg.addColorStop(1, 'rgba(140,210,246,.15)');
+    c.fillStyle = dg;
+    c.beginPath();
+    c.moveTo(dx, dy - dr * 1.8);
+    c.bezierCurveTo(dx + dr * 1.15, dy - dr * 0.2, dx + dr * 0.95, dy + dr, dx, dy + dr);
+    c.bezierCurveTo(dx - dr * 0.95, dy + dr, dx - dr * 1.15, dy - dr * 0.2, dx, dy - dr * 1.8);
+    c.fill();
+    // 두근두근 와쿠와쿠 선 (양 볼 옆 짧은 부채꼴)
+    c.globalAlpha = 0.55 * k * (0.55 + 0.45 * beat);
+    c.strokeStyle = '#ff8fa8'; c.lineWidth = 4; c.lineCap = 'round';
+    for (let side = -1; side <= 1; side += 2) {
+      const bx = gx + side * (gr + 52), by = gy - 28;
+      for (let i = 0; i < 3; i++) {
+        const a = (side > 0 ? 0 : Math.PI) + side * (-0.55 + i * 0.55);
+        const r0 = 10 + 4 * beat * k, r1 = r0 + 12 + 8 * k;
+        c.beginPath();
+        c.moveTo(bx + Math.cos(a) * r0, by + Math.sin(a) * r0);
+        c.lineTo(bx + Math.cos(a) * r1, by + Math.sin(a) * r1);
+        c.stroke();
+      }
+    }
+    c.restore();
   }
 
   // ───────────────────────── 그리기: 타이틀 무대 (고양이·모찌 살짝 엿보기) ─────────────────────────
@@ -1089,17 +1302,32 @@
       sc = 1 - k * 0.82; tilt = lerp(tilt, 0, k);
       if (k >= 1) { mochiGone = true; return; }
     }
-    // 튕김 스쿼시
-    const sq = clamp(mochiSquish, 0, 1);
+    // 튕김 스쿼시 + v0.1.1 말랑 스프링 탄성 + 비행 방향 스트레치
+    const sq = clamp(mochiSquish * 0.9 + mochiSq, -0.45, 0.55);
+    let st = 0;
+    if (w.mochi.mode === 'free' && !REDUCED) {
+      const spd = Math.hypot(w.mochi.vx, w.mochi.vy);
+      st = clamp((Math.abs(w.mochi.vy) - Math.abs(w.mochi.vx)) / 14000, -0.07, 0.07) * clamp(spd / 320, 0, 1);
+    }
     c.save();
     c.translate(x, y);
     c.rotate(tilt);
-    c.scale(1 + sq * 0.14, 1 - sq * 0.16);
+    c.scale((1 + sq * 0.16) * (1 - st), (1 - sq * 0.18) * (1 + st));
     c.scale(sc, sc);
     // 부드러운 후광
     const rg = c.createRadialGradient(0, 0, 12, 0, 0, 74);
     rg.addColorStop(0, 'rgba(255,255,255,.5)'); rg.addColorStop(0.7, 'rgba(255,240,210,.18)'); rg.addColorStop(1, 'rgba(255,240,210,0)');
     c.fillStyle = rg; c.beginPath(); c.arc(0, 0, 74, 0, Math.PI * 2); c.fill();
+    // 별 획득 금빛 반짝
+    if (mochiGlow > 0.01) {
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = Math.min(1, mochiGlow) * 0.85;
+      const gg2 = c.createRadialGradient(0, 0, 8, 0, 0, 96);
+      gg2.addColorStop(0, 'rgba(255,240,170,.95)'); gg2.addColorStop(0.45, 'rgba(255,208,80,.45)'); gg2.addColorStop(1, 'rgba(255,200,60,0)');
+      c.fillStyle = gg2; c.beginPath(); c.arc(0, 0, 96, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
     // 부드러운 접지 그림자
     c.save();
     c.translate(2, hgt * 0.3);
@@ -1136,6 +1364,30 @@
       c.strokeStyle = 'rgba(255,255,255,.98)'; c.lineWidth = 1.5 + k * 5.5;
       c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
     }
+    c.restore();
+  }
+
+  // ───────────────────────── 그리기: 절단 섬광 ─────────────────────────
+  function drawCutFlash(c) {
+    if (!cutFlash) return;
+    const age = clock - cutFlash.t;
+    if (age > 0.28) { cutFlash = null; return; }
+    const k = 1 - age / 0.28;
+    c.save();
+    c.translate(cutFlash.x, cutFlash.y);
+    c.rotate(cutFlash.ang || 0);
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = k;
+    // 칼이 지나간 자리 — 길게 번지는 민트·흰 칼자국 플래시
+    const span = 120 * (1.2 - k * 0.5);
+    const lg = c.createLinearGradient(-span, 0, span, 0);
+    lg.addColorStop(0, 'rgba(185,255,233,0)'); lg.addColorStop(0.5, 'rgba(255,255,255,.95)'); lg.addColorStop(1, 'rgba(185,255,233,0)');
+    c.strokeStyle = lg; c.lineWidth = 3 + 9 * k; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-span, 0); c.lineTo(span, 0); c.stroke();
+    // 4갈래 별 섬광
+    c.globalAlpha = k * 0.9;
+    c.fillStyle = '#fffbe6'; c.shadowColor = '#ffe9a8'; c.shadowBlur = 18;
+    starPath(c, 0, 0, 46 * (0.5 + k * 0.9), 0.22, age * 2); c.fill();
     c.restore();
   }
 
@@ -1217,9 +1469,10 @@
     for (let i = 0; i < world.bubbles.length; i++) drawBubble(c, world.bubbles[i], true);
     // 힌트
     if (mode === 'play') drawHint(c, world, lv);
-    // 파티클·칼날
+    // 파티클·칼날·절단 섬광
     drawParticles(c);
     drawBlade(c);
+    drawCutFlash(c);
     c.restore();
 
     // 플래시
@@ -1246,21 +1499,53 @@
     clock += dt;
 
     if (world && mode === 'play') {
-      acc += dt;
-      let guard = 0;
-      while (acc >= 1 / 60 && guard < 4) {
-        acc -= 1 / 60; guard++;
-        const evs = P.step(world);
-        if (evs.length) handleEvents(evs);
-        if (mode !== 'play') break;
+      // cat-anticipate: 모찌가 고양이 입에 가까워질수록 기대감 상승
+      const nd = world.mochi.node;
+      const dGoal = Math.hypot(nd.x - world.goal.x, nd.y - world.goal.y);
+      const reach = 520;
+      let antTgt = clamp(1 - (dGoal - world.goal.r) / Math.max(60, reach - world.goal.r), 0, 1);
+      if (world.mochi.vy > 60) antTgt = Math.min(1, antTgt + 0.08);
+      catAnticipate += (antTgt - catAnticipate) * Math.min(1, dt * 10);
+      if (catAnticipate > 0.3) {
+        if (!catNoticed) {
+          // 처음 눈치쳔 순간 — 하트·음표·침 방울이 톡 터진다
+          catNoticed = true;
+          if (!REDUCED) { emitAnticipationFx(world); emitAnticipationFx(world); emitAnticipationFx(world); }
+        }
+        catAntTimer -= dt;
+        if (catAntTimer <= 0) {
+          catAntTimer = lerp(0.3, 0.11, catAnticipate);
+          if (!REDUCED) emitAnticipationFx(world);
+        }
+      } else {
+        catAntTimer = 0;
+        if (catAnticipate < 0.1) catNoticed = false;
       }
-      if (acc > 0.2) acc = 0;
+      if (hitstop > 0) {
+        // 히트스톱: 2~3프레임 물리만 미세 정지 (파티클· Sparks는 계속 빛남)
+        hitstop = Math.max(0, hitstop - dt);
+      } else {
+        acc += dt;
+        let guard = 0;
+        while (acc >= 1 / 60 && guard < 4) {
+          acc -= 1 / 60; guard++;
+          const evs = P.step(world);
+          if (evs.length) handleEvents(evs);
+          if (mode !== 'play') break;
+        }
+        if (acc > 0.2) acc = 0;
+      }
+    } else {
+      catAnticipate += (0 - catAnticipate) * Math.min(1, dt * 8);
     }
-    // 감쇠
+    // 감쇠·스프링
     shake *= Math.pow(0.001, dt);
     flash = Math.max(0, flash - dt * 1.6);
     catBounce = Math.max(0, catBounce - dt * 2.2);
     mochiSquish = Math.max(0, mochiSquish - dt * 5.5);
+    mochiSqV += (-340 * mochiSq - 16 * mochiSqV) * dt;
+    mochiSq += mochiSqV * dt;
+    mochiGlow = Math.max(0, mochiGlow - dt * 2.6);
     loseShake = Math.max(0, loseShake - dt * 1.5);
     if (winAnim > 0) winAnim += dt;
 
@@ -1300,6 +1585,10 @@
     get cur() { return cur; },
     get save() { return save; },
     get ready() { return Object.keys(IMG).length >= 8; },
+    get anticipate() { return catAnticipate; },
+    get hitstop() { return hitstop; },
+    get reduced() { return REDUCED; },
+    shareLine: shareLine,
     startLevel: startLevel,
     retry: retryLevel,
     P: P,

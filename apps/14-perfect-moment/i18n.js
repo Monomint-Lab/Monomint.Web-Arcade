@@ -1,4 +1,4 @@
-/* MonoMint · NO.14 딱 맞는 순간 — KO/EN dictionary (v1.1.0)
+/* MonoMint · NO.14 딱 맞는 순간 — KO/EN dictionary (v1.2.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -49,8 +49,7 @@ window.MM_I18N = {
 
     'result.label': '이번 판 점수',
     'result.newBest': 'NEW BEST',
-    'result.best': '최고 {best}점',
-    'result.noBest': '아직 기록이 없어요',
+    'result.toBest': '최고까지 {n}점',
     'result.stats': 'PERFECT {p}번 · GOOD {g}번 · 최고 콤보 {c}',
     'result.precision': '정밀도 평균 오차 {ms}ms ({px}px) · 최고 {best}ms',
     'result.precisionDir': '빠름 {f} · 늦음 {s}',
@@ -133,8 +132,7 @@ window.MM_I18N = {
 
     'result.label': 'score this round',
     'result.newBest': 'NEW BEST',
-    'result.best': 'Best {best}',
-    'result.noBest': 'No record yet',
+    'result.toBest': '{n} pts to best',
     'result.stats': '{p} perfect · {g} good · best combo {c}',
     'result.precision': 'Precision: avg error {ms}ms ({px}px) · best {best}ms',
     'result.precisionDir': 'fast {f} · slow {s}',

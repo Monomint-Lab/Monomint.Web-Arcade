@@ -52,7 +52,7 @@ window.MM_I18N = {
 
     'result.count': '{n}개',
     'result.label': '60초 동안 찾은 수',
-    'result.gradeLabel': '내 색감 등급',
+    'result.gradeLabel': '눈썰미 등급',
     'result.best': '최고 {best}개',
     'result.noBest': '아직 기록이 없어요',
     'result.newBest': 'NEW BEST',
@@ -138,7 +138,7 @@ window.MM_I18N = {
 
     'result.count': '{n}',
     'result.label': 'odd ones found in 60 seconds',
-    'result.gradeLabel': 'Your color grade',
+    'result.gradeLabel': 'Sharp Eye Grade',
     'result.best': 'Best {best}',
     'result.noBest': 'No record yet',
     'result.newBest': 'NEW BEST',

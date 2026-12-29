@@ -1,4 +1,4 @@
-/* MonoMint · NO.20 썸 밀당 — 결과 카드·친구 도전장. 글에는 날짜·턴·칭호·연속·도감 수만 담고 정답(말·방향)은 담지 않는다. */
+/* MonoMint · NO.20 썸 밀당 — 결과 카드·친구 도전장 (v1.16.0: EN 낱말 다듬음). 글에는 날짜·턴·칭호·연속·도감 수만 담고 정답(말·방향)은 담지 않는다. */
 (function (root) {
   'use strict';
 
@@ -18,7 +18,7 @@
     if (o.mode === 'daily' && o.streak) { extra.push('🔥 ' + (en ? o.streak + '-day streak' : '연속 ' + o.streak + '일')); }
     if (o.found) { extra.push('📖 ' + (en ? 'Album ' : '도감 ') + o.found + '/' + o.total); }
     var call = base ? (en ? 'No install — can you hold out too? 👉' : '설치 없이 바로 도전! 너도 버틸 수 있어? 👉')
-      : (en ? 'I did it in ' + o.turns + ' turn(s) — can you beat me? No install, just tap 👉' : '나 ' + o.turns + '턴에 고백 성공 ㅋ 설치 없이 바로, 너는 몇 턴? 👉');
+      : (en ? 'I did it in ' + o.turns + (o.turns === 1 ? ' turn' : ' turns') + ' — can you beat me? No install, just tap 👉' : '나 ' + o.turns + '턴에 고백 성공 ㅋ 설치 없이 바로, 너는 몇 턴? 👉');
     return [head + ' 💘', (o.ending ? o.ending + ' ' : '') + o.rank, score, extra.join(' · '), call, o.url].filter(Boolean).join('\n');
   }
   function verdict(mine, friend, en) {

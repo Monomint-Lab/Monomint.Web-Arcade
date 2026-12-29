@@ -7,7 +7,7 @@
 .po-burst i { position: absolute; left: -9px; top: -9px; font-style: normal; font-size: 16px; line-height: 18px; animation: po-fly .65s ease-out forwards; }
 .po-confetti { position: fixed; inset: 0; z-index: 38; overflow: hidden; pointer-events: none; }
 .po-confetti i { position: absolute; top: -30px; font-style: normal; font-size: 20px; animation: po-fall 1.6s ease-in forwards; }
-@keyframes po-say { 0% { opacity: 0; scale: .6; } 12% { opacity: 1; scale: 1.06; } 20%, 85% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
+@keyframes po-say { 0% { opacity: 0; scale: .55; translate: 0 10px; } 13% { opacity: 1; scale: 1.07; translate: 0 -3px; } 21% { opacity: 1; scale: .97; translate: 0 1px; } 27%, 85% { opacity: 1; scale: 1; translate: 0 0; } 100% { opacity: 0; scale: .96; translate: 0 -4px; } }
 @keyframes po-combo { 0% { opacity: 0; scale: .3; } 25% { opacity: 1; scale: 1.15; } 40%, 80% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.1; } }
 @keyframes po-fly { from { transform: scale(.6); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; } }
 @keyframes po-fall { to { transform: translateY(105vh) rotate(220deg); opacity: .6; } }
@@ -172,7 +172,8 @@ body{min-height:100svh}
 .go{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
 .go b{font-size:17px}.go small{font-size:11px;font-weight:800;opacity:.92}
 .go.is-ready{animation:po-gopulse 1s ease-in-out infinite}
-@keyframes po-gopulse{50%{transform:scale(1.05);box-shadow:0 6px 0 #8a1a3e,0 0 0 6px rgba(201,42,92,.22)}}
+/* v1.16.0: scale 대신 그림자 고리만 맥동 — 버튼 위치가 흔들리지 않아 자동 클릭·손가락 탭이 안 막힌다 */
+@keyframes po-gopulse{0%,100%{box-shadow:0 5px 0 #8a1a3e,inset 0 2px 0 rgba(255,255,255,.25),0 0 0 0 rgba(201,42,92,.45)}50%{box-shadow:0 5px 0 #8a1a3e,inset 0 2px 0 rgba(255,255,255,.25),0 0 0 9px rgba(201,42,92,0)}}
 .tool{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
 .tool small{font-size:11px;font-weight:700;color:#a04a68}
 .tool:disabled small{color:inherit}
@@ -410,4 +411,217 @@ body{min-height:100svh}
 @media (max-width: 359px) {
   .hud, .hud-right { gap: 2px; }
   .hud .mm-pill { padding: 0 4px; letter-spacing: 0; font-weight: 700; }
+}
+
+/* ============================================================================
+   v1.16.0 — 밀당 게이지 · 칩/말풍선 탄성 · 결과 카드 수납 · 320 좁은 폰 · PC 결과 균형
+   ============================================================================ */
+
+/* 밀당 게이지: 남은 턴 하트 (턴이 줄면 방금 쓴 하트가 톡 꺼지고, 마지막 한 턴은 콩닥콩닥) */
+.stat .po-gauge { display: inline-flex; align-items: center; gap: 2px; margin-left: 3px; vertical-align: -2px; }
+.po-gauge .po-h { display: inline-flex; color: #f0c6d5; transition: color .22s ease; }
+.po-gauge .po-h .po-ic { width: 13px; height: 13px; stroke-width: 2.4; fill: transparent; }
+.po-gauge .po-h.on { color: #e0396b; }
+.po-gauge .po-h.on .po-ic { fill: currentColor; }
+.po-gauge .po-h.on.last { color: #b0214e; animation: po-heartbeat .95s ease-in-out infinite; }
+.po-gauge .po-h.pop { animation: po-heartbreak .5s ease-out; }
+.po-gauge.is-gain .po-h.pop { animation: po-heartgain .45s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes po-heartbreak { 0% { transform: scale(1.3); } 38% { transform: scale(.66) rotate(-14deg); } 72% { transform: scale(1.08) rotate(6deg); } 100% { transform: none; } }
+@keyframes po-heartgain { 0% { transform: scale(.4); } 70% { transform: scale(1.3); } 100% { transform: none; } }
+@keyframes po-heartbeat { 50% { transform: scale(1.22); } }
+
+/* 선택 칩: 차례로 톡 튀어오르고, 고르면 체크 배지가 폴짝 */
+.chip.is-in { animation: po-chipin .3s cubic-bezier(.2, 1.5, .4, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+.chip[aria-pressed="true"] { animation: po-chippick .3s cubic-bezier(.2, 1.6, .4, 1); }
+.chip[aria-pressed="true"]::before { animation: po-checkpop .3s cubic-bezier(.2, 1.7, .4, 1); }
+@keyframes po-chipin { 0% { opacity: 0; transform: translateY(9px) scale(.8); } 65% { opacity: 1; transform: translateY(-2px) scale(1.04); } 100% { transform: none; } }
+@keyframes po-chippick { 0% { transform: translateY(0) scale(.95); } 55% { transform: translateY(-4px) scale(1.07); } 100% { transform: translateY(-1px); } }
+@keyframes po-checkpop { 0% { transform: scale(.2); } 65% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+/* 결과 카드: 머리말·도감 줄은 결과가 뜨면 접어 카드를 화면 가운데 크게 */
+.main:has(#result:not([hidden])) > .head { display: none; }
+.main:has(#result:not([hidden])) .po-meta { display: none; }
+.result { gap: 6px; padding: 14px 12px; }
+.result .duo--result .po-face { width: 100px; height: 100px; }
+.result-big { display: flex; align-items: baseline; justify-content: center; gap: 1px; font-size: 56px; line-height: 1; }
+.result-big b { font-size: 54px; font-weight: 900; }
+.result-big small { font-size: 22px; font-weight: 800; color: #8a5468; }
+.result-rank { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.3; }
+.result-rank b { display: inline-block; padding: 1px 12px; border-radius: 999px; background: #ffe1ed; border: 1.5px solid #f3a9c0; color: #8a1a3e; font-size: 15px; font-weight: 900; }
+.result-rank span { font-size: 13.5px; font-weight: 700; color: #7a3553; }
+.result .po-news { padding: 6px 12px; }
+.result .po-next-friend { min-height: 56px; }
+/* 공유 버튼: 도전장이 주 버튼일 때 가운데 「공유하기」는 연분홍으로 구분 */
+.result:has(#dareBtn:not([hidden])) .share .btn:not(.btn--ghost) { background: #ffe4ee; border-color: #e2809c; color: #8a1a3e; box-shadow: 0 4px 0 #e2809c; }
+.share .btn--ghost { color: #5a1836; }
+
+/* 결과 카드 안쪽 여백 다이어트: 390×844에서 카드부터 푸터까지 한 화면에 */
+.app { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+.foot { margin-top: 4px; }
+.result { gap: 4px; padding: 10px 12px 12px; }
+.share { margin-top: 0; }
+.result-next { margin: 0; }
+.cross { margin-top: 0; }
+.result-k { font-size: 20px; }
+.result .duo--result .po-face { width: 92px; height: 92px; }
+.result .po-news { padding: 4px 10px; line-height: 1.4; }
+
+/* PC 가로: 결과 카드도 가운데 640px 두 칸 균형(얼굴·점수 왼쪽, 나머지 오른쪽) */
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 980px) {
+  .app { padding-bottom: 4px; }
+  #result { display: grid; grid-template-columns: 190px minmax(0, 1fr); column-gap: 20px; row-gap: 3px; align-items: center;
+    width: 100%; max-width: 640px; margin: 0 auto; padding: 10px 18px; }
+  #result > * { grid-column: 1 / -1; }
+  #resultTitle { grid-column: 1 / -1; }
+  #resultDuo { grid-column: 1; grid-row: 2 / span 4; justify-self: center; }
+  #resultCheer { grid-column: 2; grid-row: 2; }
+  #resultBig { grid-column: 2; grid-row: 3; }
+  #resultLine { grid-column: 2; grid-row: 4; }
+  #resultMore { grid-column: 2; grid-row: 5; }
+  #result .duo--result .po-face { width: 88px; height: 88px; }
+  #result .mm-btn, #result .share .btn { min-height: 44px; }
+  #result .po-next-friend { min-height: 52px; padding: 4px 12px; }
+  #result .po-news { padding: 3px 10px; }
+  #result .result-next { font-size: 14px; }
+  #result .result-k { font-size: 20px; }
+  #result .po-dare { min-height: 46px; }
+  #result .result-rank b { font-size: 14px; }
+  #result .result-rank span { font-size: 12.5px; }
+}
+
+/* 좁은·낮은 폰(320~639px, 높이 820px 이하): 판·행동·도구·도감이 한 화면에 들어오게 촘촘히 */
+@media (max-width: 639px) and (max-height: 820px) {
+  .app { padding-left: 8px; padding-right: 8px; padding-bottom: 2px; }
+  .head { gap: 0; }
+  .tagline, .legend { display: none; }
+  .title { font-size: 21px; line-height: 1.1; }
+  .quick { margin-top: 2px; }
+  .quick li { min-height: 22px; font-size: 11.5px; padding: 1px 4px; }
+  .quick b { width: 15px; height: 15px; font-size: 10px; }
+  .main, .play { gap: 4px; }
+  .statline { min-height: 44px; }
+  .stat { font-size: 13px; gap: 0 6px; }
+  .stat b { font-size: 16px; }
+  .po-gauge .po-h .po-ic { width: 12px; height: 12px; }
+  .mini { font-size: 13px; padding: 0 7px 0 6px; }
+  .goalline { font-size: 12px; padding: 1px 7px; line-height: 1.25; }
+  .sayline { font-size: 13px; padding: 3px 8px; line-height: 1.3; min-height: 28px; }
+  .play > #board, .play:has(#skillLine:not([hidden])) #board { max-width: none; }
+  #board { width: min(100%, 336px, max(240px, calc(100svh - 400px))); }
+  #board[data-n="6"] { width: min(100%, 336px, max(290px, calc(100svh - 400px))); }
+  .acts { padding: 3px; gap: 4px; min-height: 0; }
+  .chips { gap: 4px 5px; }
+  .chip { gap: 4px; padding: 0 7px 0 5px; min-height: 44px; }
+  .chips-empty { min-height: 44px; font-size: 12.5px; padding: 0 8px; }
+  .chip .chip-ic { width: 20px; height: 20px; }
+  .chip-tx b { font-size: 13.5px; }
+  .chip-tx small { font-size: 9px; }
+  .chip[aria-pressed="true"]::before { width: 15px; height: 15px; background-size: 10px; }
+  .go { min-width: 0; padding: 0 7px 0 6px; min-height: 44px; gap: 4px; }
+  .go .po-ic { width: 16px; height: 16px; }
+  .go b { font-size: 13.5px; }
+  .go small { font-size: 9px; }
+  .tool { min-height: 44px; padding: 0 3px; gap: 3px; }
+  .tool > .po-ic { width: 15px; height: 15px; }
+  .tool .tool-tx b { font-size: 12.5px; }
+  .tool .tool-tx small { font-size: 9px; }
+  .po-meta { gap: 4px; margin-top: 0; }
+  .po-meta-row button { min-height: 44px; font-size: 13px; }
+  .foot { margin-top: 2px; }
+  .foot .mm-foot-note { display: none; }
+  .foot .mm-foot-links a, .foot .linkbtn { font-size: 12px; }
+  .result { padding: 10px 8px; gap: 4px; }
+  .result .duo--result .po-face { width: 84px; height: 84px; }
+  .result .po-news { line-height: 1.35; }
+  .result-big b { font-size: 46px; }
+  .result-big small { font-size: 20px; }
+  .result .po-news { padding: 5px 8px; font-size: 13px; }
+  .result .po-next-friend { min-height: 52px; padding: 5px 8px; gap: 6px; }
+  .result .po-next-friend svg { width: 40px; height: 40px; }
+}
+@media (max-width: 359px) and (max-height: 820px) {
+  .quick li { font-size: 10.5px; white-space: nowrap; }
+  .result .po-next-friend b { font-size: 14px; }
+  .result .po-next-friend small { font-size: 12.5px; }
+}
+
+/* ---------- v1.16.0 후속: 한눈에 규칙 카드 · 첫 턴 링 힌트 · 배경/칸 입체감 ---------- */
+
+/* 한눈에 규칙 카드: 처음 온 사람에게 판 위에 먼저 보여 준다 */
+.po-rules { display: flex; flex-direction: column; gap: 5px; width: 100%; max-width: 420px; margin: 4px auto 0; padding: 9px 12px 11px;
+  border: 2px solid #ffb3c8; border-radius: 20px; background: linear-gradient(180deg, #fff, #fff3f8); box-shadow: 0 5px 0 #ffd1df, 0 12px 22px rgba(201, 42, 92, .12); text-align: left; }
+.po-rules[hidden] { display: none; }
+.po-rules-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.po-rules-t { margin: 0; font-size: 17px; font-weight: 900; color: #8a1a3e; }
+.po-rules-tag { padding: 1px 9px; border-radius: 999px; background: #ffe1ed; color: #8a1a3e; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.po-rules-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.po-rules-list li { display: flex; align-items: center; gap: 8px; }
+.po-rules-art { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: #fff; border: 1.5px solid #ffd1df; box-shadow: 0 2px 0 #ffd1df; }
+.po-rules-art--hatch i { display: block; width: 22px; height: 22px; border-radius: 7px; background: #ffe9f1; background-image: repeating-linear-gradient(135deg, rgba(232, 74, 122, .6) 0 4px, transparent 4px 8px); }
+.po-rules-art--heart svg { width: 22px; height: 22px; fill: #e0396b; stroke: #8a1a3e; stroke-width: 1.4; }
+.po-rules-art--move svg { width: 24px; height: 24px; fill: none; stroke: #c92a5c; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.po-rules-tx { display: flex; flex-direction: column; line-height: 1.22; min-width: 0; }
+.po-rules-tx b { font-size: 14px; font-weight: 900; color: #5a1836; }
+.po-rules-tx small { font-size: 12px; font-weight: 700; color: #7a3553; }
+.po-rules-goal { margin: 0; padding: 4px 8px; border-radius: 10px; background: #fff0f5; font-size: 12.5px; font-weight: 800; color: #8a1a3e; text-align: center; word-break: keep-all; }
+.po-rules-ok { min-height: 44px; font-size: 15px; font-weight: 900; background: #c92a5c; border-color: #c92a5c; color: #fff; box-shadow: 0 4px 0 #8a1a3e; }
+.po-rules-ok:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a1a3e; }
+body.po-showrules .tagline, body.po-showrules .quick, body.po-showrules .main > #duo { display: none; }
+.help-links { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin: 6px 0; font-size: 15px; }
+.help-links .linkbtn { color: #b0214e; }
+
+/* 첫 턴 링 힌트: 처음 안내에서 눌러야 할 행동 칩·확정 버튼에 콩닥콩닥 고리 (위치·크기는 그대로) */
+.chip.is-hint, .go.is-hint { animation: po-hintring 1.15s ease-out infinite; }
+@keyframes po-hintring {
+  0% { box-shadow: 0 4px 0 #f3b6ca, 0 0 0 0 rgba(201, 42, 92, .55); }
+  70% { box-shadow: 0 4px 0 #f3b6ca, 0 0 0 10px rgba(201, 42, 92, 0); }
+  100% { box-shadow: 0 4px 0 #f3b6ca, 0 0 0 0 rgba(201, 42, 92, 0); }
+}
+.go.is-hint { animation-name: po-hintring-go; }
+@keyframes po-hintring-go {
+  0% { box-shadow: 0 5px 0 #8a1a3e, inset 0 2px 0 rgba(255, 255, 255, .25), 0 0 0 0 rgba(201, 42, 92, .6); }
+  70% { box-shadow: 0 5px 0 #8a1a3e, inset 0 2px 0 rgba(255, 255, 255, .25), 0 0 0 12px rgba(201, 42, 92, 0); }
+  100% { box-shadow: 0 5px 0 #8a1a3e, inset 0 2px 0 rgba(255, 255, 255, .25), 0 0 0 0 rgba(201, 42, 92, 0); }
+}
+
+/* 배경: 사탕빛 위에 작은 하트·별 패턴을 옅게 깔아 더 화사하게 (이미지 파일 없이 인라인 SVG) */
+body {
+  background-color: #fff7ec;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%23ff9ec4' fill-opacity='.22'%3E%3Cpath d='M28 26c-5-3.6-6.2-6.8-3.4-8.7 1.6-1 2.8.3 3.4 1.3.6-1 1.8-2.3 3.4-1.3 2.8 1.9 1.6 5.1-3.4 8.7z'/%3E%3Cpath d='M118 102c-5-3.6-6.2-6.8-3.4-8.7 1.6-1 2.8.3 3.4 1.3.6-1 1.8-2.3 3.4-1.3 2.8 1.9 1.6 5.1-3.4 8.7z'/%3E%3C/g%3E%3Cg fill='%23ffd166' fill-opacity='.38'%3E%3Cpath d='M112 22l2 4.6 4.8 2-4.8 2-2 4.6-2-4.6-4.8-2 4.8-2z'/%3E%3Cpath d='M34 108l1.6 3.6 3.8 1.6-3.8 1.6-1.6 3.6-1.6-3.6-3.8-1.6 3.8-1.6z'/%3E%3C/g%3E%3Cg fill='%237dd3fc' fill-opacity='.3'%3E%3Ccircle cx='78' cy='60' r='3'/%3E%3Ccircle cx='146' cy='52' r='2.2'/%3E%3Ccircle cx='62' cy='142' r='2.6'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 12% 8%, rgba(255, 214, 102, .55) 0 90px, transparent 91px),
+    radial-gradient(circle at 88% 16%, rgba(125, 211, 252, .45) 0 80px, transparent 81px),
+    radial-gradient(circle at 82% 88%, rgba(255, 158, 196, .4) 0 110px, transparent 111px),
+    linear-gradient(180deg, #ffe4f0 0%, #fff7e8 52%, #e8fbff 100%);
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-size: 160px 160px, auto, auto, auto, auto;
+  background-attachment: scroll, scroll, scroll, scroll, fixed;
+}
+
+/* 칸: 유리처럼 반짝이는 윗면 광택 + 어장 거품 반짝임 */
+#board .mmg-cell:not(.po-rock):not(.po-pit) { background-image: linear-gradient(155deg, rgba(255, 255, 255, .9) 0%, rgba(255, 255, 255, .25) 32%, rgba(255, 255, 255, 0) 52%); }
+#board .po-pit::after { content: ''; position: absolute; inset: 14% 16% 26%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 26% 32%, rgba(255, 255, 255, .7) 0 1.6px, transparent 2.2px), radial-gradient(circle at 66% 46%, rgba(255, 255, 255, .5) 0 1.2px, transparent 1.8px);
+  animation: po-bubble 3.2s ease-in-out infinite; }
+@keyframes po-bubble { 50% { opacity: .35; transform: translateY(-1px); } }
+#board .po-rock { background-position: 50% 22%, 0 0; }
+#board .po-rock::after { content: ''; position: absolute; top: 5px; left: 6px; width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .55); pointer-events: none; }
+
+/* 결과 카드: 종이 스티커 위에 살짝 반짝이 */
+.result-big b { background: linear-gradient(180deg, #e0246a, #b3124f); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+@media (max-width: 359px) {
+  .po-rules { padding: 7px 9px 9px; gap: 4px; }
+  .po-rules-t { font-size: 15px; }
+  .po-rules-art { width: 28px; height: 28px; }
+  .po-rules-art--hatch i { width: 18px; height: 18px; }
+  .po-rules-art--heart svg { width: 18px; height: 18px; }
+  .po-rules-art--move svg { width: 20px; height: 20px; }
+  .po-rules-tx b { font-size: 12.5px; }
+  .po-rules-tx small { font-size: 11px; }
+  .po-rules-goal { font-size: 11.5px; padding: 3px 6px; }
+  .po-rules-ok { min-height: 44px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip.is-hint, .go.is-hint, #board .po-pit::after { animation: none; }
 }

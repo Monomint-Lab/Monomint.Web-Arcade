@@ -1,4 +1,4 @@
-/* 밀당 v1.10.0 손맛·도감·출석·도전장 — node --test tools/monomint/tests/pushover_extra.test.js */
+/* 밀당 v1.16.0 손맛·도감·출석·도전장 — node --test tools/monomint/tests/pushover_extra.test.js */
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
@@ -128,4 +128,51 @@ test('styles: no @keyframes name is defined twice (a later one silently replaces
   const css = ['style.css', 'extra.css'].map(f => require('node:fs').readFileSync(path.join(app, f), 'utf8')).join('\n');
   const names = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1]);
   assert.deepStrictEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+});
+
+test('v1.16.0: EN share reads turn/turns right and the turn gauge is wired', () => {
+  const fs = require('node:fs');
+  const o = { mode: 'daily', en: true, date: '2026-12-30', turns: 1, par: 3, undos: 0, rank: 'x', ending: '', streak: 0, found: 0, total: 20, url: 'https://x.test/?d=2026-12-30&t=1' };
+  assert.match(Share.text(o), /in 1 turn —/);
+  assert.match(Share.text({ ...o, turns: 2 }), /in 2 turns —/);
+  const html = fs.readFileSync(path.join(app, 'index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(app, 'game.js'), 'utf8');
+  const css = fs.readFileSync(path.join(app, 'extra.css'), 'utf8');
+  assert.match(html, /id="turnGauge"/);
+  assert.match(html, /v1\.16\.0/);
+  assert.match(js, /VER = '1\.16\.0'/);
+  assert.match(js, /function renderGauge\(/);
+  assert.match(css, /\.po-gauge \.po-h\.on\.last/);
+});
+
+test('v1.16.0: a stale or half-written saved run is rejected, not restored into a dead board', () => {
+  const fs = require('node:fs');
+  const src = fs.readFileSync(path.join(app, 'game.js'), 'utf8');
+  const validRun = new Function(src.match(/function validRun[\s\S]*?\n  }\n/)[0] + 'return validRun;')();
+  const p = daily.puzzles[0], good = E.turn(E.create(p), E.WAIT).state;
+  const mk = (st) => ({ id: p.id, mode: 'daily', date: '2026-12-30', st, saves: [{ st: E.create(p) }] });
+  assert.strictEqual(validRun(mk(good), p, 'daily', '2026-12-30'), true);
+  const { order, ...noOrder } = good;
+  assert.strictEqual(validRun(mk(noOrder), p, 'daily', '2026-12-30'), false);
+  assert.strictEqual(validRun(mk({ ...good, order: undefined }), p, 'daily', '2026-12-30'), false);
+  assert.strictEqual(validRun(mk({ id: p.id, turns: p.turns, turn: 1, units: {}, guard: {} }), p, 'daily', '2026-12-30'), false);
+  assert.strictEqual(validRun(mk({ ...good, units: { ...good.units, zz: { r: 0, c: 0, hp: 1 } } }), p, 'daily', '2026-12-30'), false);
+  assert.strictEqual(validRun(mk({ ...good, units: { ...good.units, a1: { r: 99, c: 1, hp: 1, atk: null } } }), p, 'daily', '2026-12-30'), false);
+  assert.strictEqual(validRun(mk({ ...good, goal: 'survive' }), p, 'daily', '2026-12-30'), false);
+  assert.strictEqual(validRun(mk({ ...good, board: ['....'] }), p, 'daily', '2026-12-30'), false);
+  assert.strictEqual(validRun({ ...mk(good), saves: [{ st: noOrder }] }, p, 'daily', '2026-12-30'), false);
+  assert.strictEqual(validRun({ ...mk(good), saves: 'nope' }, p, 'daily', '2026-12-30'), false);
+});
+
+test('v1.16.0: the rules card is in the markup with KO and EN text', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(path.join(app, 'index.html'), 'utf8');
+  const src = fs.readFileSync(path.join(app, 'i18n.js'), 'utf8');
+  const box = {}; new Function('window', src)(box);
+  assert.match(html, /id="ruleCard"/);
+  assert.match(html, /id="ruleOk"/);
+  for (const k of ['rules.title', 'rules.tag', 'rules.1.b', 'rules.1.s', 'rules.2.b', 'rules.2.s', 'rules.3.b', 'rules.3.s', 'rules.goal', 'rules.ok', 'rules.again']) {
+    assert.ok(box.MM_I18N.ko[k], 'ko ' + k);
+    assert.ok(box.MM_I18N.en[k], 'en ' + k);
+  }
 });

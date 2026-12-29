@@ -68,8 +68,8 @@ test('처음 3판: stage 3 opens gentler than 4, and after-win tips point at 모
 
 test('v1.28.0 고칠 곳: troop colours, fixed wide menu, folded treasures, stats that grow, strengthen after a win, tuned stratagems', () => {
   const T = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8'), C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
-  assert.strictEqual(E.VERSION, '1.28.0');
-  assert.ok(/var TROOP_ROBE = \{/.test(T) && T.includes("robe: TROOP_ROBE[id] || NAT[nat].A, hat: 'helm', hc: NAT[nat].A"), 'troops wear their own colour, the nation is on the helmet');
+  assert.ok(/^1\.(2[89]|[3-9]\d)\.\d+$/.test(E.VERSION));
+  assert.ok(/var TROOP_TONE = \{/.test(T) && T.includes("robe: lt(NAT[nat].A, TROOP_TONE[id] || 1), hat: 'helm', hc: NAT[nat].A"), 'v1.29.0: a side wears its nation colour, each troop a shade of it');
   assert.ok(!T.includes('rx="6" ry="3.6" fill="\' + lt(P[1], .85)'), 'no ink-ringed road stones');
   assert.ok(C.includes('.stages .stage-btn.is-on.is-clear { background: url('), 'a picked cleared place keeps its banner');
   assert.ok(C.includes('.stages .stage-btn.is-locked.is-far::before'), 'far locks are smaller');
@@ -99,4 +99,27 @@ test('v1.28.0 밸런스: levels are needed after the first three places, Guan Yu
     while (!b.over && b.t < 240) b.step(1 / 20); if (b.winner === 0) w++; } return w; };
   const w1 = play(1), wl = play(st.lv);
   assert.ok(w1 <= 6 && wl >= w1 + 4, 'place 8: Lv1 won ' + w1 + ' of 20, Lv' + st.lv + ' won ' + wl);
+});
+
+test('v1.29.0: motion follows the in-game switch, one colour per side, centred menu, 군량밭, three new fields in every chapter, stories', () => {
+  const T = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8'), C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D2 = window.MM_I18N;
+  assert.strictEqual(E.VERSION, '1.29.0');
+  assert.ok(G.includes("var OS_CALM = !!(window.matchMedia") && G.includes('var REDUCED = false, NOSHAKE = OS_CALM;') && G.includes('setCalm(rec.calm);'), 'the phone setting alone does not make the game still');
+  assert.ok(G.includes('function kick(n) { if (!NOSHAKE)') && G.includes('if (flash > 0 && !NOSHAKE)'), 'but it does stop shakes and flashes');
+  assert.ok(H.includes('id="pCalmBtn"') && D2.ko.calmLabel && D2.en.calmLabel, 'an in-game 움직임 줄이기 switch');
+  assert.ok(C.includes('html.mm-calm .gm-roll') && !/@media \(prefers-reduced-motion: reduce\)/.test(C), 'game motion CSS follows the switch');
+  assert.ok(G.includes("k: 'slash'") && G.includes("k: 'kring'"), 'slash crescent and fall ring');
+  assert.ok(/var TROOP_TONE = \{/.test(T) && !/robe: '#/.test(T.slice(T.indexOf('var SOLDIER = {'), T.indexOf('var TROOP_TONE'))), 'no soldier overrides its side colour');
+  assert.ok(C.includes('.app .bnav-item { grid-template-columns: minmax(0, 1fr);'), 'menu lines centre in the tile');
+  assert.ok(!/둔전/.test(D2.ko.farmTile) && D2.ko.farmTile.includes('군량밭') && !fs.readFileSync(path.join(APP, 'index.html'), 'utf8').includes('둔전'), '둔전 is now 군량밭');
+  const STAGES = Function('"use strict"; return ' + G.match(/var STAGES = (\[[\s\S]*?\]);/)[1])();
+  for (const f of ['plain', 'forest', 'marsh']) {
+    assert.ok(E.FIELD_IDS.includes(f) && D2.ko['field.' + f] && D2.en['field.' + f + '.desc'], f);
+    for (let ch = 1; ch <= 5; ch++) assert.ok(STAGES.some((s) => s.ch === ch && s.field === f), f + ' in chapter ' + ch);
+  }
+  for (let n = 1; n <= 24; n++) assert.ok(D2.ko['story.' + n + '.1'] && D2.en['story.' + n + '.2'], 'story ' + n);
+  for (const u of U.UNITS.filter((x) => x.tier !== 'soldier')) assert.ok(D2.ko['bio.' + u.id] && D2.en['bio.' + u.id], 'bio ' + u.id);
+  const GD = fs.readFileSync(path.join(APP, 'guide.html'), 'utf8');
+  for (const st of STAGES) assert.ok(new RegExp('<tr><td>' + st.n + ' [^<]*</td><td>' + st.year + '</td><td>' + D2.ko['field.' + st.field] + '</td>(?:<td>[^<]*</td>){2}<td>' + st.lv + '</td></tr>').test(GD), 'guide row ' + st.n);
 });

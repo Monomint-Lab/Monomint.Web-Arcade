@@ -63,8 +63,8 @@ PAGES = (
     {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.2.0"},
     {"path": "apps/14-perfect-moment/", "label": "/apps/14-perfect-moment/", "pill": "v1.1.0"},
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.1.0"},
-    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.28.0"},
-    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.28.0"},
+    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.29.0"},
+    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.29.0"},
     {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.16.0"},
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.16.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
@@ -2781,6 +2781,11 @@ def run(live=False):
                 page.evaluate("() => window.__samguk.setSeed(15)")
                 page.locator("#startBtn").click()
                 page.wait_for_timeout(200)
+                # v1.29.0: the first time a place is played, a short story card comes first; a real click goes on
+                sg["story"] = page.locator("#storyOv").is_visible()
+                if sg["story"]:
+                    page.locator("#storyBtn").click()
+                    page.wait_for_timeout(200)
                 # v1.5.0: the first battle opens a one-time guide; a real click closes it
                 sg["coach"] = page.evaluate("() => window.__samguk.state().coach")
                 page.locator("#coachBtn").click()

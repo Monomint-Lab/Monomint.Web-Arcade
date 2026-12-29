@@ -802,8 +802,7 @@ test('v1.11.0 gacha film: lever, roll, grade steps, pop, entrance; capsule sound
   assert.ok(G.includes("$('gGrid').addEventListener('click'"), 'a tap on the grid skips the drops too');
   assert.ok(/if \(REDUCED\) \{ reveal\(\); return; \}/.test(G), 'reduced motion goes straight to the result');
   for (const k of ['@keyframes gm-roll', '@keyframes gm-ring', '@keyframes g-pillar', '@keyframes gc-drop']) assert.ok(C.includes(k), k);
-  const tail = C.slice(C.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
-  assert.ok(tail.includes('.gm-roll') && tail.includes('.gc-cap'), 'reduced motion stops the film');
+  assert.ok(C.includes('html.mm-calm .gm-roll') && C.includes('html.mm-calm .gc-cap'), 'the in-game 움직임 줄이기 switch stops the film (v1.29.0: the phone setting alone no longer does)');
   for (const u of U.UNITS.filter((x) => x.tier === 'legend')) assert.ok(u.lineKo && u.lineEn, u.id + ' has a line in both languages');
 });
 

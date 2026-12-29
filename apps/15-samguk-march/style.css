@@ -917,13 +917,12 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   .codex { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .btn-main, .btn-ghost, .d-btn, .chip-btn { transition: none; }
-  .btn-main:active { transform: none; }
-  .event-banner, .event-banner.is-boss, .is-press, .g-reveal.is-anim canvas, .g-card.is-anim, .g-flash.is-on, .tool-btn.is-ready .t-ring,
-  .result-stars, .result-title, .g-rays, .g-back, .g-reveal.is-anim .g-spark { animation: none; }
-  .hp-bar i { transition: none; }
-}
+/* v1.29.0: game motion follows the in-game 움직임 줄이기 switch (html.mm-calm); the phone setting alone only stops shakes, flashes and the two decorative loops */
+html.mm-calm .btn-main, html.mm-calm .btn-ghost, html.mm-calm .d-btn, html.mm-calm .chip-btn { transition: none; }
+html.mm-calm .btn-main:active { transform: none; }
+html.mm-calm .event-banner, html.mm-calm .event-banner.is-boss, html.mm-calm .is-press, html.mm-calm .g-reveal.is-anim canvas, html.mm-calm .g-card.is-anim, html.mm-calm .g-flash.is-on, html.mm-calm .tool-btn.is-ready .t-ring, html.mm-calm .result-stars, html.mm-calm .result-title, html.mm-calm .g-rays, html.mm-calm .g-back, html.mm-calm .g-reveal.is-anim .g-spark { animation: none; }
+html.mm-calm .hp-bar i { transition: none; }
+
 
 /* v1.6.0: the shared "another game" links under the result, in this game's parchment colours
    (the shared dark card left dark ink on a dark card) */
@@ -979,7 +978,9 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .keep-pic:not([src]) { visibility: hidden; }
 .keep-pic.is-grow { animation: keepGrow .7s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes keepGrow { 0% { transform: scale(.82); filter: brightness(1.7); opacity: .3; } 60% { transform: scale(1.04); filter: brightness(1.15); opacity: 1; } 100% { transform: none; filter: none; } }
-@media (prefers-reduced-motion: reduce) { .keep-pic.is-grow { animation: none; } }
+/* v1.29.0: game motion follows the in-game 움직임 줄이기 switch (html.mm-calm); the phone setting alone only stops shakes, flashes and the two decorative loops */
+html.mm-calm .keep-pic.is-grow { animation: none; }
+
 .p-btn {
   flex: none;
   margin-left: auto;
@@ -1194,12 +1195,11 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
   .s-btn { grid-column: 1 / -1; width: 100%; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .btn-ghost, .link-btn, .stage-btn, .u-card, .slot, .d-btn, .tool-btn, .s-btn, .lv-btn, .d-act, .chip-btn, .p-btn, .s-card, .g-btns button { transition: none; }
-  .is-in-anim { animation: none; }
-  .btn-ghost:active, .stage-btn:active, .u-card:active, .slot:active, .d-btn:active, .tool-btn:active, .lv-btn:active, .d-act:active,
-  .link-btn:active, .chip-btn:active, .p-btn:active, .s-btn:active { transform: none; }
-}
+/* v1.29.0: game motion follows the in-game 움직임 줄이기 switch (html.mm-calm); the phone setting alone only stops shakes, flashes and the two decorative loops */
+html.mm-calm .btn-ghost, html.mm-calm .link-btn, html.mm-calm .stage-btn, html.mm-calm .u-card, html.mm-calm .slot, html.mm-calm .d-btn, html.mm-calm .tool-btn, html.mm-calm .s-btn, html.mm-calm .lv-btn, html.mm-calm .d-act, html.mm-calm .chip-btn, html.mm-calm .p-btn, html.mm-calm .s-card, html.mm-calm .g-btns button { transition: none; }
+html.mm-calm .is-in-anim { animation: none; }
+html.mm-calm .btn-ghost:active, html.mm-calm .stage-btn:active, html.mm-calm .u-card:active, html.mm-calm .slot:active, html.mm-calm .d-btn:active, html.mm-calm .tool-btn:active, html.mm-calm .lv-btn:active, html.mm-calm .d-act:active, html.mm-calm .link-btn:active, html.mm-calm .chip-btn:active, html.mm-calm .p-btn:active, html.mm-calm .s-btn:active { transform: none; }
+
 .s-btn.is-buy { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 84px; padding: 4px 10px; border-radius: 14px; line-height: 1.15; }
 .s-btn.is-buy b { font-size: 16px; font-weight: 900; }
 .s-btn.is-buy span { font-size: 14px; font-weight: 800; color: #5A3A00; }
@@ -1326,11 +1326,11 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .more-guide a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; color: var(--sub); font-size: 15px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 .more-guide a:hover { color: var(--ink); }
 
-@media (prefers-reduced-motion: reduce) {
-  .tip { animation: none; }
-  .more-card, .more-cross.mm-cross.mm-cross a { transition: none; }
-  .more-card:active, .more-cross.mm-cross.mm-cross a:active { transform: none; }
-}
+/* v1.29.0: game motion follows the in-game 움직임 줄이기 switch (html.mm-calm); the phone setting alone only stops shakes, flashes and the two decorative loops */
+html.mm-calm .tip { animation: none; }
+html.mm-calm .more-card, html.mm-calm .more-cross.mm-cross.mm-cross a { transition: none; }
+html.mm-calm .more-card:active, html.mm-calm .more-cross.mm-cross.mm-cross a:active { transform: none; }
+
 
 /* ---------- v1.10.0 UI batch ----------
    Trading-card hero bubbles and detail panel, bond cards with whole faces and their steps, the codex bar,
@@ -1561,10 +1561,9 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .adm-chk input { width: 22px; height: 22px; accent-color: #5B36B8; }
 .adm-out { min-height: 44px; border: 2px solid #5B36B8; border-radius: 10px; background: #FFFFFF; color: #5B36B8; font: inherit; font-size: 15px; font-weight: 900; cursor: pointer; }
 
-@media (prefers-reduced-motion: reduce) {
-  .btn-main::after, .g-pull::after, .g-ticket::after, .em-flag, .em-sun, .title-wrap .title,
-  .g-machine.is-rolling .gm-svg, .g-machine.is-rolling .gm-lever, .gm-roll, .gm-ball, .gm-wob, .gm-caps, .gm-ring, .gm-glow, .g-pillar, .g-line, .gc-cap, .g-reveal.is-entrance canvas, .g-reveal.is-entrance .g-plate, .cx-track > i { animation: none; transition: none; }
-}
+/* v1.29.0: game motion follows the in-game 움직임 줄이기 switch (html.mm-calm); the phone setting alone only stops shakes, flashes and the two decorative loops */
+html.mm-calm .btn-main::after, html.mm-calm .g-pull::after, html.mm-calm .g-ticket::after, html.mm-calm .em-flag, html.mm-calm .em-sun, html.mm-calm .title-wrap .title, html.mm-calm .g-machine.is-rolling .gm-svg, html.mm-calm .g-machine.is-rolling .gm-lever, html.mm-calm .gm-roll, html.mm-calm .gm-ball, html.mm-calm .gm-wob, html.mm-calm .gm-caps, html.mm-calm .gm-ring, html.mm-calm .gm-glow, html.mm-calm .g-pillar, html.mm-calm .g-line, html.mm-calm .gc-cap, html.mm-calm .g-reveal.is-entrance canvas, html.mm-calm .g-reveal.is-entrance .g-plate, html.mm-calm .cx-track > i { animation: none; transition: none; }
+
 .tip.is-over::after { display: none; }
 .tip--card { max-height: calc(100vh - 16px); overflow-y: auto; }
 /* the bust stands above the tier ribbon instead of under it, so the chin is never covered */
@@ -1604,7 +1603,9 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .aw-ok { min-width: 140px; }
 @keyframes aw-pop { from { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.05); opacity: 1; } }
 @keyframes aw-spin { from { transform: rotate(0) scale(.3); opacity: 0; } 30% { opacity: 1; } to { transform: rotate(90deg) scale(1); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .aw-card, .aw-rays { animation: none; } }
+/* v1.29.0: game motion follows the in-game 움직임 줄이기 switch (html.mm-calm); the phone setting alone only stops shakes, flashes and the two decorative loops */
+html.mm-calm .aw-card, html.mm-calm .aw-rays { animation: none; }
+
 
 /* ---------- v1.11.0: the gacha film (lever → roll → grade steps → pop → entrance) ----------
    Everything moves with transform and opacity only, so it stays smooth on slow phones. */
@@ -1673,12 +1674,11 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .g-grid.is-done .g-card, .g-grid.is-done .g-card canvas, .g-grid.is-done .g-card > span { animation: none; }
 @keyframes gc-drop { from { opacity: 0; transform: translateY(-36px); } to { opacity: 1; transform: none; } }
 @keyframes gc-open { to { opacity: 0; transform: scale(1.6); } }
-@media (prefers-reduced-motion: reduce) {
-  .pp { animation: none; }
-  .g-machine.is-rolling .gm-svg, .g-machine.is-rolling .gm-lever, .g-machine.is-rolling .gm-caps, .gm-roll, .gm-ball, .gm-wob, .gm-ring.is-on, .gm-glow,
-  .g-pillar, .g-line, .gc-cap, .g-reveal.is-entrance canvas, .g-reveal.is-entrance .g-plate, .g-grid.is-seq .g-card canvas, .g-grid.is-seq .g-card > span { animation: none; }
-  .gc-cap { display: none; }
-}
+/* v1.29.0: game motion follows the in-game 움직임 줄이기 switch (html.mm-calm); the phone setting alone only stops shakes, flashes and the two decorative loops */
+html.mm-calm .pp { animation: none; }
+html.mm-calm .g-machine.is-rolling .gm-svg, html.mm-calm .g-machine.is-rolling .gm-lever, html.mm-calm .g-machine.is-rolling .gm-caps, html.mm-calm .gm-roll, html.mm-calm .gm-ball, html.mm-calm .gm-wob, html.mm-calm .gm-ring.is-on, html.mm-calm .gm-glow, html.mm-calm .g-pillar, html.mm-calm .g-line, html.mm-calm .gc-cap, html.mm-calm .g-reveal.is-entrance canvas, html.mm-calm .g-reveal.is-entrance .g-plate, html.mm-calm .g-grid.is-seq .g-card canvas, html.mm-calm .g-grid.is-seq .g-card > span { animation: none; }
+html.mm-calm .gc-cap { display: none; }
+
 .g-machine.is-rolling .gm-skip { position: absolute; left: 0; right: 0; bottom: 0; }
 
 /* ---------- v1.12.0 출전 준비 · six slots · two skill tiles · one stratagem tile · enemy temperament ---------- */
@@ -1918,11 +1918,12 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 @keyframes sbPop { 0% { transform: translate(-50%, -50%) scale(.8); } 60% { transform: translate(-50%, -50%) scale(1.24); } 100% { transform: translate(-50%, -50%) scale(1.12); } }
 @keyframes sbShake { 0%, 100% { transform: translate(-50%, -50%); } 20% { transform: translate(calc(-50% - 5px), -50%); } 40% { transform: translate(calc(-50% + 5px), -50%); } 60% { transform: translate(calc(-50% - 3px), -50%); } 80% { transform: translate(calc(-50% + 3px), -50%); } }
 @keyframes mtIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
-@media not (prefers-reduced-motion: no-preference) {   /* = reduced motion; written this way so the film check keeps reading the older block */
-  .stages .stage-btn:active, .stages .stage-btn.is-on:active { transform: translate(-50%, -50%); }
-  .stages .stage-btn.is-on { transform: translate(-50%, -50%); }
-  .stages .stage-btn.is-pop, .stages .stage-btn.is-shake, .stages .stage-btn.is-next::after, .map-toast.is-in { animation: none; }
-}
+/* v1.29.0: game motion follows the in-game 움직임 줄이기 switch (html.mm-calm); the phone setting alone only stops shakes, flashes and the two decorative loops */
+/* = reduced motion; written this way so the film check keeps reading the older block */
+html.mm-calm .stages .stage-btn:active, html.mm-calm .stages .stage-btn.is-on:active { transform: translate(-50%, -50%); }
+html.mm-calm .stages .stage-btn.is-on { transform: translate(-50%, -50%); }
+html.mm-calm .stages .stage-btn.is-pop, html.mm-calm .stages .stage-btn.is-shake, html.mm-calm .stages .stage-btn.is-next::after, html.mm-calm .map-toast.is-in { animation: none; }
+
 /* v1.25.0 로비 정리: 장 제목 줄에 별 진행, 고른 곳 카드, 출진 준비를 카드 타일로 */
 .ch-row { position: relative; align-items: flex-start; }
 .ch-prog { order: 3; flex: 1 1 100%; display: flex; align-items: center; gap: 8px; margin: 0 2px; font-size: 15px; color: var(--sub); }
@@ -1952,7 +1953,9 @@ canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 .rs-star.is-got { color: var(--gold); text-shadow: 0 3px 0 #8A5A08, 0 0 14px rgba(240, 192, 64, .55); }
 .rs-star:nth-child(2) { font-size: 58px; margin-top: -8px; }
 @keyframes rsIn { from { opacity: 0; transform: translateY(-26px) scale(1.8) rotate(-20deg); } 70% { transform: translateY(2px) scale(.92); } to { opacity: 1; transform: none; } }
-@media not (prefers-reduced-motion: no-preference) { .rs-star { animation: none; } }
+/* v1.29.0: game motion follows the in-game 움직임 줄이기 switch (html.mm-calm); the phone setting alone only stops shakes, flashes and the two decorative loops */
+html.mm-calm .rs-star { animation: none; }
+
 
 /* v1.25.0 밤의 군막 테마 마무리: 등급 빛은 어둡게 섞고, 금빛 버튼은 금색 위 짙은 글자 */
 .hc-top { background: linear-gradient(color-mix(in srgb, var(--tl, #3A4A63) 26%, #151E2B), #151E2B 80%); }
@@ -2255,7 +2258,9 @@ button.hub-tile:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 1
 .stages .stage-btn:not(.is-locked):not([disabled]):active { transform: translate(-50%, -50%) scale(.92); box-shadow: none; }
 .stages .stage-btn.is-on:not(.is-locked):not([disabled]):active { transform: translate(-50%, -50%) scale(1.06); }
 .stages .stage-btn--wei:not(.is-locked), .stages .stage-btn--wu:not(.is-locked) { box-shadow: none; }
-@media not (prefers-reduced-motion: no-preference) { .stages .stage-btn:not(.is-locked).is-on { transform: translate(-50%, -50%); } }
+/* v1.29.0: game motion follows the in-game 움직임 줄이기 switch (html.mm-calm); the phone setting alone only stops shakes, flashes and the two decorative loops */
+html.mm-calm .stages .stage-btn:not(.is-locked).is-on { transform: translate(-50%, -50%); }
+
 
 /* ---------- v1.25.0 색 정리 (대표님 12-28 16:11 "디자이너답게") ----------
    화면 틀은 세 색만: 남색(글자·외곽선) · 파랑(판·바탕) · 금(주 버튼·진행·별). 빨강은 알림 배지와 적 표시에만.
@@ -2426,7 +2431,9 @@ button.hub-tile:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 1
 @keyframes bcIn { 0% { opacity: 0; transform: translateX(-40%); } 18% { opacity: 1; transform: translateX(0); } 82% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(30%); } }
 @keyframes bcFade { 0% { opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
 .boss-cut.is-on { animation: bcIn 1.9s ease-out both; }
-@media not (prefers-reduced-motion: no-preference) { .boss-cut.is-on { animation: bcFade 1.9s linear both; } }
+/* v1.29.0: game motion follows the in-game 움직임 줄이기 switch (html.mm-calm); the phone setting alone only stops shakes, flashes and the two decorative loops */
+html.mm-calm .boss-cut.is-on { animation: bcFade 1.9s linear both; }
+
 /* v1.27.0 장수 진화 */
 .star-box { display: grid; gap: 6px; margin-top: 10px; padding: 10px; border: 2px solid #B5780A; border-radius: var(--radius-md); background: linear-gradient(180deg, #FFFBEA, #FFF0BF); }
 .star-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -2490,3 +2497,31 @@ button.hub-tile:active { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 1
 .btn-ico--home::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 15h4v-4h3v4h10v-4h3v4h4v13H4z' fill='%23FFE9A8' stroke='%2324324A' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M9 11L16 4l7 7z' fill='%234A7FD8' stroke='%2324324A' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M13 28v-6a3 3 0 0 1 6 0v6z' fill='%237A4A24' stroke='%2324324A' stroke-width='2'/%3E%3C/svg%3E"); }
 .result-actions .btn-ghost, #strengthenBtn { min-height: 52px; font-weight: 900; }
 #strengthenBtn { border-color: #B5780A; background: linear-gradient(180deg, #FFFBEA, #FFE7A6); color: #4A3000; }
+
+/* v1.29.0 휴대폰 '애니메이션 줄이기': the two decorative loops and the bobbing pulse stop; battle, recruit film and hits keep playing (the in-game switch stops them) */
+@media not (prefers-reduced-motion: no-preference) { .stages .stage-btn.is-next::after, .g-pull::after, .g-ticket::after { animation: none; } }
+
+/* v1.29.0 아래 메뉴 글씨 쏠림: the tile's one grid column was only as wide as its widest line and sat at the left,
+   so every icon and label leaned about 9px left on Android widths. The column now fills the tile and each line centres in it. */
+.app .bnav-item { grid-template-columns: minmax(0, 1fr); justify-content: stretch; justify-items: center; text-align: center; }
+.app .bnav-item > * { justify-self: center; max-width: 100%; }
+
+/* v1.29.0 장수도감 이야기 */
+.app .hc-bio { margin: 10px 0 0; padding: 12px 14px; border: 2px solid var(--edge, #1C2A44); border-radius: 14px; background: #FFFBEA; color: #2B2118; text-align: left; }
+.app .hc-bio-h { display: block; margin: 0 0 4px; font-size: 14px; font-weight: 900; color: #8A5A12; }
+.app .hc-bio p { margin: 0; font-size: 16px; line-height: 1.5; }
+
+/* v1.29.0 출진 전 이야기 */
+.story-ov { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(14, 26, 48, .62); }
+.story-ov[hidden] { display: none; }
+.story-card { width: 100%; max-width: 380px; padding: 18px 16px 16px; border: 3px solid var(--edge, #1C2A44); border-radius: 18px; background: #FFFBEA; box-shadow: 0 6px 0 rgba(0, 0, 0, .25); color: #2B2118; }
+.story-kicker { margin: 0; font-size: 14px; font-weight: 900; color: #8A5A12; }
+.story-title { margin: 2px 0 10px; font-size: 20px; font-weight: 900; }
+.story-lines { display: grid; gap: 10px; margin-bottom: 14px; }
+.st-line { display: flex; gap: 10px; align-items: flex-start; }
+.st-line p { margin: 0; font-size: 16px; line-height: 1.5; }
+.st-line:not(.is-hero) p { color: #4A3A28; }
+.st-line.is-hero .st-text { flex: 1; padding: 8px 12px; border: 2px solid #E2CFA0; border-radius: 12px; background: #FFFFFF; }
+.st-face { flex: none; width: 56px; height: 56px; border: 2px solid var(--edge, #1C2A44); border-radius: 50%; background: #DCEBFF; object-fit: cover; object-position: center 20%; }
+.st-who { display: block; font-size: 14px; font-weight: 900; color: #1C4F8A; }
+.story-card .btn-main { width: 100%; }

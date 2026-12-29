@@ -395,34 +395,35 @@
     spear: { wpn: 'spear' },
     swordsman: { wpn: 'dao', shield: 'round' },
     pikeman: { wpn: 'spear', hat: 'scarf' },
-    rattan: { wpn: 'dao', shield: 'rattan', hat: 'bald', robe: '#B8893F', skin: SKIN },
+    rattan: { wpn: 'dao', shield: 'rattan', hat: 'bald', skin: SKIN },
     archer: { wpn: 'bow' },
     crossbow: { wpn: 'xbow' },
     repeater: { wpn: 'rxbow', hat: 'scarf' },
-    firearrow: { wpn: 'bow', flame: 1, hat: 'scarf', hc: '#E06A12' },
+    firearrow: { wpn: 'bow', flame: 1, hat: 'scarf' },
     cavalry: { wpn: 'spear', horse: '#8A5A33' },
     lightcav: { wpn: 'sword', hat: 'scarf', horse: '#C9A06A' },
     horsearcher: { wpn: 'bow', horse: '#5A3A22' },
     ironcav: { wpn: 'ji', horse: '#6A7480', mane: '#2B2118' },
-    drummer: { wpn: 'stick', shield: 'drum', hat: 'scarf', hc: '#C0392B' },
-    medic: { wpn: 'none', shield: 'gourd', hat: 'bun', robe: '#E8E0CC' },
-    taoist: { wpn: 'fan', hat: 'bun', robe: '#5B4A8A' },
-    fireman: { wpn: 'torch', hat: 'scarf', hc: '#E06A12' },
+    drummer: { wpn: 'stick', shield: 'drum', hat: 'scarf' },
+    medic: { wpn: 'none', shield: 'gourd', hat: 'bun' },
+    taoist: { wpn: 'fan', hat: 'bun' },
+    fireman: { wpn: 'torch', hat: 'scarf' },
     shieldman: { wpn: 'sword', shield: 'round' },
     bigshield: { wpn: 'dao', shield: 'tower' },
-    bodyguard: { wpn: 'axe', shield: 'round', hat: 'scarf', hc: GOLD },
+    bodyguard: { wpn: 'axe', shield: 'round', hat: 'scarf' },
     halberdier: { wpn: 'ji', shield: 'round' }
   };
-  /* v1.28.0 병사 색: each kind of troop has its own coat, so the line reads at a glance; the nation stays on the helmet */
-  var TROOP_ROBE = {
-    spear: '#D07A3A', swordsman: '#A85A32', pikeman: '#C9543F', rattan: '#B8893F',
-    archer: '#8B6BC2', crossbow: '#6F55A8', repeater: '#9A7AD0', firearrow: '#7A5AB0',
-    cavalry: '#2F8F8A', lightcav: '#4FB0A0', horsearcher: '#3A8A9A', ironcav: '#5A6470',
-    drummer: '#C2963A', medic: '#E8E0CC', taoist: '#5B4A8A', fireman: '#D0603A',
-    shieldman: '#7A8494', bigshield: '#5E6876', bodyguard: '#B08A3A', halberdier: '#6A7486'
+  /* v1.29.0 병사 색: the whole side wears its own nation's colour (helmet, coat and armour), as 대표님 asked;
+     a kind of troop is a lighter or darker shade of it, and its weapon, shield and hat tell it apart */
+  var TROOP_TONE = {
+    spear: 1, swordsman: 0.82, pikeman: 1.12, rattan: 0.9,
+    archer: 1.3, crossbow: 1.18, repeater: 1.42, firearrow: 1.22,
+    cavalry: 0.75, lightcav: 1.08, horsearcher: 0.88, ironcav: 0.62,
+    drummer: 1.15, medic: 1.6, taoist: 0.66, fireman: 1.05,
+    shieldman: 0.9, bigshield: 0.7, bodyguard: 0.8, halberdier: 0.95
   };
   function soldier(id, nat) {
-    var d = { robe: TROOP_ROBE[id] || NAT[nat].A, hat: 'helm', hc: NAT[nat].A, wpn: 'spear', eyeT: 'bright', mouth: 'smile', soldier: 1 }, k = SOLDIER[id] || {};
+    var d = { robe: lt(NAT[nat].A, TROOP_TONE[id] || 1), hat: 'helm', hc: NAT[nat].A, wpn: 'spear', eyeT: 'bright', mouth: 'smile', soldier: 1 }, k = SOLDIER[id] || {};
     for (var key in k) d[key] = k[key];
     return d;
   }
@@ -615,6 +616,35 @@
       shp('M' + (x - 8) + ' ' + (y - 12) + ' L' + x + ' ' + (y - 22) + ' L' + (x + 8) + ' ' + (y - 12) + ' q-4 3 -8 0 q-4 3 -8 0Z', '#FFFFFF', 2) +
       '<path d="M' + (x - 14) + ' ' + (y + 8) + ' q4 -4 8 0 q4 -4 8 0 q4 -4 8 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>';
   }
+  /* v1.29.0: the three new fields. 넓은 들: bright grass and flowers; 숲길: two rows of round trees close to the road;
+     늪지: dark water pools, reeds and lily pads, with muddy puddles on the road itself */
+  function bushTree(x, y, r, c1, c2) {
+    return '<rect x="' + (x - 3) + '" y="' + (y + r * .5) + '" width="7" height="' + (r * .8).toFixed(1) + '" rx="3" fill="#7A4E26" stroke="' + O + '" stroke-width="2.2"/>' +
+      ball(x, y, r, c1, 2.6) + '<circle cx="' + (x + r * .35).toFixed(1) + '" cy="' + (y + r * .3).toFixed(1) + '" r="' + (r * .45).toFixed(1) + '" fill="' + c2 + '" opacity=".55"/>';
+  }
+  function fieldDecor(field, W, H) {
+    var r = lcg(field.length * 331 + H), o = '', k, x, y;
+    if (field === 'plain') {
+      for (k = 0; k < 40; k++) { x = r() < .5 ? 6 + r() * 62 : 322 + r() * 62; y = r() * H; var fc = ['#FFFFFF', '#FFD54A', '#FF8FA8', '#B9A4FF'][k % 4];
+        o += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3" fill="' + fc + '" stroke="' + O + '" stroke-width="1.2"/><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="1.1" fill="#E89B2E"/>'; }
+      for (k = 0; k < H; k += 46) o += tuft(20 + r() * 40, k + 20, '#6FB040') + tuft(340 + r() * 30, k + 8, '#6FB040');
+    } else if (field === 'forest') {
+      for (k = 0; k < 7; k++) { y = 20 + k * 64 + r() * 14;
+        o += bushTree(24 + r() * 10, y, 22, '#3E7E3A', '#2B5E2A') + bushTree(56 + r() * 6, y + 30, 16, '#4F9446', '#2F6A2C');
+        o += bushTree(364 - r() * 10, y + 12, 22, '#3E7E3A', '#2B5E2A') + bushTree(334 - r() * 6, y + 40, 16, '#4F9446', '#2F6A2C'); }
+      for (k = 0; k < 14; k++) o += '<ellipse cx="' + (ROAD_L + 10 + r() * (ROAD_R - ROAD_L - 20)).toFixed(1) + '" cy="' + (r() * H).toFixed(1) + '" rx="6" ry="3" fill="#6B9A3C" opacity=".55"/>';
+    } else if (field === 'marsh') {
+      for (k = 0; k < 6; k++) { y = 30 + k * 76 + r() * 20;
+        o += '<ellipse cx="' + (28 + r() * 16).toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="24" ry="13" fill="#3F6B6A" stroke="' + O + '" stroke-width="2.4"/>' +
+             '<ellipse cx="' + (362 - r() * 16).toFixed(1) + '" cy="' + (y + 34).toFixed(1) + '" rx="22" ry="12" fill="#3F6B6A" stroke="' + O + '" stroke-width="2.4"/>' +
+             '<ellipse cx="' + (24 + r() * 10).toFixed(1) + '" cy="' + (y - 3).toFixed(1) + '" rx="6" ry="3" fill="#6FBF6A" stroke="' + O + '" stroke-width="1.4"/>';
+        for (var q = 0; q < 3; q++) { x = (q % 2 ? 350 : 52) + r() * 12; var yy = y + 16 + q * 8;
+          o += '<path d="M' + x.toFixed(1) + ' ' + yy.toFixed(1) + ' v-18 M' + (x + 4).toFixed(1) + ' ' + yy.toFixed(1) + ' v-24 M' + (x + 8).toFixed(1) + ' ' + yy.toFixed(1) + ' v-15" stroke="#5C7A2C" stroke-width="2.4" stroke-linecap="round"/>' +
+               '<rect x="' + (x + 2.6).toFixed(1) + '" y="' + (yy - 30).toFixed(1) + '" width="3" height="9" rx="1.5" fill="#7A4E26"/>'; } }
+      for (k = 0; k < 9; k++) o += '<ellipse cx="' + (ROAD_L + 20 + r() * (ROAD_R - ROAD_L - 40)).toFixed(1) + '" cy="' + (20 + r() * (H - 40)).toFixed(1) + '" rx="' + (12 + r() * 10).toFixed(1) + '" ry="5" fill="#6A6A44" opacity=".45"/>';
+    }
+    return o;
+  }
   /* 다섯 줄(x 107~283)이 모두 길 위에 오도록 길과 절벽을 넓게 */
   var ROAD_L = 76, ROAD_R = 314;
   function edgeL(y) { return 52 + 12 * Math.sin(y / 53) + 7 * Math.sin(y / 23); }
@@ -682,7 +712,8 @@
   }
   function ground(field, W, H) {
     var o = '', k, y, pl;
-    var P = { gate: ['#8CCB5E', '#E3C48A'], canyon: ['#B97A43', '#C98B52'], night: ['#2A3558', '#3E4A70'], snow: ['#E8F1F7', '#CBDCE8'] }[field] || ['#8CCB5E', '#E3C48A'];
+    var P = { gate: ['#8CCB5E', '#E3C48A'], canyon: ['#B97A43', '#C98B52'], night: ['#2A3558', '#3E4A70'], snow: ['#E8F1F7', '#CBDCE8'],
+      plain: ['#A8DA6C', '#E8D49A'], forest: ['#4E8C43', '#C7A46A'], marsh: ['#6F8A4C', '#8C8058'] }[field] || ['#8CCB5E', '#E3C48A'];
     o += '<rect width="' + W + '" height="' + H + '" fill="' + P[0] + '"/>';
     if (field === 'sea') {
       o += seaGround(W, H);
@@ -706,6 +737,7 @@
     } else {
       o += '<rect x="' + ROAD_L + '" y="-4" width="' + (ROAD_R - ROAD_L) + '" height="' + (H + 8) + '" fill="' + P[1] + '" stroke="' + O + '" stroke-width="3"/>';
       o += roadDetail(field, W, H);
+      o += fieldDecor(field, W, H);   // v1.29.0 넓은 들 · 숲길 · 늪지
       if (field === 'snow') {
         o += '<path d="M130 -4 V' + (H + 4) + ' M260 -4 V' + (H + 4) + '" stroke="#AFC5D6" stroke-width="6"/>';
         for (k = 0; k < H; k += 30) o += '<ellipse cx="' + (192 + (k % 60 ? 6 : -6)) + '" cy="' + (k + 10) + '" rx="3.5" ry="5" fill="#AFC5D6"/>';
@@ -775,7 +807,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.28.0',
+    VERSION: '1.29.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     unitSvg: unitSvg, castleSvg: castleSvg, groundSvg: groundSvg,

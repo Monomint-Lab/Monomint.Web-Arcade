@@ -92,7 +92,7 @@ window.MM_I18N = {
     "g.84": "<a class=\"more-card\" href=\"../11-chosung-speed/\">\n        <b>초성 스피드 60초</b>\n        <span>주제와 초성만 보고 60초 동안 단어를 맞히는 초성 퀴즈</span>\n      </a>\n      <a class=\"more-card\" href=\"../10-perfect-circle/\">\n        <b>완벽한 원 그리기</b>\n        <span>점 하나를 중심으로 한 번에 원을 그리면 0.1% 단위로 채점</span>\n      </a>",
     "g.85": "<a class=\"mm-btn\" href=\"./\">▶ 지금 하기</a>",
     "g.86": "<b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음",
-    "g.87": "너만 다름 GUIDE v2.2.0 · 기록은 기기에만 저장됩니다.",
+    "g.87": "너만 다름 GUIDE v2.2.1 · 기록은 기기에만 저장됩니다.",
     "g.88": "<a href=\"../../privacy.html\">개인정보처리방침</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">이용약관</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">포털</a>"
   },
   en: {
@@ -187,7 +187,7 @@ window.MM_I18N = {
     "g.84": "<a class=\"more-card\" href=\"../11-chosung-speed/\">\n        <b>Chosung Speed 60</b>\n        <span>A Korean word quiz: guess words from a topic and initial consonants in 60 seconds</span>\n      </a>\n      <a class=\"more-card\" href=\"../10-perfect-circle/\">\n        <b>Perfect Circle</b>\n        <span>Draw a circle around a dot in one stroke and get scored to 0.1%</span>\n      </a>",
     "g.85": "<a class=\"mm-btn\" href=\"./\">▶ Play now</a>",
     "g.86": "<b>MonoMint</b> — 100% original code · no server · no personal data collected",
-    "g.87": "ODD ONE GUIDE v2.2.0 · Records stay on your device.",
+    "g.87": "ODD ONE GUIDE v2.2.1 · Records stay on your device.",
     "g.88": "<a href=\"../../privacy.html\">Privacy Policy</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">Terms of Use</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">Portal</a>"
   },
 };

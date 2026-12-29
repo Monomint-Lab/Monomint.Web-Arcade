@@ -1,4 +1,4 @@
-/* MonoMint · NO.10 완벽한 원 그리기 — Game logic (v1.2.0)
+/* MonoMint · NO.10 완벽한 원 그리기 — Game logic (v1.2.1)
    100% vanilla JS + one <canvas>, 0 dependencies, localStorage only.
    Loop: idle → ready → draw → over (→ draw again straight from the board).
 

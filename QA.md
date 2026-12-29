@@ -82,14 +82,14 @@
 | 08 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.4.0` | 08 앱 버전 |
 | 09 앱·09 가이드 pill | `v1.1.0` | 09 앱 버전 |
 | 09 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 09 앱 버전 |
-| 10 앱·10 가이드 pill | `v1.2.0` | 10 앱 버전 |
-| 10 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.0` | 10 앱 버전 |
+| 10 앱·10 가이드 pill | `v1.2.1` | 10 앱 버전 |
+| 10 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.1` | 10 앱 버전 |
 | 11 앱·11 가이드 pill | `v1.1.0` | 11 앱 버전 |
 | 11 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `words.js?v=` | `1.1.0` | 11 앱 버전 |
-| 12 앱·12 가이드 pill | `v2.2.0` | 12 앱 버전 |
-| 12 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `2.2.0` | 12 앱 버전 |
-| 13 앱·13 가이드 pill | `v1.2.0` | 13 앱 버전 |
-| 13 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.0` | 13 앱 버전 |
+| 12 앱·12 가이드 pill | `v2.2.1` | 12 앱 버전 |
+| 12 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `2.2.1` | 12 앱 버전 |
+| 13 앱·13 가이드 pill | `v1.2.1` | 13 앱 버전 |
+| 13 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.1` | 13 앱 버전 |
 | 14 앱·14 가이드 pill | `v1.2.0` | 14 앱 버전 |
 | 14 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.0` | 14 앱 버전 |
 | 15 앱·15 가이드 pill | `v1.31.0` | 15 앱 버전 |
@@ -103,8 +103,8 @@
 | 01·19·20 `assets/feel.js?v=` | `1.0.0` | 공용 손맛 파일 |
 | 20 앱·20 가이드 pill | `v1.11.0` | 20 앱 버전 |
 | 20 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `engine.js?v=` · `chars.js?v=` · `extra.css?v=` · `fx.js?v=` · `album.js?v=` · `share.js?v=` | `1.11.0` | 20 앱 버전(`game.js`의 `VER`와 같게, `mm-grid.js?v=`는 19와 같은 값) |
-| 18 앱·18 가이드 pill | `v1.0.0` | 18 앱 버전 |
-| 18 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `engine.js?v=` | `1.0.0` | 18 앱 버전(`engine.js`의 `VERSION`과 같게) |
+| 18 앱·18 가이드 pill | `v1.0.1` | 18 앱 버전 |
+| 18 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `engine.js?v=` | `1.0.1` | 18 앱 버전(`engine.js`의 `VERSION`과 같게) |
 | 22 앱·22 가이드 pill, 22 `style.css?v=` · `engine.js?v=` · `art.js?v=` · `game.js?v=` | `v2.0.0` · `2.0.0` | 22 앱 버전 |
 
 - **포털 pill = 사이트 버전, 앱·가이드 pill = 그 앱의 버전, 공용 `assets/*.css`·`assets/i18n.js`의 `?v=` = 그 파일을 마지막으로 바꾼 버전.**

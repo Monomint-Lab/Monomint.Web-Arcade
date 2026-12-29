@@ -68,7 +68,7 @@
   var FEVER_PER_MERGE = 0.10;
   var CHAIN_SHOW_MS = 1500;
   var UNDO_CHARGES = 3;         // one-step undos per run
-  var END_DELAY_MS = 700;       // let the second lamp light before the result
+  var END_DELAY_MS = 250;       // let the second lamp light before the result (v1.20.1: 700 → 250)
   var DANGER_ROWS = ROWS - 1;   // a column this tall is one drop from full
   var MAX_FULL_COLS = 2;        // this many columns full to the ceiling end the run
 
@@ -990,7 +990,7 @@
     if (shareOutEl) { shareOutEl.classList.add('hidden'); shareOutEl.value = ''; }
     /* Guard against the last fast tap landing on "다시 하기" and skipping the score. */
     overScr.style.pointerEvents = 'none';
-    setTimeout(function () { overScr.style.pointerEvents = ''; }, 400);
+    setTimeout(function () { overScr.style.pointerEvents = ''; }, END_DELAY_MS);
     updateHud();
     if (window.Sfx) {
       /* The music leaves the result screen immediately; the game-over jingle

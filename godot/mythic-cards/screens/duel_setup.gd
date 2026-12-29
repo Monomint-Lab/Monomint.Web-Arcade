@@ -90,6 +90,8 @@ func fill_left() -> void:
 	about.add_child(UI.label(Game.nm(bc), 40, UI.TEXT, UI.display))
 	about.add_child(UI.label(Game.t("체력 %s · 공격 %d", "%s health · %d attack") % [Game.fmt(st.hp), st.atk], 28, UI.TEXT, UI.bold))
 	about.add_child(UI.label(Game.t("속성 %s", "Element: %s") % Game.nm(DB.g.elements[bc.el]), 24, UI.el_color(bc.el), UI.bold))
+	if Boss.SPECIAL.has(n):
+		about.add_child(UI.para(Game.t("전해 오는 이야기: 머리를 베면 다시 자랐고, 헤라클레스는 벤 자리를 불로 지져 막았어요.", "The old tale: a cut head grew back, until Heracles seared the wounds with fire."), 24, UI.GOLD, 620))
 	foe.add_child(about)
 	left.add_child(foe)
 	left.add_child(UI.grow())

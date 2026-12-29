@@ -13,12 +13,15 @@ const RAGE_AFTER := 10                    ## from this turn the boss hits 10% ha
 const LIMIT := 40
 const PATTERN := ["strike", "strike", "sweep", "strike", "charge", "smash"]
 const POWER := {"strike": 1.0, "sweep": 0.55, "charge": 0.0, "smash": 1.9}
+## Bosses with a story of their own. regen: share of health regrown each turn unless fire sears the wound.
+const SPECIAL := {5: {"id": "gr37", "regen": 0.07, "sealed_by": "fire"}}
 ## Strength per stage, found by tools/tune.gd (thousands of automatic battles).
-const TUNE := [2.82, 2.82, 2.61, 2.48, 2.43, 2.21, 2.18, 2.12, 2.03, 2.08, 1.96, 2.09, 1.81, 1.81, 1.94, 1.86, 1.66, 1.63, 1.66, 1.71, 1.63, 1.59, 1.59, 1.56, 1.59, 1.5, 1.42, 1.39, 1.35, 1.38]
+const TUNE := [2.82, 2.82, 2.61, 2.48, 1.9, 2.21, 2.18, 2.12, 2.03, 2.08, 1.96, 2.09, 1.81, 1.81, 1.94, 1.86, 1.66, 1.63, 1.66, 1.71, 1.63, 1.59, 1.59, 1.56, 1.59, 1.5, 1.42, 1.39, 1.35, 1.38]
 
 static func base(n: int) -> Vector2: return Vector2(300.0 + 34.0 * n, 26.0 + 1.5 * n)
 
 static func boss_card(n: int) -> String:
+	if SPECIAL.has(n): return SPECIAL[n].id
 	var ids: Array = Duel.stage(n).ids
 	var best: String = ids[0]
 	for id in ids:
@@ -39,7 +42,7 @@ static func start(deck: Array, n: int, s: Dictionary, k := -1.0) -> Dictionary:
 		u.cost = COST[DB.by_id[id].tier]
 		return u)
 	var b := {"stage": n, "turn": 1, "over": "", "ended": false, "energy": START_ENERGY, "hand": hand, "field": [{}, {}, {}], "step": 0, "target": 0,
-		"boss": {"id": st.id, "el": c.el, "atk": st.atk, "hp": st.hp, "max": st.hp, "burn": 0, "poison": 0, "stun": 0, "curse": 0, "immune": false}}
+		"boss": {"id": st.id, "el": c.el, "atk": st.atk, "hp": st.hp, "max": st.hp, "burn": 0, "poison": 0, "stun": 0, "curse": 0, "immune": false, "regen": SPECIAL.get(n, {}).get("regen", 0.0), "sealed": 0}}
 	return b
 
 static func living(b: Dictionary) -> Array:
@@ -91,6 +94,9 @@ static func _strike(b: Dictionary, ev: Array, slot: int, u: Dictionary, mul: flo
 	var dmg := maxi(1, Rng.jround(a * mul * m * (1.0 - JITTER + r.f() * JITTER * 2.0)))
 	d.hp = maxi(0, d.hp - dmg)
 	ev.append({"t": "hit", "slot": slot, "amt": dmg, "adv": signf(m - 1.0)})
+	if d.regen > 0 and u.el == SPECIAL[b.stage].sealed_by:
+		if d.sealed == 0: ev.append({"t": "seal"})
+		d.sealed = 2                                 ## this turn's end and the next
 	return dmg
 
 static func _heal(ev: Array, b: Dictionary, slot: int, amt: float) -> void:
@@ -227,6 +233,12 @@ static func end_turn(b: Dictionary, r: Rng) -> Array:
 			d[x[0]] -= 1
 			ev.append({"t": "dot", "s": x[0], "amt": n})
 	if d.curse > 0: d.curse -= 1
+	if d.sealed > 0: d.sealed -= 1
+	elif d.regen > 0 and d.hp > 0:
+		var grow := mini(d.max - d.hp, Rng.jround(d.max * d.regen))
+		if grow > 0:
+			d.hp += grow
+			ev.append({"t": "regrow", "amt": grow})
 	_fallen(b, ev)
 	_check(b, ev)
 	if b.over == "":

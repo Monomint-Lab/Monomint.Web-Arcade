@@ -4,7 +4,7 @@ signal wallet_changed
 signal lang_changed
 
 const SAVE := "user://album.json"
-const VERSION := "0.2.0"
+const VERSION := "0.3.0"
 var s: Dictionary
 var run: Dictionary = {}          ## the expedition in progress, or {}
 var opt := {"lang": "", "sfx": 0.8, "music": 0.5, "x2": false, "auto": false, "calm": false, "full": false, "tips": {}}

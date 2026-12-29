@@ -184,6 +184,8 @@ func _state() -> void:
 	for x in [["burn", Game.t("화상", "Burn")], ["poison", Game.t("독", "Poison")], ["stun", Game.t("기절", "Stunned")], ["curse", Game.t("저주", "Curse")]]:
 		if b.boss[x[0]] > 0: tags.append("%s %d" % [x[1], b.boss[x[0]]])
 	if b.turn > Boss.RAGE_AFTER: tags.append(Game.t("분노 +%d%%", "Enraged +%d%%") % ((b.turn - Boss.RAGE_AFTER) * 10))
+	if b.boss.regen > 0:
+		tags.append(Game.t("머리 재생 막힘", "Regrowth seared shut") if b.boss.sealed > 0 else Game.t("턴마다 머리가 자라 +%d · 불로 지지세요", "Heads regrow +%d a turn · sear them with fire") % Rng.jround(b.boss.max * b.boss.regen))
 	boss_tags.text = " · ".join(tags)
 	var it := Boss.intent(b)
 	var who := Game.card(b.field[it.slot].id) if it.slot >= 0 else Game.t("소환한 캐릭터", "your hero")
@@ -426,6 +428,19 @@ func _play(ev: Array) -> void:
 				tw.chain().tween_callback(c.queue_free)
 				q.bar.queue_redraw()
 				await _wait(0.5)
+			"seal":
+				Sfx.play("buff")
+				log_l.text = Game.t("불로 지졌어요! 머리가 다시 자라지 못해요", "Seared! The heads cannot grow back")
+				Fx.rays(_center(boss_c), Color("#ff7a3c"), 520, 0.8)
+				Fx.rise(_center(boss_c), Color("#ff7a3c"))
+				await _wait(0.6)
+			"regrow":
+				Sfx.play("heal")
+				log_l.text = Game.t("잘린 머리가 다시 자라요!", "The heads grow back!")
+				_boss_hp(e.amt)
+				Fx.rise(_center(boss_c), Color("#9ad64a"))
+				UI.float_text(_center(boss_c), "+%d" % e.amt, Color("#b8e06a"), 90)
+				await _wait(0.8)
 			"boss_ko":
 				Sfx.play("ko")
 				log_l.text = Game.t("%s를 쓰러뜨렸어요!", "%s is defeated!") % Game.card(b.boss.id)

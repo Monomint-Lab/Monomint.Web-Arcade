@@ -503,6 +503,7 @@
   /* kind: mark(연필 톡) · erase(지우개: 낮게 거꾸로 올라가는 음) · crown(종) · bad(둔탁한 쿵) · win */
   function play(kind, nth) {
     if (!on) { return; }
+    if (window.QueenAudio) { QueenAudio.sting(kind, nth); } /* 궁정 왈츠 위 스팅·덕킹 (audio.js) */
     try {
       audio();
       if (kind === 'mark') { tone(2600, 1700, 0, 0.018, 'square', 0.016); tone(520, 360, 0.004, 0.045, 'triangle', 0.045); }

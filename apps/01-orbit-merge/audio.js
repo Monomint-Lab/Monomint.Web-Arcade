@@ -51,9 +51,12 @@
     if (!AC) { return null; }
     try {
       ctx = new AC();
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 6;
+      comp.attack.value = 0.004; comp.release.value = 0.24;
       master = ctx.createGain();
       master.gain.value = 0.30;
-      master.connect(ctx.destination);
+      master.connect(comp); comp.connect(ctx.destination);
     } catch (e) {
       ctx = null;
       return null;
@@ -132,6 +135,7 @@
    * bgmGain, a 0.12 sub-gain under master, so effects cut straight through.
    * ------------------------------------------------------------------ */
   var bgmGain = null;
+  var bgmDelayIn = null; /* ping-pong delay send for the arp (v1.21.0) */
   var bgmPad = null;   /* pad bus: the sidechain dip lives here */
   var bgm = {
     wanted: false,   /* a run asked for music (startBgm .. stopBgm) */
@@ -176,12 +180,20 @@
       bgmGain = c.createGain();
       bgmGain.gain.value = BGM_LEVEL;
       bgmGain.connect(master);
+      /* Dotted-eighth ping-pong: arp notes bounce left/right into space. */
+      var dl = c.createDelay(1); dl.delayTime.value = 60 / BGM_BPM * 0.75;
+      var fb = c.createGain(); fb.gain.value = 0.34;
+      var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+      var wet = c.createGain(); wet.gain.value = 0.4;
+      bgmDelayIn = c.createGain();
+      bgmDelayIn.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl);
+      lp.connect(wet); wet.connect(bgmGain);
     }
     return bgmGain;
   }
 
   /* A soft voice: slow-enough attack, optional low-pass, any bus. */
-  function bgmVoice(t, freq, dur, type, gain, attack, cutoff, bus) {
+  function bgmVoice(t, freq, dur, type, gain, attack, cutoff, bus, opts) {
     var osc = ctx.createOscillator();
     var g = ctx.createGain();
     var out = bus || bgmGain;
@@ -191,14 +203,22 @@
     g.gain.exponentialRampToValueAtTime(Math.max(0.001, gain), t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(g);
+    var node = g;
     if (cutoff) {
       var lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
       lp.frequency.setValueAtTime(cutoff, t);
       g.connect(lp);
-      lp.connect(out);
-    } else {
-      g.connect(out);
+      node = lp;
+    }
+    if (opts && opts.pan && ctx.createStereoPanner) {
+      var p = ctx.createStereoPanner(); p.pan.value = opts.pan;
+      node.connect(p); node = p;
+    }
+    node.connect(out);
+    if (opts && opts.delay && bgmDelayIn) {
+      var s = ctx.createGain(); s.gain.value = opts.delay;
+      node.connect(s); s.connect(bgmDelayIn);
     }
     osc.start(t);
     osc.stop(t + dur + 0.02);
@@ -237,7 +257,7 @@
     /* A touch of swing on the off-beats. */
     var sw = step % 2 ? sd * 0.12 : 0;
     if (k >= 0) {
-      bgmVoice(t + sw, hz(chord[k] + 24), sd * 2.2, 'triangle', 0.30, 0.02, 1800);
+      bgmVoice(t + sw, hz(chord[k] + 24), sd * 2.2, 'triangle', 0.30, 0.02, 1800, null, { pan: step % 4 < 2 ? -0.35 : 0.35, delay: 0.55 });
     }
     if (step % 4 === 0) {
       bgmVoice(t, hz(chord[0] - 12), sd * 3, 'sine', 0.40, 0.03);
@@ -250,8 +270,13 @@
     } else {
       bgmTick(t + sw, 0.035);
     }
+    if (step === BGM_STEPS - 2) { /* 별 반짝임: 프레이즈 끝에서 위로 흩어진다 */
+      [86, 89, 93].forEach(function (m, i) {
+        bgmVoice(t + i * sd * 0.5, hz(m), sd * 2.4, 'sine', 0.07, 0.01, 0, null, { pan: -0.5 + i * 0.5, delay: 0.7 });
+      });
+    }
     if (bgm.fever && step % 2 === 0) {
-      bgmVoice(t, hz(chord[(step / 2) % 4] + 36), sd, 'sine', 0.12, 0.02);
+      bgmVoice(t, hz(chord[(step / 2) % 4] + 36), sd, 'sine', 0.12, 0.02, 0, null, { pan: step % 4 ? 0.5 : -0.5, delay: 0.4 });
     }
   }
 

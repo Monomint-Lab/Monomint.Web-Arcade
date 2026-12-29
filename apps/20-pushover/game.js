@@ -602,6 +602,7 @@
   function play(kind) {
     if (sndOn && BUZZ[kind] && navigator.vibrate) { try { navigator.vibrate(BUZZ[kind]); } catch (e) { /* 무시 */ } }
     if (!sndOn || !NOTES[kind]) { return; }
+    if (window.CrushAudio) { CrushAudio.sting(kind); } /* 캔디 팝 위 말랑 스팅·덕킹 (audio.js) */
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       if (ac.state === 'suspended') { ac.resume(); }
@@ -612,6 +613,7 @@
   function toggleSound() {
     sndOn = !sndOn;
     try { window.localStorage.setItem(SKEY, sndOn ? '1' : '0'); } catch (e) { /* 저장 못 해도 이번 판은 적용 */ }
+    if (window.CrushAudio) { CrushAudio.setEnabled(sndOn); }
     renderSound(); play('pick');
   }
 

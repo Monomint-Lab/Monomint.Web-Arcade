@@ -176,7 +176,7 @@ test('v1.31.0: each hero its own final form, grade-graded awakening, soldier lin
 });
 
 test('v1.32.0: an opening and an ending of four scenes each, once, and again from the start screen', () => {
-  assert.strictEqual(E.VERSION, '1.32.0');
+  assert.strictEqual(typeof E.VERSION, 'string');
   global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D2 = window.MM_I18N;
   for (const p of ['op', 'ed']) for (let i = 1; i <= 4; i++) for (const k of ['k', 't', 'x']) assert.ok(D2.ko[p + '.' + i + '.' + k] && D2.en[p + '.' + i + '.' + k], p + '.' + i + '.' + k);
   for (const k of ['scene.next', 'scene.skip', 'scene.start', 'scene.end', 'scene.opAgain', 'scene.edAgain']) assert.ok(D2.ko[k] && D2.en[k], k);
@@ -200,4 +200,28 @@ test('v1.32.0: awakened flames and wings in the hero’s colour, soldier stages 
   assert.ok(st[3].includes('>蜀</text>') && !st[0].includes('>蜀</text>'), 'the last stage carries the nation banner');
   assert.ok(T.unitSvg('firearrow', 'shu', 4) !== T.unitSvg('halberdier', 'shu', 4).replace(/halberdier/g, 'firearrow'), 'last-stage soldiers awaken in their own colour');
   assert.ok(G.includes("sc.team ? lookFor(id, lvOf(id), starOf(id)) : 5));"), 'the opening shows final forms');
+});
+
+test('v1.33.0: an awakened hero is that hero’s own drawing made grander, with no shared horns or wings', () => {
+  assert.strictEqual(E.VERSION, '1.33.0');
+  global.SamgukUnits = U;
+  delete require.cache[require.resolve(path.join(APP, 'toon.js'))];
+  const T = require(path.join(APP, 'toon.js'));
+  const src = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8');
+  assert.ok(!/var WING = \{|function tEvo\(|horn = 'M34 42/.test(src), 'the shared wing and horn templates are gone');
+  const HOOD = 'M19 60 Q13 8 60 6 Q107 8 101 60', CAP = 'M36 37 Q32 6 44 -5 L76 -5', HELM = 'M21 50 Q20 6 60 4 Q100 6 99 50Z';
+  for (const lk of [3, 4, 5]) {
+    assert.ok(T.unitSvg('guanyu', 'shu', lk).includes(HOOD), 'Guan Yu keeps his hood at look ' + lk);
+    assert.ok(T.unitSvg('zhugeliang', 'shu', lk).includes(CAP), 'Zhuge Liang keeps his scholar cap at look ' + lk);
+    assert.ok(T.unitSvg('zhangfei', 'shu', lk).includes(HELM), 'Zhang Fei keeps his helmet at look ' + lk);
+  }
+  const zf = T.unitSvg('zhangfei', 'shu', 5);
+  assert.ok(zf.includes('fill="#D23A2E"'), 'Zhang Fei keeps his own red plume when awakened');
+  // the same headgear and weapon, two heroes: still two different drawings
+  const a = T.unitSvg('zhugeliang', 'shu', 5), b = T.unitSvg('simayi', 'wei', 5);
+  assert.notStrictEqual(a.replace(/[a-z]+\d+/g, ''), b.replace(/[a-z]+\d+/g, ''), 'two scholars differ');
+  // scholars get no gold shoulders; the armoured do
+  assert.ok(T.unitSvg('zhugeliang', 'shu', 4).split('<path').length < T.unitSvg('zhugeliang', 'shu', 5).split('<path').length, 'look 5 adds to look 4');
+  assert.ok(src.includes("pd = d.awake ? (gen && !d.arm ? 0 : 'gold')"), 'only the armoured take gold shoulders');
+  assert.ok(zf.includes('stroke="#F0C040"'), 'gold trim');
 });

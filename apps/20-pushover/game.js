@@ -1,11 +1,11 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.13.0
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.15.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.13.0';
+  var APP = '20-pushover', VER = '1.15.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   /* 연습 2판(밀기): 눈치 없는 친구를 도도 철벽에 박는다. 데일리·기본 판 팩과 따로 */
   var PUSH_LESSON = {
@@ -404,7 +404,7 @@
       list = legal().filter(function (a) { return a.u === S.ally && (S.target ? a.t === S.target : a.t === S.ally); });
       if (S.tut) { list = list.filter(function (a) { return a.a === S.puzzle.hintPath[0].a; }); }
     }
-    var box = $('chips'), sig = JSON.stringify(list) + lang() + S.target;
+    var box = $('chips'), sig = JSON.stringify(list) + lang() + (S.target || '') + '|' + (S.ally || '');
     if (box.getAttribute('data-sig') !== sig) {
       box.setAttribute('data-sig', sig);
       box.textContent = '';
@@ -412,18 +412,19 @@
         var b = document.createElement('button');
         b.type = 'button'; b.className = 'chip';
         b.setAttribute('data-act', a.a);
-        var ic = { push: '➜', shove: '➜➜', pull: '🧲', swap: '⇄', guard: '🛡' }[a.a];
+        var ic = { push: 'push', shove: 'shove', pull: 'pull', swap: 'swap', guard: 'guard' }[a.a];
         if (ic) {
           b.innerHTML = '<span class="chip-ic" aria-hidden="true"></span><span class="chip-tx"><b></b><small></small></span>';
-          b.querySelector('.chip-ic').textContent = ic;
+          b.querySelector('.chip-ic').innerHTML = Chars.icon(ic);
           b.querySelector('.chip-tx b').textContent = t('act.' + a.a);
           b.querySelector('.chip-tx small').textContent = t('act.' + a.a + '.sub');
           b.setAttribute('aria-label', t('act.' + a.a) + ' — ' + t('act.' + a.a + '.sub'));
         } else { b.textContent = t('act.' + a.a); }
         if (a.a === 'turn') {
           /* 좁은 화면에서는 둘째 화살표부터 「틀기」 글자를 접는다(style.css .chip--more) */
-          b.innerHTML = '<span class="chip-w"></span>' + ARROW[a.d];
-          b.firstChild.textContent = t('act.turn') + ' ';
+          b.innerHTML = '<span class="chip-ic" aria-hidden="true"></span><span class="chip-w"></span>' + ARROW[a.d];
+          b.querySelector('.chip-ic').innerHTML = Chars.icon('turn');
+          b.querySelector('.chip-w').textContent = t('act.turn') + ' ';
           b.classList.toggle('chip--more', !!box.querySelector('[data-act="turn"]'));
           b.setAttribute('aria-label', t('act.turnTo', { d: t('dir.' + a.d) }));
         }
@@ -434,7 +435,10 @@
       /* 다른 우리 말은 대상도 되고 새로 고를 말도 된다 */
       if (S.target && E.isAlly(S.target)) {
         var other = S.target, p = document.createElement('button');
-        p.type = 'button'; p.className = 'chip chip--pick'; p.textContent = t('act.pick');
+        p.type = 'button'; p.className = 'chip chip--pick';
+        p.innerHTML = '<span class="chip-ic" aria-hidden="true"></span><span class="chip-tx"><b></b></span>';
+        p.querySelector('.chip-ic').innerHTML = Chars.icon('pick');
+        p.querySelector('.chip-tx b').textContent = t('act.pick');
         p.addEventListener('click', function () { pickAlly(other); });
         box.appendChild(p);
       }
@@ -455,27 +459,27 @@
     if (S.undos < FREE_UNDO) { return 'free'; }
     return Gate.available(APP, 'undo', AD_UNDO) ? 'ad' : 'none';
   }
+  function fillTool(btn, iconName, title, sub) {
+    btn.innerHTML = Chars.icon(iconName) + '<span class="tool-tx"><b></b><small></small></span>';
+    btn.querySelector('b').textContent = title;
+    btn.querySelector('small').textContent = sub;
+  }
   function renderTools() {
     var u = undoState(), idle = !S.busy && !S.over;
-    $('undoBtn').innerHTML = '<b></b><small></small>';
-    $('undoBtn').querySelector('b').textContent = t(u === 'ad' ? 'tool.undoAd' : 'tool.undo');
-    $('undoBtn').querySelector('small').textContent = t(u === 'ad' ? 'tool.undoAdSub' : 'tool.undoSub');
-    $('waitBtn').innerHTML = '<b></b><small></small>';
-    $('waitBtn').querySelector('b').textContent = t('tool.wait');
-    $('waitBtn').querySelector('small').textContent = t('tool.waitSub');
+    fillTool($('undoBtn'), 'undo', t(u === 'ad' ? 'tool.undoAd' : 'tool.undo'), t(u === 'ad' ? 'tool.undoAdSub' : 'tool.undoSub'));
+    fillTool($('waitBtn'), 'wait', t('tool.wait'), t('tool.waitSub'));
     $('undoBtn').disabled = !idle || !S.saves.length || u === 'none';
     $('waitBtn').disabled = !idle || !!S.tut;
     $('restartBtn').disabled = S.busy;
     var third = $('thirdBtn');
     if (S.mode === 'base') {
       third.hidden = !Gate.available(APP, 'skill_reroll', 1) || S.pool.length < 2;
-      third.textContent = t('tool.reroll');
+      third.innerHTML = Chars.icon('reroll') + '<span class="tool-tx"><b></b></span>';
+      third.querySelector('b').textContent = t('tool.reroll');
       third.disabled = !idle;
     } else {
       third.hidden = !!S.tut;
-      third.innerHTML = '<b></b><small></small>';
-      third.querySelector('b').textContent = t(S.hints ? 'tool.hintUsed' : 'tool.hint');
-      third.querySelector('small').textContent = t('tool.hintSub');
+      fillTool(third, 'hint', t(S.hints ? 'tool.hintUsed' : 'tool.hint'), t('tool.hintSub'));
       third.disabled = !idle || S.hints > 0;
     }
     $('tools').hidden = !!S.over || !!S.tut;   /* 처음 안내에는 쓸 도구가 없다 */
@@ -496,7 +500,10 @@
     }));
     $('goBtn').classList.toggle('is-danger', danger);
     $('goBtn').classList.toggle('is-ready', !!S.act && !danger);
-    $('goBtn').innerHTML = '<b></b><small></small>'; $('goBtn').querySelector('b').textContent = danger && S.act ? t('act.goDangerShort') : t('act.go'); $('goBtn').querySelector('small').textContent = t('act.goSub');
+    var gb = $('goBtn');
+    gb.innerHTML = Chars.icon(danger && S.act ? 'warn' : 'check') + '<span class="go-tx"><b></b><small></small></span>';
+    gb.querySelector('b').textContent = danger && S.act ? t('act.goDangerShort') : t('act.go');
+    gb.querySelector('small').textContent = t('act.goSub');
     $('sayLine').classList.toggle('is-danger', danger);
     $('sayLine').setAttribute('data-step', step);
     if (danger && S.act) { $('goBtn').setAttribute('aria-label', t('act.goDanger')); } else { $('goBtn').removeAttribute('aria-label'); }
@@ -829,7 +836,8 @@
   function renderLose() {
     var w = loseWay(), b = $('loseUndo');
     b.hidden = w === 'none';
-    b.textContent = t(w === 'free' ? 'btn.undoFree' : w === 'revive' ? 'btn.revive' : 'tool.undoAd');
+    b.innerHTML = Chars.icon(w === 'revive' ? 'wait' : 'undo') + '<span></span>';
+    b.querySelector('span').textContent = t(w === 'free' ? 'btn.undoFree' : w === 'revive' ? 'btn.revive' : 'tool.undoAd');
     $('loseRestart').classList.toggle('mm-btn--ghost', w !== 'none');
   }
   function onLoseUndo() {
@@ -937,7 +945,8 @@
     }
     $('resultRank').hidden = $('retryBtn').hidden = !(daily || base);
     if (daily || base) { $('resultRank').textContent = t('rank.' + rank()) + '\n' + t('rank.' + rank() + '.quip'); }
-    $('nextBtn').textContent = t(base ? 'btn.nextBase' : daily && !past ? 'btn.base' : 'btn.today');
+    $('nextBtn').innerHTML = Chars.icon('next') + '<span></span>';
+    $('nextBtn').querySelector('span').textContent = t(base ? 'btn.nextBase' : daily && !past ? 'btn.base' : 'btn.today');
     $('nextBtn').classList.toggle('mm-btn--ghost', daily || base);
     nx.hidden = !d;
     if (d) {

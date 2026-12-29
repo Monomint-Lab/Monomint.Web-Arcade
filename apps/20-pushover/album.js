@@ -7,12 +7,12 @@
 
   /* [id, 소품 SVG(100×100 얼굴 위에 덧그림), 이름 ko, en, 만나는 법 ko, en, 대사 ko, en] */
   var FRIENDS = [
-    ['basic', '', '그냥 눈치 없는 친구', 'Plain nosy friend', '친구를 처음 떼어 놓기', 'Send a friend away once', '“나도 껴도 돼?”', '“Can I join?”'],
+    ['basic', '', '그냥 눈치 없는 친구', 'Plain nosy friend', '친구를 처음으로 내보내기', 'Send a friend away once', '“둘만 노는 거야? 나도 낄래!”', '“Just you two? Count me in!”'],
     ['pond', '<path d="M22 30a28 24 0 0 1 56 0z" fill="#8fd0ff" opacity=".75"/><path d="M62 10q14 2 10 18" fill="none" stroke="#2f6c9e" stroke-width="5" stroke-linecap="round"/>', '어푸 친구', 'Splashy friend', '친구를 어장에 빠뜨리기', 'Drop a friend in the pond', '“나 여기 어장이었어?!”', '“This was a fish pond?!”'],
-    ['wall', '<path d="M28 22l18 14M46 22L28 36" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="74" cy="22" r="11" fill="#ffd76a"/><path d="M74 15v14M67 22h14" stroke="#5a1836" stroke-width="3"/>', '쿵 친구', 'Bonk friend', '친구를 철벽에 박기', 'Slam a friend into the wall', '“철벽이 진짜 벽이었네…”', '“That was a real wall…”'],
-    ['swap', '<path d="M18 16h22l-6-7m6 7l-6 7M82 30H60l6-7m-6 7l6 7" fill="none" stroke="#c92a5c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>', '자리 뺏긴 친구', 'Seat-swapped friend', '친구와 자리 바꾸기', 'Swap places with a friend', '“어? 내 자리 어디 갔어”', '“Hey, where is my seat?”'],
-    ['friendly', '<path d="M24 6l8 14-6 1 10 15-20-18 7-1-9-9z" fill="#ffd76a" stroke="#5a1836" stroke-width="2"/>', '팀킬 친구', 'Friendly-fire friend', '친구끼리 공격이 맞게 하기', 'Make friends hit each other', '“야 나도 친구잖아!”', '“Hey, I am on your side!”'],
-    ['clash', '<circle cx="66" cy="20" r="10" fill="#ff7a6b"/><circle cx="66" cy="17" r="4" fill="#fff" opacity=".7"/>', '박치기 친구', 'Headbutt friend', '친구를 다른 말에 부딪히기', 'Bump a friend into someone', '“혹 났어, 책임져”', '“You owe me for this bump”'],
+    ['wall', '<path d="M28 22l18 14M46 22L28 36" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="74" cy="22" r="11" fill="#ffd76a"/><path d="M74 15v14M67 22h14" stroke="#5a1836" stroke-width="3"/>', '쿵 친구', 'Bonk friend', '친구를 철벽에 박기', 'Slam a friend into the wall', '“철벽이 진짜 벽이네…!”', '“Okay, that wall is real…!”'],
+    ['swap', '<path d="M18 16h22l-6-7m6 7l-6 7M82 30H60l6-7m-6 7l6 7" fill="none" stroke="#c92a5c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>', '자리 뺏긴 친구', 'Seat-swapped friend', '친구와 자리 바꾸기', 'Swap places with a friend', '“어? 내 자리 어디 갔어?!”', '“Hey, where is my seat?!”'],
+    ['friendly', '<path d="M24 6l8 14-6 1 10 15-20-18 7-1-9-9z" fill="#ffd76a" stroke="#5a1836" stroke-width="2"/>', '팀킬 친구', 'Friendly-fire friend', '친구 공격이 친구한테 맞게 하기', 'Make friends hit each other', '“야 나도 친구잖아!”', '“Hey, I am on your side!”'],
+    ['clash', '<circle cx="66" cy="20" r="10" fill="#ff7a6b"/><circle cx="66" cy="17" r="4" fill="#fff" opacity=".7"/>', '박치기 친구', 'Headbutt friend', '친구를 다른 말에 부딪히기', 'Bump a friend into someone', '“혹 났어, 책임져!”', '“You owe me for this bump”'],
     ['combo', '<path d="M20 20l8-16 8 11 6-13 8 13 8-11 6 13 8-9-2 19H22z" fill="#ffd76a" stroke="#5a1836" stroke-width="2.4" stroke-linejoin="round"/>', '연속 당한 친구', 'Combo-struck friend', '2콤보 만들기', 'Make a 2x combo', '“또 나야? 또?!”', '“Me again? AGAIN?!”'],
     ['survive', '<path d="M16 34q34-16 68 0l-3 9q-31-13-62 0z" fill="#fff" stroke="#5a1836" stroke-width="2"/><circle cx="50" cy="31" r="5" fill="#e0396b"/>', '끈질긴 친구', 'Clingy friend', '기본 판 5턴 버티기', 'Hold out on a survival board', '“아직 안 갔어~”', '“Still here~”'],
     ['last', '<circle cx="76" cy="24" r="15" fill="#fff" stroke="#5a1836" stroke-width="3"/><path d="M76 15v10l7 4" fill="none" stroke="#c92a5c" stroke-width="3.4" stroke-linecap="round"/>', '막차 친구', 'Last-train friend', '마지막 턴에 성공하기', 'Win on the very last turn', '“막차 끊길 때까지 있을게”', '“I will stay till the last train”'],
@@ -26,9 +26,9 @@
     ['retry', '⏪', '되감기 장인', 'Rewind artisan', '되돌리고 성공', 'Win after an undo'],
     ['slow', '🐢', '돌고 돌아 고백러', 'Scenic-route confessor', '턴을 넘겨 성공', 'Win in extra turns'],
     ['iron', '🛡️', '철벽 수비대장', 'Untouchable guard', '기본 판을 안 맞고 성공', 'Clear a board unhurt'],
-    ['tough', '🩹', '맷집형 순정파', 'Bruised romantic', '기본 판에서 맞고도 성공', 'Clear a board after a hit'],
+    ['tough', '🩹', '맷집형 순정파', 'Bruised romantic', '맞고도 기본 판 성공!', 'Clear a board after a hit'],
     ['fall', '🐟', '어장 관리 당함', 'Caught in the pond', '우리 편이 어장에 빠지기', 'Fall in the pond'],
-    ['hit', '🙈', '딱 걸린 썸', 'Busted mid-flirt', '친구에게 들키기', 'Get caught by a friend'],
+    ['hit', '🙈', '딱 걸린 썸', 'Busted mid-flirt', '친구한테 딱 걸리기', 'Get caught by a friend'],
     ['turns', '⌛', '고백 타이밍 놓침', 'Missed the moment', '턴을 다 쓰고 실패', 'Run out of turns']
   ];
   var TOTAL = FRIENDS.length + ENDINGS.length;
@@ -133,17 +133,18 @@
 
   var doc = root.document, Kit = root.MMKit, Chars = root.PushChars;
   var TEXT = {
-    ko: { album: '도감', cal: '출석', friends: '친구', endings: '엔딩', title: '나의 썸 기록', close: '닫기', locked: '아직 몰라요', found: '도감에 새로 담겼어요', more: '외 {n}', target: '다음에 만날 친구 ???',
-      streak: '연속', best: '최고', total: '이번 달', day: '일', next: '{n}일만 더 오면 「{f}」 등장', all: '출석 친구를 모두 만났어요', prev: '이전 달', nextM: '다음 달',
+    ko: { album: '도감', cal: '출석', friends: '친구', endings: '엔딩', title: '나의 썸 기록', close: '닫기', locked: '아직 몰라', found: '도감에 새로 담겼다!', more: '외 {n}', target: '다음에 만날 친구 ???',
+      streak: '연속', best: '최고', total: '이번 달', day: '일', next: '{n}일만 더 오면 「{f}」 등장', all: '출석 친구를 다 만났다! ㅋ', prev: '이전 달', nextM: '다음 달',
       week: '이번 주 출석 · 달력 보기', sun: '일,월,화,수,목,금,토', done: '성공', ym: '{y}년 {m}월' },
-    en: { album: 'Album', cal: 'Streak', friends: 'Friends', endings: 'Endings', title: 'My crush log', close: 'Close', locked: 'Not met yet', found: 'New in your album', more: '+{n}', target: 'Next friend to meet: ???',
-      streak: 'Streak', best: 'Best', total: 'This month', day: 'd', next: '{n} more days to meet “{f}”', all: "You've met every streak friend", prev: 'Previous month', nextM: 'Next month',
+    en: { album: 'Album', cal: 'Streak', friends: 'Friends', endings: 'Endings', title: 'My crush log', close: 'Close', locked: 'Not met yet', found: 'New in your album!', more: '+{n}', target: 'Next friend to meet: ???',
+      streak: 'Streak', best: 'Best', total: 'This month', day: 'd', next: '{n} more days to meet “{f}”', all: "You've met every streak friend!", prev: 'Previous month', nextM: 'Next month',
       week: 'This week · open calendar', sun: 'Su,Mo,Tu,We,Th,Fr,Sa', done: 'cleared', ym: '{m}/{y}' }
   };
   function en() { return !!(root.MonoMintI18n && root.MonoMintI18n.lang === 'en'); }
   function w(k, v) { return (en() ? TEXT.en : TEXT.ko)[k].replace(/\{(\w+)\}/g, function (m, n) { return v && v[n] != null ? v[n] : m; }); }
   function $(id) { return doc.getElementById(id); }
 
+  var END_ICON = { ace: 'crown', retry: 'rewind', slow: 'turtle', iron: 'guard', tough: 'bandaid', fall: 'fish', hit: 'shy', turns: 'hourglass' };
   function face(id) {
     var f = FRIENDS.filter(function (x) { return x[0] === id; })[0];
     return Chars.svg('bug').replace('</svg>', (f ? f[1] : '') + '</svg>');
@@ -175,7 +176,7 @@
       var p = doc.createElement('p');
       p.className = 'po-news'; p.setAttribute('role', 'status');
       p.innerHTML = '<b></b><span></span>';
-      p.firstChild.textContent = '📖 ' + w('found');
+      p.firstChild.innerHTML = Chars.icon('book', 'po-ic--sm') + '<span>' + w('found') + '</span>';
       p.lastChild.textContent = names.slice(0, 2).join(' · ') + (names.length > 2 ? ' ' + w('more', { n: names.length - 2 }) : '');
       box.insertBefore(p, before);
     }
@@ -194,12 +195,12 @@
 
   function renderBar() {
     if (!bar) { return; }
-    $('albumOpen').textContent = '📖 ' + w('album') + ' ' + count() + '/' + TOTAL;
+    $('albumOpen').innerHTML = Chars.icon('book') + '<span>' + w('album') + ' ' + count() + '/' + TOTAL + '</span>';
     var n = streak();
-    $('calOpen').textContent = '📅 ' + w('cal') + ' ' + n + (en() ? 'd' : '일') + (n >= 2 ? ' 🔥' : '');
+    $('calOpen').innerHTML = Chars.icon('cal') + '<span>' + w('cal') + ' ' + n + (en() ? 'd' : '일') + '</span>' + (n >= 2 ? Chars.icon('flame', 'po-ic--flame') : '');
     var done = logData().daily;
     weekBtn.innerHTML = week(done, today()).map(function (d) {
-      return '<i class="' + (d.done ? 'on' : '') + (d.today ? ' today' : '') + '">' + (d.done ? '♥' : +d.key.slice(8)) + '</i>';
+      return '<i class="' + (d.done ? 'on' : '') + (d.today ? ' today' : '') + '">' + (d.done ? Chars.icon('heart', 'po-ic--wk') : +d.key.slice(8)) + '</i>';
     }).join('');
     weekBtn.setAttribute('aria-label', w('week'));
   }
@@ -208,7 +209,7 @@
     var b = book(), list = kind === 'f' ? FRIENDS : ENDINGS;
     return '<ul class="po-cards po-cards--' + kind + '">' + list.map(function (x) {
       var got = !!b[kind][x[0]], l = en() ? 1 : 0;
-      var pic = kind === 'f' ? face(x[0]) : '<span class="po-emoji" aria-hidden="true">' + (got ? x[1] : '❔') + '</span>';
+      var pic = kind === 'f' ? face(x[0]) : '<span class="po-emoji" aria-hidden="true">' + Chars.icon(got ? END_ICON[x[0]] : 'lock', 'po-endic') + '</span>';
       var name = got ? x[2 + l] : w('locked');
       var sub = kind === 'f' ? (got ? x[6 + l] : x[4 + l]) : x[4 + l];
       return '<li class="po-card' + (got ? ' got' : '') + '">' + pic + '<b>' + name + '</b><small>' + sub + '</small></li>';

@@ -5,9 +5,9 @@
 
   /* [ko, en] */
   var LINES = {
-    pick: [['나 불렀어? 눈치 챙길게(아님)', 'You called? I will behave (no)'], ['둘이 뭐 해? 나도!', 'What are you two doing? Me too!'], ['나 지금 방해 아니지?', 'I am not interrupting, right?'], ['같이 가~', 'Wait for meee']],
-    push: [['어어? 밀지 마!', 'Hey, no pushing!'], ['아직 할 말 남았는데!', 'I was not done talking!'], ['알았어 갈게…', 'Fine, I am going…']],
-    pull: [['왜 이리 끌어당겨~', 'Why are you pulling me~'], ['설마 나한테 관심 있어?', 'Wait, do you like me?'], ['엇, 거긴 안 돼!', 'No no, not there!']],
+    pick: [['나 불렀어? 눈치 챙길게(아님 ㅋ)', 'You called? I will behave (not)'], ['둘이 뭐 해? 나도 낄래!', 'What are you two up to? Me too!'], ['나 지금 방해 아니지?', 'Not interrupting, right?'], ['같이 가~ 나 심심해', 'Wait for meee']],
+    push: [['어어? 밀지 마!', 'Hey, no pushing!'], ['아직 할 말 남았는데!', 'I was not done talking!'], ['알았어, 갈게… 흥', 'Fine, I am going… hmph']],
+    pull: [['왜 이리 끌어당겨~', 'Why are you pulling me~'], ['혹시 나한테 관심 있어? ㅋ', 'So you DO like me?'], ['엇, 거긴 안 돼!', 'No no, not there!']],
     swap: [['자리 바꾸기 있기 없기?', 'Is seat swapping even allowed?'], ['어? 내가 왜 여기?', 'Huh? Why am I here?'], ['순간이동!?', 'Teleport!?']],
     pond: [['어푸푸! 물 차가워!', 'Blub blub! So cold!'], ['어장에 내가 잡혔어!', 'I am the fish now!'], ['수영 못 한다고…!', 'I can’t swim…!']],
     wall: [['아야! 진짜 철벽이네', 'Ouch! A real iron wall'], ['별이 보여…', 'I see stars…'], ['도도하기는…', 'So snooty…']],
@@ -16,11 +16,11 @@
     guard: [['내 썸은 내가 지켜!', 'I guard my own crush!']],
     turn: [['어디 보고 있는 거야?', 'Where am I looking?']],
     hurt: [['힝… 들켰다', 'Aww… busted'], ['눈치 좀 챙겨!', 'Read the room!']],
-    ally: [['나만 봐줘…♡', 'Eyes on me… ♡'], ['저 친구 좀 치워줘', 'Please move that friend'], ['오늘은 둘이 있고 싶어', 'I want just us today'], ['빗금 칸은 피해줘!', 'Keep me off the stripes!'], ['심장이 먼저 눌렀어…', 'My heart tapped first…'], ['눈치 게임 시작!', 'Room-reading game on!']],
+    ally: [['나만 봐줘…♡', 'Eyes on me… ♡'], ['저 친구 좀 치워 줘!', 'Please move that friend!'], ['오늘은 둘이 있고 싶어', 'I want just us today'], ['빗금 칸은 피해 줘!', 'Keep me off the stripes!'], ['심장이 먼저 눌렀어…', 'My heart tapped first…'], ['눈치 게임 시작! ㅋ', 'Room-reading game on!']],
     wait: [['기다리는 것도 밀당이지', 'Waiting is part of the game'], ['숨 고르고… 눈치 보기', 'Breathe… read the room'], ['지금은 가만히!', 'Stay still for now!']],
     undo: [['방금 건 없던 일로!', 'Pretend that never happened!'], ['시간을 되돌렸어…♡', 'We rewound time… ♡'], ['다시, 더 설레게!', 'Again, but cuter!']],
     hint: [['힌트야, 눈치 챙겨!', 'Hint time — read the room!'], ['점선을 잘 봐!', 'Watch the dashed preview!'], ['이 수, 느낌 왔어?', 'Feel this move?']],
-    idle: [['…뭐 해? 빗금 봐봐', '…Hey, check the stripes'], ['고민 중? 힌트도 있어', 'Stuck? There is a hint'], ['친구가 끼어들려고 해!', 'The meddler is coming!'], ['내 말부터 눌러봐', 'Tap my piece first']],
+    idle: [['…뭐 해? 빗금 봐봐', '…Hey, check the stripes'], ['고민 중? 힌트도 있어 ㅋ', 'Stuck? There is a hint'], ['저 친구가 끼어들려고 해!', 'That friend is coming!'], ['내 말부터 눌러 봐', 'Tap my piece first']],
     near: [['휴, 아슬아슬했다!', 'Phew, that was close!'], ['빗금 바로 옆이었어!', 'Right next to the stripes!'], ['심장 쫄깃…♡', 'My heart is racing… ♡']],
     combo2: [['오, 눈치 좀 있는데?', 'Ooh, you read the room!'], ['연속으로 보내네!', 'Back to back!']],
     combo3: [['썸 폭발 직전!', 'Crush about to explode!'], ['친구들 줄줄이 퇴장!', 'Meddlers leaving in a line!']],

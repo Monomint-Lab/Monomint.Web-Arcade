@@ -58,7 +58,7 @@ REPLACE = {
         ("game.js", "var url = P.onPortal ? (P.pageUrl || '') : BASE_URL + (dated ? '?d=' + date + '&t=' + w.turns : '?b=' + S.puzzle.id);", "var url = '';"),
         ("game.js", "statLine() + (streak ? ' · ' + streak : '') + (url ? '\\n' + url : ''), url: url", "statLine() + (streak ? ' · ' + streak : ''), url: url"),
         ("game.js", "Kit.shareBar($('shareBar'), shareParts, { copy: true });", "Kit.shareBar($('shareBar'), shareParts, { copy: false });"),
-        ("guide.html", "사이트 공통 광고가 화면에 보일 수 있습니다. 광고를 보고 보상을 받는 버튼은 보상형 광고가 연결된 뒤에만 나타나며, 지금은 연결되어 있지 않습니다.", NO_ADS),
+        ("guide.html", "사이트 공통 광고가 화면에 보일 수 있어. 광고를 보고 보상을 받는 버튼은 보상형 광고가 연결된 뒤에만 나타나고, 지금은 연결돼 있지 않아.", NO_ADS),
     ],
 }
 # mm-kit falls back to the page address when a game gives no share link

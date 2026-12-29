@@ -50,7 +50,7 @@
   var BOT_SVG = {
     fire: '<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M5 22 L15 6 L25 22 Z" fill="#FF7A6B"/></svg>',
     rock: '<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="6" y="6" width="18" height="18" rx="4" fill="#3FD9B5"/></svg>',
-    fox: '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="9" fill="#B79CFF"/><circle cx="12" cy="13" r="2" fill="#1A2246"/><path d="M11 19 Q15 22 19 18" stroke="#1A2246" stroke-width="2" fill="none"/></svg>',
+    fox: '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="9" fill="#B79CFF"/></svg>',
     human: '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="11" r="5" fill="#FFC24B"/><path d="M6 25 Q15 14 24 25 Z" fill="#FFC24B"/></svg>'
   };
   var SEAT_COLOR = { fire: 'coral', rock: 'mint', fox: 'lav', human: 'amber' };

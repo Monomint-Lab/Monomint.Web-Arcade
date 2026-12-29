@@ -6,7 +6,8 @@
 
   /* mm-grid의 구역 이름(분홍·모래·연두·하늘·보라·장미·청록·올리브) 순서를 그대로 따른다 */
   /* 1.10.0 차분한 과슈 톤 8색 — 이웃해도 구분되게 밝기·색상을 고르게 벌렸다 */
-  var PAPER = ['#f2a08e', '#f3d27a', '#a9cf8e', '#97c1e6', '#c7b0e6', '#eba3c4', '#7cc5b6', '#d2b98f'];
+  /* 2.1.0 더 밝고 산뜻한 사탕 과슈 톤 — 종이 위에서 한층 화사하게, 잉크 글자 대비는 그대로 */
+  var PAPER = ['#ffb3a2', '#ffe08a', '#b8e59c', '#a6d6f7', '#d4baff', '#ffb0d2', '#8ee2d1', '#edd7a6'];
   var INK = '#2b1d12', EDGE = '#3a2410';
   /* 색을 구별하기 어려워도 모서리 기호로 구역이 갈린다 */
   var SYM = [
@@ -25,6 +26,24 @@
 
   function idx(ch) { return Math.max(0, String(ch).charCodeAt(0) - 65) % PAPER.length; }
   function symSvg(ch) { return '<svg class="q-sym" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="' + INK + '">' + SYM[idx(ch)] + '</svg>'; }
+  /* 색별 진행 칩: 구역 기호 모양 그대로(색약 보조 기호와 같은 도형) */
+  function symPath(i) { return SYM[Math.max(0, i) % SYM.length]; }
+  /* 판의 구역 글자(A부터) 순서대로 [{ ch, i }] */
+  function colorList(regions) {
+    var seen = {}, out = [];
+    (regions || []).forEach(function (row) {
+      String(row).split('').forEach(function (ch) { if (!seen[ch]) { seen[ch] = 1; out.push(ch); } });
+    });
+    return out.sort().map(function (ch) { return { ch: ch, i: idx(ch) }; });
+  }
+  /* 색별 진행: [{ ch, i, done }] — 그 색 구역에 왕관이 하나라도 놓였으면 done */
+  function progress(regions, state) {
+    var done = {};
+    (regions || []).forEach(function (row, r) {
+      String(row).split('').forEach(function (ch, c) { if (state && state[r] && state[r][c] === 'place') { done[ch] = true; } });
+    });
+    return colorList(regions).map(function (x) { return { ch: x.ch, i: x.i, done: !!done[x.ch] }; });
+  }
   function crownSvg(cls) { return '<svg class="' + (cls || 'q-crown') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + CROWN_PATHS + '</svg>'; }
   function markSvg(cls) { return '<svg class="' + (cls || 'q-x') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>'; }
 
@@ -377,6 +396,20 @@
     regions.forEach(function (row, r) { row.split('').forEach(function (ch, c) { (at[ch] = at[ch] || []).push([r, c]); }); });
     return Object.keys(at).filter(function (k) { return at[k].length === 1; }).map(function (k) { return at[k][0]; });
   }
+  /* 2.1.0 시작점 안내: 한 칸짜리 색이 먼저. 없으면 엔진의 첫 논리 걸음(R1 → 없으면 R2·R3)이 가리키는 칸을 가장 쉬운 시작점으로 */
+  function startCells(regions) {
+    var one = singles(regions);
+    if (one.length) { return { cells: one, kind: 'single' }; }
+    var Eng = root.QueenEngine;
+    if (!Eng && typeof require === 'function') { try { Eng = require('./engine.js'); } catch (e) { Eng = null; } }
+    try {
+      if (Eng && Eng.Board) {
+        var b = new Eng.Board(regions), s = b.step(1) || (Eng.nextStep ? Eng.nextStep(b) : null);
+        if (s && s.cells && s.cells.length) { return { cells: [s.cells[0]], kind: 'easy' }; }
+      }
+    } catch (e) { /* 시작점 계산을 못 해도 판은 그대로 */ }
+    return { cells: [], kind: 'none' };
+  }
 
   /* ---------- 등급 ---------- */
 
@@ -506,7 +539,7 @@
   var UI = {
     openRules: openRules, openTour: openTour, clashReason: clashReason, dressBoard: dressBoard, singles: singles, crownSvg: crownSvg,
     decorate: decorate, edges: edges, hintPlan: hintPlan, hintProgress: hintProgress, paintHint: paintHint, settled: settled, guide: guide, grade: grade, ribbon: ribbon, reward: reward, cycleFor: cycleFor, modeOf: modeOf, zenAllowed: zenAllowed, capGrade: capGrade, goal: GOAL, flameSvg: flameSvg, openArchive: openArchive, art: { PAPER: PAPER, CROWN: CROWN }, confetti: confetti,
-    play: play, audio: audio, setSound: setSound, soundOn: function () { return on; }, _demo: { regions: DEMO, solution: DEMO_SOL }
+    play: play, audio: audio, setSound: setSound, soundOn: function () { return on; }, symPath: symPath, colorList: colorList, progress: progress, startCells: startCells, _demo: { regions: DEMO, solution: DEMO_SOL }
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = UI; }
   root.QueenUI = UI;

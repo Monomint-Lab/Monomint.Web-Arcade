@@ -67,20 +67,20 @@
 
   var TEXT = {
     ko: {
-      'a2hs.title': '내일 판도 바로 열기', 'a2hs.body': '홈 화면에 추가하면 아이콘 한 번으로 오늘의 왕관이 열려요.',
-      'a2hs.ios': 'Safari의 공유 버튼을 누른 다음 「홈 화면에 추가」를 고르세요.',
-      'a2hs.add': '홈 화면에 추가', 'a2hs.later': '나중에', 'a2hs.ok': '알겠어요',
+      'a2hs.title': '내일 판도 바로 열기', 'a2hs.body': '홈 화면에 추가하면 아이콘 한 번으로 오늘의 왕관이 열려!',
+      'a2hs.ios': 'Safari 공유 버튼 누르고 「홈 화면에 추가」 고르면 돼!',
+      'a2hs.add': '홈 화면에 추가', 'a2hs.later': '나중에', 'a2hs.ok': '알겠어!',
       'brag': '이 여왕 자랑하기', 'brag.head': '내가 모신 여왕', 'brag.book': '성깔 여왕 도감 {a}/{b}', 'brag.ask': '너는 누가 나올까?',
-      'brag.text': '👑 「{name}」를 모셨어요 ({tier})\n“{quote}”\n도감 {a}/{b} · 너는 누가 나올까?',
-      'brag.copied': '자랑 글을 복사했어요', 'brag.shared': '보냈어요', 'brag.fail': '복사가 안 돼요. 화면을 캡처해 주세요'
+      'brag.text': '👑 「{name}」 모셨어! ({tier})\n“{quote}”\n도감 {a}/{b} · 너는 누가 나올까?',
+      'brag.copied': '자랑 글 복사 완료!', 'brag.shared': '보냈어!', 'brag.fail': '복사가 안 되네... 화면 캡처해 줘!'
     },
     en: {
-      'a2hs.title': "Open tomorrow's board in one tap", 'a2hs.body': "Add this game to your home screen and today's crowns are one icon away.",
-      'a2hs.ios': 'Tap the Share button in Safari, then choose "Add to Home Screen".',
-      'a2hs.add': 'Add to home screen', 'a2hs.later': 'Later', 'a2hs.ok': 'Got it',
+      'a2hs.title': "Open tomorrow's board in one tap", 'a2hs.body': "Add it to your home screen and today's crowns are one icon away!",
+      'a2hs.ios': 'Tap Share in Safari, then pick "Add to Home Screen"!',
+      'a2hs.add': 'Add to home screen', 'a2hs.later': 'Later', 'a2hs.ok': 'Got it!',
       'brag': 'Show off this queen', 'brag.head': 'My queen', 'brag.book': 'Sassy Queen Book {a}/{b}', 'brag.ask': 'Who would you get?',
       'brag.text': '👑 I got {name} ({tier})\n“{quote}”\nQueen book {a}/{b} · Who would you get?',
-      'brag.copied': 'Copied', 'brag.shared': 'Sent', 'brag.fail': 'Could not copy. Take a screenshot instead'
+      'brag.copied': 'Copied!', 'brag.shared': 'Sent!', 'brag.fail': 'Couldn\'t copy. Screenshot it instead!'
     }
   };
   function tr(lang, key, vars) {

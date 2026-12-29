@@ -51,6 +51,6 @@
 .qh-bars i { width: 70%; border-radius: 4px 6px 0 0; background: var(--mm-mint); }
 .qh-bars b { font-weight: 400; color: var(--mm-soft); }
 
-@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) { .result > .qh { grid-column: 1 / -1; } }
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 960px) { .result > .qh { grid-column: 1 / -1; } }
 @media (max-width: 359px) { .qh-card, .qh-tom { padding: 8px; } .qh-grid { gap: 2px; } }
 @media (prefers-reduced-motion: reduce) { .qh-stampnow .qh-stamp { transform: rotate(-10deg); } }

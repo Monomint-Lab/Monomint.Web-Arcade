@@ -263,3 +263,52 @@ test('reward: queen line follows the grade, bars are capped at 100% and quests c
   assert.equal(UI.reward({ grade: 's', jy: 0, jyAll: 72, dex: 0, dexAll: 0 }).rows[1].p, 0, 'no divide by zero');
   for (const g of ['gm', 's', 'a', 'c']) { assert.ok(['win', 'combo', 'danger', 'miss'].includes(UI.reward({ grade: g }).mood)); }
 });
+
+/* 2.1.0 색별 진행 칩 · 시작점 안내 */
+test('progress(): one chip per color A.. and done follows a placed crown in that color', () => {
+  const p = pack.puzzles.find((q) => q.size === 5), n = p.size, st = blank(n);
+  let list = UI.progress(p.regions, st);
+  assert.deepEqual(list.map((x) => x.ch), ['A', 'B', 'C', 'D', 'E']);
+  assert.ok(list.every((x) => x.done === false && x.i >= 0));
+  const r = 2, c = p.solution[r];
+  st[r][c] = 'place';
+  list = UI.progress(p.regions, st);
+  list.forEach((x) => assert.equal(x.done, x.ch === p.regions[r][c], x.ch));
+  st[r][c] = 'mark';
+  assert.ok(UI.progress(p.regions, st).every((x) => !x.done));
+  for (const q of pack.puzzles) { assert.equal(UI.progress(q.regions, blank(q.size)).length, q.size, q.id); }
+});
+
+test('startCells(): single-cell colors first, else the first engine step; every board gets a start cell in range', () => {
+  const single = pack.puzzles.find((q) => UI.singles(q.regions).length > 0);
+  const s = UI.startCells(single.regions);
+  assert.equal(s.kind, 'single');
+  assert.deepEqual(s.cells, UI.singles(single.regions));
+  s.cells.forEach(([r, c]) => assert.equal(single.solution[r], c));
+  const noSingle = pack.puzzles.filter((q) => UI.singles(q.regions).length === 0);
+  assert.ok(noSingle.length > 0);
+  for (const q of noSingle.slice(0, 8)) {
+    const g = UI.startCells(q.regions);
+    assert.equal(g.kind, 'easy', q.id);
+    assert.equal(g.cells.length, 1, q.id);
+    const [r, c] = g.cells[0];
+    assert.ok(r >= 0 && r < q.size && c >= 0 && c < q.size, q.id);
+  }
+});
+
+test('2.1.0 copy: start label, chip tooltips and completion text exist in KO and EN', () => {
+  global.window = global.window || {};
+  delete require.cache[require.resolve(path.join(APP, 'i18n.js'))];
+  require(path.join(APP, 'i18n.js'));
+  const D = global.window.MM_I18N;
+  const keys = ['start.label', 'first.easy', 'prog.label', 'prog.tip', 'prog.done', 'prog.todo', 'prog.all', 'stat.bestShort',
+    'prog.name.0', 'prog.name.1', 'prog.name.2', 'prog.name.3', 'prog.name.4', 'prog.name.5', 'prog.name.6', 'prog.name.7'];
+  const holes = (x) => (x.match(/\{\w+\}/g) || []).sort().join();
+  for (const k of keys) {
+    assert.ok(D.ko[k] && D.en[k], k);
+    assert.ok(!/[\uac00-\ud7a3]/.test(D.en[k]), 'EN has no Korean: ' + k);
+    assert.equal(holes(D.ko[k]), holes(D.en[k]), k);
+  }
+  assert.equal(D.ko['start.label'], '여기부터');
+  assert.ok(D.ko['prog.all'].includes('왕관'));
+});

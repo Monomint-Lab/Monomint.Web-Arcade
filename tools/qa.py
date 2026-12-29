@@ -69,8 +69,8 @@ PAGES = (
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.16.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.0"},
     {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.0"},
-    {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v2.0.2"},
-    {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v2.0.2"},
+    {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v2.1.1"},
+    {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v2.1.1"},
     {"path": "apps/20-pushover/", "label": "/apps/20-pushover/", "pill": "v1.12.0"},
     {"path": "apps/20-pushover/guide.html", "label": "/apps/20-pushover/guide.html", "pill": "v1.12.0"},
     {"path": "apps/21-cat-box/", "label": "/apps/21-cat-box/", "pill": "v1.2.0"},
@@ -107,7 +107,7 @@ EN_TARGETS = (
     ("apps/16-card-album/?lang=en", "#startBtn", "Open a pack"),
     ("apps/18-signal-auction/?lang=en", "#startBtn", "Start"),
     ("apps/19-queenraged/?lang=en", "#hintBtn", "Hint · free"),
-    ("apps/20-pushover/?lang=en", "#waitBtn", "Wait"),
+    ("apps/20-pushover/?lang=en", "#waitBtn b", "Wait"),
     ("apps/21-cat-box/?lang=en", "#hintBtn", "Hint"),
 )
 

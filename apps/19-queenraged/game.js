@@ -239,7 +239,10 @@
     $('timeVal').textContent = fmtTime(S.elapsed / 1000);
     var best = S.puzzle && S.mode !== 'archive' && S.mode !== 'journey' ? getBest() : null;
     $('bestVal').hidden = best === null;
-    $('bestVal').textContent = best === null ? '' : t('stat.best', { time: fmtTime(best) });
+    /* 2.1.0 칩 줄에 나란히 앉도록 짧게 ★ 0:27, 읽는 이름표는 원래대로 */
+    $('bestVal').textContent = best === null ? '' : t('stat.bestShort', { time: fmtTime(best) });
+    $('bestVal').setAttribute('aria-label', best === null ? '' : t('stat.best', { time: fmtTime(best) }));
+    $('bestVal').setAttribute('title', best === null ? '' : t('stat.best', { time: fmtTime(best) }));
     renderCrowns(); renderHook(); renderLevels(); renderJourneyEntry(); renderGhost();
   }
   function renderCrowns() {
@@ -247,6 +250,38 @@
     var n = S.puzzle.size, a = E.crownCount(stateGrid());
     $('crownVal').textContent = a + '/' + n;
     $('crownVal').setAttribute('aria-label', t('stat.crowns', { a: a, n: n }));
+    renderProgress();
+  }
+  /* 2.1.0 색별 진행 칩: 어떤 색에 왕관이 들어갔는지 한눈에. 왕관 놓기·빼기·되돌리기·새 판이 모두 이 함수를 거친다 */
+  function renderProgress() {
+    var box = $('progChips');
+    if (!box || !S.puzzle || !S.grid || S.grid.size !== S.puzzle.size) { return; }
+    var list = UI.progress(S.puzzle.regions, stateGrid());
+    var sig = lang() + '|' + list.map(function (x) { return x.ch; }).join('');
+    if (box.getAttribute('data-sig') !== sig) {
+      box.style.setProperty('--n', list.length);
+      box.setAttribute('data-n', list.length);
+      box.innerHTML = list.map(function (x) {
+        return '<span class="q-chip" role="listitem" data-ch="' + x.ch + '" style="--c:' + UI.art.PAPER[x.i] + '">' +
+          '<svg class="q-chip-sym" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="#2b1d12">' + UI.symPath(x.i) + '</svg>' +
+          '<svg class="q-chip-ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5 10 17.5 19 7"/></svg></span>';
+      }).join('');
+      box.setAttribute('data-sig', sig);
+    }
+    var doneN = 0;
+    Array.prototype.forEach.call(box.children, function (chip, i) {
+      var x = list[i];
+      if (!x) { return; }
+      var done = !!x.done;
+      if (done) { doneN += 1; }
+      chip.classList.toggle('is-done', done);
+      var label = t('prog.tip', { name: t('prog.name.' + x.i), state: t(done ? 'prog.done' : 'prog.todo') });
+      chip.setAttribute('title', label);
+      chip.setAttribute('aria-label', label);
+    });
+    box.classList.toggle('is-complete', doneN === list.length && list.length > 0);
+    var st = $('progStatus');
+    if (st) { st.textContent = doneN === list.length && list.length > 0 ? t('prog.all') : ''; }
   }
   /* 도발 한 줄: 크기마다 목표 시간이 다르다 */
   function renderHook() {
@@ -295,7 +330,7 @@
   /* 아직 한 판도 안 끝낸 사람: 첫 칸을 짚어 준다. 하트가 보여야 하므로 상태줄은 처음부터 켠다 */
   function firstRun() { return !store('best') && !store('arch') && !store('journey') && log.plays() === 0; }
   function setPlayVisible(on) {
-    $('stage').hidden = !on; $('tools').hidden = !on; $('statline').hidden = false;
+    $('stage').hidden = !on; $('tools').hidden = !on; $('statline').hidden = false; $('progRow').hidden = !on;
     $('hook').hidden = !on && $('result').hidden;
   }
 
@@ -309,6 +344,7 @@
 
   function buildGrid(snap) {
     if (S.grid) { S.grid.destroy(); }
+    $('board').style.setProperty('--q-n', S.puzzle.size);
     S.grid = Grid.create($('board'), {
       rows: S.puzzle.size, cols: S.puzzle.size, regions: S.puzzle.regions,
       cycle: UI.cycleFor(S.inMode), drag: 'mark', label: t('a11y.board'),
@@ -323,15 +359,38 @@
     refreshFlags();
   }
 
-  /* 첫 칸을 누르기 전 안내. 아직 한 판도 안 끝낸 사람에게는 자리가 정해진 칸을 짚어 준다 */
+  /* 2.1.0 첫 3초 시작점 안내: 한 칸짜리 색(없으면 가장 쉬운 R1 칸)에 점선 + 「여기부터」 라벨. 첫 수를 두거나 3초가 지나면 걷힌다 */
+  var guideTimer = 0, guideOff = 0;
+  function clearStartGuide() {
+    window.clearTimeout(guideTimer); window.clearTimeout(guideOff);
+    guideTimer = 0; guideOff = 0;
+    var b = $('board');
+    if (b) { b.classList.remove('q-starting', 'q-start--out'); }
+    Array.prototype.forEach.call(document.querySelectorAll('#board .q-pulse, #board .q-start'), function (el) {
+      el.classList.remove('q-pulse', 'q-start');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#board .q-start-tag'), function (el) { if (el.parentNode) { el.parentNode.removeChild(el); } });
+  }
   function firstGuide() {
-    var one = firstRun() ? UI.singles(S.puzzle.regions) : [];
-    one.forEach(function (p) { S.grid.cellEl(p[0], p[1]).classList.add('q-pulse'); });
-    $('hintLine').textContent = t(one.length ? 'first.pulse' : firstRun() ? 'first.stuck' : 'first.tap');
+    if (!S.grid || !S.puzzle) { return; }
+    clearStartGuide();
+    var b = $('board'), start = UI.startCells(S.puzzle.regions), cells = start.cells;
+    cells.forEach(function (p) {
+      var el = S.grid.cellEl(p[0], p[1]);
+      if (!el) { return; }
+      el.classList.add('q-start');
+      var tag = document.createElement('span');
+      tag.className = 'q-start-tag'; tag.setAttribute('aria-hidden', 'true'); tag.textContent = t('start.label');
+      el.appendChild(tag);
+    });
+    if (cells.length) {
+      b.classList.add('q-starting');
+      guideTimer = window.setTimeout(function () { b.classList.add('q-start--out'); }, 3000);
+      guideOff = window.setTimeout(clearStartGuide, 3500);
+    }
+    $('hintLine').textContent = t(cells.length ? (start.kind === 'single' ? 'first.pulse' : 'first.easy') : firstRun() ? 'first.stuck' : 'first.tap');
   }
-  function endGuide() {
-    Array.prototype.forEach.call(document.querySelectorAll('#board .q-pulse'), function (el) { el.classList.remove('q-pulse'); });
-  }
+  function endGuide() { clearStartGuide(); }
 
   /* 하던 오늘 판을 두고 난이도 판을 보러 갈 때: 판·시간·실수·힌트를 그대로 맡아 둔다 */
   function stashDaily() {
@@ -413,7 +472,7 @@
     FX.hudMount({ el: $('qHud'), lang: lang(), hearts: S.hearts, who: who });
   }
   function autoOn() { return S.auto && !(S.mode === 'journey' && S.rules.noAuto); }
-  function decorate() { if (S.grid && S.puzzle && S.grid.size === S.puzzle.size) { UI.decorate(S.grid, S.puzzle.regions, stateGrid(), autoOn(), t('auto.cell')); paintHint(); } }
+  function decorate() { if (S.grid && S.puzzle && S.grid.size === S.puzzle.size) { UI.decorate(S.grid, S.puzzle.regions, stateGrid(), autoOn(), t('auto.cell')); paintHint(); renderProgress(); } }
   function renderAuto() { $('autoBtn').setAttribute('aria-pressed', autoOn() ? 'true' : 'false'); $('autoBtn').disabled = S.mode === 'journey' && S.rules.noAuto; }
   /* 1.12.0 입력 방식 칩 [× | 👑 | 순환] — 순환이 기본, 고른 방식은 이 기기에 남는다. 판은 그대로 두고 탭 차례만 바꾼다 */
   function renderModes() {
@@ -628,6 +687,7 @@
 
   function onHint() {
     if (S.over || !S.grid || S.hearts === 0 || (S.mode === 'journey' && S.rules.noHint)) { return; }
+    endGuide();
     if (!S.started) { S.started = true; startTimer(); }
     if (!S.ctx) {
       var h = E.hint(S.puzzle.regions, stateGrid(), S.puzzle.solution);
@@ -771,7 +831,8 @@
     function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
     $('resultNick').textContent = '「' + Share.nick(o) + '」';
     $('resultBadges').replaceChildren.apply($('resultBadges'), Share.badges(o).slice(0, 2).map(function (b) { return el('li', b.good ? 'good' : '', b.icon + ' ' + b.label); }));
-    $('shareBtn').textContent = Share.tr(L, 'send');
+    $('shareBtn').textContent = Share.tr(L, 'sendShort');
+    $('shareBtn').setAttribute('aria-label', Share.tr(L, 'send'));
     /* 주 버튼은 하나: 맞대결은 설욕전, 여정은 다음 스테이지, 그 밖은 한 판 더. 공유는 늘 그다음 */
     $('practiceBtn').classList.toggle('mm-btn--ghost', !!f);
     vs.hidden = !f;
@@ -860,8 +921,8 @@
     }
     /* 완성 연출은 누르거나 키를 치면 건너뛴다(1.11.0): 왕관 비·축하 카드를 걷고 바로 결과 */
     function skipFx(e) { if (e.type === 'keydown' && e.key === 'Tab') { return; } FX.skip(); reveal(); }
-    var tm = window.setTimeout(reveal, 1600); /* 완성 축하(fx.css 1.5초)가 걷힌 뒤에 결과 */
-    window.setTimeout(function () { if (!shown) { document.addEventListener('pointerdown', skipFx, true); document.addEventListener('keydown', skipFx, true); } }, 250);
+    var tm = window.setTimeout(reveal, 1300); /* 완성 축하(fx.css 1.5초)가 걷힌 뒤에 결과 — 원탭 다음 판으로 빠르게 */
+    window.setTimeout(function () { if (!shown) { document.addEventListener('pointerdown', skipFx, true); document.addEventListener('keydown', skipFx, true); } }, 150);
   }
 
   function showResult(scored) {

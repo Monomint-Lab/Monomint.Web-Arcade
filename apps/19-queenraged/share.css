@@ -28,7 +28,7 @@
 
 .q-manual { width: 100%; max-width: 420px; min-height: 120px; padding: 8px; font: inherit; font-size: 16px; color: var(--mm-ink); background: var(--mm-bg); border: 1px solid var(--mm-line-2); border-radius: 10px; }
 
-@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) {
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 960px) {
   .result:not([hidden]) .q-vs { grid-column: 1 / -1; }
 }
 /* 1.14.0 고스트 막대: 친구 기록까지 남은 시간. 누르면 접힌다(👻 친구 0:42) */
@@ -40,12 +40,8 @@
 .q-ghost-bar > i { display: block; height: 100%; border-radius: inherit; background: #ffd36b; transition: width .25s linear; }
 .q-ghost--over { background: var(--q-red-sh); }
 @media (prefers-reduced-motion: reduce) { .q-ghost-bar > i { transition: none; } .q-rib-new .q-rib { animation: none !important; } }
-/* 낮은 세로 화면: 고스트 막대 한 줄만큼 판을 줄여 도구 줄을 화면 안에 둔다 */
-@media (max-height: 760px) and (max-aspect-ratio: 5/4) {
-  .main:has(#ghostBar:not([hidden])) .frame { width: min(100%, max(240px, calc(100svh - 458px))); }
-  .main:has(#ghostBar:not([hidden])):has(#ribbon:not([data-state="full"])) .frame { width: min(100%, max(240px, calc(100svh - 406px))); }
-}
+/* 낮은 세로 화면: 고스트 막대 한 줄만큼 판을 줄여 도구 줄을 화면 안에 둔다 (기준은 2.1.0 style.css) */
 @media (max-height: 600px) and (max-aspect-ratio: 5/4) {
-  .main:has(#ghostBar:not([hidden])) .frame { width: min(100%, max(232px, calc(100svh - 406px))); }
-  .main:has(#ghostBar:not([hidden])):has(#ribbon:not([data-state="full"])) .frame { width: min(100%, max(232px, calc(100svh - 354px))); }
+  .main:has(#ghostBar:not([hidden])) .frame { width: min(100%, max(236px, calc(100svh - 408px))); }
+  .main:has(#ghostBar:not([hidden])):has(#ribbon:not([data-state="full"])) .frame { width: min(100%, max(236px, calc(100svh - 364px))); }
 }

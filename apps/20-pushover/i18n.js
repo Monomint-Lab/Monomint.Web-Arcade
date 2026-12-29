@@ -1,8 +1,9 @@
-/* MonoMint · NO.20 썸 밀당 (Pushover) — KO/EN dictionary (v1.17.0)
+/* MonoMint · NO.20 썸 밀당 (Pushover) — KO/EN dictionary (v1.18.0)
    Loaded before ../../assets/i18n.js. The Korean text also stays in the markup.
    v1.15.0: 썸·밀당 감성의 캐주얼 구어체로 KO/EN 다듬음. 접근성 라벨·법적 안내는 뜻 그대로 보존.
    v1.16.0: 한눈에 규칙 카드(rules.*) 추가 · 버티기 첫 안내를 한 줄로 줄이고, EN 고백 성공 문구·튜토리얼 문장을 자연스럽게 다듬음.
-   v1.17.0: 실패 「한 턴만 다르게!」 팁(lose.tip*)·원탭 되돌리기 라벨 · 복사 완료 문구 쫀득하게. */
+   v1.17.0: 실패 「한 턴만 다르게!」 팁(lose.tip*)·원탭 되돌리기 라벨 · 복사 완료 문구 쫀득하게.
+   v1.18.0: 복사 완료 라벨(copy.copied) · 누적 클리어·최고 연승 배지(stats.*) 문구. */
 window.MM_I18N = {
   ko: {
     'doc.title': '썸 밀당 · MonoMint',
@@ -185,8 +186,11 @@ window.MM_I18N = {
     'banner.streak': '연속 {n}일 기록 이어 갈 수 있어!',
     'btn.again': '바로 다시 도전',
     'btn.copy': '결과 복사',
-    'copy.done': '결과 복사 완료! 자랑하러 가자 ㅋ',
+    'copy.done': '복사 완료! 자랑하러 가자 ㅋ',
+    'copy.copied': '복사 완료!',
     'copy.fail': '복사 실패…',
+    'stats.clears': '누적 클리어 {n}판',
+    'stats.best': '최고 {n}연승',
     'rank.ace': '눈치 만렙 연애 설계자',
     'rank.ace.quip': '친구가 끼어들 틈이 없었네 ㅋ',
     'rank.retry': '되감기 장인',
@@ -398,8 +402,11 @@ window.MM_I18N = {
     'banner.streak': 'You can keep your {n}-day streak!',
     'btn.again': 'Play again now',
     'btn.copy': 'Copy result',
-    'copy.done': 'Result copied — go show off!',
+    'copy.done': 'Copied! Go show off ㅋ',
+    'copy.copied': 'Copied!',
     'copy.fail': 'Could not copy…',
+    'stats.clears': 'Clears {n}',
+    'stats.best': 'Best streak {n}',
     'rank.ace': 'Mastermind of romance',
     'rank.ace.quip': 'Your nosy friend never had a chance',
     'rank.retry': 'Rewind artisan',

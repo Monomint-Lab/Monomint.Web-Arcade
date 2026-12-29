@@ -1,11 +1,11 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.15.0
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.16.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.15.0';
+  var APP = '20-pushover', VER = '1.16.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   /* 연습 2판(밀기): 눈치 없는 친구를 도도 철벽에 박는다. 데일리·기본 판 팩과 따로 */
   var PUSH_LESSON = {
@@ -56,23 +56,48 @@
   var log = Kit.log(APP, { lowerIsBetter: true, tz: 'KST' });
 
   /* 안내를 봤는지·기본 판 몇 번째인지. 기록 키와 따로 두고, 못 써도 화면은 계속 */
-  var PKEY = 'mm.kit.' + APP + '.p', prog = { tut: 0, base: 0, clash: 0, wall: 0, surv: 0, won: null };
+  var PKEY = 'mm.kit.' + APP + '.p', prog = { tut: 0, base: 0, clash: 0, wall: 0, surv: 0, rules: 0, won: null };
   try {
     var saved = JSON.parse(window.localStorage.getItem(PKEY)) || {};
     ['tut', 'base', 'clash', 'wall', 'surv'].forEach(function (k) { if (saved[k] > 0) { prog[k] = Math.floor(saved[k]); } });
+    if (saved.rules > 0) { prog.rules = 1; }
     prog.won = saved.won || null;
   } catch (e) { /* 무시 */ }
   function saveProg() { try { window.localStorage.setItem(PKEY, JSON.stringify(prog)); } catch (e) { /* 무시 */ } }
 
   /* 새로고침해도 풀던 판이 이어지게 한 칸만 저장한다(처음 안내 제외). 이기면 지운다 */
   var RKEY = 'mm.kit.' + APP + '.run';
+  /* v1.16.0: 예전 버전이나 어중간에 저장된 판(필드가 빠졌거나 깨진 판)이 그대로 복원돼 화면이 멈추던 문제 —
+     엔진 상태 모양(order·units·board·guard·mode·allies…)을 전부 확인하고 조금이라도 이상하면 버린다 */
   function validRun(r, puzzle, mode, date) {
     if (!r || r.id !== puzzle.id || r.mode !== mode || r.date !== date) { return false; }
-    var known = {};
-    puzzle.units.forEach(function (u) { known[u.id] = 1; });
     var ok = function (st) {
-      return !!st && st.id === puzzle.id && st.turns === puzzle.turns && st.turn >= 0 && st.turn <= st.turns &&
-        !!st.units && !!st.guard && Object.keys(st.units).every(function (id) { return known[id]; });
+      if (!st || typeof st !== 'object') { return false; }
+      if (st.id !== puzzle.id || st.turns !== puzzle.turns || st.size !== puzzle.size) { return false; }
+      if (st.turn !== Math.floor(st.turn) || st.turn < 0 || st.turn > st.turns) { return false; }
+      if (st.mode !== (puzzle.size === 6 ? 'base' : 'daily') || st.goal !== puzzle.goal) { return false; }
+      if (!Array.isArray(st.board) || st.board.length !== puzzle.size) { return false; }
+      if (!st.units || typeof st.units !== 'object' || !Array.isArray(st.order) || !st.guard || typeof st.guard !== 'object') { return false; }
+      var known = {}, want = {}, allies = 0, i;
+      for (i = 0; i < puzzle.units.length; i++) { known[puzzle.units[i].id] = 1; if (puzzle.units[i].id.charAt(0) === 'a') { allies++; } }
+      for (i = 0; i < st.order.length; i++) {
+        var id = st.order[i], u = st.units[id];
+        if (typeof id !== 'string' || !known[id] || want[id]) { return false; }
+        want[id] = 1;
+        if (u == null) { continue; }   /* 쓰러진 말은 units 에서 빠지고 order 에만 남는다 */
+        if (typeof u !== 'object') { return false; }
+        if (typeof u.r !== 'number' || typeof u.c !== 'number' || u.r !== Math.floor(u.r) || u.c !== Math.floor(u.c)) { return false; }
+        if (u.r < 0 || u.c < 0 || u.r >= st.size || u.c >= st.size) { return false; }
+        if (typeof u.hp !== 'number' || u.hp < 1 || u.hp !== Math.floor(u.hp)) { return false; }
+        if (u.atk) {
+          if (!u.atk.type || (u.atk.type !== 'melee' && u.atk.type !== 'line')) { return false; }
+          if ('NESW'.indexOf(u.atk.dir) < 0 || u.atk.dir.length !== 1) { return false; }
+        }
+      }
+      var keys = Object.keys(st.units);
+      for (i = 0; i < keys.length; i++) { if (!want[keys[i]]) { return false; } }
+      for (var g in st.guard) { if (Object.prototype.hasOwnProperty.call(st.guard, g) && (!want[g] || !st.guard[g])) { return false; } }
+      return st.allies === allies;
     };
     return ok(r.st) && Array.isArray(r.saves) && r.saves.every(function (s) { return s && ok(s.st); });
   }
@@ -326,6 +351,7 @@
   function buildGrid() {
     if (S.grid) { S.grid.destroy(); }
     var n = S.puzzle.size;
+    $('board').setAttribute('data-n', String(n));
     S.grid = Grid.create($('board'), { rows: n, cols: n, cycle: null, drag: null, label: t('a11y.board'), onSelect: onCell });
     for (var r = 0; r < n; r++) {
       for (var c = 0; c < n; c++) {
@@ -375,6 +401,32 @@
     var foes = E.ids(S.st, false).length;
     $('goalLine').textContent = goalText() + (S.st.mode !== 'base' && S.st.goal === 'clear' ? ' · ' + t('goal.foes', { n: foes }) : '');
   }
+  /* v1.16.0 밀당 게이지: 남은 턴을 하트로 보여 준다. 턴이 줄면 방금 쓴 하트가 톡 꺼지고, 마지막 한 턴은 빨갛게 뛴다 */
+  function renderGauge() {
+    var g = $('turnGauge');
+    if (!g || !S.st) { return; }
+    var total = S.st.turns, left = Math.max(0, total - S.st.turn), prev = g.getAttribute('data-left');
+    if (g.getAttribute('data-total') !== String(total) || g.children.length !== total) {
+      var h = '';
+      for (var i = 0; i < total; i++) { h += '<span class="po-h">' + Chars.icon('heart') + '</span>'; }
+      g.innerHTML = h;
+      g.setAttribute('data-total', String(total));
+      g.removeAttribute('data-left');
+      prev = null;
+    }
+    Array.prototype.forEach.call(g.children, function (n, i) {
+      var on = i < left;
+      n.classList.toggle('on', on);
+      n.classList.toggle('last', on && left === 1 && total > 1);
+    });
+    if (prev !== null && prev !== String(left)) {
+      g.classList.remove('is-spend', 'is-gain'); void g.offsetWidth;
+      g.classList.add(+prev > left ? 'is-spend' : 'is-gain');
+      var hit = g.children[+prev > left ? left : left - 1];
+      if (hit) { hit.classList.remove('pop'); void hit.offsetWidth; hit.classList.add('pop'); }
+    }
+    g.setAttribute('data-left', String(left));
+  }
   function renderStat() {
     var scored = S.mode === 'daily';
     $('dateVal').textContent = scored ? dayLabel(Kit.dayKeyKST(S.now)) : S.mode === 'past' ? t('stat.past', { d: dayLabel(S.pastDate) }) : S.mode === 'base' ? t('stat.base', { n: S.baseNo }) : t('stat.tutorial');
@@ -392,6 +444,7 @@
     }
     tv.classList.toggle('last', S.st.turns - S.st.turn === 1);
     tv.textContent = t('stat.turn', { n: Math.min(S.st.turn + 1, S.st.turns), m: S.st.turns });
+    renderGauge();
     $('skipBtn').hidden = !S.tut;
     $('restartBtn').hidden = !!S.tut;
     $('skillLine').hidden = !S.skill || !!S.over;
@@ -410,7 +463,7 @@
       box.textContent = '';
       list.forEach(function (a) {
         var b = document.createElement('button');
-        b.type = 'button'; b.className = 'chip';
+        b.type = 'button'; b.className = 'chip is-in';
         b.setAttribute('data-act', a.a);
         var ic = { push: 'push', shove: 'shove', pull: 'pull', swap: 'swap', guard: 'guard' }[a.a];
         if (ic) {
@@ -429,16 +482,18 @@
           b.setAttribute('aria-label', t('act.turnTo', { d: t('dir.' + a.d) }));
         }
         b._act = a;
+        b.style.setProperty('--i', String(box.children.length));
         b.addEventListener('click', function () { onChip(a); });
         box.appendChild(b);
       });
       /* 다른 우리 말은 대상도 되고 새로 고를 말도 된다 */
       if (S.target && E.isAlly(S.target)) {
         var other = S.target, p = document.createElement('button');
-        p.type = 'button'; p.className = 'chip chip--pick';
+        p.type = 'button'; p.className = 'chip chip--pick is-in';
         p.innerHTML = '<span class="chip-ic" aria-hidden="true"></span><span class="chip-tx"><b></b></span>';
         p.querySelector('.chip-ic').innerHTML = Chars.icon('pick');
         p.querySelector('.chip-tx b').textContent = t('act.pick');
+        p.style.setProperty('--i', String(box.children.length));
         p.addEventListener('click', function () { pickAlly(other); });
         box.appendChild(p);
       }
@@ -451,6 +506,8 @@
     }
     Array.prototype.forEach.call(box.children, function (b) {
       b.setAttribute('aria-pressed', b._act && S.act && E.same(b._act, S.act) ? 'true' : 'false');
+      /* 처음 안내: 고를 수 있는 행동이 하나뿐이면 그 칩을 콩닥콩닥 링으로 가리킨다 */
+      b.classList.toggle('is-hint', !!S.tut && !S.act && !S.over && list.length === 1);
     });
     $('goBtn').disabled = !S.act || S.busy || !!S.over;
   }
@@ -500,6 +557,7 @@
     }));
     $('goBtn').classList.toggle('is-danger', danger);
     $('goBtn').classList.toggle('is-ready', !!S.act && !danger);
+    $('goBtn').classList.toggle('is-hint', !!S.act && !S.busy && !S.over && !!S.tut);
     var gb = $('goBtn');
     gb.innerHTML = Chars.icon(danger && S.act ? 'warn' : 'check') + '<span class="go-tx"><b></b><small></small></span>';
     gb.querySelector('b').textContent = danger && S.act ? t('act.goDangerShort') : t('act.go');
@@ -517,12 +575,22 @@
       return [[1,0],[-1,0],[0,1],[0,-1]].some(function (d) { return danger[(u.r+d[0]) + ',' + (u.c+d[1])]; });
     });
   }
+  /* v1.16.0 한눈에 규칙 카드: 처음 온 사람에게만 판 위에 먼저 보여 주고, 「알겠어, 시작!」을 누르면 접는다 */
+  var rulesOpen = false;
+  function renderRules() {
+    var card = $('ruleCard');
+    if (!card) { return; }
+    var show = (!prog.rules || rulesOpen) && !!S.st && !S.over && !$('play').hidden && $('result').hidden;
+    card.hidden = !show;
+    document.body.classList.toggle('po-showrules', show);
+  }
   function render(keepHint) {
     if (S.act) { draw(E.apply(S.st, S.act), { preview: true, moves: E.changes(S.st, S.act) }); }
     else { draw(S.st, { keepHint: keepHint }); }
     renderStat(); renderGoal(); renderActs(); renderTools(); renderStep();
     $('board').classList.toggle('po-tut', !!S.tut);
     $('board').setAttribute('data-tut', S.tut || 0);
+    renderRules();
   }
 
   /* ---------- 고르기 ---------- */
@@ -536,7 +604,7 @@
     }
     S.ally = id; S.target = S.act = null;
     if (S.tut && S.tut < 3) { S.tut = 3; }
-    defaultSay(); render(); emitPick(id);
+    defaultSay(); render(); if (S.tut) { flagTut(); } emitPick(id);
   }
   function emitPick(id) { var u = S.st.units[id]; if (!S.tut) { emit(E.isAlly(id) ? 'ally' : 'pick', { cell: cellAt([u.r, u.c]) }); } }
 
@@ -551,11 +619,11 @@
     var id = E.unitAt(S.st, r, c);
     if (!id) {
       var had = S.ally;
-      clearPick(); defaultSay();
+      clearPick(); if (S.tut) { S.tut = 2; } defaultSay();
       if (!had && !S.tut) { say(t('say.none'), true); nope(r, c); }
-      render(); return;
+      render(); if (S.tut) { flagTut(); } return;
     }
-    if (id === S.ally) { clearPick(); if (S.tut) { S.tut = 2; } defaultSay(); render(); return; }
+    if (id === S.ally) { clearPick(); if (S.tut) { S.tut = 2; } defaultSay(); render(); if (S.tut) { flagTut(); } return; }
     var can = S.ally && legal().some(function (a) { return a.u === S.ally && a.t === id; });
     if (can) { S.target = id; S.act = null; if (S.tut) { S.tut = 3; } defaultSay(); render(); emitPick(id); return; }
     if (E.isAlly(id)) { pickAlly(id); return; }
@@ -623,8 +691,17 @@
     window.setTimeout(function () { if (run === S.run) { fn(); } }, calm() ? 0 : ms);
   }
 
+  /* v1.16.0: 연출 도중 예외가 나도 판이 잠기지 않게 감싼다(예전에는 S.busy가 켜진 채 멈춰 아무것도 못 눌렀다) */
   function commit(act) {
     if (S.busy || S.over || !act) { return; }
+    try { commitDo(act); }
+    catch (err) {
+      S.run += 1; S.busy = false;
+      try { clearPick(); render(); defaultSay(); } catch (e2) { /* 무시 */ }
+      try { track('app_error', { app_id: APP, message: 'commit' }); } catch (e3) { /* 무시 */ }
+    }
+  }
+  function commitDo(act) {
     clockOn();
     var from = S.st, out = E.turn(from, act), mid = E.apply(from, act), moves = E.changes(from, act);
     S.lastAct = act.a;
@@ -687,6 +764,14 @@
     } else { wait(STEP_MS + hold, settle); }
 
     function settle() {
+      try { settleDo(); }
+      catch (err) {
+        S.busy = false;
+        try { clearPick(); render(); defaultSay(); } catch (e2) { /* 무시 */ }
+        try { track('app_error', { app_id: APP, message: 'settle' }); } catch (e3) { /* 무시 */ }
+      }
+    }
+    function settleDo() {
       var hp = function (st) { return E.ids(st, true).reduce(function (n, id) { return n + st.units[id].hp; }, 0); };
       var lostHp = hp(from) - hp(out.state);
       var hitIds = E.ids(from, true).filter(function (id) { return !out.state.units[id] || out.state.units[id].hp < from.units[id].hp; });
@@ -794,6 +879,7 @@
     }
     /* 연습 1(당기기)을 마치면 결과 화면 없이 바로 연습 2(밀기) */
     if (S.tut && S.lesson === 1) {
+      if (!prog.rules) { prog.rules = 1; saveProg(); }
       emitFinish(result);
       say(t('tut.pull.done'), true);
       wait(1100, function () { start(PUSH_LESSON, 'tutorial', true, true); });
@@ -930,7 +1016,12 @@
     var last = daily ? wonNow().last : S.lastAct;
     var cheer = last === 'pull' ? 'say.cheer' : last === 'push' || last === 'shove' ? 'say.cheerPush' : 'say.cheerSafe';
     $('resultCheer').setAttribute('data-i18n', cheer); $('resultCheer').textContent = t(cheer);
-    $('resultBig').textContent = daily ? wonNow().turns + '/' + S.puzzle.par : base ? S.st.turn + '/' + S.st.turns : '✓';
+    if (daily || base) {
+      var bigN = daily ? wonNow().turns : S.st.turn, bigM = daily ? S.puzzle.par : S.st.turns;
+      $('resultBig').innerHTML = '<b></b><small></small>';
+      $('resultBig').querySelector('b').textContent = String(bigN);
+      $('resultBig').querySelector('small').textContent = '/' + bigM;
+    } else { $('resultBig').textContent = '✓'; }
     $('resultLine').textContent = daily || base ? statLine() : t('result.tutorialLine');
     var d = daily && !past ? log.daily(S.now) : null, si = log.streakInfo(S.now);
     $('resultMore').textContent = d ? [t('result.time', { t: fmtTime(d.time || 0) }), si.count ? t('stat.streak', { n: si.count }) : ''].filter(Boolean).join(' · ') : '';
@@ -944,7 +1035,11 @@
       mine.textContent = t('btn.copy'); mine.addEventListener('click', copyResult); cp.replaceWith(mine);
     }
     $('resultRank').hidden = $('retryBtn').hidden = !(daily || base);
-    if (daily || base) { $('resultRank').textContent = t('rank.' + rank()) + '\n' + t('rank.' + rank() + '.quip'); }
+    if (daily || base) {
+      $('resultRank').innerHTML = '<b></b><span></span>';
+      $('resultRank').querySelector('b').textContent = t('rank.' + rank());
+      $('resultRank').querySelector('span').textContent = t('rank.' + rank() + '.quip');
+    }
     $('nextBtn').innerHTML = Chars.icon('next') + '<span></span>';
     $('nextBtn').querySelector('span').textContent = t(base ? 'btn.nextBase' : daily && !past ? 'btn.base' : 'btn.today');
     $('nextBtn').classList.toggle('mm-btn--ghost', daily || base);
@@ -957,13 +1052,18 @@
       tickLeft(); S.countdown = window.setInterval(tickLeft, 1000);
     }
     var dare = /^\d{1,2}$/.test(new URLSearchParams(window.location.search).get('t') || '') ? Number(new URLSearchParams(window.location.search).get('t')) : 0;
+    renderRules();
     emit('result', { info: daily || base ? shareInfo(shareParts().url) : null, dare: dare > S.st.turns && !base ? 0 : dare });
   }
 
   /* ---------- 온보딩 (연습 1: 당기기 2탭 → 연습 2: 밀기 4탭) ---------- */
 
+  /* 처음 안내: 지금 눌러야 할 칸에 노란 반짝이 — 내 말 차례면 내 말, 대상 차례면 그 친구 */
   function flagTut() {
-    var a = S.st.units[S.puzzle.hintPath[0].u];
+    var h = S.puzzle.hintPath && S.puzzle.hintPath[0];
+    if (!h || !S.st) { return; }
+    var id = S.ally ? (S.target ? '' : h.t) : h.u;
+    var a = id && S.st.units[id];
     if (a) { flagHint([[a.r, a.c]]); }
   }
   function skipTut() {
@@ -980,6 +1080,7 @@
     window.clearInterval(S.countdown);
     S.puzzle = puzzle; S.mode = mode; S.over = null; S.busy = false; S.saves = []; S.combo = 0; emit('start');
     S.undos = 0; S.hints = 0; S.hurt = false; S.elapsed = 0; S.since = 0; S.tut = tut ? 2 : 0; S.lesson = tut ? (puzzle === PUSH_LESSON ? 2 : 1) : 0;
+    rulesOpen = false;
     S.maxHp = {};
     puzzle.units.forEach(function (u) { S.maxHp[u.id] = u.hp || 1; });
     S.st = E.create(puzzle);
@@ -998,10 +1099,19 @@
     $('result').hidden = true; $('lose').hidden = true; $('play').hidden = false;
     var run = tut || quiet ? null : loadRun(puzzle, mode);
     if (run) {
-      S.st = run.st; S.saves = run.saves; S.skill = run.skill || S.skill; S.hurt = !!run.hurt;
-      S.undos = run.undos || 0; S.hints = run.hints || 0; S.elapsed = run.elapsed || 0;
+      try {
+        S.st = run.st; S.saves = run.saves; S.skill = run.skill || S.skill; S.hurt = !!run.hurt;
+        S.undos = run.undos || 0; S.hints = run.hints || 0; S.elapsed = run.elapsed || 0;
+      } catch (e) { run = null; }
     }
-    buildGrid(); render(); defaultSay();
+    var drawOk = false;
+    try { buildGrid(); render(); defaultSay(); drawOk = true; } catch (e) { drawOk = false; }
+    if (!drawOk) {
+      /* 복원한 판이 화면을 못 그리면 그 판을 버리고 새 판으로 — 빈 판에서 멈추지 않는다 */
+      run = null; clearRun();
+      S.st = E.create(puzzle); S.saves = []; S.undos = 0; S.hints = 0; S.hurt = false; S.skill = S.pool ? E.skillFor(S.st, S.pool) : null;
+      buildGrid(); render(); defaultSay();
+    }
     if (run && run.over === 'lose') {
       S.over = 'lose'; S.cause = run.cause; P.gameplayStop(); render(); showLose();
     }
@@ -1013,7 +1123,7 @@
     if (S.lesson === 1) {
       /* 당기기 2탭: 말과 친구를 미리 골라 두고 「당기기」→「이대로 확정」만 누른다 */
       var h = puzzle.hintPath[0];
-      S.ally = h.u; S.target = h.t; S.tut = 3; render(); defaultSay();
+      S.ally = h.u; S.target = h.t; S.tut = 3; render(); defaultSay(); flagTut();
     } else if (S.lesson === 2) { flagTut(); }
     if (!quiet) { track('game_start', { app: APP, mode: mode }); }
   }
@@ -1145,6 +1255,11 @@
   $('sndBtn').addEventListener('click', toggleSound);
   var helpClock = false;
   $('helpBtn').addEventListener('click', function () { helpClock = !!S.since; clockOff(); $('helpDlg').showModal(); });
+  $('ruleOk').addEventListener('click', function () { prog.rules = 1; rulesOpen = false; saveProg(); renderRules(); play('pick'); });
+  $('rulesAgain').addEventListener('click', function () {
+    if ($('helpDlg').open) { $('helpDlg').close(); }
+    rulesOpen = true; renderRules(); window.scrollTo(0, 0);
+  });
   $('helpDlg').addEventListener('close', function () { if (helpClock) { clockOn(); } });
   $('helpDlg').addEventListener('click', function (e) { if (e.target === this) { this.close(); } });
   var albumClock = false;
@@ -1179,7 +1294,7 @@
     if (!$('result').hidden) { showResult(); return; }
     if (S.busy) { wait(800, relang); return; }   /* 말이 움직이는 중이면 끝난 뒤에 */
     buildGrid(); render(); defaultSay();
-    if (S.lesson === 2 && S.tut === 2) { flagTut(); }
+    if (S.tut) { flagTut(); }
     if (S.over === 'lose') { sayLose(); renderLose(); }  /* 언어를 바꿔도 진 이유가 남게 */
   }
   document.addEventListener('monomint:langchange', relang);

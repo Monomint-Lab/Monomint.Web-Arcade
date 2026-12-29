@@ -1,4 +1,5 @@
-/* MonoMint · NO.20 썸 밀당 — 캐릭터(썸녀·썸남·눈치 없는 친구)와 결과 카드, 인라인 SVG 아이콘. 이미지 파일 없이 SVG·canvas. */
+/* MonoMint · NO.20 썸 밀당 — 캐릭터(썸녀·썸남·눈치 없는 친구)와 결과 카드, 인라인 SVG 아이콘. 이미지 파일 없이 SVG·canvas.
+   v1.16.0: 헤어핀·별 머리핀·안경·주근깨·블러시·반짝이를 더해 표정을 한 단계 더 귀엽게. */
 (function (root) {
   'use strict';
   var LOOK = { her: ['#8a4b2f', '#ff7fa8', '#9a5634'], him: ['#3b2a24', '#5aa7ff', '#35679c'], bug: ['#6b45c9', '#9b7bf0', '#8a5bd6'] };
@@ -64,14 +65,30 @@
     if (who === 'her') { b += '<path d="M50 86c-4.4-3.2-5.4-6-3-7.6 1.4-.9 2.4.3 3 1.1.6-.8 1.6-2 3-1.1 2.4 1.6 1.4 4.4-3 7.6z" fill="#fff" opacity=".95"/>'; }
     b += '<ellipse cx="50" cy="44" rx="35" ry="32" ' + f('s') + '/><path d="' + TOP[who] + '" ' + f('h') + '/>';
     b += '<path d="M30 17q14-7 30-2" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".55"/>';
-    if (who === 'her') { b += '<path d="M70 14l13-9 1 17zM70 14L58 6l1 15z" fill="#ff4d79"/><circle cx="70" cy="14" r="4.5" fill="#ff7ea0"/>'; }
-    if (who === 'him') { b += '<path d="M63 12q9-6 17 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".4"/>'; }
+    if (who === 'her') { b += '<path d="M70 14l13-9 1 17zM70 14L58 6l1 15z" fill="#ff4d79"/><circle cx="70" cy="14" r="4.5" fill="#ff7ea0"/>';
+      /* v1.16.0: 옆머리 하트 머리핀 + 반짝이 머리결 */
+      b += '<path d="M26 27c-2.6-1.9-3-3.5-1.6-4.6.8-.5 1.4.1 1.6.7.2-.6.8-1.2 1.6-.7 1.4 1.1 1 2.7-1.6 4.6z" fill="#ff4d79" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>';
+      b += '<path d="M22 56q-5 5-2 11M78 56q5 5 2 11" fill="none" stroke="' + c[0] + '" stroke-width="4" stroke-linecap="round"/>';
+    }
+    if (who === 'him') { b += '<path d="M63 12q9-6 17 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".4"/>';
+      /* v1.16.0: 삐쭉 올라간 머리 한 가닥 + 별 머리핀 */
+      b += '<path d="M46 10q-2-9 6-8q3 2 1 6" fill="' + c[0] + '" stroke="' + shade(c[0], -0.3) + '" stroke-width="1.4" stroke-linejoin="round"/>';
+      b += '<path d="M28 24l1.3 2.8 2.9 1.3-2.9 1.3-1.3 2.8-1.3-2.8-2.9-1.3 2.9-1.3z" fill="#ffd76a" stroke="#b07a10" stroke-width="1" stroke-linejoin="round"/>';
+    }
+    if (foe) {
+      /* v1.16.0: 눈치 없는 친구 — 동그란 안경테와 삐죽 머리 */
+      b += '<path d="M45 9q3-8 10-4" fill="none" stroke="' + shade(c[0], -0.25) + '" stroke-width="3" stroke-linecap="round"/>';
+    }
     if (mood === 'heart') {
       [35, 65].forEach(function (x) {
         b += '<path d="M' + x + ' 60c-9-7-11-13-6-17 3-2.4 6-.6 6 2 0-2.6 3-4.4 6-2 5 4 3 10-6 17z" fill="#e0396b"/>';
       });
       b += '<path d="M22 26l1.6 3.4 3.4 1.6-3.4 1.6-1.6 3.4-1.6-3.4-3.4-1.6 3.4-1.6z" fill="#ffd76a" stroke="#b07a10" stroke-width="1" stroke-linejoin="round"/>';
       b += '<path d="M79 20l1.2 2.6 2.6 1.2-2.6 1.2-1.2 2.6-1.2-2.6-2.6-1.2 2.6-1.2z" fill="#ffd76a" stroke="#b07a10" stroke-width=".9" stroke-linejoin="round"/>';
+      /* v1.16.0: 심쿵 반짝이 — 작은 하트와 점을 더 띄운다 */
+      b += '<path d="M14 40c-3.4-2.4-4.2-4.6-2.3-5.9 1.1-.7 1.9.2 2.3.9.4-.7 1.2-1.6 2.3-.9 1.9 1.3 1.1 3.5-2.3 5.9z" fill="#ff8fb6" opacity=".9"/>';
+      b += '<path d="M86 36c-2.8-2-3.5-3.8-1.9-4.9.9-.6 1.6.2 1.9.8.3-.6 1-1.4 1.9-.8 1.6 1.1.9 2.9-1.9 4.9z" fill="#ff8fb6" opacity=".8"/>';
+      b += '<circle cx="12" cy="30" r="1.6" fill="#ffd76a"/><circle cx="90" cy="26" r="1.3" fill="#ffd76a"/><circle cx="88" cy="52" r="1.6" fill="#fff"/>';
     } else if (mood === 'dizzy') {
       [35, 65].forEach(function (x) {
         b += '<path d="M' + (x - 6) + ' 46l12 12M' + (x + 6) + ' 46l-12 12" stroke="#2c1710" stroke-width="3.6" stroke-linecap="round"/>';
@@ -84,6 +101,7 @@
       });
       b += '<path d="M28 38q7-5 14-1M72 38q-7-5-14-1" fill="none" stroke="#2c1710" stroke-width="3" stroke-linecap="round"/>';
       b += '<path d="M80 34c2.2 3.2 3.2 5.2 3.2 6.8a3.2 3.2 0 0 1-6.4 0c0-1.6 1-3.6 3.2-6.8z" fill="#8fd0ff" stroke="#2f6c9e" stroke-width="1.2"/>';
+      b += '<path d="M18 28c1.5 2.2 2.2 3.6 2.2 4.7a2.2 2.2 0 0 1-4.4 0c0-1.1.7-2.5 2.2-4.7z" fill="#8fd0ff" stroke="#2f6c9e" stroke-width="1" opacity=".85"/>';
     } else {
       if (!foe) {
         b += '<path d="M27 40.5q7-3.6 14-1M73 40.5q-7-3.6-14-1" fill="none" stroke="#2c1710" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>';
@@ -96,7 +114,14 @@
       });
     }
     if (foe) { b += '<path d="M26 40l16 3M74 40l-16 3" stroke="#2c1710" stroke-width="3" stroke-linecap="round"/>'; }
+    if (foe && !mood) {
+      /* v1.16.0: 동그란 안경 (눈치 없는 친구 표정) */
+      b += '<g fill="none" stroke="#3b2160" stroke-width="2.2" opacity=".9"><circle cx="35" cy="52" r="11"/><circle cx="65" cy="52" r="11"/><path d="M46 52h8M24 48l-5-2M76 48l5-2"/></g><circle cx="31" cy="48" r="1.8" fill="#fff" opacity=".8"/><circle cx="61" cy="48" r="1.8" fill="#fff" opacity=".8"/>';
+    }
     b += '<ellipse cx="23" cy="63" rx="6.5" ry="4" fill="#ff7f97" opacity=".65"/><ellipse cx="77" cy="63" rx="6.5" ry="4" fill="#ff7f97" opacity=".65"/>';
+    /* v1.16.0: 볼터치 빗금 + 주근깨 두 점 */
+    b += '<g stroke="#d64f6f" stroke-width="1.1" stroke-linecap="round" opacity=".55"><path d="M19.5 61.6l2 2.6M22.5 61.2l2 2.6M25.5 61.6l2 2.2M73.5 61.6l2 2.6M76.5 61.2l2 2.6M79.5 61.6l2 2.2"/></g>';
+    if (!foe) { b += '<circle cx="20" cy="58.2" r=".9" fill="#c98570"/><circle cx="80" cy="58.2" r=".9" fill="#c98570"/>'; }
     if (mood === 'dizzy') { b += '<path d="M42 70q4-4 8 0t8 0" fill="none" stroke="#8a2038" stroke-width="3" stroke-linecap="round"/>'; }
     else if (mood === 'scared') { b += '<ellipse cx="50" cy="69" rx="5" ry="6.5" fill="#8a2038"/>'; }
     else if (mood === 'heart') { b += '<path d="M42 64q8 11 16 0z" fill="#c8405a" stroke="#8a2038" stroke-width="1.2" stroke-linejoin="round"/>'; }

@@ -1,4 +1,4 @@
-/* MonoMint · NO.20 썸 밀당 — 손맛 연출: 말풍선 대사 · 콤보 · 먼지·물보라·별 · 흔들림 · 성공 색종이.
+/* MonoMint · NO.20 썸 밀당 — 손맛 연출: 말풍선 대사 · 콤보 · 먼지·물보라·별 · 흔들림 · 성공 색종이 (v1.16.0: 내 말 고르면 하트가 퐁)
    game.js가 보내는 pushover:* 이벤트만 듣는다. 규칙·판은 건드리지 않는다. 모션 줄이기면 글자만 남긴다. */
 (function (root) {
   'use strict';
@@ -104,6 +104,19 @@
       n.appendChild(p);
     }
   }
+  /* v1.16.0: 반짝이 ✦ — 내 말을 고르거나 친구를 보내면 머리 위로 톡톡 */
+  function sparkles(rect) {
+    if (calm()) { return; }
+    var n = put('po-burst po-burst--spark', { height: 0, left: rect.left, width: rect.width, top: rect.top + rect.height / 2 }, '', 900);
+    for (var i = 0; i < 6; i++) {
+      var p = doc.createElement('i'); p.textContent = i % 2 ? '✦' : '✧';
+      p.style.setProperty('--dx', Math.round((i % 2 ? 1 : -1) * (12 + (i % 3) * 9)) + 'px');
+      p.style.setProperty('--dy', (-20 - (i % 3) * 12) + 'px');
+      p.style.fontSize = (11 + (i % 3) * 4) + 'px';
+      p.style.animationDelay = (i * 45) + 'ms';
+      n.appendChild(p);
+    }
+  }
   function shake(node) {
     if (calm() || !node.animate) { return; }
     node.animate([{ transform: 'none' }, { transform: 'translate(-6px,2px)' }, { transform: 'translate(5px,-2px)' }, { transform: 'translate(-3px,1px)' }, { transform: 'none' }], { duration: 280, easing: 'ease-out' });
@@ -139,7 +152,7 @@
   /* 결과 카드가 뜨면 색종이·말풍선이 글자와 버튼을 덮지 않게 걷는다 */
   doc.addEventListener('pushover:result', clear);
   doc.addEventListener('pushover:pick', function (e) { say(e.detail.cell.getBoundingClientRect(), 'pick'); });
-  doc.addEventListener('pushover:ally', function (e) { say(e.detail.cell.getBoundingClientRect(), 'ally'); });
+  doc.addEventListener('pushover:ally', function (e) { say(e.detail.cell.getBoundingClientRect(), 'ally'); burst(e.detail.cell.getBoundingClientRect(), 'pull'); sparkles(e.detail.cell.getBoundingClientRect()); });
   ['undo', 'hint'].forEach(function (kind) {
     doc.addEventListener('pushover:' + kind, function () {
       var board = doc.getElementById('board'); if (!board) { return; }
@@ -157,6 +170,7 @@
       var board = doc.getElementById('board'), br = board.getBoundingClientRect();
       var at = (d.endCell || d.targetCell || board).getBoundingClientRect();
       if (kind && kind !== act) { burst(at, kind); }
+      if (d.info.sent && !d.allyHurt) { sparkles(at); }
       if (d.info.wall || d.info.pond || d.allyHurt) { shake(board); }
       if (kind) { say(at, kind); }
       if (d.info.pond) { reply(at, 'replyPond', mine); }

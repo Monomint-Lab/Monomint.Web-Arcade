@@ -175,7 +175,7 @@ html.cs-open-lock, html.cs-open-lock body { overflow: hidden; }
 }
 .cs-open-never {
   display: inline-flex; align-items: center; gap: 7px;
-  min-height: 44px; padding: 0 8px;
+  min-height: 48px; padding: 0 8px;
   font-size: 12px; font-weight: 700; color: #c5c0e6; cursor: pointer;
 }
 .cs-open-never input {
@@ -194,7 +194,7 @@ html.cs-open-lock, html.cs-open-lock body { overflow: hidden; }
 .cs-open-never input:checked { border-color: #ffcc29; background: rgba(255, 204, 41, .16); }
 .cs-open-never input:checked::after { transform: scale(1); }
 .cs-open-skip {
-  min-height: 44px; min-width: 44px; padding: 0 14px;
+  min-height: 48px; min-width: 48px; padding: 0 14px;
   border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px;
   background: rgba(255, 255, 255, .04);
   color: #c5c0e6; font-family: inherit; font-size: 12.5px; font-weight: 700;

@@ -2695,3 +2695,39 @@ html.mm-calm #stageList .stage-btn.is-on:not(.is-locked) { transform: translate(
 .tres-row .tres-btn:disabled { background: #E3EAF4; color: #7A8AA6; box-shadow: none; text-shadow: none; -webkit-text-stroke: 0; }
 .tres-up { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #3FB45A; color: #FFFFFF; font-size: 12px; font-style: normal; font-weight: 900; vertical-align: 2px; }
 @media (max-width: 480px) { .tres-row { grid-template-columns: 48px minmax(0, 1fr); } .tres-row .tres-btn { grid-column: 1 / -1; width: 100%; } }
+
+/* ---------- v1.33.3 진화 배경 (대표님 "진화하면 배경이라도 바뀌게, 1·2·3단계 다른 색으로, 대신 전설이 더 화려하게 순차적으로") ----------
+   The step sets the colour: ★1 / 2단계 청록, ★2 / 3단계 보라, ★3 / 마지막 단계 붉은 금.
+   The grade adds richness on top, one layer per grade: 일반 the colour, 희귀 + an inner ring, 영웅 + light rays,
+   전설 + stronger rays, sparkles and a gold glow. On cards (도감 · 장수 강화 · 편성), the team slots and the portrait. */
+.evo-1 { --e1: #D8FBF4; --e2: #5CCFC0; --er: #1E9C8C; --eg: rgba(40, 190, 170, .55); }
+.evo-2 { --e1: #F0E4FF; --e2: #A77BF0; --er: #6B3FC8; --eg: rgba(140, 90, 240, .55); }
+.evo-3 { --e1: #FFF4C8; --e2: #F7A05A; --er: #C8321F; --eg: rgba(255, 140, 40, .7); }
+.app .u-card[class*="evo-t-"], .app .slot[class*="evo-t-"], .app .hc[class*="evo-t-"] .hc-art {
+  background: linear-gradient(180deg, var(--e1) 0%, var(--e2) 100%);
+  border-color: var(--er);
+}
+/* 희귀 and up: an inner ring in the step's colour */
+.app .u-card.evo-t-rare, .app .u-card.evo-t-hero, .app .u-card.evo-t-legend, .app .u-card.evo-t-soldier,
+.app .slot.evo-t-rare, .app .slot.evo-t-hero, .app .slot.evo-t-legend, .app .slot.evo-t-soldier,
+.app .hc.evo-t-rare .hc-art, .app .hc.evo-t-hero .hc-art, .app .hc.evo-t-legend .hc-art, .app .hc.evo-t-soldier .hc-art { box-shadow: inset 0 0 0 2px #FFFFFF, inset 0 0 0 4px var(--er); }
+/* 영웅 and up: light rays from the top */
+.app .u-card.evo-t-hero, .app .slot.evo-t-hero, .app .hc.evo-t-hero .hc-art {
+  background: repeating-conic-gradient(from 0deg at 50% 0%, rgba(255, 255, 255, .34) 0deg 6deg, rgba(255, 255, 255, 0) 6deg 18deg), linear-gradient(180deg, var(--e1) 0%, var(--e2) 100%);
+  box-shadow: inset 0 0 0 2px #FFFFFF, inset 0 0 0 4px var(--er), 0 0 8px var(--eg);
+}
+/* 전설: brighter rays, sparkles, a gold frame and glow */
+.app .u-card.evo-t-legend, .app .slot.evo-t-legend, .app .hc.evo-t-legend .hc-art {
+  background:
+    radial-gradient(circle at 18% 22%, #FFFFFF 0 1.6px, transparent 2.4px),
+    radial-gradient(circle at 82% 30%, #FFFFFF 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 70% 70%, #FFF6C8 0 1.6px, transparent 2.4px),
+    radial-gradient(circle at 28% 76%, #FFF6C8 0 1.2px, transparent 2px),
+    radial-gradient(ellipse 70% 55% at 50% 30%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 70%),
+    repeating-conic-gradient(from 0deg at 50% 0%, rgba(255, 248, 210, .55) 0deg 5deg, rgba(255, 255, 255, 0) 5deg 14deg),
+    linear-gradient(180deg, var(--e1) 0%, var(--e2) 100%);
+  border-color: #B8860B;
+  box-shadow: inset 0 0 0 2px #FFE38A, inset 0 0 0 4px var(--er), 0 0 0 2px #FFD24A, 0 0 14px var(--eg);
+}
+.app .u-card.evo-t-legend.is-pick, .app .u-card.evo-t-hero.is-pick, .app .u-card.evo-t-rare.is-pick, .app .u-card.evo-t-common.is-pick, .app .u-card.evo-t-soldier.is-pick { outline: 3px solid var(--red); outline-offset: 1px; }
+.app .u-card[class*="evo-t-"] b, .app .slot[class*="evo-t-"] b { text-shadow: 0 1px 0 rgba(255, 255, 255, .8); }

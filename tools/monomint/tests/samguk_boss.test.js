@@ -267,7 +267,7 @@ test('v1.33.1: 장수 강화 inside 강화, reached from 편성', () => {
 });
 
 test('v1.33.2: 강화 is a menu of five tiles, and 성채 · 군영 강화 · 보물 open pages of one shape', () => {
-  assert.strictEqual(E.VERSION, '1.33.2');
+  assert.strictEqual(typeof E.VERSION, 'string');
   const H2 = fs.readFileSync(path.join(APP, 'index.html'), 'utf8'), G2 = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
   const camp = H2.slice(H2.indexOf('id="campScreen"'), H2.indexOf('id="subScreen"'));
   const tiles = ['upBtn', 'keepTile2', 'campTile', 'tresTile', 'schemeBtn'].map((id) => camp.indexOf('id="' + id + '"'));
@@ -296,4 +296,22 @@ test('v1.33.2: an awakened treasure can be strengthened with coins, Lv0-5, a fif
   assert.ok(G2.includes("ub.disabled = !lv || up >= E.TRES_UP_MAX;"), 'only an awakened treasure can be upgraded');
   global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D6 = window.MM_I18N;
   for (const k of ['tres.upLv', 'tres.upBtn', 'tres.upMax', 'tres.upSleep', 'tres.upDone', 'tres.upSum']) assert.ok(D6.ko[k] && D6.en[k], k);
+});
+
+test('v1.33.3: evolution backgrounds by step and grade; flames behind an awakening only for 전설', () => {
+  assert.strictEqual(E.VERSION, '1.33.3');
+  const G2 = fs.readFileSync(path.join(APP, 'game.js'), 'utf8'), C2 = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
+  assert.ok(G2.includes('function evoN(id)') && G2.includes("return n ? ' evo-' + n + ' evo-t-' + U.BY_ID[id].tier : '';"), 'step and grade as card classes');
+  assert.ok((G2.match(/evoCls\((id|d\.id)\)/g) || []).length >= 5, 'on the codex, bench, both slot rows and the portrait');
+  for (const n of [1, 2, 3]) assert.ok(new RegExp('\\.evo-' + n + ' \\{ --e1: #[0-9A-F]{6}; --e2: #[0-9A-F]{6};').test(C2), 'a colour for step ' + n);
+  const cols = [1, 2, 3].map((n) => C2.match(new RegExp('\\.evo-' + n + ' \\{ --e1: (#[0-9A-F]{6}); --e2: (#[0-9A-F]{6})'))[2]);
+  assert.strictEqual(new Set(cols).size, 3, 'three different colours');
+  assert.ok(/\.app \.u-card\.evo-t-hero[^{]*\{\s*background: repeating-conic-gradient/.test(C2) && /\.app \.u-card\.evo-t-legend[^{]*\{\s*background:\s*radial-gradient/.test(C2), 'rays from 영웅, sparkles and more for 전설');
+  global.SamgukUnits = U;
+  delete require.cache[require.resolve(path.join(APP, 'toon.js'))];
+  const T = require(path.join(APP, 'toon.js'));
+  const FL = 'M-27 74 Q-42 52 -30 30';
+  assert.ok(T.unitSvg('caocao', 'wei', 4).includes(FL), '전설 keeps its flames');
+  for (const id of ['huangzhong', 'pangtong', 'liaohua', 'firearrow']) for (const lk of [4, 5]) assert.ok(!T.unitSvg(id, 'shu', lk).includes(FL), id + ' ' + lk + ' has no flame behind');
+  assert.ok(T.unitSvg('liaohua', 'shu', 4) !== T.unitSvg('pangtong', 'shu', 4).replace(/pangtong/g, 'liaohua'), '일반 and 희귀 differ');
 });

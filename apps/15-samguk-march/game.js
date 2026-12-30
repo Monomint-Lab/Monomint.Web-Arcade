@@ -1343,6 +1343,14 @@
     peekN = 0;
     var pk = $('mapPeek'); if (pk && !pk.hidden) { pk.hidden = true; pk.textContent = ''; }
   }
+  /* the generals named in a stage's foe line ('이전·문빙의 위나라 군' → '이전·문빙', "Li Dian and Wen Pin's Wei army" →
+     'Li Dian and Wen Pin'); a foe line with no name gives none, so only the nation shows */
+  var FOE_GEN = { 9: { ko: '조조', en: 'Cao Cao' } };
+  function foeGenerals(n) {
+    if (FOE_GEN[n]) return FOE_GEN[n][lang()];
+    var f = t('stage.' + n + '.foe'), m = lang() === 'en' ? /^(.+?)'s /.exec(f) : /^(.+?)의 /.exec(f);
+    return m ? m[1] : '';
+  }
   function mapPeekShow(b, st, open, prev, got) {
     var pk = $('mapPeek'), box = $('histMap'); if (!pk || !box) return;
     pk.textContent = '';
@@ -1351,13 +1359,12 @@
     hd.appendChild(el('b', '', stNo(st.n) + '. ' + t('stage.' + st.n)));
     hd.appendChild(el('span', 'pk-year', t('peek.year', { y: st.year })));
     pk.appendChild(hd);
-    pk.appendChild(el('p', 'pk-note', t('stage.' + st.n + '.note')));
+    /* v1.34.1 (대표님 "지금 위치·전장 필요 없고, 설명은 글씨 줄여 내용 더, 적은 나라랑 장군명만"): the story in two
+       sentences in small type, and the foe as its nation and generals only */
+    pk.appendChild(el('p', 'pk-note', t('stage.' + st.n + '.note') + '. ' + t('stage.' + st.n + '.more')));
     var dl = el('dl', 'pk-rows');
-    var row = function (k, v) { dl.appendChild(el('dt', '', k)); dl.appendChild(el('dd', '', v)); };
-    var fld = st.field || 'gate';
-    row(t('peek.field'), FIELD_ICON[fld] + ' ' + t('field.' + fld));   // v1.34.0 (대표님 "창이 너무 가려"): the field's name only; its rule is in 출전 준비
-    row(t('peek.foe'), lbl(nat) + ' · ' + t('stage.' + st.n + '.foe'));
-    if (st.castle) row(t('peek.now'), t('real.' + st.castle));
+    dl.appendChild(el('dt', '', t('peek.foe'))); var gen = foeGenerals(st.n);
+    dl.appendChild(el('dd', '', lbl(nat) + (gen ? ' · ' + gen : '')));
     pk.appendChild(dl);
     pk.appendChild(el('p', 'pk-foot' + (open ? '' : ' is-lock'), open ? t('peek.stars', { n: got }) + ' ' + starText(got) : t('peek.lock', { n: stNo(prev.n), name: t('stage.' + prev.n) })));
     pk.setAttribute('data-nat', st.nation || 'wei');
@@ -2079,11 +2086,21 @@
       tx.appendChild(el('small', 'tres-story', t('tres.' + tr.id + '.d')));
       var nextAt = E.TREASURE_AT[lv];
       tx.appendChild(el('small', 'tres-fx', (lv ? tresFx(tr, lv) + ' · ' : '') + (lv < 3 ? t('tres.next', { ch: tr.ch, n: got, at: nextAt, fx: tresFx(tr, lv + 1) }) : t('tres.max'))));
-      var bar = el('i', 'tres-bar'); var fill = el('i', 'tres-fill'); fill.style.width = Math.round(Math.min(got, max) / max * 100) + '%'; bar.appendChild(fill);
-      [1, 2].forEach(function (k) { var nt = el('i', 'tres-notch'); nt.style.left = Math.round(E.TREASURE_AT[k - 1] / max * 100) + '%'; bar.appendChild(nt); });
-      /* v1.34.0 (대표님 "강화 다 했는데 게이지가 안 차"): two labelled gauges, so a full 강화 shows full.
-         별 = the chapter's stars toward the next 단계, 강화 = five pips that all turn gold at 강화 최대 */
-      var g1 = el('span', 'tres-gauge'); g1.appendChild(el('em', '', t('tres.gStar'))); g1.appendChild(bar); tx.appendChild(g1);
+      /* v1.34.0 (대표님 "강화 다 했는데 게이지가 안 차"): two labelled gauges, so a full 강화 shows full: 단계 (v1.34.1, below)
+         and 강화, five pips that all turn gold at 강화 최대 */
+      /* v1.34.1 (대표님 "게이지면 1단계 → 2단계 → 3단계로, 지금 단계만 색 강조"): three steps in a row, each filling with
+         the chapter's stars toward it; the step the treasure is at now is lit, and the stars still needed show beside */
+      var steps = el('span', 'tres-steps');
+      for (var si = 0; si < 3; si++) {
+        var lo = si ? E.TREASURE_AT[si - 1] : 0, hi = E.TREASURE_AT[si], frac = Math.max(0, Math.min(1, (got - lo) / (hi - lo)));
+        var stp = el('span', 'tres-step' + (lv === si + 1 ? ' is-now' : lv > si + 1 ? ' is-done' : frac > 0 ? ' is-going' : ''));
+        var sf = el('i', 'tres-sfill'); sf.style.width = Math.round(frac * 100) + '%'; stp.appendChild(sf);
+        stp.appendChild(el('b', '', t('tres.lv', { n: si + 1 })));
+        steps.appendChild(stp);
+        if (si < 2) steps.appendChild(el('i', 'tres-arrow', '→'));
+      }
+      var g1 = el('span', 'tres-gauge tres-gauge--step'); g1.appendChild(el('em', '', t('tres.gStep'))); g1.appendChild(steps);
+      g1.appendChild(el('small', 'tres-left', lv >= 3 ? t('tres.max') : t('tres.left', { n: nextAt - got, at: nextAt }))); tx.appendChild(g1);
       var g2 = el('span', 'tres-gauge tres-gauge--up' + (up >= E.TRES_UP_MAX ? ' is-max' : '')); g2.appendChild(el('em', '', t('tres.gUp')));
       var pips = el('span', 'tres-pips'); for (var k = 0; k < E.TRES_UP_MAX; k++) pips.appendChild(el('i', k < up ? 'is-on' : ''));
       g2.appendChild(pips); g2.appendChild(el('small', 'tres-upn', up >= E.TRES_UP_MAX ? t('tres.upMax') : up + '/' + E.TRES_UP_MAX)); tx.appendChild(g2);

@@ -2838,3 +2838,21 @@ html.mm-calm .g-orb { animation: none; opacity: 1; }
 .app .d-btn .d-name.is-long .d-nm { white-space: normal; overflow-wrap: anywhere; line-height: 11px; }
 .app .d-btn .d-name.is-long .d-lvs em { display: inline; margin: 0 0 0 2px; }
 .b-go.is-done { align-self: stretch; text-align: left; color: #1E6B3E; background: #E3F6E9; border-radius: 8px; padding: 3px 6px; white-space: normal; }
+/* v1.34.1 지역 카드: the story in small type, two sentences; one row, the foe's nation and generals */
+.map-peek { width: min(250px, calc(100% - 12px)); }
+.map-peek .pk-note { font-size: 11px; line-height: 1.4; font-weight: 600; display: block; -webkit-line-clamp: unset; overflow: visible; color: #24324A; }
+.map-peek .pk-rows dd { white-space: normal; }
+/* v1.34.1 보물 단계 게이지: 1단계 → 2단계 → 3단계, the step it is at now lit in gold, the next one filling in blue */
+.tres-gauge--step { grid-template-columns: 30px 1fr auto; }
+.tres-steps { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.tres-step { position: relative; flex: 1; min-width: 0; height: 18px; border-radius: 99px; background: #E3ECF8; overflow: hidden; display: grid; place-items: center; }
+.tres-step > b { position: relative; z-index: 1; font-size: 10px; font-weight: 800; color: #7A8AA3; white-space: nowrap; }
+.tres-sfill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #9FC3FF, #5E93E6); }
+.tres-step.is-going > b { color: #24324A; }
+.tres-step.is-done .tres-sfill { background: #C9D8EE; }
+.tres-step.is-done > b { color: #5F6E86; }
+.tres-step.is-now { box-shadow: 0 0 0 2px #C98A12, 0 0 6px rgba(242, 184, 58, .8); }
+.tres-step.is-now .tres-sfill { background: linear-gradient(90deg, #FFE38A, #F2B83A); }
+.tres-step.is-now > b { color: #6A4300; font-weight: 900; }
+.tres-arrow { flex: none; font-style: normal; font-size: 10px; color: #8A9AB3; }
+.tres-left { font-size: 11px; font-weight: 800; color: #3E6BB8; white-space: nowrap; }

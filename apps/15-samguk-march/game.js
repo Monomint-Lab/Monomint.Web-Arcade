@@ -235,6 +235,7 @@
          Lv2 and Lv3 become Lv4 and Lv7, which have the same strength and cost the same coins to reach */
       keep: Math.max(1, Math.min(E.KEEP_MAX, r.keepV === 2 ? (+r.keep || 1) : E.keepFromOld(r.keep))), keepV: 2,
       camp: E.campOf(r.camp),   // v1.25.0 군영 강화 (same storage key, one more field)
+      tresUp: E.tresUpOf(r.tresUp),   // v1.33.2 보물 강화 Lv0-5 per chapter (same key, one more field)
       /* v1.7.0 계략: owned stratagems and the (up to) two carried into battle. 군량보급 comes free. */
       schemes: schemesOwned(r.schemes), slots: schemeSlots(r.slots, r.schemes),
       lineSel: r.lineSel && typeof r.lineSel === 'object' ? r.lineSel : {} };
@@ -304,6 +305,7 @@
   /* 관리자: every hero to Lv10 ★3, to see each hero's final form and test the top of the growth path */
   function adminMaxAll() {
     U.UNITS.forEach(function (d) { rec.lv[d.id] = E.LV_MAX; if (d.tier !== 'soldier') rec.star[d.id] = E.STAR_MAX; });
+    E.TREASURE.forEach(function (tr) { rec.tresUp[tr.ch] = E.TRES_UP_MAX; });
     saveRec(); renderStart();
   }
   function adminFresh() {   // back to the real record's levels, with everything open and full again
@@ -2039,7 +2041,7 @@
   /* v1.25.0 보물: each chapter's stars open its treasure step by step (12 · 24 · 36). Nothing new is saved. */
   function chStars(ch) { return STAGES.reduce(function (a, st) { return a + (st.ch === ch ? (rec.stars[st.n] || 0) : 0); }, 0); }
   function treasureLevels() { var o = {}; E.TREASURE.forEach(function (tr) { o[tr.ch] = E.treasureLevel(chStars(tr.ch)); }); return o; }
-  function tresFx(tr, lv) { var v = tr.steps[lv - 1]; return t('tres.fx.' + tr.stat, { v: tr.stat === 'food' ? v : Math.round(v * 100) }); }
+  function tresFx(tr, lv, up) { var v = E.tresValue(tr, lv, up == null ? rec.tresUp[tr.ch] : up); return t('tres.fx.' + tr.stat, { v: tr.stat === 'food' ? v : Math.round(v * 100) }); }
   var TRES_ICON = {
     qinggang: '<path d="M24 5l3 4v22h-6V9z" fill="#E6EEF8" stroke="#24324A" stroke-width="2" stroke-linejoin="round"/><path d="M24 8v22" stroke="#9FB3CF" stroke-width="1.5"/><path d="M14 31h20v4H14z" fill="#F2C24A" stroke="#24324A" stroke-width="2" stroke-linejoin="round"/><path d="M21 35h6v7h-6z" fill="#8A4A24" stroke="#24324A" stroke-width="2"/><circle cx="24" cy="44" r="2.5" fill="#F2C24A" stroke="#24324A" stroke-width="1.6"/>',
     bazhen: '<path d="M24 5l13.4 5.6L43 24l-5.6 13.4L24 43l-13.4-5.6L5 24l5.6-13.4z" fill="#F6EAD0" stroke="#24324A" stroke-width="2" stroke-linejoin="round"/><path d="M24 12l8.5 3.5L36 24l-3.5 8.5L24 36l-8.5-3.5L12 24l3.5-8.5z" fill="none" stroke="#3F72C8" stroke-width="2"/><circle cx="24" cy="24" r="5" fill="#24324A"/><circle cx="24" cy="21.5" r="1.6" fill="#FFFFFF"/><circle cx="24" cy="26.5" r="1.6" fill="#24324A" stroke="#FFFFFF" stroke-width="1"/>',
@@ -2052,7 +2054,10 @@
     box.textContent = '';
     var lvs = treasureLevels(), sumLv = 0;
     E.TREASURE.forEach(function (tr) { sumLv += lvs[tr.ch]; });
-    if ($('tresSum')) $('tresSum').textContent = t('tres.sum', { n: sumLv, max: E.TREASURE.length * 3 });
+    var upSum = E.TREASURE.reduce(function (a, tr) { return a + rec.tresUp[tr.ch]; }, 0);
+    if ($('tresSum')) $('tresSum').textContent = t('tres.sum', { n: sumLv, max: E.TREASURE.length * 3 }) + (upSum ? ' · ' + t('tres.upSum', { n: upSum }) : '');
+    if ($('tresNote')) $('tresNote').textContent = tresNote;
+    reflectCoins();
     E.TREASURE.forEach(function (tr) {
       var lv = lvs[tr.ch], got = chStars(tr.ch), max = E.TREASURE_AT[2];
       var row = el('div', 'tres-row' + (lv ? ' is-lv' + lv : ' is-none'));
@@ -2060,7 +2065,8 @@
       ic.innerHTML = '<svg viewBox="0 0 48 48">' + TRES_ICON[tr.id] + '</svg>';
       row.appendChild(ic);
       var tx = el('span', 'tres-txt');
-      var hd = el('b', '', t('tres.' + tr.id)); hd.appendChild(el('em', 'tres-lv', lv ? t('tres.lv', { n: lv }) : t('tres.none'))); tx.appendChild(hd);
+      var up = rec.tresUp[tr.ch];
+      var hd = el('b', '', t('tres.' + tr.id)); hd.appendChild(el('em', 'tres-lv', lv ? t('tres.lv', { n: lv }) : t('tres.none'))); if (up) hd.appendChild(el('em', 'tres-up', t('tres.upLv', { n: up }))); tx.appendChild(hd);
       tx.appendChild(el('small', 'tres-story', t('tres.' + tr.id + '.d')));
       var nextAt = E.TREASURE_AT[lv];
       tx.appendChild(el('small', 'tres-fx', (lv ? tresFx(tr, lv) + ' · ' : '') + (lv < 3 ? t('tres.next', { ch: tr.ch, n: got, at: nextAt, fx: tresFx(tr, lv + 1) }) : t('tres.max'))));
@@ -2068,8 +2074,24 @@
       [1, 2].forEach(function (k) { var nt = el('i', 'tres-notch'); nt.style.left = Math.round(E.TREASURE_AT[k - 1] / max * 100) + '%'; bar.appendChild(nt); });
       tx.appendChild(bar);
       row.appendChild(tx);
+      /* v1.33.2 보물 강화: coins raise an awakened treasure, Lv0-5, a fifth more of its step each */
+      var cost = E.tresUpCost(up), ub = el('button', 'camp-btn tres-btn', !lv ? t('tres.upSleep') : up >= E.TRES_UP_MAX ? t('tres.upMax') : t('tres.upBtn', { n: up + 1, c: cost.toLocaleString() }));
+      ub.type = 'button'; ub.disabled = !lv || up >= E.TRES_UP_MAX;
+      ub.addEventListener('click', function () { tresUp(tr); });
+      row.appendChild(ub);
       box.appendChild(row);
     });
+  }
+  var tresNote = '';
+  function tresUp(tr) {
+    var lv = treasureLevels()[tr.ch], up = rec.tresUp[tr.ch];
+    if (!lv || up >= E.TRES_UP_MAX) return;
+    var c = E.tresUpCost(up);
+    if (rec.coins < c) { tresNote = t('noCoins'); sfx('no'); renderTreasure(); return; }
+    rec.coins -= c; rec.tresUp[tr.ch] = up + 1;
+    tresNote = t('tres.upDone', { name: t('tres.' + tr.id), n: up + 1, fx: tresFx(tr, lv) });
+    saveRec(); sfx('coin'); buzz(10);
+    renderStart();
   }
   /* v1.25.0 군영 강화: three lasting upgrades (start food, food speed, cannon charge), coins only */
   var CAMP_IDS = ['start', 'rate', 'cannon'], campNote = '';
@@ -2985,7 +3007,7 @@
     battle = new E.Battle({ seed: seed, bounty: true, boss: isBossStage(stage.n) ? pickBoss(stage.theirs) : null, mine: rec.team.slice(), theirs: stage.theirs, enemyNation: stage.nation,
       vanguard: pace.vanguard, foeVanguard: pace.foeVanguard, sally: pace.sally,
       enemyFoodMul: stage.foodMul, enemyCastle: stage.enemyCastle, enemyLevel: stage.lv,
-      myLevels: rec.lv, myStars: rec.star, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, myCamp: rec.camp, myTreasure: treasureLevels(), weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
+      myLevels: rec.lv, myStars: rec.star, myBonus: E.collectBonus(heldCount()), myKeep: rec.keep, myCamp: rec.camp, myTreasure: treasureLevels(), myTresUp: rec.tresUp, weather: weather.id, windSide: weather.wind, specials: true, wxShift: true, lightning: true, field: stage.field,
       schemes: rec.slots.slice(), enemySchemes: stage.schemes, bonds: true, leads: rec.leads.slice(),
       myNation: stage.ev || 'shu' });
     fx = []; shake = 0; flash = 0; cShake = [0, 0]; cHit = [0, 0]; acc = 0; last = 0; paused = false; lastUi = {};

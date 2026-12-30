@@ -2689,3 +2689,9 @@ html.mm-calm #stageList .stage-btn.is-on:not(.is-locked) { transform: translate(
 .keep-card .keep-up { width: 100%; }
 .keep-card .hub-note:empty { display: none; }
 .screen--sub .tres-list { margin: 0; }
+/* v1.33.2 보물 강화: the row takes a button, under the text on a phone */
+.tres-row { grid-template-columns: 48px minmax(0, 1fr) auto; }
+.tres-row .tres-btn { min-height: 44px; padding: 4px 12px; font-size: 14px; white-space: nowrap; }
+.tres-row .tres-btn:disabled { background: #E3EAF4; color: #7A8AA6; box-shadow: none; text-shadow: none; -webkit-text-stroke: 0; }
+.tres-up { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #3FB45A; color: #FFFFFF; font-size: 12px; font-style: normal; font-weight: 900; vertical-align: 2px; }
+@media (max-width: 480px) { .tres-row { grid-template-columns: 48px minmax(0, 1fr); } .tres-row .tres-btn { grid-column: 1 / -1; width: 100%; } }

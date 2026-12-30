@@ -282,3 +282,18 @@ test('v1.33.2: 강화 is a menu of five tiles, and 성채 · 군영 강화 · �
   global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D5 = window.MM_I18N;
   for (const k of ['keep.title', 'keep.d', 'keepTileLine', 'camp.lead', 'camp.start.s', 'camp.rate.s', 'camp.cannon.s']) assert.ok(D5.ko[k] && D5.en[k], k);
 });
+
+test('v1.33.2: an awakened treasure can be strengthened with coins, Lv0-5, a fifth more of its step each', () => {
+  assert.strictEqual(E.TRES_UP_MAX, 5);
+  assert.deepStrictEqual(E.treasureFx({ 1: 3 }), E.treasureFx({ 1: 3 }, {}), 'no upgrades, no change');
+  assert.strictEqual(E.treasureFx({ 1: 3 }, { 1: 5 }).atk, 0.12, 'Lv5 doubles step 3 (6% → 12%)');
+  assert.strictEqual(E.treasureFx({ 5: 1 }, { 5: 2 }).food, 14, 'food rounds to whole numbers');
+  assert.strictEqual(E.treasureFx({ 4: 0 }, { 4: 5 }).castle, 0, 'a sleeping treasure gives nothing, upgraded or not');
+  assert.deepStrictEqual(E.tresUpOf({ 1: 9, 2: -1, 3: '2' }), { 1: 5, 2: 0, 3: 2, 4: 0, 5: 0 }, 'levels are clamped');
+  assert.strictEqual(E.tresUpCost(0), 300); assert.strictEqual(E.tresUpCost(4), 1500);
+  const G2 = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  assert.ok(G2.includes('tresUp: E.tresUpOf(r.tresUp),') && G2.includes('myTresUp: rec.tresUp,') && G2.includes('function tresUp(tr)'), 'kept in the record, used in battle, bought on the page');
+  assert.ok(G2.includes("ub.disabled = !lv || up >= E.TRES_UP_MAX;"), 'only an awakened treasure can be upgraded');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D6 = window.MM_I18N;
+  for (const k of ['tres.upLv', 'tres.upBtn', 'tres.upMax', 'tres.upSleep', 'tres.upDone', 'tres.upSum']) assert.ok(D6.ko[k] && D6.en[k], k);
+});

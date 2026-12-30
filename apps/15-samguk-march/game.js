@@ -624,18 +624,19 @@
   }
 
   /* ---------- screens ---------- */
-  var screens = { start: $('startScreen'), roster: $('rosterScreen'), prep: $('prepScreen'), gacha: $('gachaScreen'), scheme: $('schemeScreen'), camp: $('campScreen'), set: $('setScreen'), play: $('playScreen'), result: $('resultPanel') };
+  var screens = { start: $('startScreen'), roster: $('rosterScreen'), prep: $('prepScreen'), gacha: $('gachaScreen'), scheme: $('schemeScreen'), camp: $('campScreen'), sub: $('subScreen'), set: $('setScreen'), play: $('playScreen'), result: $('resultPanel') };
   var current = 'start';
   function show(name) {
     var prev = current;
     current = name;
     for (var k in screens) screens[k].hidden = k !== name;
     app.classList.toggle('is-play', name === 'play');
-    ['start', 'result', 'prep', 'roster', 'gacha', 'scheme', 'camp', 'set'].forEach(function (k) { app.classList.toggle('is-' + k, name === k); });
+    ['start', 'result', 'prep', 'roster', 'gacha', 'scheme', 'camp', 'sub', 'set'].forEach(function (k) { app.classList.toggle('is-' + k, name === k); });
     if (name !== 'prep') popClose();
     if (name !== 'start') mapPeekHide();
     if (name === 'start') { renderStart(); startMap(); } else stopMap();
     if (name === 'camp') reflectUp();
+    if (name === 'camp' || name === 'sub') reflectCoins();
     if (name !== 'play' && name !== 'result' && name !== prev) sfx('tap');
     window.scrollTo(0, 0);
     histSync();
@@ -656,7 +657,7 @@
     if (aw) { aw.click(); return; }
     if ($('sceneOv') && !$('sceneOv').hidden) { $('sceneSkip').click(); return; }
     if (current === 'play') { if (!paused && battle && !battle.over) setPaused(true); return; }
-    var b = { roster: 'rosterBack', gacha: 'gachaBack', prep: 'prepBack', scheme: 'schemeBack', camp: 'campBack', set: 'setBack', result: 'homeBtn' }[current];
+    var b = { roster: 'rosterBack', gacha: 'gachaBack', prep: 'prepBack', scheme: 'schemeBack', camp: 'campBack', sub: 'subBack', set: 'setBack', result: 'homeBtn' }[current];
     if (b && $(b)) $(b).click(); else show('start');
   }
   window.addEventListener('popstate', function () {
@@ -1744,6 +1745,7 @@
   }
   function upCount() { return U.UNITS.filter(function (d) { return lineCard(d) && canUp(d.id); }).length; }
   function openUp(id, from) { openRoster(id, from, 'up'); }
+  function reflectCoins() { var c = t('coins', { n: rec.coins.toLocaleString() }); $('campCoins').textContent = c; $('subCoins').textContent = c; }
   function reflectUp() { var n = upCount(); $('upLine').textContent = n ? t('upLine', { n: n }) : t('upNone'); $('upBtn').classList.toggle('has-up', n > 0); }
   function openRoster(id, from, mode) {
     rosterMode = mode === 'up' ? 'up' : 'codex';
@@ -2095,6 +2097,8 @@
       box.appendChild(row);
     });
     $('campNote').textContent = campNote;
+    $('campTileLine').textContent = CAMP_IDS.map(function (id) { return t('camp.' + id + '.s', { n: rec.camp[id] }); }).join(' · ');
+    reflectCoins();
   }
   function buyCamp(id) {
     var lv = rec.camp[id];
@@ -2114,6 +2118,7 @@
     if (lv >= E.KEEP_MAX) { b.textContent = t('keepMax'); b.disabled = true; }
     else { b.textContent = t('keepUp', { n: c.toLocaleString(), name: keepName(lv + 1) }); b.disabled = false; }
     $('keepNote').textContent = keepNote;
+    $('keepTileLine').textContent = t('keepTileLine', { n: lv, name: keepName(lv) });
     var pic = $('keepPic');
     if (pic && TOON) {
       var src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TOON.castleSvg(lv, E.soldierNation(rec.team, 'shu'), 0));
@@ -2602,6 +2607,17 @@
   /* v1.33.0 (대표님 "군영은 별도 페이지로"): 강화 and 설정 are screens of their own */
   $('keepTile').addEventListener('click', function () { show('camp'); });
   $('upBtn').addEventListener('click', function () { openUp(null, 'camp'); });
+  /* v1.33.2 (대표님 "메뉴 정리, 열리는 페이지 정리"): 성채 · 군영 강화 · 보물 each open one page of the same shape */
+  var SUB = { keep: ['panKeep', 'keep.title'], camp: ['panCamp', 'camp.title'], tres: ['panTres', 'tres.title'] };
+  function openSub(k) {
+    for (var q in SUB) $(SUB[q][0]).hidden = q !== k;
+    $('subTitle').textContent = t(SUB[k][1]);
+    renderStart(); show('sub');
+  }
+  $('keepTile2').addEventListener('click', function () { openSub('keep'); });
+  $('campTile').addEventListener('click', function () { openSub('camp'); });
+  $('tresTile').addEventListener('click', function () { openSub('tres'); });
+  $('subBack').addEventListener('click', function () { show('camp'); });
   $('prepUp').addEventListener('click', function () { popClose(); openUp(prepSel && prepSel.indexOf('h:') === 0 ? prepSel.slice(2) : null, 'prep'); });
   $('setBtn').addEventListener('click', function () { show('set'); });
   $('campBack').addEventListener('click', function () { show('start'); });

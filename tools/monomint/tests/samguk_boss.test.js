@@ -73,7 +73,7 @@ test('v1.28.0 고칠 곳: troop colours, fixed wide menu, folded treasures, stat
   assert.ok(!T.includes('rx="6" ry="3.6" fill="\' + lt(P[1], .85)'), 'no ink-ringed road stones');
   assert.ok(C.includes('.stages .stage-btn.is-on.is-clear { background: url('), 'a picked cleared place keeps its banner');
   assert.ok(C.includes('.stages .stage-btn.is-locked.is-far::before'), 'far locks are smaller');
-  assert.ok(H.includes('<details class="tres-box" id="tresBox">') && !/<details class="tres-box" id="tresBox" open/.test(H), 'treasures fold');
+  assert.ok(H.includes('id="tresTile"') && H.includes('<div class="sub-pan" id="panTres" hidden>'), 'treasures have their own page (v1.33.2; before, a fold)');
   assert.ok(/function statNow\(k, d, mul\)/.test(G) && G.includes("el('i', 'hc-pot')"), 'stat bars follow the level');
   assert.ok(G.includes("$('strengthenBtn').hidden = false;"), 'strengthen shows after a win too');
   assert.strictEqual(E.SCHEMES.empty.stun, 5); assert.strictEqual(E.SCHEMES.chain.s, 12); assert.strictEqual(E.SCHEMES.morale.atk, 0.35);
@@ -251,7 +251,7 @@ test('v1.33.0: 강화 and 설정 screens, the bottom menu, the phone back button
 });
 
 test('v1.33.1: 장수 강화 inside 강화, reached from 편성', () => {
-  assert.strictEqual(E.VERSION, '1.33.1');
+  assert.strictEqual(typeof E.VERSION, 'string');
   const H2 = fs.readFileSync(path.join(APP, 'index.html'), 'utf8'), G2 = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
   const camp = H2.slice(H2.indexOf('id="campScreen"'), H2.indexOf('id="setScreen"'));
   assert.ok(camp.indexOf('id="upBtn"') > 0 && camp.indexOf('id="upBtn"') < camp.indexOf('id="schemeBtn"'), '장수 강화 first in 강화');
@@ -264,4 +264,21 @@ test('v1.33.1: 장수 강화 inside 강화, reached from 편성', () => {
   assert.ok(/function drawMap\(dt\) \{\n    if \(!mapCv\) return;/.test(G2), 'no preview canvas, no error on resize');
   global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D4 = window.MM_I18N;
   for (const k of ['upTitle', 'upHint', 'upCan', 'upLine', 'upNone', 'ppUp', 'prepUp']) assert.ok(D4.ko[k] && D4.en[k], k);
+});
+
+test('v1.33.2: 강화 is a menu of five tiles, and 성채 · 군영 강화 · 보물 open pages of one shape', () => {
+  assert.strictEqual(E.VERSION, '1.33.2');
+  const H2 = fs.readFileSync(path.join(APP, 'index.html'), 'utf8'), G2 = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  const camp = H2.slice(H2.indexOf('id="campScreen"'), H2.indexOf('id="subScreen"'));
+  const tiles = ['upBtn', 'keepTile2', 'campTile', 'tresTile', 'schemeBtn'].map((id) => camp.indexOf('id="' + id + '"'));
+  assert.ok(tiles.every((x, i) => x > 0 && (i === 0 || x > tiles[i - 1])), 'five tiles in order');
+  assert.strictEqual((camp.match(/class="camp-tile[ "]/g) || []).length, 5, 'all five are the same kind of tile');
+  assert.ok(!camp.includes('id="campList"') && !camp.includes('id="keepBtn"') && !camp.includes('id="tresList"'), 'the menu holds no upgrade rows itself');
+  const sub = H2.slice(H2.indexOf('id="subScreen"'), H2.indexOf('id="setScreen"'));
+  for (const id of ['subBack', 'subTitle', 'subCoins', 'panKeep', 'panCamp', 'panTres', 'keepBtn', 'keepPic', 'campList', 'tresList']) assert.ok(sub.includes('id="' + id + '"'), id + ' in the page');
+  assert.strictEqual((sub.match(/<p class="sub-lead"/g) || []).length, 3, 'each page leads with one line');
+  assert.strictEqual((sub.match(/class="sub-card/g) || []).length, 3, 'and one card');
+  assert.ok(G2.includes("function openSub(k)") && G2.includes("$('subBack').addEventListener('click', function () { show('camp'); });") && G2.includes("sub: 'subBack'"), 'back returns to the menu');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D5 = window.MM_I18N;
+  for (const k of ['keep.title', 'keep.d', 'keepTileLine', 'camp.lead', 'camp.start.s', 'camp.rate.s', 'camp.cannon.s']) assert.ok(D5.ko[k] && D5.en[k], k);
 });

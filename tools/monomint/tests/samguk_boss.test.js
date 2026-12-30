@@ -330,7 +330,7 @@ test('v1.33.4: no ray fans or stripes on evolution and awakening (대표님), an
 });
 
 test('v1.33.5: 전설 more dazzling (대표님) without rays: gold frame, gems, clouds, sheen, a jewelled crown and a gold awakening window', () => {
-  assert.strictEqual(E.VERSION, '1.33.5');
+  assert.strictEqual(typeof E.VERSION, 'string');
   const C2 = fs.readFileSync(path.join(APP, 'style.css'), 'utf8'), T2 = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8'), G2 = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
   const blk = C2.slice(C2.indexOf('/* ---------- v1.33.5 전설 더 화려하게'));
   assert.ok(blk.length > 100 && !/conic-gradient/.test(blk), 'a 전설 block with no conic rays');
@@ -345,4 +345,25 @@ test('v1.33.5: 전설 more dazzling (대표님) without rays: gold frame, gems, 
   const T = require(path.join(APP, 'toon.js')), cloud = 'Q-30 6 -28 -2';
   assert.ok(T.unitSvg('caocao', 'wei', 4).includes(cloud) && T.unitSvg('caocao', 'wei', 5).includes(cloud), '전설 clouds at looks 4 and 5');
   assert.ok(!T.unitSvg('zhangfei', 'shu', 4).includes(cloud) && !T.unitSvg('zhangfei', 'shu', 5).includes(cloud), 'not for 영웅');
+});
+
+test('v1.34.0: 대표님 seven fixes: treasure gauges, 장착, bond line-up, ten marbles, a smaller place card, a corner level, stronger effects', () => {
+  assert.strictEqual(E.VERSION, '1.34.0');
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8'), C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8'), I = fs.readFileSync(path.join(APP, 'i18n.js'), 'utf8');
+  // 1 보물: a labelled 강화 gauge whose five pips all fill at 강화 최대
+  assert.ok(/tres-gauge--up' \+ \(up >= E\.TRES_UP_MAX \? ' is-max' : ''\)/.test(G) && /k < up \? 'is-on'/.test(G), 'the 강화 gauge');
+  assert.ok(/\.tres-gauge--up\.is-max \.tres-pips i \{ background: linear-gradient/.test(C), 'gold at the top');
+  // 2 계략: 장착, no 챙기기 left in Korean
+  const ko = I.slice(0, I.indexOf("'schemeTake': 'Take'"));
+  assert.ok(!/챙/.test(ko) && /'schemeTake': '장착하기'/.test(I), 'no 챙기기');
+  // 3 인연: a tap lines the bond up
+  assert.ok(/row\.addEventListener\('click', function \(\) \{ bondApply\(bd\); \}\)/.test(G) && /function bondApply\(bd\)/.test(G), 'bond tap');
+  // 4 모집: ten marbles roll out, one per pull, in the grade's colour
+  assert.ok(/el\('i', 'g-orb tier-' \+ r\.tier\)/.test(G) && /@keyframes g-orb-roll/.test(C) && /\.g-orb\.tier-legend/.test(C), 'marbles');
+  // 5 지역 카드: narrower, the field's name only
+  assert.ok(/\.map-peek \{ width: min\(230px/.test(C) && /row\(t\('peek\.field'\), FIELD_ICON\[fld\] \+ ' ' \+ t\('field\.' \+ fld\)\);/.test(G), 'smaller card');
+  // 6 출전 카드: one small corner line
+  assert.ok(/lvl\.textContent = 'Lv' \+ lvOf\(sl\.id\)/.test(G) && /\.app \.d-btn \.lv \{[^}]*white-space: nowrap/.test(C), 'corner level');
+  // 7 이펙트
+  assert.ok(/var FX_BOOST = 1\.6/.test(G) && /n = Math\.round\(n \* FX_BOOST\)/.test(G) && /var FX_MAX = 240/.test(G), 'stronger effects');
 });

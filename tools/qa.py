@@ -59,8 +59,8 @@ PAGES = (
     {"path": "apps/11-chosung-speed/guide.html", "label": "/apps/11-chosung-speed/guide.html", "pill": "v1.1.0"},
     {"path": "apps/12-odd-color/", "label": "/apps/12-odd-color/", "pill": "v2.2.1"},
     {"path": "apps/12-odd-color/guide.html", "label": "/apps/12-odd-color/guide.html", "pill": "v2.2.1"},
-    {"path": "apps/13-perfect-tower/", "label": "/apps/13-perfect-tower/", "pill": "v1.3.0"},
-    {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.3.0"},
+    {"path": "apps/13-perfect-tower/", "label": "/apps/13-perfect-tower/", "pill": "v1.4.0"},
+    {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.4.0"},
     {"path": "apps/14-perfect-moment/", "label": "/apps/14-perfect-moment/", "pill": "v1.2.0"},
     {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.2.0"},
     {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.34.1"},
@@ -462,6 +462,23 @@ JS_ODD = r"""
 """
 
 TOWER_PATH = "apps/13-perfect-tower/"
+
+JS_TOWER_OPENING = r"""
+() => {
+  const o = window.__towerOpening;
+  const el = document.getElementById('opening');
+  const vis = el ? !el.hidden && getComputedStyle(el).display !== 'none' : false;
+  const box = el ? el.getBoundingClientRect() : {width: 0, height: 0};
+  const sb = document.getElementById('opStart');
+  const sbr = sb ? sb.getBoundingClientRect() : {width: 0, height: 0};
+  return {api: !!o, visible: vis, w: Math.round(box.width), h: Math.round(box.height),
+          reduced: o ? o.reduced : null, alive: o ? o.alive : null, slabs: o ? o.slabs : 0,
+          dust: o ? o.dust : 0, clouds: o ? o.clouds : 0, t: o ? o.t : 0,
+          startW: Math.round(sbr.width), startH: Math.round(sbr.height),
+          locked: document.documentElement.classList.contains('op-lock'),
+          seen: (function(){ try { return localStorage.getItem('mm.kit.13-tower.open'); } catch(e){ return null; } })()};
+}
+"""
 
 JS_TOWER = r"""
 () => {
@@ -2584,6 +2601,11 @@ def run(live=False):
             try:
                 page.goto(base + TOWER_PATH, wait_until="load", timeout=30000)
                 page.wait_for_timeout(400)
+                pt["opening"] = page.evaluate(JS_TOWER_OPENING)
+                if page.locator("#opSkip").is_visible():
+                    page.locator("#opSkip").click()
+                    page.wait_for_timeout(250)
+                pt["openingSkipped"] = page.evaluate(JS_TOWER_OPENING)
                 pt["idle"] = page.evaluate(JS_TOWER)
                 pt["startText"] = page.locator("#startBtn").inner_text().strip()
                 page.evaluate("() => window.__tower.setSeed(13)")
@@ -2613,6 +2635,14 @@ def run(live=False):
                 failures.append("TOWER: " + msg)
 
             idle = pt.get("idle") or {}
+            op = pt.get("opening") or {}
+            if pt and not (op.get("api") and op.get("visible") and op.get("w") == 390 and op.get("h") == 844):
+                pt_fail("first entry did not show the full-screen opening (%s)" % op); pt_ok = False
+            if pt and op and not (op.get("slabs", 0) >= 8 and op.get("dust", 0) > 0 and op.get("clouds", 0) > 0 and op.get("startH", 0) >= 44 and op.get("locked")):
+                pt_fail("opening scene or scroll lock missing (%s)" % op); pt_ok = False
+            ops = pt.get("openingSkipped") or {}
+            if pt and ops and (ops.get("visible") or ops.get("locked")):
+                pt_fail("skip did not close the opening and unlock scroll (%s)" % ops); pt_ok = False
             if pt and idle.get("state") != "idle":
                 pt_fail("page did not start idle (state=%s)" % idle.get("state")); pt_ok = False
             if pt and not (idle.get("canvasW", 0) > 200 and abs(idle.get("canvasW", 0) * 4 - idle.get("canvasH", 0) * 3) <= 12 and idle.get("backing", 0) >= idle.get("canvasW", 0)):
@@ -2648,6 +2678,59 @@ def run(live=False):
                 pt_fail("%d console/page error(s): %s" % (len(pt_errs), short_err(pt_errs[0]))); pt_ok = False
             page.close()
             ctx.close()
+
+            # 4m2. NO.13 첫 진입 오프닝: 「다시 안 보기」+「시작하기」는 바로 판을 열고 새 키에
+            #      기억, 다시 열면 오프닝을 건너뛴다. reduced-motion이면 루프를 돌리지 않는다.
+            pt2 = {}
+            pt2_errs = []
+            pt2_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: pt2_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: pt2_errs.append(str(e)))
+            try:
+                page.goto(base + TOWER_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(350)
+                pt2["open"] = page.evaluate(JS_TOWER_OPENING)
+                page.locator("#opNever").check()
+                page.locator("#opStart").click()
+                page.wait_for_timeout(300)
+                pt2["started"] = page.evaluate(JS_TOWER_OPENING)
+                pt2["state"] = page.evaluate("() => window.__tower.state")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(350)
+                pt2["reload"] = page.evaluate(JS_TOWER_OPENING)
+            except Exception as e:
+                failures.append("TOWER opening: could not observe (%s)" % short_err(str(e)))
+                pt2_ok = False
+            opn = pt2.get("open") or {}
+            if pt2 and not (opn.get("visible") and opn.get("seen") is None):
+                pt2_ok = False; failures.append("TOWER opening: not shown on a fresh visit (%s)" % opn)
+            st = pt2.get("started") or {}
+            if pt2 and not (st.get("visible") is False and st.get("locked") is False and st.get("seen") == "0" and pt2.get("state") == "play"):
+                pt2_ok = False; failures.append("TOWER opening: 시작하기 did not start the round or remember 다시 안 보기 (%s, state=%s)" % (st, pt2.get("state")))
+            rl = pt2.get("reload") or {}
+            if pt2 and rl.get("visible"):
+                pt2_ok = False; failures.append("TOWER opening: 다시 안 보기 did not hide the opening after reload (%s)" % rl)
+            if pt2_errs:
+                pt2_ok = False; failures.append("TOWER opening: %d console/page error(s): %s" % (len(pt2_errs), short_err(pt2_errs[0])))
+            page.close()
+            ctx.close()
+
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            try:
+                page.goto(base + TOWER_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(350)
+                pt2["reduced"] = page.evaluate(JS_TOWER_OPENING)
+            except Exception as e:
+                pt2_ok = False; failures.append("TOWER opening reduced: could not observe (%s)" % short_err(str(e)))
+            rd = pt2.get("reduced") or {}
+            if pt2 and rd and not (rd.get("visible") and rd.get("reduced") and rd.get("alive") is False):
+                pt2_ok = False; failures.append("TOWER opening: reduced-motion still animates the opening (%s)" % rd)
+            page.close()
+            ctx.close()
+            detail["tower_opening"] = {"ok": pt2_ok, **pt2, "errors": [short_err(e) for e in pt2_errs]}
 
             detail["tower"] = {"ok": pt_ok, **pt, "errors": [short_err(e) for e in pt_errs]}
 
@@ -3197,6 +3280,7 @@ def run(live=False):
         "chosung": detail.get("chosung", {}),
         "odd": detail.get("odd", {}),
         "tower": detail.get("tower", {}),
+        "tower_opening": detail.get("tower_opening", {}),
         "moment": detail.get("moment", {}),
         "samguk": detail.get("samguk", {}),
         "album": detail.get("album", {}),
@@ -3248,6 +3332,8 @@ def print_table(rep):
     lines.append("ODD color            %s" % ("ok" if ocr.get("ok") else "FAIL"))
     ptr = rep.get("tower", {})
     lines.append("TOWER perfect        %s" % ("ok" if ptr.get("ok") else "FAIL"))
+    pto = rep.get("tower_opening", {})
+    lines.append("TOWER opening        %s" % ("ok" if pto.get("ok") else "FAIL"))
     mor = rep.get("moment", {})
     lines.append("MOMENT perfect       %s" % ("ok" if mor.get("ok") else "FAIL"))
     sgr = rep.get("samguk", {})

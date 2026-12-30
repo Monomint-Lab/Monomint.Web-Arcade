@@ -156,8 +156,8 @@ test('KO/EN 문구 키가 같고, 영어에는 한글이 없다', () => {
 
 test('페이지가 jigsaw.css·jigsaw.js를 싣고 결과 화면에 직소 프리뷰 자리가 있다', () => {
   const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
-  assert.ok(html.includes('href="jigsaw.css?v=2.2.0"'));
-  assert.ok(html.includes('src="jigsaw.js?v=2.2.0"'));
+  assert.ok(html.includes('href="jigsaw.css?v=2.3.0"'));
+  assert.ok(html.includes('src="jigsaw.js?v=2.3.0"'));
   assert.ok(html.indexOf('src="jigsaw.js') < html.indexOf('src="game.js'));
   assert.ok(html.includes('id="jigsawReward"'));
   assert.ok(html.includes('id="jigsawBtn"'));

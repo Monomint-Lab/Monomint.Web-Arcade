@@ -139,8 +139,8 @@ test('v1.16.0: EN share reads turn/turns right and the turn gauge is wired', () 
   const js = fs.readFileSync(path.join(app, 'game.js'), 'utf8');
   const css = fs.readFileSync(path.join(app, 'extra.css'), 'utf8');
   assert.match(html, /id="turnGauge"/);
-  assert.match(html, /v1\.18\.0/);
-  assert.match(js, /VER = '1\.18\.0'/);
+  assert.match(html, /v1\.19\.0/);
+  assert.match(js, /VER = '1\.19\.0'/);
   assert.match(js, /function renderGauge\(/);
   assert.match(css, /\.po-gauge \.po-h\.on\.last/);
 });
@@ -222,13 +222,14 @@ test('v1.17.0: pick/skill/heart/perfect sounds exist and muting never creates an
     assert.match(js, new RegExp('\\n    ' + k + ': \\['), k);
   }
   const play = js.match(/function play\(kind\) \{[\s\S]*?\n  \}/)[0];
-  assert.ok(play.indexOf('if (!sndOn || !NOTES[kind]) { return; }') < play.indexOf('new (window.AudioContext'), 'mute guard comes before AudioContext');
+  assert.ok(play.indexOf('if (!sndOn) { return; }') < play.indexOf('new (window.AudioContext'), 'mute guard comes before AudioContext');
+  assert.ok(play.indexOf('if (!sndOn) { return; }') < play.indexOf('CrushAudio.sting'), 'mute guard comes before BGM sting');
   assert.match(js, /play\('tap'\)/);
   assert.match(js, /play\(\+prev > left \? 'heart' : 'heartUp'\)/);
   assert.match(js, /play\(S\.perfect \? 'perfect' : 'win'\)/);
 });
 
-test('v1.17.0: characters blink at idle and every game file is stamped 1.18.0', () => {
+test('v1.19.0: characters blink at idle and every game file is stamped 1.19.0', () => {
   const fs = require('node:fs');
   const chars = fs.readFileSync(path.join(app, 'chars.js'), 'utf8');
   const css = fs.readFileSync(path.join(app, 'extra.css'), 'utf8');
@@ -240,9 +241,9 @@ test('v1.17.0: characters blink at idle and every game file is stamped 1.18.0', 
   assert.match(css, /\.po-eye \{ transform-box: fill-box/);
   assert.match(css, /@keyframes po-blink/);
   assert.match(css, /prefers-reduced-motion: reduce\) \{ \.po-eye \{ animation: none; \}/);
-  for (const f of ['style.css?v=1.18.0', 'extra.css?v=1.18.0', 'game.js?v=1.18.0', 'fx.js?v=1.18.0', 'share.js?v=1.18.0', 'chars.js?v=1.18.0']) assert.ok(html.includes(f), f);
-  assert.ok(html.includes('>v1.18.0<'));
-  assert.ok(guide.includes('>v1.18.0<') && guide.includes('guide-i18n.js?v=1.18.0'));
+  for (const f of ['style.css?v=1.19.0', 'extra.css?v=1.19.0', 'game.js?v=1.19.0', 'fx.js?v=1.19.0', 'share.js?v=1.19.0', 'chars.js?v=1.19.0', 'audio.js?v=1.19.0']) assert.ok(html.includes(f), f);
+  assert.ok(html.includes('>v1.19.0<'));
+  assert.ok(guide.includes('>v1.19.0<') && guide.includes('guide-i18n.js?v=1.19.0'));
   /* 공용 QA.md·tools/qa.py 는 이번 라운드에서 건드리지 않는다(병렬 작업과 충돌 방지) — 20 항목이 있는지만 본다 */
   assert.ok(qa.includes('"path": "apps/20-pushover/"'));
   assert.ok(qmd.includes('| 20 앱·20 가이드 pill |'));

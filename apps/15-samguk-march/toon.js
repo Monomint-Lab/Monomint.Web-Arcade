@@ -366,11 +366,10 @@
     var sparks = ''; [[-30, -6], [30, -18], [-34, 34], [34, 26]].forEach(function (p) { sparks += '<path d="M' + p[0] + ' ' + (p[1] - 5) + ' L' + (p[0] + 1.6) + ' ' + (p[1] - 1.6) + ' L' + (p[0] + 5) + ' ' + p[1] + ' L' + (p[0] + 1.6) + ' ' + (p[1] + 1.6) + ' L' + p[0] + ' ' + (p[1] + 5) + ' L' + (p[0] - 1.6) + ' ' + (p[1] + 1.6) + ' L' + (p[0] - 5) + ' ' + p[1] + ' L' + (p[0] - 1.6) + ' ' + (p[1] - 1.6) + 'Z" fill="#FFF6C8" stroke="#F0C040" stroke-width="1"/>'; });
     if (rank === 1) return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFDE8"/><stop offset=".55" stop-color="#FFD24A" stop-opacity=".8"/><stop offset="1" stop-color="#FF9A1F" stop-opacity="0"/></radialGradient></defs>' +
       '<g transform="translate(' + cx + ' 0)"><ellipse cx="0" cy="40" rx="36" ry="50" fill="url(#aw)"/>' + sparks + '</g>';
-    if (rank >= 3) {   // 전설: sun rays, a white-hot inner flame inside the gold one, and sparks
-      var rays = ''; for (var a = 0; a < 12; a++) { var r1 = a * 30 * Math.PI / 180, r2 = r1 + .16; rays += 'M0 30 L' + (Math.sin(r1) * 62).toFixed(1) + ' ' + (30 - Math.cos(r1) * 62).toFixed(1) + ' L' + (Math.sin(r2) * 62).toFixed(1) + ' ' + (30 - Math.cos(r2) * 62).toFixed(1) + 'Z '; }
+    if (rank >= 3) {   // 전설: a wide soft glow (v1.33.4: no rays, 대표님), a white-hot inner flame inside the gold one, and sparks
       return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#FFE38A" stop-opacity=".95"/><stop offset="1" stop-color="#FF7A1F" stop-opacity="0"/></radialGradient>' +
         '<radialGradient id="awr"><stop offset="0" stop-color="#FFF6C8" stop-opacity=".9"/><stop offset="1" stop-color="#FFD24A" stop-opacity="0"/></radialGradient></defs>' +
-        '<g transform="translate(' + cx + ' 0)"><path d="' + rays + '" fill="url(#awr)"/><ellipse cx="0" cy="40" rx="40" ry="56" fill="url(#aw)"/>' +
+        '<g transform="translate(' + cx + ' 0)"><ellipse cx="0" cy="36" rx="58" ry="62" fill="url(#awr)"/><ellipse cx="0" cy="40" rx="40" ry="56" fill="url(#aw)"/>' +
         '<circle cx="0" cy="18" r="27" fill="none" stroke="' + GOLD + '" stroke-width="3" opacity=".9"/><circle cx="0" cy="18" r="31" fill="none" stroke="#FFF2B0" stroke-width="1.4" opacity=".8"/>' +
         '<g transform="translate(0 -4) scale(1.18 1.12)">' + flame + ' fill="' + (oc ? mix('#FF8A1F', oc, .7) : '#FF8A1F') + '" opacity=".6" stroke="#FFE38A" stroke-width="1.6"/></g>' +
         flame + ' fill="' + (oc ? mix('#FFC21F', oc, .45) : '#FFC21F') + '" opacity=".75" stroke="#FFF2B0" stroke-width="1.6"/>' +
@@ -510,9 +509,8 @@
     var o = '<defs><radialGradient id="' + id + '"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="' + hi + '" stop-opacity=".9"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>' +
       '<filter id="evg" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="' + hi + '"/><feDropShadow dx="0" dy="0" stdDeviation="1.5" flood-color="' + c + '"/></filter></defs>';
     o += '<g transform="translate(' + cx + ' 0)">';
-    if (big || tier === 'hero') {   // 영웅 a ring of light, 전설 rays in the hero's colour as well
-      if (big) { var rays = ''; for (var a = 0; a < 12; a++) { var r1 = a * 30 * Math.PI / 180, r2 = r1 + .16; rays += 'M0 30 L' + (Math.sin(r1) * 64).toFixed(1) + ' ' + (30 - Math.cos(r1) * 64).toFixed(1) + ' L' + (Math.sin(r2) * 64).toFixed(1) + ' ' + (30 - Math.cos(r2) * 64).toFixed(1) + 'Z '; }
-        o += '<path d="' + rays + '" fill="' + hi + '" opacity=".55"/>'; }
+    if (big || tier === 'hero') {   // 영웅 a ring of light, 전설 a second ring and a wide glow as well
+      if (big) o += '<circle cx="0" cy="20" r="40" fill="none" stroke="' + hi + '" stroke-width="2" opacity=".6"/><ellipse cx="0" cy="36" rx="60" ry="64" fill="' + hi + '" opacity=".22"/>';   // v1.33.4: a second ring and a wide glow, no rays
       o += '<circle cx="0" cy="20" r="' + (big ? 33 : 29) + '" fill="none" stroke="' + hi + '" stroke-width="' + (big ? 3 : 2) + '" opacity=".85"/>';
     }
     o += '<ellipse cx="0" cy="40" rx="' + (big ? 42 : 38) + '" ry="' + (big ? 58 : 54) + '" fill="url(#' + id + ')"/>';
@@ -1072,7 +1070,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.33.3',
+    VERSION: '1.33.4',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     EVO: EVO,

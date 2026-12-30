@@ -2696,38 +2696,46 @@ html.mm-calm #stageList .stage-btn.is-on:not(.is-locked) { transform: translate(
 .tres-up { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #3FB45A; color: #FFFFFF; font-size: 12px; font-style: normal; font-weight: 900; vertical-align: 2px; }
 @media (max-width: 480px) { .tres-row { grid-template-columns: 48px minmax(0, 1fr); } .tres-row .tres-btn { grid-column: 1 / -1; width: 100%; } }
 
-/* ---------- v1.33.3 진화 배경 (대표님 "진화하면 배경이라도 바뀌게, 1·2·3단계 다른 색으로, 대신 전설이 더 화려하게 순차적으로") ----------
-   The step sets the colour: ★1 / 2단계 청록, ★2 / 3단계 보라, ★3 / 마지막 단계 붉은 금.
-   The grade adds richness on top, one layer per grade: 일반 the colour, 희귀 + an inner ring, 영웅 + light rays,
-   전설 + stronger rays, sparkles and a gold glow. On cards (도감 · 장수 강화 · 편성), the team slots and the portrait. */
-.evo-1 { --e1: #D8FBF4; --e2: #5CCFC0; --er: #1E9C8C; --eg: rgba(40, 190, 170, .55); }
-.evo-2 { --e1: #F0E4FF; --e2: #A77BF0; --er: #6B3FC8; --eg: rgba(140, 90, 240, .55); }
-.evo-3 { --e1: #FFF4C8; --e2: #F7A05A; --er: #C8321F; --eg: rgba(255, 140, 40, .7); }
+/* ---------- v1.33.3 진화 배경, v1.33.4 다시 (대표님 "깨지는데, 진화 각성 모습이 욱일기 같아서 싫어 다른 걸로") ----------
+   No rays or stripes anywhere: the step sets a soft colour (★1 / 2단계 청록, ★2 / 3단계 보라, ★3 / 마지막 단계 금빛),
+   and the grade adds a layer each: 일반 the colour, 희귀 + an inner ring, 영웅 + a soft light from above and a glow,
+   전설 + a fine lattice pattern, sparkles, a double gold frame and a stronger glow.
+   The slot's own white picture panel is cleared so the colour fills the whole slot (it showed as a white block on top). */
+.evo-1 { --e1: #E2FBF6; --e2: #7AD7C9; --er: #1E9C8C; --eg: rgba(40, 190, 170, .5); }
+.evo-2 { --e1: #F3EAFF; --e2: #B794F2; --er: #6B3FC8; --eg: rgba(140, 90, 240, .5); }
+.evo-3 { --e1: #FFF8DC; --e2: #F2C55A; --er: #B07A10; --eg: rgba(255, 196, 60, .65); }
+.app .slot[class*="evo-t-"] .art { background: transparent; }
 .app .u-card[class*="evo-t-"], .app .slot[class*="evo-t-"], .app .hc[class*="evo-t-"] .hc-art {
   background: linear-gradient(180deg, var(--e1) 0%, var(--e2) 100%);
   border-color: var(--er);
 }
-/* 희귀 and up: an inner ring in the step's colour */
 .app .u-card.evo-t-rare, .app .u-card.evo-t-hero, .app .u-card.evo-t-legend, .app .u-card.evo-t-soldier,
 .app .slot.evo-t-rare, .app .slot.evo-t-hero, .app .slot.evo-t-legend, .app .slot.evo-t-soldier,
 .app .hc.evo-t-rare .hc-art, .app .hc.evo-t-hero .hc-art, .app .hc.evo-t-legend .hc-art, .app .hc.evo-t-soldier .hc-art { box-shadow: inset 0 0 0 2px #FFFFFF, inset 0 0 0 4px var(--er); }
-/* 영웅 and up: light rays from the top */
 .app .u-card.evo-t-hero, .app .slot.evo-t-hero, .app .hc.evo-t-hero .hc-art {
-  background: repeating-conic-gradient(from 0deg at 50% 0%, rgba(255, 255, 255, .34) 0deg 6deg, rgba(255, 255, 255, 0) 6deg 18deg), linear-gradient(180deg, var(--e1) 0%, var(--e2) 100%);
+  background: radial-gradient(ellipse 80% 60% at 50% 18%, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 70%), linear-gradient(180deg, var(--e1) 0%, var(--e2) 100%);
   box-shadow: inset 0 0 0 2px #FFFFFF, inset 0 0 0 4px var(--er), 0 0 8px var(--eg);
 }
-/* 전설: brighter rays, sparkles, a gold frame and glow */
 .app .u-card.evo-t-legend, .app .slot.evo-t-legend, .app .hc.evo-t-legend .hc-art {
   background:
     radial-gradient(circle at 18% 22%, #FFFFFF 0 1.6px, transparent 2.4px),
     radial-gradient(circle at 82% 30%, #FFFFFF 0 1.4px, transparent 2.2px),
-    radial-gradient(circle at 70% 70%, #FFF6C8 0 1.6px, transparent 2.4px),
-    radial-gradient(circle at 28% 76%, #FFF6C8 0 1.2px, transparent 2px),
-    radial-gradient(ellipse 70% 55% at 50% 30%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 70%),
-    repeating-conic-gradient(from 0deg at 50% 0%, rgba(255, 248, 210, .55) 0deg 5deg, rgba(255, 255, 255, 0) 5deg 14deg),
+    radial-gradient(circle at 70% 72%, #FFFBE6 0 1.6px, transparent 2.4px),
+    radial-gradient(circle at 26% 78%, #FFFBE6 0 1.2px, transparent 2px),
+    radial-gradient(ellipse 80% 60% at 50% 18%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 72%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .22) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, .22) 0 1px, transparent 1px 9px),
     linear-gradient(180deg, var(--e1) 0%, var(--e2) 100%);
   border-color: #B8860B;
-  box-shadow: inset 0 0 0 2px #FFE38A, inset 0 0 0 4px var(--er), 0 0 0 2px #FFD24A, 0 0 14px var(--eg);
+  box-shadow: inset 0 0 0 2px #FFE38A, inset 0 0 0 4px var(--er), inset 0 0 0 6px #FFF6D2, 0 0 0 2px #FFD24A, 0 0 14px var(--eg);
 }
 .app .u-card.evo-t-legend.is-pick, .app .u-card.evo-t-hero.is-pick, .app .u-card.evo-t-rare.is-pick, .app .u-card.evo-t-common.is-pick, .app .u-card.evo-t-soldier.is-pick { outline: 3px solid var(--red); outline-offset: 1px; }
 .app .u-card[class*="evo-t-"] b, .app .slot[class*="evo-t-"] b { text-shadow: 0 1px 0 rgba(255, 255, 255, .8); }
+/* v1.33.4: the awakening window and the recruit reveal lose their spinning ray fans too; a soft glow with fine rings instead */
+.aw-rays { background: radial-gradient(circle, rgba(255, 236, 160, .85) 0 16%, rgba(255, 214, 90, .35) 36%, rgba(255, 214, 90, 0) 62%), repeating-radial-gradient(circle, rgba(255, 244, 200, 0) 0 26px, rgba(255, 244, 200, .4) 26px 28px); -webkit-mask: radial-gradient(circle, #000 40%, transparent 70%); mask: radial-gradient(circle, #000 40%, transparent 70%); animation: aw-glow .9s ease-out 1 both; }
+@keyframes aw-glow { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+.g-rays { background: radial-gradient(circle, rgba(255, 255, 255, .22) 0 18%, rgba(255, 255, 255, 0) 60%); animation: none; }
+.g-reveal.tier-rare .g-rays { background: radial-gradient(circle, rgba(158, 195, 236, .4) 0 18%, rgba(158, 195, 236, 0) 60%); }
+.g-reveal.tier-hero .g-rays { background: radial-gradient(circle, rgba(181, 140, 255, .45) 0 20%, rgba(181, 140, 255, 0) 62%); }
+.g-reveal.tier-legend .g-rays { background: radial-gradient(circle, rgba(255, 210, 74, .6) 0 22%, rgba(255, 210, 74, 0) 64%), repeating-radial-gradient(circle, rgba(255, 236, 160, 0) 0 30px, rgba(255, 236, 160, .3) 30px 32px); animation: none; }
+html.mm-calm .aw-rays { animation: none; }

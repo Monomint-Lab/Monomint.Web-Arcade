@@ -78,8 +78,8 @@
 | 04 `style.css?v=` · `presets.js?v=` · `app.js?v=` (랜딩 3장 포함) | `1.5.3` | 04 앱 버전 |
 | 07 앱·07 가이드 pill | `v1.4.0` | 07 앱 버전 |
 | 07 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.4.0` | 07 앱 버전 |
-| 08 앱·08 가이드 pill | `v1.4.0` | 08 앱 버전 |
-| 08 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.4.0` | 08 앱 버전 |
+| 08 앱·08 가이드 pill | `v1.5.0` | 08 앱 버전 |
+| 08 `style.css?v=` · `opening.css?v=` · `game.js?v=` · `audio.js?v=` · `opening.js?v=` · `i18n.js?v=` | `1.5.0` | 08 앱 버전 |
 | 09 앱·09 가이드 pill | `v1.1.0` | 09 앱 버전 |
 | 09 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 09 앱 버전 |
 | 10 앱·10 가이드 pill | `v1.2.1` | 10 앱 버전 |
@@ -352,6 +352,9 @@ done
 # ⑦ localStorage['monomint.dodgerush.v1']에 best가 쓰이고, 새로고침 후 HUD 최고 유지
 # ⑧ 화면: 별 24개 이상·선체 SVG·원근 그리드 레이어가 있고, 콤보 칩은 시작 전 꺼져 있다
 # ⑨ drop('orb') 두 번 → combo 1→2, #comboChip 표시·'×2', drop('shield') → 보유
+# ⑩ v1.5.0 오프닝: 첫 진입에 #opening 표시(별빛 28·스크롤 잠금·Tab 가둠) → #openSkip으로 닫으면
+#    같은 세션 새로고침에 다시 뜨지 않음, ?lang=en · reduced-motion에서도 수납·모션 정지
+# ⑪ v1.5.0 소리 가드: 손대기 전 AudioContext 0회, 저장된 음소거(muted=true)면 시작·탭을 해도 AudioContext 0회
 ```
 
 `python3 tools/qa.py`의 `DODGE rush` 줄이 이 검사다. 타이밍 게임이라 실제 10초를 기다리지 않고 `tick(ms)`으로 시간만 앞으로 돌린다(충돌 판정은 건너뛰므로 점수·속도·스폰만 잰다). 일시정지는 `dt` 상한 50ms와 함께 "경과 시간이 튀지 않는가"로 확인한다. 훅 `window.__dodgerush`에 `drop(kind, lane, dy)`·`combo`·`orbs`·`shield`를 더해 아이템 획득과 콤보 표시를 실제로 잰다.

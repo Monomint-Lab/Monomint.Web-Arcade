@@ -49,8 +49,8 @@ PAGES = (
     {"path": "apps/04-quick-decision/yes-or-no-coin/", "label": "/apps/04-quick-decision/yes-or-no-coin/", "pill": "v1.5.3"},
     {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.4.0"},
     {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.4.0"},
-    {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.4.0"},
-    {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.4.0"},
+    {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.5.0"},
+    {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.5.0"},
     {"path": "apps/09-mint-runner/", "label": "/apps/09-mint-runner/", "pill": "v1.1.0"},
     {"path": "apps/09-mint-runner/guide.html", "label": "/apps/09-mint-runner/guide.html", "pill": "v1.1.0"},
     {"path": "apps/10-perfect-circle/", "label": "/apps/10-perfect-circle/", "pill": "v1.2.1"},
@@ -554,6 +554,41 @@ JS_DODGE = r"""
           comboChip: document.getElementById('comboChip') ? !document.getElementById('comboChip').hidden : null,
           combo: d.combo, orbs: d.orbs, shield: d.shield};
 }
+"""
+
+# v1.5.0: 08 첫 진입 오프닝(전체 화면 무한 루프) 상태 — 열림·별빛·스크롤 잠금·버튼 44px·문구.
+JS_DODGE_OPENING = r"""
+() => {
+  const o = document.getElementById('opening');
+  const op = window.DodgeOpening;
+  if (!o || !op) return null;
+  const st = document.getElementById('openStart').getBoundingClientRect();
+  const sk = document.getElementById('openSkip').getBoundingClientRect();
+  const app = document.querySelector('.app');
+  return {open: op.isOpen(), hidden: o.hidden, stars: op.stars,
+    sw: o.scrollWidth, sh: o.scrollHeight, vw: innerWidth, vh: innerHeight,
+    startH: Math.round(st.height), skipH: Math.round(sk.height), skipW: Math.round(sk.width),
+    locked: document.documentElement.classList.contains('dr-open-lock'),
+    inert: !!app && app.hasAttribute('inert'),
+    title: document.getElementById('openTitle').textContent.trim(),
+    startText: document.getElementById('openStart').textContent.trim(),
+    skipText: document.getElementById('openSkip').textContent.trim(),
+    neverText: document.getElementById('openNever') ? document.getElementById('openNever').parentElement.textContent.trim() : null};
+}
+"""
+
+# v1.5.0 소리 가드: AudioContext 생성 횟수를 센다(손대기 전·음소거 상태에서 0회인지).
+JS_AC_COUNT = r"""
+(() => {
+  window.__acCount = 0;
+  const Orig = window.AudioContext || window.webkitAudioContext;
+  if (Orig) {
+    function Counted() { window.__acCount += 1; return new Orig(); }
+    Counted.prototype = Orig.prototype;
+    window.AudioContext = Counted;
+    window.webkitAudioContext = Counted;
+  }
+})();
 """
 
 JS_SEQMEM = r"""
@@ -1924,6 +1959,11 @@ def run(live=False):
                 dg["idle"] = page.evaluate(JS_DODGE)
                 dg["h1"] = page.locator("h1").first.inner_text().strip()
                 dg["startText"] = page.locator("#startBtn").inner_text().strip()
+                # v1.5.0: 첫 진입 오프닝(전체 화면)을 재고, 실사용처럼 건너뛰기로 닫은 뒤 시작한다.
+                dg["opening"] = page.evaluate(JS_DODGE_OPENING)
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                dg["openingClosed"] = page.evaluate("() => ({open: window.DodgeOpening.isOpen(), locked: document.documentElement.classList.contains('dr-open-lock'), inert: document.querySelector('.app').hasAttribute('inert')})")
                 page.locator("#startBtn").click()
                 page.wait_for_timeout(150)
                 dg["afterStart"] = page.evaluate(JS_DODGE)
@@ -1996,6 +2036,7 @@ def run(live=False):
                 dg["hudBest"] = page.locator("#bestVal").inner_text().strip()
                 dg["store"] = page.evaluate("() => localStorage.getItem('monomint.dodgerush.v1')")
                 dg["reload"] = page.evaluate(JS_DODGE)
+                dg["reloadOpening"] = page.evaluate("() => ({open: !!(window.DodgeOpening && window.DodgeOpening.isOpen()), hidden: document.getElementById('opening').hidden})")
                 # spawn rule, 100 natural spawns
                 page.evaluate("() => window.__dodgerush.reset()")
                 dg["spawns"] = page.evaluate(
@@ -2009,6 +2050,31 @@ def run(live=False):
             after_start = dg.get("afterStart") or {}
             if dg.get("startText") and dg["startText"] != "시작하기":
                 failures.append("DODGE: start button reads %r, expected '시작하기'" % dg["startText"])
+                dg_ok = False
+            dgop = dg.get("opening")
+            if not dgop or not dgop.get("open") or dgop.get("hidden") or (dgop.get("stars") or 0) < 20:
+                failures.append("DODGE opening: first visit did not show the opening (%s)" % dgop)
+                dg_ok = False
+            else:
+                if not dgop.get("locked") or not dgop.get("inert"):
+                    failures.append("DODGE opening: scroll lock / inert missing (%s)" % dgop)
+                    dg_ok = False
+                if (dgop.get("sw") or 0) > (dgop.get("vw") or 0) + 1 or (dgop.get("sh") or 0) > (dgop.get("vh") or 0) + 1:
+                    failures.append("DODGE opening: overflows the viewport (%sx%s in %sx%s)" % (dgop.get("sw"), dgop.get("sh"), dgop.get("vw"), dgop.get("vh")))
+                    dg_ok = False
+                if min(dgop.get("startH") or 0, dgop.get("skipH") or 0, dgop.get("skipW") or 0) < 44:
+                    failures.append("DODGE opening: tap target under 44px (start %s / skip %sx%s)" % (dgop.get("startH"), dgop.get("skipW"), dgop.get("skipH")))
+                    dg_ok = False
+                if dgop.get("title") != "닷지 러시" or dgop.get("startText") != "시작하기" or dgop.get("skipText") != "건너뛰기" or dgop.get("neverText") != "다시 안 보기":
+                    failures.append("DODGE opening: copy reads %r / %r / %r / %r" % (dgop.get("title"), dgop.get("startText"), dgop.get("skipText"), dgop.get("neverText")))
+                    dg_ok = False
+            dgoc = dg.get("openingClosed") or {}
+            if dgoc.get("open") or dgoc.get("locked") or dgoc.get("inert"):
+                failures.append("DODGE opening: skip did not close the opening and release the lock (%s)" % dgoc)
+                dg_ok = False
+            dgro = dg.get("reloadOpening") or {}
+            if dgro.get("open") or not dgro.get("hidden"):
+                failures.append("DODGE opening: it showed again in the same session after reload (%s)" % dgro)
                 dg_ok = False
             if dg.get("idle") is not None and (dg["idle"] or {}).get("state") != "idle":
                 failures.append("DODGE: page did not start idle (state=%s)" % (dg["idle"] or {}).get("state"))
@@ -2166,6 +2232,107 @@ def run(live=False):
             page.close()
             ctx.close()
 
+            detail["dodge"] = {"ok": dg_ok, **dg, "errors": [short_err(e) for e in dg_errs]}
+
+            # 4h-en. v1.5.0 08 오프닝 영어: ?lang=en 이면 오프닝 문구도 영어로.
+            dg_en = {}
+            dg_en_errs = []
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="en-US")
+            page = ctx.new_page()
+            page.on("console", lambda m: dg_en_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: dg_en_errs.append(str(e)))
+            try:
+                page.goto(base + DODGE_PATH + "?lang=en", wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                dg_en["opening"] = page.evaluate(JS_DODGE_OPENING)
+                dg_en["hangul"] = page.evaluate(JS_HANGUL)
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                dg_en["startText"] = page.locator("#startBtn").inner_text().strip()
+            except Exception as e:
+                failures.append("DODGE en: could not observe (%s)" % short_err(str(e)))
+                dg_ok = False
+            eop = dg_en.get("opening") or {}
+            if not eop.get("open") or eop.get("title") != "Dodge Rush" or eop.get("startText") != "Start" or eop.get("skipText") != "Skip":
+                failures.append("DODGE en opening: %s" % eop)
+                dg_ok = False
+            if dg_en.get("startText") != "Start":
+                failures.append("DODGE en: start button reads %r" % dg_en.get("startText"))
+                dg_ok = False
+            if (dg_en.get("hangul") or {}).get("left"):
+                failures.append("DODGE en opening: %d Hangul character(s) left on screen - %r" % (dg_en["hangul"]["left"], dg_en["hangul"]["snippet"]))
+                dg_ok = False
+            if dg_en_errs:
+                failures.append("DODGE en opening: %d console/page error(s): %s" % (len(dg_en_errs), short_err(dg_en_errs[0])))
+                dg_ok = False
+            dg["en"] = dg_en
+            page.close()
+            ctx.close()
+
+            # 4h-rm. v1.5.0 08 reduced motion: 오프닝 모션 정지.
+            dg_rm = {}
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            try:
+                page.goto(base + DODGE_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(300)
+                dg_rm["opening"] = page.evaluate(JS_DODGE_OPENING)
+                dg_rm["anim"] = page.evaluate("() => ({glider: getComputedStyle(document.querySelector('.dr-glider')).animationName, title: getComputedStyle(document.querySelector('.dr-open-title')).animationName, lane: getComputedStyle(document.querySelector('.dr-lane'), '::before').animationName, haz: getComputedStyle(document.querySelector('.dr-haz')).animationName})")
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+            except Exception as e:
+                failures.append("DODGE reduced-motion: could not observe (%s)" % short_err(str(e)))
+                dg_ok = False
+            rmop = dg_rm.get("opening") or {}
+            rm_anim = dg_rm.get("anim") or {}
+            if not rmop.get("open") or any(rm_anim.get(k) != "none" for k in ("glider", "title", "lane", "haz")):
+                failures.append("DODGE reduced-motion: opening motion not stopped (%s / %s)" % (rmop, rm_anim))
+                dg_ok = False
+            dg["rm"] = dg_rm
+            page.close()
+            ctx.close()
+
+            # 4h-mute. v1.5.0 소리 가드: 손대기 전 AudioContext 0회,
+            #          저장된 음소거(muted=true)면 시작·탭을 해도 AudioContext 0회.
+            dg_mute = {}
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ctx.add_init_script(JS_AC_COUNT)
+            page = ctx.new_page()
+            dg_mute_errs = []
+            page.on("console", lambda m: dg_mute_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: dg_mute_errs.append(str(e)))
+            try:
+                page.goto(base + DODGE_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                dg_mute["beforeGesture"] = page.evaluate("() => window.__acCount")
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                page.evaluate("() => localStorage.setItem('monomint.dodgerush.v1', JSON.stringify({best:0, stage:1, plays:0, muted:true}))")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(300)
+                dg_mute["mutedBefore"] = page.evaluate("() => window.__dodgerush.muted")
+                page.locator("#startBtn").click()
+                page.wait_for_function("() => window.__dodgerush && window.__dodgerush.state === 'run'", timeout=8000)
+                box = page.locator("#board").bounding_box()
+                page.mouse.click(box["x"] + box["width"] / 6, box["y"] + box["height"] / 2)
+                page.wait_for_timeout(150)
+                dg_mute["muted"] = page.evaluate("() => ({muted: window.__dodgerush.muted, ac: window.__acCount, bgm: window.__dodgerush.bgm})")
+            except Exception as e:
+                failures.append("DODGE mute guard: could not observe (%s)" % short_err(str(e)))
+                dg_ok = False
+            if dg_mute.get("beforeGesture") != 0:
+                failures.append("DODGE audio: AudioContext was created before a user gesture (%s)" % dg_mute.get("beforeGesture"))
+                dg_ok = False
+            dgmm = dg_mute.get("muted") or {}
+            if dg_mute.get("mutedBefore") is not True or dgmm.get("muted") is not True or dgmm.get("ac") != 0 or dgmm.get("bgm") is not False:
+                failures.append("DODGE muted: sound guard failed (%s / %s)" % (dg_mute.get("mutedBefore"), dgmm))
+                dg_ok = False
+            if dg_mute_errs:
+                failures.append("DODGE mute guard: %d console/page error(s): %s" % (len(dg_mute_errs), short_err(dg_mute_errs[0])))
+                dg_ok = False
+            dg["mute"] = dg_mute
+            page.close()
+            ctx.close()
             detail["dodge"] = {"ok": dg_ok, **dg, "errors": [short_err(e) for e in dg_errs]}
 
             # 4i. 09 민트 러너 smoke: start → countdown → run, a tap on the board

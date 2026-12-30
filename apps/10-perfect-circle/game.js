@@ -1,4 +1,4 @@
-/* MonoMint · NO.10 완벽한 원 그리기 — Game logic (v1.2.1)
+/* MonoMint · NO.10 완벽한 원 그리기 — Game logic (v1.3.0)
    100% vanilla JS + one <canvas>, 0 dependencies, localStorage only.
    Loop: idle → ready → draw → over (→ draw again straight from the board).
 
@@ -794,7 +794,12 @@
       liveText.textContent = t('a11y.fail', { score: pct(S.partial), why: t('fail.' + S.reason) });
       shareBtn.hidden = true;
     }
-    resultBest.textContent = S.best > 0 ? t('result.best', { best: pct(S.best) }) : t('result.noBest');
+    var bestText = S.best > 0 ? t('result.best', { best: pct(S.best) }) : t('result.noBest');
+    // 최고 기록보다 이번 판이 낮을 때만 남은 %p를 붙인다(최고 이상이면 아무것도 붙이지 않는다)
+    if (S.reason === 'done' && S.best > 0 && S.score < S.best) {
+      bestText += ' · ' + t('result.gap', { gap: pct(S.best - S.score) });
+    }
+    resultBest.textContent = bestText;
     newBestBadge.hidden = !S.newBest;
     if (S.vs && S.reason === 'done') {
       resultVs.hidden = false;

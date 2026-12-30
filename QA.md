@@ -106,8 +106,8 @@
 | 20 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `engine.js?v=` · `chars.js?v=` · `extra.css?v=` · `fx.js?v=` · `album.js?v=` · `share.js?v=` · 가이드 `guide-i18n.js?v=` | `1.17.0` | 20 앱 버전(`game.js`의 `VER`와 같게, `mm-grid.js?v=`는 19와 같은 값) |
 | 21 앱·21 가이드 pill | `v1.3.0` | 21 앱 버전 |
 | 21 `style.css?v=` · `i18n.js?v=` · `engine.js?v=` · `chars.js?v=` · `game.js?v=` | `1.3.0` | 21 앱 버전 |
-| 18 앱·18 가이드 pill | `v1.0.1` | 18 앱 버전 |
-| 18 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `engine.js?v=` | `1.0.1` | 18 앱 버전(`engine.js`의 `VERSION`과 같게) |
+| 18 앱·18 가이드 pill | `v1.1.0` | 18 앱 버전 |
+| 18 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `engine.js?v=` · `opening.js?v=` · `opening.css?v=` | `1.1.0` | 18 앱 버전(`engine.js`의 `VERSION`과 같게) |
 | 22 앱·22 가이드 pill, 22 `style.css?v=` · `engine.js?v=` · `art.js?v=` · `game.js?v=` | `v2.0.0` · `2.0.0` | 22 앱 버전 |
 | 23 모찌 배달 앱·가이드 pill | `v0.4.0` | 23 앱 버전 |
 | 23 모찌 배달 `style.css?v=` · `i18n.js?v=` · `audio.js?v=` · `opening.js?v=` · `physics.js?v=` · `levels.js?v=` · `game.js?v=` | `0.4.0` | 23 앱 버전 |
@@ -389,6 +389,7 @@ done
 | 2026-12-18 | 14 딱 맞는 순간 합류 · `MOMENT perfect` 검사 신설 | 새 게임 14가 화면만 뜨고 판정이 죽어도 통과하지 않도록, 실제 클릭 한 번 판정·칸 가장자리(안쪽 포함) 판정·콤보 배수 점수·일시정지 중 시간 정지·MISS 3번 종료와 저장·60초 종료·다시 하기를 390px에서 잰다 |
 | 2026-12-18 | 15 삼국 대행진 합류 · `SAMGUK march` 검사 신설 | 새 게임 15가 화면만 뜨고 전투가 죽어도 통과하지 않도록, 도트 장수 23종이 그려지는지·편성 5칸·실제 출전 버튼 클릭으로 군량이 줄고 부대가 나가는지·일시정지 중 시간 정지·승리 시 별 저장·폭 390/320에서 버튼 44px·가로 넘침 0을 본다 |
 | 2026-12-24 | `SAMGUK march`에 필살기 버튼 검사 추가(15 v1.4.0) | 대표 장수 필살기가 생겨, 게이지를 채운 뒤 「필살기」 버튼을 실제로 눌렀을 때 한 번 쓰이고 게이지가 비는지 본다 |
+| 2026-12-31 | 18 시그널 경매전 합류 · `AUCTION signal` 검사 신설(18 v1.1.0) | 첫 진입 전체 화면 오프닝(레이더·시그널 파동·글래스 카드·티커·스크롤 잠금·Tab 가둠·건너뛰기·다시 안 보기·reduced-motion 정지)과 오디오 가드(제스처 전·음소거 시 `AudioContext` 0개, 경매 시작과 함께 스윙 라운지 BGM 스케줄러 진행), 실제 버튼으로 입찰 확정→4장 공개→다음 라운드→결과 화면까지 390px에서 잰다 |
 
 ---
 

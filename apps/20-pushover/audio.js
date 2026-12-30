@@ -74,7 +74,7 @@
   function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
   function ensure() {
-    if (ctx) { if (ctx.state === 'suspended' && ctx.resume) { ctx.resume(); } return ctx; }
+    if (ctx) { if (ctx.state === 'suspended' && ctx.resume) { (ctx.resume() || Promise.resolve()).catch(function () {}); } return ctx; }
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) { return null; }
     try {

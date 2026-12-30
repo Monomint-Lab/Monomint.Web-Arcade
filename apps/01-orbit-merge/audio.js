@@ -50,7 +50,7 @@
 
   function ensure() {
     if (ctx) {
-      if (ctx.state === 'suspended' && ctx.resume) { ctx.resume(); }
+      if (ctx.state === 'suspended' && ctx.resume) { (ctx.resume() || Promise.resolve()).catch(function () {}); }
       return ctx;
     }
     var AC = window.AudioContext || window.webkitAudioContext;
@@ -481,7 +481,7 @@
     if (bgm.playing) { return false; }
     var c = ensure();
     if (!c || !bgmBus()) { return false; }
-    if (c.state === 'suspended' && c.resume) { c.resume(); }
+    if (c.state === 'suspended' && c.resume) { (c.resume() || Promise.resolve()).catch(function () {}); }
     var t = c.currentTime;
     var gv = bgmGain.gain;
     gv.cancelScheduledValues(t);
@@ -531,7 +531,7 @@
        context was still locked (autoplay policy). */
     unlock: function () {
       var c = ensure();
-      if (c && c.state === 'suspended' && c.resume) { c.resume(); }
+      if (c && c.state === 'suspended' && c.resume) { (c.resume() || Promise.resolve()).catch(function () {}); }
       if (bgm.wanted && bgmOn && enabled && c && !bgm.playing) { bgmStart(); }
     },
 

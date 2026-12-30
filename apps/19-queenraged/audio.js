@@ -58,7 +58,7 @@
   function layerFor(n) { return n >= 6 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0; }
 
   function ensure() {
-    if (ctx) { if (ctx.state === 'suspended' && ctx.resume) { ctx.resume(); } return ctx; }
+    if (ctx) { if (ctx.state === 'suspended' && ctx.resume) { (ctx.resume() || Promise.resolve()).catch(function () {}); } return ctx; }
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) { return null; }
     try {

@@ -51,7 +51,7 @@ LEVELS.forEach(function (lv) {
   rows.push((ok ? 'PASS' : 'FAIL') + ' · ' + lv.id + '판 ' + lv.name.ko + ' — ' + res.w.status +
     (res.w.status === 'lost' ? '(' + res.w.endReason + ')' : '') + ' · 별 ' + got + '/3 · ' + (res.ticks / 60).toFixed(2) + '초\n     ' + types);
 });
-console.log('=== 23 모찌 배달 v0.2.0 — 5판 물리 검증 ===');
+console.log('=== 23 모찌 배달 v0.3.0 — 5판 물리 검증 ===');
 rows.forEach(function (r) { console.log(r); });
 console.log('RESULT: ' + pass + '/' + LEVELS.length + ' PASS');
 

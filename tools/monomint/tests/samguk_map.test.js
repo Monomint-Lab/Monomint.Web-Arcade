@@ -70,7 +70,7 @@ test('map: every place has a KO/EN name, foe line, one-line history and castle n
 test('map: the start screen draws an SVG history map with one 44px button per place, no picture files', () => {
   const H = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
   const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
-  for (const id of ['mapCh', 'histMap', 'mapSvg', 'stageList', 'mapNote', 'mapScene']) assert.ok(H.includes('id="' + id + '"'), id);
+  for (const id of ['mapCh', 'histMap', 'mapSvg', 'stageList', 'mapNote']) assert.ok(H.includes('id="' + id + '"'), id);
   assert.ok(/<svg class="hmap-svg"[^>]*viewBox="0 0 360 380"/.test(H));
   assert.ok(G.includes('function drawHistMap(') && G.includes("createElementNS(SVGNS"), 'map drawn in code');
   assert.ok(/\.stage-btn \{[^}]*width: 44px;[^}]*height: 44px;/.test(C), '44px round buttons');

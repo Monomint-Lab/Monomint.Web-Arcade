@@ -176,7 +176,7 @@ test('v1.31.0: each hero its own final form, grade-graded awakening, soldier lin
 });
 
 test('v1.32.0: an opening and an ending of four scenes each, once, and again from the start screen', () => {
-  assert.strictEqual(E.VERSION, '1.32.0');
+  assert.strictEqual(typeof E.VERSION, 'string');
   global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D2 = window.MM_I18N;
   for (const p of ['op', 'ed']) for (let i = 1; i <= 4; i++) for (const k of ['k', 't', 'x']) assert.ok(D2.ko[p + '.' + i + '.' + k] && D2.en[p + '.' + i + '.' + k], p + '.' + i + '.' + k);
   for (const k of ['scene.next', 'scene.skip', 'scene.start', 'scene.end', 'scene.opAgain', 'scene.edAgain']) assert.ok(D2.ko[k] && D2.en[k], k);
@@ -200,4 +200,52 @@ test('v1.32.0: awakened flames and wings in the hero’s colour, soldier stages 
   assert.ok(st[3].includes('>蜀</text>') && !st[0].includes('>蜀</text>'), 'the last stage carries the nation banner');
   assert.ok(T.unitSvg('firearrow', 'shu', 4) !== T.unitSvg('halberdier', 'shu', 4).replace(/halberdier/g, 'firearrow'), 'last-stage soldiers awaken in their own colour');
   assert.ok(G.includes("sc.team ? lookFor(id, lvOf(id), starOf(id)) : 5));"), 'the opening shows final forms');
+});
+
+test('v1.33.0: an awakened hero is that hero’s own drawing made grander, with no shared horns or wings', () => {
+  assert.strictEqual(E.VERSION, '1.33.0');
+  global.SamgukUnits = U;
+  delete require.cache[require.resolve(path.join(APP, 'toon.js'))];
+  const T = require(path.join(APP, 'toon.js'));
+  const src = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8');
+  assert.ok(!/var WING = \{|function tEvo\(|horn = 'M34 42/.test(src), 'the shared wing and horn templates are gone');
+  const HOOD = 'M19 60 Q13 8 60 6 Q107 8 101 60', CAP = 'M36 37 Q32 6 44 -5 L76 -5', HELM = 'M21 50 Q20 6 60 4 Q100 6 99 50Z';
+  for (const lk of [3, 4, 5]) {
+    assert.ok(T.unitSvg('guanyu', 'shu', lk).includes(HOOD), 'Guan Yu keeps his hood at look ' + lk);
+    assert.ok(T.unitSvg('zhugeliang', 'shu', lk).includes(CAP), 'Zhuge Liang keeps his scholar cap at look ' + lk);
+    assert.ok(T.unitSvg('zhangfei', 'shu', lk).includes(HELM), 'Zhang Fei keeps his helmet at look ' + lk);
+  }
+  const zf = T.unitSvg('zhangfei', 'shu', 5);
+  assert.ok(zf.includes('fill="#D23A2E"'), 'Zhang Fei keeps his own red plume when awakened');
+  // the same headgear and weapon, two heroes: still two different drawings
+  const a = T.unitSvg('zhugeliang', 'shu', 5), b = T.unitSvg('simayi', 'wei', 5);
+  assert.notStrictEqual(a.replace(/[a-z]+\d+/g, ''), b.replace(/[a-z]+\d+/g, ''), 'two scholars differ');
+  // scholars get no gold shoulders; the armoured do
+  assert.ok(T.unitSvg('zhugeliang', 'shu', 4).split('<path').length < T.unitSvg('zhugeliang', 'shu', 5).split('<path').length, 'look 5 adds to look 4');
+  assert.ok(src.includes("pd = d.awake ? (gen && !d.arm ? 0 : 'gold')"), 'only the armoured take gold shoulders');
+  assert.ok(zf.includes('stroke="#F0C040"'), 'gold trim');
+});
+
+test('v1.33.0: 강화 and 설정 screens, the bottom menu, the phone back button, no battlefield preview', () => {
+  const H2 = fs.readFileSync(path.join(APP, 'index.html'), 'utf8'), G2 = fs.readFileSync(path.join(APP, 'game.js'), 'utf8'), C2 = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
+  const nav = H2.slice(H2.indexOf('<nav class="bnav"'), H2.indexOf('</nav>'));
+  const order = ['gachaBtn', 'hubTeam', 'startBtn', 'keepTile', 'setBtn'].map((id) => nav.indexOf('id="' + id + '"'));
+  assert.ok(order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])), 'bottom menu: 모집 · 편성 · 출진 · 강화 · 설정');
+  assert.ok(!nav.includes('id="schemeBtn"'), '계략 left the bottom menu');
+  const camp = H2.slice(H2.indexOf('id="campScreen"'), H2.indexOf('id="setScreen"'));
+  assert.ok(camp.includes('id="campBox"') && camp.includes('id="schemeBtn"') && camp.includes('id="campBack"'), '강화 holds the camp, treasures and 계략');
+  const set = H2.slice(H2.indexOf('id="setScreen"'), H2.indexOf('<!-- v1.12.0 출전 준비'));
+  for (const id of ['soundBtn', 'vibeBtn', 'fsBtn', 'opAgain', 'edAgain', 'setBack']) assert.ok(set.includes('id="' + id + '"'), id + ' in 설정');
+  assert.ok(set.includes('data-lang-slot'), 'language in 설정');
+  const bar = H2.slice(H2.indexOf('id="startScreen"'), H2.indexOf('</div>', H2.indexOf('class="title"')));
+  assert.ok(!/soundBtn|vibeBtn|fsBtn|data-lang-slot/.test(bar), 'the start screen top bar is the title alone');
+  assert.ok(/\.screen--start \.bar \.brand \.title \{ white-space: nowrap;/.test(C2), 'the title stays on one line');
+  assert.ok(!H2.includes('id="previewBox"') && !H2.includes('id="lbPrepTab"'), 'no battlefield preview, no camp tab in the lobby');
+  assert.ok(G2.includes("$('keepTile').addEventListener('click', function () { show('camp'); });") && G2.includes("$('setBtn').addEventListener('click', function () { show('set'); });"), 'the menu opens the screens');
+  assert.ok(G2.includes("window.addEventListener('popstate'") && G2.includes('function goBack()') && G2.includes('histSync();'), 'the phone back button goes back a screen');
+  assert.ok(/\.detail \{ position: static; scroll-margin-top:/.test(C2), 'the codex detail is not pinned to the bottom');
+  assert.ok(/#stageList \.stage-btn\.is-on:not\(\.is-locked\) \{/.test(C2), 'the chosen place stands out');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D3 = window.MM_I18N;
+  for (const k of ['nav.set', 'nav.setSub', 'campTitle', 'setTitle', 'set.lang', 'set.sound', 'set.vibe', 'set.fs']) assert.ok(D3.ko[k] && D3.en[k], k);
+  assert.strictEqual(D3.ko['nav.camp'], '강화');
 });

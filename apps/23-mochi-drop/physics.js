@@ -1,6 +1,7 @@
-/* 23 모찌 배달 (Mochi Drop) v0.1.1 — Verlet 로프·모찌 물리 엔진
+/* 23 모찌 배달 (Mochi Drop) v0.2.0 — Verlet 로프·모찌 물리 엔진
  * 브라우저 전역(MochiPhysics) + Node(module.exports) 겸용. 화면과 무관한 순수 시뮬레이션.
  * v0.1.1: 절단 순간 양쪽 잘린 끝이 쫀득하게 되감기는 반동(recoil) 추가.
+ * v0.2.0: 다시 묶기 부드럽게 감기 · 매달린 채로도 충돌 · 진자 감쇠 완화 · 두 줄일 때 모찌 이중 적분 수정.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -21,6 +22,9 @@
     BUBBLE_RISE: 178,
     BUBBLE_KICK: 300,
     RETIE_LIMIT: 1,
+    ROPE_DAMP: 0.9999,   // 서브스텝마다 남는 속도 — 진자가 오래 살아 있게
+    REEL_TIME: 0.35,     // 다시 묶은 실이 목표 길이로 감기는 시간(초)
+    RETIE_MIN: 60,
     STUCK_SPEED: 26,
     STUCK_FRAMES: 85
   };
@@ -135,6 +139,23 @@
     return max;
   }
 
+  /** 다시 묶은 실을 목표 길이까지 조금씩 감거나 푼다. */
+  function reelRope(r, dts) {
+    r.reel.t = Math.min(1, r.reel.t + dts / CFG.REEL_TIME);
+    const k = r.reel.t * r.reel.t * (3 - 2 * r.reel.t);
+    r.rest = r.reel.from + (r.reel.to - r.reel.from) * k;
+    if (r.reel.t >= 1) r.reel = null;
+  }
+  /** 실에 묶인 모찌를 태운 비눗방울은 실 길이 밖으로 나가지 못한다. */
+  function tetherBubble(w, b) {
+    for (let i = 0; i < w.mochi.attached.length; i++) {
+      const r = w.ropes[w.mochi.attached[i]];
+      const len = r.rest * (r.pts.length - 1);
+      const dx = b.x - r.ax, dy = b.y - r.ay, d = Math.hypot(dx, dy);
+      if (d > len) { b.x = r.ax + dx / d * len; b.y = r.ay + dy / d * len; }
+    }
+  }
+
   function lose(w, reason, ev) {
     if (w.status !== 'play') return;
     w.status = 'lost'; w.endReason = reason;
@@ -156,16 +177,18 @@
       for (let ri = 0; ri < w.ropes.length; ri++) {
         const r = w.ropes[ri];
         if (!r.alive) continue;
-        for (let j = 1; j < r.pts.length; j++) {
+        if (r.reel) reelRope(r, dts);
+        for (let j = 1; j < r.pts.length - 1; j++) { // 끝점(모찌)은 아래에서 한 번만 적분
           const p = r.pts[j];
-          const vx = (p.x - p.px) * 0.9995, vy = (p.y - p.py) * 0.9995;
+          const vx = (p.x - p.px) * CFG.ROPE_DAMP, vy = (p.y - p.py) * CFG.ROPE_DAMP;
           p.px = p.x; p.py = p.y;
           p.x += vx; p.y += vy + g * dts * dts;
         }
       }
-      // 모찌 자유 비행 적분
-      if (m.mode === 'free') {
-        const vx = (nd.x - nd.px) * 0.9997, vy = (nd.y - nd.py) * 0.9997;
+      // 모찌 적분 (실이 몇 가닥이든 한 번만)
+      if (m.mode === 'free' || m.mode === 'rope') {
+        const damp = m.mode === 'rope' ? CFG.ROPE_DAMP : 0.9997;
+        const vx = (nd.x - nd.px) * damp, vy = (nd.y - nd.py) * damp;
         nd.px = nd.x; nd.py = nd.y;
         nd.x += vx; nd.y += vy + g * dts * dts;
       }
@@ -189,7 +212,7 @@
       // 비눗방울이 모찌를 싣고 부양
       if (m.mode === 'bubble') {
         const b = w.bubbles[m.bubbleId];
-        if (!b || b.state !== 'holding') { m.mode = 'free'; m.bubbleId = -1; }
+        if (!b || b.state !== 'holding') { m.mode = m.attached.length ? 'rope' : 'free'; m.bubbleId = -1; }
         else {
           const bidx = m.bubbleId;
           const ox = b.x, oy = b.y;
@@ -197,11 +220,12 @@
           b.vx = Math.sin(tNow * 2.1 + b.phase) * 46;
           b.x += b.vx * dts;
           b.y += b.vy * dts;
+          tetherBubble(w, b); // 실이 달려 있으면 실 길이까지만 떠오른다
           nd.px = nd.x - (b.x - ox); nd.py = nd.y - (b.y - oy);
           nd.x = b.x; nd.y = b.y;
           if (b.y <= b.ceiling) {
             b.state = 'popped';
-            m.mode = 'free'; m.bubbleId = -1;
+            m.mode = m.attached.length ? 'rope' : 'free'; m.bubbleId = -1;
             nd.py = nd.y - (b.vy * 0.55) * dts; // 살짝 위로 튀며 터짐
             nd.px = nd.x - b.vx * dts;
             ev.push({ type: 'bubblePop', x: b.x, y: b.y, auto: true, idx: bidx });
@@ -210,8 +234,9 @@
         }
       }
 
-      // 자유 비행 충돌 (와플 범퍼 / 비눗방울 진입)
-      if (m.mode === 'free') {
+      // 충돌 (와플 범퍼 / 비눗방울 진입) — 실에 매달려 있어도 똑같이 닿는다
+      if (m.mode === 'free' || m.mode === 'rope') {
+        const roped = m.mode === 'rope';
         for (let bi = 0; bi < w.bumpers.length; bi++) {
           const bp = w.bumpers[bi];
           const dx = nd.x - bp.x, dy = nd.y - bp.y;
@@ -225,11 +250,12 @@
               const e = bp.e;
               vx -= (1 + e) * vn * nx; vy -= (1 + e) * vn * ny;
               const outVn = vx * nx + vy * ny;
-              const minOut = 190 * dts; // 최소 반발 속도
+              const minOut = roped ? 0 : 190 * dts; // 최소 반발 속도 (매달린 채 기대면 떨지 않게 0)
               if (outVn < minOut) { vx += (minOut - outVn) * nx; vy += (minOut - outVn) * ny; }
               nd.x = bp.x + nx * minD; nd.y = bp.y + ny * minD;
               nd.px = nd.x - vx; nd.py = nd.y - vy;
               const speed = Math.sqrt(vx * vx + vy * vy) / dts;
+              if (roped && -vn / dts < 60) continue; // 살짝 기댄 것은 튕김으로 세지 않는다
               bp.squash = Math.min(1, 0.55 + speed / 2200);
               bp.squashDir = Math.atan2(ny, nx);
               w.stat.bumps++;
@@ -365,7 +391,7 @@
         w.remnants.push({ pts: tail, rest: rope.rest, pin: 'mochi', life: 1.05, max: 1.05, kind: 'tail', drag: 0.994, recoil: true });
       }
       w.mochi.attached = w.mochi.attached.filter(function (id) { return id !== rope.id; });
-      if (w.mochi.attached.length === 0) w.mochi.mode = 'free';
+      if (w.mochi.attached.length === 0 && w.mochi.mode === 'rope') w.mochi.mode = 'free';
     }
     w.stat.cuts++;
     ev.push({ type: 'cut', ropeId: rope.id, k: k, x: cx, y: cy, ax: rope.ax, ay: rope.ay });
@@ -396,28 +422,21 @@
     const m = w.mochi, nd = m.node;
     if (m.mode !== 'free') return null;
     const d = dist(nd.x, nd.y, w.ring.x, w.ring.y);
-    if (d > w.ring.range || d < 40) return null;
-    let n, rest, ux, uy;
-    if (w.ring.len) {
-      // 고리 실 길이 고정(스윙 바닥이 항상 ring.y + len)
-      if (d < w.ring.len * 0.42) return null;
-      n = clamp(Math.round(w.ring.len / CFG.SEG), 6, 22);
-      rest = w.ring.len / n;
-      ux = (nd.x - w.ring.x) / d; uy = (nd.y - w.ring.y) / d;
-    } else {
-      n = clamp(Math.round(d / CFG.SEG), 6, 22);
-      rest = d / n; // 지금 거리 그대로 팽팽하게
-      ux = (nd.x - w.ring.x) / d; uy = (nd.y - w.ring.y) / d;
-    }
+    if (d > w.ring.range || d < CFG.RETIE_MIN) return null;
+    // 지금 거리 그대로 팽팽하게 묶은 뒤, 고리의 실 길이(len)까지 부드럽게 감는다
+    const n = clamp(Math.round((w.ring.len || d) / CFG.SEG), 6, 22);
+    const rest = d / n;
+    const reel = w.ring.len ? { t: 0, from: rest, to: w.ring.len / n } : null;
+    const ux = (nd.x - w.ring.x) / d, uy = (nd.y - w.ring.y) / d;
     const pts = [];
     const vx = nd.x - nd.px, vy = nd.y - nd.py;
     for (let j = 0; j < n; j++) {
-      const x = w.ring.x + ux * rest * j, y = w.ring.y + uy * rest * j;
-      pts.push({ x: x, y: y, px: x - vx, py: y - vy });
+      const x = w.ring.x + ux * rest * j, y = w.ring.y + uy * rest * j, k = j / n;
+      pts.push({ x: x, y: y, px: x - vx * k, py: y - vy * k });
     }
     pts.push(nd);
     const id = w.ropes.length;
-    w.ropes.push({ id: id, ax: w.ring.x, ay: w.ring.y, pts: pts, rest: rest, alive: true, tension: 1, color: 1, retie: true });
+    w.ropes.push({ id: id, ax: w.ring.x, ay: w.ring.y, pts: pts, rest: rest, alive: true, tension: 1, color: 1, retie: true, reel: reel });
     m.attached = [id];
     m.mode = 'rope';
     w.ring.used = true;
@@ -435,7 +454,7 @@
     b.state = 'popped';
     if (w.mochi.mode === 'bubble' && w.mochi.bubbleId === idx) {
       const nd = w.mochi.node;
-      w.mochi.mode = 'free'; w.mochi.bubbleId = -1;
+      w.mochi.mode = w.mochi.attached.length ? 'rope' : 'free'; w.mochi.bubbleId = -1;
       const vy = -CFG.BUBBLE_KICK, vx = b.vx * 0.5;
       nd.px = nd.x - vx * dts; nd.py = nd.y - vy * dts;
     }
@@ -458,9 +477,7 @@
     if (!w.ring || w.ring.used || w.reTies <= 0) return false;
     if (w.mochi.mode !== 'free') return false;
     const d = dist(w.mochi.node.x, w.mochi.node.y, w.ring.x, w.ring.y);
-    if (d > w.ring.range || d < 40) return false;
-    if (w.ring.len && d < w.ring.len * 0.42) return false;
-    return true;
+    return d <= w.ring.range && d >= CFG.RETIE_MIN;
   }
 
   /** 길게 누른 실처럼 로프 세그먼트 목록(렌더링/힌트용) */

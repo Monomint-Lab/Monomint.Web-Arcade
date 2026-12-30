@@ -32,7 +32,7 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=0.1.1">
+<link rel="stylesheet" href="style.css?v=0.2.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 </head>
@@ -57,7 +57,7 @@
     <header class="hud">
       <a class="hud-btn" href="../../" aria-label="MonoMint 포털로 이동" data-i18n-aria-label="a11y.portal">←</a>
       <h1 class="hud-title" id="gameTitle" data-i18n="h1">모찌 배달</h1>
-      <span class="mm-pill">v0.1.1</span>
+      <span class="mm-pill">v0.2.0</span>
       <span class="hud-gap"></span>
       <button type="button" class="hud-btn" id="sndBtn" aria-pressed="true" aria-label="소리 켜기·끄기" data-i18n-aria-label="a11y.sound">♪</button>
       <span data-lang-slot></span>
@@ -126,14 +126,15 @@
     </div>
     <div class="skin-list" id="skinList"></div>
   </aside>
+  <!-- 시트와 같은 쌓임 맥락에 두어야 시트를 가리지 않는다 -->
+  <div class="sheet-back" id="sheetBack" hidden></div>
 </main>
-<div class="sheet-back" id="sheetBack" hidden></div>
 
-<script src="i18n.js?v=0.1.1"></script>
+<script src="i18n.js?v=0.2.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=0.1.1"></script>
-<script src="physics.js?v=0.1.1"></script>
-<script src="levels.js?v=0.1.1"></script>
-<script src="game.js?v=0.1.1"></script>
+<script src="audio.js?v=0.2.0"></script>
+<script src="physics.js?v=0.2.0"></script>
+<script src="levels.js?v=0.2.0"></script>
+<script src="game.js?v=0.2.0"></script>
 </body>
 </html>

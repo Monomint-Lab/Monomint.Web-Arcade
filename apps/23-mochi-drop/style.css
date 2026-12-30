@@ -1,4 +1,4 @@
-/* MonoMint · NO.23 모찌 배달 (Mochi Drop) v0.1.1 — 따뜻한 디저트 상자 테마
+/* MonoMint · NO.23 모찌 배달 (Mochi Drop) v0.2.0 — 따뜻한 디저트 상자 테마
    공용 토큰(assets/brand.css)을 이 앱만의 크림·카라멜 팔레트로 덮어쓴다. */
 
 :root {
@@ -106,6 +106,9 @@ p { margin: 0; }
   transition: transform .08s ease, background .15s;
 }
 .hud-btn:active { transform: scale(.94); }
+/* 모찌가 거의 멈춘 막힌 판 — 다시 하기 권유 */
+.hud-btn.nudge { background: var(--caramel); color: #fff; animation: retryNudge .9s ease-in-out infinite alternate; }
+@keyframes retryNudge { from { transform: scale(1); } to { transform: scale(1.1); } }
 :is(a, button, input, summary, [role="button"]):focus-visible,
 .hud-btn:focus-visible, .chip-btn:focus-visible, .primary:focus-visible, .ghost:focus-visible, .share-btn:focus-visible, .level-btn:focus-visible, .skin-btn:focus-visible {
   outline: 3px solid var(--focus-ring) !important;
@@ -435,6 +438,7 @@ p { margin: 0; }
   .menu-card, .result-card { padding: 20px 16px 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .hud-btn.nudge { animation: none; }
   .overlay, .res-stars i.pop, .hud-stars i.pop { animation: none; }
   .rail { transition: none; }
   .res-fx { display: none; }

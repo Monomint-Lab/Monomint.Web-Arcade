@@ -1,4 +1,4 @@
-/* 23 모찌 배달 (Mochi Drop) v0.1.1 — 화면·입력·연출·저장
+/* 23 모찌 배달 (Mochi Drop) v0.2.0 — 화면·입력·연출·저장
  * 물리는 physics.js(MochiPhysics), 판은 levels.js(MochiLevels). 이 파일은 그림과 손맛만 담당한다.
  * v0.1.1: 고양이 입 벌리기 기대감(cat-anticipate) · 절단 히트스톱/스파크 · 별 획득 금빛 파동 ·
  * 15/15 전관왕 색종이·하트 축포 + 결과 복사 버튼.
@@ -93,7 +93,7 @@
   let resultTimer = 0, pendingResult = null;
   let winAnim = 0, loseShake = 0;
   let toastTimer = 0;
-  let swiping = false, swipeMoved = false, swipeStart = 0, lastPt = null, swipeStartPt = null;
+  let swiping = false, swipeStart = 0, lastPt = null, swipeStartPt = null;
   let starsShown = 0;
   let hintAlpha = 1;
   // v0.1.1 손맛·생동감 상태
@@ -107,6 +107,12 @@
   let lastSwipeAng = 0;
   let hudStarsOn = 0;
   let shareTimer = null;
+  // v0.2.0 손맛 고치기
+  const TAP_SLOP = 12;             // 이만큼(px)까지 흔들려도 탭으로 본다
+  const RING_SLOW = 0.4;           // 고리에 묶을 수 있는 동안의 시간 빠르기
+  let slow = 1;                    // 지금 시간 빠르기 (1 = 보통)
+  let swipeCuts = 0, downClient = null;
+  let stillT = 0, stillPeak = 0, everMoved = false; // 막힌 판 감지
 
   // ───────────────────────── 캔버스 크기 ─────────────────────────
   let viewScaleX = 1, viewScaleY = 1;
@@ -577,12 +583,24 @@
     mode = 'play';
     lastResult = null; toastKey = null;
     if (shareTimer) { clearTimeout(shareTimer); shareTimer = null; }
+    slow = 1; swipeCuts = 0; stillT = 0; stillPeak = 0; everMoved = false; setNudge(false);
     if (elResFx) elResFx.innerHTML = '';
     elResMaster.hidden = true; elResShare.hidden = true; elResShare.classList.remove('copied');
     elResCard.classList.remove('master');
     elMenu.hidden = true; elResult.hidden = true; hideToast();
     refreshAll();
     if (lv.id !== 1) showToast(i18nT('tip.' + lv.id), 2600, 'tip.' + lv.id);
+  }
+
+  /** 막힌 판이면 다시 하기 버튼이 반짝인다 */
+  function setNudge(on) { $('retryBtn').classList.toggle('nudge', !!on); }
+  /** 흔들리던 모찌가 거의 멈추면(3초 동안 느린 채) 다시 하기를 권한다 */
+  function watchStill(dt) {
+    const m = world.mochi, sp = Math.hypot(m.vx, m.vy);
+    if (sp > 260) everMoved = true;
+    if (!everMoved || m.mode !== 'rope') { stillT = 0; stillPeak = 0; return; }
+    stillT += dt; stillPeak = Math.max(stillPeak, sp);
+    if (stillT >= 3) { setNudge(stillPeak < 180); stillT = 0; stillPeak = 0; }
   }
 
   function retryLevel() {
@@ -803,7 +821,9 @@
     window.MochiAudio && window.MochiAudio.unlock();
     if (!inPlay()) return;
     const p = toWorld(clientX, clientY);
-    swiping = true; swipeMoved = false; swipeStart = performance.now();
+    swipeCuts = 0; downClient = { x: clientX, y: clientY };
+    if (pressNow(p.x, p.y)) return;     // 고리·방울은 누르는 순간 반응
+    swiping = true; swipeStart = performance.now();
     lastPt = p; swipeStartPt = p;
     blade = [{ x: p.x, y: p.y, t: clock }];
   }
@@ -812,7 +832,6 @@
     const p = toWorld(clientX, clientY);
     const d = Math.hypot(p.x - lastPt.x, p.y - lastPt.y);
     if (d < 5) return;
-    swipeMoved = true;
     // 칼날 궤적
     const segs = Math.max(1, Math.ceil(d / 26));
     for (let s = 1; s <= segs; s++) {
@@ -823,7 +842,7 @@
     // 실제 절단
     lastSwipeAng = Math.atan2(p.y - lastPt.y, p.x - lastPt.x);
     const evs = P.swipeCut(world, lastPt.x, lastPt.y, p.x, p.y);
-    if (evs.length) handleEvents(evs);
+    if (evs.length) { swipeCuts += evs.length; handleEvents(evs); }
     if (Math.random() < 0.6) {
       addP({ x: p.x, y: p.y, vx: rand(-40, 40), vy: rand(-40, 40), g: 0, drag: 0.94, life: 0.3, max: 0.3, size: rand(2, 4), color: '#ffffff', shape: 'spark', rot: 0, vr: 4 });
     }
@@ -834,12 +853,25 @@
     swiping = false;
     if (!inPlay()) return;
     const dur = performance.now() - swipeStart;
-    const p = toWorld(clientX, clientY);
-    const moved = Math.hypot(p.x - swipeStartPt.x, p.y - swipeStartPt.y);
-    if (!swipeMoved && moved < 16 && dur < 420) {
-      handleTap(p.x, p.y);
+    const moved = Math.hypot(clientX - downClient.x, clientY - downClient.y);
+    if (!swipeCuts && moved <= TAP_SLOP && dur < 420) {
+      handleTap(swipeStartPt.x, swipeStartPt.y);
     }
     lastPt = null;
+  }
+
+  /** 자를 실이 없어 긋기와 헷갈릴 일이 없을 때만 누르는 순간 처리한다 */
+  function pressNow(x, y) {
+    const w = world;
+    if (P.ringActive(w) && Math.hypot(x - w.ring.x, y - w.ring.y) <= w.ring.r + 46) {
+      const e = P.tryReTie(w);
+      if (e) { handleEvents([e]); return true; }
+    }
+    if (w.mochi.mode === 'bubble' && !w.mochi.attached.length && P.bubbleAt(w, x, y, 30) === w.mochi.bubbleId) {
+      const e = P.popBubble(w, w.mochi.bubbleId);
+      if (e) { handleEvents([e]); return true; }
+    }
+    return false;
   }
 
   function handleTap(x, y) {
@@ -1006,6 +1038,15 @@
     if (!ring) return;
     const pulse = 0.5 + 0.5 * Math.sin(clock * 4.2);
     const active = P.ringActive(w);
+    if (active) {
+      // 지금 누르면 묶일 자리 — 고리에서 모찌까지 점선
+      const nd = w.mochi.node;
+      c.save();
+      c.strokeStyle = '#b9740e'; c.lineWidth = 5; c.lineCap = 'round';
+      c.setLineDash([3, 14]); c.lineDashOffset = -clock * 60;
+      c.beginPath(); c.moveTo(ring.x, ring.y); c.lineTo(nd.x, nd.y); c.stroke();
+      c.restore();
+    }
     c.save();
     c.translate(ring.x, ring.y);
     if (ring.used) {
@@ -1525,7 +1566,9 @@
         // 히트스톱: 2~3프레임 물리만 미세 정지 (파티클· Sparks는 계속 빛남)
         hitstop = Math.max(0, hitstop - dt);
       } else {
-        acc += dt;
+        // 고리에 묶을 수 있는 동안만 시간이 느려진다
+        slow += ((P.ringActive(world) ? RING_SLOW : 1) - slow) * Math.min(1, dt * 22);
+        acc += dt * slow;
         let guard = 0;
         while (acc >= 1 / 60 && guard < 4) {
           acc -= 1 / 60; guard++;
@@ -1534,6 +1577,7 @@
           if (mode !== 'play') break;
         }
         if (acc > 0.2) acc = 0;
+        if (mode === 'play') watchStill(dt);
       }
     } else {
       catAnticipate += (0 - catAnticipate) * Math.min(1, dt * 8);
@@ -1587,6 +1631,7 @@
     get ready() { return Object.keys(IMG).length >= 8; },
     get anticipate() { return catAnticipate; },
     get hitstop() { return hitstop; },
+    get slow() { return slow; },
     get reduced() { return REDUCED; },
     shareLine: shareLine,
     startLevel: startLevel,

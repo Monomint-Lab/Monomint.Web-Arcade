@@ -2834,6 +2834,8 @@ def run(live=False):
                 page.locator("#gReveal").click()
                 page.wait_for_timeout(900)
                 sg["gacha"] = page.evaluate(JS_SAMGUK)
+                # today's missions can include recruiting; the ten-pull may finish one and pay its coins (40 each, 80 for all)
+                sg["gachaDm"] = page.evaluate("() => window.__samguk.state().dm")
                 page.evaluate("() => window.__samguk.reset()")
             except Exception as e:
                 failures.append("SAMGUK: could not observe (%s)" % short_err(str(e)))
@@ -2887,7 +2889,9 @@ def run(live=False):
             if ro is not None and not (ro.get("roster") and ro.get("codexCards") == 95):
                 sg_fail("the roster did not list all 95 cards (90 heroes + 5 soldier lines) (%s)" % ro); sg_ok = False
             ga = sg.get("gacha")
-            if ga is not None and not (ga.get("gacha") and ga.get("gachaCards") == 10 and ga.get("coins") == 100
+            gdm = sg.get("gachaDm") or {}
+            ga_paid = 40 * sum(1 for v in (gdm.get("got") or {}).values() if v) + (80 if gdm.get("all") else 0)
+            if ga is not None and not (ga.get("gacha") and ga.get("gachaCards") == 10 and ga.get("coins") == 100 + ga_paid
                                        and (ga.get("owned") or 0) >= 6):
                 sg_fail("the ten-pull did not spend 900 coins and show ten cards (%s)" % ga); sg_ok = False
             if sg_errs:

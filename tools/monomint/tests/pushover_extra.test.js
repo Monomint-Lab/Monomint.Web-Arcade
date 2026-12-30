@@ -409,8 +409,8 @@ test('v1.18.0: guide explains the new records and lists the stats storage key in
   assert.match(box.MM_I18N.en['g.new118'], /v1\.18\.0/);
   assert.match(box.MM_I18N.ko['g.47'], /mm\.kit\.20-pushover\.stats/);
   assert.match(box.MM_I18N.en['g.47'], /mm\.kit\.20-pushover\.stats/);
-  assert.match(box.MM_I18N.ko['g.54'], /v1\.18\.0/);
-  assert.match(box.MM_I18N.en['g.54'], /v1\.18\.0/);
-  assert.match(guide, /guide-i18n\.js\?v=1\.18\.0/);
+  assert.match(box.MM_I18N.ko['g.54'], /v1\.19\.0/);
+  assert.match(box.MM_I18N.en['g.54'], /v1\.19\.0/);
+  assert.match(guide, /guide-i18n\.js\?v=1\.19\.0/);
   assert.match(guide, /mm\.kit\.20-pushover\.stats/);
 });

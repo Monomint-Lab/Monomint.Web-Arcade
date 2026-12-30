@@ -24,7 +24,11 @@ html, body { height: 100%; }
 body {
   margin: 0;
   background:
+    radial-gradient(58% 42% at 12% 4%, rgba(255, 196, 92, .10), transparent 64%),
+    radial-gradient(50% 40% at 90% 12%, rgba(64, 206, 255, .07), transparent 66%),
+    radial-gradient(58% 46% at 82% 96%, rgba(150, 96, 255, .10), transparent 64%),
     radial-gradient(120% 76% at 50% -10%, #1a1608 0%, #0c0a06 46%, var(--bg) 100%);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue",
     Arial, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
@@ -272,7 +276,9 @@ body.a11y-reduce .stage.is-fever { animation: none; }
   align-items: flex-start;
   justify-content: center;
   padding: 18px;
-  background: radial-gradient(85% 60% at 50% 32%, rgba(8, 14, 12, .78), rgba(6, 8, 9, .95));
+  background:
+    radial-gradient(78% 48% at 50% 22%, rgba(255, 201, 60, .085), rgba(255, 201, 60, 0) 62%),
+    radial-gradient(85% 60% at 50% 32%, rgba(8, 14, 12, .78), rgba(6, 8, 9, .95));
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   animation: fade .28s ease both;
@@ -1496,4 +1502,242 @@ body.a11y-reduce .restart:active, body.a11y-reduce .over-copy:active { transform
 @media (max-width: 639px) {
   #oscrOver .over-primary { position: sticky; bottom: 0; z-index: 1; }
   #oscrOver .over-primary > .btn { min-height: 60px !important; margin-top: 10px; font-size: 18px; }
+}
+
+/* ======================================================================
+   2026-12-31 — 시각 마감 (디자인 고도화 · 규칙/레이아웃 수치는 그대로)
+   밤하늘 유리·금속 베벨: HUD 바 · 점수 금속 그라데이션 · 버튼/칩 입체 마감 ·
+   결과/일시정지/기록 시트 톤 통일. 모든 규칙은 덧칠(override)이라 기존
+   크기·44px 터치 타깃·스크롤 계산을 바꾸지 않는다.
+   ====================================================================== */
+
+/* ---- HUD: 한 줄 유리 바로 묶는다 (::before는 절대 배치라 높이 변화 0) ---- */
+.hud { position: relative; }
+.hud::before {
+  content: "";
+  position: absolute;
+  inset: -2px -4px 4px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .085) 0%, rgba(255, 255, 255, .03) 46%, rgba(255, 255, 255, .012) 100%);
+  border: 1px solid rgba(255, 255, 255, .09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(0, 0, 0, .5), 0 10px 24px -18px rgba(0, 0, 0, .95);
+  pointer-events: none;
+  z-index: 0;
+}
+.hud > * { position: relative; z-index: 1; }
+
+/* ---- 점수: 은빛 금속 그라데이션, 목표 달성(.is-goal)은 금빛 ---- */
+.hud-value {
+  background: linear-gradient(180deg, #ffffff 0%, #eef3f1 42%, #b3c2be 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .65)) drop-shadow(0 0 12px rgba(190, 225, 255, .16));
+}
+.hud-value.is-goal {
+  background: linear-gradient(180deg, #fffbe8 0%, #ffe08a 42%, #f0a81f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 14px rgba(255, 201, 60, .45));
+}
+.hud-value--sm {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+  color: #98a3a0;
+  filter: none;
+}
+.hud-label { text-shadow: 0 1px 0 rgba(0, 0, 0, .55); }
+
+/* ---- 버튼 공통: 유리/금속 베벨 + 눌림 피드백 ---- */
+.btn {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(0, 0, 0, .4), 0 12px 24px -18px rgba(0, 0, 0, .95);
+}
+.btn--primary {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .14) 34%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #ffe58f 0%, #ffc93c 54%, #e7a21a 100%);
+  border-color: rgba(255, 236, 170, .6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .88),
+    inset 0 -2px 0 rgba(112, 64, 0, .42),
+    0 1px 0 rgba(0, 0, 0, .55),
+    0 16px 32px -16px rgba(255, 201, 60, .62);
+}
+.btn--primary:active {
+  transform: scale(.975) translateY(1px);
+  filter: brightness(.98);
+  box-shadow:
+    inset 0 2px 4px rgba(112, 64, 0, .4),
+    inset 0 -1px 0 rgba(255, 255, 255, .35),
+    0 4px 10px -10px rgba(255, 201, 60, .5);
+}
+.btn--ghost {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .04) 42%, rgba(0, 0, 0, .10) 100%),
+    rgba(255, 201, 60, .07);
+  border-color: rgba(255, 201, 60, .36);
+  color: #ffe09a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .20),
+    inset 0 -1px 0 rgba(0, 0, 0, .45),
+    0 12px 24px -20px rgba(0, 0, 0, .95);
+}
+.btn--ghost:active {
+  background:
+    linear-gradient(180deg, rgba(255, 201, 60, .22) 0%, rgba(255, 201, 60, .10) 60%, rgba(0, 0, 0, .10) 100%);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .45), 0 0 0 3px rgba(255, 201, 60, .24);
+}
+body.a11y-reduce .btn--primary:active { transform: none; }
+
+/* ---- 원형/사각 아이콘 버튼 · 보류 · 다시 시작 · 복사 ---- */
+.icon-btn, .hold, .restart {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .05) 46%, rgba(255, 255, 255, .02) 62%, rgba(0, 0, 0, .16) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 0 rgba(0, 0, 0, .5), 0 8px 16px -12px rgba(0, 0, 0, .95);
+}
+.tool-btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .12) 0%, rgba(255, 255, 255, .04) 55%, rgba(0, 0, 0, .18) 100%), rgba(6, 10, 9, .58);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -1px 0 rgba(0, 0, 0, .5);
+}
+.over-copy {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .10) 0%, rgba(255, 201, 60, .06) 55%, rgba(255, 201, 60, .02) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -1px 0 rgba(0, 0, 0, .4);
+}
+.over-copy:active { background: linear-gradient(180deg, rgba(255, 201, 60, .24) 0%, rgba(255, 201, 60, .12) 100%); }
+.hold:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -1px 0 rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 201, 60, .12), 0 8px 16px -12px rgba(0, 0, 0, .95); }
+.restart.is-armed { background: linear-gradient(180deg, rgba(255, 215, 106, .26), rgba(255, 215, 106, .08)); }
+
+/* ---- 다음 코어 칩: 구슬 광택 ---- */
+.chip {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), inset 0 1px 1px rgba(255, 255, 255, .75), inset 0 -3px 4px rgba(0, 0, 0, .28), 0 0 10px -3px var(--cg, #39d9ff);
+}
+.chip.is-empty { background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .03)); }
+
+/* ---- 무대 테두리 베벨 (FEVER 규칙 .stage.is-fever가 더 세서 그대로 우선) ---- */
+.stage {
+  border-color: rgba(255, 255, 255, .10);
+  box-shadow:
+    0 24px 60px -30px rgba(255, 201, 60, .26),
+    inset 0 1px 0 rgba(255, 255, 255, .12),
+    inset 0 0 0 1px rgba(255, 255, 255, .025),
+    inset 0 -26px 40px -34px rgba(255, 201, 60, .18);
+}
+.hud-center .fever { box-shadow: inset 0 1px 1px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .05); }
+
+/* ---- 시작/결과 패널: 규칙 상자 · 버전 알약 · 결과 칩/도구 상자 ---- */
+.rules {
+  border-color: rgba(255, 255, 255, .10);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06) 0%, rgba(255, 255, 255, .02) 46%, rgba(0, 0, 0, .06) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 14px 30px -24px rgba(0, 0, 0, .95);
+}
+.st-ver {
+  border-color: rgba(255, 255, 255, .14);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .035) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 4px 10px -8px rgba(0, 0, 0, .9);
+  color: #d6dedc;
+}
+.over-stat {
+  border-color: rgba(255, 255, 255, .10);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .075) 0%, rgba(255, 255, 255, .02) 58%, rgba(0, 0, 0, .10) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 8px 16px -14px rgba(0, 0, 0, .95);
+}
+.over-stat--chain:not(.is-zero) {
+  background: linear-gradient(180deg, rgba(255, 215, 106, .16) 0%, rgba(255, 215, 106, .05) 60%, rgba(0, 0, 0, .10) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 18px -10px rgba(255, 201, 60, .55);
+}
+.over-tools {
+  border-color: rgba(255, 255, 255, .10);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .055) 0%, rgba(255, 255, 255, .015) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09);
+}
+.over-merge li {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .09) 0%, rgba(255, 255, 255, .035) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), inset 0 -1px 0 rgba(0, 0, 0, .35);
+  color: #d6dedc;
+}
+.badge {
+  background: linear-gradient(180deg, #fff3c4 0%, #ffd76a 55%, #f0b02c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 0 0 2px #060809, 0 0 0 3px #fff6d8;
+}
+
+/* ---- 결과·일시정지·기록 시트 톤앤매너 통일 ---- */
+/* 1) 금빛 눈썹 라벨 + 양옆 짧은 금선 (결과 · 일시정지) */
+.eyebrow {
+  color: #ffd76a;
+  letter-spacing: .26em;
+  text-shadow: 0 0 14px rgba(255, 201, 60, .35);
+}
+.overlay .eyebrow::before, .overlay .eyebrow::after {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 18px;
+  height: 1px;
+  margin: 0 8px;
+  background: linear-gradient(90deg, rgba(255, 215, 106, 0), rgba(255, 215, 106, .75));
+}
+.overlay .eyebrow::after { background: linear-gradient(90deg, rgba(255, 215, 106, .75), rgba(255, 215, 106, 0)); }
+/* 결과 점수에도 금빛 은은한 후광(기존 그라데이션 글자는 그대로) */
+.final-score { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .5)) drop-shadow(0 0 22px rgba(255, 201, 60, .22)); }
+/* 2) 일시정지 = 기록 시트(.sheet-panel)와 같은 유리 카드 */
+.overlay.overlay--pause:not(.overlay--rescue) {
+  background:
+    radial-gradient(78% 48% at 50% 22%, rgba(255, 201, 60, .075), rgba(255, 201, 60, 0) 62%),
+    radial-gradient(85% 60% at 50% 32%, rgba(8, 14, 12, .74), rgba(6, 8, 9, .92));
+}
+#oscrPause .panel {
+  padding: 20px 18px 18px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  background:
+    radial-gradient(120% 70% at 50% -8%, rgba(255, 201, 60, .12), rgba(255, 201, 60, 0) 60%),
+    linear-gradient(170deg, rgba(255, 255, 255, .085) 0%, rgba(255, 255, 255, .02) 46%, rgba(0, 0, 0, .05) 100%),
+    #0b0f10;
+  box-shadow: 0 30px 70px -34px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .13), inset 0 0 0 1px rgba(255, 201, 60, .06);
+}
+/* 3) 기록 시트: 같은 야간 유리 + 금빛 상단 반사 */
+.sheet {
+  background:
+    radial-gradient(78% 48% at 50% 22%, rgba(255, 201, 60, .085), rgba(255, 201, 60, 0) 62%),
+    radial-gradient(80% 60% at 50% 28%, rgba(8, 12, 11, .82), rgba(3, 5, 4, .96));
+}
+.sheet-panel {
+  border-color: rgba(255, 255, 255, .16);
+  background:
+    radial-gradient(120% 70% at 50% -8%, rgba(255, 201, 60, .10), rgba(255, 201, 60, 0) 60%),
+    linear-gradient(170deg, rgba(255, 255, 255, .085) 0%, rgba(255, 255, 255, .02) 46%, rgba(0, 0, 0, .05) 100%),
+    #0b0f10;
+  box-shadow: 0 30px 70px -34px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .13), inset 0 0 0 1px rgba(255, 201, 60, .06);
+}
+.sheet-head .icon-btn { background: linear-gradient(180deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .04) 55%, rgba(0, 0, 0, .16) 100%); }
+.stat {
+  border-color: rgba(255, 255, 255, .10);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06) 0%, rgba(255, 255, 255, .02) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.stat-grid .stat:nth-child(2) {
+  background: linear-gradient(180deg, rgba(255, 215, 106, .17) 0%, rgba(255, 215, 106, .05) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 0 22px -12px rgba(255, 201, 60, .6);
+}
+.opt-sw { box-shadow: inset 0 1px 2px rgba(0, 0, 0, .55), inset 0 -1px 0 rgba(255, 255, 255, .08); }
+.opt input:checked + .opt-sw { box-shadow: inset 0 1px 2px rgba(112, 64, 0, .4), inset 0 -1px 0 rgba(255, 255, 255, .4), 0 0 12px -4px rgba(255, 201, 60, .7); }
+.toast {
+  border-color: rgba(255, 201, 60, .38);
+  background: linear-gradient(180deg, rgba(30, 24, 12, .95) 0%, rgba(8, 10, 9, .95) 100%);
+  box-shadow: 0 14px 30px -16px rgba(0, 0, 0, .95), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+
+/* 4) 대비 강화 모드에서는 새 장식 그라데이션을 단순하게 (가독성 우선) */
+body.a11y-contrast .hud::before { background: rgba(255, 255, 255, .07); }
+body.a11y-contrast .hud-value { filter: none; }
+body.a11y-contrast .eyebrow { color: #ffe6a0; text-shadow: none; }
+
+/* 5) OS 모션 줄이기: 새 CSS 장식에는 움직임이 없다(캔버스 성운·별·궤도는
+      game.js의 stillFx()가 OS 설정을 읽어 정지한다). 전환만 최소화한다. */
+@media (prefers-reduced-motion: reduce) {
+  .btn, .icon-btn, .hold, .restart, .over-copy { transition-duration: .01ms; }
 }

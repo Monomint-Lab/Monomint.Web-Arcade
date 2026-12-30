@@ -51,8 +51,8 @@ PAGES = (
     {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.4.0"},
     {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.4.0"},
     {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.4.0"},
-    {"path": "apps/09-mint-runner/", "label": "/apps/09-mint-runner/", "pill": "v1.1.0"},
-    {"path": "apps/09-mint-runner/guide.html", "label": "/apps/09-mint-runner/guide.html", "pill": "v1.1.0"},
+    {"path": "apps/09-mint-runner/", "label": "/apps/09-mint-runner/", "pill": "v1.2.0"},
+    {"path": "apps/09-mint-runner/guide.html", "label": "/apps/09-mint-runner/guide.html", "pill": "v1.2.0"},
     {"path": "apps/10-perfect-circle/", "label": "/apps/10-perfect-circle/", "pill": "v1.2.1"},
     {"path": "apps/10-perfect-circle/guide.html", "label": "/apps/10-perfect-circle/guide.html", "pill": "v1.2.1"},
     {"path": "apps/11-chosung-speed/", "label": "/apps/11-chosung-speed/", "pill": "v1.1.0"},
@@ -406,6 +406,42 @@ JS_RUNNER_SCENE = r"""
   if (scene === 'spikeStand') { r.spawn('spike', 40); r.tick(1000, true); }
   return {state: r.state, cause: r.cause, score: r.score, coins: r.coins, fever: r.fever};
 }
+"""
+
+# v1.2.0: 09 첫 진입 오프닝(전체 화면 무한 루프) 상태 — 열림·장면 요소·스크롤 잠금·버튼 44px·문구.
+JS_RUNNER_OPENING = r"""
+() => {
+  const o = window.RunnerOpening;
+  const el = document.getElementById('opening');
+  const vis = el ? !el.hidden && getComputedStyle(el).display !== 'none' : false;
+  const box = el ? el.getBoundingClientRect() : {width: 0, height: 0};
+  const rect = id => { const e = document.getElementById(id); if (!e) return [0, 0]; const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
+  const txt = id => { const e = document.getElementById(id); return e ? e.textContent.trim() : null; };
+  return {api: !!o, visible: vis, w: Math.round(box.width), h: Math.round(box.height),
+          reduced: o ? o.reduced : null, alive: o ? o.alive : null, t: o ? Math.round(o.t * 100) / 100 : 0,
+          stars: o ? o.stars : 0, dust: o ? o.dust : 0, clouds: o ? o.clouds : 0, trees: o ? o.trees : 0,
+          start: rect('opStart'), skip: rect('opSkip'),
+          locked: document.documentElement.classList.contains('rn-open-lock'),
+          inert: !!document.querySelector('.app') && document.querySelector('.app').hasAttribute('inert'),
+          sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, vw: innerWidth, vh: innerHeight,
+          title: txt('opTitle'), startText: txt('opStart'), skipText: txt('opSkip'),
+          hangul: ((el && el.innerText) || '').match(/[\uac00-\ud7a3]/g) ? ((el.innerText.match(/[\uac00-\ud7a3]/g)) || []).length : 0,
+          seen: (function(){ try { return localStorage.getItem('monomint.runner.open'); } catch(e){ return null; } })()};
+}
+"""
+
+# v1.2.0 소리 가드: AudioContext 생성 횟수를 센다(손대기 전·음소거 상태에서 0회인지).
+JS_AC_COUNT = r"""
+(() => {
+  window.__acCount = 0;
+  const Orig = window.AudioContext || window.webkitAudioContext;
+  if (Orig) {
+    function Counted() { window.__acCount += 1; return new Orig(); }
+    Counted.prototype = Orig.prototype;
+    window.AudioContext = Counted;
+    window.webkitAudioContext = Counted;
+  }
+})();
 """
 
 CIRCLE_PATH = "apps/10-perfect-circle/"
@@ -2185,6 +2221,12 @@ def run(live=False):
             try:
                 page.goto(base + RUNNER_PATH, wait_until="load", timeout=30000)
                 page.wait_for_timeout(400)
+                # v1.2.0: 첫 진입 오프닝을 재고, 실사용처럼 건너뛰기로 닫은 뒤 시작한다.
+                rn["opening"] = page.evaluate(JS_RUNNER_OPENING)
+                page.locator("#opSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                rn["openingClosed"] = page.evaluate("() => ({visible: window.RunnerOpening.isOpen(), locked: document.documentElement.classList.contains('rn-open-lock'), inert: document.querySelector('.app').hasAttribute('inert')})")
+                page.wait_for_timeout(120)
                 rn["idle"] = page.evaluate(JS_RUNNER)
                 rn["startText"] = page.locator("#startBtn").inner_text().strip()
                 page.locator("#startBtn").click()
@@ -2239,6 +2281,23 @@ def run(live=False):
                 rn_fail("page did not start idle (state=%s)" % idle.get("state")); rn_ok = False
             if rn.get("startText") is not None and rn.get("startText") != "시작하기":
                 rn_fail("start button reads %r, expected '시작하기'" % rn.get("startText")); rn_ok = False
+            rop = rn.get("opening") or {}
+            if rn and not (rop.get("api") and rop.get("visible") and rop.get("w") == 390 and rop.get("h") == 844):
+                rn_fail("first entry did not show the full-screen opening (%s)" % rop); rn_ok = False
+            elif rn and rop:
+                if not (rop.get("stars", 0) >= 40 and rop.get("dust", 0) >= 12 and rop.get("clouds", 0) >= 4 and rop.get("trees", 0) >= 4):
+                    rn_fail("opening scene is sparse (%s)" % rop); rn_ok = False
+                if not (rop.get("locked") and rop.get("inert")):
+                    rn_fail("opening scroll lock / inert missing (%s)" % rop); rn_ok = False
+                if rop.get("sw", 0) > rop.get("vw", 0) + 1 or rop.get("sh", 0) > rop.get("vh", 0) + 1:
+                    rn_fail("opening overflows the viewport (%sx%s in %sx%s)" % (rop.get("sw"), rop.get("sh"), rop.get("vw"), rop.get("vh"))); rn_ok = False
+                if min(rop.get("start", [0, 0])[1], rop.get("skip", [0, 0])[0], rop.get("skip", [0, 0])[1]) < 44:
+                    rn_fail("opening tap target under 44px (%s / %s)" % (rop.get("start"), rop.get("skip"))); rn_ok = False
+                if rop.get("title") != "민트 러너" or rop.get("startText") != "시작하기" or rop.get("skipText") != "건너뛰기":
+                    rn_fail("opening copy reads %r / %r / %r" % (rop.get("title"), rop.get("startText"), rop.get("skipText"))); rn_ok = False
+            roc = rn.get("openingClosed") or {}
+            if rn and (roc.get("visible") or roc.get("locked") or roc.get("inert")):
+                rn_fail("opening skip did not close it and release the lock (%s)" % roc); rn_ok = False
             tapped = rn.get("tapped")
             if tapped is not None and not (tapped.get("jumps", 0) >= 1 and tapped.get("y", 999) < tapped.get("ground", 0) - 20):
                 rn_fail("a tap on the board did not jump (jumps %s, y %s)" % (tapped.get("jumps"), tapped.get("y"))); rn_ok = False
@@ -2280,6 +2339,126 @@ def run(live=False):
             ctx.close()
 
             detail["runner"] = {"ok": rn_ok, **rn, "errors": [short_err(e) for e in rn_errs]}
+
+            # 4i2. v1.2.0 09 첫 진입 오프닝 + 소리 가드: 「다시 안 보기」+「시작하기」는 바로 첫 판을
+            #      시작하고 새 키(monomint.runner.open)에 기억, 다시 열면 오프닝을 건너뛴다.
+            #      reduced-motion이면 루프를 돌리지 않고, 손대기 전·저장된 음소거에서는 AudioContext 0회.
+            ro = {}
+            ro_errs = []
+            ro_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ctx.add_init_script(JS_AC_COUNT)
+            page = ctx.new_page()
+            page.on("console", lambda m: ro_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: ro_errs.append(str(e)))
+            try:
+                page.goto(base + RUNNER_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(450)
+                ro["open"] = page.evaluate(JS_RUNNER_OPENING)
+                ro["acBeforeGesture"] = page.evaluate("() => window.__acCount")
+                page.wait_for_timeout(250)
+                ro["openLater"] = page.evaluate(JS_RUNNER_OPENING)
+                page.locator("#opNever").check()
+                page.locator("#opStart").click()
+                page.wait_for_timeout(140)
+                ro["acAfterStart"] = page.evaluate("() => window.__acCount")
+                page.wait_for_function("() => document.getElementById('opening').hidden", timeout=2000)
+                page.wait_for_function("() => window.__runner.state === 'run'", timeout=RUNNER_WAIT_MS)
+                ro["started"] = page.evaluate(JS_RUNNER_OPENING)
+                ro["afterStart"] = page.evaluate("() => ({state: window.__runner.state, bgm: window.__runner.bgm, ac: window.__acCount})")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(400)
+                ro["reload"] = page.evaluate(JS_RUNNER_OPENING)
+            except Exception as e:
+                failures.append("RUNNER opening: could not observe (%s)" % short_err(str(e)))
+                ro_ok = False
+            opn = ro.get("open") or {}
+            opl = ro.get("openLater") or {}
+            if ro and not (opn.get("visible") and opn.get("seen") is None and opn.get("alive") and opn.get("reduced") is False):
+                ro_ok = False; failures.append("RUNNER opening: not shown as a running loop on a fresh visit (%s)" % opn)
+            if ro and not (opl.get("t", 0) > opn.get("t", 0) + 0.1):
+                ro_ok = False; failures.append("RUNNER opening: the loop did not advance (%s -> %s)" % (opn.get("t"), opl.get("t")))
+            if ro.get("acBeforeGesture") != 0:
+                ro_ok = False; failures.append("RUNNER audio: AudioContext was created before a user gesture (%s)" % ro.get("acBeforeGesture"))
+            if ro and not (ro.get("acAfterStart") == 1):
+                ro_ok = False; failures.append("RUNNER audio: 시작하기 did not create exactly one AudioContext inside the click (%s)" % ro.get("acAfterStart"))
+            stt = ro.get("started") or {}
+            if ro and not (stt.get("visible") is False and stt.get("locked") is False and stt.get("inert") is False and stt.get("seen") == "0"):
+                ro_ok = False; failures.append("RUNNER opening: 시작하기 did not close/remember 다시 안 보기 (%s)" % stt)
+            aft = ro.get("afterStart") or {}
+            if ro and not (aft.get("state") == "run" and aft.get("bgm") is True and aft.get("ac") == 1):
+                ro_ok = False; failures.append("RUNNER opening: 시작하기 did not begin a run with the BGM on (%s)" % aft)
+            rl = ro.get("reload") or {}
+            if ro and rl.get("visible"):
+                ro_ok = False; failures.append("RUNNER opening: 다시 안 보기 did not hide the opening after reload (%s)" % rl)
+            if ro_errs:
+                ro_ok = False; failures.append("RUNNER opening: %d console/page error(s): %s" % (len(ro_errs), short_err(ro_errs[0])))
+            page.close()
+            ctx.close()
+
+            # saved muted: 시작하기·점프·코인·충돌을 거쳐도 AudioContext 0회, BGM 꺼짐
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ctx.add_init_script(JS_AC_COUNT)
+            page = ctx.new_page()
+            page.on("console", lambda m: ro_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: ro_errs.append(str(e)))
+            try:
+                page.goto(base + RUNNER_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(300)
+                page.evaluate("() => { localStorage.setItem('monomint.runner.v1', JSON.stringify({best: 0, dist: 0, plays: 0, muted: true})); localStorage.setItem('monomint.runner.open', '0'); }")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(350)
+                ro["mutedLoad"] = page.evaluate("() => ({muted: window.__runner.muted, ac: window.__acCount, visible: window.RunnerOpening.isOpen()})")
+                page.locator("#startBtn").click()
+                page.wait_for_function("() => window.__runner.state === 'run'", timeout=RUNNER_WAIT_MS)
+                page.evaluate("() => { const r = window.__runner; r.setSeed(3); r.clear(); r.spawn('coins', 40); r.spawn('spike', 150); r.jump(); r.tick(320, true); r.jump(); r.tick(500, true); r.spawn('spike', 30); r.tick(900, true); }")
+                page.wait_for_timeout(500)
+                ro["mutedRun"] = page.evaluate("() => ({muted: window.__runner.muted, bgm: window.__runner.bgm, ac: window.__acCount, state: window.__runner.state})")
+            except Exception as e:
+                failures.append("RUNNER opening muted: could not observe (%s)" % short_err(str(e)))
+                ro_ok = False
+            ml = ro.get("mutedLoad") or {}
+            mr = ro.get("mutedRun") or {}
+            if ro and not (ml.get("muted") is True and ml.get("ac") == 0 and ml.get("visible") is False):
+                ro_ok = False; failures.append("RUNNER muted: saved mute or opening key not applied (%s)" % ml)
+            if ro and not (mr.get("muted") is True and mr.get("bgm") is False and mr.get("ac") == 0):
+                ro_ok = False; failures.append("RUNNER muted: sound guard failed through a run (%s)" % mr)
+            if ro_errs:
+                ro_ok = False; failures.append("RUNNER muted: %d console/page error(s): %s" % (len(ro_errs), short_err(ro_errs[0])))
+            page.close()
+            ctx.close()
+
+            # reduced-motion: 오프닝은 뜨되 루프를 돌리지 않는다
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            try:
+                page.goto(base + RUNNER_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(350)
+                ro["reduced"] = page.evaluate(JS_RUNNER_OPENING)
+            except Exception as e:
+                ro_ok = False; failures.append("RUNNER opening reduced: could not observe (%s)" % short_err(str(e)))
+            rd = ro.get("reduced") or {}
+            if ro and not (rd.get("visible") and rd.get("reduced") is True and rd.get("alive") is False):
+                ro_ok = False; failures.append("RUNNER opening: reduced-motion still animates the opening (%s)" % rd)
+            page.close()
+            ctx.close()
+
+            # ?lang=en: 오프닝 문구도 영어(한글 0)
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="en-US")
+            page = ctx.new_page()
+            try:
+                page.goto(base + RUNNER_PATH + "?lang=en", wait_until="load", timeout=30000)
+                page.wait_for_timeout(350)
+                ro["en"] = page.evaluate(JS_RUNNER_OPENING)
+                ro["enStart"] = page.locator("#startBtn").inner_text().strip()
+            except Exception as e:
+                ro_ok = False; failures.append("RUNNER opening en: could not observe (%s)" % short_err(str(e)))
+            eno = ro.get("en") or {}
+            if ro and not (eno.get("visible") and eno.get("title") == "Mint Runner" and eno.get("startText") == "Start" and eno.get("skipText") == "Skip" and eno.get("hangul") == 0 and ro.get("enStart") == "Start"):
+                ro_ok = False; failures.append("RUNNER opening en: %s / start=%r" % (eno, ro.get("enStart")))
+            page.close()
+            ctx.close()
+            detail["runner_opening"] = {"ok": ro_ok, **ro, "errors": [short_err(e) for e in ro_errs]}
 
             # 4j. 10 완벽한 원 그리기 smoke: start → ready, a machine circle
             #     scores ≥ 99 %, a 1.2 ellipse scores lower, a small circle
@@ -3193,6 +3372,7 @@ def run(live=False):
         "seqmem": detail.get("seqmem", {}),
         "dodge": detail.get("dodge", {}),
         "runner": detail.get("runner", {}),
+        "runner_opening": detail.get("runner_opening", {}),
         "circle": detail.get("circle", {}),
         "chosung": detail.get("chosung", {}),
         "odd": detail.get("odd", {}),
@@ -3240,6 +3420,8 @@ def print_table(rep):
     lines.append("DODGE rush           %s" % ("ok" if dg.get("ok") else "FAIL"))
     rr = rep.get("runner", {})
     lines.append("RUNNER mint          %s" % ("ok" if rr.get("ok") else "FAIL"))
+    rro = rep.get("runner_opening", {})
+    lines.append("RUNNER opening       %s" % ("ok" if rro.get("ok") else "FAIL"))
     pcr = rep.get("circle", {})
     lines.append("CIRCLE perfect       %s" % ("ok" if pcr.get("ok") else "FAIL"))
     csr = rep.get("chosung", {})

@@ -80,8 +80,8 @@
 | 07 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.4.0` | 07 앱 버전 |
 | 08 앱·08 가이드 pill | `v1.4.0` | 08 앱 버전 |
 | 08 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.4.0` | 08 앱 버전 |
-| 09 앱·09 가이드 pill | `v1.1.0` | 09 앱 버전 |
-| 09 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 09 앱 버전 |
+| 09 앱·09 가이드 pill | `v1.2.0` | 09 앱 버전 |
+| 09 `style.css?v=` · `opening.css?v=` · `game.js?v=` · `audio.js?v=` · `opening.js?v=` · `i18n.js?v=` | `1.2.0` | 09 앱 버전 |
 | 10 앱·10 가이드 pill | `v1.2.1` | 10 앱 버전 |
 | 10 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.1` | 10 앱 버전 |
 | 11 앱·11 가이드 pill | `v1.1.0` | 11 앱 버전 |
@@ -355,6 +355,22 @@ done
 ```
 
 `python3 tools/qa.py`의 `DODGE rush` 줄이 이 검사다. 타이밍 게임이라 실제 10초를 기다리지 않고 `tick(ms)`으로 시간만 앞으로 돌린다(충돌 판정은 건너뛰므로 점수·속도·스폰만 잰다). 일시정지는 `dt` 상한 50ms와 함께 "경과 시간이 튀지 않는가"로 확인한다. 훅 `window.__dodgerush`에 `drop(kind, lane, dy)`·`combo`·`orbs`·`shield`를 더해 아이템 획득과 콤보 표시를 실제로 잰다.
+
+### 6.12 민트 러너 오프닝·소리 가드 (2026-12-31 v1.2.0 신설)
+
+```python
+# 09 페이지를 390×844 · ko-KR 로 열고 window.RunnerOpening · window.__runner 훅으로 읽는다.
+# ① 첫 진입: #opening 전체 화면(390×844) 표시 · 별 64·반딧불 22·구름 6·나무 9 · 루프 진행(t 증가)
+#    · html.rn-open-lock 스크롤 잠금 · .app inert · 버튼 시작하기/건너뛰기 44px 이상
+# ② 건너뛰기 → 오프닝 닫힘·잠금 해제·inert 해제 → 게임은 idle 유지(기존 RUNNER 스모크 진행)
+# ③ 새 방문 + 다시 안 보기 + 시작하기 → 바로 첫 판(run) · BGM on · AudioContext 정확히 1회(클릭 안)
+#    · localStorage monomint.runner.open = '0' · 새로고침 뒤 오프닝 숨김
+# ④ 손대기 전 AudioContext 0회 · 저장된 음소거(muted:true)면 시작·점프·코인·충돌을 거쳐도 0회, bgm false
+# ⑤ reduced-motion: 오프닝은 뜨되 루프(alive) 꺼짐 · ?lang=en: 제목 'Mint Runner'·Start·Skip, 한글 0
+# ⑥ 실제 키보드: Tab/Shift+Tab이 오프닝 버튼 안에서만 돕니다. Esc는 건너뛰기. (도구 검증 스크립트에서 확인)
+```
+
+`python3 tools/qa.py`의 `RUNNER mint`(① ② + 기존 규칙 스모크)와 `RUNNER opening`(③④⑤) 줄이 이 검사다. 오프닝 전용 키 `monomint.runner.open`·`monomint.runner.opSess`는 게임 저장소 `monomint.runner.v1`(best·dist·plays·muted 4필드)와 따로 둔다.
 
 ## 7. 배포 전 체크리스트
 

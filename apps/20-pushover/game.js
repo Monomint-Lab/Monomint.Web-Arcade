@@ -1,13 +1,14 @@
-/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.18.0
+/* MonoMint · NO.20 밀당 (Pushover) — game.js v1.19.0
    화면·입력·턴 진행·온보딩·결과 (1221-72 §2 · 1221-63).
    v1.17.0: 완벽 클리어 축포·금빛 칭호 뱃지 · 실패 「한 턴만 다르게!」 원탭 재도전 · 하트·선택·스킬 소리 보강.
    v1.18.0: 결과 복사(execCommand 폴백 + 「복사 완료!」 라벨 1.7초 전환) · 누적 클리어·최고 연승 배지(validStats) · 터치·포커스 링 마감.
+   v1.19.0: 두 사람 눈치 듀엣 BGM(audio.js) · 위험 긴장 레이어(setTension) · 방향 스팅.
    규칙은 engine.js, 판은 assets/mm-grid.js, 기록·공유는 assets/mm-kit.js,
    광고 보상 훅은 assets/mm-adgate.js(공급자가 없으면 버튼을 숨김)가 맡습니다. */
 (function () {
   'use strict';
 
-  var APP = '20-pushover', VER = '1.18.0';
+  var APP = '20-pushover', VER = '1.19.0';
   var PACK_V = 'mildang-pack-1.0.0', BASE_V = 'pushover-base-1.0.0', TUTORIAL = 'p5-0001';
   /* 연습 2판(밀기): 눈치 없는 친구를 도도 철벽에 박는다. 데일리·기본 판 팩과 따로 */
   var PUSH_LESSON = {
@@ -600,6 +601,15 @@
     $('sayLine').classList.toggle('is-danger', danger);
     $('sayLine').setAttribute('data-step', step);
     if (danger && S.act) { $('goBtn').setAttribute('aria-label', t('act.goDanger')); } else { $('goBtn').removeAttribute('aria-label'); }
+    /* BGM 위험 레이어(audio.js): 확정하면 맞음=2, 빗금 안에 우리 편인데 아직 수 미정=1,
+       안전한 수를 골랐거나 판이 끝났으면 0으로 풀린다. 규칙·판은 건드리지 않는다. */
+    if (window.CrushAudio && CrushAudio.setTension) {
+      var inHatch = !S.act && !S.over && E.ids(S.st, false).some(function (id) {
+        var hit = E.telegraph(S.st, id).hit;
+        return hit && E.isAlly(hit);
+      });
+      CrushAudio.setTension(S.over ? 0 : danger ? 2 : inHatch ? 1 : 0);
+    }
   }
   function nearMiss(from, out) {
     if (out.result || E.ids(out.state, true).some(function (id) { return !out.state.units[id] || out.state.units[id].hp < from.units[id].hp; })) { return false; }
@@ -709,9 +719,13 @@
     perfect: [[659, 659, 0, 0.22, 'triangle', 0.1], [784, 784, 0.08, 0.22, 'triangle', 0.1], [988, 988, 0.16, 0.24, 'triangle', 0.1], [1319, 1319, 0.24, 0.3, 'triangle', 0.1], [1568, 1568, 0.34, 0.36, 'sine', 0.08], [2093, 2093, 0.44, 0.44, 'sine', 0.05]]
   };
   var BUZZ = { push: 15, shove: 20, pull: 15, swap: 15, bump: 25, clang: [45, 30, 20], splash: 20, hurt: [20, 40, 20], lose: [20, 40, 20], win: 30, perfect: [25, 40, 25, 40, 60] };
-  function play(kind) {
+  function play(kind, dir) {
     if (sndOn && BUZZ[kind] && navigator.vibrate) { try { navigator.vibrate(BUZZ[kind]); } catch (e) { /* 무시 */ } }
-    if (!sndOn || !NOTES[kind]) { return; }
+    if (!sndOn) { return; }
+    /* BGM 스팅(audio.js)을 기존 효과음 위에 얹는다. dir은 방향감용.
+       perfect는 audio.js에 전용 가지가 없어 win 스팅(해결 화음)으로 보낸다. */
+    if (window.CrushAudio) { CrushAudio.sting(kind === 'perfect' ? 'win' : kind, dir); }
+    if (!NOTES[kind]) { return; }
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       if (ac.state === 'suspended') { ac.resume(); }
@@ -722,6 +736,7 @@
   function toggleSound() {
     sndOn = !sndOn;
     try { window.localStorage.setItem(SKEY, sndOn ? '1' : '0'); } catch (e) { /* 저장 못 해도 이번 판은 적용 */ }
+    if (window.CrushAudio) { CrushAudio.setEnabled(sndOn); }
     renderSound(); play('pick');
   }
 
@@ -757,7 +772,7 @@
       saveRun({ st: out.state, skill: S.pool && !out.result ? E.skillFor(out.state, S.pool) : S.skill, hurt: S.hurt || less, over: out.result || null,
         cause: moves.some(function (m) { return m.fell && E.isAlly(m.id); }) ? 'fall' : less ? 'hit' : 'turns' });
     }
-    play(act.a);
+    play(act.a, act.d);
     say(t('phase.mine'), true);
     clearPick();
     renderActs(); renderTools();

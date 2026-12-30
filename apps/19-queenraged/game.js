@@ -1244,7 +1244,7 @@
   $('rulesBtn').addEventListener('click', function () { pauseTimer(); UI.openRules(t); });
   $('helpDlg').addEventListener('close', resumeTimer);
   function renderSound() { $('sndBtn').setAttribute('aria-pressed', UI.soundOn() ? 'true' : 'false'); }
-  $('sndBtn').addEventListener('click', function () { UI.setSound(!UI.soundOn()); renderSound(); UI.play('crown'); });
+  $('sndBtn').addEventListener('click', function () { UI.setSound(!UI.soundOn()); if (window.QueenAudio) { QueenAudio.setEnabled(UI.soundOn()); } renderSound(); UI.play('crown'); });
   renderSound();
   S.auto = store('auto') !== 0; renderAuto();
   S.inMode = UI.modeOf(store('mode')); S.zen = store('zen') === 1;

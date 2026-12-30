@@ -76,8 +76,8 @@
 | 03 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.3.0` | 03 앱 버전 |
 | 04 도구·04 가이드·04 프리셋 랜딩 3장 pill | `v1.5.3` | 04 앱 버전 |
 | 04 `style.css?v=` · `presets.js?v=` · `app.js?v=` (랜딩 3장 포함) | `1.5.3` | 04 앱 버전 |
-| 07 앱·07 가이드 pill | `v1.4.0` | 07 앱 버전 |
-| 07 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.4.0` | 07 앱 버전 |
+| 07 앱·07 가이드 pill | `v1.5.0` | 07 앱 버전 |
+| 07 `style.css?v=` · `opening.css?v=` · `game.js?v=` · `audio.js?v=` · `opening.js?v=` · `i18n.js?v=` | `1.5.0` | 07 앱 버전 |
 | 08 앱·08 가이드 pill | `v1.4.0` | 08 앱 버전 |
 | 08 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.4.0` | 08 앱 버전 |
 | 09 앱·09 가이드 pill | `v1.1.0` | 09 앱 버전 |
@@ -335,6 +335,9 @@ done
 # ⑦ 판 확장: difficultyAt(1·4·5·9·10·23·40) → 판 3·3·4·4·5·5·5,
 #    순서 길이 3·6·7·11·12·25·25, 점등 460→300ms 바닥
 # ⑧ setGrid(4)·setGrid(5) 뒤 390·320에서 타일 최소 44px·판/문서 가로 넘침 0
+# ⑨ v1.5.0 오프닝: 첫 진입에 #opening 표시(타일 25·빛가루 22·스크롤 잠금) → #openSkip으로 닫으면
+#    같은 세션 새로고침에 다시 뜨지 않음, ?lang=en · reduced-motion에서도 수납·모션 정지
+# ⑩ v1.5.0 소리 가드: 손대기 전 AudioContext 0회, 저장된 음소거(muted=true)면 시작·탭을 해도 AudioContext 0회
 ```
 
 `python3 tools/qa.py`의 `SEQMEM sequence` 줄이 이 검사다. 게임이 스크립트 없이도 화면만 떠 있는 상태로 통과하지 않도록, 레벨 진행·재시도·종료·저장·영어·모션·판 확장을 한 번에 잰다. 훅 `window.__seqmem`(phase·level·sequence·best·tap·setSequence·grid·tileCount·difficultyAt·setGrid)은 화면에 노출하지 않는다.

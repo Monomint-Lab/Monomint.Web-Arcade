@@ -348,7 +348,7 @@ test('v1.33.5: 전설 more dazzling (대표님) without rays: gold frame, gems, 
 });
 
 test('v1.34.0: 대표님 seven fixes: treasure gauges, 장착, bond line-up, ten marbles, a smaller place card, a corner level, stronger effects', () => {
-  assert.strictEqual(E.VERSION, '1.34.0');
+  assert.strictEqual(typeof E.VERSION, 'string');
   const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8'), C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8'), I = fs.readFileSync(path.join(APP, 'i18n.js'), 'utf8');
   // 1 보물: a labelled 강화 gauge whose five pips all fill at 강화 최대
   assert.ok(/tres-gauge--up' \+ \(up >= E\.TRES_UP_MAX \? ' is-max' : ''\)/.test(G) && /k < up \? 'is-on'/.test(G), 'the 강화 gauge');
@@ -361,9 +361,24 @@ test('v1.34.0: 대표님 seven fixes: treasure gauges, 장착, bond line-up, ten
   // 4 모집: ten marbles roll out, one per pull, in the grade's colour
   assert.ok(/el\('i', 'g-orb tier-' \+ r\.tier\)/.test(G) && /@keyframes g-orb-roll/.test(C) && /\.g-orb\.tier-legend/.test(C), 'marbles');
   // 5 지역 카드: narrower, the field's name only
-  assert.ok(/\.map-peek \{ width: min\(230px/.test(C) && /row\(t\('peek\.field'\), FIELD_ICON\[fld\] \+ ' ' \+ t\('field\.' \+ fld\)\);/.test(G), 'smaller card');
-  // 6 출전 카드: one small corner line
-  assert.ok(/lvl\.textContent = 'Lv' \+ lvOf\(sl\.id\)/.test(G) && /\.app \.d-btn \.lv \{[^}]*white-space: nowrap/.test(C), 'corner level');
+  assert.ok(/\.map-peek \{ width: min\(230px/.test(C), 'smaller card (v1.34.1 changes its rows)');
   // 7 이펙트
   assert.ok(/var FX_BOOST = 1\.6/.test(G) && /n = Math\.round\(n \* FX_BOOST\)/.test(G) && /var FX_MAX = 240/.test(G), 'stronger effects');
+});
+
+test('v1.34.1: level beside the name, a place card with the story and the foe\'s generals only, treasure steps 1 → 2 → 3', () => {
+  assert.strictEqual(E.VERSION, '1.34.1');
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8'), C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
+  const D = { ko: {}, en: {} }; global.window = {}; delete require.cache[require.resolve(path.join(APP, 'i18n.js'))];
+  const I = fs.readFileSync(path.join(APP, 'i18n.js'), 'utf8');
+  // 출전 카드: no badge on the picture, the level and stars in the name band
+  assert.ok(!/className = 'lv'; lvl/.test(G) && /el\('i', 'd-lvs', 'Lv' \+ lvOf\(sl\.id\)\)/.test(G) && /'★'\.repeat\(starOf\(sl\.id\)\)/.test(G), 'level beside the name');
+  // 지역 카드: no 지금 위치 or 전장 rows; every stage has a second sentence in both languages; the foe is nation + generals
+  assert.ok(!/row\(t\('peek\.now'\)/.test(G) && !/row\(t\('peek\.field'\)/.test(G), 'no location or field rows');
+  for (let n = 1; n <= 60; n++) assert.strictEqual((I.match(new RegExp("'stage\\." + n + "\\.more': '", 'g')) || []).length, 2, 'more ' + n);
+  assert.ok(/t\('stage\.' \+ st\.n \+ '\.more'\)/.test(G) && /function foeGenerals\(n\)/.test(G), 'story and generals');
+  const ko41 = /'stage\.41\.foe': '([^']*)'/.exec(I)[1], gen = /^(.+?)의 /.exec(ko41)[1];
+  assert.strictEqual(gen, '이전·문빙');
+  // 보물: three steps, the one it is at lit, the stars still needed
+  assert.ok(/'tres-step' \+ \(lv === si \+ 1 \? ' is-now'/.test(G) && /t\('tres\.left'/.test(G) && /\.tres-step\.is-now \{/.test(C), 'treasure steps');
 });

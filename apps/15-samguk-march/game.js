@@ -3085,7 +3085,7 @@
     reflectRun();
     show('play');
     /* a long English name steps down a size; widths can only be read once the screen is shown */
-    Array.prototype.forEach.call($('deployRow').querySelectorAll('.d-name'), function (n) { n.classList.toggle('is-long', n.scrollWidth > n.clientWidth); });
+    Array.prototype.forEach.call($('deployRow').querySelectorAll('.d-name'), function (n) { var m = n.querySelector('.d-nm') || n; n.classList.toggle('is-long', m.scrollWidth > m.clientWidth + 1); });   // v1.34.0: measured on the name itself
     sizeField();
     sfx('march');
     loopStart();
@@ -3158,12 +3158,12 @@
       b.type = 'button';
       b.className = 'd-btn nat-' + sl.def.nation + (awake(sl.id) ? ' is-awake' : '');
       /* v1.5.0: the name stays on the card in every state (waiting, too poor), so a crowded line-up still reads */
-      var name = document.createElement('span'); name.className = 'd-name'; name.textContent = nm(sl.def); b.appendChild(name);
+      /* v1.34.0 (대표님 "레벨을 이름 옆에, 별 셋도 이름 옆에 작게"): the name band carries the level and the stars, the picture is left clear */
+      var name = document.createElement('span'); name.className = 'd-name'; name.appendChild(el('span', 'd-nm', nm(sl.def)));
+      var lvs = el('i', 'd-lvs', 'Lv' + lvOf(sl.id)); if (starOf(sl.id)) lvs.appendChild(el('em', '', '★'.repeat(starOf(sl.id)))); name.appendChild(lvs); b.appendChild(name);
       var art = framed(unitCanvas(sl.id, sl.nation, 'idle', false)), info = el('span', 'd-info');
       b.insertBefore(art, name); b.appendChild(info); info.appendChild(name);
       var cost = document.createElement('b'); cost.className = 'd-cost'; cost.textContent = String(sl.def.cost); info.appendChild(cost);
-      /* v1.34.0 (대표님 "캐릭터를 다 가리네"): one small line in the corner, Lv10 and ★3 in place of ★★★ */
-      var lvl = document.createElement('span'); lvl.className = 'lv'; lvl.textContent = 'Lv' + lvOf(sl.id); if (starOf(sl.id)) lvl.appendChild(el('em', '', '★' + starOf(sl.id))); art.appendChild(lvl);
       var wait = document.createElement('span'); wait.className = 'wait'; wait.hidden = true; art.appendChild(wait);
       var bar = document.createElement('i'); bar.className = 'cdbar'; art.appendChild(bar);
       b.addEventListener('click', function () { tryDeploy(i); });

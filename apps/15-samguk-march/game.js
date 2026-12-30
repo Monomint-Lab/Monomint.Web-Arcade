@@ -1999,7 +1999,7 @@
     var back = document.activeElement;
     var ov = el('div', 'aw-ov');
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'awTitle');
-    var card = el('div', 'aw-card'), art = el('div', 'aw-art');
+    var card = el('div', 'aw-card aw-t-' + U.BY_ID[id].tier), art = el('div', 'aw-art');   // v1.33.5: the window dresses by grade
     art.appendChild(el('i', 'aw-rays'));
     if (TOON) {
       var img = el('img'); img.alt = '';

@@ -635,6 +635,7 @@
     if (name !== 'prep') popClose();
     if (name !== 'start') mapPeekHide();
     if (name === 'start') { renderStart(); startMap(); } else stopMap();
+    if (name === 'camp') reflectUp();
     if (name !== 'play' && name !== 'result' && name !== prev) sfx('tap');
     window.scrollTo(0, 0);
     histSync();
@@ -1555,6 +1556,7 @@
     return mapBgC;
   }
   function drawMap(dt) {
+    if (!mapCv) return;   // v1.33.0: no battlefield preview
     var css = mapCv.clientWidth || 358;
     var k = dpr();
     var w = Math.round(css * k), h = Math.round(css * 150 / 358 * k);
@@ -1730,11 +1732,25 @@
 
   /* ---------- roster / codex ---------- */
   /* v1.12.0: 장수 도감 is its own screen (look, level up, recruit); the line-up is made on 출전 준비 */
-  var draft = [], pick = null, rosterNote = '', rosterFrom = 'start';
-  function openRoster(id, from) {
+  var draft = [], pick = null, rosterNote = '', rosterFrom = 'start', rosterMode = 'codex';
+  /* v1.33.1 (대표님 "강화는 장수 강화도 포함", "편성에서 강화 페이지로 넘어가는 구조"): the same screen opens as
+     장수 강화 (mode 'up'): only the heroes held, the line-up first, then those that can level or evolve now (▲) */
+  function canUp(id) {
+    if (!rec.owned[id]) return false;
+    var d = U.BY_ID[id], lv = lvOf(id), sh = rec.shards[id] || 0, c;
+    if (lv < E.LV_MAX) { c = E.levelCost(lv, d.tier); return rec.coins >= c.coins && sh >= c.shards; }
+    if (d.tier === 'soldier' || starOf(id) >= E.STAR_MAX) return false;
+    c = E.starCost(starOf(id)); return rec.coins >= c.coins && sh >= c.shards;
+  }
+  function upCount() { return U.UNITS.filter(function (d) { return lineCard(d) && canUp(d.id); }).length; }
+  function openUp(id, from) { openRoster(id, from, 'up'); }
+  function reflectUp() { var n = upCount(); $('upLine').textContent = n ? t('upLine', { n: n }) : t('upNone'); $('upBtn').classList.toggle('has-up', n > 0); }
+  function openRoster(id, from, mode) {
+    rosterMode = mode === 'up' ? 'up' : 'codex';
     draft = rec.team.slice();
     pick = (id && U.BY_ID[id]) ? id : draft[0] || 'guanyu';
     rosterFrom = from || 'start';
+    if (rosterMode === 'up' && !(id && rec.owned[id])) pick = rec.team[0] || pick;
     rosterNote = '';
     show('roster');
     cardsIn = true;   /* v1.7.0: cards come in one after another, only when the screen opens */
@@ -1748,8 +1764,17 @@
   function cast(where) {
     var f = natPick[where] || 'all';
     return U.UNITS.map(function (d, i) { return { d: d, i: i }; })
-      .filter(function (x) { return (f === 'all' || x.d.nation === f || x.d.nation === 'any') && lineCard(x.d); })
-      .sort(function (a, b) { return (TIER_RANK[a.d.tier] - TIER_RANK[b.d.tier]) || (lineRank(a.d) - lineRank(b.d)) || (a.i - b.i); })
+      .filter(function (x) { return (f === 'all' || x.d.nation === f || x.d.nation === 'any') && lineCard(x.d) && (where !== 'codex' || rosterMode !== 'up' || rec.owned[x.d.id]); })
+      .sort(function (a, b) {
+        if (where === 'codex' && rosterMode === 'up') {
+          var ta = rec.team.indexOf(a.d.id), tb = rec.team.indexOf(b.d.id);
+          if ((ta >= 0) !== (tb >= 0)) return ta >= 0 ? -1 : 1;
+          if (ta >= 0) return ta - tb;
+          var ua = canUp(a.d.id), ub = canUp(b.d.id);
+          if (ua !== ub) return ua ? -1 : 1;
+        }
+        return (TIER_RANK[a.d.tier] - TIER_RANK[b.d.tier]) || (lineRank(a.d) - lineRank(b.d)) || (a.i - b.i);
+      })
       .map(function (x) { return x.d; });
   }
   /* v1.15.0: soldiers come in their 병과 계통 order (보병 · 궁병 · 기병 · 책사 · 근위, base first) */
@@ -1778,8 +1803,11 @@
     return { hero: hg, heroAll: hs.length, line: lg, lineAll: U.LINE_IDS.length, got: hg + lg, all: hs.length + U.LINE_IDS.length };
   }
   function renderRoster() {
-    var cc = castCount();
-    $('slotCount').textContent = cc.got + '/' + cc.all;
+    var cc = castCount(), up = rosterMode === 'up';
+    $('rosterTitle').textContent = t(up ? 'upTitle' : 'rosterTitle');
+    $('rosterHint').textContent = t(up ? 'upHint' : 'rosterHint');
+    $('rosterCollect').hidden = up;
+    $('slotCount').textContent = up ? '▲' + upCount() : cc.got + '/' + cc.all;
     $('rosterTotal').textContent = t('castTotal', { a: cc.hero, b: cc.heroAll, c: cc.line, d: cc.lineAll });
     $('rosterFill').style.width = Math.round(cc.got / cc.all * 100) + '%';
     $('rosterBonus').textContent = collectText();
@@ -1808,6 +1836,7 @@
       if (!have) { var lk = document.createElement('span'); lk.className = 'lock-mark'; lk.textContent = t(d.tier === 'soldier' ? 'getTrain' : 'getRecruit'); b.appendChild(lk);
         var q = el('span', 'q-mark', '?'); q.setAttribute('aria-hidden', 'true'); b.appendChild(q); }
       else if (awake(d.id)) b.appendChild(el('span', 'awake-mark', t('awake')));
+      if (have && canUp(d.id)) { var um = el('span', 'up-mark', '▲'); um.title = t('upCan'); b.appendChild(um); }
       b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + (have ? ', ' + lvTxt(d.id) + (awake(d.id) ? ' ' + t('awake') : '') : ', ' + t('notOwned')) + (inTeam ? ', ' + (draft.indexOf(d.id) + 1) : ''));
       b.addEventListener('click', function () { pick = d.id; rosterNote = ''; renderRoster(); var dt = $('detail'); if (dt && dt.scrollIntoView) dt.scrollIntoView({ block: 'start', behavior: REDUCED ? 'auto' : 'smooth' }); });
       tipOn(b, function () { return unitTip(d.id, d.nation === 'any' ? natOf(d.id, draft.length ? draft : rec.team) : d.nation); });
@@ -1919,6 +1948,14 @@
     go.addEventListener('click', function () { openPrep(); });
     box.appendChild(go);
     if (rosterNote) { var n = document.createElement('p'); n.className = 'd-note'; n.textContent = rosterNote; box.appendChild(n); }
+    /* v1.33.1 장수 강화: the name, level and coins first, then the level and evolve buttons, the full card last */
+    if (rosterMode === 'up') {
+      var cardN = box.querySelector('.hc--detail'), bioN = box.querySelector('.hc-bio');
+      var uh = el('p', 'up-head'); uh.appendChild(el('b', '', nm(d))); uh.appendChild(el('span', '', lvTxt(d.id))); uh.appendChild(el('em', '', t('coins', { n: rec.coins.toLocaleString() })));
+      box.insertBefore(uh, box.firstChild);
+      if (bioN) box.removeChild(bioN);
+      if (cardN) box.appendChild(cardN);
+    }
   }
   function levelUp(id) {
     var lv = lvOf(id), c = E.levelCost(lv, U.BY_ID[id].tier);
@@ -2564,6 +2601,8 @@
   NAV_TIPS.forEach(function (x) { $(x.id).addEventListener('click', function () { var tip = navTipNow(); if (tip && tip.id === x.id) navTipDone(); }); });
   /* v1.33.0 (대표님 "군영은 별도 페이지로"): 강화 and 설정 are screens of their own */
   $('keepTile').addEventListener('click', function () { show('camp'); });
+  $('upBtn').addEventListener('click', function () { openUp(null, 'camp'); });
+  $('prepUp').addEventListener('click', function () { popClose(); openUp(prepSel && prepSel.indexOf('h:') === 0 ? prepSel.slice(2) : null, 'prep'); });
   $('setBtn').addEventListener('click', function () { show('set'); });
   $('campBack').addEventListener('click', function () { show('start'); });
   $('setBack').addEventListener('click', function () { show('start'); });
@@ -2575,6 +2614,7 @@
   /* v1.12.0: the codex only looks, levels up and recruits; the line-up is made on 출전 준비 */
   function closeRoster() {
     if (rosterFrom === 'prep') openPrep();
+    else if (rosterFrom === 'camp') show('camp');
     else if (rosterFrom === 'result') { reflectRecruit(); show('result'); }   // coins may have been spent
     else show('start');
   }
@@ -2774,9 +2814,9 @@
       popClose(); renderPrep();
     });
     row.appendChild(act);
-    var more = el('button', 'pp-btn pp-btn--ghost', t('ppMore'));
+    var more = el('button', 'pp-btn pp-btn--ghost', t('ppUp'));
     more.type = 'button';
-    more.addEventListener('click', function () { popClose(); openRoster(id, 'prep'); });
+    more.addEventListener('click', function () { popClose(); openUp(id, 'prep'); });
     row.appendChild(more);
     pop.appendChild(row);
     document.body.appendChild(pop);

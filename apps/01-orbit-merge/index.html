@@ -27,7 +27,7 @@
    "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/#game",
    "name": "별수없다",
    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/01-orbit-merge/",
-   "description": "5칸 × 8줄 보드에 코어를 떨어뜨려 같은 등급끼리 합치는 오리지널 웹 아케이드. 같은 등급 코어가 맞닿으면 한 단계 위로 합쳐지고, 동시 합체·연쇄 콤보·FEVER·6+6 폭발·코어 보류·바닥 상승이 있습니다. 매일 같은 순서로 겨루는 일일 챌린지가 있고, 점수 기록은 기기에만 저장됩니다.",
+   "description": "5칸 × 8줄 보드에 코어를 떨어뜨려 같은 등급끼리 합치는 오리지널 웹 아케이드. 같은 등급 코어가 맞닿으면 한 단계 위로 합쳐지고, 동시 합체·연쇄 콤보·FEVER·6+6 폭발·되돌리기·바닥 상승이 있습니다. 매일 같은 순서로 겨루는 일일 챌린지가 있고, 점수 기록은 기기에만 저장됩니다.",
    "applicationCategory": "GameApplication",
    "genre": "Puzzle",
    "gamePlatform": "Web browser",
@@ -85,7 +85,7 @@
     </div>
     <div class="hud-center">
       <div class="chain" id="chain">콤보 ×0</div>
-      <div class="fever" aria-hidden="true"><div class="fever-fill" id="fever"></div></div>
+      <div class="fever-wrap"><span class="fever-label">FEVER</span><div class="fever" aria-hidden="true"><div class="fever-fill" id="fever"></div></div></div>
     </div>
     <div class="hud-block hud-block--right">
       <div class="best">
@@ -302,7 +302,7 @@
         <section class="a11y snd" aria-label="사운드 설정" data-i18n-aria-label="a11y.soundSection">
           <p class="a11y-title" data-i18n="sound.head">사운드</p>
           <label class="opt">
-            <span class="opt-txt"><b data-i18n="opt.bgm">배경음악 (코지 로파이 BGM)</b><i data-i18n="opt.bgmDesc">배경음악만 켜고 꺼요. 효과음은 그대로예요</i></span>
+            <span class="opt-txt"><b data-i18n="opt.bgm">배경음악 (궤도 왈츠 BGM)</b><i data-i18n="opt.bgmDesc">배경음악만 켜고 꺼요. 효과음은 그대로예요</i></span>
             <input type="checkbox" id="optBgm">
             <span class="opt-sw" aria-hidden="true"></span>
           </label>

@@ -135,7 +135,7 @@ window.MM_I18N = {
     'sheet.dayNone': ' · 기록 없음',
 
     'sound.head': '사운드',
-    'opt.bgm': '배경음악 (코지 로파이)',
+    'opt.bgm': '배경음악 (궤도 왈츠)',
     'opt.bgmDesc': '배경음악만 켜고 꺼요. 효과음은 그대로예요',
     'a11y.head': '접근성',
     'opt.contrast': '색약 대비 강화',
@@ -332,7 +332,7 @@ window.MM_I18N = {
     'sheet.dayNone': ' · no record',
 
     'sound.head': 'Sound',
-    'opt.bgm': 'Background music (cozy lo-fi BGM)',
+    'opt.bgm': 'Background music (Orbit Waltz)',
     'opt.bgmDesc': 'Turns only the music on or off',
     'a11y.head': 'Accessibility',
     'opt.contrast': 'Stronger colour-blind contrast',

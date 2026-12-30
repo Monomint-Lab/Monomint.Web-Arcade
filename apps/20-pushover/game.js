@@ -507,6 +507,15 @@
     $('sayLine').classList.toggle('is-danger', danger);
     $('sayLine').setAttribute('data-step', step);
     if (danger && S.act) { $('goBtn').setAttribute('aria-label', t('act.goDanger')); } else { $('goBtn').removeAttribute('aria-label'); }
+    /* BGM 위험 레이어(audio.js): 확정하면 맞음=2, 빗금 안에 우리 편인데 아직 수 미정=1,
+       안전한 수를 골랐거나 판이 끝났으면 0으로 풀린다. 규칙·판은 건드리지 않는다. */
+    if (window.CrushAudio && CrushAudio.setTension) {
+      var inHatch = !S.act && !S.over && E.ids(S.st, false).some(function (id) {
+        var hit = E.telegraph(S.st, id).hit;
+        return hit && E.isAlly(hit);
+      });
+      CrushAudio.setTension(S.over ? 0 : danger ? 2 : inHatch ? 1 : 0);
+    }
   }
   function nearMiss(from, out) {
     if (out.result || E.ids(out.state, true).some(function (id) { return !out.state.units[id] || out.state.units[id].hp < from.units[id].hp; })) { return false; }
@@ -599,10 +608,12 @@
     win: [[523, 523, 0, 0.3, 'triangle', 0.1], [659, 659, 0.09, 0.3, 'triangle', 0.1], [784, 784, 0.18, 0.3, 'triangle', 0.1], [1047, 1047, 0.27, 0.36, 'triangle', 0.1]]
   };
   var BUZZ = { push: 15, pull: 15, swap: 15, bump: 25, clang: [45, 30, 20], splash: 20, hurt: [20, 40, 20], lose: [20, 40, 20], win: 30 };
-  function play(kind) {
+  function play(kind, dir) {
     if (sndOn && BUZZ[kind] && navigator.vibrate) { try { navigator.vibrate(BUZZ[kind]); } catch (e) { /* 무시 */ } }
-    if (!sndOn || !NOTES[kind]) { return; }
-    if (window.CrushAudio) { CrushAudio.sting(kind); } /* 캔디 팝 위 말랑 스팅·덕킹 (audio.js) */
+    if (!sndOn) { return; }
+    /* NOTES에 없는 스킬 행동(shove·guard·turn)도 스팅은 닿게 한다. dir은 방향감용. */
+    if (window.CrushAudio) { CrushAudio.sting(kind, dir); }
+    if (!NOTES[kind]) { return; }
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       if (ac.state === 'suspended') { ac.resume(); }
@@ -640,7 +651,7 @@
       saveRun({ st: out.state, skill: S.pool && !out.result ? E.skillFor(out.state, S.pool) : S.skill, hurt: S.hurt || less, over: out.result || null,
         cause: moves.some(function (m) { return m.fell && E.isAlly(m.id); }) ? 'fall' : less ? 'hit' : 'turns' });
     }
-    play(act.a);
+    play(act.a, act.d);
     say(t('phase.mine'), true);
     clearPick();
     renderActs(); renderTools();

@@ -1,4 +1,4 @@
-/* MonoMint · NO.23 모찌 배달 (Mochi Drop) v0.2.0 — 따뜻한 디저트 상자 테마
+/* MonoMint · NO.23 모찌 배달 (Mochi Drop) v0.3.0 — 따뜻한 디저트 상자 테마 · 몽환 무한 루프 오프닝 */
    공용 토큰(assets/brand.css)을 이 앱만의 크림·카라멜 팔레트로 덮어쓴다. */
 
 :root {
@@ -198,13 +198,8 @@ p { margin: 0; }
   -webkit-backdrop-filter: blur(1.6px); backdrop-filter: blur(1.6px);
   animation: fadeIn .28s ease both;
 }
-/* 타이틀: 카드 뒤로 고양이·모찌가 은은하게 비치도록 덜 가리고 가벼운 블러만 */
-.overlay.menu {
-  background: radial-gradient(ellipse at 50% 44%, rgba(255, 249, 234, .52), rgba(255, 240, 214, .30) 66%, rgba(250, 225, 185, .14));
-  -webkit-backdrop-filter: blur(.7px); backdrop-filter: blur(.7px);
-}
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-.menu-card, .result-card {
+.result-card {
   width: min(100%, 340px);
   display: flex; flex-direction: column; align-items: center; gap: 8px;
   padding: 24px 20px 20px;
@@ -406,6 +401,8 @@ p { margin: 0; }
   .level-list { gap: 7px; }
   .skin-list { flex-direction: row; flex-wrap: wrap; }
   .skin-btn { flex: 1 1 calc(50% - 6px); }
+  /* 오프닝(z 20) 위로 판·스킨 바텀시트가 올라오게 스테이지를 잠시 올린다 */
+  .stage:has(.rail.open) { z-index: 30; }
 }
 
 /* ───── 넓은 화면: 양옆 레일 상시 표시 ───── */
@@ -435,12 +432,149 @@ p { margin: 0; }
 }
 @media (max-width: 420px) {
   .logo { font-size: clamp(34px, 10vw, 46px); }
-  .menu-card, .result-card { padding: 20px 16px 16px; }
+  .result-card { padding: 20px 16px 16px; }
 }
+
+/* ───── v0.3.0 몽환 무한 루프 오프닝 (원화 배경 + 햇살 + 벚꽃잎·먼지) ───── */
+.opening {
+  position: fixed; inset: 0; z-index: 20;
+  overflow: hidden;
+  background: #f1d5a6;
+  user-select: none; -webkit-user-select: none;
+  touch-action: manipulation;
+}
+/* 넓은 화면: 양옆은 같은 원화를 흐리게 깐 몽환 배경, 가운데 세로 원화를 빛살처럼 이어 붙인다 */
+.op-ambient { display: none; position: absolute; inset: -8%; overflow: hidden; pointer-events: none; }
+.op-ambient img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.12); filter: blur(30px) saturate(1.12) brightness(1.05); }
+.op-ambient::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,246,228,.88), rgba(255,246,228,.34) 32%, rgba(255,246,228,0) 46%, rgba(255,246,228,0) 54%, rgba(255,246,228,.34) 68%, rgba(255,246,228,.88)); }
+
+.op-art { position: absolute; inset: 0; overflow: hidden; }
+.op-art-img {
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%;
+  transform-origin: 50% 44%;
+  will-change: transform;
+  animation: opBreathe 22s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+/* 카메라 숨쉬기 — 아주 천천히 당기고 밀며 무한 왕복 */
+@keyframes opBreathe {
+  from { transform: scale(1.045) translate3d(0, 0, 0); }
+  to   { transform: scale(1.10) translate3d(-.8%, -1.2%, 0); }
+}
+
+/* 대각선 황금 햇살 — 좌상단 창문에서 쏟아지는 빛살 3줄 */
+.op-rays { position: absolute; inset: 0; overflow: hidden; pointer-events: none; mix-blend-mode: screen; }
+.op-ray {
+  position: absolute; top: -14%; height: 122%; transform-origin: 50% 0; border-radius: 40%;
+  background: linear-gradient(180deg, rgba(255,241,196,.68) 0%, rgba(255,226,150,.30) 36%, rgba(255,226,150,0) 72%);
+  filter: blur(7px); opacity: .42; will-change: transform, opacity;
+}
+.op-ray.r1 { left: 1%;  width: 13%; --rot: 18deg; animation: opRay 13s ease-in-out infinite alternate; }
+.op-ray.r2 { left: 12%; width: 21%; --rot: 25deg; animation: opRay 17s ease-in-out -5s infinite alternate; }
+.op-ray.r3 { left: 27%; width: 9%;  --rot: 31deg; animation: opRay 11s ease-in-out -8s infinite alternate; }
+@keyframes opRay {
+  from { transform: rotate(var(--rot)) translateX(-1.4vw) scaleX(.82); opacity: .28; }
+  to   { transform: rotate(calc(var(--rot) + 3.5deg)) translateX(1.6vw) scaleX(1.14); opacity: .66; }
+}
+
+.op-fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 3; }
+
+.op-top {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 4;
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left));
+}
+.op-icon {
+  flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0;
+  border: 1px solid rgba(255,255,255,.7); border-radius: 14px;
+  background: rgba(255,250,238,.78);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  color: #5a3214; font-size: 20px; font-weight: 800; line-height: 1;
+  box-shadow: 0 4px 12px rgba(90,50,15,.18);
+  transition: transform .08s ease, background .15s;
+}
+.op-icon:active { transform: scale(.94); }
+.op-icon.off { color: var(--ink-dim); text-decoration: line-through; }
+.op-lang { flex: 0 0 auto; display: inline-flex; }
+.opening .mm-lang-btn {
+  border: 1px solid rgba(255,255,255,.7) !important; border-radius: 14px !important;
+  background: rgba(255,250,238,.78) !important; color: #9a7a5a !important;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(90,50,15,.18);
+}
+.opening .mm-lang-btn .is-on { color: var(--caramel-deep) !important; }
+.opening :is(.mm-lang-btn, .op-icon, .primary, .ghost, .op-links a):focus-visible { outline: 3px solid var(--focus-ring) !important; outline-offset: 3px !important; }
+
+/* 상단 타이틀 판 — 원화의 모찌·고양이 얼굴을 가리지 않도록 위쪽에만 */
+.op-plate {
+  flex: 1 1 auto; min-width: 0; max-width: 320px; margin: 0 auto;
+  padding: 8px 14px 10px; border-radius: 20px; text-align: center;
+  background: linear-gradient(180deg, rgba(255,253,247,.86), rgba(255,243,220,.80));
+  -webkit-backdrop-filter: blur(10px) saturate(1.1); backdrop-filter: blur(10px) saturate(1.1);
+  border: 1.5px solid rgba(255,255,255,.78);
+  box-shadow: 0 10px 26px rgba(90,50,15,.24), inset 0 0 0 1px rgba(227,177,113,.55);
+}
+.op-plate .kicker { font-size: 9.5px; letter-spacing: .1em; color: var(--caramel-deep); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.op-plate .logo { margin: 1px 0 0; font-size: clamp(30px, 9vw, 44px); line-height: 1.06; color: #5f2a06; }
+.op-plate .sub { margin-top: 1px; font-size: 12.5px; font-weight: 800; color: #7a4a22; }
+
+/* 하단 시작 도크 — 소프트 글래스 크림 배지 */
+.op-dock {
+  position: absolute; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 4;
+  transform: translateX(-50%);
+  width: min(calc(100% - 24px), 360px);
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 14px 16px 2px; border-radius: 26px; text-align: center;
+  background: linear-gradient(180deg, rgba(255,252,244,.86), rgba(255,243,221,.82));
+  -webkit-backdrop-filter: blur(12px) saturate(1.1); backdrop-filter: blur(12px) saturate(1.1);
+  border: 1.5px solid rgba(255,255,255,.8);
+  box-shadow: 0 14px 32px rgba(80,44,12,.28), inset 0 0 0 4px rgba(255,255,255,.4), inset 0 0 0 5px rgba(227,177,113,.45);
+}
+.op-dock .primary { margin-top: 0; }
+.op-dock .menu-stars { color: #7a3c0c; }
+.op-dock .tip-line { color: #6a4220; font-size: 12px; }
+.op-links { display: flex; gap: 12px; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 800; }
+.op-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: #5e3410; text-decoration: underline; text-decoration-style: dashed; text-underline-offset: 3px; }
+
+/* 넓은 화면(가로): 원화는 가운데 세로 기둥으로 온전히(잘림 0), 양옆은 몽환 블러 */
+@media (min-aspect-ratio: 10/16) {
+  .op-ambient { display: block; }
+  .op-art {
+    left: 50%; right: auto; top: 0; bottom: 0;
+    width: auto; height: 100%;
+    aspect-ratio: 756 / 1344;
+    transform: translateX(-50%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 8%, #000 92%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 8%, #000 92%, transparent 100%);
+  }
+  .op-art-img { animation-name: opBreatheWide; }
+  @keyframes opBreatheWide {
+    from { transform: scale(1.005) translate3d(0, 0, 0); }
+    to   { transform: scale(1.045) translate3d(-.3%, -.4%, 0); }
+  }
+  .op-top { justify-content: center; padding-left: 0; padding-right: 0; }
+  .op-plate { flex: 0 1 320px; margin: 0; }
+}
+@media (max-height: 640px) {
+  .op-dock .tip-line { display: none; }
+  .op-dock { padding-top: 10px; gap: 3px; }
+  .op-dock .primary { min-height: 48px; }
+}
+@media (max-width: 359px) {
+  .op-plate { padding: 6px 10px 8px; }
+  .op-plate .kicker { letter-spacing: .04em; }
+  .op-dock { padding-left: 12px; padding-right: 12px; }
+  .op-dock .tip-line { font-size: 11.5px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hud-btn.nudge { animation: none; }
   .overlay, .res-stars i.pop, .hud-stars i.pop { animation: none; }
   .rail { transition: none; }
   .res-fx { display: none; }
   .fx-piece { animation: none; }
+  .op-art-img, .op-ray.r1, .op-ray.r2, .op-ray.r3 { animation: none; }
+  .op-art-img { transform: scale(1.02); }
+  .op-ray { opacity: .34; transform: rotate(var(--rot)); }
 }

@@ -1,4 +1,4 @@
-/* 23 모찌 배달 (Mochi Drop) v0.2.0 — 화면·입력·연출·저장
+/* 23 모찌 배달 (Mochi Drop) v0.3.0 — 화면·입력·연출·저장
  * 물리는 physics.js(MochiPhysics), 판은 levels.js(MochiLevels). 이 파일은 그림과 손맛만 담당한다.
  * v0.1.1: 고양이 입 벌리기 기대감(cat-anticipate) · 절단 히트스톱/스파크 · 별 획득 금빛 파동 ·
  * 15/15 전관왕 색종이·하트 축포 + 결과 복사 버튼.

@@ -59,7 +59,8 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.3.0">
+<link rel="stylesheet" href="style.css?v=1.4.0">
+<link rel="stylesheet" href="opening.css?v=1.4.0">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
 <script>
   try {
@@ -73,6 +74,45 @@
 </head>
 <body>
 <div class="screen-flash" id="screenFlash" aria-hidden="true"></div>
+
+<!-- 오프닝: 다크 민트 크로노그래프 무한 루프 (첫 진입 1회 · v1.4.0) -->
+<section class="fs-open" id="opening" role="dialog" aria-modal="true" aria-labelledby="openTitle" aria-label="5초 감각 챌린지 오프닝" data-i18n-aria-label="open.label" hidden>
+  <div class="fs-open-sky" aria-hidden="true">
+    <span class="fs-open-rays"></span>
+    <span class="fs-open-glow"></span>
+    <span class="fs-open-dust" id="openDust"></span>
+    <span class="fs-open-vignette"></span>
+  </div>
+  <div class="fs-open-card">
+    <div class="fs-open-dial" aria-hidden="true">
+      <span class="fs-open-halo"></span>
+      <svg class="fs-open-face" viewBox="0 0 240 240" focusable="false">
+        <circle class="fs-open-bezel" cx="120" cy="120" r="112"/>
+        <circle class="fs-open-groove" cx="120" cy="120" r="92"/>
+        <g class="fs-open-ticks" id="openTicks"></g>
+        <circle class="fs-open-arc-track" cx="120" cy="120" r="104" transform="rotate(-90 120 120)"/>
+        <circle class="fs-open-arc" cx="120" cy="120" r="104" transform="rotate(-90 120 120)"/>
+        <g class="fs-open-hand"><line x1="120" y1="120" x2="120" y2="30"/><circle cx="120" cy="30" r="3.4"/></g>
+        <circle class="fs-open-cap" cx="120" cy="120" r="6"/>
+        <text class="fs-open-num" x="120" y="170" text-anchor="middle">5.000</text>
+      </svg>
+      <span class="fs-open-spark fs-open-spark--1"></span>
+      <span class="fs-open-spark fs-open-spark--2"></span>
+      <span class="fs-open-spark fs-open-spark--3"></span>
+      <span class="fs-open-spark fs-open-spark--4"></span>
+    </div>
+    <p class="fs-open-kicker" data-i18n="open.kicker">MONOMINT · NO.03 · 크로노그래프</p>
+    <h1 class="fs-open-title" id="openTitle" data-i18n-html="h1">5초 감각 <span>챌린지</span></h1>
+    <span class="fs-open-rule" aria-hidden="true"><i></i></span>
+    <p class="fs-open-sub" data-i18n-html="open.sub">2초 뒤 숫자가 사라진다.<br>오직 감각으로 5.000초에 멈춰라.</p>
+    <button class="fs-open-start" id="openStart" type="button" data-i18n="open.start">시작하기</button>
+    <div class="fs-open-foot">
+      <label class="fs-open-never"><input type="checkbox" id="openNever"><span data-i18n="open.never">다시 안 보기</span></label>
+      <button class="fs-open-skip" id="openSkip" type="button" data-i18n="open.skip">건너뛰기</button>
+    </div>
+  </div>
+</section>
+
 <div class="app" id="app">
 
   <header class="hud">
@@ -121,9 +161,14 @@
 
     <div class="timer-wrap" id="timerWrap">
       <svg class="timer-svg" viewBox="0 0 320 320" aria-hidden="true">
+        <circle class="dial-bezel" cx="160" cy="160" r="153"/>
+        <circle class="dial-inner" cx="160" cy="160" r="104"/>
+        <g class="dial-ticks" id="dialTicks"></g>
         <circle class="ring-track" cx="160" cy="160" r="140"/>
         <circle class="ring-progress" id="ringProgress" cx="160" cy="160" r="140"/>
+        <circle class="dial-target" cx="312" cy="160" r="4"/>
       </svg>
+      <span class="dial-glass" aria-hidden="true"></span>
       <span class="blind-veil" aria-hidden="true"></span>
       <span class="wave-ring" aria-hidden="true"></span>
       <span class="wave-ring wave-ring--2" aria-hidden="true"></span>
@@ -153,7 +198,7 @@
             </span>
           </a>
           <div class="st-right">
-            <span class="st-ver mm-pill">v1.3.0</span>
+            <span class="st-ver mm-pill">v1.4.0</span>
             <span data-lang-slot></span>
           </div>
         </div>
@@ -356,10 +401,11 @@
   </footer>
 
 </div>
-<script src="i18n.js?v=1.3.0"></script>
+<script src="i18n.js?v=1.4.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.3.0"></script>
-<script src="game.js?v=1.3.0"></script>
+<script src="audio.js?v=1.4.0"></script>
+<script src="opening.js?v=1.4.0"></script>
+<script src="game.js?v=1.4.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

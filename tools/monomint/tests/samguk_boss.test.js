@@ -317,7 +317,7 @@ test('v1.33.3: evolution backgrounds by step and grade; flames behind an awakeni
 });
 
 test('v1.33.4: no ray fans or stripes on evolution and awakening (대표님), and the slot colour fills the slot', () => {
-  assert.strictEqual(E.VERSION, '1.33.4');
+  assert.strictEqual(typeof E.VERSION, 'string');
   const C2 = fs.readFileSync(path.join(APP, 'style.css'), 'utf8'), T2 = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8');
   const evo = C2.slice(C2.indexOf('/* ---------- v1.33.3 진화 배경'));
   assert.ok(!/conic-gradient/.test(evo), 'no conic rays in the evolution backgrounds');
@@ -327,4 +327,22 @@ test('v1.33.4: no ray fans or stripes on evolution and awakening (대표님), an
   assert.ok(last('.aw-rays') && !/conic/.test(last('.aw-rays')), 'the awakening window has no spinning ray fan');
   assert.ok(last('.g-rays') && !/conic/.test(last('.g-rays')) && /animation: none/.test(last('.g-rays')), 'nor the recruit reveal');
   assert.ok(!/rays \+= 'M0 30 L'/.test(T2), 'no sun rays behind awakened figures');
+});
+
+test('v1.33.5: 전설 more dazzling (대표님) without rays: gold frame, gems, clouds, sheen, a jewelled crown and a gold awakening window', () => {
+  assert.strictEqual(E.VERSION, '1.33.5');
+  const C2 = fs.readFileSync(path.join(APP, 'style.css'), 'utf8'), T2 = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8'), G2 = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  const blk = C2.slice(C2.indexOf('/* ---------- v1.33.5 전설 더 화려하게'));
+  assert.ok(blk.length > 100 && !/conic-gradient/.test(blk), 'a 전설 block with no conic rays');
+  assert.ok(/linear-gradient\(135deg, #FFF6C0[^)]*\) border-box/.test(blk), 'a gold gradient frame in the border');
+  assert.ok(/linear-gradient\(180deg, var\(--e1\) 0%, var\(--e2\) 100%\) padding-box/.test(blk), 'the step colour stays under it');
+  assert.ok(/evo-t-legend::after[^{]*\{[^}]*#3FD39A/.test(blk), 'jade gems in the corners');
+  assert.ok(/isolation: isolate/.test(blk) && /z-index: -1/.test(blk), 'the gems sit under the badges');
+  assert.ok(/\.aw-card\.aw-t-legend/.test(blk) && /'aw-card aw-t-' \+ U\.BY_ID\[id\]\.tier/.test(G2), 'the awakening window dresses by grade');
+  assert.ok(/function tLegendCrown/.test(T2) && /sparks \+ tLegendCrown\(oc\)/.test(T2) && /if \(big\) o \+= tLegendCrown\(c\)/.test(T2), 'the jewelled crown and clouds on both 전설 looks');
+  global.SamgukUnits = U;
+  delete require.cache[require.resolve(path.join(APP, 'toon.js'))];
+  const T = require(path.join(APP, 'toon.js')), cloud = 'Q-30 6 -28 -2';
+  assert.ok(T.unitSvg('caocao', 'wei', 4).includes(cloud) && T.unitSvg('caocao', 'wei', 5).includes(cloud), '전설 clouds at looks 4 and 5');
+  assert.ok(!T.unitSvg('zhangfei', 'shu', 4).includes(cloud) && !T.unitSvg('zhangfei', 'shu', 5).includes(cloud), 'not for 영웅');
 });

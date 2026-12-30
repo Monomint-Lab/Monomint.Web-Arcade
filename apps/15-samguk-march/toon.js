@@ -373,7 +373,7 @@
         '<circle cx="0" cy="18" r="27" fill="none" stroke="' + GOLD + '" stroke-width="3" opacity=".9"/><circle cx="0" cy="18" r="31" fill="none" stroke="#FFF2B0" stroke-width="1.4" opacity=".8"/>' +
         '<g transform="translate(0 -4) scale(1.18 1.12)">' + flame + ' fill="' + (oc ? mix('#FF8A1F', oc, .7) : '#FF8A1F') + '" opacity=".6" stroke="#FFE38A" stroke-width="1.6"/></g>' +
         flame + ' fill="' + (oc ? mix('#FFC21F', oc, .45) : '#FFC21F') + '" opacity=".75" stroke="#FFF2B0" stroke-width="1.6"/>' +
-        '<g transform="translate(0 14) scale(.62 .6)">' + flame + ' fill="#FFFDE8" opacity=".75"/></g>' + sparks + '</g>';
+        '<g transform="translate(0 14) scale(.62 .6)">' + flame + ' fill="#FFFDE8" opacity=".75"/></g>' + sparks + tLegendCrown(oc) + '</g>';
     }
     var wc = oc ? mix('#9FD8FF', oc, .55) : '#9FD8FF';   // 영웅: a halo of light and swirling wind in the hero's colour
     return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFDE8"/><stop offset=".55" stop-color="#FFD24A" stop-opacity=".8"/><stop offset="1" stop-color="#FF9A1F" stop-opacity="0"/></radialGradient></defs>' +
@@ -383,6 +383,26 @@
       '<path d="M34 64 Q46 36 28 14 Q16 2 2 6" fill="none" stroke="' + wc + '" stroke-width="4" stroke-linecap="round" opacity=".75"/>' +
       '<path d="M-28 70 Q-36 50 -22 36" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>' +
       '<path d="M28 74 Q36 56 24 42" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>' + sparks + '</g>';
+  }
+  /* v1.33.5 (대표님 "전설 더 화려하게", no rays): what only 전설 gets around an awakened figure: a jewelled crown of
+     light (a gold ring set with eight gems), auspicious clouds curling at the feet and gold petals drifting up. c is the
+     hero's colour for the gems. */
+  function tLegendCrown(c) {
+    var gem = c ? lt(c, 1.25) : '#2FBF8A', o = '<circle cx="0" cy="16" r="32" fill="none" stroke="#FFE38A" stroke-width="5" opacity=".55"/>' +
+      '<circle cx="0" cy="16" r="32" fill="none" stroke="' + GOLD + '" stroke-width="2" opacity=".95"/>';
+    for (var i = 0; i < 8; i++) {
+      var a = (i * 45 - 90) * Math.PI / 180, x = Math.round(32 * Math.cos(a) * 10) / 10, y = Math.round((16 + 32 * Math.sin(a)) * 10) / 10, r = i % 2 ? 3 : 4.4;
+      o += '<path d="M' + x + ' ' + (y - r) + ' L' + (x + r * .8) + ' ' + y + ' L' + x + ' ' + (y + r) + ' L' + (x - r * .8) + ' ' + y + 'Z" fill="' + (i % 2 ? '#FFFDE8' : gem) + '" stroke="' + GOLD + '" stroke-width="1.2"/>';
+    }
+    var cloud = function (x, f) {
+      return '<g transform="translate(' + x + ' 74) scale(' + (f * .8) + ' .8)"><path d="M-22 6 Q-30 6 -28 -2 Q-26 -9 -18 -7 Q-16 -16 -6 -15 Q2 -22 10 -14 Q20 -16 20 -6 Q28 -4 24 4 Q22 8 14 7Z" fill="#FFFBEA" stroke="' + GOLD + '" stroke-width="2"/>' +
+        '<path d="M-14 0 Q-12 -6 -6 -5 Q-2 -1 -6 1" fill="none" stroke="' + GOLD + '" stroke-width="1.6" stroke-linecap="round"/><path d="M4 -1 Q6 -8 13 -6 Q16 -2 12 0" fill="none" stroke="' + GOLD + '" stroke-width="1.6" stroke-linecap="round"/></g>';
+    };
+    o += cloud(-30, 1) + cloud(30, -1);
+    [[-36, 34, 2.6], [36, 14, 2.2], [-34, -4, 2], [35, 50, 2.6], [-20, -22, 1.8], [22, -24, 2.2]].forEach(function (p) {
+      o += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="' + p[2] + '" ry="' + (p[2] * 1.6) + '" fill="#FFE38A" stroke="#FFFFFF" stroke-width=".8" transform="rotate(' + (p[0] > 0 ? 25 : -25) + ' ' + p[0] + ' ' + p[1] + ')"/>';
+    });
+    return o;
   }
   /* v1.32.0 진화 완성 (look 5 = Lv10 ★3): every hero's own final form. EVO[id] = [the hero's own character on a back
      banner, the hero's colour, the aura's motif]. Nothing here is shared between two heroes: the character is unique
@@ -515,6 +535,7 @@
     }
     o += '<ellipse cx="0" cy="40" rx="' + (big ? 42 : 38) + '" ry="' + (big ? 58 : 54) + '" fill="url(#' + id + ')"/>';
     o += tMotif(motifFor(m, tier), c, hi);
+    if (big) o += tLegendCrown(c);   // v1.33.5
     return o + '</g>';
   }
   function toonUnit(d, nat, lv, id, tier) {
@@ -1070,7 +1091,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.33.4',
+    VERSION: '1.33.5',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     EVO: EVO,

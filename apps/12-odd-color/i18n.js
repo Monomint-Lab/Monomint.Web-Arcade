@@ -1,4 +1,4 @@
-/* MonoMint · NO.12 너만 다름 — KO/EN dictionary (v2.2.1)
+/* MonoMint · NO.12 너만 다름 — KO/EN dictionary (v2.3.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -24,6 +24,10 @@ window.MM_I18N = {
     'a11y.over': '끝. {n}개 찾았습니다',
 
     'h1': '너만 다름',
+    'ov.lead': '같은 그림 사이, 딱 하나만 달라요',
+    'ov.tip1': '2×2 → 7×7',
+    'ov.tip2': '틀리면 −3초',
+    'ov.tip3': '5연속 FEVER',
     'start': '시작하기',
     'again': '한 판 더',
 
@@ -110,6 +114,10 @@ window.MM_I18N = {
     'a11y.over': 'Time. {n} found',
 
     'h1': 'ODD ONE',
+    'ov.lead': 'One tile is different from all the rest',
+    'ov.tip1': '2×2 → 7×7',
+    'ov.tip2': 'Wrong: −3 s',
+    'ov.tip3': '5 streak: FEVER',
     'start': 'Start',
     'again': 'One more',
 

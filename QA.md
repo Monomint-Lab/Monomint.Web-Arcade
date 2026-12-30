@@ -86,8 +86,8 @@
 | 10 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.1` | 10 앱 버전 |
 | 11 앱·11 가이드 pill | `v1.1.0` | 11 앱 버전 |
 | 11 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `words.js?v=` | `1.1.0` | 11 앱 버전 |
-| 12 앱·12 가이드 pill | `v2.2.1` | 12 앱 버전 |
-| 12 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `2.2.1` | 12 앱 버전 |
+| 12 앱·12 가이드 pill | `v2.3.0` | 12 앱 버전 |
+| 12 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `2.3.0` | 12 앱 버전 |
 | 13 앱·13 가이드 pill | `v1.3.0` | 13 앱 버전 |
 | 13 `game.js?v=` · `i18n.js?v=` | `1.3.0` | 13 앱 버전 |
 | 13 `style.css?v=` · `audio.js?v=` | `1.2.1` | 13 앱 버전(v1.3.0에서 손대지 않은 파일) |

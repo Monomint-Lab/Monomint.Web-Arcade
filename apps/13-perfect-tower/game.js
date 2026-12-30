@@ -1060,7 +1060,12 @@
     resultPanel.hidden = false;
     resultScore.textContent = t('result.count', { n: S.score });
     resultGrade.textContent = t(gradeKey(S.score));
-    resultBest.textContent = S.best > 0 ? t('result.best', { best: S.best }) : t('result.noBest');
+    // 최고까지 남은 층수: 신기록(S.best가 이번 판 점수와 같음)·기록 없음·동률(0층)이면 숨김
+    var gapToBest = S.best - S.score;
+    var showGap = !S.newBest && S.best > 0 && gapToBest > 0;
+    resultBest.textContent = S.best > 0
+      ? t('result.best', { best: S.best }) + (showGap ? ' · ' + t('result.bestGap', { gap: gapToBest }) : '')
+      : t('result.noBest');
     resultStats.textContent = t('result.stats', { p: S.perfects, c: S.bestCombo });
     newBestBadge.hidden = !(S.newBest && S.score > 0);
     if (S.vs) {

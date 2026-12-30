@@ -299,14 +299,14 @@ test('v1.33.2: an awakened treasure can be strengthened with coins, Lv0-5, a fif
 });
 
 test('v1.33.3: evolution backgrounds by step and grade; flames behind an awakening only for 전설', () => {
-  assert.strictEqual(E.VERSION, '1.33.3');
+  assert.strictEqual(typeof E.VERSION, 'string');
   const G2 = fs.readFileSync(path.join(APP, 'game.js'), 'utf8'), C2 = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
   assert.ok(G2.includes('function evoN(id)') && G2.includes("return n ? ' evo-' + n + ' evo-t-' + U.BY_ID[id].tier : '';"), 'step and grade as card classes');
   assert.ok((G2.match(/evoCls\((id|d\.id)\)/g) || []).length >= 5, 'on the codex, bench, both slot rows and the portrait');
   for (const n of [1, 2, 3]) assert.ok(new RegExp('\\.evo-' + n + ' \\{ --e1: #[0-9A-F]{6}; --e2: #[0-9A-F]{6};').test(C2), 'a colour for step ' + n);
   const cols = [1, 2, 3].map((n) => C2.match(new RegExp('\\.evo-' + n + ' \\{ --e1: (#[0-9A-F]{6}); --e2: (#[0-9A-F]{6})'))[2]);
   assert.strictEqual(new Set(cols).size, 3, 'three different colours');
-  assert.ok(/\.app \.u-card\.evo-t-hero[^{]*\{\s*background: repeating-conic-gradient/.test(C2) && /\.app \.u-card\.evo-t-legend[^{]*\{\s*background:\s*radial-gradient/.test(C2), 'rays from 영웅, sparkles and more for 전설');
+  assert.ok(/\.app \.u-card\.evo-t-hero[^{]*\{\s*background: radial-gradient/.test(C2) && /\.app \.u-card\.evo-t-legend[^{]*\{\s*background:\s*radial-gradient/.test(C2), 'a soft light from 영웅, sparkles and more for 전설 (v1.33.4: no rays)');
   global.SamgukUnits = U;
   delete require.cache[require.resolve(path.join(APP, 'toon.js'))];
   const T = require(path.join(APP, 'toon.js'));
@@ -314,4 +314,17 @@ test('v1.33.3: evolution backgrounds by step and grade; flames behind an awakeni
   assert.ok(T.unitSvg('caocao', 'wei', 4).includes(FL), '전설 keeps its flames');
   for (const id of ['huangzhong', 'pangtong', 'liaohua', 'firearrow']) for (const lk of [4, 5]) assert.ok(!T.unitSvg(id, 'shu', lk).includes(FL), id + ' ' + lk + ' has no flame behind');
   assert.ok(T.unitSvg('liaohua', 'shu', 4) !== T.unitSvg('pangtong', 'shu', 4).replace(/pangtong/g, 'liaohua'), '일반 and 희귀 differ');
+});
+
+test('v1.33.4: no ray fans or stripes on evolution and awakening (대표님), and the slot colour fills the slot', () => {
+  assert.strictEqual(E.VERSION, '1.33.4');
+  const C2 = fs.readFileSync(path.join(APP, 'style.css'), 'utf8'), T2 = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8');
+  const evo = C2.slice(C2.indexOf('/* ---------- v1.33.3 진화 배경'));
+  assert.ok(!/conic-gradient/.test(evo), 'no conic rays in the evolution backgrounds');
+  assert.ok(/\.app \.slot\[class\*="evo-t-"\] \.art \{ background: transparent; \}/.test(C2), 'the slot picture panel is cleared');
+  assert.ok(/\.evo-3 \{ --e1: #FFF8DC; --e2: #F2C55A;/.test(C2), 'step 3 is gold, not red');
+  const last = (sel) => { const all = [...C2.matchAll(new RegExp('^' + sel.replace(/[.]/g, '\\.') + ' \\{[^}]*\\}', 'gm'))]; return all.length ? all[all.length - 1][0] : ''; };
+  assert.ok(last('.aw-rays') && !/conic/.test(last('.aw-rays')), 'the awakening window has no spinning ray fan');
+  assert.ok(last('.g-rays') && !/conic/.test(last('.g-rays')) && /animation: none/.test(last('.g-rays')), 'nor the recruit reveal');
+  assert.ok(!/rays \+= 'M0 30 L'/.test(T2), 'no sun rays behind awakened figures');
 });

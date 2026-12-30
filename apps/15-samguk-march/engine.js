@@ -119,11 +119,21 @@
   ];
   var TREASURE_AT = [12, 24, 36];
   function treasureLevel(stars) { var n = 0; for (var i = 0; i < TREASURE_AT.length; i++) if ((stars || 0) >= TREASURE_AT[i]) n = i + 1; return n; }
-  /* levels: { ch: step 0-3 } → { atk, hp, rate, castle, food } */
-  function treasureFx(levels) {
+  /* v1.33.2 보물 강화 (대표님 "보물도 레벨업하게"): an awakened treasure can also be strengthened with coins, Lv0-5,
+     each level adding a fifth of what its awakened step gives (Lv5 doubles it). Stars still decide the step. */
+  var TRES_UP_MAX = 5, TRES_UP_STEP = 0.2;
+  function tresUpCost(lv) { return 300 * (lv + 1); }
+  function tresUpOf(u) { u = u || {}; var o = {}; TREASURE.forEach(function (tr) { o[tr.ch] = Math.max(0, Math.min(TRES_UP_MAX, Math.floor(+u[tr.ch] || 0))); }); return o; }
+  function tresValue(tr, step, up) {
+    if (!step) return 0;
+    var v = tr.steps[step - 1] * (1 + TRES_UP_STEP * (up || 0));
+    return tr.stat === 'food' ? Math.round(v) : Math.round(v * 1000) / 1000;
+  }
+  /* levels: { ch: step 0-3 }, ups (optional): { ch: Lv 0-5 } → { atk, hp, rate, castle, food } */
+  function treasureFx(levels, ups) {
     var o = { atk: 0, hp: 0, rate: 0, castle: 0, food: 0 };
-    levels = levels || {};
-    TREASURE.forEach(function (tr) { var lv = Math.max(0, Math.min(3, Math.floor(+levels[tr.ch] || 0))); if (lv) o[tr.stat] += tr.steps[lv - 1]; });
+    levels = levels || {}; ups = tresUpOf(ups);
+    TREASURE.forEach(function (tr) { var lv = Math.max(0, Math.min(3, Math.floor(+levels[tr.ch] || 0))); if (lv) o[tr.stat] += tresValue(tr, lv, ups[tr.ch]); });
     return o;
   }
   /* v1.27.0 대장전: on the last place of a chapter or road the enemy commander is a boss: half again as tough, and every
@@ -432,7 +442,7 @@
     this.rand = rng(cfg.seed || 1);
     this.enemyStyle = STYLES[cfg.enemyStyle] ? cfg.enemyStyle : pickStyle(cfg.seed);
     this.sides = [
-      makeSide(0, cfg.mine || [], { nation: cfg.myNation || 'shu', castleHp: cfg.myCastle, keep: cfg.myKeep, camp: cfg.myCamp ? campOf(cfg.myCamp) : null, treasure: cfg.myTreasure ? treasureFx(cfg.myTreasure) : null, schemes: cfg.schemes, leads: cfg.leads }),
+      makeSide(0, cfg.mine || [], { nation: cfg.myNation || 'shu', castleHp: cfg.myCastle, keep: cfg.myKeep, camp: cfg.myCamp ? campOf(cfg.myCamp) : null, treasure: cfg.myTreasure ? treasureFx(cfg.myTreasure, cfg.myTresUp) : null, schemes: cfg.schemes, leads: cfg.leads }),
       makeSide(1, cfg.theirs || [], { nation: cfg.enemyNation || 'wei', foodMul: cfg.enemyFoodMul, castleHp: cfg.enemyCastle, keep: cfg.enemyKeep, schemes: cfg.enemySchemes, leads: cfg.enemyLeads })
     ];
     this.sides[1].foodMul *= STYLES[this.enemyStyle].eco;   /* each temperament's food is set so they all win about as often */
@@ -1577,7 +1587,7 @@
   }
 
   return {
-    VERSION: '1.33.1',
+    VERSION: '1.33.2',
     REVIVE_AT: REVIVE_AT, REVIVE_S: REVIVE_S,
     MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
     missionsFor: missionsFor, missionStep: missionStep,
@@ -1586,7 +1596,7 @@
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
     collectBonus: collectBonus, COLLECT_EVERY: COLLECT_EVERY, COLLECT_STEP: COLLECT_STEP, COLLECT_MAX: COLLECT_MAX,
     Battle: Battle,
-    SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, KILL_BOUNTY: KILL_BOUNTY, CAMP: CAMP, campCost: campCost, campOf: campOf, TREASURE: TREASURE, STAR_MAX: STAR_MAX, STAR_STEP: STAR_STEP, starCost: starCost, BOSS_HP: BOSS_HP, BOSS_ROAR: BOSS_ROAR, TREASURE_AT: TREASURE_AT, treasureLevel: treasureLevel, treasureFx: treasureFx, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
+    SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, KILL_BOUNTY: KILL_BOUNTY, CAMP: CAMP, campCost: campCost, campOf: campOf, TREASURE: TREASURE, STAR_MAX: STAR_MAX, STAR_STEP: STAR_STEP, starCost: starCost, BOSS_HP: BOSS_HP, BOSS_ROAR: BOSS_ROAR, TREASURE_AT: TREASURE_AT, treasureLevel: treasureLevel, treasureFx: treasureFx, TRES_UP_MAX: TRES_UP_MAX, TRES_UP_STEP: TRES_UP_STEP, tresUpCost: tresUpCost, tresUpOf: tresUpOf, tresValue: tresValue, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
     leadsOf: leadsOf, paceFor: paceFor, STYLES: STYLES, STYLE_IDS: STYLE_IDS, pickStyle: pickStyle, SKILL_SLOTS: SKILL_SLOTS, SKILL2_FILL: SKILL2_FILL, TEAM_MAX: TEAM_MAX,
     WX_SHIFT_FROM: WX_SHIFT_FROM, WX_SHIFT_SPAN: WX_SHIFT_SPAN,
     TERRAIN: TERRAIN, FIELD_IDS: FIELD_IDS, COMBOS: COMBOS, COMBO_IDS: COMBO_IDS, NAVAL: NAVAL,

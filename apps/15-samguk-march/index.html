@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.33.1">
+<link rel="stylesheet" href="style.css?v=1.33.2">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 </head>
@@ -183,30 +183,52 @@
   </section>
 
   <!-- v1.33.0 강화: 성채 · 보물 · 군영 강화 · 계략을 한 화면에 (아래 메뉴 '강화') -->
+  <!-- v1.33.2 강화 (대표님 "메뉴 정리를 한번 하자, 열리는 페이지 정리랑"): 강화는 다섯 칸 메뉴만, 칸을 누르면 같은 틀의 페이지가 열림 -->
   <section class="screen screen--camp" id="campScreen" hidden>
     <div class="bar">
       <button class="chip-btn" id="campBack" type="button" aria-label="뒤로" data-i18n-aria-label="a11y.back">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <h2 class="bar-title" data-i18n="campTitle">강화</h2>
-      <span class="bar-count"></span>
+      <span class="bar-count bar-coins" id="campCoins"></span>
     </div>
-    <!-- v1.33.1 장수 강화: 레벨 올리기와 진화를 한곳에서 (편성에서도 이리로 넘어옴) -->
-    <button class="camp-link camp-link--up" id="upBtn" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="hiU1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".55" stop-color="#F7C531"/><stop offset="1" stop-color="#D98E10"/></linearGradient></defs><path d="M24 4 40 20H31v12H17V20H8z" fill="url(#hiU1)" stroke="#0E2350" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 37h20v6H14z" fill="#E0463A" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><path d="M19 22v6" stroke="#FFFBE0" stroke-width="2.4" stroke-linecap="round"/><path d="M40 6l1.3 3 3 1.3-3 1.3L40 14.6l-1.3-3-3-1.3 3-1.3z" fill="#FFFFFF" stroke="#0E2350" stroke-width="1.1" stroke-linejoin="round"/></svg></span><b data-i18n="upTitle">장수 강화</b><span class="hub-sub" id="upLine"></span><span class="camp-go" aria-hidden="true">›</span></button>
-    <button class="camp-link" id="schemeBtn" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="hiF1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9E2F2"/></linearGradient><linearGradient id="hiF3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3E8FF"/><stop offset="1" stop-color="#B99AF0"/></linearGradient></defs><g transform="rotate(-56 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF1)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><g transform="rotate(-28 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF3)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><g transform="rotate(0 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF1)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><g transform="rotate(28 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF3)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><g transform="rotate(56 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF1)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><circle cx="24" cy="34" r="4" fill="#F7C531" stroke="#0E2350" stroke-width="2"/><path d="M22 37.5l-1.6 8h7.2l-1.6-8z" fill="#C98A4A" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M40 6l1.3 3 3 1.3-3 1.3L40 14.6l-1.3-3-3-1.3 3-1.3z" fill="#FFF3B0" stroke="#0E2350" stroke-width="1.1" stroke-linejoin="round"/></svg></span><b data-i18n="schemeTitle">계략 · 인연</b><span class="hub-sub" id="schemeLine">군량보급</span><span class="camp-go" aria-hidden="true">›</span></button>
-    <!-- v1.25.0 군영 강화: 엽전으로 시작 군량 · 군량 속도 · 화포 충전을 영구로 올림 -->
-    <div class="camp-box" id="campBox">
-      <div class="keep-row"><img class="keep-pic" id="keepPic" alt="" width="390" height="106"><button class="hub-mini" id="keepBtn" type="button">토성 짓기 · 엽전 100</button><span class="sr-only" id="keepLine"></span></div>
-      <p class="d-note p-note hub-note" id="keepNote" aria-live="polite"></p>
-      <!-- v1.25.0 보물: 장마다 별 12 · 24 · 36개에서 열리는 영구 보너스 -->
-      <details class="tres-box" id="tresBox">
-        <summary class="tres-sum"><b data-i18n="tres.title">보물</b><span id="tresSum"></span></summary>
-        <p class="d-note tres-note" data-i18n="tres.note">장마다 별을 12 · 24 · 36개 모으면 그 장의 보물이 한 단계씩 깨어나요.</p>
-        <div class="tres-list" id="tresList"></div>
-      </details>
-      <h3 class="camp-title" data-i18n="camp.title">군영 강화</h3>
-      <div class="camp-list" id="campList"></div>
-      <p class="d-note camp-note" id="campNote" aria-live="polite"></p>
+    <div class="camp-menu">
+      <button class="camp-tile camp-tile--up" id="upBtn" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="hiU1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".55" stop-color="#F7C531"/><stop offset="1" stop-color="#D98E10"/></linearGradient></defs><path d="M24 4 40 20H31v12H17V20H8z" fill="url(#hiU1)" stroke="#0E2350" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 37h20v6H14z" fill="#E0463A" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><path d="M19 22v6" stroke="#FFFBE0" stroke-width="2.4" stroke-linecap="round"/><path d="M40 6l1.3 3 3 1.3-3 1.3L40 14.6l-1.3-3-3-1.3 3-1.3z" fill="#FFFFFF" stroke="#0E2350" stroke-width="1.1" stroke-linejoin="round"/></svg></span><b data-i18n="upTitle">장수 강화</b><span class="camp-tile-sub" id="upLine"></span><span class="camp-go" aria-hidden="true">›</span></button>
+      <button class="camp-tile" id="keepTile2" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="hiK3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#E0A23A"/></linearGradient><linearGradient id="hiK4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FA3F0"/><stop offset="1" stop-color="#2F5AA8"/></linearGradient></defs><path d="M6 20h6v-5h5v5h4v-5h6v5h4v-5h5v5h6v22H6z" fill="url(#hiK3)" stroke="#1B2840" stroke-width="2.5" stroke-linejoin="round"/><path d="M14 20 24 9l10 11z" fill="url(#hiK4)" stroke="#1B2840" stroke-width="2.5" stroke-linejoin="round"/><path d="M19 42v-9a5 5 0 0 1 10 0v9z" fill="#5A3A1C" stroke="#1B2840" stroke-width="2.2"/><path d="M24 4v6" stroke="#1B2840" stroke-width="2.2"/><path d="M24 4l7 2.5-7 2.5z" fill="#E0463A" stroke="#1B2840" stroke-width="1.6" stroke-linejoin="round"/></svg></span><b data-i18n="keep.title">성채</b><span class="camp-tile-sub" id="keepTileLine"></span><span class="camp-go" aria-hidden="true">›</span></button>
+      <button class="camp-tile" id="campTile" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M10 42V12" stroke="#0E2350" stroke-width="3" stroke-linecap="round"/><path d="M11 12h22l-5 7 5 7H11z" fill="#E0463A" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 30h24l4 12H10z" fill="#F7C531" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><text x="26" y="40" text-anchor="middle" font-size="10" font-weight="900" fill="#0E2350">營</text></svg></span><b data-i18n="camp.title">군영 강화</b><span class="camp-tile-sub" id="campTileLine"></span><span class="camp-go" aria-hidden="true">›</span></button>
+      <button class="camp-tile" id="tresTile" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M7 20h34v20H7z" fill="#C98A4A" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><path d="M7 20c0-8 7-12 17-12s17 4 17 12z" fill="#E0A23A" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><path d="M7 26h34" stroke="#0E2350" stroke-width="2.2"/><rect x="20" y="22" width="8" height="9" rx="2" fill="#F7C531" stroke="#0E2350" stroke-width="2"/><path d="M38 6l1.3 3 3 1.3-3 1.3L38 14.6l-1.3-3-3-1.3 3-1.3z" fill="#FFF3B0" stroke="#0E2350" stroke-width="1.1" stroke-linejoin="round"/></svg></span><b data-i18n="tres.title">보물</b><span class="camp-tile-sub" id="tresSum"></span><span class="camp-go" aria-hidden="true">›</span></button>
+      <button class="camp-tile" id="schemeBtn" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="hiF1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9E2F2"/></linearGradient><linearGradient id="hiF3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3E8FF"/><stop offset="1" stop-color="#B99AF0"/></linearGradient></defs><g transform="rotate(-56 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF1)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><g transform="rotate(-28 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF3)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><g transform="rotate(0 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF1)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><g transform="rotate(28 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF3)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><g transform="rotate(56 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF1)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><circle cx="24" cy="34" r="4" fill="#F7C531" stroke="#0E2350" stroke-width="2"/><path d="M22 37.5l-1.6 8h7.2l-1.6-8z" fill="#C98A4A" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M40 6l1.3 3 3 1.3-3 1.3L40 14.6l-1.3-3-3-1.3 3-1.3z" fill="#FFF3B0" stroke="#0E2350" stroke-width="1.1" stroke-linejoin="round"/></svg></span><b data-i18n="schemeTitle">계략 · 인연</b><span class="camp-tile-sub" id="schemeLine"></span><span class="camp-go" aria-hidden="true">›</span></button>
+    </div>
+  </section>
+
+  <!-- v1.33.2 강화의 페이지: 성채 · 군영 강화 · 보물이 같은 틀(뒤로 · 제목 · 엽전, 한 줄 설명, 카드)로 -->
+  <section class="screen screen--sub" id="subScreen" hidden>
+    <div class="bar">
+      <button class="chip-btn" id="subBack" type="button" aria-label="뒤로" data-i18n-aria-label="a11y.back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 class="bar-title" id="subTitle"></h2>
+      <span class="bar-count bar-coins" id="subCoins"></span>
+    </div>
+    <div class="sub-pan" id="panKeep" hidden>
+      <p class="sub-lead" data-i18n="keep.d">성채를 높이면 내 성 체력이 커지고, 높은 단계에서는 성에서 화살이 날아가요.</p>
+      <div class="sub-card keep-card">
+        <img class="keep-pic" id="keepPic" alt="" width="390" height="106">
+        <p class="keep-line" id="keepLine"></p>
+        <button class="lv-btn keep-up" id="keepBtn" type="button">토성 짓기 · 엽전 100</button>
+        <p class="d-note p-note hub-note" id="keepNote" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="sub-pan" id="panCamp" hidden>
+      <p class="sub-lead" data-i18n="camp.lead">엽전으로 올리면 다음 전투부터 계속 적용돼요.</p>
+      <div class="sub-card camp-box" id="campBox">
+        <div class="camp-list" id="campList"></div>
+        <p class="d-note camp-note" id="campNote" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="sub-pan" id="panTres" hidden>
+      <p class="sub-lead" data-i18n="tres.note">장마다 별을 12 · 24 · 36개 모으면 그 장의 보물이 한 단계씩 깨어나고, 깨어난 보물은 엽전으로 Lv5까지 강화해요.</p>
+      <div class="sub-card"><div class="tres-list" id="tresList"></div><p class="d-note camp-note" id="tresNote" aria-live="polite"></p></div>
     </div>
   </section>
 
@@ -506,19 +528,19 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.33.1</span>
+      <span class="mm-pill">v1.33.2</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.33.1"></script>
+<script src="i18n.js?v=1.33.2"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="units.js?v=1.33.1"></script>
-<script src="engine.js?v=1.33.1"></script>
-<script src="audio.js?v=1.33.1"></script>
-<script src="toon.js?v=1.33.1"></script>
-<script src="game.js?v=1.33.1"></script>
+<script src="units.js?v=1.33.2"></script>
+<script src="engine.js?v=1.33.2"></script>
+<script src="audio.js?v=1.33.2"></script>
+<script src="toon.js?v=1.33.2"></script>
+<script src="game.js?v=1.33.2"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

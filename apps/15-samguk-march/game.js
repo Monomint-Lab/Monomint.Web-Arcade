@@ -525,6 +525,15 @@
      Look 4 is 각성, the max level, for both. */
   /* v1.31.0: look 5 is 진화 완성 (Lv10 and ★3): each hero's own final form (toon.js EVO) */
   function lookOf(lv, star) { return lv >= E.LV_MAX ? (star >= E.STAR_MAX ? 5 : 4) : lv >= 7 ? 3 : lv >= 4 ? 2 : 1; }
+  /* v1.33.3 (대표님 "진화하면 배경이라도 바뀌게, 1·2·3단계 다른 색으로, 대신 전설이 더 화려하게 순차적으로"):
+     the evolution step of a held unit (★ for heroes, the line step for soldiers) and its grade, as card classes */
+  function evoN(id) {
+    if (!rec.owned[id]) return 0;
+    var d = U.BY_ID[id];
+    if (d.tier === 'soldier') { var at = U.lineOf(id); return at ? Math.min(3, at.step) : 0; }
+    return starOf(id);
+  }
+  function evoCls(id) { var n = evoN(id); return n ? ' evo-' + n + ' evo-t-' + U.BY_ID[id].tier : ''; }
   function lastStage(id) { var at = U.lineOf(id); return !at || at.step === U.LINES[at.line].length - 1; }
   function awake(id) { return lvOf(id) >= E.LV_MAX && lastStage(id); }   // v1.31.0: a soldier awakens only at its line's last stage
   function lookFor(id, lv, star) { var lk = lookOf(lv, star); return lk >= 4 && !lastStage(id) ? 3 : lk; }
@@ -731,7 +740,7 @@
       b.type = 'button';
       if (id) {
         var d = U.BY_ID[id];
-        b.className = 'slot nat-' + d.nation + (awake(id) ? ' is-awake' : '');
+        b.className = 'slot nat-' + d.nation + (awake(id) ? ' is-awake' : '') + evoCls(id);
         b.appendChild(framed(unitCanvas(id, natOf(id, team), 'idle', true)));
         var s = document.createElement('b'); s.textContent = nm(d); b.appendChild(s);
         var lv = document.createElement('i'); lv.className = 'slot-lv'; lv.textContent = lvTxt(id); b.appendChild(lv);
@@ -1823,7 +1832,7 @@
       b.type = 'button';
       var inTeam = draft.indexOf(d.id) >= 0;
       var have = !!rec.owned[d.id];
-      b.className = 'u-card nat-' + d.nation + (inTeam ? ' is-in' : '') + (pick === d.id ? ' is-pick' : '') + (have ? '' : ' is-locked') + (have && awake(d.id) ? ' is-awake' : '');
+      b.className = 'u-card nat-' + d.nation + (inTeam ? ' is-in' : '') + (pick === d.id ? ' is-pick' : '') + (have ? '' : ' is-locked') + (have && awake(d.id) ? ' is-awake' : '') + evoCls(d.id);
       b.setAttribute('aria-pressed', pick === d.id ? 'true' : 'false');
       b.appendChild(unitCanvas(d.id, d.nation === 'any' ? natOf(d.id, draft.length ? draft : rec.team) : d.nation, 'idle', true));
       var name = document.createElement('b'); name.textContent = nm(d); b.appendChild(name);
@@ -2688,7 +2697,7 @@
   }
   function benchCard(id, i) {
     var d = U.BY_ID[id], at = rec.team.indexOf(id), rc = d.cls === pickClass(foeClass(stg(stageSel)));
-    var b = el('button', 'u-card u-card--bench nat-' + d.nation + (at >= 0 ? ' is-in' : '') + (rc ? ' is-rec' : '') + (prepSel === 'h:' + id ? ' is-pick' : ''));
+    var b = el('button', 'u-card u-card--bench nat-' + d.nation + (at >= 0 ? ' is-in' : '') + (rc ? ' is-rec' : '') + (prepSel === 'h:' + id ? ' is-pick' : '') + evoCls(id));
     b.type = 'button';
     b.appendChild(unitCanvas(id, natOf(id, rec.team), 'idle', true));
     b.appendChild(el('b', '', nm(d)));
@@ -2716,7 +2725,7 @@
       b.setAttribute('data-drop', 'slot:' + i);
       if (id) {
         var d = U.BY_ID[id];
-        b.className = 'slot nat-' + d.nation + (prepSel === 'h:' + id ? ' is-pick' : '') + (awake(id) ? ' is-awake' : '');
+        b.className = 'slot nat-' + d.nation + (prepSel === 'h:' + id ? ' is-pick' : '') + (awake(id) ? ' is-awake' : '') + evoCls(id);
         b.appendChild(framed(unitCanvas(id, natOf(id, rec.team), 'idle', true)));
         b.appendChild(el('b', '', nm(d)));
         b.appendChild(el('i', 'slot-lv', lvTxt(id)));
@@ -3489,7 +3498,7 @@
     if (!d) return null;
     var have = !!rec.owned[id], lv = lvOf(id), mul = (1 + E.LV_STEP * (lv - 1)) * (1 + E.STAR_STEP * starOf(id));
     var nat = nation || d.nation, artNat = nat === 'any' ? 'shu' : nat;
-    var card = el('div', 'hc hc--' + d.tier + ' nat-' + artNat + (have && lv >= E.LV_MAX ? ' is-awake' : ''));
+    var card = el('div', 'hc hc--' + d.tier + ' nat-' + artNat + (have && lv >= E.LV_MAX ? ' is-awake' : '') + evoCls(id));
     var top = el('div', 'hc-top');
     var art = el('div', 'hc-art');
     art.appendChild(portrait(id, artNat, 78, 'bust'));

@@ -344,19 +344,24 @@
     if (w === 'xbow' || w === 'rxbow') return g(90, 113);
     return '';
   }
-  function tAura(cx, tier, own) { return tAura0(cx, tier, own ? own[1] : '') + (own ? tOwn(cx, own) : ''); }
+  function tAura(cx, tier, own) { return tAura0(cx, tier, own ? own[1] : '') + (own ? tOwn(cx, own, tier) : ''); }
+  function motifFor(m, tier) { return m === 'flame' && tier !== 'legend' ? 'star' : m; }   // v1.33.3: flames behind only for 전설
   /* v1.32.0 (대표님 "케릭터별 각성 모습이 다 똑같아"): from Lv10 each hero already wears its own colour: a glow and its
      motif around the figure, the crest gem and wing veins, and a glow on the weapon; ★3 adds the banner, horns and cape. */
-  function tOwn(cx, ev) {
+  function tOwn(cx, ev, tier) {
     var c = ev[1], hi = lt(c, 1.6), id = uid('ow');
     return '<defs><radialGradient id="' + id + '"><stop offset=".2" stop-color="' + hi + '" stop-opacity=".55"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>' +
       '<filter id="evg" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="3.4" flood-color="' + hi + '"/><feDropShadow dx="0" dy="0" stdDeviation="1.6" flood-color="' + c + '"/></filter></defs>' +
-      '<g transform="translate(' + cx + ' 0)"><ellipse cx="0" cy="44" rx="30" ry="40" fill="url(#' + id + ')"/>' + tMotif(ev[2], c, hi) + '</g>';
+      '<g transform="translate(' + cx + ' 0)"><ellipse cx="0" cy="44" rx="30" ry="40" fill="url(#' + id + ')"/>' + tMotif(motifFor(ev[2], tier), c, hi) + '</g>';
   }
   function tAura0(cx, tier, oc) {   // flames (v1.32.0: in the hero's own colour, oc, blended with gold) and a soft golden glow behind the figure, in frame units; v1.32.0: by grade
     var rank = { common: 0, soldier: 1, rare: 1, hero: 2, legend: 3 }[tier]; if (rank == null) rank = 1;
-    if (rank === 0) return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFDE8"/><stop offset=".6" stop-color="#FFE38A" stop-opacity=".6"/><stop offset="1" stop-color="#FFD24A" stop-opacity="0"/></radialGradient></defs>' +
-      '<ellipse cx="' + cx + '" cy="44" rx="34" ry="46" fill="url(#aw)"/>';
+    /* v1.33.3 (대표님 "각성 뒤 불꽃은 전설 이상만, 나머지는 다른 효과로"): 일반 rising motes of light, 희귀 sparkles,
+       영웅 a halo and swirling wind, 전설 the flames */
+    var mc = oc ? mix('#FFF6C8', oc, .35) : '#FFF6C8';
+    if (rank === 0) { var motes = ''; [[-26, 60, 4], [-16, 28, 3], [24, 50, 4.2], [30, 16, 3], [-32, 6, 2.8], [12, -8, 3.4], [-4, 72, 2.6], [34, 70, 3]].forEach(function (m) { motes += '<circle cx="' + m[0] + '" cy="' + m[1] + '" r="' + m[2] + '" fill="' + mc + '" stroke="#FFE38A" stroke-width=".8" opacity=".9"/>'; });
+      return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFDE8"/><stop offset=".6" stop-color="#FFE38A" stop-opacity=".6"/><stop offset="1" stop-color="#FFD24A" stop-opacity="0"/></radialGradient></defs>' +
+        '<g transform="translate(' + cx + ' 0)"><ellipse cx="0" cy="44" rx="34" ry="46" fill="url(#aw)"/>' + motes + '</g>'; }
     var flame = '<path d="M-27 74 Q-42 52 -30 30 Q-30 44 -24 46 Q-34 18 -18 -4 Q-18 14 -10 16 Q-14 -14 2 -32 Q0 -10 12 -4 Q14 -14 20 -18 Q18 6 26 18 Q32 14 32 6 Q40 30 30 46 Q36 46 38 40 Q40 62 27 74Z"';
     var sparks = ''; [[-30, -6], [30, -18], [-34, 34], [34, 26]].forEach(function (p) { sparks += '<path d="M' + p[0] + ' ' + (p[1] - 5) + ' L' + (p[0] + 1.6) + ' ' + (p[1] - 1.6) + ' L' + (p[0] + 5) + ' ' + p[1] + ' L' + (p[0] + 1.6) + ' ' + (p[1] + 1.6) + ' L' + p[0] + ' ' + (p[1] + 5) + ' L' + (p[0] - 1.6) + ' ' + (p[1] + 1.6) + ' L' + (p[0] - 5) + ' ' + p[1] + ' L' + (p[0] - 1.6) + ' ' + (p[1] - 1.6) + 'Z" fill="#FFF6C8" stroke="#F0C040" stroke-width="1"/>'; });
     if (rank === 1) return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFDE8"/><stop offset=".55" stop-color="#FFD24A" stop-opacity=".8"/><stop offset="1" stop-color="#FF9A1F" stop-opacity="0"/></radialGradient></defs>' +
@@ -371,9 +376,14 @@
         flame + ' fill="' + (oc ? mix('#FFC21F', oc, .45) : '#FFC21F') + '" opacity=".75" stroke="#FFF2B0" stroke-width="1.6"/>' +
         '<g transform="translate(0 14) scale(.62 .6)">' + flame + ' fill="#FFFDE8" opacity=".75"/></g>' + sparks + '</g>';
     }
-    return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFDE8"/><stop offset=".55" stop-color="#FFD24A" stop-opacity=".85"/><stop offset="1" stop-color="#FF9A1F" stop-opacity="0"/></radialGradient></defs>' +
+    var wc = oc ? mix('#9FD8FF', oc, .55) : '#9FD8FF';   // 영웅: a halo of light and swirling wind in the hero's colour
+    return '<defs><radialGradient id="aw"><stop offset="0" stop-color="#FFFDE8"/><stop offset=".55" stop-color="#FFD24A" stop-opacity=".8"/><stop offset="1" stop-color="#FF9A1F" stop-opacity="0"/></radialGradient></defs>' +
       '<g transform="translate(' + cx + ' 0)"><ellipse cx="0" cy="40" rx="37" ry="52" fill="url(#aw)"/>' +
-      '<path d="M-27 74 Q-42 52 -30 30 Q-30 44 -24 46 Q-34 18 -18 -4 Q-18 14 -10 16 Q-14 -14 2 -32 Q0 -10 12 -4 Q14 -14 20 -18 Q18 6 26 18 Q32 14 32 6 Q40 30 30 46 Q36 46 38 40 Q40 62 27 74Z" fill="' + (oc ? mix('#FFC21F', oc, .6) : '#FFC21F') + '" opacity=".6" stroke="#FFF2B0" stroke-width="1.6"/></g>';
+      '<circle cx="0" cy="18" r="28" fill="none" stroke="#FFF2B0" stroke-width="2.6" opacity=".9"/>' +
+      '<path d="M-34 60 Q-46 30 -26 8 Q-12 -6 4 -2" fill="none" stroke="' + wc + '" stroke-width="4" stroke-linecap="round" opacity=".75"/>' +
+      '<path d="M34 64 Q46 36 28 14 Q16 2 2 6" fill="none" stroke="' + wc + '" stroke-width="4" stroke-linecap="round" opacity=".75"/>' +
+      '<path d="M-28 70 Q-36 50 -22 36" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>' +
+      '<path d="M28 74 Q36 56 24 42" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>' + sparks + '</g>';
   }
   /* v1.32.0 진화 완성 (look 5 = Lv10 ★3): every hero's own final form. EVO[id] = [the hero's own character on a back
      banner, the hero's colour, the aura's motif]. Nothing here is shared between two heroes: the character is unique
@@ -506,7 +516,7 @@
       o += '<circle cx="0" cy="20" r="' + (big ? 33 : 29) + '" fill="none" stroke="' + hi + '" stroke-width="' + (big ? 3 : 2) + '" opacity=".85"/>';
     }
     o += '<ellipse cx="0" cy="40" rx="' + (big ? 42 : 38) + '" ry="' + (big ? 58 : 54) + '" fill="url(#' + id + ')"/>';
-    o += tMotif(m, c, hi);
+    o += tMotif(motifFor(m, tier), c, hi);
     return o + '</g>';
   }
   function toonUnit(d, nat, lv, id, tier) {
@@ -1062,7 +1072,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.33.2',
+    VERSION: '1.33.3',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     EVO: EVO,

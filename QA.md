@@ -91,8 +91,8 @@
 | 13 앱·13 가이드 pill | `v1.3.0` | 13 앱 버전 |
 | 13 `game.js?v=` · `i18n.js?v=` | `1.3.0` | 13 앱 버전 |
 | 13 `style.css?v=` · `audio.js?v=` | `1.2.1` | 13 앱 버전(v1.3.0에서 손대지 않은 파일) |
-| 14 앱·14 가이드 pill | `v1.2.0` | 14 앱 버전 |
-| 14 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.0` | 14 앱 버전 |
+| 14 앱·14 가이드 pill | `v1.3.0` | 14 앱 버전 |
+| 14 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `opening.js?v=` · `opening.css?v=` | `1.3.0` | 14 앱 버전 |
 | 15 앱·15 가이드 pill | `v1.34.1` | 15 앱 버전 |
 | 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` · `toon.js?v=` | `1.34.1` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
 | 16 앱·16 가이드 pill | `v2.16.0` | 16 앱 버전 |

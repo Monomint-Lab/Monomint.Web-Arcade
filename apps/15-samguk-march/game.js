@@ -1355,7 +1355,7 @@
     var dl = el('dl', 'pk-rows');
     var row = function (k, v) { dl.appendChild(el('dt', '', k)); dl.appendChild(el('dd', '', v)); };
     var fld = st.field || 'gate';
-    row(t('peek.field'), FIELD_ICON[fld] + ' ' + t('field.' + fld) + ' · ' + t('field.' + fld + '.desc'));
+    row(t('peek.field'), FIELD_ICON[fld] + ' ' + t('field.' + fld));   // v1.34.0 (대표님 "창이 너무 가려"): the field's name only; its rule is in 출전 준비
     row(t('peek.foe'), lbl(nat) + ' · ' + t('stage.' + st.n + '.foe'));
     if (st.castle) row(t('peek.now'), t('real.' + st.castle));
     pk.appendChild(dl);
@@ -2081,7 +2081,12 @@
       tx.appendChild(el('small', 'tres-fx', (lv ? tresFx(tr, lv) + ' · ' : '') + (lv < 3 ? t('tres.next', { ch: tr.ch, n: got, at: nextAt, fx: tresFx(tr, lv + 1) }) : t('tres.max'))));
       var bar = el('i', 'tres-bar'); var fill = el('i', 'tres-fill'); fill.style.width = Math.round(Math.min(got, max) / max * 100) + '%'; bar.appendChild(fill);
       [1, 2].forEach(function (k) { var nt = el('i', 'tres-notch'); nt.style.left = Math.round(E.TREASURE_AT[k - 1] / max * 100) + '%'; bar.appendChild(nt); });
-      tx.appendChild(bar);
+      /* v1.34.0 (대표님 "강화 다 했는데 게이지가 안 차"): two labelled gauges, so a full 강화 shows full.
+         별 = the chapter's stars toward the next 단계, 강화 = five pips that all turn gold at 강화 최대 */
+      var g1 = el('span', 'tres-gauge'); g1.appendChild(el('em', '', t('tres.gStar'))); g1.appendChild(bar); tx.appendChild(g1);
+      var g2 = el('span', 'tres-gauge tres-gauge--up' + (up >= E.TRES_UP_MAX ? ' is-max' : '')); g2.appendChild(el('em', '', t('tres.gUp')));
+      var pips = el('span', 'tres-pips'); for (var k = 0; k < E.TRES_UP_MAX; k++) pips.appendChild(el('i', k < up ? 'is-on' : ''));
+      g2.appendChild(pips); g2.appendChild(el('small', 'tres-upn', up >= E.TRES_UP_MAX ? t('tres.upMax') : up + '/' + E.TRES_UP_MAX)); tx.appendChild(g2);
       row.appendChild(tx);
       /* v1.33.2 보물 강화: coins raise an awakened treasure, Lv0-5, a fifth more of its step each */
       var cost = E.tresUpCost(up), ub = el('button', 'camp-btn tres-btn', !lv ? t('tres.upSleep') : up >= E.TRES_UP_MAX ? t('tres.upMax') : t('tres.upBtn', { n: up + 1, c: cost.toLocaleString() }));
@@ -2287,7 +2292,7 @@
     return t('bondLine', { list: bs.map(function (b) { return t('bond.' + b.id) + ' (' + bondFx(b.bond) + ')'; }).join(', ') });
   }
   var schemeNote = '', schemePick = '';
-  function openSchemes() { schemeNote = ''; schemePick = rec.slots[0] || E.SCHEME_IDS[0]; show('scheme'); cardsIn = true; renderSchemes(); cardsIn = false; }
+  function openSchemes() { schemeNote = ''; bondDone = null; schemePick = rec.slots[0] || E.SCHEME_IDS[0]; show('scheme'); cardsIn = true; renderSchemes(); cardsIn = false; }
   /* v1.9.0: stratagems and bonds are picture cards in a grid (room for many more); a card shows its
      picture, name and price or state, the bubble and the panel under the grid say what it does */
   function renderSchemes() {
@@ -2346,11 +2351,30 @@
       row.appendChild(steps);
       row.setAttribute('aria-label', t('bond.' + bd.id) + (on ? ', ' + t('bondOnTag') : '') + ', ' + bd.ids.map(function (id) { return nm(U.BY_ID[id]); }).join(', ') + ', ' + bondSteps(bd).map(function (st) { return t('bondStep', { n: st.n, fx: bondFx(st.fx) }); }).join(', '));
       tipOn(row, function () { return bondTip(bd); });
-      row.addEventListener('click', function () { tipShow(row); });
+      row.addEventListener('click', function () { bondApply(bd); });   // v1.34.0 (대표님): a tap puts the bond's heroes in the line-up
+      row.appendChild(el('span', 'b-go' + (bondDone && bondDone.id === bd.id ? ' is-done' : ''), bondDone && bondDone.id === bd.id ? bondDone.txt : t(on ? 'bondGoOn' : 'bondGo')));   // the result shows on the card itself, where the tap was
       stagger(row, E.SCHEME_IDS.length + bi);
       bl.appendChild(row);
     });
     $('sNote').textContent = schemeNote;
+  }
+  /* v1.34.0 인연 바로 편성 (대표님 "인연에서 누르면 그대로 편성되게"): every owned hero of the bond goes into the
+     line-up; when it is full, members outside the bond make room from the back. Heroes not yet recruited are named. */
+  var bondDone = null;
+  function bondApply(bd) {
+    var have = bd.ids.filter(function (id) { return rec.owned[id]; }), miss = bd.ids.filter(function (id) { return !rec.owned[id]; });
+    var name = t('bond.' + bd.id);
+    if (!have.length) { schemeNote = t('bondNone', { name: name }); bondDone = { id: bd.id, txt: schemeNote }; sfx('no'); renderSchemes(); return; }
+    var team = rec.team.slice();
+    have.forEach(function (id) {
+      if (team.indexOf(id) >= 0) return;
+      if (team.length < E.TEAM_MAX) { team.push(id); return; }
+      for (var i = team.length - 1; i >= 0; i--) if (bd.ids.indexOf(team[i]) < 0) { team[i] = id; return; }
+    });
+    rec.team = team; syncLeads(true); saveRec(); sfx('deploy'); buzz(10);
+    schemeNote = t('bondSet', { name: name, list: have.map(function (id) { return nm(U.BY_ID[id]); }).join('·') }) + (miss.length ? ' ' + t('bondMiss', { list: miss.map(function (id) { return nm(U.BY_ID[id]); }).join('·') }) : '');
+    bondDone = { id: bd.id, txt: schemeNote }; say(schemeNote);
+    renderSchemes();
   }
   /* the picked stratagem, with its one action (buy / take / put back) */
   function renderSchemeDetail() {
@@ -2541,7 +2565,8 @@
   /* v1.31.0 10회 모집 (대표님 12-29 "10개 한꺼번에 다다다다"): all ten come out on one board in the reveal frame, one card every
      110 ms in the order they were drawn, each popping with its grade's sound; the best card is lit last. No single
      big reveal and no grade steps first. Reduced motion (phone setting or 움직임 줄이기): the same board, cards fade in. */
-  var G_MULTI_STEP = 110, G_MULTI_AT = 160;
+  var FX_BOOST = 1.6;   // v1.34.0 (대표님 "이펙트 강화하시고"): sparks per hit
+  var G_MULTI_STEP = 110, G_MULTI_AT = 160, G_ORB_AT = 380, G_ORB_STEP = 150;
   function gachaMulti(rv, best, fresh, calm) {
     rv.className = 'g-reveal g-multi tier-' + best.tier + (REDUCED ? (calm ? ' is-calm' : '') : ' is-anim');
     $('gRecent').hidden = true;
@@ -2582,7 +2607,21 @@
     renderGacha();
     var m = document.querySelector('#gReveal .g-machine');
     gachaSkip = reveal;
-    if (res.length > 1) { sfx('roll'); gLater(520, reveal); return; }   // v1.31.0: ten at once, straight after one crank
+    if (res.length > 1) {   // v1.34.0 (대표님 "구슬 10개가 도르르 하고 나오게"): ten marbles roll out of the machine one by one, glowing in their grade's colour, then open together
+      sfx('roll');
+      var rvb = $('gReveal'), orbs = el('div', 'g-orbs'); orbs.setAttribute('aria-hidden', 'true');
+      res.forEach(function (r, i) {
+        var o = el('i', 'g-orb tier-' + r.tier), col = i % 5, row = Math.floor(i / 5);
+        o.style.setProperty('--fx', ((2 - col) * 64) + 'px'); o.style.setProperty('--fy', (-90 - row * 56) + 'px');
+        o.style.animationDelay = (G_ORB_AT + i * G_ORB_STEP) + 'ms';
+        orbs.appendChild(o);
+        gLater(G_ORB_AT + i * G_ORB_STEP + 380, function () { sfx('capDrop', r.tier); buzz(r.tier === 'legend' ? 24 : 5); });
+      });
+      rvb.appendChild(orbs); rvb.classList.add('has-orbs');
+      gLater(G_ORB_AT + res.length * G_ORB_STEP + 620, function () { orbs.classList.add('is-pop'); sfx('capPop', top); });
+      gLater(G_ORB_AT + res.length * G_ORB_STEP + 900, reveal);
+      return;
+    }
     /* 1 crank: the ticking roll; 2 the capsule drops and bounces twice */
     sfx('roll');
     gLater(700, function () { sfx('capDrop'); buzz(12); });
@@ -2984,7 +3023,7 @@
   var BOSS_SCALE = 1.18;
   var deployBtns = [], lastUi = {};
   var STEP = 1 / 30;
-  var FX_MAX = 180;   // v1.9.0: room for the specials' own pictures
+  var FX_MAX = 240;   // v1.9.0: room for the specials' own pictures; v1.34.0: more, for the stronger effects
 
   function yOf(ex) { return Y_TOP + (ex - E.LEFT_FRONT) * K; }
   function xOf(lane) { return 195 + (lane - 2) * LANE_X; }
@@ -3123,7 +3162,8 @@
       var art = framed(unitCanvas(sl.id, sl.nation, 'idle', false)), info = el('span', 'd-info');
       b.insertBefore(art, name); b.appendChild(info); info.appendChild(name);
       var cost = document.createElement('b'); cost.className = 'd-cost'; cost.textContent = String(sl.def.cost); info.appendChild(cost);
-      var lvl = document.createElement('span'); lvl.className = 'lv'; lvl.textContent = lvTxt(sl.id); art.appendChild(lvl);
+      /* v1.34.0 (대표님 "캐릭터를 다 가리네"): one small line in the corner, Lv10 and ★3 in place of ★★★ */
+      var lvl = document.createElement('span'); lvl.className = 'lv'; lvl.textContent = 'Lv' + lvOf(sl.id); if (starOf(sl.id)) lvl.appendChild(el('em', '', '★' + starOf(sl.id))); art.appendChild(lvl);
       var wait = document.createElement('span'); wait.className = 'wait'; wait.hidden = true; art.appendChild(wait);
       var bar = document.createElement('i'); bar.className = 'cdbar'; art.appendChild(bar);
       b.addEventListener('click', function () { tryDeploy(i); });
@@ -3701,8 +3741,9 @@
   }
   function sparks(x, y, col, n, speed) {
     if (REDUCED) return;
+    n = Math.round(n * FX_BOOST); speed = (speed || 60) * 1.25;   // v1.34.0 (대표님 "이펙트 강화"): more and faster sparks
     for (var i = 0; i < n; i++) {
-      var a = Math.random() * Math.PI * 2, v = (speed || 60) * (0.6 + Math.random() * 0.8);
+      var a = Math.random() * Math.PI * 2, v = speed * (0.6 + Math.random() * 0.8);
       add({ k: 'spark', x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, col: col, life: 0.3 + Math.random() * 0.15 });
     }
   }
@@ -5197,7 +5238,7 @@
         popText(g, s, t('streak', { n: f.n }), f.x, f.y - p * 14, f.n >= 4 ? 22 : 19, f.n >= 4 ? '#FF8A3A' : '#FFD24A', sc2);
       } else if (f.k === 'slash') {
         /* v1.29.0: a crescent swipe, thick in the middle, thin at both tips; it sweeps through then fades */
-        var sw = REDUCED ? 1 : Math.min(1, p / 0.45), sa = p > 0.5 ? Math.max(0, 1 - (p - 0.5) / 0.5) : 1, SR = (f.big ? 34 : 26) * s;
+        var sw = REDUCED ? 1 : Math.min(1, p / 0.45), sa = p > 0.5 ? Math.max(0, 1 - (p - 0.5) / 0.5) : 1, SR = (f.big ? 42 : 32) * s;   // v1.34.0: a quarter bigger
         g.save(); g.translate(f.x * s, f.y * s); g.rotate(f.tilt + (f.dir > 0 ? 0 : Math.PI)); g.scale(1, 0.55);
         var a0 = -2.2, a1 = a0 + 2.6 * sw;
         g.globalAlpha = sa;
@@ -5206,13 +5247,13 @@
         g.lineWidth = Math.max(1.5, 2 * s); g.strokeStyle = f.big ? '#FFD24A' : 'rgba(255, 241, 194, 0.9)'; g.stroke();
         g.restore(); g.globalAlpha = 1;
       } else if (f.k === 'kring') {
-        var kr = (10 + 30 * Math.min(1, p * 1.6)) * s;
+        var kr = (12 + 42 * Math.min(1, p * 1.6)) * s;   // v1.34.0: wider
         g.globalAlpha = Math.max(0, 1 - p); g.lineWidth = Math.max(2, 4 * s * (1 - p)); g.strokeStyle = '#FFE38A';
         g.beginPath(); g.ellipse(f.x * s, f.y * s, kr, kr * 0.6, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
       } else if (f.k === 'impact') {
         /* a comic 'pow': eight spikes, ink outline, white-hot middle; it pops out then shrinks away */
         var grow = REDUCED ? 1 : p < 0.3 ? 0.6 + p / 0.3 * 0.5 : 1.1 - (p - 0.3) * 0.5;
-        var R = (f.big ? 24 : 16) * grow, rI = R * 0.48, sp2 = 8;
+        var R = (f.big ? 31 : 21) * grow, rI = R * 0.48, sp2 = 8;   // v1.34.0: a third bigger
         g.globalAlpha = p > 0.6 ? Math.max(0, 1 - (p - 0.6) / 0.4) : 1;
         g.beginPath();
         for (var q2 = 0; q2 < sp2 * 2; q2++) {
@@ -5314,8 +5355,10 @@
         g.beginPath(); g.arc(f.x * s, f.y * s, 36 * s, sa + 0.3, sa + sweep * 0.9); g.stroke();
         g.lineCap = 'butt';
       } else if (f.k === 'spark') {
-        rect(g, s, f.x - 1, f.y - 1, 6, 6, INK);
-        rect(g, s, f.x, f.y, 4, 4, f.col);
+        var ga = g.globalAlpha; g.globalAlpha = ga * 0.45; g.fillStyle = f.col;   // v1.34.0: a soft glow round each spark, and the spark a size up
+        g.beginPath(); g.arc((f.x + 2.5) * s, (f.y + 2.5) * s, 7 * s, 0, Math.PI * 2); g.fill(); g.globalAlpha = ga;
+        rect(g, s, f.x - 1, f.y - 1, 7, 7, INK);
+        rect(g, s, f.x, f.y, 5, 5, f.col);
         rect(g, s, f.x + 1, f.y + 1, 2, 2, '#FFFFFF');   // v1.5.0: bigger, ink-edged
       } else if (f.k === 'debris') {
         rect(g, s, f.x - 1, f.y - 1, f.sz + 2, f.sz + 2, INK);

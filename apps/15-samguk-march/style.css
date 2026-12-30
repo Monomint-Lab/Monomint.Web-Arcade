@@ -2647,3 +2647,14 @@ html.mm-calm .scene-art .sc-fire, html.mm-calm .scene-art .sc-flag, html.mm-calm
 #stageList .stage-btn.is-on:not(.is-locked) * { color: #FFFFFF; }
 #stageList .stage-btn.is-on:not(.is-locked)::before { top: -20px; margin-left: -9px; border-width: 9px; border-top-width: 12px; border-top-color: #E0261A; filter: drop-shadow(0 0 1.5px #FFFFFF); }
 html.mm-calm #stageList .stage-btn.is-on:not(.is-locked) { transform: translate(-50%, -50%) scale(1.24); }
+/* v1.33.1 장수 강화: ▲ on a card that can level or evolve now, the entry in 강화, the link in 편성 */
+.u-card .up-mark { position: absolute; top: 30px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--ink); border-radius: 50%; background: #3FB45A; color: #FFFFFF; font-size: 12px; font-weight: 900; line-height: 1; }
+.camp-link--up.has-up { border-color: #2E8F35; }
+.camp-link--up.has-up .hub-sub { color: #2E7D3A; }
+.prep-up { display: block; margin: 6px 0 0 auto; min-height: 44px; font-size: 16px; font-weight: 900; }
+.collect[hidden] { display: none; }
+.detail .up-head { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; }
+.detail .up-head b { color: var(--ink); font-size: 22px; font-weight: 900; }
+.detail .up-head span { color: var(--sub); font-size: 15px; font-weight: 900; }
+.detail .up-head em { margin-left: auto; color: #8A5A00; font-size: 15px; font-style: normal; font-weight: 900; }
+.detail .up-head + .lv-box, .detail .up-head ~ .hc--detail { margin-top: 10px; }

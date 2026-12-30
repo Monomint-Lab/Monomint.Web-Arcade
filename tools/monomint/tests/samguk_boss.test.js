@@ -203,7 +203,7 @@ test('v1.32.0: awakened flames and wings in the hero’s colour, soldier stages 
 });
 
 test('v1.33.0: an awakened hero is that hero’s own drawing made grander, with no shared horns or wings', () => {
-  assert.strictEqual(E.VERSION, '1.33.0');
+  assert.strictEqual(typeof E.VERSION, 'string');
   global.SamgukUnits = U;
   delete require.cache[require.resolve(path.join(APP, 'toon.js'))];
   const T = require(path.join(APP, 'toon.js'));
@@ -248,4 +248,20 @@ test('v1.33.0: 강화 and 설정 screens, the bottom menu, the phone back button
   global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D3 = window.MM_I18N;
   for (const k of ['nav.set', 'nav.setSub', 'campTitle', 'setTitle', 'set.lang', 'set.sound', 'set.vibe', 'set.fs']) assert.ok(D3.ko[k] && D3.en[k], k);
   assert.strictEqual(D3.ko['nav.camp'], '강화');
+});
+
+test('v1.33.1: 장수 강화 inside 강화, reached from 편성', () => {
+  assert.strictEqual(E.VERSION, '1.33.1');
+  const H2 = fs.readFileSync(path.join(APP, 'index.html'), 'utf8'), G2 = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  const camp = H2.slice(H2.indexOf('id="campScreen"'), H2.indexOf('id="setScreen"'));
+  assert.ok(camp.indexOf('id="upBtn"') > 0 && camp.indexOf('id="upBtn"') < camp.indexOf('id="schemeBtn"'), '장수 강화 first in 강화');
+  const prep = H2.slice(H2.indexOf('id="prepScreen"'), H2.indexOf('id="rosterScreen"'));
+  assert.ok(prep.includes('id="prepUp"'), 'a 장수 강화 link in 편성');
+  assert.ok(G2.includes("more.addEventListener('click', function () { popClose(); openUp(id, 'prep'); });"), 'the hero bubble in 편성 goes to 장수 강화');
+  assert.ok(G2.includes("$('upBtn').addEventListener('click', function () { openUp(null, 'camp'); });") && G2.includes("else if (rosterFrom === 'camp') show('camp');"), '강화 opens it and back returns there');
+  assert.ok(G2.includes("(where !== 'codex' || rosterMode !== 'up' || rec.owned[x.d.id])"), 'only held heroes in 장수 강화');
+  assert.ok(G2.includes("if (have && canUp(d.id))") && G2.includes('function canUp(id)'), 'a mark on who can go up now');
+  assert.ok(/function drawMap\(dt\) \{\n    if \(!mapCv\) return;/.test(G2), 'no preview canvas, no error on resize');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D4 = window.MM_I18N;
+  for (const k of ['upTitle', 'upHint', 'upCan', 'upLine', 'upNone', 'ppUp', 'prepUp']) assert.ok(D4.ko[k] && D4.en[k], k);
 });

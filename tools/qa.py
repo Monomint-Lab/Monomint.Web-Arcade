@@ -47,8 +47,8 @@ PAGES = (
     {"path": "apps/04-quick-decision/lunch-roulette/", "label": "/apps/04-quick-decision/lunch-roulette/", "pill": "v1.5.3"},
     {"path": "apps/04-quick-decision/weekend-roulette/", "label": "/apps/04-quick-decision/weekend-roulette/", "pill": "v1.5.3"},
     {"path": "apps/04-quick-decision/yes-or-no-coin/", "label": "/apps/04-quick-decision/yes-or-no-coin/", "pill": "v1.5.3"},
-    {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.4.0"},
-    {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.4.0"},
+    {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.5.0"},
+    {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.5.0"},
     {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.4.0"},
     {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.4.0"},
     {"path": "apps/09-mint-runner/", "label": "/apps/09-mint-runner/", "pill": "v1.1.0"},
@@ -580,6 +580,40 @@ JS_SEQMEM = r"""
   return {phase: m.phase, level: m.level, sequence: m.sequence, best: m.best, chances: m.chances,
           grid: m.grid, tiles: m.tileCount};
 }
+"""
+
+# v1.5.0: 07 첫 진입 오프닝(전체 화면 무한 루프) 상태 — 열림·타일 25·빛가루·스크롤 잠금·버튼 44px·문구.
+JS_SEQMEM_OPENING = r"""
+() => {
+  const o = document.getElementById('opening');
+  const op = window.SeqMemOpening;
+  if (!o || !op) return null;
+  const st = document.getElementById('openStart').getBoundingClientRect();
+  const sk = document.getElementById('openSkip').getBoundingClientRect();
+  const app = document.querySelector('.app');
+  return {open: op.isOpen(), hidden: o.hidden, tiles: op.tiles, dust: op.dust,
+    sw: o.scrollWidth, sh: o.scrollHeight, vw: innerWidth, vh: innerHeight,
+    startH: Math.round(st.height), skipH: Math.round(sk.height), skipW: Math.round(sk.width),
+    locked: document.documentElement.classList.contains('so-open-lock'),
+    inert: !!app && app.hasAttribute('inert'),
+    title: document.getElementById('openTitle').textContent.trim(),
+    startText: document.getElementById('openStart').textContent.trim(),
+    skipText: document.getElementById('openSkip').textContent.trim()};
+}
+"""
+
+# v1.5.0 소리 가드: AudioContext 생성 횟수를 센다(손대기 전·음소거 상태에서 0회인지).
+JS_AC_COUNT = r"""
+(() => {
+  window.__acCount = 0;
+  const Orig = window.AudioContext || window.webkitAudioContext;
+  if (Orig) {
+    function Counted() { window.__acCount += 1; return new Orig(); }
+    Counted.prototype = Orig.prototype;
+    window.AudioContext = Counted;
+    window.webkitAudioContext = Counted;
+  }
+})();
 """
 
 JS_GRID_PROBE = r"""
@@ -1713,6 +1747,11 @@ def run(live=False):
                 sq["idle"] = page.evaluate(JS_SEQMEM)
                 sq["h1"] = page.locator("h1").first.inner_text().strip()
                 sq["startText"] = page.locator("#startBtn").inner_text().strip()
+                # v1.5.0: 첫 진입 오프닝(전체 화면)을 재고, 실사용처럼 건너뛰기로 닫은 뒤 시작한다.
+                sq["opening"] = page.evaluate(JS_SEQMEM_OPENING)
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                sq["openingClosed"] = page.evaluate("() => ({open: window.SeqMemOpening.isOpen(), locked: document.documentElement.classList.contains('so-open-lock'), inert: document.querySelector('.app').hasAttribute('inert')})")
                 page.locator("#startBtn").click()
                 page.wait_for_timeout(120)
                 sq["afterStart"] = page.evaluate(JS_SEQMEM)
@@ -1742,6 +1781,7 @@ def run(live=False):
                 page.wait_for_timeout(400)
                 sq["hudBest"] = page.locator("#bestVal").inner_text().strip()
                 sq["reload"] = page.evaluate(JS_SEQMEM)
+                sq["reloadOpening"] = page.evaluate("() => ({open: !!(window.SeqMemOpening && window.SeqMemOpening.isOpen()), hidden: document.getElementById('opening').hidden})")
                 # the board itself gets harder: 3×3 → 4×4 → 5×5, measured at
                 # 390 and 320 so a wider grid never costs the 44px tap target.
                 sq["difficulty"] = page.evaluate(
@@ -1775,6 +1815,31 @@ def run(live=False):
             over = sq.get("over") or {}
             if sq.get("startText") and sq["startText"] != "시작하기":
                 failures.append("SEQMEM: start button reads %r, expected '시작하기'" % sq["startText"])
+                sq_ok = False
+            sqop = sq.get("opening")
+            if not sqop or not sqop.get("open") or sqop.get("hidden") or sqop.get("tiles") != 25 or (sqop.get("dust") or 0) < 12:
+                failures.append("SEQMEM opening: first visit did not show the opening (%s)" % sqop)
+                sq_ok = False
+            else:
+                if not sqop.get("locked") or not sqop.get("inert"):
+                    failures.append("SEQMEM opening: scroll lock / inert missing (%s)" % sqop)
+                    sq_ok = False
+                if (sqop.get("sw") or 0) > (sqop.get("vw") or 0) + 1 or (sqop.get("sh") or 0) > (sqop.get("vh") or 0) + 1:
+                    failures.append("SEQMEM opening: overflows the viewport (%sx%s in %sx%s)" % (sqop.get("sw"), sqop.get("sh"), sqop.get("vw"), sqop.get("vh")))
+                    sq_ok = False
+                if min(sqop.get("startH") or 0, sqop.get("skipH") or 0, sqop.get("skipW") or 0) < 44:
+                    failures.append("SEQMEM opening: tap target under 44px (start %s / skip %sx%s)" % (sqop.get("startH"), sqop.get("skipW"), sqop.get("skipH")))
+                    sq_ok = False
+                if sqop.get("title") != "순서 기억" or sqop.get("startText") != "시작하기" or sqop.get("skipText") != "건너뛰기":
+                    failures.append("SEQMEM opening: copy reads %r / %r / %r" % (sqop.get("title"), sqop.get("startText"), sqop.get("skipText")))
+                    sq_ok = False
+            sqoc = sq.get("openingClosed") or {}
+            if sqoc.get("open") or sqoc.get("locked") or sqoc.get("inert"):
+                failures.append("SEQMEM opening: skip did not close the opening and release the lock (%s)" % sqoc)
+                sq_ok = False
+            sqro = sq.get("reloadOpening") or {}
+            if sqro.get("open") or not sqro.get("hidden"):
+                failures.append("SEQMEM opening: it showed again in the same session after reload (%s)" % sqro)
                 sq_ok = False
             if sq.get("idle") is not None and idle.get("phase") != "idle":
                 failures.append("SEQMEM: page did not start idle (phase=%s)" % idle.get("phase"))
@@ -1871,8 +1936,11 @@ def run(live=False):
             try:
                 page.goto(base + SEQ_PATH + "?lang=en", wait_until="load", timeout=30000)
                 page.wait_for_timeout(400)
+                sq_en["opening"] = page.evaluate(JS_SEQMEM_OPENING)
                 sq_en["h1"] = page.locator("h1").first.inner_text().strip()
                 sq_en["startText"] = page.locator("#startBtn").inner_text().strip()
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
                 page.locator("#startBtn").click()
                 # v1.2.0: level 1 shows slowly (0.9s lead-in + 3 × (0.65s light + 0.30s gap)).
                 page.wait_for_function("() => window.__seqmem && window.__seqmem.phase === 'input'", timeout=6500)
@@ -1887,6 +1955,9 @@ def run(live=False):
                 failures.append("SEQMEM en: could not observe (%s)" % short_err(str(e)))
             if sq_en.get("h1") != "Remember the order.":
                 failures.append("SEQMEM en: H1 reads %r" % sq_en.get("h1"))
+            eop = sq_en.get("opening") or {}
+            if not eop.get("open") or eop.get("title") != "Sequence Memory" or eop.get("startText") != "Start" or eop.get("skipText") != "Skip":
+                failures.append("SEQMEM en opening: %s" % eop)
             if sq_en.get("startText") != "Start":
                 failures.append("SEQMEM en: start button reads %r" % sq_en.get("startText"))
             if not (sq_en.get("card") or "").startswith("Reached level"):
@@ -1904,17 +1975,67 @@ def run(live=False):
             page = ctx.new_page()
             try:
                 page.goto(base + SEQ_PATH, wait_until="load", timeout=30000)
+                sq_rm["opening"] = page.evaluate(JS_SEQMEM_OPENING)
+                sq_rm["anim"] = page.evaluate("() => ({tile: getComputedStyle(document.querySelector('.so-tile')).animationName, title: getComputedStyle(document.querySelector('.so-open-title')).animationName, mote: getComputedStyle(document.querySelector('.so-mote')).animationName})")
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
                 page.locator("#startBtn").click()
                 page.wait_for_function("() => !!document.querySelector('.tile.is-lit')", timeout=4000)
                 sq_rm["dur"] = page.evaluate("() => getComputedStyle(document.querySelector('.tile.is-lit')).transitionDuration")
                 sq_rm["dot"] = page.evaluate("() => getComputedStyle(document.querySelector('.tile.is-lit .dot')).transitionDuration")
             except Exception as e:
                 failures.append("SEQMEM reduced-motion: could not observe (%s)" % short_err(str(e)))
+            rmop = sq_rm.get("opening") or {}
+            rm_anim = sq_rm.get("anim") or {}
+            if not rmop.get("open") or rm_anim.get("tile") != "none" or rm_anim.get("title") != "none" or rm_anim.get("mote") != "none":
+                failures.append("SEQMEM reduced-motion: opening motion not stopped (%s / %s)" % (rmop, rm_anim))
+                sq_ok = False
             for name, val in (("tile", sq_rm.get("dur")), ("dot", sq_rm.get("dot"))):
                 parts = [p.strip() for p in (val or "").split(",") if p.strip()]
                 if not parts or any(float(p.replace("s", "")) > 0 for p in parts):
                     failures.append("SEQMEM reduced-motion: %s transition is %r" % (name, val))
                     sq_ok = False
+            page.close()
+            ctx.close()
+
+            # 4g-mute. v1.5.0 소리 가드: 손대기 전 AudioContext 0회,
+            #          저장된 음소거(muted=true)면 시작·탭을 해도 AudioContext 0회.
+            sq_mute = {}
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ctx.add_init_script(JS_AC_COUNT)
+            page = ctx.new_page()
+            sq_mute_errs = []
+            page.on("console", lambda m: sq_mute_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: sq_mute_errs.append(str(e)))
+            try:
+                page.goto(base + SEQ_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                sq_mute["beforeGesture"] = page.evaluate("() => window.__acCount")
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                page.evaluate("() => localStorage.setItem('monomint.seqmem.v1', JSON.stringify({best:0, plays:0, clears:0, muted:true}))")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(300)
+                sq_mute["mutedBefore"] = page.evaluate("() => window.__seqmem.muted")
+                page.locator("#startBtn").click()
+                page.wait_for_function("() => window.__seqmem.phase === 'input'", timeout=6500)
+                page.evaluate("() => { const m = window.__seqmem; m.tap((m.sequence[0] + 1) % 9); }")
+                page.wait_for_function("() => window.__seqmem.phase === 'retry'", timeout=3000)
+                sq_mute["muted"] = page.evaluate("() => ({muted: window.__seqmem.muted, ac: window.__acCount, bgm: window.__seqmem.bgm})")
+            except Exception as e:
+                failures.append("SEQMEM mute guard: could not observe (%s)" % short_err(str(e)))
+                sq_ok = False
+            if sq_mute.get("beforeGesture") != 0:
+                failures.append("SEQMEM audio: AudioContext was created before a user gesture (%s)" % sq_mute.get("beforeGesture"))
+                sq_ok = False
+            sqmm = sq_mute.get("muted") or {}
+            if sq_mute.get("mutedBefore") is not True or sqmm.get("muted") is not True or sqmm.get("ac") != 0 or sqmm.get("bgm") is not False:
+                failures.append("SEQMEM muted: sound guard failed (%s / %s)" % (sq_mute.get("mutedBefore"), sqmm))
+                sq_ok = False
+            if sq_mute_errs:
+                failures.append("SEQMEM mute guard: %d console/page error(s): %s" % (len(sq_mute_errs), short_err(sq_mute_errs[0])))
+                sq_ok = False
+            sq["mute"] = sq_mute
             page.close()
             ctx.close()
 

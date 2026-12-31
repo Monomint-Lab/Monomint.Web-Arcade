@@ -443,7 +443,7 @@ test('v1.36.0: opening speech bubbles for all 180 battles, a mood for each kingd
 });
 
 test('v1.37.0: the opening is the 24-second video (대표님 "오프닝 교체야"), with skip, sound and the drawn scenes as a fallback', () => {
-  assert.strictEqual(E.VERSION, '1.37.0');
+  assert.strictEqual(typeof E.VERSION, 'string');
   const V = path.join(APP, 'opening.mp4'), buf = fs.readFileSync(V);
   assert.ok(buf.length > 1e6 && buf.length < 8e6, 'one small video file: ' + buf.length);
   assert.strictEqual(buf.toString('latin1', 4, 8), 'ftyp');
@@ -456,4 +456,17 @@ test('v1.37.0: the opening is the 24-second video (대표님 "오프닝 교체�
   assert.ok(/v\.muted = true; soundBtn\(\);/.test(G), 'muted with a sound button when the phone blocks sound');
   global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D4 = window.MM_I18N;
   for (const k of ['opv.label', 'opv.soundOn', 'opv.soundOff']) assert.ok(D4.ko[k] && D4.en[k], k);
+});
+
+test('v1.38.0: three story tabs, 촉 · 위 · 오, on the start screen (대표님 "촉, 위 오로만 구분해서 메인 메뉴판에")', () => {
+  assert.strictEqual(E.VERSION, '1.38.0');
+  const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
+  const tabs = H.slice(H.indexOf('<div class="ev-tabs ev-tabs--3"'), H.indexOf('</div>', H.indexOf('<div class="ev-tabs ev-tabs--3"')));
+  assert.deepStrictEqual((tabs.match(/id="tab(?:Main|Wei|Wu)"/g) || []), ['id="tabMain"', 'id="tabWei"', 'id="tabWu"'], 'exactly three tabs, in order');
+  assert.ok(!H.includes('id="facPick"') && !H.includes('id="facSwap"'), 'no side-pick cards or swap link');
+  assert.ok(/\.ev-tabs--3 \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/.test(C));
+  assert.ok(/function renderEvTabs\(\) \{/.test(G) && /setFac\(f\); \}\); \}\);/.test(G), 'a 위·오 tab opens its story straight away');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D5 = window.MM_I18N;
+  assert.strictEqual(D5.ko['ev.tabMain'], '촉 이야기'); assert.strictEqual(D5.ko['ev.tabWei'], '위 이야기'); assert.strictEqual(D5.ko['ev.tabWu'], '오 이야기');
+  assert.strictEqual(D5.en['ev.tabMain'], 'Shu story'); assert.ok(D5.en['ev.tabSub'].includes('{n}'));
 });

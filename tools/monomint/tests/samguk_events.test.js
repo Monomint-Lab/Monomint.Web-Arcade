@@ -85,15 +85,16 @@ test('events: they open after Hefei, keep their own stars, and the chosen side c
 });
 
 test('events: tabs, side cards and swap button are 44px and every place has KO/EN words', () => {
-  for (const id of ['tabMain', 'tabEv', 'facPick', 'fac-wei', 'fac-wu', 'facSwap', 'resultGift']) assert.ok(H.includes('id="' + id + '"'), id);
+  for (const id of ['tabMain', 'tabWei', 'tabWu', 'resultGift']) assert.ok(H.includes('id="' + id + '"'), id);   // v1.38.0 three kingdom tabs, no pick cards
+  for (const id of ['tabEv', 'facPick', 'facSwap']) assert.ok(!H.includes('id="' + id + '"'), 'gone: ' + id);
   const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
-  assert.ok(/\.ev-tab \{[^}]*min-height: 48px;/.test(C) && /\.fac-card \{[^}]*min-height: 76px;/.test(C));
+  assert.ok(/\.ev-tab \{[^}]*min-height: 48px;/.test(C) && /\.ev-tabs--3 \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/.test(C));
   for (const lang of ['ko', 'en']) {
     for (const st of EV) for (const k of ['stage.' + st.n, 'stage.' + st.n + '.foe', 'stage.' + st.n + '.note', 'stage.' + st.n + '.more', 'castle.' + st.castle,
       'story.' + st.n + '.1', 'story.' + st.n + '.2', 'story.' + st.n + '.3']) assert.ok(D[lang][k], lang + ' ' + k);
     for (const f of ['wei', 'wu']) for (let c = 1; c <= 5; c++) assert.ok(D[lang]['evch.' + f + '.' + c], lang + ' evch.' + f + '.' + c);
-    for (const k of ['ev.tabMain', 'ev.tabEv', 'ev.lockShort', 'ev.pickShort', 'ev.locked', 'ev.pickQ', 'ev.route.wei', 'ev.route.wu',
-      'ev.card.wei', 'ev.card.wu', 'ev.cardProg', 'ev.title', 'ev.next', 'ev.swap', 'ev.gift', 'evNo', 'evAllClear', 'a11y.evTabs']) assert.ok(D[lang][k], lang + ' ' + k);
+    for (const k of ['ev.tabMain', 'ev.tabWei', 'ev.tabWu', 'ev.tabSub', 'ev.lockShort', 'ev.locked', 'ev.route.wei', 'ev.route.wu',
+      'ev.title', 'ev.next', 'ev.gift', 'evNo', 'evAllClear', 'a11y.evTabs']) assert.ok(D[lang][k], lang + ' ' + k);
   }
 });
 

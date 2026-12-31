@@ -1363,31 +1363,20 @@
   $('tabMain').addEventListener('click', function () { setTab('main'); });
   $('chPrev').addEventListener('click', function () { goChapter(-1); });   // v1.19.0
   $('chNext').addEventListener('click', function () { goChapter(1); });
-  $('tabEv').addEventListener('click', function () { setTab('ev'); });
-  $('facSwap').addEventListener('click', function () { setFac(''); });
-  ['wei', 'wu'].forEach(function (f) { $('fac-' + f).addEventListener('click', function () { setFac(f); }); });
-  function renderEvTabs(picking) {
-    var open = evOpen(), ev = rec.tab === 'ev' && open;
-    [['tabMain', !ev], ['tabEv', ev]].forEach(function (p) {
-      var b = $(p[0]); b.classList.toggle('is-on', p[1]); b.setAttribute('aria-selected', p[1] ? 'true' : 'false');
+  /* v1.38.0 (대표님 12-31 "메뉴도 촉, 위, 오 이야기로 나눠서 들어가야함"): three tabs, one per kingdom. A tab opens its
+     own story straight away (no side-pick cards, no swap link); each keeps its own place and stars. 위·오 still open
+     once 합비 (the last place of 촉 chapter 1) is won, as before. */
+  ['wei', 'wu'].forEach(function (f) { $(f === 'wei' ? 'tabWei' : 'tabWu').addEventListener('click', function () { if (!evOpen()) { setTab('ev'); return; } setFac(f); }); });
+  function renderEvTabs() {
+    var open = evOpen(), ev = evMode(), on = ev ? rec.fac : 'shu';
+    [['tabMain', 'shu'], ['tabWei', 'wei'], ['tabWu', 'wu']].forEach(function (p) {
+      var b = $(p[0]), sel = on === p[1]; b.classList.toggle('is-on', sel); b.setAttribute('aria-selected', sel ? 'true' : 'false');
+      if (p[1] === 'shu') return;
+      b.setAttribute('aria-disabled', open ? 'false' : 'true');
+      b.classList.toggle('is-locked', !open);
+      $(p[0] + 'Sub').textContent = open ? t('ev.tabSub', { n: stg(evSel[p[1]]).ch }) : t('ev.lockShort');
     });
-    var te = $('tabEv');
-    te.setAttribute('aria-disabled', open ? 'false' : 'true');
-    te.classList.toggle('is-locked', !open);
-    $('tabMainSub').textContent = t('ev.tabMainSub', { n: stg(mainSel).ch });   // v1.19.0: the chapter you are on
-    $('tabEvSub').textContent = open ? (rec.fac ? lbl(U.NATIONS[rec.fac]) : t('ev.pickShort')) : t('ev.lockShort');
-    $('facPick').hidden = !picking;
-    $('facSwap').hidden = !(ev && rec.fac);
-    if (picking) ['wei', 'wu'].forEach(function (f) {
-      var r = ROUTES[f], got = EV_STAGES.filter(function (q) { return q.ev === f && rec.stars[q.n]; }).length;
-      $('fac-' + f + '-t').textContent = t('ev.route.' + f);
-      $('fac-' + f + '-d').textContent = t('ev.card.' + f, { from: r.from, to: r.to });
-      var all = EV_STAGES.filter(function (q) { return q.ev === f; }).length;
-      $('fac-' + f + '-p').textContent = t('ev.cardProg', { n: got, all: all });
-      $('fac-' + f).setAttribute('aria-label', t('ev.route.' + f) + '. ' + t('ev.card.' + f, { from: r.from, to: r.to }) + ' ' + t('ev.cardProg', { n: got, all: all }));
-      var face = $('fac-' + f + '-f');
-      face.textContent = ''; face.appendChild(faceCanvas(r.lead, f, 52));
-    });
+    $('tabMainSub').textContent = t('ev.tabSub', { n: stg(mainSel).ch });   // the chapter you are on
   }
   /* v1.19.0: the chapter buttons under the map title. The next chapter opens once the last place of this one is
      cleared (the same rule as every stage: the one before it has a star) */
@@ -1554,8 +1543,8 @@
     renderAdmin();
     renderCodex();
     syncSel();
-    var ev = evMode(), picking = rec.tab === 'ev' && evOpen() && !rec.fac;
-    renderEvTabs(picking);
+    var ev = evMode(), picking = false;   // v1.38.0: no side-pick screen any more, a tab picks the kingdom
+    renderEvTabs();
     var list = $('stageList'), sel = stg(stageSel), chap = ev ? routeChap(sel) : CHAPTERS[sel.ch - 1];   // v1.36.0 위·오 roads have chapters too
     var shown = ev ? EV_STAGES.filter(function (st) { return st.ev === rec.fac && st.ch === sel.ch; }) : STAGES.filter(function (st) { return st.ch === sel.ch; });
     list.textContent = '';

@@ -1129,7 +1129,7 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.37.0',
+    VERSION: '1.38.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     EVO: EVO,

@@ -238,7 +238,7 @@ window.MM_I18N = {
     'castle.ruxu': '유수오',
 
     /* v1.18.0 세력 사건 */
-    'ev.tabMain': '본편', 'ev.tabMainSub': '촉 · {n}장',
+    'ev.tabMain': '촉 이야기', 'ev.tabMainSub': '촉 · {n}장', 'ev.tabWei': '위 이야기', 'ev.tabWu': '오 이야기', 'ev.tabSub': '{n}장',
     'ev.tabEv': '위·오 이야기', 'ev.lockShort': '합비를 깨면 열림', 'ev.pickShort': '위 · 오 고르기',
     'ev.locked': '위·오 이야기는 1장 마지막 합비를 깨면 열려요.',
     'ev.pickQ': '어느 쪽 이야기를 따라갈까요? 언제든 바꿀 수 있고, 깬 곳은 그대로 남아요.',
@@ -533,7 +533,7 @@ window.MM_I18N = {
     'castle.zhongzhou': '중주 모래섬', 'real.zhongzhou': '후베이성 징저우',
     'castle.zigui': '자귀 진채', 'real.zigui': '후베이성 쯔구이',
     'castle.zuzhong': '사중 둔전', 'real.zuzhong': '후베이성 난장',
-    'a11y.evTabs': '지도 고르기',
+    'a11y.evTabs': '이야기 고르기',
     'castle.chibi': '적벽 수채', 'castle.xiaoyao': '소요진', 'castle.dingjun': '정군산 진채', 'castle.fancheng': '번성',
     'castle.jieting': '가정 진채', 'castle.caoying': '조조의 대채', 'castle.gongan': '공안성', 'castle.yiling': '이릉 진채', 'castle.shiting': '석정 진채',
     /* v1.23.0 where each place is today */
@@ -1574,7 +1574,7 @@ window.MM_I18N = {
     'castle.ruxu': 'Ruxu Fort',
 
     /* v1.18.0 faction events */
-    'ev.tabMain': 'Story', 'ev.tabMainSub': 'Shu · Ch. {n}',
+    'ev.tabMain': 'Shu story', 'ev.tabMainSub': 'Shu · Ch. {n}', 'ev.tabWei': 'Wei story', 'ev.tabWu': 'Wu story', 'ev.tabSub': 'Ch. {n}',
     'ev.tabEv': 'Wei & Wu stories', 'ev.lockShort': 'Opens after Hefei', 'ev.pickShort': 'Pick Wei or Wu',
     'ev.locked': 'The Wei and Wu stories open once you win Hefei, the last place of chapter 1.',
     'ev.pickQ': 'Whose story do you want to follow? You can switch any time, and cleared places stay cleared.',
@@ -1869,7 +1869,7 @@ window.MM_I18N = {
     'castle.zhongzhou': 'Zhongzhou Sandbar', 'real.zhongzhou': 'Jingzhou, Hubei',
     'castle.zigui': 'Zigui Camp', 'real.zigui': 'Zigui, Hubei',
     'castle.zuzhong': 'Zuzhong Farms', 'real.zuzhong': 'Nanzhang, Hubei',
-    'a11y.evTabs': 'Pick a map',
+    'a11y.evTabs': 'Pick a story',
     'castle.chibi': 'Red Cliffs Moorings', 'castle.xiaoyao': 'Xiaoyao Ford', 'castle.dingjun': 'Dingjun Camp', 'castle.fancheng': 'Fancheng',
     'castle.jieting': 'Jieting Camp', 'castle.caoying': 'Cao Cao\'s Camp', 'castle.gongan': 'Gong\'an', 'castle.yiling': 'Yiling Camp', 'castle.shiting': 'Shiting Camp',
     /* v1.23.0 where each place is today */

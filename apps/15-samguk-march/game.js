@@ -2311,7 +2311,7 @@
     return r;
   }
   function bondLineText(team, hint) {
-    var bs = E.bondsOf(team);
+    var bs = E.bondsActive(team).filter(function (x) { return x.on; });   // v1.35.0: only the bonds in use
     if (!bs.length) return hint ? t('bondNone') : '';
     return t('bondLine', { list: bs.map(function (b) { return t('bond.' + b.id) + ' (' + bondFx(b.bond) + ')'; }).join(', ') });
   }
@@ -2347,12 +2347,12 @@
     var bl = $('bondList');
     bl.textContent = '';
     var reach = {};
-    E.bondsOf(rec.team).forEach(function (x) { reach[x.id] = x; });
+    E.bondsActive(rec.team).forEach(function (x) { reach[x.id] = x; });   // v1.35.0: reached, and on or outshone
     E.BONDS.forEach(function (bd, bi) {
       var row = document.createElement('button');
       row.type = 'button';
-      var got = reach[bd.id], on = !!got;
-      row.className = 'b-card' + (on ? ' is-on' : '');
+      var got = reach[bd.id], on = !!(got && got.on), dim = !!(got && !got.on);
+      row.className = 'b-card' + (on ? ' is-on' : '') + (dim ? ' is-off' : '');
       var head = document.createElement('span'); head.className = 'b-head';
       var h = document.createElement('b'); h.className = 'b-name'; h.textContent = t('bond.' + bd.id); head.appendChild(h);
       var men = document.createElement('span'); men.className = 'b-men'; men.textContent = t('bondMen', { n: bd.ids.length }); head.appendChild(men);
@@ -2360,7 +2360,7 @@
       var faces = document.createElement('span'); faces.className = 'b-faces';
       bd.ids.forEach(function (id) {
         var f = document.createElement('span'), inTeam = rec.team.indexOf(id) >= 0;
-        f.className = 'b-face nat-' + U.BY_ID[id].nation + (rec.owned[id] ? '' : ' is-locked') + (inTeam ? ' is-in' : '');
+        f.className = 'b-face nat-' + U.BY_ID[id].nation + (rec.owned[id] ? '' : ' is-locked') + (inTeam ? ' is-in' : '') + (inTeam && got && got.users.indexOf(id) < 0 ? ' is-other' : '');   // v1.35.0: in the team but using a stronger bond
         f.appendChild(faceCanvas(id, U.BY_ID[id].nation, 34));
         faces.appendChild(f);
       });
@@ -2376,7 +2376,7 @@
       row.setAttribute('aria-label', t('bond.' + bd.id) + (on ? ', ' + t('bondOnTag') : '') + ', ' + bd.ids.map(function (id) { return nm(U.BY_ID[id]); }).join(', ') + ', ' + bondSteps(bd).map(function (st) { return t('bondStep', { n: st.n, fx: bondFx(st.fx) }); }).join(', '));
       tipOn(row, function () { return bondTip(bd); });
       row.addEventListener('click', function () { bondApply(bd); });   // v1.34.0 (대표님): a tap puts the bond's heroes in the line-up
-      row.appendChild(el('span', 'b-go' + (bondDone && bondDone.id === bd.id ? ' is-done' : ''), bondDone && bondDone.id === bd.id ? bondDone.txt : t(on ? 'bondGoOn' : 'bondGo')));   // the result shows on the card itself, where the tap was
+      row.appendChild(el('span', 'b-go' + (bondDone && bondDone.id === bd.id ? ' is-done' : ''), bondDone && bondDone.id === bd.id ? bondDone.txt : t(on ? 'bondGoOn' : dim ? 'bondOff' : 'bondGo')));   // the result shows on the card itself, where the tap was
       stagger(row, E.SCHEME_IDS.length + bi);
       bl.appendChild(row);
     });
@@ -3637,7 +3637,7 @@
   }
   function bondTip(bd) {
     var need = bd.need && bd.need < bd.ids.length ? t('bondNeed', { n: bd.need }) : t('bondAll');
-    var got = E.bondsOf(rec.team).filter(function (x) { return x.id === bd.id; })[0], cur = got ? bondStepOf(bd, got.bond.n) : 0;
+    var got = E.bondsActive(rec.team).filter(function (x) { return x.id === bd.id && x.on; })[0], cur = got ? bondStepOf(bd, got.bond.n) : 0;
     var lines = [bd.ids.map(function (id) { return nm(U.BY_ID[id]) + (rec.owned[id] ? '' : ' (' + t('notOwned') + ')'); }).join(' · ')];
     bondSteps(bd).forEach(function (st) { lines.push({ t: t('bondStep', { n: st.n, fx: bondFx(st.fx) }) + (cur === st.n ? ' ✓' : ''), k: cur === st.n ? 'sp' : 'dim' }); });
     if (bd.steps) lines.push({ t: t('bondMore'), k: 'dim' });
@@ -5871,7 +5871,7 @@
         style: b ? b.enemyStyle : null,
         wxShifted: b ? b.wxShifted : false, field: stage ? stage.field : null, combo: b ? b.comboId : '',
         coach: !$('coachOv').hidden,
-        schemes: rec.slots.slice(), bonds: E.bondsOf(rec.team).map(function (x) { return x.id; }),
+        schemes: rec.slots.slice(), bonds: E.bondsActive(rec.team).filter(function (x) { return x.on; }).map(function (x) { return x.id; }),
         schemeUsed: b ? [b.sides[0].schemesUsed, b.sides[1].schemesUsed] : null,
         schemeWait: b && b.sides[0].schemes[0] ? schemeWaitOf(b.sides[0].schemes[0]) : null,
         spd: rec.spd, auto: b ? b.isAuto(0) : rec.auto, dm: rec.dm ? JSON.parse(JSON.stringify(rec.dm)) : null,

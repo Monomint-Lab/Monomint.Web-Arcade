@@ -2845,3 +2845,9 @@ html.mm-calm .g-orb { animation: none; opacity: 1; }
 .nat-wu .hc-lv { background: #9A2F25; }
 .hc-name { align-items: center; }
 .hc-awake { align-self: center; }
+/* v1.35.0 인연은 장수마다 가장 센 하나만: a bond outshone for all its members is dimmed and says so; a face in the
+   team that uses another bond is faded */
+.b-rule { margin: -4px 0 8px; color: var(--sub); font-size: 13px; font-weight: 700; }
+.b-card.is-off { opacity: .78; }
+.b-card.is-off .b-go { color: #8A6A20; }
+.b-face.is-other { opacity: .5; }

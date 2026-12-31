@@ -341,6 +341,24 @@
     return out;
   }
 
+  /* v1.35.0 (대표님 "중복이면 그중 제일 센 거 하나만"): a hero in several bonds takes only the strongest of them
+     (hp + atk + food + fire + sp, ties to the bigger bond, then the first listed). A bond is on when it is the
+     strongest for at least one of its members; its team-wide part (food, fire, special charge) counts once then, and
+     its hp and atk go only to the members that took it. Each reached bond comes back with on and users. */
+  function bondPower(fx) { var p = 0; for (var i = 0; i < BOND_FX.length; i++) p += fx[BOND_FX[i]] || 0; return p; }
+  function bondsActive(ids) {
+    var all = bondsOf(ids), best = {};
+    for (var b = 0; b < all.length; b++) {
+      all[b].users = []; all[b].on = false;
+      for (var m = 0; m < all[b].members.length; m++) {
+        var id = all[b].members[m], cur = best[id];
+        if (!cur || bondPower(all[b].bond) > bondPower(cur.bond) + 1e-9 || (Math.abs(bondPower(all[b].bond) - bondPower(cur.bond)) < 1e-9 && all[b].members.length > cur.members.length)) best[id] = all[b];
+      }
+    }
+    for (var h in best) { best[h].users.push(h); best[h].on = true; }
+    return all;
+  }
+
   var REVIVE_AT = 0.3, REVIVE_S = 60;
   function farmRate(lv) { return FOOD_RATE * (1 + 0.2 * (lv - 1)); }
   function farmCost(lv) { return 40 * lv; }          // Lv2 → 3 costs 80 (plan mockup)
@@ -394,11 +412,11 @@
       slots.push({ id: d.id, def: d, nation: nation, cd: d.cd * cdMul, ready: 0 });
     }
     opts.keep = KEEP[opts.keep] ? opts.keep : 1;
-    var bonds = bondsOf(ids), bHp = {}, bAtk = {}, food = 0, fire = 0, spB = 0;
+    var bonds = bondsActive(ids).filter(function (x) { return x.on; }), bHp = {}, bAtk = {}, food = 0, fire = 0, spB = 0;
     for (var b = 0; b < bonds.length; b++) {
       var bd = bonds[b].bond;
-      for (var m = 0; m < bonds[b].members.length; m++) {
-        var id = bonds[b].members[m];
+      for (var m = 0; m < bonds[b].users.length; m++) {   /* v1.35.0: only the members that took this bond */
+        var id = bonds[b].users[m];
         bHp[id] = (bHp[id] || 0) + (bd.hp || 0); bAtk[id] = (bAtk[id] || 0) + (bd.atk || 0);
       }
       food += bd.food || 0; fire += bd.fire || 0; spB += bd.sp || 0;
@@ -1610,6 +1628,6 @@
     ROUND_S: ROUND_S, CANNON_S: CANNON_S, CANNON_FLY: CANNON_FLY, FARM_MAX: FARM_MAX, CASTLE_HP: CASTLE_HP,
     KEEP: KEEP, KEEP_MAX: KEEP_MAX, keepCost: keepCost, keepFromOld: keepFromOld, FIELD_CAP: FIELD_CAP,
     SCHEMES: SCHEMES, SCHEME_IDS: SCHEME_IDS, SCHEME_SLOTS: SCHEME_SLOTS, SCHEME_READY: SCHEME_READY,
-    BONDS: BONDS, bondsOf: bondsOf, bondAt: bondAt
+    BONDS: BONDS, bondsOf: bondsOf, bondsActive: bondsActive, bondPower: bondPower, bondAt: bondAt
   };
 });

@@ -396,3 +396,22 @@ test('v1.34.2: the 전설 cards are back to the v1.33.4 look (대표님 "당초�
   assert.ok(/\.nat-shu \.nm-tag \{ background: #2F6B3A; \}/.test(C) && /\.nat-wu \.hc-lv \{ background: #9A2F25; \}/.test(C), 'nation colours');
   assert.ok(/el\('em', 'hc-lv', 'Lv' \+ lv\)/.test(G) && /\.hc-lv i \{ display: block;/.test(C), 'Lv over the stars');
 });
+
+test('v1.35.0: a hero in several bonds takes only the strongest (대표님 "중복이면 제일 센 거 하나만")', () => {
+  assert.strictEqual(E.VERSION, '1.35.0');
+  const team = ['liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'guanping', 'guanxing'];
+  const act = E.bondsActive(team), by = (id) => act.find((x) => x.id === id);
+  assert.ok(by('oath').on && by('tigers').on && by('guanclan').on, 'all three reached and each used by someone');
+  assert.deepStrictEqual(by('oath').users.sort(), ['guanyu', 'liubei', 'zhangfei'], 'guan yu and zhang fei take the oath (+20%) over three tigers (+10%)');
+  assert.deepStrictEqual(by('tigers').users, ['zhaoyun']);
+  const b = new E.Battle({ seed: 3, mine: team, theirs: ['spear'] }), s = b.sides[0];
+  assert.strictEqual(s.bondHp.guanyu, 0.1); assert.strictEqual(s.bondAtk.guanyu, 0.1);   // was hp 0.18, atk 0.25 stacked
+  assert.strictEqual(s.bondAtk.zhaoyun, 0.1); assert.strictEqual(s.bondHp.guanping, 0.08);
+  // a bond outshone for every member gives nothing, not even its team-wide part
+  const t2 = ['zhugeliang', 'pangtong', 'simayi'], a2 = E.bondsActive(t2);
+  assert.ok(a2.find((x) => x.id === 'rivals').on && a2.find((x) => x.id === 'phoenix').on, 'pang tong still uses phoenix');
+  assert.deepStrictEqual(a2.find((x) => x.id === 'phoenix').users, ['pangtong']);
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  assert.ok(/E\.bondsActive\(rec\.team\)\.forEach/.test(G) && /' is-off'/.test(G) && /' is-other'/.test(G), 'cards show on, outshone and faded faces');
+  assert.ok(H.includes('data-i18n="bondRule"'), 'the rule under the title');
+});

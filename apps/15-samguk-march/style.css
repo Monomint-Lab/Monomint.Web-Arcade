@@ -2740,39 +2740,9 @@ html.mm-calm #stageList .stage-btn.is-on:not(.is-locked) { transform: translate(
 .g-reveal.tier-legend .g-rays { background: radial-gradient(circle, rgba(255, 210, 74, .6) 0 22%, rgba(255, 210, 74, 0) 64%), repeating-radial-gradient(circle, rgba(255, 236, 160, 0) 0 30px, rgba(255, 236, 160, .3) 30px 32px); animation: none; }
 html.mm-calm .aw-rays { animation: none; }
 /* ---------- v1.33.5 전설 더 화려하게 (대표님), still no rays or stripes ----------
-   An evolved 전설 card gets a polished gold frame (a gold gradient in the border itself), a pearl sheen across it,
-   auspicious clouds along the bottom, more sparkles, jade gems in the four corners and a stronger two-layer glow, so
-   it reads apart from every other grade at a glance. The awakening window of a 전설 is gold-framed with clouds too. */
-.app .u-card.evo-t-legend, .app .slot.evo-t-legend, .app .hc.evo-t-legend .hc-art {
-  border: 3px solid transparent;
-  background:
-    radial-gradient(circle at 18% 22%, #FFFFFF 0 1.8px, transparent 2.6px) padding-box,
-    radial-gradient(circle at 82% 30%, #FFFFFF 0 1.6px, transparent 2.4px) padding-box,
-    radial-gradient(circle at 64% 14%, #FFFFFF 0 1.2px, transparent 2px) padding-box,
-    radial-gradient(circle at 34% 46%, #FFFBE6 0 1.2px, transparent 2px) padding-box,
-    radial-gradient(circle at 88% 58%, #FFFBE6 0 1.4px, transparent 2.2px) padding-box,
-    radial-gradient(circle at 12% 60%, #FFFFFF 0 1.4px, transparent 2.2px) padding-box,
-    radial-gradient(ellipse 26% 16% at 10% 100%, #FFFBEA 0 70%, rgba(255, 251, 234, 0) 72%) padding-box,
-    radial-gradient(ellipse 24% 20% at 32% 104%, #FFFBEA 0 70%, rgba(255, 251, 234, 0) 72%) padding-box,
-    radial-gradient(ellipse 26% 16% at 56% 101%, #FFFBEA 0 70%, rgba(255, 251, 234, 0) 72%) padding-box,
-    radial-gradient(ellipse 24% 20% at 80% 104%, #FFFBEA 0 70%, rgba(255, 251, 234, 0) 72%) padding-box,
-    radial-gradient(ellipse 22% 16% at 98% 100%, #FFFBEA 0 70%, rgba(255, 251, 234, 0) 72%) padding-box,
-    linear-gradient(115deg, rgba(255, 255, 255, 0) 28%, rgba(255, 214, 236, .45) 40%, rgba(206, 236, 255, .5) 50%, rgba(222, 255, 214, .45) 60%, rgba(255, 255, 255, 0) 72%) padding-box,
-    radial-gradient(ellipse 80% 60% at 50% 16%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 72%) padding-box,
-    linear-gradient(180deg, var(--e1) 0%, var(--e2) 100%) padding-box,   /* the step's colour stays (청록, 보라, 금빛) */
-    linear-gradient(135deg, #FFF6C0 0%, #D9A21A 22%, #FFF8D8 44%, #B8860B 64%, #FFE38A 82%, #C98A12 100%) border-box;
-  box-shadow: inset 0 0 0 1.5px #FFF6D2, inset 0 0 0 3px #C98A12, 0 0 0 1.5px #FFE38A, 0 0 10px 2px rgba(255, 196, 40, .8), 0 0 24px 4px rgba(255, 160, 20, .35);
-}
-.app .u-card.evo-t-legend::after, .app .slot.evo-t-legend::after, .app .hc.evo-t-legend .hc-art::after {
-  content: ''; position: absolute; inset: 1px; border-radius: inherit; pointer-events: none; z-index: -1;   /* under the badges and the name, over the card's own background */
-  background:
-    radial-gradient(circle at 7px 7px, #FFFFFF 0 1.2px, #3FD39A 1.8px 3.4px, #0E7A55 3.8px 4.6px, #F0C040 5px 6px, transparent 6.4px) top left / 14px 14px no-repeat,
-    radial-gradient(circle at 7px 7px, #FFFFFF 0 1.2px, #3FD39A 1.8px 3.4px, #0E7A55 3.8px 4.6px, #F0C040 5px 6px, transparent 6.4px) top right / 14px 14px no-repeat,
-    radial-gradient(circle at 7px 7px, #FFFFFF 0 1.2px, #3FD39A 1.8px 3.4px, #0E7A55 3.8px 4.6px, #F0C040 5px 6px, transparent 6.4px) bottom left / 14px 14px no-repeat,
-    radial-gradient(circle at 7px 7px, #FFFFFF 0 1.2px, #3FD39A 1.8px 3.4px, #0E7A55 3.8px 4.6px, #F0C040 5px 6px, transparent 6.4px) bottom right / 14px 14px no-repeat;
-}
-.app .u-card.evo-t-legend, .app .slot.evo-t-legend, .app .hc.evo-t-legend .hc-art { isolation: isolate; }
-.app .u-card.evo-t-legend b, .app .slot.evo-t-legend b { color: #5A3A00; text-shadow: 0 1px 0 #FFFFFF, 0 0 4px #FFFBEA; }
+   v1.34.2 (대표님 "생김새 이상해졌어, 당초가 더 나은 듯 돌려라"): the 전설 cards are back to the v1.33.4 look (the lattice,
+   sparkles and double gold frame above); the gold-gradient border, sheen, clouds and corner gems on the cards are gone.
+   The 전설 awakening window and the jewelled crown around awakened figures stay. */
 /* the awakening window: a 전설 gets a gold gradient frame, a deep gold sky with clouds, and a crown of light rings */
 .aw-card.aw-t-legend { border: 4px solid transparent; background: linear-gradient(var(--surface-1), var(--surface-1)) padding-box, linear-gradient(135deg, #FFF6C0, #D9A21A 25%, #FFF8D8 50%, #B8860B 72%, #FFE38A) border-box; box-shadow: 0 0 0 2px #FFE38A, 0 0 26px 6px rgba(255, 190, 40, .65); }
 .aw-t-legend .aw-art { background:

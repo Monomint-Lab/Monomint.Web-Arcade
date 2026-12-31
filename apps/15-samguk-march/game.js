@@ -742,8 +742,7 @@
         var d = U.BY_ID[id];
         b.className = 'slot nat-' + d.nation + (awake(id) ? ' is-awake' : '') + evoCls(id);
         b.appendChild(framed(unitCanvas(id, natOf(id, team), 'idle', true)));
-        var s = document.createElement('b'); s.textContent = nm(d); b.appendChild(s);
-        var lv = document.createElement('i'); lv.className = 'slot-lv'; lv.textContent = lvTxt(id); b.appendChild(lv);
+        b.appendChild(nameTag(id));
         b.setAttribute('aria-label', t('a11y.slot', { n: i + 1, name: nm(d) }));
         (function (uid, tm) { tipOn(b, function () { return unitTip(uid, natOf(uid, tm)); }); })(id, team);
       } else {
@@ -1842,7 +1841,7 @@
       b.className = 'u-card nat-' + d.nation + (inTeam ? ' is-in' : '') + (pick === d.id ? ' is-pick' : '') + (have ? '' : ' is-locked') + (have && awake(d.id) ? ' is-awake' : '') + evoCls(d.id);
       b.setAttribute('aria-pressed', pick === d.id ? 'true' : 'false');
       b.appendChild(unitCanvas(d.id, d.nation === 'any' ? natOf(d.id, draft.length ? draft : rec.team) : d.nation, 'idle', true));
-      var name = document.createElement('b'); name.textContent = nm(d); b.appendChild(name);
+      b.appendChild(nameTag(d.id, have));
       var tier = document.createElement('span');
       tier.className = 'tier tier--' + d.tier;
       tier.textContent = lbl(U.TIERS[d.tier]);
@@ -1990,6 +1989,13 @@
   /* 각성: shown once, at the moment a unit reaches the max level (a level is only gained once) */
   /* v1.27.0 장수 진화 */
   function starOf(id) { return (rec.star && rec.star[id]) || 0; }
+  /* v1.34.2 (대표님 "이렇게 보이는 게 좋더라, 편성에서나 강화에서도, 국가별 색상과 함께"): the name tag of the battle
+     cards, everywhere: the name in a band of its nation's colour, with Lv and the stars small beside it */
+  function nameTag(id, have) {
+    var g = el('span', 'nm-tag'); g.appendChild(el('span', 'd-nm', nm(U.BY_ID[id])));
+    if (have !== false) { var lv = el('i', 'd-lvs', 'Lv' + lvOf(id)); if (starOf(id)) lv.appendChild(el('em', '', '★'.repeat(starOf(id)))); g.appendChild(lv); }
+    return g;
+  }
   function lvTxt(id) { var n = starOf(id); return t('lv', { n: lvOf(id) }) + (n ? ' ' + '★'.repeat(n) : ''); }
   function starUp(id) {
     var d = U.BY_ID[id], n = starOf(id);
@@ -2756,8 +2762,8 @@
     var b = el('button', 'u-card u-card--bench nat-' + d.nation + (at >= 0 ? ' is-in' : '') + (rc ? ' is-rec' : '') + (prepSel === 'h:' + id ? ' is-pick' : '') + evoCls(id));
     b.type = 'button';
     b.appendChild(unitCanvas(id, natOf(id, rec.team), 'idle', true));
-    b.appendChild(el('b', '', nm(d)));
-    b.appendChild(el('span', 'tier tier--' + d.tier, lbl(U.TIERS[d.tier]) + ' · ' + lvTxt(id)));
+    b.appendChild(nameTag(id));
+    b.appendChild(el('span', 'tier tier--' + d.tier, lbl(U.TIERS[d.tier])));
     if (at >= 0) b.appendChild(el('span', 'in-mark', String(at + 1)));
     if (rc) b.appendChild(el('span', 'rec-mark', t('recMark')));
     b.setAttribute('aria-label', nm(d) + ', ' + lbl(U.TIERS[d.tier]) + ', ' + lvTxt(id) + (at >= 0 ? ', ' + t('a11y.inSlot', { n: at + 1 }) : '') + (rc ? ', ' + t('recMark') : ''));
@@ -2783,8 +2789,7 @@
         var d = U.BY_ID[id];
         b.className = 'slot nat-' + d.nation + (prepSel === 'h:' + id ? ' is-pick' : '') + (awake(id) ? ' is-awake' : '') + evoCls(id);
         b.appendChild(framed(unitCanvas(id, natOf(id, rec.team), 'idle', true)));
-        b.appendChild(el('b', '', nm(d)));
-        b.appendChild(el('i', 'slot-lv', lvTxt(id)));
+        b.appendChild(nameTag(id));
         if (rec.leads.indexOf(id) >= 0) b.appendChild(el('span', 'slot-sp', t('slotSp')));
         if (d.cls === good) b.appendChild(el('span', 'rec-mark rec-mark--slot', '▲'));
         b.setAttribute('aria-label', t('a11y.slot', { n: i + 1, name: nm(d) }) + (d.cls === good ? ', ' + t('recMark') : ''));
@@ -3568,7 +3573,7 @@
     top.appendChild(art);
     var body = el('div', 'hc-body');
     var name = el('b', 'hc-name', nm(d));
-    if (have) name.appendChild(el('em', 'hc-lv', lvTxt(id)));
+    if (have) { var hl = el('em', 'hc-lv', 'Lv' + lv); if (starOf(id)) hl.appendChild(el('i', '', '★'.repeat(starOf(id)))); name.appendChild(hl); }   // v1.34.2 (대표님): the nation's colour, Lv over the stars
     if (have && lv >= E.LV_MAX) name.appendChild(el('em', 'hc-awake', t('awake')));
     body.appendChild(name);
     var chips = el('div', 'hc-chips');

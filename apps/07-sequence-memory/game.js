@@ -1,6 +1,10 @@
-/* MonoMint · NO.07 순서 기억 — Game logic (v1.4.0)
+/* MonoMint · NO.07 순서 기억 — Game logic (v1.5.0)
    100% vanilla JS, 0 dependencies, localStorage only.
    Loop: idle → show → input → (clear | retry | over).
+
+   v1.5.0: 첫 진입 오프닝(opening.js)이 걷히며 'seqmem:opening-closed'를 보내면
+   「시작하기」였을 때 바로 첫 판을 시작하고, 집중용 BGM(audio.js)을 켭니다.
+   규칙·판정·점수·밸런스·저장 키(monomint.seqmem.v1)는 v1.4.0 그대로입니다.
 
    KO/EN: every dynamic string goes through the shared switch
    (../../assets/i18n.js); if that file is missing the Korean dictionary in
@@ -584,7 +588,7 @@
     save();
     fillStats();
     hideResult();
-    if (Sfx) Sfx.unlock();
+    if (Sfx) { Sfx.unlock(); if (Sfx.bgm) Sfx.bgm(true); }
     showSequence();
     track('game_start', { app: '07-sequence-memory' });
   }
@@ -798,7 +802,10 @@
   if (soundBtn) {
     soundBtn.addEventListener('click', function () {
       S.muted = !S.muted;
-      if (Sfx) { Sfx.unlock(); Sfx.setMuted(S.muted); }
+      if (Sfx) {
+        Sfx.setMuted(S.muted);
+        if (!S.muted) { Sfx.unlock(); if (Sfx.bgm) Sfx.bgm(true); }
+      }
       save();
       render();
     });
@@ -807,7 +814,10 @@
   if (optMute) {
     optMute.addEventListener('change', function () {
       S.muted = !!optMute.checked;
-      if (Sfx) Sfx.setMuted(S.muted);
+      if (Sfx) {
+        Sfx.setMuted(S.muted);
+        if (!S.muted) { Sfx.unlock(); if (Sfx.bgm) Sfx.bgm(true); }
+      }
       save();
       render();
     });
@@ -838,6 +848,12 @@
     }
   });
 
+  /* v1.5.0: 오프닝이 걷힐 때 — 「시작하기」였으면 바로 첫 판을 시작한다(대기 중일 때만). */
+  document.addEventListener('seqmem:opening-closed', function (e) {
+    var d = e && e.detail;
+    if (d && d.reason === 'start' && S.phase === 'idle') startRun();
+  });
+
   /* ---------- QA hook (no visible UI) ---------- */
   window.__seqmem = {
     get phase() { return S.phase; },
@@ -851,6 +867,8 @@
     get maxLen() { return S.maxLen; },
     get correct() { return S.correct; },
     get grade() { return gradeOf(S.lastReached || reachedNow()); },
+    get bgm() { return !!(Sfx && Sfx.isBgm && Sfx.isBgm()); },
+    get muted() { return S.muted; },
     /* difficultyAt(n): the board and timing level n is played at. */
     difficultyAt: function (level) {
       return {

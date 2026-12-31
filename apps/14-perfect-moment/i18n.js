@@ -1,4 +1,4 @@
-/* MonoMint · NO.14 딱 맞는 순간 — KO/EN dictionary (v1.2.0)
+/* MonoMint · NO.14 딱 맞는 순간 — KO/EN dictionary (v1.3.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -18,6 +18,15 @@ window.MM_I18N = {
     'a11y.judge': '{j}, {s}점',
     'a11y.judgeHint': '{j} {h}, {s}점',
     'a11y.over': '끝. {s}점',
+
+    'open.eyebrow': 'MONOMINT · NO.14',
+    'open.title': '딱 맞는 순간',
+    'open.sub': 'PERFECT MOMENT',
+    'open.lead': '황금빛 점이 민트 칸에 닿는 그 순간, 탭!',
+    'open.start': '시작하기',
+    'open.skip': '건너뛰기',
+    'open.never': '다시 안 보기',
+    'open.foot': 'PC는 Esc로 건너뛸 수 있어요',
 
     'h1': '딱 맞는 순간',
     'sub1': '빛나는 점이 초록 칸에 들어온 순간',
@@ -101,6 +110,15 @@ window.MM_I18N = {
     'a11y.judge': '{j}, {s} points',
     'a11y.judgeHint': '{j} {h}, {s} points',
     'a11y.over': 'Over. {s} points',
+
+    'open.eyebrow': 'MONOMINT · NO.14',
+    'open.title': 'Perfect Moment',
+    'open.sub': 'ONE TAP · ON TIME',
+    'open.lead': 'Tap the moment the golden dot meets the mint zone',
+    'open.start': 'Start',
+    'open.skip': 'Skip',
+    'open.never': "Don't show again",
+    'open.foot': 'On a computer, Esc skips',
 
     'h1': 'Perfect Moment',
     'sub1': 'The moment the glowing dot enters the green,',

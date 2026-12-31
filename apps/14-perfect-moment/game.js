@@ -1,4 +1,4 @@
-/* MonoMint · NO.14 딱 맞는 순간 — Game logic (v1.2.0)
+/* MonoMint · NO.14 딱 맞는 순간 — Game logic (v1.3.0)
    100% vanilla JS + inline SVG, 0 dependencies, localStorage only.
    Loop: idle → play (⇄ paused) → over.
 
@@ -27,6 +27,15 @@
      drops confetti, a gold flash and a NEW BEST! stamp
    · precision — every hit's angular error is kept in ms and px and reported
      on the result screen
+
+   v1.3.0 — design, opening and audio only (no rule, number, save key or
+   input change):
+   · the round BGM (audio.js v1.3.0) starts from the 시작/다시 하기/계속하기
+     click (a user gesture), stops on pause and on the result, and a MISS just
+     outside the green plays its own "so close" sound; FEVER lifts the loop
+   · the first-entry opening (opening.js) closes into #startBtn's own click,
+     so the round and its audio still begin inside the user's gesture
+   · the ring, HUD and buttons are redrawn as a glass dial (style.css v1.3.0)
 
    Angles are degrees, 0 = top, clockwise. KO/EN: every dynamic string goes
    through the shared switch (../../assets/i18n.js). */
@@ -494,6 +503,7 @@
     if (S.fever === on) return;
     S.fever = on;
     if (app && app.classList) app.classList.toggle('is-fever', on);
+    if (Sfx && Sfx.bgmFever) Sfx.bgmFever(on);
   }
 
   function setMood(n) {
@@ -624,7 +634,10 @@
       setFever(false);
       S.hearts = Math.max(0, S.hearts - 1);
       S.marks.push('m');
-      if (Sfx) Sfx.miss();
+      if (Sfx) {
+        if (absOff <= good + NEAR_MISS_BAND && Sfx.near) Sfx.near();
+        else Sfx.miss();
+      }
       buzz([30, 40, 30]);
       addSparks(hp.x, hp.y, '#FF6B8B', 5, 0.7);
       flashScreen('miss');
@@ -741,6 +754,7 @@
   function pause() {
     if (S.state !== 'play') return false;
     S.state = 'paused';
+    if (Sfx && Sfx.bgmStop) Sfx.bgmStop();
     pauseOv.hidden = false;
     if (ring && ring.classList) ring.classList.remove('is-near', 'is-in');
     if (playScreen && playScreen.classList) playScreen.classList.remove('is-near', 'is-in');
@@ -763,6 +777,7 @@
     S.endCause = cause;
     S.overAt = Date.now();
     pauseOv.hidden = true;
+    if (Sfx && Sfx.bgmStop) Sfx.bgmStop();
     clearFx();
     setFever(false);
     S.mood = 0;
@@ -1066,24 +1081,28 @@
   }
 
   startBtn.addEventListener('click', function () {
-    if (Sfx) Sfx.unlock();
+    if (Sfx) { Sfx.unlock(); if (Sfx.bgmStart) Sfx.bgmStart(); }
     startRound();
   });
   againBtn.addEventListener('click', function () {
     if (S.state === 'over' && Date.now() - S.overAt < AGAIN_MS) return;
-    if (Sfx) Sfx.unlock();
+    if (Sfx) { Sfx.unlock(); if (Sfx.bgmStart) Sfx.bgmStart(); }
     startRound();
     track('again', { app: APP });
   });
   pauseBtn.addEventListener('click', function () { pause(); });
-  resumeBtn.addEventListener('click', function () { resume(); });
+  resumeBtn.addEventListener('click', function () {
+    if (Sfx) { Sfx.unlock(); if (Sfx.bgmStart) Sfx.bgmStart(); }
+    resume();
+  });
   quitBtn.addEventListener('click', function () { end('quit'); });
   shareBtn.addEventListener('click', shareResult);
 
   if (soundBtn) {
     soundBtn.addEventListener('click', function () {
       S.muted = !S.muted;
-      if (Sfx) { Sfx.unlock(); Sfx.setMuted(S.muted); }
+      /* muted: never build an AudioContext; unmuted: this click is the gesture */
+      if (Sfx) { Sfx.setMuted(S.muted); if (!S.muted) Sfx.unlock(); }
       save();
       renderStart();
     });

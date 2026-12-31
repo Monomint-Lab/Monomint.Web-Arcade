@@ -1095,3 +1095,71 @@ html.reduce-motion .timer-wrap.is-heartbeat .ring-track { stroke: rgba(255, 122,
 .btn--kakao { background: #fee500; color: #191919; border-color: #fee500; }
 .btn--kakao:hover { background: #fee500; filter: brightness(1.03); }
 .sheet-note { margin: 0; font-size: 11.5px; line-height: 1.55; color: var(--dim); }
+
+/* ============ v1.4.0 — 크로노그래프 디자인 고도화 (CSS만 · 새 이미지 0개) ============ */
+
+/* 타이머 링을 아날로그 크로노그래프 문자판으로: 눈금 60칸 · 5.000초 금빛 표식 · 유리 반사 */
+.dial-bezel { fill: none; stroke: rgba(255, 255, 255, .06); stroke-width: 1; }
+.dial-inner { fill: none; stroke: rgba(255, 255, 255, .05); stroke-width: 1; }
+.dial-tick { stroke: rgba(255, 255, 255, .20); stroke-width: 1.15; stroke-linecap: round; }
+.dial-tick--major { stroke: rgba(56, 242, 199, .55); stroke-width: 1.8; }
+.dial-target { fill: var(--gold); filter: drop-shadow(0 0 5px rgba(255, 215, 106, .85)); }
+.dial-ticks { transition: opacity .25s; }
+.dial-glass {
+  position: absolute; inset: 6%; border-radius: 50%; pointer-events: none; z-index: 1;
+  background: radial-gradient(120% 90% at 30% 16%, rgba(255, 255, 255, .085) 0%, rgba(255, 255, 255, .025) 26%, rgba(255, 255, 255, 0) 56%);
+}
+.timer-wrap::before {
+  content: ""; position: absolute; inset: 8%; border-radius: 50%; pointer-events: none; z-index: 0;
+  background: radial-gradient(circle, rgba(56, 242, 199, .10) 0%, rgba(56, 242, 199, 0) 68%);
+}
+.timer-wrap.is-fever::before { background: radial-gradient(circle, rgba(255, 215, 106, .13) 0%, rgba(255, 215, 106, 0) 68%); }
+.timer-wrap.is-heartbeat::before { background: radial-gradient(circle, rgba(255, 122, 107, .13) 0%, rgba(255, 122, 107, 0) 68%); }
+.timer-wrap.is-heartbeat .dial-ticks { opacity: .42; }
+.timer-wrap.is-heartbeat .dial-tick--major { stroke: rgba(255, 122, 107, .55); }
+.timer-wrap.is-fever .dial-tick--major { stroke: rgba(255, 215, 106, .75); }
+.timer-display { text-shadow: 0 0 22px rgba(56, 242, 199, .18); }
+.timer-wrap.is-fever .timer-display { text-shadow: 0 0 22px rgba(255, 215, 106, .35); }
+.timer-wrap.is-blind .timer-display { text-shadow: none; }
+
+/* 모드 뱃지 · BEST 칩 */
+.mode-label::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; vertical-align: middle;
+  border-radius: 50%; background: var(--mint); box-shadow: 0 0 8px rgba(56, 242, 199, .8);
+}
+.best-chip {
+  padding: 4px 10px 5px; border-radius: 12px; margin-right: 0;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, .025);
+}
+
+/* 시작·결과 패널: 위쪽 민트 광택 한 줄 · 규칙 카드 크로노그래프 눈금선 */
+#startOverlay .panel, #resultOverlay .panel {
+  background:
+    radial-gradient(120% 55% at 50% 0%, rgba(56, 242, 199, .085), rgba(56, 242, 199, 0) 62%),
+    var(--bg-2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 24px 60px -30px rgba(0, 0, 0, .9);
+}
+.title span { text-shadow: 0 0 18px rgba(56, 242, 199, .4); }
+.rules { border-left: 2px solid rgba(56, 242, 199, .38); }
+.rules li::marker { color: var(--mint); }
+.rules code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--soft); padding: 0 3px; border-radius: 4px; background: rgba(255, 255, 255, .05);
+}
+.final-score { text-shadow: 0 0 26px rgba(56, 242, 199, .18); }
+.tier-box { background: linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, .015)); }
+
+/* 주 버튼 입체 하이라이트 */
+.btn--primary, .action-btn, .challenge-go {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 14px 32px -18px rgba(56, 242, 199, .9);
+}
+.action-btn.is-running {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 14px 32px -18px rgba(255, 122, 107, .85);
+}
+.btn--daily {
+  background: linear-gradient(180deg, rgba(56, 242, 199, .10), rgba(56, 242, 199, .04));
+}
+.icon-btn { background: rgba(255, 255, 255, .035); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); }
+.icon-btn:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(56, 242, 199, .25); }
+
+html.reduce-motion .timer-wrap .dial-ticks { transition: none; }

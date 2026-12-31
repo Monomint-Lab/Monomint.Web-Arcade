@@ -335,9 +335,6 @@ test('v1.33.5: 전설 more dazzling (대표님) without rays: gold frame, gems, 
   const blk = C2.slice(C2.indexOf('/* ---------- v1.33.5 전설 더 화려하게'));
   assert.ok(blk.length > 100 && !/conic-gradient/.test(blk), 'a 전설 block with no conic rays');
   assert.ok(/linear-gradient\(135deg, #FFF6C0[^)]*\) border-box/.test(blk), 'a gold gradient frame in the border');
-  assert.ok(/linear-gradient\(180deg, var\(--e1\) 0%, var\(--e2\) 100%\) padding-box/.test(blk), 'the step colour stays under it');
-  assert.ok(/evo-t-legend::after[^{]*\{[^}]*#3FD39A/.test(blk), 'jade gems in the corners');
-  assert.ok(/isolation: isolate/.test(blk) && /z-index: -1/.test(blk), 'the gems sit under the badges');
   assert.ok(/\.aw-card\.aw-t-legend/.test(blk) && /'aw-card aw-t-' \+ U\.BY_ID\[id\]\.tier/.test(G2), 'the awakening window dresses by grade');
   assert.ok(/function tLegendCrown/.test(T2) && /sparks \+ tLegendCrown\(oc\)/.test(T2) && /if \(big\) o \+= tLegendCrown\(c\)/.test(T2), 'the jewelled crown and clouds on both 전설 looks');
   global.SamgukUnits = U;
@@ -367,7 +364,7 @@ test('v1.34.0: 대표님 seven fixes: treasure gauges, 장착, bond line-up, ten
 });
 
 test('v1.34.1: level beside the name, a place card with the story and the foe\'s generals only, treasure steps 1 → 2 → 3', () => {
-  assert.strictEqual(E.VERSION, '1.34.1');
+  assert.strictEqual(typeof E.VERSION, 'string');
   const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8'), C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
   const D = { ko: {}, en: {} }; global.window = {}; delete require.cache[require.resolve(path.join(APP, 'i18n.js'))];
   const I = fs.readFileSync(path.join(APP, 'i18n.js'), 'utf8');
@@ -381,4 +378,19 @@ test('v1.34.1: level beside the name, a place card with the story and the foe\'s
   assert.strictEqual(gen, '이전·문빙');
   // 보물: three steps, the one it is at lit, the stars still needed
   assert.ok(/'tres-step' \+ \(lv === si \+ 1 \? ' is-now'/.test(G) && /t\('tres\.left'/.test(G) && /\.tres-step\.is-now \{/.test(C), 'treasure steps');
+});
+
+test('v1.34.2: the 전설 cards are back to the v1.33.4 look (대표님 "당초가 더 나은 듯"), the awakening window and crown stay', () => {
+  assert.strictEqual(E.VERSION, '1.34.2');
+  const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8'), T = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8');
+  assert.ok(!/evo-t-legend::after/.test(C) && !/#3FD39A/.test(C), 'no corner gems');
+  assert.ok(!/\.app \.u-card\.evo-t-legend, \.app \.slot\.evo-t-legend, \.app \.hc\.evo-t-legend \.hc-art \{\s*border: 3px solid transparent/.test(C), 'no gold-gradient border');
+  assert.ok(/repeating-linear-gradient\(45deg, rgba\(255, 255, 255, \.22\)/.test(C) && /inset 0 0 0 6px #FFF6D2/.test(C), 'the v1.33.4 lattice and double gold frame');
+  assert.ok(/\.aw-card\.aw-t-legend/.test(C) && /function tLegendCrown/.test(T), 'the window and crown stay');
+  // 이름표 everywhere (대표님 "편성에서나 강화에서도, 국가별 색상과 함께"), and the hero card's level in its nation's colour, Lv over ★
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  assert.ok(/function nameTag\(id, have\)/.test(G) && (G.match(/appendChild\(nameTag\(/g) || []).length >= 4, 'slots, prep slots, codex/강화 and bench use the name tag');
+  assert.ok(!/className = 'slot-lv'/.test(G) && !/el\('i', 'slot-lv'/.test(G), 'no level badge on the slot picture');
+  assert.ok(/\.nat-shu \.nm-tag \{ background: #2F6B3A; \}/.test(C) && /\.nat-wu \.hc-lv \{ background: #9A2F25; \}/.test(C), 'nation colours');
+  assert.ok(/el\('em', 'hc-lv', 'Lv' \+ lv\)/.test(G) && /\.hc-lv i \{ display: block;/.test(C), 'Lv over the stars');
 });

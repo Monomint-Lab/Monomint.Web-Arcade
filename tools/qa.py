@@ -67,6 +67,8 @@ PAGES = (
     {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.34.1"},
     {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.16.0"},
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.16.0"},
+    {"path": "apps/17-moonlit-parry/", "label": "/apps/17-moonlit-parry/", "pill": "v2.1.0"},
+    {"path": "apps/17-moonlit-parry/guide.html", "label": "/apps/17-moonlit-parry/guide.html", "pill": "v2.1.0"},
     {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.1"},
     {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.1"},
     {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v2.2.0"},
@@ -548,6 +550,35 @@ JS_TOWER_OPENING = r"""
           startW: Math.round(sbr.width), startH: Math.round(sbr.height),
           locked: document.documentElement.classList.contains('op-lock'),
           seen: (function(){ try { return localStorage.getItem('mm.kit.13-tower.open'); } catch(e){ return null; } })()};
+}
+"""
+
+# NO.17 달빛 슬래시 (v2.1.0): first-entry opening + audio guards.
+MOONLIT_PATH = "apps/17-moonlit-parry/"
+
+JS_MOONLIT_OPENING = r"""
+() => {
+  const o = window.__moonOpening;
+  const el = document.getElementById('opening');
+  const vis = el ? !el.hidden && getComputedStyle(el).display !== 'none' : false;
+  const box = el ? el.getBoundingClientRect() : {width: 0, height: 0};
+  const sb = document.getElementById('opStart');
+  const sbr = sb ? sb.getBoundingClientRect() : {width: 0, height: 0};
+  return {api: !!o, visible: vis, w: Math.round(box.width), h: Math.round(box.height),
+          reduced: o ? o.reduced : null, alive: o ? o.alive : null, t: o ? Math.round(o.t * 10) / 10 : 0,
+          stars: o ? o.stars : 0, dust: o ? o.dust : 0, petals: o ? o.petals : 0, clouds: o ? o.clouds : 0,
+          slashes: o ? o.slashes : 0, ridges: o ? o.ridges : 0, moon: o ? Math.round(o.moon) : 0,
+          startW: Math.round(sbr.width), startH: Math.round(sbr.height),
+          locked: document.documentElement.classList.contains('op-lock'),
+          seen: (function(){ try { return localStorage.getItem('mm.kit.17-moonlit.open'); } catch(e){ return null; } })()};
+}
+"""
+
+JS_MOONLIT_OP_BTNS = r"""
+() => {
+  const r = el => { if (!el) return {w: 0, h: 0}; const b = el.getBoundingClientRect(); return {w: Math.round(b.width), h: Math.round(b.height)}; };
+  const s = r(document.getElementById('opStart')), k = r(document.getElementById('opSkip')), n = r(document.querySelector('.op-never'));
+  return {startW: s.w, startH: s.h, skipW: k.w, skipH: k.h, neverW: n.w, neverH: n.h};
 }
 """
 
@@ -3893,6 +3924,125 @@ def run(live=False):
             ctx.close()
 
             detail["album"] = {"ok": al_ok, **al, "errors": [short_err(e) for e in al_errs]}
+
+            # --- 4z. NO.17 달빛 슬래시 (v2.1.0): first-entry opening (session once,
+            #     다시 안 보기, skip/Esc) and audio guards (no AudioContext before a
+            #     gesture or while muted; the BGM timer starts with the run).
+            ml = {}
+            ml_errs = []
+            ml_ok = True
+            def ml_fail(msg):
+                failures.append("MOONLIT: " + msg)
+
+            ml_ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ml_page = ml_ctx.new_page()
+            ml_page.on("console", lambda m: ml_errs.append(m.text) if m.type == "error" else None)
+            ml_page.on("pageerror", lambda e: ml_errs.append(str(e)))
+            try:
+                ml_page.goto(base + MOONLIT_PATH, wait_until="load", timeout=30000)
+                ml_page.wait_for_timeout(450)
+                ml["opening"] = ml_page.evaluate(JS_MOONLIT_OPENING)
+                ml["audio0"] = ml_page.evaluate("() => window.MoonParryAudio && window.MoonParryAudio.getState()")
+                ml["opSizes"] = ml_page.evaluate(JS_MOONLIT_OP_BTNS)
+                ml_page.locator("#opSkip").click()
+                ml_page.wait_for_timeout(250)
+                ml["afterSkip"] = ml_page.evaluate(JS_MOONLIT_OPENING)
+                ml_page.locator("#startBtn").click()
+                ml_page.wait_for_timeout(300)
+                ml["state"] = ml_page.evaluate("() => window.__moonparry.snap().state")
+                ml_page.wait_for_timeout(450)
+                ml["audioRun"] = ml_page.evaluate("() => window.MoonParryAudio && window.MoonParryAudio.getState()")
+            except Exception as e:
+                ml_fail("could not observe (%s)" % short_err(str(e)))
+                ml_ok = False
+            op = ml.get("opening") or {}
+            if ml and not (op.get("api") and op.get("visible") and op.get("w") == 390 and op.get("h") == 844):
+                ml_fail("first entry did not show the full-screen opening (%s)" % op); ml_ok = False
+            if ml and op and not (op.get("stars", 0) >= 40 and op.get("dust", 0) > 0 and op.get("petals", 0) > 0
+                                  and op.get("clouds", 0) > 0 and op.get("slashes", 0) > 0
+                                  and op.get("ridges", 0) >= 2 and op.get("moon", 0) >= 30
+                                  and op.get("startH", 0) >= 44 and op.get("locked")):
+                ml_fail("opening scene or scroll lock missing (%s)" % op); ml_ok = False
+            sz = ml.get("opSizes") or {}
+            if ml and sz and not (sz.get("startW", 0) >= 120 and sz.get("startH", 0) >= 52
+                                  and sz.get("skipH", 0) >= 44 and sz.get("neverH", 0) >= 44):
+                ml_fail("opening buttons are under the 44px tap target (%s)" % sz); ml_ok = False
+            a0 = ml.get("audio0") or {}
+            if ml and a0 and not (a0.get("hasCtx") is False and a0.get("gesture") is False and a0.get("timer") is False):
+                ml_fail("an AudioContext was built before any user gesture (%s)" % a0); ml_ok = False
+            sk = ml.get("afterSkip") or {}
+            if ml and sk and (sk.get("visible") or sk.get("locked")):
+                ml_fail("skip did not close the opening and unlock scroll (%s)" % sk); ml_ok = False
+            if ml and ml.get("state") != "run":
+                ml_fail("시작하기 did not open a run (state=%s)" % ml.get("state")); ml_ok = False
+            ar = ml.get("audioRun") or {}
+            if ml and ar and not (ar.get("hasCtx") and ar.get("ctxState") == "running" and ar.get("timer") and ar.get("bgm")):
+                ml_fail("BGM did not start with the run (%s)" % ar); ml_ok = False
+            if ml and ar and ar.get("step", 0) < 4:
+                ml_fail("BGM scheduler did not advance (%s steps)" % ar.get("step")); ml_ok = False
+            if ml_errs:
+                ml_fail("%d console/page error(s): %s" % (len(ml_errs), short_err(ml_errs[0]))); ml_ok = False
+            ml_page.close()
+            ml_ctx.close()
+
+            ml2 = {}
+            ml2_errs = []
+            ml2_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: ml2_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: ml2_errs.append(str(e)))
+            try:
+                page.goto(base + MOONLIT_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                ml2["open"] = page.evaluate(JS_MOONLIT_OPENING)
+                page.locator("#opNever").check()
+                page.locator("#opStart").click()
+                page.wait_for_timeout(300)
+                ml2["started"] = page.evaluate(JS_MOONLIT_OPENING)
+                ml2["state"] = page.evaluate("() => window.__moonslash.snap().state")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(400)
+                ml2["reload"] = page.evaluate(JS_MOONLIT_OPENING)
+                page.evaluate("() => { try { localStorage.setItem('monomint.moonlitslash.v2', JSON.stringify({best:0,bestGrade:'',bestWave:0,clears:0,plays:0,muted:true})); } catch(e){} }")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(350)
+                page.locator("#startBtn").click()
+                page.wait_for_timeout(300)
+                ml2["muted"] = page.evaluate("() => window.MoonParryAudio && window.MoonParryAudio.getState()")
+            except Exception as e:
+                ml2_ok = False; failures.append("MOONLIT: could not observe again (%s)" % short_err(str(e)))
+            o1 = ml2.get("open") or {}
+            if ml2 and not (o1.get("visible") and o1.get("seen") is None):
+                ml2_ok = False; failures.append("MOONLIT: not shown on a fresh visit (%s)" % o1)
+            st2 = ml2.get("started") or {}
+            if ml2 and not (st2.get("visible") is False and st2.get("locked") is False and st2.get("seen") == "0" and ml2.get("state") == "run"):
+                ml2_ok = False; failures.append("MOONLIT: 시작하기 did not start the run or remember 다시 안 보기 (%s, state=%s)" % (st2, ml2.get("state")))
+            rl = ml2.get("reload") or {}
+            if ml2 and rl.get("visible"):
+                ml2_ok = False; failures.append("MOONLIT: 다시 안 보기 did not hide the opening after reload (%s)" % rl)
+            mu = ml2.get("muted") or {}
+            if ml2 and mu and not (mu.get("muted") and mu.get("hasCtx") is False and mu.get("timer") is False):
+                ml2_ok = False; failures.append("MOONLIT: a muted visit still built an AudioContext (%s)" % mu)
+            if ml2_errs:
+                ml2_ok = False; failures.append("MOONLIT: %d console/page error(s): %s" % (len(ml2_errs), short_err(ml2_errs[0])))
+            page.close()
+            ctx.close()
+
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            try:
+                page.goto(base + MOONLIT_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(350)
+                ml2["reduced"] = page.evaluate(JS_MOONLIT_OPENING)
+            except Exception as e:
+                ml2_ok = False; failures.append("MOONLIT opening reduced: could not observe (%s)" % short_err(str(e)))
+            rd = ml2.get("reduced") or {}
+            if ml2 and rd and not (rd.get("visible") and rd.get("reduced") and rd.get("alive") is False):
+                ml2_ok = False; failures.append("MOONLIT opening: reduced-motion still animates the opening (%s)" % rd)
+            page.close()
+            ctx.close()
+            detail["moonlit"] = {"ok": ml_ok and ml2_ok, **ml, **ml2, "errors": [short_err(e) for e in ml_errs + ml2_errs]}
         finally:
             browser.close()
             pw.stop()
@@ -3924,6 +4074,7 @@ def run(live=False):
         "moment": detail.get("moment", {}),
         "samguk": detail.get("samguk", {}),
         "album": detail.get("album", {}),
+        "moonlit": detail.get("moonlit", {}),
         "en": detail.get("en", {}),
         "trio": detail.get("trio", {}),
         "queen": detail.get("queen", {}),
@@ -3982,6 +4133,9 @@ def print_table(rep):
     lines.append("SAMGUK march         %s" % ("ok" if sgr.get("ok") else "FAIL"))
     alr = rep.get("album", {})
     lines.append("ALBUM card pack      %s" % ("ok" if alr.get("ok") else "FAIL"))
+    mlr = rep.get("moonlit", {})
+    if mlr:
+        lines.append("MOONLIT slash        %s" % ("ok" if mlr.get("ok") else "FAIL"))
     en = rep.get("en", {})
     if en.get("pages"):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None

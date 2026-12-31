@@ -1,80 +1,263 @@
-/* MonoMint · NO.17 달빛 슬래시 (Moonlit Slash) — 8-bit chip-tune audio v2.0.0
-   Web Audio runtime synthesis only: square / triangle / sawtooth oscillators and
-   a tiny noise buffer. No audio files, no dependencies.
-   The mute flag lives in the game's own record (monomint.moonlitslash.v2);
-   this module only follows whatever value game.js hands it. */
+/* MonoMint · NO.17 달빛 슬래시 (Moonlit Slash) — Web Audio synth v2.1.0
+   Web Audio runtime synthesis only: oscillators and a tiny noise buffer.
+   No audio files, no dependencies. The mute flag lives in the game's own
+   record (monomint.moonlitslash.v2); this module only follows whatever value
+   game.js hands it.
+
+   Guards (enforced in one place, getContext()):
+   · No AudioContext is built before the first user gesture (pointerdown /
+     keydown / touchstart) — automation or page load never creates one.
+   · While muted, getContext() returns null: nothing is built, nothing sounds.
+   · The BGM loop runs only while the sound is on and the tab is visible;
+     it suspends when the tab is hidden and resumes when it comes back.
+
+   v2.1.0: a dreamy night-sword BGM (76 BPM, 8-bar, A minor pentatonic koto
+   pluck over a moon-mist pad, soft taiko pulse and silver bell) that starts
+   from 시작하기 / the first touch on the opening, plus the slash / parry /
+   combo / hurt / boss / new-best effects from v2.0.0 polished. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.MoonParryAudio = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var ctx = null, master = null, muted = false, noiseBuf = null;
+  var MASTER_GAIN = 0.26;
+  var BGM_LEVEL = 0.9;
+
+  var ctx = null, master = null, bgmGain = null, muted = false, noiseBuf = null;
+  var gestureSeen = false;
+  var bgmOn = false, bgmTimer = null, bgmNext = 0, bgmStep = 0, hiddenPaused = false;
+
+  /* a gesture is anything a phone or a keyboard can do first */
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    var markGesture = function () { gestureSeen = true; };
+    document.addEventListener('pointerdown', markGesture, { passive: true });
+    document.addEventListener('keydown', markGesture);
+    document.addEventListener('touchstart', markGesture, { passive: true });
+  }
 
   function getContext() {
+    if (muted || !gestureSeen) return null;
     if (!ctx) {
       try {
-        var AC = window.AudioContext || window.webkitAudioContext;
+        var AC = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
         if (!AC) return null;
         ctx = new AC();
         master = ctx.createGain();
-        master.gain.setValueAtTime(muted ? 0 : 0.26, ctx.currentTime);
+        master.gain.setValueAtTime(muted ? 0 : MASTER_GAIN, ctx.currentTime);
         master.connect(ctx.destination);
-      } catch (e) { ctx = null; master = null; return null; }
+        bgmGain = ctx.createGain();
+        bgmGain.gain.setValueAtTime(BGM_LEVEL, ctx.currentTime);
+        bgmGain.connect(master);
+      } catch (e) { ctx = null; master = null; bgmGain = null; return null; }
     }
     return ctx;
   }
 
+  function ensureNoise() {
+    if (!ctx) return null;
+    if (!noiseBuf) {
+      var len = Math.floor(ctx.sampleRate * 0.5);
+      noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      var seed = 12345;
+      for (var i = 0; i < len; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; d[i] = ((seed >> 16) & 1) ? 0.5 : -0.5; }
+    }
+    return noiseBuf;
+  }
+
   function unlock() {
+    if (muted || !gestureSeen) return;
     var c = getContext();
-    if (c && c.state === 'suspended') {
-      try { var p = c.resume(); if (p && p.catch) p.catch(function () { /* no audio device */ }); } catch (e) { /* stay silent */ }
+    if (!c) return;
+    if (c.state === 'suspended') {
+      try {
+        var p = c.resume();
+        if (p && p.then) p.then(function () { if (bgmOn && !muted && !hiddenPaused) startBgm(); }).catch(function () { /* no audio device */ });
+      } catch (e) { /* stay silent */ }
+    } else if (bgmOn && !hiddenPaused && !bgmTimer) {
+      startBgm();
     }
   }
 
-  /* one oscillator note (square = chip lead, triangle = round bass, sawtooth = buzz) */
-  function tone(freq, dur, type, gain, rampTo, delay, vol) {
-    if (muted) return;
-    var c = getContext();
-    if (!c || !master) return;
+  /* one oscillator note at an absolute time (delay relative to now) */
+  function voice(freq, at, dur, type, gain, rampTo, pan, bus) {
+    if (muted || !ctx || !master) return;
     try {
-      var at = c.currentTime + (delay || 0);
-      var osc = c.createOscillator();
-      var g = c.createGain();
+      var dest = bus || master;
+      var osc = ctx.createOscillator();
+      var g = ctx.createGain();
       osc.type = type || 'square';
       osc.frequency.setValueAtTime(freq, at);
       if (rampTo) { try { osc.frequency.exponentialRampToValueAtTime(Math.max(20, rampTo), at + dur); } catch (e) { /* ignore */ } }
       var pk = (gain === undefined ? 0.3 : gain);
       g.gain.setValueAtTime(0.0001, at);
-      g.gain.exponentialRampToValueAtTime(pk, at + 0.006);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, pk), at + 0.006);
       g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-      osc.connect(g); g.connect(master);
+      if (pan && ctx.createStereoPanner) {
+        var p = ctx.createStereoPanner();
+        p.pan.value = pan;
+        osc.connect(g); g.connect(p); p.connect(dest);
+      } else {
+        osc.connect(g); g.connect(dest);
+      }
       osc.start(at); osc.stop(at + dur + 0.03);
     } catch (e) { /* the game never stops for sound */ }
   }
 
-  /* pitched noise burst (8-bit percussion / whoosh) */
-  function noise(dur, gain, delay, hp) {
-    if (muted) return;
+  /* one oscillator note now (delay in seconds from now) */
+  function tone(freq, dur, type, gain, rampTo, delay) {
+    if (muted || !gestureSeen) return;
     var c = getContext();
     if (!c || !master) return;
+    voice(freq, c.currentTime + (delay || 0), dur, type, gain, rampTo, 0, master);
+  }
+
+  /* pitched noise burst at an absolute time */
+  function noiseAt(at, dur, gain, freq, ftype, bus) {
+    if (muted || !ctx || !master) return;
     try {
-      if (!noiseBuf) {
-        var len = Math.floor(c.sampleRate * 0.5);
-        noiseBuf = c.createBuffer(1, len, c.sampleRate);
-        var d = noiseBuf.getChannelData(0);
-        var seed = 12345;
-        for (var i = 0; i < len; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; d[i] = ((seed >> 16) & 1) ? 0.5 : -0.5; }
-      }
-      var at = c.currentTime + (delay || 0);
-      var src = c.createBufferSource(); src.buffer = noiseBuf;
-      var f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.setValueAtTime(hp || 1200, at);
-      var g = c.createGain();
+      var buf = ensureNoise();
+      if (!buf) return;
+      var src = ctx.createBufferSource(); src.buffer = buf;
+      var f = ctx.createBiquadFilter();
+      f.type = ftype || 'highpass';
+      f.frequency.setValueAtTime(freq || 1200, at);
+      var g = ctx.createGain();
       g.gain.setValueAtTime(gain === undefined ? 0.2 : gain, at);
       g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-      src.connect(f); f.connect(g); g.connect(master);
+      src.connect(f); f.connect(g); g.connect(bus || master);
       src.start(at); src.stop(at + dur + 0.02);
     } catch (e) { /* ignore */ }
+  }
+
+  /* pitched noise burst now (delay in seconds from now) */
+  function noise(dur, gain, delay, hp) {
+    if (muted || !gestureSeen) return;
+    var c = getContext();
+    if (!c || !master) return;
+    noiseAt(c.currentTime + (delay || 0), dur, gain, hp || 1200, 'highpass', master);
+  }
+
+  /* ---------- BGM: dreamy night-sword loop ----------
+     8 bars of 4/4 at 76 BPM (eighth note = 0.395 s → 25.3 s loop).
+     A minor pentatonic koto pluck (triangle + octave sine with a soft pitch
+     fall), a cold moon-mist pad, a low sine drone with a soft taiko pulse,
+     a background wind breath and one silver bell per bar. */
+  var BGM_BPM = 76;
+  var BGM_STEP = 60 / BGM_BPM / 2;
+  var BGM_STEPS = 64;
+
+  var BGM_CHORDS = [
+    { bass: 110.00, pad: [220.00, 329.63] },          /* Am  · A2 */
+    { bass: 110.00, pad: [261.63, 392.00] },          /* Am  · C4 G4 */
+    { bass: 146.83, pad: [293.66, 440.00] },          /* Dm  · D3 */
+    { bass: 130.81, pad: [261.63, 392.00] },          /* C   · C3 */
+    { bass: 110.00, pad: [220.00, 329.63, 440.00] },  /* Am  · A3 E4 A4 */
+    { bass: 98.00, pad: [196.00, 293.66] },           /* G   · G2 */
+    { bass: 146.83, pad: [293.66, 440.00] },          /* Dm  · D3 */
+    { bass: 110.00, pad: [220.00, 329.63] }           /* Am  · A3 */
+  ];
+
+  /* one line per bar, 8 eighth-note slots (0 = rest), A C D E G */
+  var BGM_MELODY = [
+    [440.00, 0, 523.25, 587.33, 0, 659.25, 0, 587.33],
+    [523.25, 0, 440.00, 0, 392.00, 440.00, 0, 0],
+    [587.33, 0, 659.25, 0, 783.99, 659.25, 587.33, 0],
+    [523.25, 0, 587.33, 440.00, 0, 392.00, 0, 329.63],
+    [440.00, 0, 659.25, 523.25, 587.33, 0, 659.25, 0],
+    [783.99, 0, 659.25, 587.33, 0, 523.25, 587.33, 0],
+    [440.00, 0, 523.25, 587.33, 659.25, 0, 783.99, 0],
+    [659.25, 0, 587.33, 523.25, 440.00, 0, 0, 0]
+  ];
+
+  var BGM_BELL = { 7: 880.00, 15: 659.25, 23: 783.99, 31: 587.33, 39: 880.00, 47: 659.25, 55: 1046.50, 63: 783.99 };
+
+  function koto(freq, at, gain, pan) {
+    /* plucked koto: bright attack, quick fall, quiet octave shimmer */
+    voice(freq, at, 0.62, 'triangle', gain, freq * 0.992, pan, bgmGain);
+    voice(freq * 2, at, 0.24, 'sine', gain * 0.24, null, pan, bgmGain);
+    voice(freq * 0.5, at, 0.5, 'sine', gain * 0.18, null, pan, bgmGain);
+  }
+
+  function stopTimer() {
+    if (bgmTimer) {
+      if (typeof clearInterval === 'function') clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  }
+
+  function scheduleBgm() {
+    if (!ctx || ctx.state !== 'running' || muted || !bgmOn || hiddenPaused) { stopTimer(); return; }
+    while (bgmNext < ctx.currentTime + 0.35) {
+      var step = bgmStep % BGM_STEPS;
+      var bar = Math.floor(step / 8), s = step % 8;
+      var ch = BGM_CHORDS[bar];
+      if (s === 0) {
+        voice(ch.bass, bgmNext, 1.3, 'sine', 0.24, null, 0, bgmGain);
+        voice(72, bgmNext, 0.24, 'sine', 0.2, 44, 0, bgmGain);
+        noiseAt(bgmNext, 0.18, 0.05, 160, 'lowpass', bgmGain);
+        for (var i = 0; i < ch.pad.length; i++) {
+          voice(ch.pad[i], bgmNext, 2.2, 'triangle', 0.05, null, (i - 1) * 0.28, bgmGain);
+        }
+        if (bar === 0 || bar === 4) noiseAt(bgmNext, 1.5, 0.02, 520, 'bandpass', bgmGain);
+      }
+      if (s === 4) {
+        voice(ch.bass * 1.5, bgmNext, 0.4, 'sine', 0.09, null, 0, bgmGain);
+        voice(64, bgmNext, 0.16, 'sine', 0.1, 46, 0, bgmGain);
+      }
+      var f = BGM_MELODY[bar][s];
+      if (f) koto(f, bgmNext, 0.17, ((step % 4) - 1.5) * 0.08);
+      var bell = BGM_BELL[step];
+      if (bell) voice(bell, bgmNext, 0.95, 'sine', 0.05, null, 0.3, bgmGain);
+      bgmNext += BGM_STEP;
+      bgmStep++;
+    }
+  }
+
+  function startBgm() {
+    if (bgmTimer || !ctx || ctx.state !== 'running' || muted || !bgmOn || hiddenPaused) return;
+    bgmStep = 0;
+    bgmNext = ctx.currentTime + 0.08;
+    scheduleBgm();
+    if (typeof setInterval === 'function') bgmTimer = setInterval(scheduleBgm, 110);
+  }
+
+  function bgmStart() {
+    bgmOn = true;
+    if (muted || !gestureSeen) return;   /* silent mode: never builds a context */
+    var c = getContext();
+    if (!c) return;
+    if (c.state === 'suspended') {
+      try {
+        var p = c.resume();
+        if (p && p.then) p.then(function () { if (bgmOn && !muted && !hiddenPaused) startBgm(); }).catch(function () { /* ignore */ });
+      } catch (e) { /* ignore */ }
+    } else if (!bgmTimer) {
+      startBgm();
+    }
+  }
+
+  function bgmStop() {
+    bgmOn = false;
+    stopTimer();
+  }
+
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', function () {
+      if (!ctx) return;
+      if (document.hidden) {
+        hiddenPaused = true;
+        stopTimer();
+        try { ctx.suspend(); } catch (e) { /* no-op */ }
+      } else {
+        hiddenPaused = false;
+        if (muted) return;
+        try {
+          ctx.resume().then(function () { if (bgmOn && !muted && !hiddenPaused) startBgm(); }).catch(function () { /* ignore */ });
+        } catch (e) { /* old browser */ }
+      }
+    });
   }
 
   /* --- slingshot pull: one sustained saw that tightens as the pull grows --- */
@@ -118,9 +301,27 @@
     isMuted: function () { return muted; },
     setMuted: function (v) {
       muted = !!v;
-      if (muted) stopPull();
-      try { if (master && ctx) master.gain.setValueAtTime(muted ? 0 : 0.26, ctx.currentTime); } catch (e) { /* ignore */ }
+      if (muted) {
+        stopPull();
+        stopTimer();
+        if (ctx) { try { ctx.suspend(); } catch (e) { /* ignore */ } }
+      }
+      try { if (master && ctx) master.gain.setValueAtTime(muted ? 0 : MASTER_GAIN, ctx.currentTime); } catch (e) { /* ignore */ }
+      if (!muted && bgmOn && ctx) {
+        try {
+          ctx.resume().then(function () { if (bgmOn && !muted && !hiddenPaused) startBgm(); }).catch(function () { /* ignore */ });
+        } catch (e) { /* ignore */ }
+      }
       return muted;
+    },
+    bgmStart: bgmStart,
+    bgmStop: bgmStop,
+    getState: function () {
+      return {
+        muted: muted, bgm: bgmOn, timer: !!bgmTimer, hasCtx: !!ctx,
+        ctxState: ctx ? ctx.state : 'none', gesture: gestureSeen, step: bgmStep,
+        hidden: hiddenPaused
+      };
     },
 
     ui: function () { unlock(); tone(660, 0.06, 'square', 0.14, 880); },
@@ -154,6 +355,7 @@
       tone(f, 0.075, 'square', 0.17);
       tone(f * 1.5, 0.1, 'triangle', 0.12, null, 0.03);
       noise(0.045, 0.11, 0, 2800);
+      tone(f * 3, 0.06, 'sine', 0.05, null, 0.01);          /* blade shimmer */
       if ((combo || 1) >= 3) tone(f * 2, 0.09, 'square', 0.08, null, 0.02);
       if (golden) { tone(f * 2, 0.14, 'triangle', 0.12, null, 0.04); tone(f * 3, 0.16, 'square', 0.07, null, 0.07); }
     },
@@ -180,8 +382,14 @@
     },
     bossHurt: function () { unlock(); tone(130.81, 0.14, 'sawtooth', 0.13, 82); },
 
-    /* the guardian's ward deflects: dull glassy knock */
-    ward: function () { unlock(); tone(330, 0.1, 'triangle', 0.14, 220); tone(494, 0.12, 'triangle', 0.1, 370, 0.03); noise(0.05, 0.06, 0, 3000); },
+    /* the guardian's ward deflects: dull glassy knock (parry clang) */
+    ward: function () {
+      unlock();
+      tone(330, 0.1, 'triangle', 0.14, 220);
+      tone(494, 0.12, 'triangle', 0.1, 370, 0.03);
+      tone(1480, 0.16, 'sine', 0.06, 1180, 0.01);
+      noise(0.05, 0.06, 0, 3000);
+    },
 
     /* combo milestones 3 / 5 / 10+ */
     combo: function (n) {

@@ -61,8 +61,8 @@ PAGES = (
     {"path": "apps/12-odd-color/guide.html", "label": "/apps/12-odd-color/guide.html", "pill": "v2.3.0"},
     {"path": "apps/13-perfect-tower/", "label": "/apps/13-perfect-tower/", "pill": "v1.4.0"},
     {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.4.0"},
-    {"path": "apps/14-perfect-moment/", "label": "/apps/14-perfect-moment/", "pill": "v1.2.0"},
-    {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.2.0"},
+    {"path": "apps/14-perfect-moment/", "label": "/apps/14-perfect-moment/", "pill": "v1.3.0"},
+    {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.3.0"},
     {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.34.2"},
     {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.34.2"},
     {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.16.0"},
@@ -599,6 +599,29 @@ JS_TOWER = r"""
 """
 
 MOMENT_PATH = "apps/14-perfect-moment/"
+
+JS_MOMENT_OPENING = r"""
+() => {
+  const o = window.__momentOpening;
+  const el = document.getElementById('opening');
+  const vis = el ? !el.hidden && getComputedStyle(el).display !== 'none' : false;
+  const box = el ? el.getBoundingClientRect() : {width: 0, height: 0};
+  const sb = document.getElementById('opStart');
+  const sk = document.getElementById('opSkip');
+  const sbr = sb ? sb.getBoundingClientRect() : {width: 0, height: 0};
+  const shr = sk ? sk.getBoundingClientRect() : {width: 0, height: 0};
+  const a = window.MomentAudio && window.MomentAudio.getState ? window.MomentAudio.getState() : null;
+  return {api: !!o, visible: vis, w: Math.round(box.width), h: Math.round(box.height),
+          reduced: o ? o.reduced : null, alive: o ? o.alive : null, t: o ? o.t : 0,
+          ticks: o ? o.ticks : 0, stars: o ? o.stars : 0, dust: o ? o.dust : 0, waves: o ? o.waves : 0,
+          startW: Math.round(sbr.width), startH: Math.round(sbr.height),
+          skipH: Math.round(shr.height),
+          locked: document.documentElement.classList.contains('op-lock'),
+          audio: a,
+          state: window.__moment ? window.__moment.state : null,
+          seen: (function(){ try { return localStorage.getItem('mm.kit.14-moment.open'); } catch(e){ return null; } })()};
+}
+"""
 
 JS_MOMENT = r"""
 () => {
@@ -3420,6 +3443,11 @@ def run(live=False):
             try:
                 page.goto(base + MOMENT_PATH, wait_until="load", timeout=30000)
                 page.wait_for_timeout(400)
+                mo["opening"] = page.evaluate(JS_MOMENT_OPENING)
+                if page.locator("#opSkip").is_visible():
+                    page.locator("#opSkip").click()
+                    page.wait_for_timeout(250)
+                mo["openingSkipped"] = page.evaluate(JS_MOMENT_OPENING)
                 mo["idle"] = page.evaluate(JS_MOMENT)
                 mo["startText"] = page.locator("#startBtn").inner_text().strip()
                 page.evaluate("() => window.__moment.setSeed(14)")
@@ -3465,6 +3493,14 @@ def run(live=False):
                 failures.append("MOMENT: " + msg)
 
             idle = mo.get("idle") or {}
+            op = mo.get("opening") or {}
+            if mo and not (op.get("api") and op.get("visible") and op.get("w") == 390 and op.get("h") == 844 and op.get("alive")):
+                mo_fail("first entry did not show the full-screen opening (%s)" % op); mo_ok = False
+            if mo and op and not (op.get("ticks", 0) >= 60 and op.get("dust", 0) > 0 and op.get("stars", 0) > 0 and op.get("startH", 0) >= 44 and op.get("skipH", 0) >= 44 and op.get("locked")):
+                mo_fail("opening dial, tap targets or scroll lock missing (%s)" % op); mo_ok = False
+            ops = mo.get("openingSkipped") or {}
+            if mo and ops and (ops.get("visible") or ops.get("locked")):
+                mo_fail("skip did not close the opening and unlock scroll (%s)" % ops); mo_ok = False
             if mo and not (idle.get("state") == "idle" and idle.get("start") and not idle.get("play")):
                 mo_fail("page did not start idle on the start screen (%s)" % idle); mo_ok = False
             if mo.get("startText") is not None and mo.get("startText") != "시작":
@@ -3516,6 +3552,137 @@ def run(live=False):
             ctx.close()
 
             detail["moment"] = {"ok": mo_ok, **mo, "errors": [short_err(e) for e in mo_errs]}
+
+            # --- 4n2. NO.14 첫 진입 오프닝 기억 + 오디오 가드·BGM: 「다시 안 보기」+「시작하기」는
+            #     바로 판을 열고 새 키에 기억한다. 사용자 제스처 전과 음소거 상태에선
+            #     AudioContext를 만들지 않고, 판이 도는 동안 BGM 루프가 돌며 일시정지·결과에서
+            #     멈춘다. reduced-motion이면 루프를 돌리지 않는다.
+            mo2 = {}
+            mo2_errs = []
+            mo2_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: mo2_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: mo2_errs.append(str(e)))
+            try:
+                page.goto(base + MOMENT_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(450)
+                mo2["open"] = page.evaluate(JS_MOMENT_OPENING)
+                mo2["gesture0"] = page.evaluate("() => window.MomentAudio.getState()")
+                page.locator("#opNever").check()
+                page.locator("#opStart").click()
+                page.wait_for_timeout(400)
+                mo2["started"] = page.evaluate(JS_MOMENT_OPENING)
+                page.evaluate("() => window.__moment.setSeed(14)")
+                for _ in range(3):
+                    page.evaluate("() => window.__moment.perfectTap()")
+                page.wait_for_timeout(150)
+                mo2["fever"] = page.evaluate("() => ({a: window.MomentAudio.getState(), fever: window.__moment.fever})")
+                page.locator("#pauseBtn").click()
+                page.wait_for_timeout(150)
+                mo2["paused"] = page.evaluate("() => ({a: window.MomentAudio.getState(), s: window.__moment.state})")
+                page.locator("#resumeBtn").click()
+                page.wait_for_timeout(250)
+                mo2["resumed"] = page.evaluate("() => ({a: window.MomentAudio.getState(), s: window.__moment.state})")
+                for _ in range(3):
+                    page.evaluate("() => window.__moment.tapAt(90)")
+                page.wait_for_timeout(250)
+                mo2["over"] = page.evaluate("() => ({a: window.MomentAudio.getState(), s: window.__moment.state})")
+                page.wait_for_timeout(500)
+                page.locator("#againBtn").click()
+                page.wait_for_timeout(300)
+                mo2["again"] = page.evaluate("() => ({a: window.MomentAudio.getState(), s: window.__moment.state})")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(350)
+                mo2["reload"] = page.evaluate(JS_MOMENT_OPENING)
+            except Exception as e:
+                failures.append("MOMENT opening: could not observe (%s)" % short_err(str(e)))
+                mo2_ok = False
+            op2 = mo2.get("open") or {}
+            if mo2 and not (op2.get("visible") and op2.get("seen") is None):
+                mo2_ok = False; failures.append("MOMENT opening: not shown on a fresh visit (%s)" % op2)
+            g0 = mo2.get("gesture0") or {}
+            if mo2 and not (g0.get("hasCtx") is False and g0.get("bgm") is False):
+                mo2_ok = False; failures.append("MOMENT audio: an AudioContext existed before any user gesture (%s)" % g0)
+            stt = mo2.get("started") or {}
+            sa = stt.get("audio") or {}
+            if mo2 and not (stt.get("visible") is False and stt.get("locked") is False and stt.get("seen") == "0" and stt.get("state") == "play"):
+                mo2_ok = False; failures.append("MOMENT opening: 시작하기 did not start the round or remember 다시 안 보기 (%s)" % stt)
+            if mo2 and not (sa.get("hasCtx") and sa.get("bgm") and sa.get("timer") and sa.get("ctxState") == "running"):
+                mo2_ok = False; failures.append("MOMENT audio: the 시작하기 click did not start the BGM loop (%s)" % sa)
+            fv2 = mo2.get("fever") or {}
+            if mo2 and not (fv2.get("fever") is True and (fv2.get("a") or {}).get("fever") is True):
+                mo2_ok = False; failures.append("MOMENT audio: three PERFECTs did not lift the BGM into FEVER (%s)" % fv2)
+            pz2 = mo2.get("paused") or {}
+            if mo2 and not (pz2.get("s") == "paused" and (pz2.get("a") or {}).get("bgm") is False and (pz2.get("a") or {}).get("timer") is False):
+                mo2_ok = False; failures.append("MOMENT audio: pause did not stop the BGM loop (%s)" % pz2)
+            rs2 = mo2.get("resumed") or {}
+            if mo2 and not (rs2.get("s") == "play" and (rs2.get("a") or {}).get("bgm") is True and (rs2.get("a") or {}).get("timer") is True):
+                mo2_ok = False; failures.append("MOMENT audio: 계속하기 did not resume the BGM loop (%s)" % rs2)
+            ov2 = mo2.get("over") or {}
+            if mo2 and not (ov2.get("s") == "over" and (ov2.get("a") or {}).get("bgm") is False):
+                mo2_ok = False; failures.append("MOMENT audio: the BGM loop kept playing on the result (%s)" % ov2)
+            ag2 = mo2.get("again") or {}
+            if mo2 and not (ag2.get("s") == "play" and (ag2.get("a") or {}).get("bgm") is True and (ag2.get("a") or {}).get("timer") is True):
+                mo2_ok = False; failures.append("MOMENT audio: 다시 하기 did not restart the BGM loop (%s)" % ag2)
+            rl2 = mo2.get("reload") or {}
+            if mo2 and rl2.get("visible"):
+                mo2_ok = False; failures.append("MOMENT opening: 다시 안 보기 did not hide the opening after reload (%s)" % rl2)
+            if mo2_errs:
+                mo2_ok = False; failures.append("MOMENT opening: %d console/page error(s): %s" % (len(mo2_errs), short_err(mo2_errs[0])))
+            page.close()
+            ctx.close()
+
+            # reduced motion: one still frame of the opening
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            try:
+                page.goto(base + MOMENT_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                mo2["reduced"] = page.evaluate(JS_MOMENT_OPENING)
+            except Exception as e:
+                mo2_ok = False; failures.append("MOMENT opening reduced: could not observe (%s)" % short_err(str(e)))
+            rd2 = mo2.get("reduced") or {}
+            if mo2 and rd2 and not (rd2.get("visible") and rd2.get("reduced") and rd2.get("alive") is False):
+                mo2_ok = False; failures.append("MOMENT opening: reduced-motion still animates the opening (%s)" % rd2)
+            page.close()
+            ctx.close()
+
+            # muted from the start: no AudioContext until the sound button is pressed
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ctx.add_init_script("try { localStorage.setItem('monomint.moment.v1', JSON.stringify({best: 0, plays: 0, perfects: 0, muted: true})); } catch (e) {}")
+            page = ctx.new_page()
+            mo2_ms_errs = []
+            page.on("console", lambda m: mo2_ms_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: mo2_ms_errs.append(str(e)))
+            try:
+                page.goto(base + MOMENT_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                page.locator("#opStart").click()
+                page.wait_for_timeout(350)
+                mo2["mutedStart"] = page.evaluate("() => ({a: window.MomentAudio.getState(), s: window.__moment.state})")
+                page.locator("#pauseBtn").click()
+                page.wait_for_timeout(80)
+                page.locator("#quitBtn").click()
+                page.wait_for_timeout(250)
+                page.reload(wait_until="load")
+                page.wait_for_timeout(400)
+                page.locator("#soundBtn").click()
+                page.wait_for_timeout(250)
+                mo2["unmuted"] = page.evaluate("() => window.MomentAudio.getState()")
+            except Exception as e:
+                mo2_ok = False; failures.append("MOMENT audio muted: could not observe (%s)" % short_err(str(e)))
+            ms = mo2.get("mutedStart") or {}
+            if mo2 and not (ms.get("s") == "play" and (ms.get("a") or {}).get("muted") is True and (ms.get("a") or {}).get("hasCtx") is False):
+                mo2_ok = False; failures.append("MOMENT audio: a muted start built an AudioContext (%s)" % ms)
+            um = mo2.get("unmuted") or {}
+            if mo2 and not (um.get("muted") is False and um.get("hasCtx") is True and um.get("ctxState") == "running"):
+                mo2_ok = False; failures.append("MOMENT audio: the sound button did not build a running context (%s)" % um)
+            if mo2_ms_errs:
+                mo2_ok = False; failures.append("MOMENT audio muted: %d console/page error(s): %s" % (len(mo2_ms_errs), short_err(mo2_ms_errs[0])))
+            page.close()
+            ctx.close()
+            detail["moment_opening"] = {"ok": mo2_ok, **mo2, "errors": [short_err(e) for e in mo2_errs]}
 
             # --- 4o. NO.15 삼국 대행진: the start screen shows the 110-unit
             #     roster and a 5-slot team; 출진! opens a battle with five
@@ -4072,6 +4239,7 @@ def run(live=False):
         "tower": detail.get("tower", {}),
         "tower_opening": detail.get("tower_opening", {}),
         "moment": detail.get("moment", {}),
+        "moment_opening": detail.get("moment_opening", {}),
         "samguk": detail.get("samguk", {}),
         "album": detail.get("album", {}),
         "moonlit": detail.get("moonlit", {}),
@@ -4129,6 +4297,8 @@ def print_table(rep):
     lines.append("TOWER opening        %s" % ("ok" if pto.get("ok") else "FAIL"))
     mor = rep.get("moment", {})
     lines.append("MOMENT perfect       %s" % ("ok" if mor.get("ok") else "FAIL"))
+    mop = rep.get("moment_opening", {})
+    lines.append("MOMENT opening       %s" % ("ok" if mop.get("ok") else "FAIL"))
     sgr = rep.get("samguk", {})
     lines.append("SAMGUK march         %s" % ("ok" if sgr.get("ok") else "FAIL"))
     alr = rep.get("album", {})

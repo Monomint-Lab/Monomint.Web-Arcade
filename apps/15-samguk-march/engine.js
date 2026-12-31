@@ -1605,7 +1605,7 @@
   }
 
   return {
-    VERSION: '1.36.0',
+    VERSION: '1.37.0',
     REVIVE_AT: REVIVE_AT, REVIVE_S: REVIVE_S,
     MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
     missionsFor: missionsFor, missionStep: missionStep,

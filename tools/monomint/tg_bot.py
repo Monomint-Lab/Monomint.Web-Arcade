@@ -379,7 +379,7 @@ def _status_text() -> str:
         f"앱 {len(ag._apps())}: {', '.join(ag._apps()) or '없음'}",
         f"오늘 사용: {used}",
         f"키: {key_line}",
-        f"로컬: {router.ollama_summary()}",
+        f"로컬: {router.gemini_cli_summary()}",
         f"Gemini CLI: {router.gemini_cli_summary()}",
         f"서킷: {', '.join(f'{k} {v}s' for k, v in cool.items()) or '없음'}",
         f"인박스: 대기 {pending} / 전체 {len(items)}",

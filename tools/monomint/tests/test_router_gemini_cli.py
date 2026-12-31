@@ -27,8 +27,6 @@ ENV_KEYS = (
     "GEMINI_CLI_MODEL",
     "GEMINI_CLI_PRIORITY",
     "GEMINI_CLI_TIMEOUT",
-    "OLLAMA_PRIORITY",
-    "OLLAMA_MODEL",
     "GROQ_API_KEY",
     "GEMINI_API_KEY_1",
     "OPENROUTER_API_KEY",
@@ -63,6 +61,7 @@ class Base(unittest.TestCase):
         router.STATE_FILE, router.CACHE_DIR = self._old_state, self._old_cache
         router.load_env = self._old_load_env
         for k, v in self._env.items():
+            os.environ.pop(k, None)          # 테스트가 남긴 값이 다른 테스트로 새지 않게
             if v is not None:
                 os.environ[k] = v
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -213,11 +212,10 @@ class ChainTest(Base):
     def ids(self, tier="light"):
         return [pid for pid, _ in router._tier_chain(tier, "질문", 200)]
 
-    def test_default_sits_after_cloud_before_ollama(self):
+    def test_default_sits_after_cloud(self):
         self.use_bin()
         ids = self.ids()
-        self.assertLess(ids.index(router.GEMINI_CLI_ID), ids.index(router.OLLAMA_ID))
-        self.assertEqual(ids[-1], router.OLLAMA_ID)
+        self.assertEqual(ids[-1], router.GEMINI_CLI_ID)
         for cloud in ("ai_studio_1", "groq", "openrouter", "cloudflare"):
             self.assertLess(ids.index(cloud), ids.index(router.GEMINI_CLI_ID))
 
@@ -235,39 +233,38 @@ class ChainTest(Base):
 
 
 class FallbackTest(Base):
-    def use_ollama(self):
-        p = mock.patch("tools.monomint.router.ollama_model", return_value="qwen2.5:7b")
-        p.start()
-        self.addCleanup(p.stop)
+    def use_next_cloud(self):
+        """CLI를 맨 앞에 두고 groq 키를 줘서, 실패하면 다음 제공자로 넘어갈 곳을 만든다."""
+        os.environ["GEMINI_CLI_PRIORITY"] = "first"
+        os.environ["GROQ_API_KEY"] = "test-groq"
 
     def test_quota_falls_back_to_next_provider_and_cools_down(self):
         self.use_bin()
-        self.use_ollama()
+        self.use_next_cloud()
 
         def fake(pid, model, *a, **kw):
             if pid == router.GEMINI_CLI_ID:
                 raise RuntimeError("Gemini CLI 오류(1): 429 quota exceeded")
-            return "로컬 답"
+            return "다음 답"
 
         with mock.patch("tools.monomint.router._call_model", side_effect=fake):
             prov, text = router.ask("질문", use_cache=False, tier="light", want_json=True)
-        self.assertEqual(prov, "ollama:qwen2.5:7b")
-        self.assertEqual(text, "로컬 답")
+        self.assertEqual(prov, f"groq:{router.OSS_SMALL}")
+        self.assertEqual(text, "다음 답")
         key = router.cooldown_key(router.GEMINI_CLI_ID, router.GEMINI_CLI_DEFAULT_MODEL)
         self.assertGreater(self.cooldowns().get(key, 0), 0)
         self.assertTrue(router.is_cooling(router.GEMINI_CLI_ID, router.GEMINI_CLI_DEFAULT_MODEL))
 
     def test_empty_response_falls_back_and_cools_down(self):
         self.use_bin()
-        self.use_ollama()
-        self.use_ollama()
+        self.use_next_cloud()
 
         def fake(pid, model, *a, **kw):
-            return "" if pid == router.GEMINI_CLI_ID else "로컬 답"
+            return "" if pid == router.GEMINI_CLI_ID else "다음 답"
 
         with mock.patch("tools.monomint.router._call_model", side_effect=fake):
             prov, _ = router.ask("질문", use_cache=False, tier="light")
-        self.assertEqual(prov, "ollama:qwen2.5:7b")
+        self.assertEqual(prov, f"groq:{router.OSS_SMALL}")
         key = router.cooldown_key(router.GEMINI_CLI_ID, router.GEMINI_CLI_DEFAULT_MODEL)
         self.assertGreater(self.cooldowns().get(key, 0), 0)
 
@@ -278,8 +275,7 @@ class FallbackTest(Base):
         def fake(pid, model, *a, **kw):
             raise RuntimeError("Gemini CLI timeout (120s)")
 
-        with mock.patch("tools.monomint.router.ollama_model", return_value="qwen2.5:7b"), \
-                mock.patch("tools.monomint.router._call_model", side_effect=fake):
+        with mock.patch("tools.monomint.router._call_model", side_effect=fake):
             with self.assertRaises(RuntimeError):
                 router.ask("질문", use_cache=False, tier="light")
         self.assertIn(router.cooldown_key(router.GEMINI_CLI_ID, "gemini-3-pro"), self.cooldowns())
@@ -292,8 +288,7 @@ class FallbackTest(Base):
             calls.append(pid)
             return "Gemini 답"
 
-        with mock.patch("tools.monomint.router.ollama_model", return_value=""), \
-                mock.patch("tools.monomint.router._call_model", side_effect=fake):
+        with mock.patch("tools.monomint.router._call_model", side_effect=fake):
             prov, text = router.ask("질문", use_cache=False, tier="light")
         self.assertEqual(prov, f"{router.GEMINI_CLI_ID}:{router.GEMINI_CLI_DEFAULT_MODEL}")
         self.assertEqual(text, "Gemini 답")

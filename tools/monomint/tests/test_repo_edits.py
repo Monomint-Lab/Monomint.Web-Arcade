@@ -55,7 +55,7 @@ class Base(unittest.TestCase):
             self.prompts.append(prompt)
             if tokens is not None:
                 tokens.append(kw.get("max_tokens"))
-            return "ollama:qwen2.5-coder:7b", raw
+            return "gemini_cli:x", raw
         router.ask = ask
 
     def text(self, rel="index.html"):
@@ -151,7 +151,7 @@ class FinishEditsTest(Base):
         data = {"edits": [self.edit('<p class="lead">한 줄 설명이 없습니다.</p>',
                                     '<p class="lead">도구마다 한 줄 설명.</p>')],
                 "note": "한 줄 설명"}
-        text = repo_agent._finish("Monomint-Lab/X", self.tmp, data, "ollama:7b", "feat(x): 테스트", "개선")
+        text = repo_agent._finish("Monomint-Lab/X", self.tmp, data, "gemini_cli:x", "feat(x): 테스트", "개선")
         self.assertIn("[완료]", text)
         self.assertIn("한 줄 설명", text)              # note가 결과에 남는다
         self.assertEqual(len(self.commits), 1)
@@ -160,7 +160,7 @@ class FinishEditsTest(Base):
 
     def test_ambiguous_edit_leaves_file_and_never_commits(self):
         data = {"edits": [self.edit("도구", "툴")], "note": "중복"}
-        text = repo_agent._finish("Monomint-Lab/X", self.tmp, data, "ollama:7b", "feat(x): 테스트", "개선")
+        text = repo_agent._finish("Monomint-Lab/X", self.tmp, data, "gemini_cli:x", "feat(x): 테스트", "개선")
         self.assertIn("[주의]", text)
         self.assertIn("적용된 변경 없음", text)
         self.assertEqual(self.commits, [])
@@ -170,7 +170,7 @@ class FinishEditsTest(Base):
         """한 건이 적용되고 한 건이 건너뛰어지면 둘 다 결과에 남긴다."""
         data = {"edits": [self.edit("한 줄 설명이 없습니다.", "무료·설치 없음."),
                           self.edit("없는 문장", "새 문장")], "note": ""}
-        text = repo_agent._finish("Monomint-Lab/X", self.tmp, data, "ollama:7b", "feat(x): 테스트", "개선")
+        text = repo_agent._finish("Monomint-Lab/X", self.tmp, data, "gemini_cli:x", "feat(x): 테스트", "개선")
         self.assertIn("[완료]", text)
         self.assertIn("건너뜀 1건", text)
         self.assertIn("find가 0번", text)
@@ -179,7 +179,7 @@ class FinishEditsTest(Base):
     def test_repo_wide_gate_reverts_edits(self):
         (self.tmp / "broken.css").write_text(".a { color: red; \n", encoding="utf-8")
         data = {"edits": [self.edit("한 줄 설명이 없습니다.", "무료·설치 없음.")], "note": ""}
-        text = repo_agent._finish("Monomint-Lab/X", self.tmp, data, "ollama:7b", "feat(x): 테스트", "개선")
+        text = repo_agent._finish("Monomint-Lab/X", self.tmp, data, "gemini_cli:x", "feat(x): 테스트", "개선")
         self.assertIn("[실패]", text)
         self.assertEqual(self.commits, [])
         self.assertIn("한 줄 설명이 없습니다.", self.text())

@@ -33,7 +33,7 @@
     AUTOLOOP_IDLE_MIN=5            큐가 빈 뒤 다음 작업까지 기다리는 분
     AUTOLOOP_FAIL_LIMIT=2          같은 타겟 연속 실패 한도 → 쿨다운
     AUTOLOOP_COOLDOWN_MIN=120      쿨다운 분
-    AUTOLOOP_ALLOW_LOCAL=0         기본 0 = 클라우드 무료 API 전담(올라마·Gemini CLI로 안 떨어짐)
+    AUTOLOOP_ALLOW_LOCAL=0         기본 0 = 클라우드 무료 API 전담(Gemini CLI로 안 떨어짐)
                                    1이면 로컬까지 허용(예전 동작) — `cli auto-loop --allow-local`도 같은 뜻
 
 `/autoloop off`(또는 `on`)는 `state.json`의 `auto_loop.enabled`에, `/autoloop always off`는
@@ -95,7 +95,7 @@ CYCLE_HISTORY = 20
 RUNNING_STALE = 2700        # 45분 넘게 running인 인박스 항목은 죽은 실행으로 본다
 
 # 순환 타겟 — 앱 앱 앱 앱 → 저장소 저장소 저장소 저장소 순서로 돌아간다.
-# `ideas`는 AI(무료·올라마)가 죽어 있을 때도 일이 멈추지 않게 하는 고정 지시다.
+# `ideas`는 AI(무료)가 죽어 있을 때도 일이 멈추지 않게 하는 고정 지시다.
 TARGETS: Tuple[Dict[str, Any], ...] = (
     {"key": "app:01-orbit-merge", "kind": "app", "slug": "01-orbit-merge",
      "label": "01 오비트 머지", "focus": "게임 체류시간·재방문·공유·SEO",
@@ -576,20 +576,19 @@ def validate_cmd(cmd: str, apps: Optional[List[str]] = None) -> str:
     return ""
 
 
-# 모델 범위 — 수박이는 기본으로 클라우드 무료 API만 쓴다. 로컬 소형 모델(올라마)로
-# 떨어지면 JSON이 깨지고 같은 문장을 반복하는 일이 있어, 그런 작업은 `ollama_worker.py`가
-# 따로 맡는다. 1이면 예전처럼 로컬 폴백까지 허용한다.
+# 모델 범위 — 수박이는 기본으로 클라우드 무료 API만 쓴다. 1이면 로컬(Gemini CLI)
+# 폴백까지 허용한다.
 ALLOW_LOCAL_ENV = "AUTOLOOP_ALLOW_LOCAL"
 
 
 def allow_local() -> bool:
-    """AUTOLOOP_ALLOW_LOCAL=1이면 로컬(올라마·Gemini CLI)까지 허용. 기본은 클라우드 전담."""
+    """AUTOLOOP_ALLOW_LOCAL=1이면 로컬(Gemini CLI)까지 허용. 기본은 클라우드 전담."""
     return _truthy(cfg(ALLOW_LOCAL_ENV, ""), default=False)
 
 
 def ask_cloud(prompt: str, max_tokens: int, temperature: float, use_cache: bool,
               tier: str = "light", thinking_level: str = "LOW") -> Tuple[str, str]:
-    """수박이의 모델 호출 — 기본은 클라우드 무료 API만(로컬 올라마로 떨어지지 않는다).
+    """수박이의 모델 호출 — 기본은 클라우드 무료 API만(로컬로 떨어지지 않는다).
 
     `--allow-local`/`AUTOLOOP_ALLOW_LOCAL=1`일 때만 로컬 폴백을 허용한다.
     """
@@ -601,7 +600,7 @@ def make_idea(apps: Optional[List[str]] = None,
               trend_titles: Optional[List[str]] = None) -> Tuple[str, str, str]:
     """무료 클라우드 AI로 오늘의 아이디어 1건 → (아이디어, 명령, 모델). 실패하면 빈 값.
 
-    기본은 클라우드 전담이고 `--allow-local`일 때만 올라마까지 닿는다.
+    기본은 클라우드 전담이고 `--allow-local`일 때만 Gemini CLI까지 닿는다.
     """
     if not idea_on():
         return "", "", ""

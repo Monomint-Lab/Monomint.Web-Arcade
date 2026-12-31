@@ -266,7 +266,7 @@ class ReportTest(TempState):
                "qa": {"ok": True, "pages": 11, "duration": 63.4, "fails": [], "warns": []},
                "trends": {"summary": "트렌드 수집: Show HN 8건 · Reddit 6건", "titles": ["a", "b"]},
                "idea": "연봉 비교 화면", "cmd": "/improve 02-salary-2027 비교 토글",
-               "provider": "ollama:qwen2.5", "elapsed": 78.2}
+               "provider": "gemini_cli:x", "elapsed": 78.2}
         rep.update(kw)
         return rep
 
@@ -341,7 +341,7 @@ class RunOnceTest(TempState):
             ("run_qa", lambda repo=None, live=None: {"ok": True, "pages": 11, "duration": 12.5,
                                                      "fails": [], "warns": [], "text": ""}),
             ("collect_trends", lambda: {"ok": True, "summary": "트렌드 수집: Show HN 4건", "titles": ["a", "b"]}),
-            ("make_idea", lambda apps=None, trend_titles=None: ("연봉 비교 화면", "/improve 02-salary-2027 토글", "ollama")),
+            ("make_idea", lambda apps=None, trend_titles=None: ("연봉 비교 화면", "/improve 02-salary-2027 토글", "gemini_cli:x")),
             ("_apps", lambda: ["01-orbit-merge", "02-salary-2027"]),
             ("_record", lambda rec, scheduled: self.recorded.append((rec, scheduled))),
         ):

@@ -1,5 +1,12 @@
 # 14 딱 맞는 순간 CHANGELOG
 
+## v1.3.1 (2027-01-01) — 숨김: 포털·사이트맵 제외, noindex, AdSense 코드 제거
+
+- Carpe.diem 님 승인(2027-01-01 「숨겨」, 서비스 가치 점검 13종 정리)에 따라 이 앱을 아케이드 목록에서 숨겼습니다. 파일과 주소(`apps/14-perfect-moment/`, `guide.html`)는 그대로 두어 옛 링크로 계속 열립니다.
+- 포털 `index.html`의 14 카드와 카드 통계 스크립트(`renderMoment`)를 빼고, `sitemap.xml`에서 14 주소 2개를 뺐습니다.
+- `index.html`·`guide.html`에 `<meta name="robots" content="noindex,follow">`를 넣고(가이드는 `index,follow`를 바꿈), AdSense 코드(소유 확인 메타·`adsbygoogle.js`)를 뺐습니다. GA4·게임 규칙·저장 키(`monomint.moment.v1`)·주소는 그대로입니다.
+- pill · `?v=` · `QA.md` §4 · `tools/qa.py` `PAGES`를 1.3.1로 올렸습니다. 게임 규칙·화면 동작 변경 없음.
+
 ## 14 딱 맞는 순간 v1.3.0 — 2026-12-31
 
 - 첫 진입에 세션 1회 전체 화면 오프닝이 열립니다 — 유리 다이얼 위를 도는 황금 점과 민트빛 목표 칸, 점이 칸 한가운데를 지날 때마다 퍼지는 민트 파동의 무한 루프(Canvas, 이미지 파일 0). 「시작하기」는 바로 한 판을 시작하고, 「건너뛰기」·Esc는 시작 화면으로 닫으며, 「다시 안 보기」는 `mm.kit.14-moment.open`에 기억합니다(`html` 스크롤 잠금·Tab 가둠·`prefers-reduced-motion` 정지·KO/EN).

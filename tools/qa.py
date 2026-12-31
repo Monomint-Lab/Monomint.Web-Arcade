@@ -69,8 +69,8 @@ PAGES = (
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.16.0"},
     {"path": "apps/17-moonlit-parry/", "label": "/apps/17-moonlit-parry/", "pill": "v2.1.0"},
     {"path": "apps/17-moonlit-parry/guide.html", "label": "/apps/17-moonlit-parry/guide.html", "pill": "v2.1.0"},
-    {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.1"},
-    {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.1"},
+    {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.1.0"},
+    {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.1.0"},
     {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v2.2.0"},
     {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v2.2.0"},
     {"path": "apps/20-pushover/", "label": "/apps/20-pushover/", "pill": "v1.17.0"},
@@ -579,6 +579,31 @@ JS_MOONLIT_OP_BTNS = r"""
   const r = el => { if (!el) return {w: 0, h: 0}; const b = el.getBoundingClientRect(); return {w: Math.round(b.width), h: Math.round(b.height)}; };
   const s = r(document.getElementById('opStart')), k = r(document.getElementById('opSkip')), n = r(document.querySelector('.op-never'));
   return {startW: s.w, startH: s.h, skipW: k.w, skipH: k.h, neverW: n.w, neverH: n.h};
+}
+"""
+
+# NO.18 시그널 경매전 (v1.1.0): first-entry opening + audio guards.
+AUCTION_PATH = "apps/18-signal-auction/"
+AUCTION_OPEN_KEY = "mm.kit.18-signal-auction.open"
+
+JS_AUCTION_OPENING = r"""
+() => {
+  const o = window.__auctionOpening;
+  const el = document.getElementById('opening');
+  const vis = el ? !el.hidden && getComputedStyle(el).display !== 'none' : false;
+  const box = el ? el.getBoundingClientRect() : {width: 0, height: 0};
+  const r = id => { const e = document.getElementById(id); if (!e) return {w: 0, h: 0}; const b = e.getBoundingClientRect(); return {w: Math.round(b.width), h: Math.round(b.height)}; };
+  const st = r('opStart'), sk = r('opSkip'), nv = r('opNever');
+  const au = (window.SignalAudio && window.SignalAudio.getState) ? window.SignalAudio.getState() : null;
+  let seen = null; try { seen = localStorage.getItem('mm.kit.18-signal-auction.open'); } catch (e) {}
+  return {api: !!o, visible: vis, w: Math.round(box.width), h: Math.round(box.height),
+          reduced: o ? o.reduced : null, alive: o ? o.alive : null, t: o ? Math.round(o.t * 10) / 10 : 0,
+          blips: o ? o.blips : 0, dust: o ? o.dust : 0, cards: o ? o.cards : 0, rings: o ? o.rings : 0,
+          radar: o ? Math.round(o.radar) : 0, ticker: o ? Math.round(o.ticker) : 0,
+          startW: st.w, startH: st.h, skipW: sk.w, skipH: sk.h, neverW: nv.w, neverH: nv.h,
+          locked: document.documentElement.classList.contains('op-lock'),
+          screen: document.body.getAttribute('data-screen'), seen: seen, audio: au,
+          focus: document.activeElement ? (document.activeElement.id || document.activeElement.tagName) : ''};
 }
 """
 
@@ -4210,6 +4235,162 @@ def run(live=False):
             page.close()
             ctx.close()
             detail["moonlit"] = {"ok": ml_ok and ml2_ok, **ml, **ml2, "errors": [short_err(e) for e in ml_errs + ml2_errs]}
+
+            # --- 4za. NO.18 시그널 경매전 (v1.1.0): first-entry opening (session once,
+            #     다시 안 보기, skip/Esc, Tab trap) and audio guards (no AudioContext
+            #     before a gesture or while muted; the BGM loop starts with the run).
+            au = {}
+            au_errs = []
+            au_ok = True
+            def au_fail(msg):
+                failures.append("AUCTION: " + msg)
+
+            au_ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            au_page = au_ctx.new_page()
+            au_page.on("console", lambda m: au_errs.append(m.text) if m.type == "error" else None)
+            au_page.on("pageerror", lambda e: au_errs.append(str(e)))
+            try:
+                au_page.goto(base + AUCTION_PATH, wait_until="load", timeout=30000)
+                au_page.wait_for_timeout(450)
+                au["opening"] = au_page.evaluate(JS_AUCTION_OPENING)
+                au_page.wait_for_timeout(900)
+                au["opening2"] = au_page.evaluate(JS_AUCTION_OPENING)
+                foc = []
+                for _ in range(3):
+                    au_page.keyboard.press("Tab")
+                    au_page.wait_for_timeout(60)
+                    foc.append(au_page.evaluate("() => document.activeElement ? document.activeElement.id : ''"))
+                au["tab"] = foc
+                au_page.locator("#opSkip").click()
+                au_page.wait_for_timeout(250)
+                au["afterSkip"] = au_page.evaluate(JS_AUCTION_OPENING)
+                au_page.locator("#startBtn").click()
+                au_page.wait_for_timeout(400)
+                au["play"] = au_page.evaluate(JS_AUCTION_OPENING)
+                au_page.wait_for_timeout(900)
+                au["run"] = au_page.evaluate(JS_AUCTION_OPENING)
+                au_page.locator("#cards .card").first.click()
+                au_page.wait_for_timeout(120)
+                au_page.locator("#plusBtn").click()
+                au_page.wait_for_timeout(120)
+                au_page.locator("#confirmBtn").click()
+                au_page.wait_for_timeout(2500)
+                au["reveal"] = au_page.evaluate("() => ({screen: document.body.getAttribute('data-screen'), open: document.querySelectorAll('#revealList .is-open').length, won: document.getElementById('wonList').children.length})")
+                au_page.locator("#nextBtn").click()
+                au_page.wait_for_timeout(350)
+                au["round2"] = au_page.evaluate("() => ({screen: document.body.getAttribute('data-screen'), label: document.getElementById('roundLabel').textContent})")
+                au["result"] = au_page.evaluate("() => window.__signalQA.autoplay('bots')")
+            except Exception as e:
+                au_fail("could not observe (%s)" % short_err(str(e)))
+                au_ok = False
+            op = au.get("opening") or {}
+            if au and not (op.get("api") and op.get("visible") and op.get("w") == 390 and op.get("h") == 844):
+                au_fail("first entry did not show the full-screen opening (%s)" % op); au_ok = False
+            if au and op and not (op.get("blips", 0) >= 5 and op.get("dust", 0) >= 20 and op.get("cards", 0) >= 4
+                                  and op.get("radar", 0) >= 60 and op.get("ticker", 0) > 0
+                                  and op.get("startH", 0) >= 52 and op.get("skipH", 0) >= 44
+                                  and op.get("neverW", 0) >= 44 and op.get("neverH", 0) >= 44
+                                  and op.get("locked") and op.get("screen") == "startScreen"):
+                au_fail("opening scene, tap targets or scroll lock missing (%s)" % op); au_ok = False
+            a0 = op.get("audio") or {}
+            if au and a0 and not (a0.get("hasCtx") is False and a0.get("gesture") is False and a0.get("timer") is False):
+                au_fail("an AudioContext was built before any user gesture (%s)" % a0); au_ok = False
+            op2 = au.get("opening2") or {}
+            if au and op2 and not (op2.get("alive") is True and op2.get("t", 0) > op.get("t", 0)
+                                   and op2.get("rings", 0) >= 1 and op2.get("rings", 0) >= op.get("rings", 0)):
+                au_fail("the opening loop did not advance or emit a signal pulse (%s)" % op2); au_ok = False
+            tb = au.get("tab") or []
+            if au and not (len(tb) == 3 and all(x in ("opStart", "opSkip", "opNever") for x in tb) and len(set(tb)) >= 2):
+                au_fail("Tab did not stay trapped inside the opening controls (%s)" % tb); au_ok = False
+            sk = au.get("afterSkip") or {}
+            if au and sk and (sk.get("visible") or sk.get("locked") or sk.get("screen") != "startScreen"):
+                au_fail("skip did not close the opening and unlock scroll (%s)" % sk); au_ok = False
+            pl = au.get("play") or {}
+            pa = pl.get("audio") or {}
+            if au and not (pl.get("visible") is False and pl.get("screen") == "bidScreen"):
+                au_fail("경매 시작 did not open the bid screen (%s)" % pl); au_ok = False
+            if au and pa and not (pa.get("hasCtx") and pa.get("gesture") and pa.get("ctxState") == "running"
+                                  and pa.get("bgm") and pa.get("timer")):
+                au_fail("the lounge-jazz BGM did not start with the run (%s)" % pa); au_ok = False
+            ra = (au.get("run") or {}).get("audio") or {}
+            if au and ra and not (ra.get("timer") and ra.get("step", 0) >= 3):
+                au_fail("BGM scheduler did not advance (%s steps)" % ra.get("step")); au_ok = False
+            rv = au.get("reveal") or {}
+            if au and not (rv.get("screen") == "revealScreen" and rv.get("open") == 4 and rv.get("won", 0) >= 1):
+                au_fail("confirm did not reveal all four bids and a winner (%s)" % rv); au_ok = False
+            r2 = au.get("round2") or {}
+            if au and not (r2.get("screen") == "bidScreen" and "2" in (r2.get("label") or "")):
+                au_fail("다음 라운드 did not open round 2 (%s)" % r2); au_ok = False
+            rs = au.get("result") or {}
+            if au and not (rs.get("screen") == "resultPanel" and rs.get("ranks") == 4):
+                au_fail("autoplay did not reach the result screen (%s)" % rs); au_ok = False
+            if au_errs:
+                au_fail("%d console/page error(s): %s" % (len(au_errs), short_err(au_errs[0]))); au_ok = False
+            au_page.close()
+            au_ctx.close()
+
+            au2 = {}
+            au2_errs = []
+            au2_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: au2_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: au2_errs.append(str(e)))
+            try:
+                page.goto(base + AUCTION_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                au2["open"] = page.evaluate(JS_AUCTION_OPENING)
+                page.locator("#opNever").check()
+                page.locator("#opStart").click()
+                page.wait_for_timeout(350)
+                au2["started"] = page.evaluate(JS_AUCTION_OPENING)
+                page.reload(wait_until="load")
+                page.wait_for_timeout(400)
+                au2["reload"] = page.evaluate(JS_AUCTION_OPENING)
+                page.evaluate("() => { try { localStorage.setItem('monomint.signal.v1', JSON.stringify({best: 0, plays: 0, muted: true})); } catch (e) {} }")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(400)
+                au2["muted0"] = page.evaluate(JS_AUCTION_OPENING)
+                page.locator("#startBtn").click()
+                page.wait_for_timeout(400)
+                au2["muted"] = page.evaluate(JS_AUCTION_OPENING)
+            except Exception as e:
+                au2_ok = False; failures.append("AUCTION: could not observe again (%s)" % short_err(str(e)))
+            o1 = au2.get("open") or {}
+            if au2 and not (o1.get("visible") and o1.get("seen") is None):
+                au2_ok = False; failures.append("AUCTION: not shown on a fresh visit (%s)" % o1)
+            st2 = au2.get("started") or {}
+            if au2 and not (st2.get("visible") is False and st2.get("locked") is False and st2.get("seen") == "0" and st2.get("screen") == "bidScreen"):
+                au2_ok = False; failures.append("AUCTION: 시작하기 did not start the auction or remember 다시 안 보기 (%s)" % st2)
+            rl = au2.get("reload") or {}
+            if au2 and rl.get("visible"):
+                au2_ok = False; failures.append("AUCTION: 다시 안 보기 did not hide the opening after reload (%s)" % rl)
+            m0 = au2.get("muted0") or {}
+            if au2 and (m0.get("visible") or ((m0.get("audio") or {}).get("muted") is not True)):
+                au2_ok = False; failures.append("AUCTION: muted visit did not stay closed/silent before the start (%s)" % m0)
+            mu = au2.get("muted") or {}
+            mua = mu.get("audio") or {}
+            if au2 and not (mua.get("muted") is True and mua.get("hasCtx") is False and mua.get("timer") is False):
+                au2_ok = False; failures.append("AUCTION: a muted visit still built an AudioContext (%s)" % mua)
+            if au2_errs:
+                au2_ok = False; failures.append("AUCTION: %d console/page error(s): %s" % (len(au2_errs), short_err(au2_errs[0])))
+            page.close()
+            ctx.close()
+
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            try:
+                page.goto(base + AUCTION_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(350)
+                au2["reduced"] = page.evaluate(JS_AUCTION_OPENING)
+            except Exception as e:
+                au2_ok = False; failures.append("AUCTION opening reduced: could not observe (%s)" % short_err(str(e)))
+            rd = au2.get("reduced") or {}
+            if au2 and rd and not (rd.get("visible") and rd.get("reduced") and rd.get("alive") is False):
+                au2_ok = False; failures.append("AUCTION opening: reduced-motion still animates the opening (%s)" % rd)
+            page.close()
+            ctx.close()
+            detail["auction"] = {"ok": au_ok and au2_ok, **au, **au2, "errors": [short_err(e) for e in au_errs + au2_errs]}
         finally:
             browser.close()
             pw.stop()
@@ -4243,6 +4424,7 @@ def run(live=False):
         "samguk": detail.get("samguk", {}),
         "album": detail.get("album", {}),
         "moonlit": detail.get("moonlit", {}),
+        "auction": detail.get("auction", {}),
         "en": detail.get("en", {}),
         "trio": detail.get("trio", {}),
         "queen": detail.get("queen", {}),
@@ -4306,6 +4488,9 @@ def print_table(rep):
     mlr = rep.get("moonlit", {})
     if mlr:
         lines.append("MOONLIT slash        %s" % ("ok" if mlr.get("ok") else "FAIL"))
+    aur = rep.get("auction", {})
+    if aur:
+        lines.append("AUCTION signal       %s" % ("ok" if aur.get("ok") else "FAIL"))
     en = rep.get("en", {})
     if en.get("pages"):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None

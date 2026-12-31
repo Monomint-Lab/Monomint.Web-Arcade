@@ -62,6 +62,7 @@ class Base(unittest.TestCase):
         router.STATE_FILE, router.CACHE_DIR = self._old_state, self._old_cache
         router.load_env = self._old_load_env
         for k, v in self._env.items():
+            os.environ.pop(k, None)          # 테스트가 남긴 키가 다른 테스트로 새지 않게
             if v is not None:
                 os.environ[k] = v
         shutil.rmtree(self.tmp, ignore_errors=True)

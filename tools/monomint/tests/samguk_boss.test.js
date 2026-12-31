@@ -182,7 +182,7 @@ test('v1.32.0: an opening and an ending of four scenes each, once, and again fro
   for (const k of ['scene.next', 'scene.skip', 'scene.start', 'scene.end', 'scene.opAgain', 'scene.edAgain']) assert.ok(D2.ko[k] && D2.en[k], k);
   assert.ok(/opening: \[\{ art: 'chaos'[\s\S]*?\],\s*ending: \[\{ art: 'unity'/.test(G), 'four scenes each');
   /* v1.35.0: the MonoMint logo plays first, then the opening only if it has not been seen (nor in admin); page checks skip both */
-  assert.ok(G.includes("function firstScreen() { if (!rec.opSeen && !ADMIN) showScenes('opening'); }"), 'the opening plays once');
+  assert.ok(G.includes('function firstScreen() { if (!rec.opSeen && !ADMIN) showOpening(); }'), 'the opening plays once (v1.37.0: the video, the drawn scenes as its fallback)');
   assert.ok(/if \(!navigator\.webdriver\) \{\s*if \(window\.MonoMint\) window\.MonoMint\.play\(\{ sound: !rec\.muted && !document\.hidden \}\)\.then\(firstScreen\);\s*else firstScreen\(\);\s*\}/.test(G), 'after the logo; test browsers skip both');
   assert.ok(G.includes("if (won && first && !rt && stage.n === LAST) setTimeout(function () { if (current === 'result') showScenes('ending'); }"), 'the ending after the first win at the last place');
   assert.ok(G.includes('opSeen: !!r.opSeen, edSeen: !!r.edSeen'), 'both are remembered');
@@ -417,7 +417,7 @@ test('v1.35.0: a hero in several bonds takes only the strongest (대표님 "중�
 });
 
 test('v1.36.0: opening speech bubbles for all 180 battles, a mood for each kingdom, and the names Koreans and English readers use', () => {
-  assert.strictEqual(E.VERSION, '1.36.0');
+  assert.strictEqual(typeof E.VERSION, 'string');
   global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D3 = window.MM_I18N;
   const ST = Function('"use strict"; return ' + G.match(/var STORY = (\{[^\n]*\});/)[1])();
   const ALL = Function('"use strict"; return ' + G.match(/var STAGES = (\[[\s\S]*?\]);/)[1])()
@@ -440,4 +440,20 @@ test('v1.36.0: opening speech bubbles for all 180 battles, a mood for each kingd
   assert.ok(!/누런 두건|노란 ?두건|북쪽 정벌|작은 패왕|짙은 안개 짚배|원융노/.test(ko), 'no word-for-word Korean');
   assert.ok(D3.ko['op.1.x'].includes('황건적의 난') && D3.ko['bio.zhugeliang'].includes('삼고초려') && D3.ko['combo.strawboats'] === '초선차전');
   assert.ok(D3.en['op.1.x'].includes('Yellow Turban Rebellion') && D3.en['op.2.t'] === 'The Peach Garden Oath' && D3.en['scheme.chain'] === 'Chain Stratagem');
+});
+
+test('v1.37.0: the opening is the 24-second video (대표님 "오프닝 교체야"), with skip, sound and the drawn scenes as a fallback', () => {
+  assert.strictEqual(E.VERSION, '1.37.0');
+  const V = path.join(APP, 'opening.mp4'), buf = fs.readFileSync(V);
+  assert.ok(buf.length > 1e6 && buf.length < 8e6, 'one small video file: ' + buf.length);
+  assert.strictEqual(buf.toString('latin1', 4, 8), 'ftyp');
+  assert.ok(buf.indexOf('moov') < buf.indexOf('mdat'), 'moov first, so it starts while it loads');
+  assert.ok(H.includes('id="opVideoOv"') && /<video class="opv-video" id="opVideo" playsinline webkit-playsinline preload="none"/.test(H), 'inline, loads only when opened');
+  assert.ok(H.includes('id="opvSkip"') && H.includes('id="opvSound"'));
+  assert.ok(/function showOpening\(done\)/.test(G) && /function firstScreen\(\) \{ if \(!rec\.opSeen && !ADMIN\) showOpening\(\); \}/.test(G), 'first run plays the video');
+  assert.ok(/\$\('opAgain'\)\.addEventListener\('click', function \(\) \{ showOpening\(\); \}\);/.test(G), 'watch again plays the video');
+  assert.ok(/function fallback\(\) \{[^}]*showScenes\('opening', done\)/.test(G), 'the drawn scenes if the video cannot play');
+  assert.ok(/v\.muted = true; soundBtn\(\);/.test(G), 'muted with a sound button when the phone blocks sound');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D4 = window.MM_I18N;
+  for (const k of ['opv.label', 'opv.soundOn', 'opv.soundOff']) assert.ok(D4.ko[k] && D4.en[k], k);
 });

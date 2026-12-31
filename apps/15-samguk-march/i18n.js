@@ -775,6 +775,7 @@ window.MM_I18N = {
     'bioHead': '이야기',
     /* v1.29.0 출진 전 이야기 (places 1-24) */
     'story.head': '이야기', 'story.go': '싸우러 가기', 'story.narr': '그해',
+    'opv.label': '오프닝 영상', 'opv.soundOn': '소리 켜기', 'opv.soundOff': '소리 끄기',
     'scene.next': '다음', 'scene.skip': '건너뛰기', 'scene.start': '대행진 시작!', 'scene.end': '지도로', 'scene.opAgain': '오프닝 다시 보기 ›', 'scene.edAgain': '엔딩 다시 보기 ›',
     'op.1.k': '184년', 'op.1.t': '난세의 시작', 'op.1.x': '황건적의 난이 온 나라를 불태우고, 한나라는 흔들립니다. 천하는 칼을 든 군웅들의 땅이 됩니다.',
     'op.2.k': '도원결의', 'op.2.t': '세 사람의 맹세', 'op.2.x': '도원의 복숭아꽃 아래에서 유비·관우·장비가 의형제를 맺습니다. 백성을 편안히 하자는 한 가지 뜻으로.',
@@ -2109,6 +2110,7 @@ window.MM_I18N = {
     'fsLabel': 'Full screen',
     'bioHead': 'Story',
     'story.head': 'Story', 'story.go': 'To battle', 'story.narr': 'That year',
+    'opv.label': 'Opening video', 'opv.soundOn': 'Sound on', 'opv.soundOff': 'Sound off',
     'scene.next': 'Next', 'scene.skip': 'Skip', 'scene.start': 'March on!', 'scene.end': 'To the map', 'scene.opAgain': 'Watch the opening again ›', 'scene.edAgain': 'Watch the ending again ›',
     'op.1.k': 'AD 184', 'op.1.t': 'An age of chaos', 'op.1.x': 'The Yellow Turban Rebellion sets the land ablaze and the Han shakes. The realm falls to warlords with swords.',
     'op.2.k': 'The Peach Garden', 'op.2.t': 'The Peach Garden Oath', 'op.2.x': 'Under the peach blossoms Liu Bei, Guan Yu and Zhang Fei swear to be brothers, with one aim: peace for the people.',

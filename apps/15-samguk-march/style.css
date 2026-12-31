@@ -2874,3 +2874,14 @@ html.mm-calm .g-orb { animation: none; opacity: 1; }
 .b-card.is-off { opacity: .78; }
 .b-card.is-off .b-go { color: #8A6A20; }
 .b-face.is-other { opacity: .5; }
+
+/* v1.37.0 오프닝 영상: the portrait video fills the screen height on a phone (letterboxed on wide screens),
+   with 건너뛰기 (and 소리 켜기 when the sound was held back) under it, inside the safe area */
+.opv-ov { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); background: #0B0F1A; }
+.opv-ov[hidden] { display: none; }
+.opv-video { display: block; width: min(100%, calc((100vh - 96px) * 9 / 16)); width: min(100%, calc((100dvh - 96px) * 9 / 16)); height: auto;
+  aspect-ratio: 9 / 16; object-fit: contain; border-radius: 14px; background: #000; }
+.opv-btns { display: flex; justify-content: center; gap: 8px; width: 100%; max-width: 420px; }
+.opv-btns .btn-ghost { flex: 1; min-height: 48px; margin: 0; }
+.opv-btns .opv-sound[hidden] { display: none; }

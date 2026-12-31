@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.36.0">
+<link rel="stylesheet" href="style.css?v=1.37.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 </head>
@@ -483,6 +483,14 @@
   <!-- v1.9.0: 다른 게임은 한곳에. 공용 추천 2개(결과 화면에서만) + 같은 장르 2개, 가이드는 작은 글 링크 -->
   <!-- v1.29.0 출진 전 이야기 -->
   <!-- v1.32.0 오프닝·엔딩: 장면 4개씩, 그림은 코드로 -->
+  <!-- v1.37.0 오프닝 영상 (대표님 12-31 "오프닝 교체야"): 24초 세로 영상, 건너뛰기·소리 단추 -->
+  <div class="opv-ov" id="opVideoOv" role="dialog" aria-modal="true" aria-label="오프닝" data-i18n-aria-label="opv.label" hidden>
+    <video class="opv-video" id="opVideo" playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
+    <div class="opv-btns">
+      <button class="btn-ghost opv-sound" id="opvSound" type="button" data-i18n="opv.soundOn" hidden>소리 켜기</button>
+      <button class="btn-ghost opv-skip" id="opvSkip" type="button" data-i18n="scene.skip">건너뛰기</button>
+    </div>
+  </div>
   <div class="scene-ov" id="sceneOv" role="dialog" aria-modal="true" aria-labelledby="sceneTitle" hidden>
     <div class="scene-card">
       <div class="scene-art" id="sceneArt" aria-hidden="true"></div>
@@ -529,20 +537,20 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.36.0</span>
+      <span class="mm-pill">v1.37.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.36.0"></script>
+<script src="i18n.js?v=1.37.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="units.js?v=1.36.0"></script>
-<script src="engine.js?v=1.36.0"></script>
-<script src="monomint-opening.js?v=1.36.0"></script>
-<script src="audio.js?v=1.36.0"></script>
-<script src="toon.js?v=1.36.0"></script>
-<script src="game.js?v=1.36.0"></script>
+<script src="units.js?v=1.37.0"></script>
+<script src="engine.js?v=1.37.0"></script>
+<script src="monomint-opening.js?v=1.37.0"></script>
+<script src="audio.js?v=1.37.0"></script>
+<script src="toon.js?v=1.37.0"></script>
+<script src="game.js?v=1.37.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

@@ -779,6 +779,7 @@
     var aw = document.querySelector('.aw-ov .aw-ok');
     if (aw) { aw.click(); return; }
     if ($('sceneOv') && !$('sceneOv').hidden) { $('sceneSkip').click(); return; }
+    if (opvOn) { $('opvSkip').click(); return; }   // v1.37.0
     if (current === 'play') { if (!paused && battle && !battle.over) setPaused(true); return; }
     var b = { roster: 'rosterBack', gacha: 'gachaBack', prep: 'prepBack', scheme: 'schemeBack', camp: 'campBack', sub: 'subBack', set: 'setBack', result: 'homeBtn' }[current];
     if (b && $(b)) $(b).click(); else show('start');
@@ -1876,7 +1877,55 @@
     sceneOn = name; ov.hidden = false; paint(); $('sceneNext').focus();
   }
   function reflectScenes() { var b = $('edAgain'); if (b) b.hidden = !(rec.edSeen || ADMIN); }
-  $('opAgain').addEventListener('click', function () { showScenes('opening'); });
+  /* v1.37.0 오프닝 영상 (대표님 12-31 "이거 … 오프닝에 넣고", "오프닝 교체야"): the opening is now the 24-second video
+     opening.mp4 (720×1280, H.264/AAC, 4 MB, moov at the front so it starts while it loads). It plays once the first time,
+     after the MonoMint logo, and again from 오프닝 다시 보기. 건너뛰기, Esc or Enter close it; it closes by itself at the end.
+     Sound follows the game's sound switch; if the phone blocks sound before a tap, it plays muted with a 소리 켜기 button.
+     The file loads only when the video opens (preload none). If it cannot play (no file, an old browser, no network for
+     8 seconds), the old drawn four-scene opening shows instead, so the first run never sits on a black screen. */
+  var OPV_SRC = 'opening.mp4?v=1.37.0', opvOn = false;
+  function showOpening(done) {
+    var ov = $('opVideoOv'), v = $('opVideo');
+    if (!ov || !v || !v.canPlayType || !v.canPlayType('video/mp4')) { showScenes('opening', done); return; }
+    var back = document.activeElement, ended = false, wait = 0, snd = $('opvSound');
+    function off() {
+      document.removeEventListener('keydown', key, true);
+      v.onended = v.onerror = v.onplaying = null; clearTimeout(wait);
+      try { v.pause(); } catch (e) { /* ignore */ }
+      v.removeAttribute('src'); v.load();
+      ov.hidden = true; opvOn = false;
+    }
+    function close() {
+      if (ended) return; ended = true; off();
+      rec.opSeen = true; saveRec(); reflectScenes();
+      if (A && current === 'start') A.music('lobby');
+      if (back && back.focus && document.body.contains(back)) back.focus();
+      if (done) done();
+    }
+    function fallback() { if (ended) return; ended = true; off(); showScenes('opening', done); }
+    function key(e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); close(); } }
+    function soundBtn() { snd.hidden = false; snd.textContent = t(v.muted ? 'opv.soundOn' : 'opv.soundOff'); }
+    snd.hidden = true;
+    snd.onclick = function () { v.muted = !v.muted; if (!v.muted && rec.muted) { rec.muted = false; if (A) A.setMuted(false); saveRec(); reflectSound(); } soundBtn(); };
+    $('opvSkip').onclick = close;
+    v.onended = close;
+    v.onerror = fallback;
+    v.onplaying = function () { clearTimeout(wait); };
+    wait = setTimeout(function () { if (v.paused || v.readyState < 2) fallback(); }, 8000);
+    document.addEventListener('keydown', key, true);
+    if (A) A.music(null);   // the lobby music waits while the video has its own sound
+    opvOn = true; ov.hidden = false;
+    v.muted = !!rec.muted; v.src = OPV_SRC; v.currentTime = 0;
+    var p = v.play();
+    if (p && p.catch) p.catch(function () {   // sound before a tap is blocked on some phones: play muted, offer sound
+      if (ended) return;
+      v.muted = true; soundBtn();
+      var q = v.play(); if (q && q.catch) q.catch(fallback);
+    });
+    if (rec.muted) soundBtn();
+    $('opvSkip').focus();
+  }
+  $('opAgain').addEventListener('click', function () { showOpening(); });
   $('edAgain').addEventListener('click', function () { showScenes('ending'); });
 
   /* ---------- roster / codex ---------- */
@@ -6013,6 +6062,7 @@
     },
     setSeed: function (n) { seedOverride = n | 0; },
     scenes: function (name) { showScenes(name || 'opening'); return sceneOn; },
+    opening: function () { showOpening(); return opvOn; },   // v1.37.0 the opening video
     setWeather: function (id, wind) { if (E.WEATHER[id]) { weather = { id: id, wind: wind ? 1 : 0 }; if (current === 'start') renderStart(); } },
     gacha: function () { openGacha(); },
     pull: function (n) { doPull(n || 1); },
@@ -6054,7 +6104,7 @@
   show('start');
   reflectScenes();
   /* v1.32.0: the opening plays the first time the game opens (not in admin mode, nor for the page checks, which drive a test browser) */
-  function firstScreen() { if (!rec.opSeen && !ADMIN) showScenes('opening'); }
+  function firstScreen() { if (!rec.opSeen && !ADMIN) showOpening(); }   // v1.37.0 the video (the drawn scenes if it cannot play)
   /* v1.35.0: the MonoMint logo plays first (a tap or Enter skips it), then the first screen; test browsers skip both */
   if (!navigator.webdriver) {
     if (window.MonoMint) window.MonoMint.play({ sound: !rec.muted && !document.hidden }).then(firstScreen);

@@ -181,7 +181,9 @@ test('v1.32.0: an opening and an ending of four scenes each, once, and again fro
   for (const p of ['op', 'ed']) for (let i = 1; i <= 4; i++) for (const k of ['k', 't', 'x']) assert.ok(D2.ko[p + '.' + i + '.' + k] && D2.en[p + '.' + i + '.' + k], p + '.' + i + '.' + k);
   for (const k of ['scene.next', 'scene.skip', 'scene.start', 'scene.end', 'scene.opAgain', 'scene.edAgain']) assert.ok(D2.ko[k] && D2.en[k], k);
   assert.ok(/opening: \[\{ art: 'chaos'[\s\S]*?\],\s*ending: \[\{ art: 'unity'/.test(G), 'four scenes each');
-  assert.ok(G.includes("if (!rec.opSeen && !ADMIN && !navigator.webdriver) showScenes('opening');"), 'the opening plays once');
+  /* v1.35.0: the MonoMint logo plays first, then the opening only if it has not been seen (nor in admin); page checks skip both */
+  assert.ok(G.includes("function firstScreen() { if (!rec.opSeen && !ADMIN) showScenes('opening'); }"), 'the opening plays once');
+  assert.ok(/if \(!navigator\.webdriver\) \{\s*if \(window\.MonoMint\) window\.MonoMint\.play\(\{ sound: !rec\.muted && !document\.hidden \}\)\.then\(firstScreen\);\s*else firstScreen\(\);\s*\}/.test(G), 'after the logo; test browsers skip both');
   assert.ok(G.includes("if (won && first && !rt && stage.n === LAST) setTimeout(function () { if (current === 'result') showScenes('ending'); }"), 'the ending after the first win at the last place');
   assert.ok(G.includes('opSeen: !!r.opSeen, edSeen: !!r.edSeen'), 'both are remembered');
   assert.ok(H.includes('id="sceneOv"') && H.includes('id="opAgain"') && H.includes('id="edAgain"'), 'overlay and replay buttons');
@@ -381,7 +383,7 @@ test('v1.34.1: level beside the name, a place card with the story and the foe\'s
 });
 
 test('v1.34.2: the 전설 cards are back to the v1.33.4 look (대표님 "당초가 더 나은 듯"), the awakening window and crown stay', () => {
-  assert.strictEqual(E.VERSION, '1.34.2');
+  assert.strictEqual(E.VERSION, '1.35.0');
   const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8'), T = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8');
   assert.ok(!/evo-t-legend::after/.test(C) && !/#3FD39A/.test(C), 'no corner gems');
   assert.ok(!/\.app \.u-card\.evo-t-legend, \.app \.slot\.evo-t-legend, \.app \.hc\.evo-t-legend \.hc-art \{\s*border: 3px solid transparent/.test(C), 'no gold-gradient border');

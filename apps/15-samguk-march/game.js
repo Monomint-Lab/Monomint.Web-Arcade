@@ -3118,6 +3118,7 @@
   function openCoach() {
     paused = true;
     loopStop();
+    if (A) A.music(null);   // v1.35.0: the battle waits behind the guide, so the battle music waits too
     updateUi(true);
     draw();
     $('coachOv').hidden = false;
@@ -3127,7 +3128,7 @@
     rec.coach = true;
     saveRec();
     $('coachOv').hidden = true;
-    if (battle && !battle.over) { paused = false; loopStart(); }
+    if (battle && !battle.over) { paused = false; if (A) A.music('battle'); loopStart(); }
   });
 
   /* ---------- v1.17.0 빠르기 ×1/×2 · 자동 전투 ----------
@@ -3688,6 +3689,7 @@
     if (!battle || battle.over || !$('coachOv').hidden) return;
     paused = p;
     $('pauseOv').hidden = !p;
+    if (A) A.music(p ? null : 'battle');   // v1.35.0: the battle music stops with the clock and returns on resume
     if (p) loopStop(); else loopStart();
   }
   $('pauseBtn').addEventListener('click', function () { setPaused(!paused); });

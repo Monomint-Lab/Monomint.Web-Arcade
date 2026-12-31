@@ -1,5 +1,12 @@
 # 너만 다름 CHANGELOG
 
+## v2.3.1 (2027-01-01) — 숨김: 포털·사이트맵 제외, noindex, AdSense 코드 제거
+
+- Carpe.diem 님 승인(2027-01-01 「숨겨」, 서비스 가치 점검 13종 정리)에 따라 이 앱을 아케이드 목록에서 숨겼습니다. 파일과 주소(`apps/12-odd-color/`, `guide.html`)는 그대로 두어 옛 링크로 계속 열립니다.
+- 포털 `index.html`의 12 카드와 카드 통계 스크립트(`renderOddColor`)를 빼고, `sitemap.xml`에서 12 주소 2개를 뺐습니다.
+- `index.html`·`guide.html`에 `<meta name="robots" content="noindex,follow">`를 넣고(가이드는 `index,follow`를 바꿈), AdSense 코드(소유 확인 메타·`adsbygoogle.js`)를 뺐습니다. GA4·게임 규칙·저장 키(`monomint.oddcolor.v1`)·주소는 그대로입니다.
+- pill · `?v=` · `guide-i18n.js`(`g.87`) · `QA.md` §4 · `tools/qa.py` `PAGES`를 2.3.1로 올렸습니다. 게임 규칙·화면 동작 변경 없음.
+
 ## v2.3.0 (2026-12-31) — 프리즘 스튜디오 디자인 고도화
 
 - **배경·판 프레임**: 크림 바탕의 핑크·노랑·파랑 물방울과 사선 무늬를 걷어내고, 색을 편향시키지 않는 중립 회백색 스톤 바탕(점선 격자 + 위쪽 흰 빛)으로 바꿨습니다. 무대는 유리처럼 반투명한 흰 카드에 헤어라인 테두리·부드러운 3단 그림자, 위쪽에만 얇은 pink→yellow→blue 스펙트럼 선을 남겼습니다. FEVER도 판 뒤를 물들이지 않고 바깥 금빛 후광으로만 켜집니다.

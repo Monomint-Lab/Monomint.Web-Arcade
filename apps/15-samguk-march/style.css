@@ -2526,6 +2526,29 @@ html.mm-calm .boss-cut.is-on { animation: bcFade 1.9s linear both; }
 .st-who { display: block; font-size: 14px; font-weight: 900; color: #1C4F8A; }
 .story-card .btn-main { width: 100%; }
 
+/* v1.36.0 오프닝 말풍선: scene line on top, our general's bubble on the left, the enemy's on the right.
+   Portrait rings and name colours follow the nation (촉 #2F6B3A · 위 #2D4A7A · 오 #9A2F25). Each bubble pops in once. */
+.st-scene { margin: 0; padding: 0 2px; font-size: 15px; line-height: 1.5; color: #4A3A28; }
+.st-bub { display: flex; gap: 8px; align-items: flex-end; animation: stPop .32s cubic-bezier(.2, 1.4, .4, 1) both; }
+.st-bub.is-foe { flex-direction: row-reverse; animation-delay: .38s; }
+.st-bub.is-ours { animation-delay: .08s; }
+.st-bub .st-face { border: 3px solid var(--nat, #2F6B3A); box-shadow: 0 0 0 2px var(--edge, #1C2A44); }
+.st-bub.is-foe .st-face { transform: scaleX(-1); }
+.st-bub.is-wei { --nat: #2D4A7A; } .st-bub.is-wu { --nat: #9A2F25; } .st-bub.is-shu { --nat: #2F6B3A; }
+.st-say { position: relative; flex: 1; min-width: 0; padding: 8px 12px; border: 2px solid var(--edge, #1C2A44); border-radius: 14px; background: #FFFFFF; box-shadow: 0 3px 0 rgba(0, 0, 0, .14); }
+.st-say p { margin: 0; font-size: 16px; line-height: 1.45; font-weight: 700; color: #2B2118; }
+.st-say .st-who { color: var(--nat, #2F6B3A); }
+.st-bub.is-ours .st-say { border-bottom-left-radius: 4px; }
+.st-bub.is-foe .st-say { border-bottom-right-radius: 4px; background: #FFF4F0; }
+.st-bub.is-foe .st-who { text-align: right; }
+.st-bub.is-foe.is-wei .st-say { background: #F0F4FB; }
+.st-bub.is-foe.is-shu .st-say { background: #F1F8EE; }
+.st-say::after { content: ''; position: absolute; bottom: 8px; width: 10px; height: 10px; background: inherit; border: 2px solid var(--edge, #1C2A44); border-top: 0; border-right: 0; }
+.st-bub.is-ours .st-say::after { left: -7px; transform: rotate(45deg); }
+.st-bub.is-foe .st-say::after { right: -7px; transform: rotate(-135deg); }
+@keyframes stPop { from { opacity: 0; transform: translateY(8px) scale(.92); } to { opacity: 1; transform: none; } }
+html.mm-calm .st-bub { animation: none; }
+
 /* v1.31.0 고른 곳 표시가 방패 모양 그대로 (대표님 12-29 "동그라미 말고 오각형에 딱 맞춰서"):
    the pulsing ring around the next place was a circle (border-radius 50%) around the shield. It is now the shield's own
    outline, drawn 4.5 units outside it, so the gold ring and its pulse trace the pentagon. A focused place glows along the

@@ -131,24 +131,135 @@
      without touching them. The chosen side's colour dresses my castle and soldiers (cfg.myNation); the line-up is
      still the player's own. All foes are Shu, Wei or Wu armies already in the game (원소·오환 need new armies,
      so 관도·업성·백랑산 wait for those). Winning the last battle of a route the first time gives one ticket. */
+  /* v1.36.0 위·오 이야기 60판씩 (대표님 12-31 "위나라 오나라 스토리도 짜 기왕 발매할거면 60판으로"). Each road has five
+     chapters of twelve, like 촉. A place's difficulty (soldier kinds, enemy level, castle, food, schemes) follows the 촉
+     battle with the same number, so the three roads climb the same way; the three heroes and the place follow history. */
   var EV_STAGES = [
-    { n: 501, ev: 'wei', i: 1, year: 208, at: [151, 242], castle: 'changban', field: 'gate', nation: 'shu', theirs: ['spear', 'archer', 'lightcav', 'zhangfei', 'guanping', 'zhaoyun'], foodMul: 0.9, enemyCastle: 3000, lv: 3, schemes: ['feint'], look: 5 },
-    { n: 502, ev: 'wei', i: 2, year: 208, at: [203, 281], castle: 'chibi', field: 'sea', nation: 'wu', theirs: ['spear', 'archer', 'firearrow', 'chengpu', 'huanggai', 'zhouyu'], foodMul: 0.95, enemyCastle: 3200, lv: 3, schemes: ['supply'], look: 6 },
-    { n: 503, ev: 'wei', i: 3, year: 213, at: [334, 202], castle: 'ruxu', field: 'sea', nation: 'wu', theirs: ['rattan', 'crossbow', 'archer', 'dongxi', 'lumeng', 'sunquan'], foodMul: 0.9, enemyCastle: 3200, lv: 3, schemes: ['discord'], look: 7 },
-    { n: 504, ev: 'wei', i: 4, year: 215, at: [285, 175], castle: 'xiaoyao', field: 'gate', nation: 'wu', theirs: ['swordsman', 'archer', 'cavalry', 'lingtong', 'ganning', 'sunquan'], foodMul: 0.95, enemyCastle: 3400, lv: 4, schemes: ['morale'], look: 7 },
-    { n: 505, ev: 'wei', i: 5, year: 219, at: [42, 172], castle: 'dingjun', field: 'canyon', nation: 'shu', theirs: ['pikeman', 'crossbow', 'lightcav', 'fazheng', 'yanyan', 'huangzhong'], foodMul: 1.05, enemyCastle: 3400, lv: 4, schemes: ['feint'], look: 8 },
-    { n: 506, ev: 'wei', i: 6, year: 219, at: [191, 162], castle: 'fancheng', field: 'sea', nation: 'shu', theirs: ['pikeman', 'crossbow', 'cavalry', 'liaohua', 'guanping', 'guanyu'], foodMul: 0.95, enemyCastle: 3600, lv: 4, schemes: ['morale'], look: 9 },
-    { n: 507, ev: 'wei', i: 7, year: 228, at: [56, 96], castle: 'jieting', field: 'canyon', nation: 'shu', theirs: ['shieldman', 'crossbow', 'lightcav', 'masu', 'wangping', 'zhugeliang'], foodMul: 1.0, enemyCastle: 3800, lv: 4, schemes: ['discord'], look: 10 },
-    { n: 601, ev: 'wu', i: 1, year: 208, at: [166, 239], castle: 'wulin', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'yujin', 'xuchu', 'caocao'], foodMul: 0.95, enemyCastle: 3000, lv: 3, schemes: ['morale'], look: 5 },
-    { n: 602, ev: 'wu', i: 2, year: 209, at: [53, 235], castle: 'jiangling', field: 'gate', nation: 'wei', theirs: ['bigshield', 'crossbow', 'cavalry', 'manchong', 'caohong', 'caoren'], foodMul: 0.8, enemyCastle: 3200, lv: 3, schemes: ['supply'], look: 6 },
-    { n: 603, ev: 'wu', i: 3, year: 213, at: [321, 195], castle: 'caoying', field: 'sea', nation: 'wei', theirs: ['spear', 'crossbow', 'horsearcher', 'xuchu', 'zhangliao', 'caocao'], foodMul: 1.05, enemyCastle: 3200, lv: 3, schemes: ['feint'], look: 7 },
-    { n: 604, ev: 'wu', i: 4, year: 215, at: [298, 122], castle: 'hefei', field: 'night', nation: 'wei', theirs: ['shieldman', 'archer', 'cavalry', 'lidian', 'yuejin', 'zhangliao'], foodMul: 0.95, enemyCastle: 3400, lv: 4, schemes: ['discord'], look: 8 },
-    { n: 605, ev: 'wu', i: 5, year: 219, at: [106, 252], castle: 'gongan', field: 'night', nation: 'shu', theirs: ['spear', 'archer', 'cavalry', 'liaohua', 'guanping', 'guanyu'], foodMul: 0.9, enemyCastle: 3400, lv: 4, schemes: ['morale'], look: 8 },
-    { n: 606, ev: 'wu', i: 6, year: 222, at: [36, 173], castle: 'yiling', field: 'canyon', nation: 'shu', theirs: ['rattan', 'archer', 'lightcav', 'wuban', 'huangquan', 'liubei'], foodMul: 0.9, enemyCastle: 3600, lv: 4, schemes: ['supply'], look: 9 },
-    { n: 607, ev: 'wu', i: 7, year: 228, at: [268, 232], castle: 'shiting', field: 'gate', nation: 'wei', theirs: ['spear', 'crossbow', 'ironcav', 'wenpin', 'manchong', 'caoxiu'], foodMul: 1.0, enemyCastle: 3800, lv: 4, schemes: ['feint'], look: 10 }
+    { n: 501, ev: 'wei', ch: 1, i: 1, year: 200, at: [225, 51], castle: 'xuzhou', field: 'plain', nation: 'shu', theirs: ['spear', 'archer', 'cavalry', 'guanyu', 'zhangfei', 'liubei'], foodMul: 0.8, enemyCastle: 2400, lv: 1, schemes: [], look: 1 },
+    { n: 502, ev: 'wei', ch: 1, i: 2, year: 200, at: [265, 140], castle: 'xiapi', field: 'night', nation: 'shu', theirs: ['spear', 'archer', 'cavalry', 'zhangfei', 'guanping', 'guanyu'], foodMul: 0.85, enemyCastle: 2600, lv: 1, schemes: ['discord'], look: 1 },
+    { n: 503, ev: 'wei', ch: 1, i: 3, year: 201, at: [187, 97], castle: 'runan', field: 'plain', nation: 'shu', theirs: ['swordsman', 'archer', 'cavalry', 'zhaoyun', 'zhangfei', 'liubei'], foodMul: 0.8, enemyCastle: 2600, lv: 1, schemes: ['supply'], look: 1 },
+    { n: 504, ev: 'wei', ch: 1, i: 4, year: 202, at: [48, 105], castle: 'bowang', field: 'forest', nation: 'shu', theirs: ['spear', 'crossbow', 'cavalry', 'zhaoyun', 'guanyu', 'zhangfei'], foodMul: 0.9, enemyCastle: 3000, lv: 2, schemes: ['feint'], look: 1 },
+    { n: 505, ev: 'wei', ch: 1, i: 5, year: 208, at: [108, 103], castle: 'xinye', field: 'night', nation: 'shu', theirs: ['pikeman', 'archer', 'lightcav', 'zhangfei', 'zhaoyun', 'zhugeliang'], foodMul: 0.9, enemyCastle: 3000, lv: 2, schemes: ['morale'], look: 1 },
+    { n: 506, ev: 'wei', ch: 1, i: 6, year: 208, at: [113, 186], castle: 'changban', field: 'gate', nation: 'shu', theirs: ['lightcav', 'horsearcher', 'cavalry', 'zhangfei', 'zhaoyun', 'liubei'], foodMul: 0.95, enemyCastle: 3000, lv: 3, schemes: ['feint'], look: 1 },
+    { n: 507, ev: 'wei', ch: 1, i: 7, year: 208, at: [128, 241], castle: 'xiakou', field: 'sea', nation: 'shu', theirs: ['spear', 'archer', 'cavalry', 'zhangfei', 'guanyu', 'liubei'], foodMul: 1.1, enemyCastle: 3200, lv: 3, schemes: ['supply'], look: 2 },
+    { n: 508, ev: 'wei', ch: 1, i: 8, year: 208, at: [188, 240], castle: 'wulin', field: 'sea', nation: 'wu', theirs: ['spear', 'archer', 'cavalry', 'ganning', 'huanggai', 'zhouyu'], foodMul: 1.0, enemyCastle: 3000, lv: 4, schemes: ['morale'], look: 2 },
+    { n: 509, ev: 'wei', ch: 1, i: 9, year: 208, at: [92, 339], castle: 'chibi', field: 'sea', nation: 'wu', theirs: ['shieldman', 'archer', 'cavalry', 'huanggai', 'chengpu', 'zhouyu'], foodMul: 0.9, enemyCastle: 2800, lv: 4, schemes: ['feint'], look: 2 },
+    { n: 510, ev: 'wei', ch: 1, i: 10, year: 208, at: [173, 340], castle: 'huarong', field: 'marsh', nation: 'shu', theirs: ['bigshield', 'crossbow', 'cavalry', 'zhaoyun', 'zhangfei', 'guanyu'], foodMul: 0.9, enemyCastle: 3000, lv: 4, schemes: ['supply'], look: 2 },
+    { n: 511, ev: 'wei', ch: 1, i: 11, year: 209, at: [24, 320], castle: 'yiling', field: 'canyon', nation: 'wu', theirs: ['rattan', 'crossbow', 'horsearcher', 'lingtong', 'zhouyu', 'ganning'], foodMul: 0.9, enemyCastle: 3200, lv: 5, schemes: ['discord'], look: 2 },
+    { n: 512, ev: 'wei', ch: 1, i: 12, year: 209, at: [25, 215], castle: 'jiangling', field: 'gate', nation: 'wu', theirs: ['spear', 'archer', 'cavalry', 'chengpu', 'ganning', 'zhouyu'], foodMul: 1.15, enemyCastle: 4000, lv: 5, schemes: ['feint'], look: 2 },
+    { n: 513, ev: 'wei', ch: 2, i: 13, year: 211, at: [176, 138], castle: 'tongguan', field: 'gate', nation: 'shu', theirs: ['spear', 'archer', 'lightcav', 'madai', 'machao', 'pangtong'], foodMul: 0.9, enemyCastle: 3400, lv: 5, schemes: ['feint'], look: 2 },
+    { n: 514, ev: 'wei', ch: 2, i: 14, year: 211, at: [168, 68], castle: 'weinan', field: 'plain', nation: 'shu', theirs: ['bigshield', 'crossbow', 'cavalry', 'madai', 'pangtong', 'machao'], foodMul: 0.9, enemyCastle: 3400, lv: 5, schemes: ['supply'], look: 5 },
+    { n: 515, ev: 'wei', ch: 2, i: 15, year: 213, at: [32, 204], castle: 'jicheng', field: 'snowfield', nation: 'shu', theirs: ['pikeman', 'horsearcher', 'ironcav', 'madai', 'pangtong', 'machao'], foodMul: 0.9, enemyCastle: 3400, lv: 5, schemes: ['discord'], look: 1 },
+    { n: 516, ev: 'wei', ch: 2, i: 16, year: 213, at: [315, 283], castle: 'ruxu', field: 'sea', nation: 'wu', theirs: ['spear', 'firearrow', 'lightcav', 'ganning', 'lumeng', 'sunquan'], foodMul: 0.95, enemyCastle: 3600, lv: 6, schemes: ['supply'], look: 2 },
+    { n: 517, ev: 'wei', ch: 2, i: 17, year: 214, at: [214, 280], castle: 'wancheng', field: 'gate', nation: 'wu', theirs: ['shieldman', 'crossbow', 'cavalry', 'ganning', 'sunquan', 'lumeng'], foodMul: 1.0, enemyCastle: 3800, lv: 6, schemes: ['feint'], look: 4 },
+    { n: 518, ev: 'wei', ch: 2, i: 18, year: 215, at: [313, 118], castle: 'hefei', field: 'snowfield', nation: 'wu', theirs: ['spear', 'archer', 'cavalry', 'lingtong', 'ganning', 'sunquan'], foodMul: 1.0, enemyCastle: 3800, lv: 6, schemes: ['morale'], look: 6 },
+    { n: 519, ev: 'wei', ch: 2, i: 19, year: 215, at: [336, 212], castle: 'xiaoyao', field: 'gate', nation: 'wu', theirs: ['halberdier', 'crossbow', 'ironcav', 'chenwu', 'lingtong', 'sunquan'], foodMul: 0.95, enemyCastle: 4000, lv: 6, schemes: ['discord'], look: 5 },
+    { n: 520, ev: 'wei', ch: 2, i: 20, year: 215, at: [129, 286], castle: 'wakou', field: 'canyon', nation: 'shu', theirs: ['swordsman', 'crossbow', 'lightcav', 'zhangyi', 'wuban', 'zhangfei'], foodMul: 0.9, enemyCastle: 3800, lv: 6, schemes: ['supply'], look: 3 },
+    { n: 521, ev: 'wei', ch: 2, i: 21, year: 217, at: [262, 151], castle: 'ruxu', field: 'sea', nation: 'wu', theirs: ['bigshield', 'crossbow', 'cavalry', 'zhoutai', 'lumeng', 'sunquan'], foodMul: 0.95, enemyCastle: 4200, lv: 6, schemes: ['morale'], look: 7 },
+    { n: 522, ev: 'wei', ch: 2, i: 22, year: 218, at: [77, 70], castle: 'xiabian', field: 'snowfield', nation: 'shu', theirs: ['rattan', 'archer', 'lightcav', 'zhangfei', 'wuban', 'machao'], foodMul: 0.95, enemyCastle: 4200, lv: 6, schemes: ['discord'], look: 3 },
+    { n: 523, ev: 'wei', ch: 2, i: 23, year: 218, at: [30, 97], castle: 'tiandang', field: 'canyon', nation: 'shu', theirs: ['shieldman', 'crossbow', 'horsearcher', 'yanyan', 'fazheng', 'huangzhong'], foodMul: 0.9, enemyCastle: 4000, lv: 6, schemes: ['feint'], look: 4 },
+    { n: 524, ev: 'wei', ch: 2, i: 24, year: 218, at: [122, 104], castle: 'yangping', field: 'gate', nation: 'shu', theirs: ['rattan', 'firearrow', 'fireman', 'huangzhong', 'zhaoyun', 'liubei'], foodMul: 1.1, enemyCastle: 4800, lv: 6, schemes: ['supply'], look: 9 },
+    { n: 525, ev: 'wei', ch: 3, i: 25, year: 219, at: [35, 211], castle: 'dingjun', field: 'canyon', nation: 'shu', theirs: ['spear', 'archer', 'cavalry', 'fazheng', 'yanyan', 'huangzhong'], foodMul: 0.9, enemyCastle: 4000, lv: 7, schemes: ['feint'], look: 2 },
+    { n: 526, ev: 'wei', ch: 3, i: 26, year: 219, at: [35, 88], castle: 'hanshui', field: 'night', nation: 'shu', theirs: ['shieldman', 'crossbow', 'lightcav', 'huangzhong', 'zhangyi', 'zhaoyun'], foodMul: 0.9, enemyCastle: 4000, lv: 7, schemes: ['supply'], look: 3 },
+    { n: 527, ev: 'wei', ch: 3, i: 27, year: 219, at: [103, 194], castle: 'xiegu', field: 'canyon', nation: 'shu', theirs: ['halberdier', 'archer', 'horsearcher', 'weiyan', 'zhaoyun', 'liubei'], foodMul: 0.85, enemyCastle: 4000, lv: 7, schemes: ['discord'], look: 5 },
+    { n: 528, ev: 'wei', ch: 3, i: 28, year: 219, at: [193, 170], castle: 'xiangyang', field: 'gate', nation: 'shu', theirs: ['spear', 'crossbow', 'ironcav', 'liaohua', 'guanping', 'guanyu'], foodMul: 1.0, enemyCastle: 4200, lv: 7, schemes: ['feint'], look: 1 },
+    { n: 529, ev: 'wei', ch: 3, i: 29, year: 219, at: [228, 116], castle: 'fancheng', field: 'sea', nation: 'shu', theirs: ['bigshield', 'archer', 'cavalry', 'guanping', 'liaohua', 'guanyu'], foodMul: 0.9, enemyCastle: 4200, lv: 8, schemes: ['morale'], look: 3 },
+    { n: 530, ev: 'wei', ch: 3, i: 30, year: 219, at: [154, 274], castle: 'yancheng', field: 'forest', nation: 'shu', theirs: ['bigshield', 'crossbow', 'firearrow', 'liaohua', 'guanyu', 'guanping'], foodMul: 0.9, enemyCastle: 4400, lv: 8, schemes: ['supply'], look: 6 },
+    { n: 531, ev: 'wei', ch: 3, i: 31, year: 219, at: [167, 118], castle: 'sizhong', field: 'gate', nation: 'shu', theirs: ['shieldman', 'archer', 'lightcav', 'guanping', 'liaohua', 'guanyu'], foodMul: 0.85, enemyCastle: 4400, lv: 8, schemes: ['discord'], look: 4 },
+    { n: 532, ev: 'wei', ch: 3, i: 32, year: 222, at: [298, 175], castle: 'dongkou', field: 'sea', nation: 'wu', theirs: ['pikeman', 'horsearcher', 'ironcav', 'xusheng', 'zhuhuan', 'lumeng'], foodMul: 1.05, enemyCastle: 4400, lv: 8, schemes: ['feint'], look: 2 },
+    { n: 533, ev: 'wei', ch: 3, i: 33, year: 222, at: [247, 264], castle: 'ruxu', field: 'sea', nation: 'wu', theirs: ['spear', 'crossbow', 'cavalry', 'zhoutai', 'dongxi', 'zhuhuan'], foodMul: 1.05, enemyCastle: 4600, lv: 9, schemes: ['morale'], look: 8 },
+    { n: 534, ev: 'wei', ch: 3, i: 34, year: 223, at: [214, 333], castle: 'jiangling', field: 'snowfield', nation: 'wu', theirs: ['halberdier', 'archer', 'ironcav', 'panzhang', 'xusheng', 'zhuran'], foodMul: 1.0, enemyCastle: 4600, lv: 9, schemes: ['feint'], look: 4 },
+    { n: 535, ev: 'wei', ch: 3, i: 35, year: 224, at: [332, 119], castle: 'guangling', field: 'sea', nation: 'wu', theirs: ['bigshield', 'firearrow', 'ironcav', 'sunshao', 'dingfeng', 'xusheng'], foodMul: 1.05, enemyCastle: 4800, lv: 9, schemes: ['supply'], look: 7 },
+    { n: 536, ev: 'wei', ch: 3, i: 36, year: 228, at: [310, 272], castle: 'shiting', field: 'forest', nation: 'wu', theirs: ['halberdier', 'repeater', 'ironcav', 'zhoutai', 'zhuhuan', 'luxun'], foodMul: 1.05, enemyCastle: 5000, lv: 9, schemes: ['discord'], look: 10 },
+    { n: 537, ev: 'wei', ch: 4, i: 37, year: 228, at: [97, 183], castle: 'nanan', field: 'canyon', nation: 'shu', theirs: ['spear', 'archer', 'cavalry', 'zhaoyun', 'weiyan', 'zhugeliang'], foodMul: 0.86, enemyCastle: 4400, lv: 9, schemes: ['feint'], look: 3 },
+    { n: 538, ev: 'wei', ch: 4, i: 38, year: 228, at: [85, 112], castle: 'tianshui', field: 'snowfield', nation: 'shu', theirs: ['shieldman', 'crossbow', 'lightcav', 'jiangwei', 'zhaoyun', 'zhugeliang'], foodMul: 0.8, enemyCastle: 4400, lv: 9, schemes: ['supply'], look: 2 },
+    { n: 539, ev: 'wei', ch: 4, i: 39, year: 228, at: [67, 61], castle: 'jieting', field: 'canyon', nation: 'shu', theirs: ['halberdier', 'horsearcher', 'cavalry', 'wangping', 'masu', 'zhugeliang'], foodMul: 0.81, enemyCastle: 4200, lv: 9, schemes: ['discord'], look: 4 },
+    { n: 540, ev: 'wei', ch: 4, i: 40, year: 228, at: [137, 131], castle: 'lieliu', field: 'marsh', nation: 'shu', theirs: ['bigshield', 'archer', 'ironcav', 'weiyan', 'wangping', 'zhugeliang'], foodMul: 0.85, enemyCastle: 4600, lv: 9, schemes: ['morale'], look: 6 },
+    { n: 541, ev: 'wei', ch: 4, i: 41, year: 228, at: [152, 200], castle: 'chencang', field: 'snowfield', nation: 'shu', theirs: ['spear', 'crossbow', 'lightcav', 'weiyan', 'huangyueying', 'zhugeliang'], foodMul: 0.96, enemyCastle: 4600, lv: 10, schemes: ['supply'], look: 5 },
+    { n: 542, ev: 'wei', ch: 4, i: 42, year: 229, at: [31, 178], castle: 'wudu', field: 'canyon', nation: 'shu', theirs: ['pikeman', 'archer', 'cavalry', 'wangping', 'weiyan', 'zhugeliang'], foodMul: 0.9, enemyCastle: 4600, lv: 10, schemes: ['feint'], look: 4 },
+    { n: 543, ev: 'wei', ch: 4, i: 43, year: 231, at: [24, 98], castle: 'qishan', field: 'plain', nation: 'shu', theirs: ['halberdier', 'crossbow', 'horsearcher', 'weiyan', 'jiangwei', 'zhugeliang'], foodMul: 0.9, enemyCastle: 4600, lv: 10, schemes: ['discord'], look: 3 },
+    { n: 544, ev: 'wei', ch: 4, i: 44, year: 231, at: [125, 74], castle: 'shanggui', field: 'night', nation: 'shu', theirs: ['bigshield', 'firearrow', 'ironcav', 'jiangwei', 'weiyan', 'zhugeliang'], foodMul: 1.0, enemyCastle: 4800, lv: 10, schemes: ['feint'], look: 1 },
+    { n: 545, ev: 'wei', ch: 4, i: 45, year: 231, at: [24, 236], castle: 'mumen', field: 'canyon', nation: 'shu', theirs: ['shieldman', 'repeater', 'cavalry', 'weiyan', 'wangping', 'zhugeliang'], foodMul: 0.95, enemyCastle: 4800, lv: 10, schemes: ['supply'], look: 7 },
+    { n: 546, ev: 'wei', ch: 4, i: 46, year: 234, at: [336, 198], castle: 'xinchenghf', field: 'gate', nation: 'wu', theirs: ['spear', 'firearrow', 'ironcav', 'zhuran', 'lusu', 'sunquan'], foodMul: 1.12, enemyCastle: 4800, lv: 10, schemes: ['morale'], look: 8 },
+    { n: 547, ev: 'wei', ch: 4, i: 47, year: 234, at: [88, 238], castle: 'shangfang', field: 'canyon', nation: 'shu', theirs: ['bigshield', 'repeater', 'ironcav', 'weiyan', 'jiangwei', 'zhugeliang'], foodMul: 0.93, enemyCastle: 4800, lv: 10, schemes: ['discord'], look: 9 },
+    { n: 548, ev: 'wei', ch: 4, i: 48, year: 234, at: [176, 95], castle: 'weishui', field: 'plain', nation: 'shu', theirs: ['halberdier', 'firearrow', 'ironcav', 'jiangwei', 'weiyan', 'zhugeliang'], foodMul: 1.1, enemyCastle: 5000, lv: 10, schemes: ['feint'], look: 10 },
+    { n: 549, ev: 'wei', ch: 5, i: 49, year: 244, at: [308, 201], castle: 'xingshi', field: 'canyon', nation: 'shu', theirs: ['spear', 'archer', 'lightcav', 'wangping', 'liaohua', 'jiangwan'], foodMul: 0.9, enemyCastle: 4400, lv: 10, schemes: ['supply'], look: 3 },
+    { n: 550, ev: 'wei', ch: 5, i: 50, year: 249, at: [86, 206], castle: 'qushan', field: 'snowfield', nation: 'shu', theirs: ['shieldman', 'crossbow', 'horsearcher', 'liaohua', 'zhangyi', 'jiangwei'], foodMul: 0.92, enemyCastle: 4600, lv: 10, schemes: ['feint'], look: 2 },
+    { n: 551, ev: 'wei', ch: 5, i: 51, year: 254, at: [193, 24], castle: 'xiangwu', field: 'night', nation: 'shu', theirs: ['rattan', 'archer', 'cavalry', 'zhangyi', 'liaohua', 'jiangwei'], foodMul: 0.85, enemyCastle: 4600, lv: 10, schemes: ['discord'], look: 7 },
+    { n: 552, ev: 'wei', ch: 5, i: 52, year: 255, at: [30, 68], castle: 'taoxi', field: 'plain', nation: 'shu', theirs: ['halberdier', 'crossbow', 'lightcav', 'zhangyi', 'liaohua', 'jiangwei'], foodMul: 0.83, enemyCastle: 4600, lv: 10, schemes: ['morale'], look: 4 },
+    { n: 553, ev: 'wei', ch: 5, i: 53, year: 255, at: [33, 143], castle: 'didao', field: 'gate', nation: 'shu', theirs: ['rattan', 'firearrow', 'fireman', 'zhangyi', 'liaohua', 'jiangwei'], foodMul: 0.92, enemyCastle: 4400, lv: 10, schemes: ['supply'], look: 1 },
+    { n: 554, ev: 'wei', ch: 5, i: 54, year: 256, at: [176, 81], castle: 'duangu', field: 'canyon', nation: 'shu', theirs: ['bigshield', 'crossbow', 'ironcav', 'zhangyi', 'liaohua', 'jiangwei'], foodMul: 0.82, enemyCastle: 4800, lv: 10, schemes: ['feint'], look: 6 },
+    { n: 555, ev: 'wei', ch: 5, i: 55, year: 257, at: [267, 163], castle: 'changcheng', field: 'night', nation: 'shu', theirs: ['spear', 'repeater', 'cavalry', 'zhangyi', 'liaohua', 'jiangwei'], foodMul: 0.96, enemyCastle: 4800, lv: 10, schemes: ['discord'], look: 5 },
+    { n: 556, ev: 'wei', ch: 5, i: 56, year: 262, at: [26, 199], castle: 'houhe', field: 'forest', nation: 'shu', theirs: ['pikeman', 'firearrow', 'horsearcher', 'zhangyi', 'liaohua', 'jiangwei'], foodMul: 1, enemyCastle: 4800, lv: 10, schemes: ['morale'], look: 8 },
+    { n: 557, ev: 'wei', ch: 5, i: 57, year: 263, at: [156, 289], castle: 'jiange', field: 'gate', nation: 'shu', theirs: ['rattan', 'repeater', 'lightcav', 'liaohua', 'zhangyi', 'jiangwei'], foodMul: 0.99, enemyCastle: 4800, lv: 10, schemes: ['supply'], look: 3 },
+    { n: 558, ev: 'wei', ch: 5, i: 58, year: 263, at: [190, 231], castle: 'yinping', field: 'snowfield', nation: 'shu', theirs: ['halberdier', 'firearrow', 'ironcav', 'zhangyi', 'liaohua', 'huangquan'], foodMul: 1.05, enemyCastle: 4800, lv: 10, schemes: ['feint'], look: 9 },
+    { n: 559, ev: 'wei', ch: 5, i: 59, year: 263, at: [66, 333], castle: 'mianzhu', field: 'forest', nation: 'shu', theirs: ['bigshield', 'repeater', 'ironcav', 'huangquan', 'huangyueying', 'zhangbao'], foodMul: 1.05, enemyCastle: 4800, lv: 10, schemes: ['discord'], look: 6 },
+    { n: 560, ev: 'wei', ch: 5, i: 60, year: 263, at: [133, 351], castle: 'chengdu', field: 'gate', nation: 'shu', theirs: ['rattan', 'firearrow', 'ironcav', 'jiangwan', 'liyan', 'liubei'], foodMul: 1.05, enemyCastle: 5000, lv: 10, schemes: ['morale'], look: 10 },
+    { n: 601, ev: 'wu', ch: 1, i: 1, year: 208, at: [254, 346], castle: 'chaisang', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'caohong', 'yujin', 'wenpin'], foodMul: 0.8, enemyCastle: 2400, lv: 1, schemes: [], look: 1 },
+    { n: 602, ev: 'wu', ch: 1, i: 2, year: 208, at: [200, 331], castle: 'xiakou', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'yujin', 'caochun', 'caohong'], foodMul: 0.85, enemyCastle: 2600, lv: 1, schemes: ['discord'], look: 1 },
+    { n: 603, ev: 'wu', ch: 1, i: 3, year: 208, at: [121, 227], castle: 'chibi', field: 'sea', nation: 'wei', theirs: ['swordsman', 'archer', 'cavalry', 'xuchu', 'yujin', 'caocao'], foodMul: 0.8, enemyCastle: 2600, lv: 1, schemes: ['supply'], look: 1 },
+    { n: 604, ev: 'wu', ch: 1, i: 4, year: 208, at: [152, 355], castle: 'wulin', field: 'night', nation: 'wei', theirs: ['spear', 'crossbow', 'cavalry', 'yujin', 'xuchu', 'caocao'], foodMul: 0.9, enemyCastle: 3000, lv: 2, schemes: ['feint'], look: 1 },
+    { n: 605, ev: 'wu', ch: 1, i: 5, year: 209, at: [63, 245], castle: 'yiling', field: 'canyon', nation: 'wei', theirs: ['pikeman', 'archer', 'lightcav', 'caohong', 'xuhuang', 'caoren'], foodMul: 0.9, enemyCastle: 3000, lv: 2, schemes: ['morale'], look: 1 },
+    { n: 606, ev: 'wu', ch: 1, i: 6, year: 209, at: [62, 190], castle: 'jiangling', field: 'gate', nation: 'wei', theirs: ['lightcav', 'horsearcher', 'cavalry', 'caohong', 'xuhuang', 'caoren'], foodMul: 0.95, enemyCastle: 3000, lv: 3, schemes: ['feint'], look: 1 },
+    { n: 607, ev: 'wu', ch: 1, i: 7, year: 209, at: [323, 122], castle: 'hefei', field: 'night', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'yuejin', 'lidian', 'zhangliao'], foodMul: 1.1, enemyCastle: 3200, lv: 3, schemes: ['supply'], look: 2 },
+    { n: 608, ev: 'wu', ch: 1, i: 8, year: 213, at: [304, 272], castle: 'ruxu', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'xuchu', 'zhangliao', 'caocao'], foodMul: 1.0, enemyCastle: 3000, lv: 4, schemes: ['morale'], look: 2 },
+    { n: 609, ev: 'wu', ch: 1, i: 9, year: 214, at: [303, 188], castle: 'wancheng', field: 'gate', nation: 'wei', theirs: ['shieldman', 'archer', 'cavalry', 'yuejin', 'lidian', 'zhangliao'], foodMul: 0.9, enemyCastle: 2800, lv: 4, schemes: ['feint'], look: 2 },
+    { n: 610, ev: 'wu', ch: 1, i: 10, year: 215, at: [80, 324], castle: 'yiyang', field: 'plain', nation: 'shu', theirs: ['bigshield', 'crossbow', 'cavalry', 'guanping', 'liaohua', 'guanyu'], foodMul: 0.9, enemyCastle: 3000, lv: 4, schemes: ['supply'], look: 2 },
+    { n: 611, ev: 'wu', ch: 1, i: 11, year: 215, at: [234, 137], castle: 'hefei', field: 'snowfield', nation: 'wei', theirs: ['rattan', 'crossbow', 'horsearcher', 'lidian', 'yuejin', 'zhangliao'], foodMul: 0.9, enemyCastle: 3200, lv: 5, schemes: ['discord'], look: 2 },
+    { n: 612, ev: 'wu', ch: 1, i: 12, year: 215, at: [207, 202], castle: 'xiaoyao', field: 'gate', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'lidian', 'yuejin', 'zhangliao'], foodMul: 1.15, enemyCastle: 4000, lv: 5, schemes: ['feint'], look: 2 },
+    { n: 613, ev: 'wu', ch: 2, i: 13, year: 217, at: [282, 136], castle: 'ruxu', field: 'sea', nation: 'wei', theirs: ['spear', 'archer', 'lightcav', 'xuchu', 'zhangliao', 'caocao'], foodMul: 0.9, enemyCastle: 3400, lv: 5, schemes: ['feint'], look: 2 },
+    { n: 614, ev: 'wu', ch: 2, i: 14, year: 217, at: [173, 309], castle: 'lukou', field: 'plain', nation: 'shu', theirs: ['bigshield', 'crossbow', 'cavalry', 'liaohua', 'guanping', 'guanyu'], foodMul: 0.9, enemyCastle: 3400, lv: 5, schemes: ['supply'], look: 5 },
+    { n: 615, ev: 'wu', ch: 2, i: 15, year: 219, at: [259, 256], castle: 'xunyang', field: 'night', nation: 'shu', theirs: ['pikeman', 'horsearcher', 'ironcav', 'liaohua', 'guanping', 'fuqian'], foodMul: 0.9, enemyCastle: 3400, lv: 5, schemes: ['discord'], look: 1 },
+    { n: 616, ev: 'wu', ch: 2, i: 16, year: 219, at: [98, 318], castle: 'gongan', field: 'night', nation: 'shu', theirs: ['spear', 'firearrow', 'lightcav', 'liaohua', 'fuqian', 'guanping'], foodMul: 0.95, enemyCastle: 3600, lv: 6, schemes: ['supply'], look: 2 },
+    { n: 617, ev: 'wu', ch: 2, i: 17, year: 219, at: [183, 255], castle: 'jiangling', field: 'gate', nation: 'shu', theirs: ['shieldman', 'crossbow', 'cavalry', 'fuqian', 'guanping', 'liaohua'], foodMul: 1.0, enemyCastle: 3800, lv: 6, schemes: ['feint'], look: 4 },
+    { n: 618, ev: 'wu', ch: 2, i: 18, year: 219, at: [124, 153], castle: 'yidu', field: 'canyon', nation: 'shu', theirs: ['spear', 'archer', 'cavalry', 'huangquan', 'liaohua', 'fuqian'], foodMul: 1.0, enemyCastle: 3800, lv: 6, schemes: ['morale'], look: 6 },
+    { n: 619, ev: 'wu', ch: 2, i: 19, year: 219, at: [110, 92], castle: 'fangling', field: 'forest', nation: 'shu', theirs: ['halberdier', 'crossbow', 'ironcav', 'huangquan', 'liaohua', 'guanxing'], foodMul: 0.95, enemyCastle: 4000, lv: 6, schemes: ['discord'], look: 5 },
+    { n: 620, ev: 'wu', ch: 2, i: 20, year: 219, at: [38, 222], castle: 'dangyang', field: 'marsh', nation: 'shu', theirs: ['swordsman', 'crossbow', 'lightcav', 'guanping', 'liaohua', 'guanyu'], foodMul: 0.9, enemyCastle: 3800, lv: 6, schemes: ['supply'], look: 3 },
+    { n: 621, ev: 'wu', ch: 2, i: 21, year: 219, at: [173, 128], castle: 'maicheng', field: 'snowfield', nation: 'shu', theirs: ['bigshield', 'crossbow', 'cavalry', 'guanping', 'liaohua', 'guanyu'], foodMul: 0.95, enemyCastle: 4200, lv: 6, schemes: ['morale'], look: 7 },
+    { n: 622, ev: 'wu', ch: 2, i: 22, year: 219, at: [186, 184], castle: 'zhangxiang', field: 'forest', nation: 'shu', theirs: ['rattan', 'archer', 'lightcav', 'guanping', 'liaohua', 'guanyu'], foodMul: 0.95, enemyCastle: 4200, lv: 6, schemes: ['discord'], look: 3 },
+    { n: 623, ev: 'wu', ch: 2, i: 23, year: 221, at: [54, 164], castle: 'wuxian', field: 'canyon', nation: 'shu', theirs: ['shieldman', 'crossbow', 'horsearcher', 'wuban', 'zhangbao', 'guanxing'], foodMul: 0.9, enemyCastle: 4000, lv: 6, schemes: ['feint'], look: 4 },
+    { n: 624, ev: 'wu', ch: 2, i: 24, year: 221, at: [87, 250], castle: 'zigui', field: 'canyon', nation: 'shu', theirs: ['rattan', 'firearrow', 'fireman', 'huangquan', 'wuban', 'liubei'], foodMul: 1.1, enemyCastle: 4800, lv: 6, schemes: ['supply'], look: 9 },
+    { n: 625, ev: 'wu', ch: 3, i: 25, year: 222, at: [98, 152], castle: 'xiaoting', field: 'marsh', nation: 'shu', theirs: ['spear', 'archer', 'cavalry', 'huangquan', 'wuban', 'liubei'], foodMul: 0.9, enemyCastle: 4000, lv: 7, schemes: ['feint'], look: 2 },
+    { n: 626, ev: 'wu', ch: 3, i: 26, year: 222, at: [120, 246], castle: 'yidao', field: 'gate', nation: 'shu', theirs: ['shieldman', 'crossbow', 'lightcav', 'wuban', 'huangquan', 'zhangbao'], foodMul: 0.9, enemyCastle: 4000, lv: 7, schemes: ['supply'], look: 3 },
+    { n: 627, ev: 'wu', ch: 3, i: 27, year: 222, at: [42, 166], castle: 'yiling', field: 'forest', nation: 'shu', theirs: ['halberdier', 'archer', 'horsearcher', 'huangquan', 'wuban', 'liubei'], foodMul: 0.85, enemyCastle: 4000, lv: 7, schemes: ['discord'], look: 5 },
+    { n: 628, ev: 'wu', ch: 3, i: 28, year: 222, at: [60, 224], castle: 'maanshan', field: 'canyon', nation: 'shu', theirs: ['spear', 'crossbow', 'ironcav', 'fuqian', 'chendao', 'liubei'], foodMul: 1.0, enemyCastle: 4200, lv: 7, schemes: ['feint'], look: 1 },
+    { n: 629, ev: 'wu', ch: 3, i: 29, year: 222, at: [47, 94], castle: 'yongan', field: 'gate', nation: 'shu', theirs: ['bigshield', 'archer', 'cavalry', 'zhaoyun', 'chendao', 'liubei'], foodMul: 0.9, enemyCastle: 4200, lv: 8, schemes: ['morale'], look: 3 },
+    { n: 630, ev: 'wu', ch: 3, i: 30, year: 222, at: [333, 88], castle: 'dongkou', field: 'sea', nation: 'wei', theirs: ['bigshield', 'crossbow', 'firearrow', 'caoxiu', 'zhangliao', 'xuhuang'], foodMul: 0.9, enemyCastle: 4400, lv: 8, schemes: ['supply'], look: 6 },
+    { n: 631, ev: 'wu', ch: 3, i: 31, year: 222, at: [299, 240], castle: 'ruxu', field: 'sea', nation: 'wei', theirs: ['shieldman', 'archer', 'lightcav', 'caoren', 'caohong', 'jiaxu'], foodMul: 0.85, enemyCastle: 4400, lv: 8, schemes: ['discord'], look: 4 },
+    { n: 632, ev: 'wu', ch: 3, i: 32, year: 223, at: [144, 295], castle: 'jiangling', field: 'snowfield', nation: 'wei', theirs: ['pikeman', 'horsearcher', 'ironcav', 'xiahouba', 'caoxiu', 'zhanghe'], foodMul: 1.05, enemyCastle: 4400, lv: 8, schemes: ['feint'], look: 2 },
+    { n: 633, ev: 'wu', ch: 3, i: 33, year: 223, at: [71, 292], castle: 'zhongzhou', field: 'marsh', nation: 'wei', theirs: ['spear', 'crossbow', 'cavalry', 'zhanghe', 'xiahouba', 'caoxiu'], foodMul: 1.05, enemyCastle: 4600, lv: 9, schemes: ['morale'], look: 8 },
+    { n: 634, ev: 'wu', ch: 3, i: 34, year: 224, at: [281, 122], castle: 'guangling', field: 'sea', nation: 'wei', theirs: ['halberdier', 'archer', 'ironcav', 'caopi', 'caoxiu', 'zhangliao'], foodMul: 1.0, enemyCastle: 4600, lv: 9, schemes: ['feint'], look: 4 },
+    { n: 635, ev: 'wu', ch: 3, i: 35, year: 225, at: [326, 180], castle: 'guangling', field: 'snowfield', nation: 'wei', theirs: ['bigshield', 'firearrow', 'ironcav', 'caopi', 'caozhang', 'caoxiu'], foodMul: 1.05, enemyCastle: 4800, lv: 9, schemes: ['supply'], look: 7 },
+    { n: 636, ev: 'wu', ch: 3, i: 36, year: 226, at: [218, 136], castle: 'jiangxia', field: 'gate', nation: 'wei', theirs: ['halberdier', 'repeater', 'ironcav', 'wenpin', 'manchong', 'caohong'], foodMul: 1.05, enemyCastle: 5000, lv: 9, schemes: ['discord'], look: 10 },
+    { n: 637, ev: 'wu', ch: 4, i: 37, year: 228, at: [233, 314], castle: 'shiting', field: 'forest', nation: 'wei', theirs: ['spear', 'archer', 'cavalry', 'jiaxu', 'manchong', 'caoxiu'], foodMul: 0.86, enemyCastle: 4400, lv: 9, schemes: ['feint'], look: 3 },
+    { n: 638, ev: 'wu', ch: 4, i: 38, year: 229, at: [188, 351], castle: 'wuchang', field: 'plain', nation: 'wei', theirs: ['shieldman', 'crossbow', 'lightcav', 'manchong', 'wenpin', 'caohong'], foodMul: 0.8, enemyCastle: 4400, lv: 9, schemes: ['supply'], look: 2 },
+    { n: 639, ev: 'wu', ch: 4, i: 39, year: 233, at: [332, 186], castle: 'xinchenghf', field: 'gate', nation: 'wei', theirs: ['halberdier', 'horsearcher', 'cavalry', 'manchong', 'lidian', 'zhangliao'], foodMul: 0.81, enemyCastle: 4200, lv: 9, schemes: ['discord'], look: 4 },
+    { n: 640, ev: 'wu', ch: 4, i: 40, year: 234, at: [247, 113], castle: 'xinchenghf', field: 'night', nation: 'wei', theirs: ['bigshield', 'archer', 'ironcav', 'manchong', 'caopi', 'zhangliao'], foodMul: 0.85, enemyCastle: 4600, lv: 9, schemes: ['morale'], look: 6 },
+    { n: 641, ev: 'wu', ch: 4, i: 41, year: 234, at: [31, 189], castle: 'xiangyang', field: 'gate', nation: 'wei', theirs: ['spear', 'crossbow', 'lightcav', 'caoren', 'manchong', 'wenpin'], foodMul: 0.96, enemyCastle: 4600, lv: 10, schemes: ['supply'], look: 5 },
+    { n: 642, ev: 'wu', ch: 4, i: 42, year: 241, at: [305, 115], castle: 'quebei', field: 'marsh', nation: 'wei', theirs: ['pikeman', 'archer', 'cavalry', 'wangyi', 'manchong', 'wenpin'], foodMul: 0.9, enemyCastle: 4600, lv: 10, schemes: ['feint'], look: 4 },
+    { n: 643, ev: 'wu', ch: 4, i: 43, year: 241, at: [117, 235], castle: 'fancheng', field: 'sea', nation: 'wei', theirs: ['halberdier', 'crossbow', 'horsearcher', 'simayi', 'caoren', 'manchong'], foodMul: 0.9, enemyCastle: 4600, lv: 10, schemes: ['discord'], look: 3 },
+    { n: 644, ev: 'wu', ch: 4, i: 44, year: 241, at: [34, 291], castle: 'zuzhong', field: 'forest', nation: 'wei', theirs: ['bigshield', 'firearrow', 'ironcav', 'caohong', 'wenpin', 'manchong'], foodMul: 1.0, enemyCastle: 4800, lv: 10, schemes: ['feint'], look: 1 },
+    { n: 645, ev: 'wu', ch: 4, i: 45, year: 250, at: [116, 319], castle: 'jiangling', field: 'gate', nation: 'wei', theirs: ['shieldman', 'repeater', 'cavalry', 'wangyi', 'chentai', 'jiaxu'], foodMul: 0.95, enemyCastle: 4800, lv: 10, schemes: ['supply'], look: 7 },
+    { n: 646, ev: 'wu', ch: 4, i: 46, year: 252, at: [320, 305], castle: 'dongxing', field: 'snowfield', nation: 'wei', theirs: ['spear', 'firearrow', 'ironcav', 'xiahouba', 'caohong', 'wenpin'], foodMul: 1.12, enemyCastle: 4800, lv: 10, schemes: ['morale'], look: 8 },
+    { n: 647, ev: 'wu', ch: 4, i: 47, year: 253, at: [213, 162], castle: 'xinchenghf', field: 'gate', nation: 'wei', theirs: ['bigshield', 'repeater', 'ironcav', 'zhangliao', 'manchong', 'wenpin'], foodMul: 0.93, enemyCastle: 4800, lv: 10, schemes: ['discord'], look: 9 },
+    { n: 648, ev: 'wu', ch: 4, i: 48, year: 257, at: [301, 249], castle: 'shouchun', field: 'marsh', nation: 'wei', theirs: ['halberdier', 'firearrow', 'ironcav', 'chentai', 'jiaxu', 'xiahouba'], foodMul: 1.1, enemyCastle: 5000, lv: 10, schemes: ['feint'], look: 10 },
+    { n: 649, ev: 'wu', ch: 5, i: 49, year: 264, at: [26, 110], castle: 'yongan', field: 'gate', nation: 'shu', theirs: ['spear', 'archer', 'lightcav', 'zhangyi', 'liaohua', 'jiangwei'], foodMul: 0.9, enemyCastle: 4400, lv: 10, schemes: ['supply'], look: 3 },
+    { n: 650, ev: 'wu', ch: 5, i: 50, year: 272, at: [95, 241], castle: 'xiling', field: 'gate', nation: 'wei', theirs: ['shieldman', 'crossbow', 'horsearcher', 'chentai', 'wangyi', 'jiaxu'], foodMul: 0.92, enemyCastle: 4600, lv: 10, schemes: ['feint'], look: 2 },
+    { n: 651, ev: 'wu', ch: 5, i: 51, year: 272, at: [206, 172], castle: 'dadi', field: 'marsh', nation: 'wei', theirs: ['rattan', 'archer', 'cavalry', 'wangyi', 'chentai', 'jiaxu'], foodMul: 0.85, enemyCastle: 4600, lv: 10, schemes: ['discord'], look: 7 },
+    { n: 652, ev: 'wu', ch: 5, i: 52, year: 280, at: [77, 148], castle: 'danyang', field: 'snowfield', nation: 'wei', theirs: ['halberdier', 'crossbow', 'lightcav', 'wangyi', 'chentai', 'xiahouba'], foodMul: 0.83, enemyCastle: 4600, lv: 10, schemes: ['morale'], look: 4 },
+    { n: 653, ev: 'wu', ch: 5, i: 53, year: 280, at: [42, 262], castle: 'tiesuo', field: 'night', nation: 'wei', theirs: ['rattan', 'firearrow', 'fireman', 'chentai', 'wangyi', 'jiaxu'], foodMul: 0.92, enemyCastle: 4400, lv: 10, schemes: ['supply'], look: 1 },
+    { n: 654, ev: 'wu', ch: 5, i: 54, year: 280, at: [151, 180], castle: 'xiling', field: 'canyon', nation: 'wei', theirs: ['bigshield', 'crossbow', 'ironcav', 'xiahouba', 'wangyi', 'chentai'], foodMul: 0.82, enemyCastle: 4800, lv: 10, schemes: ['feint'], look: 6 },
+    { n: 655, ev: 'wu', ch: 5, i: 55, year: 280, at: [26, 177], castle: 'jingmen', field: 'gate', nation: 'wei', theirs: ['spear', 'repeater', 'cavalry', 'chentai', 'xiahouba', 'wenpin'], foodMul: 0.96, enemyCastle: 4800, lv: 10, schemes: ['discord'], look: 5 },
+    { n: 656, ev: 'wu', ch: 5, i: 56, year: 280, at: [139, 310], castle: 'lexiang', field: 'night', nation: 'wei', theirs: ['pikeman', 'firearrow', 'horsearcher', 'wangyi', 'chentai', 'wenpin'], foodMul: 1, enemyCastle: 4800, lv: 10, schemes: ['morale'], look: 8 },
+    { n: 657, ev: 'wu', ch: 5, i: 57, year: 280, at: [257, 257], castle: 'xiakou', field: 'sea', nation: 'wei', theirs: ['rattan', 'repeater', 'lightcav', 'chentai', 'xiahouba', 'wangyi'], foodMul: 0.99, enemyCastle: 4800, lv: 10, schemes: ['supply'], look: 3 },
+    { n: 658, ev: 'wu', ch: 5, i: 58, year: 280, at: [201, 248], castle: 'wuchang', field: 'snowfield', nation: 'wei', theirs: ['halberdier', 'firearrow', 'ironcav', 'wangyi', 'chentai', 'jiaxu'], foodMul: 1.05, enemyCastle: 4800, lv: 10, schemes: ['feint'], look: 9 },
+    { n: 659, ev: 'wu', ch: 5, i: 59, year: 280, at: [322, 111], castle: 'banqiao', field: 'plain', nation: 'wei', theirs: ['bigshield', 'repeater', 'ironcav', 'wenpin', 'manchong', 'chentai'], foodMul: 1.05, enemyCastle: 4800, lv: 10, schemes: ['discord'], look: 6 },
+    { n: 660, ev: 'wu', ch: 5, i: 60, year: 280, at: [335, 225], castle: 'shitou', field: 'sea', nation: 'wei', theirs: ['rattan', 'firearrow', 'ironcav', 'xiahouba', 'wangyi', 'chentai'], foodMul: 1.05, enemyCastle: 5000, lv: 10, schemes: ['morale'], look: 10 }
   ];
   var EV_BY = {}; EV_STAGES.forEach(function (st) { EV_BY[st.n] = st; });
-  var ROUTES = { wei: { first: 501, last: 507, from: 208, to: 228, lead: 'caocao' }, wu: { first: 601, last: 607, from: 208, to: 228, lead: 'zhouyu' } };
+  var ROUTES = { wei: { first: 501, last: 560, from: 200, to: 263, lead: 'caocao', chapters: [{ n: 1, from: 200, to: 209, first: 501, last: 512, map: '1' }, { n: 2, from: 211, to: 218, first: 513, last: 524, map: 'evwei' }, { n: 3, from: 219, to: 228, first: 525, last: 536, map: 'evwei' }, { n: 4, from: 228, to: 234, first: 537, last: 548, map: 'evwei' }, { n: 5, from: 244, to: 263, first: 549, last: 560, map: '4' }] },
+    wu: { first: 601, last: 660, from: 208, to: 280, lead: 'sunquan', chapters: [{ n: 1, from: 208, to: 215, first: 601, last: 612, map: '1' }, { n: 2, from: 217, to: 221, first: 613, last: 624, map: '5' }, { n: 3, from: 222, to: 226, first: 625, last: 636, map: '5' }, { n: 4, from: 228, to: 257, first: 637, last: 648, map: '1' }, { n: 5, from: 264, to: 280, first: 649, last: 660, map: '5' }] } };
+  function routeChap(st) { return ROUTES[st.ev].chapters[st.ch - 1]; }   // v1.36.0
   var EV_OPEN_AT = 12;   // 1장 합비 (the chapter's last place); stays 12 when later chapters are added
   function isEv(n) { return n > 500; }
   function stg(n) { return isEv(n) ? EV_BY[n] : STAGES[n - 1]; }
@@ -216,7 +327,7 @@
     var st = {}; for (var sn = 1; sn <= STAGES.length; sn++) st[sn] = Math.max(0, Math.min(3, +stars[sn] || 0));
     EV_STAGES.forEach(function (e) { st[e.n] = Math.max(0, Math.min(3, +(r.stars && r.stars[e.n]) || 0)); });   // v1.18.0 세력 사건 stars
     return { team: team, stars: st, mapV: 1, leads: leadPicks(r.leads, team),
-      muted: !!r.muted, buzzOff: !!r.buzzOff, calm: !!r.calm, story: (r.story && typeof r.story === 'object') ? r.story : {}, plays: +r.plays || 0, wins: +r.wins || 0,
+      muted: !!r.muted, buzzOff: !!r.buzzOff, calm: !!r.calm, story: (r.story && typeof r.story === 'object') ? r.story : {}, talk: (r.talk && typeof r.talk === 'object') ? r.talk : {}, plays: +r.plays || 0, wins: +r.wins || 0,
       coins: r.coins == null ? START_COINS : Math.max(0, +r.coins || 0), owned: owned, lv: lv, shards: shards, star: star,
       /* v1.10.0: pity counts pulls toward the next 영웅 이상 뽑기권 (every E.TICKET_EVERY pulls); an old
          count past that turns into a ticket, so nobody loses the pulls they made toward the old sure legend */
@@ -518,7 +629,7 @@
       if (awake(d.id)) looks = d.tier !== 'soldier' ? [4] : looks.concat(4);
       nats.forEach(function (n) { looks.forEach(function (lk) { TOON.unit(d.id, n, lk); }); });
     });
-    ['gate', 'canyon', 'night', 'snow'].forEach(function (f) { TOON.ground(f, LW, LH); });
+    ['gate', 'canyon', 'night', 'snow'].forEach(function (f) { TOON.ground(f, LW, LH, 'shu'); });
     TOON.onLoad(toonArrived);
   }
   /* soldiers dress up with level (1-3 plain, 4-6 veteran, 7+ elite); heroes always full gear.
@@ -970,7 +1081,13 @@
     taoxi: [35.38, 103.62], duangu: [34.72, 104.88], changcheng: [34.15, 108.2], houhe: [34.69, 103.35], jiange: [32.28, 105.52], mianzhu: [31.34, 104.2],
     yongan: [31.04, 109.57], xilingwei: [30.76, 111.24], dadi: [30.35, 112.19], danyang: [30.95, 110.7], tiesuo: [30.85, 111.05], xiling: [30.69, 111.3],
     jingmen: [30.4, 111.45], lexiang: [30.17, 111.76], xiakou: [30.55, 114.27], wuchang: [30.39, 114.89], banqiao: [31.72, 118.37], shitou: [32.05, 118.75],
-    chibi: [29.88, 113.62], xiaoyao: [31.87, 117.3], caoying: [31.4, 117.95], gongan: [30.06, 112.23], shiting: [30.6, 116.6]
+    chibi: [29.88, 113.62], xiaoyao: [31.87, 117.3], caoying: [31.4, 117.95], gongan: [30.06, 112.23], shiting: [30.6, 116.6],
+    /* v1.36.0 places of the 위·오 roads */
+    chengdu: [30.66, 104.07], dangyang: [30.95, 112.0], dongkou: [31.55, 118.2], dongxing: [31.6, 117.85], fangling: [32.05, 110.73], guangling: [32.39, 119.42],
+    jiangxia: [30.88, 114.38], jicheng: [34.74, 105.25], lukou: [29.98, 113.9], maanshan: [30.75, 111.2], quebei: [32.2, 116.6], shouchun: [32.58, 116.78],
+    sizhong: [32.1, 112.2], tongguan: [34.6, 110.3], wancheng: [30.7, 116.45], weinan: [34.5, 109.5], wuxian: [31.07, 109.88], xiangyang: [31.98, 112.1],
+    xiapi: [34.32, 117.95], xinchenghf: [31.95, 117.18], xunyang: [29.95, 115.8], xuzhou: [34.26, 117.18], yancheng: [32.2, 112.1], yidao: [30.33, 111.38],
+    yidu: [30.65, 111.15], yiyang: [28.55, 112.33], zhangxiang: [30.98, 111.65], zhongzhou: [30.3, 112.25], zigui: [30.83, 110.98], zuzhong: [31.75, 111.85]
   };
   function spot(m, st) {   // the castle's pixel on map m
     var g = GEO[st.castle], p = m.proj;
@@ -1128,9 +1245,9 @@
     g.appendChild(fl);
     return g;
   }
-  function drawHistMap(ch, list, color) {
+  function drawHistMap(ch, list, color, mapKey) {
     var svg = $('mapSvg');
-    var m = MAPS[ch] || MAP1;   // v1.23.0: each 세력 사건 road has its own map too (evwei, evwu)
+    var m = MAPS[mapKey || ch] || MAP1;   // v1.36.0: a 위·오 chapter names its map (mapKey)   // v1.23.0: each 세력 사건 road has its own map too (evwei, evwu)
     var on = list || STAGES.filter(function (st) { return st.ch === ch; }), lineC = color || '#C98A12';
     if (mapDrawn !== ch + lang()) {
       mapDrawn = ch + lang();
@@ -1264,32 +1381,35 @@
       var r = ROUTES[f], got = EV_STAGES.filter(function (q) { return q.ev === f && rec.stars[q.n]; }).length;
       $('fac-' + f + '-t').textContent = t('ev.route.' + f);
       $('fac-' + f + '-d').textContent = t('ev.card.' + f, { from: r.from, to: r.to });
-      $('fac-' + f + '-p').textContent = t('ev.cardProg', { n: got, all: 7 });
-      $('fac-' + f).setAttribute('aria-label', t('ev.route.' + f) + '. ' + t('ev.card.' + f, { from: r.from, to: r.to }) + ' ' + t('ev.cardProg', { n: got, all: 7 }));
+      var all = EV_STAGES.filter(function (q) { return q.ev === f; }).length;
+      $('fac-' + f + '-p').textContent = t('ev.cardProg', { n: got, all: all });
+      $('fac-' + f).setAttribute('aria-label', t('ev.route.' + f) + '. ' + t('ev.card.' + f, { from: r.from, to: r.to }) + ' ' + t('ev.cardProg', { n: got, all: all }));
       var face = $('fac-' + f + '-f');
       face.textContent = ''; face.appendChild(faceCanvas(r.lead, f, 52));
     });
   }
   /* v1.19.0: the chapter buttons under the map title. The next chapter opens once the last place of this one is
      cleared (the same rule as every stage: the one before it has a star) */
+  function chList() { return evMode() ? ROUTES[rec.fac].chapters : CHAPTERS; }   // v1.36.0
+  function chName(f, n) { return t(f ? 'evch.' + f + '.' + n : 'chapter.' + n); }
   function renderChNav(chap) {
     $('chNav').hidden = !chap;
     if (!chap) return;
-    var prev = CHAPTERS[chap.n - 2], next = CHAPTERS[chap.n];
+    var L = chList(), f = evMode() ? rec.fac : '', prev = L[chap.n - 2], next = L[chap.n];
     var bp = $('chPrev'), bn = $('chNext');
     bp.classList.toggle('is-off', !prev);
     bp.disabled = !prev;
     bp.textContent = prev ? t('chPrev', { n: prev.n }) : '';
-    bp.setAttribute('aria-label', prev ? t('a11y.chGo', { n: prev.n, name: t('chapter.' + prev.n) }) : '');
+    bp.setAttribute('aria-label', prev ? t('a11y.chGo', { n: prev.n, name: chName(f, prev.n) }) : '');
     bn.classList.toggle('is-off', !next);
     var open = !!next && unlocked(next.first);
     bn.disabled = !open;
     bn.textContent = !next ? '' : open ? t('chNext', { n: next.n }) : t('chLock', { n: next.n, name: t('stage.' + (next.first - 1)) });
-    bn.setAttribute('aria-label', !next ? '' : open ? t('a11y.chGo', { n: next.n, name: t('chapter.' + next.n) })
+    bn.setAttribute('aria-label', !next ? '' : open ? t('a11y.chGo', { n: next.n, name: chName(f, next.n) })
       : t('a11y.chLock', { n: next.n, name: t('stage.' + (next.first - 1)) }));
   }
   function goChapter(d) {
-    var cur = CHAPTERS[stg(mainSel).ch - 1], to = CHAPTERS[cur.n - 1 + d];
+    var L = chList(), cur = L[stg(stageSel).ch - 1], to = L[cur.n - 1 + d];
     if (!to || !unlocked(to.first)) return;
     pickSel(firstOpen(to.first, to.last));
     sfx('tap');
@@ -1413,7 +1533,7 @@
     if (!box.width) return;
     var mx = (e.clientX - box.left) / box.width * (360 + PAD_X * 2) - PAD_X, my = (e.clientY - box.top) / box.height * (380 + PAD_Y * 2) - PAD_Y;
     var ev = evMode(), sel = stg(stageSel);
-    var shown = ev ? EV_STAGES.filter(function (st) { return st.ev === rec.fac; }) : STAGES.filter(function (st) { return st.ch === sel.ch; });
+    var shown = ev ? EV_STAGES.filter(function (st) { return st.ev === rec.fac && st.ch === sel.ch; }) : STAGES.filter(function (st) { return st.ch === sel.ch; });
     var best = null, bd = 38;
     shown.forEach(function (st) {
       var d = Math.sqrt(Math.pow(st.at[0] - mx, 2) + Math.pow(st.at[1] - my, 2));
@@ -1435,8 +1555,8 @@
     syncSel();
     var ev = evMode(), picking = rec.tab === 'ev' && evOpen() && !rec.fac;
     renderEvTabs(picking);
-    var list = $('stageList'), sel = stg(stageSel), chap = CHAPTERS[(ev ? 1 : sel.ch) - 1];
-    var shown = ev ? EV_STAGES.filter(function (st) { return st.ev === rec.fac; }) : STAGES.filter(function (st) { return st.ch === sel.ch; });
+    var list = $('stageList'), sel = stg(stageSel), chap = ev ? routeChap(sel) : CHAPTERS[sel.ch - 1];   // v1.36.0 위·오 roads have chapters too
+    var shown = ev ? EV_STAGES.filter(function (st) { return st.ev === rec.fac && st.ch === sel.ch; }) : STAGES.filter(function (st) { return st.ch === sel.ch; });
     list.textContent = '';
     /* v1.16.0 역사 지도: each stage is a round button at its place on the chapter map.
        v1.25.0: a locked place still answers a tap (it shakes and says which place opens it), the next place to beat
@@ -1473,11 +1593,11 @@
     });
     mapPop = 0;
     mapPeekAgain();
-    var routeName = ev ? t('ev.route.' + rec.fac) : t('chapter.' + chap.n);
-    $('mapCh').textContent = ev ? t('ev.title', { name: routeName, from: ROUTES[rec.fac].from, to: ROUTES[rec.fac].to })
+    var routeName = chName(ev ? rec.fac : '', chap.n);
+    $('mapCh').textContent = ev ? t('ev.title', { route: t('ev.route.' + rec.fac), n: chap.n, name: routeName, from: chap.from, to: chap.to })
       : t('chapter', { n: chap.n, name: routeName, from: chap.from, to: chap.to });
     $('histMap').setAttribute('aria-label', t('a11y.map', { name: routeName }));
-    drawHistMap(ev ? 'ev' + rec.fac : sel.ch, ev ? shown : null, ev ? U.NATIONS[rec.fac].A : null);
+    drawHistMap(ev ? 'ev-' + rec.fac + '-' + chap.n : sel.ch, ev ? shown : null, ev ? U.NATIONS[rec.fac].A : null, ev ? chap.map : null);
     /* v1.25.0 how far along this road you are: stars out of all, as a short bar under the title */
     var gotS = 0; shown.forEach(function (st) { gotS += rec.stars[st.n] || 0; });
     var cp = $('chProg'); cp.textContent = '';
@@ -1490,9 +1610,9 @@
     mn.appendChild(el('b', '', stNo(sel.n) + '. ' + t('stage.' + sel.n)));
     mn.appendChild(document.createTextNode(' · ' + t('mapNote', { y: sel.year, note: t('stage.' + sel.n + '.note') })));
     mn.appendChild(el('span', 'map-real', t('mapReal', { p: t('real.' + sel.castle) })));   // v1.23.0 where it is today
-    renderChNav(ev || picking ? null : chap);
+    renderChNav(picking ? null : chap);
     var allClear = shown.every(function (st) { return rec.stars[st.n]; }), lastN = shown[shown.length - 1].n;
-    var doneTxt = ev ? t('evAllClear') : t(CHAPTERS[chap.n] ? 'allClearNext' : chap.to >= 280 ? 'allClearEnd' : 'allClear', { n: chap.n, m: chap.n + 1 });
+    var doneTxt = ev ? t(ROUTES[rec.fac].chapters[chap.n] ? 'evChClear' : 'evAllClear', { n: chap.n, m: chap.n + 1 }) : t(CHAPTERS[chap.n] ? 'allClearNext' : chap.to >= 280 ? 'allClearEnd' : 'allClear', { n: chap.n, m: chap.n + 1 });
     if ($('mapNext')) $('mapNext').textContent = (allClear && stageSel === lastN && rec.stars[lastN] === 3 ? doneTxt
       : t(ev ? 'ev.next' : 'next', { n: stNo(stageSel), name: t('stage.' + stageSel + '.foe') })) + ' · ' + t('enemyLv', { n: sel.lv });
     ['histMap', 'mapNote', 'selChips', 'mapVs', 'wxLine', 'fieldLine'].forEach(function (id) { $(id).hidden = picking; });
@@ -1622,27 +1742,37 @@
   })();
   /* v1.29.0 출진 전 이야기: the first time a place is played from the map, two short lines set the scene
      (who speaks: '' is the narrator, else a hero id). A tap goes on; it never shows again for that place. */
-  var STORY = { 1: ['', 'liubei'], 2: ['', 'guanyu'], 3: ['', 'zhangfei'], 4: ['', 'zhugeliang'], 5: ['', 'zhugeliang'], 6: ['', 'zhaoyun'], 7: ['', 'liubei'], 8: ['', 'zhouyu'], 9: ['', 'guanyu'], 10: ['', 'zhugeliang'], 11: ['', 'sunquan'], 12: ['', 'liubei'], 13: ['', 'zhangfei'], 14: ['', 'fazheng'], 15: ['', 'machao'], 16: ['', 'huangzhong'], 17: ['', 'fazheng'], 18: ['', 'zhaoyun'], 19: ['', 'liubei'], 20: ['', 'guanping'], 21: ['', 'guanyu'], 22: ['', 'guanyu'], 23: ['', 'liubei'], 24: ['', 'luxun'] };
+  /* v1.36.0 오프닝 말풍선 (대표님 12-31 "각 전장마다 스토리 입혀서 시작전 오프닝 짧게 말풍선으로").
+     Every battle opens with one line of scene (story.N.1), then two speech bubbles: our side's general on the left
+     (story.N.2) and the enemy's general on the right (story.N.3), each beside a round portrait in their nation's colour.
+     The bubbles pop in one after the other, once (no loop). Each opening shows once per battle; rec.talk is new in
+     v1.36.0 so players who saw the old two-line stories (rec.story) see the bubbles once too. */
+  var STORY = { 1: ['liubei', 'xiahoudun'], 2: ['guanyu', 'xuhuang'], 3: ['zhangfei', 'caoren'], 4: ['zhugeliang', 'xiahoudun'], 5: ['zhugeliang', 'caoren'], 6: ['zhaoyun', 'caochun'], 7: ['liubei', 'ganning'], 8: ['zhouyu', 'caocao'], 9: ['guanyu', 'caocao'], 10: ['zhugeliang', 'caoren'], 11: ['zhugeliang', 'sunquan'], 12: ['liubei', 'zhangliao'], 13: ['zhangfei', 'zhanghe'], 14: ['fazheng', 'xiahouyuan'], 15: ['machao', 'caohong'], 16: ['huangzhong', 'xiahouba'], 17: ['fazheng', 'xiahouyuan'], 18: ['zhaoyun', 'caocao'], 19: ['liubei', 'caocao'], 20: ['guanping', 'wenpin'], 21: ['guanyu', 'pangde'], 22: ['guanyu', 'lumeng'], 23: ['liubei', 'zhoutai'], 24: ['liubei', 'luxun'], 25: ['zhugeliang', 'xiahouba'], 26: ['zhugeliang', 'chentai'], 27: ['jiangwei', 'wangyi'], 28: ['masu', 'zhanghe'], 29: ['wangping', 'xiahouba'], 30: ['zhugeliang', 'haozhao'], 31: ['zhugeliang', 'chentai'], 32: ['weiyan', 'wangyi'], 33: ['zhugeliang', 'simayi'], 34: ['zhugeliang', 'zhanghe'], 35: ['weiyan', 'simayi'], 36: ['zhugeliang', 'simayi'], 37: ['jiangwei', 'chentai'], 38: ['wangping', 'caohong'], 39: ['jiangwei', 'xiahouba'], 40: ['jiangwei', 'chentai'], 41: ['jiangwei', 'lidian'], 42: ['jiangwei', 'yuejin'], 43: ['jiangwei', 'wangyi'], 44: ['jiangwei', 'jiaxu'], 45: ['jiangwei', 'caoren'], 46: ['jiangwei', 'xuhuang'], 47: ['jiangwei', 'xuhuang'], 48: ['jiangwei', 'xuhuang'], 49: ['liaohua', 'dingfeng'], 50: ['machao', 'luxun'], 51: ['huangyueying', 'luxun'], 52: ['zhaoyun', 'zhoutai'], 53: ['zhugeliang', 'lingtong'], 54: ['weiyan', 'zhoutai'], 55: ['zhangfei', 'chengpu'], 56: ['zhaoyun', 'zhuhuan'], 57: ['huangzhong', 'taishici'], 58: ['machao', 'lumeng'], 59: ['guanyu', 'zhangzhao'], 60: ['liubei', 'sunquan'], 501: ['caocao', 'liubei'], 502: ['zhangliao', 'guanyu'], 503: ['caoren', 'liubei'], 504: ['xiahoudun', 'zhaoyun'], 505: ['caoren', 'zhugeliang'], 506: ['caochun', 'zhaoyun'], 507: ['wenpin', 'guanyu'], 508: ['caocao', 'zhouyu'], 509: ['caocao', 'huanggai'], 510: ['caocao', 'guanyu'], 511: ['caoren', 'ganning'], 512: ['caoren', 'zhouyu'], 513: ['caocao', 'machao'], 514: ['xuchu', 'machao'], 515: ['wangyi', 'machao'], 516: ['caocao', 'sunquan'], 517: ['lidian', 'lumeng'], 518: ['zhangliao', 'sunquan'], 519: ['zhangliao', 'lingtong'], 520: ['zhanghe', 'zhangfei'], 521: ['zhangliao', 'lumeng'], 522: ['caohong', 'machao'], 523: ['xiahouba', 'huangzhong'], 524: ['xiahouyuan', 'liubei'], 525: ['xiahouyuan', 'huangzhong'], 526: ['caocao', 'zhaoyun'], 527: ['caocao', 'liubei'], 528: ['caoren', 'guanyu'], 529: ['pangde', 'guanyu'], 530: ['xuhuang', 'guanping'], 531: ['xuhuang', 'guanyu'], 532: ['caoxiu', 'xusheng'], 533: ['caoren', 'zhuhuan'], 534: ['zhanghe', 'zhuran'], 535: ['caopi', 'xusheng'], 536: ['caoxiu', 'luxun'], 537: ['chentai', 'zhugeliang'], 538: ['wangyi', 'jiangwei'], 539: ['zhanghe', 'masu'], 540: ['xiahouba', 'weiyan'], 541: ['haozhao', 'zhugeliang'], 542: ['chentai', 'zhugeliang'], 543: ['simayi', 'zhugeliang'], 544: ['simayi', 'zhugeliang'], 545: ['zhanghe', 'zhugeliang'], 546: ['manchong', 'sunquan'], 547: ['simayi', 'weiyan'], 548: ['simayi', 'zhugeliang'], 549: ['xiahouba', 'wangping'], 550: ['chentai', 'jiangwei'], 551: ['yuejin', 'jiangwei'], 552: ['wangyi', 'jiangwei'], 553: ['chentai', 'jiangwei'], 554: ['jiaxu', 'jiangwei'], 555: ['caoren', 'jiangwei'], 556: ['xuhuang', 'jiangwei'], 557: ['xuhuang', 'jiangwei'], 558: ['zhanghe', 'zhangyi'], 559: ['xuhuang', 'huangyueying'], 560: ['simayi', 'liubei'], 601: ['zhouyu', 'wenpin'], 602: ['lusu', 'caochun'], 603: ['ganning', 'caocao'], 604: ['huanggai', 'caocao'], 605: ['ganning', 'caoren'], 606: ['zhouyu', 'caoren'], 607: ['sunquan', 'zhangliao'], 608: ['sunquan', 'caocao'], 609: ['lumeng', 'lidian'], 610: ['lusu', 'guanyu'], 611: ['sunquan', 'zhangliao'], 612: ['lingtong', 'zhangliao'], 613: ['lumeng', 'zhangliao'], 614: ['lumeng', 'guanping'], 615: ['lumeng', 'fuqian'], 616: ['lumeng', 'guanping'], 617: ['lumeng', 'liaohua'], 618: ['luxun', 'liaohua'], 619: ['luxun', 'guanxing'], 620: ['panzhang', 'guanyu'], 621: ['lumeng', 'guanyu'], 622: ['panzhang', 'guanyu'], 623: ['sunhuan', 'zhangbao'], 624: ['luxun', 'liubei'], 625: ['luxun', 'liubei'], 626: ['sunhuan', 'wuban'], 627: ['luxun', 'liubei'], 628: ['zhuran', 'fuqian'], 629: ['luxun', 'zhaoyun'], 630: ['xusheng', 'caoxiu'], 631: ['zhuhuan', 'caoren'], 632: ['zhuran', 'zhanghe'], 633: ['panzhang', 'zhanghe'], 634: ['xusheng', 'caopi'], 635: ['sunshao', 'caopi'], 636: ['sunquan', 'wenpin'], 637: ['luxun', 'caoxiu'], 638: ['sunquan', 'manchong'], 639: ['sunquan', 'manchong'], 640: ['zhuran', 'manchong'], 641: ['luxun', 'wenpin'], 642: ['zhuhuan', 'wenpin'], 643: ['zhuran', 'simayi'], 644: ['zhuran', 'wenpin'], 645: ['zhuran', 'chentai'], 646: ['dingfeng', 'wenpin'], 647: ['dingfeng', 'manchong'], 648: ['dingfeng', 'jiaxu'], 649: ['dingfeng', 'liaohua'], 650: ['luxun', 'chentai'], 651: ['luxun', 'jiaxu'], 652: ['zhoutai', 'xiahouba'], 653: ['lingtong', 'chentai'], 654: ['xusheng', 'xiahouba'], 655: ['chengpu', 'wenpin'], 656: ['zhuhuan', 'wangyi'], 657: ['taishici', 'wangyi'], 658: ['lumeng', 'chentai'], 659: ['zhangzhao', 'chentai'], 660: ['sunquan', 'chentai'] };
+  function talkRow(id, side, key) {
+    var u = U.BY_ID[id], row = el('div', 'st-bub is-' + side + (u ? ' is-' + u.nation : ''));
+    if (u) {
+      var im = document.createElement('img'); im.className = 'st-face'; im.alt = ''; im.width = 56; im.height = 56;
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TOON.unitSvg(id, u.nation, 4));
+      row.appendChild(im);
+    }
+    var tx = el('div', 'st-say');
+    if (u) tx.appendChild(el('b', 'st-who', lbl(u)));
+    tx.appendChild(el('p', '', t(key)));
+    row.appendChild(tx);
+    return row;
+  }
   function showStory(n, go) {
     var who = STORY[n], ov = $('storyOv');
-    if (!who || !ov || (rec.story && rec.story[n])) { go(); return; }
+    rec.talk = rec.talk || {};
+    if (!who || !ov || rec.talk[n]) { go(); return; }
     var box = $('storyLines'); box.textContent = '';
     $('storyTitle').textContent = stNo(n) + '. ' + t('stage.' + n);
-    who.forEach(function (id, i) {
-      var row = el('div', 'st-line' + (id ? ' is-hero' : ''));
-      if (id && U.BY_ID[id]) {
-        var im = document.createElement('img'); im.className = 'st-face'; im.alt = ''; im.width = 56; im.height = 56;
-        im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TOON.unitSvg(id, U.BY_ID[id].nation, 4));
-        row.appendChild(im);
-      }
-      var tx = el('div', 'st-text');
-      if (id && U.BY_ID[id]) tx.appendChild(el('b', 'st-who', lbl(U.BY_ID[id])));
-      tx.appendChild(el('p', '', t('story.' + n + '.' + (i + 1))));
-      row.appendChild(tx); box.appendChild(row);
-    });
+    box.appendChild(el('p', 'st-scene', t('story.' + n + '.1')));
+    box.appendChild(talkRow(who[0], 'ours', 'story.' + n + '.2'));
+    box.appendChild(talkRow(who[1], 'foe', 'story.' + n + '.3'));
     ov.hidden = false;
     var btn = $('storyBtn');
-    btn.onclick = function () { ov.hidden = true; rec.story = rec.story || {}; rec.story[n] = 1; saveRec(); go(); };
+    btn.onclick = function () { ov.hidden = true; rec.talk[n] = 1; saveRec(); go(); };
     btn.focus();
   }
   $('startBtn').addEventListener('click', function () { showStory(stageSel, function () { startBattle(stageSel); }); });
@@ -3816,7 +3946,7 @@
   }
   function isBoss(u) { return u.side === 1 && u.def.id === bossId; }
   /* v1.27.0 대장전: the last place of a chapter or of a 세력 사건 road */
-  function isBossStage(n) { var rt = routeOf(n); return CHAPTERS.some(function (c) { return c.last === n; }) || !!(rt && rt.last === n); }
+  function isBossStage(n) { var rt = routeOf(n); return CHAPTERS.some(function (c) { return c.last === n; }) || !!(rt && rt.chapters.some(function (c) { return c.last === n; })); }   // v1.36.0 each 위·오 chapter ends with a boss
   var bossCutT = null;
   function bossCut(id) {
     var cut = $('bossCut'); if (!cut) return;
@@ -4532,10 +4662,12 @@
     if (f === 'sea') return 'sea';                  // the sea stays the sea, snow or not
     return f === 'snowfield' || weather.id === 'snow' ? 'snow' : f;
   }
+  /* v1.36.0: whose story the battle belongs to sets the field's mood (촉 대숲 · 위 군기 · 오 갈대와 노을) */
+  function realmOf() { return stage && stage.ev ? stage.ev : 'shu'; }
   function ground(w, h, s) {
-    var tim = TOON ? TOON.ground(fieldOf(), LW, LH) : null;
+    var tim = TOON ? TOON.ground(fieldOf(), LW, LH, realmOf()) : null;
     if (tim && TOON.ready(tim)) {
-      var tkey = 'toon|' + w + 'x' + h + '|' + fieldOf();
+      var tkey = 'toon|' + w + 'x' + h + '|' + fieldOf() + '|' + realmOf();
       if (tkey !== groundKey) {
         groundC = offscreen(w, h);
         var tg = groundC.getContext('2d');
@@ -5754,9 +5886,9 @@
     /* the chapter's route, small, on the right */
     var mx = 404, my = 52, mw = 264, mh = 279, k = mw / 360;
     rr(mx, my, mw, mh, 18); g.fillStyle = '#F3E3BE'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#2B2118'; g.stroke();
-    var chap = st.ev ? EV_STAGES.filter(function (q) { return q.ev === st.ev; }) : STAGES.filter(function (q) { return q.ch === st.ch; });
+    var chap = st.ev ? EV_STAGES.filter(function (q) { return q.ev === st.ev && q.ch === st.ch; }) : STAGES.filter(function (q) { return q.ch === st.ch; });
     var lineC = st.ev ? U.NATIONS[st.ev].A : '#B03A2E';
-    var sm = MAPS[st.ev ? 'ev' + st.ev : st.ch] || MAP1, sp = chap.map(function (q) { return spot(sm, q); });   // v1.23.0 real places
+    var sm = MAPS[st.ev ? routeChap(st).map : st.ch] || MAP1, sp = chap.map(function (q) { return spot(sm, q); });   // v1.23.0 real places
     g.lineWidth = 5; g.lineCap = 'round';
     for (var i = 1; i < chap.length; i++) {
       var a = sp[i - 1], b = sp[i];
@@ -5764,8 +5896,8 @@
       g.beginPath(); g.moveTo(mx + a[0] * k, my + a[1] * k); g.lineTo(mx + b[0] * k, my + b[1] * k); g.stroke();
     }
     g.setLineDash([]);
-    var chapN = st.ev ? ROUTES[st.ev] : CHAPTERS[st.ch - 1];
-    txt((st.ev ? t('ev.route.' + st.ev) : t('chapter.' + st.ch)) + ' · ' + chapN.from + '~' + chapN.to, mx + mw / 2, my + mh + 30, 18, '#6B5640', 'center', 800, mw);
+    var chapN = st.ev ? routeChap(st) : CHAPTERS[st.ch - 1];
+    txt((st.ev ? t('ev.route.' + st.ev) + ' ' + st.ch + '. ' + chName(st.ev, st.ch) : t('chapter.' + st.ch)) + ' · ' + chapN.from + '~' + chapN.to, mx + mw / 2, my + mh + 30, 18, '#6B5640', 'center', 800, mw);
     chap.forEach(function (q, j) {
       var x = mx + sp[j][0] * k, y = my + sp[j][1] * k, on = q.n === r.stage;
       g.beginPath(); g.arc(x, y, on ? 15 : 10, 0, Math.PI * 2);
@@ -5884,6 +6016,7 @@
     setWeather: function (id, wind) { if (E.WEATHER[id]) { weather = { id: id, wind: wind ? 1 : 0 }; if (current === 'start') renderStart(); } },
     gacha: function () { openGacha(); },
     pull: function (n) { doPull(n || 1); },
+    talk: function (n) { if (rec.talk) delete rec.talk[n]; showStory(n, function () {}); return !!STORY[n]; },   // v1.36.0 opening bubbles, for checks
     start: function (n) { startBattle(n || 1); },
     /* run the battle forward without waiting for frames */
     tick: function (ms) {

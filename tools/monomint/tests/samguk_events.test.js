@@ -18,23 +18,35 @@ global.window = global.window || {};
 require(path.join(APP, 'i18n.js'));
 const D = global.window.MM_I18N;
 
-test('events: two roads of seven, numbered 501-507 and 601-607, years in order, no two on one spot', () => {
+test('events: v1.36.0 two roads of sixty in five chapters of twelve, numbered 501-560 and 601-660, years in order', () => {
   assert.ok(/^1\.(1[89]|[2-9]\d)\./.test(E.VERSION), 'v1.18.0 or later');
-  assert.strictEqual(EV.length, 14);
+  assert.strictEqual(EV.length, 120);
   for (const [fac, base] of [['wei', 500], ['wu', 600]]) {
     const road = EV.filter((st) => st.ev === fac);
-    assert.strictEqual(road.length, 7, fac);
+    assert.strictEqual(road.length, 60, fac);
     road.forEach((st, i) => {
       assert.strictEqual(st.n, base + i + 1, fac + ' numbering');
       assert.strictEqual(st.i, i + 1, fac + ' place number');
+      assert.strictEqual(st.ch, Math.floor(i / 12) + 1, st.n + ' chapter');
       if (i) assert.ok(st.year >= road[i - 1].year, st.n + ' year after the one before');
       if (i) assert.ok(st.lv >= road[i - 1].lv, st.n + ' level never drops');
       assert.ok(st.at[0] >= 22 && st.at[0] <= 338 && st.at[1] >= 22 && st.at[1] <= 358, st.n + ' spot on the map');
       for (let j = 0; j < i; j++) {
+        if (road[j].ch !== st.ch) continue;
         const d = Math.hypot(st.at[0] - road[j].at[0], st.at[1] - road[j].at[1]);
         assert.ok(d >= 52, st.n + ' and ' + road[j].n + ' too close: ' + d.toFixed(1));
       }
     });
+    // the difficulty of place i follows 촉 battle i, so all three stories climb the same way
+    road.forEach((st, i) => {
+      const m = STAGES[i];
+      assert.strictEqual(st.lv, m.lv, st.n + ' level as 촉 ' + m.n);
+      assert.strictEqual(st.enemyCastle, m.enemyCastle, st.n + ' castle as 촉 ' + m.n);
+    });
+    const R = Function('"use strict"; return ' + G.match(/var ROUTES = (\{[\s\S]*?\} \});/)[1])()[fac];
+    assert.strictEqual(R.first, base + 1); assert.strictEqual(R.last, base + 60);
+    assert.strictEqual(R.chapters.length, 5, fac + ' five chapters');
+    R.chapters.forEach((c, k) => { assert.strictEqual(c.first, base + k * 12 + 1); assert.strictEqual(c.last, base + k * 12 + 12); });
   }
   // no key is shared with the campaign, now or when it reaches 100 places
   EV.forEach((st) => assert.ok(st.n > 100 && !STAGES.some((m) => m.n === st.n)));
@@ -48,7 +60,7 @@ test('events: each foe is an army of one other nation, with real units, a field 
     assert.strictEqual(heroes.length, 3, st.n + ' three generals');
     st.theirs.forEach((id) => assert.ok(U.BY_ID[id], st.n + ' unknown ' + id));
     heroes.forEach((id) => assert.strictEqual(U.BY_ID[id].nation, st.nation, st.n + ' ' + id + ' is ' + st.nation));
-    assert.ok(E.FIELDS ? E.FIELDS[st.field] : /^(gate|night|canyon|sea|snowfield)$/.test(st.field), st.n + ' field');
+    assert.ok(E.FIELD_IDS.includes(st.field), st.n + ' field');   // v1.36.0: any of the eight fields
     assert.ok(st.look >= 1 && st.look <= 10, st.n + ' castle look');
   }
 });
@@ -77,20 +89,23 @@ test('events: tabs, side cards and swap button are 44px and every place has KO/E
   const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
   assert.ok(/\.ev-tab \{[^}]*min-height: 48px;/.test(C) && /\.fac-card \{[^}]*min-height: 76px;/.test(C));
   for (const lang of ['ko', 'en']) {
-    for (const st of EV) for (const k of ['stage.' + st.n, 'stage.' + st.n + '.foe', 'stage.' + st.n + '.note', 'castle.' + st.castle]) assert.ok(D[lang][k], lang + ' ' + k);
+    for (const st of EV) for (const k of ['stage.' + st.n, 'stage.' + st.n + '.foe', 'stage.' + st.n + '.note', 'stage.' + st.n + '.more', 'castle.' + st.castle,
+      'story.' + st.n + '.1', 'story.' + st.n + '.2', 'story.' + st.n + '.3']) assert.ok(D[lang][k], lang + ' ' + k);
+    for (const f of ['wei', 'wu']) for (let c = 1; c <= 5; c++) assert.ok(D[lang]['evch.' + f + '.' + c], lang + ' evch.' + f + '.' + c);
     for (const k of ['ev.tabMain', 'ev.tabEv', 'ev.lockShort', 'ev.pickShort', 'ev.locked', 'ev.pickQ', 'ev.route.wei', 'ev.route.wu',
       'ev.card.wei', 'ev.card.wu', 'ev.cardProg', 'ev.title', 'ev.next', 'ev.swap', 'ev.gift', 'evNo', 'evAllClear', 'a11y.evTabs']) assert.ok(D[lang][k], lang + ' ' + k);
   }
 });
 
-test('events: every place is winnable (at least 8 of 40) with the starter team at Lv3', () => {
-  const t5 = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer'], myLevels = {};
-  t5.forEach((id) => { myLevels[id] = 3; });
+test('events: every place is winnable (at least 8 of 40) with the starter team at the enemy level', () => {
+  const t5 = ['guanyu', 'zhangfei', 'zhaoyun', 'spear', 'archer'];
   for (const st of EV) {
+    const myLevels = {};
+    t5.forEach((id) => { myLevels[id] = st.lv; });   // v1.36.0: like the 촉 chapters, the side is levelled to the place
     let wins = 0;
     for (let i = 0; i < 40; i++) {
       const b = new E.Battle({ aiMine: true, seed: 9000 + st.n * 100 + i, mine: t5, theirs: st.theirs, enemyNation: st.nation,
-        enemyFoodMul: st.foodMul, enemyCastle: st.enemyCastle, enemyLevel: st.lv, myLevels: myLevels, specials: true, wxShift: true, myNation: st.ev });
+        enemyFoodMul: st.foodMul, enemyCastle: st.enemyCastle, enemyLevel: st.lv, myLevels: myLevels, specials: true, wxShift: true, myNation: st.ev, field: st.field });
       let n = 0;
       while (!b.over && n < 20000) { b.step(1 / 20); n++; }
       if (b.winner === 0) wins++;

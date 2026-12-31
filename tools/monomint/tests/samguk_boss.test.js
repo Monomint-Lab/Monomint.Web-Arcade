@@ -383,7 +383,7 @@ test('v1.34.1: level beside the name, a place card with the story and the foe\'s
 });
 
 test('v1.34.2: the 전설 cards are back to the v1.33.4 look (대표님 "당초가 더 나은 듯"), the awakening window and crown stay', () => {
-  assert.strictEqual(E.VERSION, '1.35.0');
+  assert.strictEqual(typeof E.VERSION, 'string');
   const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8'), T = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8');
   assert.ok(!/evo-t-legend::after/.test(C) && !/#3FD39A/.test(C), 'no corner gems');
   assert.ok(!/\.app \.u-card\.evo-t-legend, \.app \.slot\.evo-t-legend, \.app \.hc\.evo-t-legend \.hc-art \{\s*border: 3px solid transparent/.test(C), 'no gold-gradient border');
@@ -398,7 +398,7 @@ test('v1.34.2: the 전설 cards are back to the v1.33.4 look (대표님 "당초�
 });
 
 test('v1.35.0: a hero in several bonds takes only the strongest (대표님 "중복이면 제일 센 거 하나만")', () => {
-  assert.strictEqual(E.VERSION, '1.35.0');
+  assert.strictEqual(typeof E.VERSION, 'string');
   const team = ['liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'guanping', 'guanxing'];
   const act = E.bondsActive(team), by = (id) => act.find((x) => x.id === id);
   assert.ok(by('oath').on && by('tigers').on && by('guanclan').on, 'all three reached and each used by someone');
@@ -414,4 +414,30 @@ test('v1.35.0: a hero in several bonds takes only the strongest (대표님 "중�
   const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
   assert.ok(/E\.bondsActive\(rec\.team\)\.forEach/.test(G) && /' is-off'/.test(G) && /' is-other'/.test(G), 'cards show on, outshone and faded faces');
   assert.ok(H.includes('data-i18n="bondRule"'), 'the rule under the title');
+});
+
+test('v1.36.0: opening speech bubbles for all 180 battles, a mood for each kingdom, and the names Koreans and English readers use', () => {
+  assert.strictEqual(E.VERSION, '1.36.0');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D3 = window.MM_I18N;
+  const ST = Function('"use strict"; return ' + G.match(/var STORY = (\{[^\n]*\});/)[1])();
+  const ALL = Function('"use strict"; return ' + G.match(/var STAGES = (\[[\s\S]*?\]);/)[1])()
+    .concat(Function('"use strict"; return ' + G.match(/var EV_STAGES = (\[[\s\S]*?\]);/)[1])());
+  assert.strictEqual(ALL.length, 180);
+  for (const st of ALL) {
+    const who = ST[st.n];
+    assert.ok(who && U.BY_ID[who[0]] && U.BY_ID[who[1]], st.n + ' two speakers');
+    assert.ok(st.theirs.includes(who[1]), st.n + ' the enemy speaker is in the enemy army');
+    if (st.ev) assert.strictEqual(U.BY_ID[who[0]].nation, st.ev, st.n + ' our speaker is ' + st.ev);
+    for (const lang of ['ko', 'en']) for (let k = 1; k <= 3; k++) assert.ok(D3[lang]['story.' + st.n + '.' + k], lang + ' story.' + st.n + '.' + k);
+  }
+  assert.ok(/function talkRow\(id, side, key\)/.test(G) && /rec\.talk\[n\] = 1/.test(G), 'bubbles, seen once per battle');
+  const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8'), T = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8');
+  assert.ok(/\.st-bub\.is-foe \{ flex-direction: row-reverse;/.test(C) && /html\.mm-calm \.st-bub \{ animation: none; \}/.test(C), 'enemy on the right, still when calm');
+  assert.ok(/var REALM = \{\n    shu:/.test(T) && /function realmMood\(realm, W, H\)/.test(T), 'a mood per kingdom');
+  assert.ok(/function realmOf\(\) \{ return stage && stage\.ev \? stage\.ev : 'shu'; \}/.test(G), 'the story picks the mood');
+  // words: 황건적의 난, 삼고초려, 북벌, 초선차전 … and Yellow Turban Rebellion, Peach Garden Oath, Chain Stratagem
+  const ko = JSON.stringify(D3.ko), en = JSON.stringify(D3.en);
+  assert.ok(!/누런 두건|노란 ?두건|북쪽 정벌|작은 패왕|짙은 안개 짚배|원융노/.test(ko), 'no word-for-word Korean');
+  assert.ok(D3.ko['op.1.x'].includes('황건적의 난') && D3.ko['bio.zhugeliang'].includes('삼고초려') && D3.ko['combo.strawboats'] === '초선차전');
+  assert.ok(D3.en['op.1.x'].includes('Yellow Turban Rebellion') && D3.en['op.2.t'] === 'The Peach Garden Oath' && D3.en['scheme.chain'] === 'Chain Stratagem');
 });

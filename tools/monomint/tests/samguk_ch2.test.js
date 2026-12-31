@@ -42,7 +42,7 @@ test('ch2: chapter 2 runs 215-222 over stages 13-24', () => {
 
 test('ch2: its own map of the Han and the upper Yangtze, drawn in code; 세력 사건 keeps the chapter-1 map', () => {
   assert.ok(/var MAP2 = \{/.test(G) && /var MAPS = \{ 1: MAP1, 2: MAP2[,\s]/.test(G));
-  assert.ok(/var m = MAPS\[ch\] \|\| MAP1;/.test(G), 'a route id like evwei falls back to MAP1');
+  assert.ok(/var m = MAPS\[mapKey \|\| ch\] \|\| MAP1;/.test(G), 'a 위·오 chapter names its map, anything else falls back to MAP1');
   const names = G.match(/names: \[\['river\.han'[^\n]*/)[0];
   for (const k of ['river.han', 'river.jialing', 'river.jiang', 'mount.qinling']) assert.ok(names.includes("'" + k + "'"), k);
   assert.ok(!/\.(png|jpe?g|webp|gif)/.test(G.slice(G.indexOf('var MAP2 = {'), G.indexOf('var MAPS = {'))), 'no picture files');
@@ -54,7 +54,7 @@ test('ch2: chapter buttons, 44px, the next one opens after the last place of the
   assert.ok(/\.ch-btn \{[^}]*font-size: 16px;/.test(C), '16px');
   assert.ok(/var open = !!next && unlocked\(next\.first\);/.test(G), 'next chapter opens with its first place');
   assert.ok(/if \(!to \|\| !unlocked\(to\.first\)\) return;/.test(G), 'a locked chapter cannot be opened');
-  assert.ok(/renderChNav\(ev \|\| picking \? null : chap\);/.test(G), 'no chapter buttons on the 세력 사건 tab');
+  assert.ok(/renderChNav\(picking \? null : chap\);/.test(G), 'v1.36.0: the 위·오 stories have chapter buttons too');
 });
 
 test('ch2: KO/EN for every place, castle, chapter button and the map labels', () => {

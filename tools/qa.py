@@ -55,8 +55,8 @@ PAGES = (
     {"path": "apps/09-mint-runner/guide.html", "label": "/apps/09-mint-runner/guide.html", "pill": "v1.2.0"},
     {"path": "apps/10-perfect-circle/", "label": "/apps/10-perfect-circle/", "pill": "v1.2.1"},
     {"path": "apps/10-perfect-circle/guide.html", "label": "/apps/10-perfect-circle/guide.html", "pill": "v1.2.1"},
-    {"path": "apps/11-chosung-speed/", "label": "/apps/11-chosung-speed/", "pill": "v1.1.0"},
-    {"path": "apps/11-chosung-speed/guide.html", "label": "/apps/11-chosung-speed/guide.html", "pill": "v1.1.0"},
+    {"path": "apps/11-chosung-speed/", "label": "/apps/11-chosung-speed/", "pill": "v1.2.0"},
+    {"path": "apps/11-chosung-speed/guide.html", "label": "/apps/11-chosung-speed/guide.html", "pill": "v1.2.0"},
     {"path": "apps/12-odd-color/", "label": "/apps/12-odd-color/", "pill": "v2.3.0"},
     {"path": "apps/12-odd-color/guide.html", "label": "/apps/12-odd-color/guide.html", "pill": "v2.3.0"},
     {"path": "apps/13-perfect-tower/", "label": "/apps/13-perfect-tower/", "pill": "v1.4.0"},
@@ -470,11 +470,46 @@ JS_CHOSUNG = r"""
   const tiles = document.querySelectorAll('#tiles .tile').length;
   return {state: c.state, left: c.left, score: c.score, combo: c.combo, topic: c.topic,
           cho: c.cho, word: c.word, passes: c.passes, missed: c.missed, best: c.best,
-          plays: c.plays, total: c.total, lit: c.lit, tiles: tiles,
+          plays: c.plays, total: c.total, lit: c.lit, tiles: tiles, bgm: c.bgm, muted: c.muted,
           panel: !!rp && !rp.hidden,
           value: document.getElementById('answerIn') ? document.getElementById('answerIn').value : null,
           resultScore: document.getElementById('resultScore') ? document.getElementById('resultScore').textContent.trim() : null};
 }
+"""
+
+# v1.2.0: 11 첫 진입 오프닝(전체 화면 무한 루프) 상태 — 열림·자모 카드 8·빛가루·스크롤 잠금·버튼 44px·문구.
+JS_CHOSUNG_OPENING = r"""
+() => {
+  const o = document.getElementById('opening');
+  const op = window.ChosungOpening;
+  if (!o || !op) return null;
+  const st = document.getElementById('openStart').getBoundingClientRect();
+  const sk = document.getElementById('openSkip').getBoundingClientRect();
+  const app = document.querySelector('.app');
+  return {open: op.isOpen(), hidden: o.hidden, cards: op.cards, dust: op.dust,
+    sw: o.scrollWidth, sh: o.scrollHeight, vw: innerWidth, vh: innerHeight,
+    startH: Math.round(st.height), skipH: Math.round(sk.height), skipW: Math.round(sk.width),
+    locked: document.documentElement.classList.contains('cs-open-lock'),
+    inert: !!app && app.hasAttribute('inert'),
+    title: document.getElementById('openTitle').textContent.trim(),
+    startText: document.getElementById('openStart').textContent.trim(),
+    skipText: document.getElementById('openSkip').textContent.trim(),
+    neverText: document.querySelector('#openNever + span') ? document.querySelector('#openNever + span').textContent.trim() : ''};
+}
+"""
+
+# v1.2.0 소리 가드: AudioContext 생성 횟수를 센다(손대기 전·음소거 상태에서 0회인지).
+JS_AC_COUNT = r"""
+(() => {
+  window.__acCount = 0;
+  const Orig = window.AudioContext || window.webkitAudioContext;
+  if (Orig) {
+    function Counted() { window.__acCount += 1; return new Orig(); }
+    Counted.prototype = Orig.prototype;
+    window.AudioContext = Counted;
+    window.webkitAudioContext = Counted;
+  }
+})();
 """
 
 ODD_PATH = "apps/12-odd-color/"
@@ -2886,6 +2921,11 @@ def run(live=False):
                 page.wait_for_timeout(400)
                 cs["idle"] = page.evaluate(JS_CHOSUNG)
                 cs["startText"] = page.locator("#startBtn").inner_text().strip()
+                # v1.2.0: 첫 진입 오프닝(전체 화면)을 재고, 실사용처럼 건너뛰기로 닫은 뒤 시작한다.
+                cs["opening"] = page.evaluate(JS_CHOSUNG_OPENING)
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                cs["openingClosed"] = page.evaluate("() => ({open: window.ChosungOpening.isOpen(), locked: document.documentElement.classList.contains('cs-open-lock'), inert: document.querySelector('.app').hasAttribute('inert'), state: window.__chosung.state})")
                 page.evaluate("() => window.__chosung.setSeed(7)")
                 page.locator("#startBtn").click()
                 cs["count"] = page.evaluate(JS_CHOSUNG)
@@ -2912,6 +2952,10 @@ def run(live=False):
                 page.wait_for_timeout(500)
                 page.locator("#againBtn").click()
                 cs["again"] = page.evaluate(JS_CHOSUNG)
+                # 같은 세션에서 새로고침해도 오프닝은 다시 뜨지 않는다(진행 중인 판은 초기화).
+                page.reload(wait_until="load")
+                page.wait_for_timeout(300)
+                cs["reloadOpening"] = page.evaluate("() => ({open: window.ChosungOpening.isOpen(), hidden: document.getElementById('opening').hidden, locked: document.documentElement.classList.contains('cs-open-lock')})")
                 page.evaluate("() => window.__chosung.reset()")
             except Exception as e:
                 failures.append("CHOSUNG: could not observe (%s)" % short_err(str(e)))
@@ -2925,10 +2969,37 @@ def run(live=False):
                 cs_fail("page did not start idle (state=%s)" % idle.get("state")); cs_ok = False
             if cs.get("startText") is not None and cs.get("startText") != "시작하기":
                 cs_fail("start button reads %r, expected '시작하기'" % cs.get("startText")); cs_ok = False
+            csop = cs.get("opening")
+            if not csop or not csop.get("open") or csop.get("hidden") or csop.get("cards") != 8 or (csop.get("dust") or 0) < 12:
+                cs_fail("opening: first visit did not show the opening (%s)" % csop)
+                cs_ok = False
+            else:
+                if not csop.get("locked") or not csop.get("inert"):
+                    cs_fail("opening: scroll lock / inert missing (%s)" % csop)
+                    cs_ok = False
+                if (csop.get("sw") or 0) > (csop.get("vw") or 0) + 1 or (csop.get("sh") or 0) > (csop.get("vh") or 0) + 1:
+                    cs_fail("opening: overflows the viewport (%sx%s in %sx%s)" % (csop.get("sw"), csop.get("sh"), csop.get("vw"), csop.get("vh")))
+                    cs_ok = False
+                if min(csop.get("startH") or 0, csop.get("skipH") or 0, csop.get("skipW") or 0) < 44:
+                    cs_fail("opening: tap target under 44px (start %s / skip %sx%s)" % (csop.get("startH"), csop.get("skipW"), csop.get("skipH")))
+                    cs_ok = False
+                if csop.get("title") != "초성 스피드 60초" or csop.get("startText") != "시작하기" or csop.get("skipText") != "건너뛰기" or csop.get("neverText") != "다시 안 보기":
+                    cs_fail("opening: copy reads %r / %r / %r / %r" % (csop.get("title"), csop.get("startText"), csop.get("skipText"), csop.get("neverText")))
+                    cs_ok = False
+            csoc = cs.get("openingClosed") or {}
+            if csoc.get("open") or csoc.get("locked") or csoc.get("inert"):
+                cs_fail("opening: skip did not close the opening and release the lock (%s)" % csoc)
+                cs_ok = False
+            csro = cs.get("reloadOpening") or {}
+            if csro.get("open") or not csro.get("hidden"):
+                cs_fail("opening: it showed again in the same session after reload (%s)" % csro)
+                cs_ok = False
             co = cs.get("count")
             if co is not None and co.get("state") != "count":
                 cs_fail("시작하기 did not begin the 3-2-1 count (%s)" % co.get("state")); cs_ok = False
             pl = cs.get("play")
+            if pl is not None and pl.get("bgm") is not True:
+                cs_fail("bgm did not start with the round (%s)" % pl); cs_ok = False
             if pl is not None and not (pl.get("state") == "play" and pl.get("score") == 0 and pl.get("cho") and pl.get("tiles", 0) >= 2):
                 cs_fail("play did not show a topic and 초성 tiles (%s)" % pl); cs_ok = False
             hk = cs.get("hook")
@@ -2958,6 +3029,107 @@ def run(live=False):
                 cs_fail("한 판 더 did not start a new round (%s)" % ag); cs_ok = False
             if cs_errs:
                 cs_fail("%d console/page error(s): %s" % (len(cs_errs), short_err(cs_errs[0]))); cs_ok = False
+            page.close()
+            ctx.close()
+
+            # 4k-en. v1.2.0 오프닝 영문: ?lang=en 첫 진입 오프닝은 영어 문구로 뜬다.
+            cs_en = {}
+            cs_en_errs = []
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="en-US")
+            page = ctx.new_page()
+            page.on("console", lambda m: cs_en_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: cs_en_errs.append(str(e)))
+            try:
+                page.goto(base + CHOSUNG_PATH + "?lang=en", wait_until="load", timeout=30000)
+                page.wait_for_timeout(500)
+                cs_en["opening"] = page.evaluate(JS_CHOSUNG_OPENING)
+                cs_en["startText"] = page.locator("#startBtn").inner_text().strip()
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+            except Exception as e:
+                failures.append("CHOSUNG en opening: could not observe (%s)" % short_err(str(e)))
+                cs_ok = False
+            eop = cs_en.get("opening") or {}
+            if not eop.get("open") or eop.get("title") != "Chosung Speed 60" or eop.get("startText") != "Start" or eop.get("skipText") != "Skip":
+                failures.append("CHOSUNG en opening: %s" % eop)
+                cs_ok = False
+            if cs_en.get("startText") != "Start":
+                failures.append("CHOSUNG en: start button reads %r" % cs_en.get("startText"))
+                cs_ok = False
+            if cs_en_errs:
+                failures.append("CHOSUNG en opening: %d console/page error(s): %s" % (len(cs_en_errs), short_err(cs_en_errs[0])))
+                cs_ok = False
+            page.close()
+            ctx.close()
+
+            # 4k-rm. v1.2.0 움직임 줄이기: 오프닝 자모 카드·빛살·빛가루 모션이 모두 멈춘다.
+            cs_rm = {}
+            cs_rm_errs = []
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            page.on("console", lambda m: cs_rm_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: cs_rm_errs.append(str(e)))
+            try:
+                page.goto(base + CHOSUNG_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                cs_rm["opening"] = page.evaluate(JS_CHOSUNG_OPENING)
+                cs_rm["anim"] = page.evaluate("() => ({card: getComputedStyle(document.querySelector('.cs-card')).animationName, aurora: getComputedStyle(document.querySelector('.cs-open-aurora')).animationName, mote: getComputedStyle(document.querySelector('.cs-mote')).animationName})")
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+            except Exception as e:
+                failures.append("CHOSUNG reduced-motion: could not observe (%s)" % short_err(str(e)))
+                cs_ok = False
+            rmop = cs_rm.get("opening") or {}
+            rman = cs_rm.get("anim") or {}
+            if not rmop.get("open") or rman.get("card") != "none" or rman.get("aurora") != "none" or rman.get("mote") != "none":
+                failures.append("CHOSUNG reduced-motion: opening motion not stopped (%s / %s)" % (rmop, rman))
+                cs_ok = False
+            if cs_rm_errs:
+                failures.append("CHOSUNG reduced-motion: %d console/page error(s): %s" % (len(cs_rm_errs), short_err(cs_rm_errs[0])))
+                cs_ok = False
+            page.close()
+            ctx.close()
+
+            # 4k-mute. v1.2.0 소리 가드: 손대기 전 AudioContext 0회,
+            #          저장된 음소거(muted=true)면 시작·정답을 해도 AudioContext 0회.
+            cs_mute = {}
+            cs_mute_errs = []
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ctx.add_init_script(JS_AC_COUNT)
+            page = ctx.new_page()
+            page.on("console", lambda m: cs_mute_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: cs_mute_errs.append(str(e)))
+            try:
+                page.goto(base + CHOSUNG_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                cs_mute["beforeGesture"] = page.evaluate("() => window.__acCount")
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                page.evaluate("() => localStorage.setItem('monomint.chosung.v1', JSON.stringify({best:0, plays:0, total:0, muted:true}))")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(300)
+                cs_mute["mutedBefore"] = page.evaluate("() => window.__chosung.muted")
+                page.locator("#startBtn").click()
+                page.wait_for_function("() => window.__chosung.state === 'play'", timeout=CHOSUNG_WAIT_MS)
+                page.evaluate("() => window.__chosung.answer()")
+                page.wait_for_timeout(150)
+                cs_mute["muted"] = page.evaluate("() => ({muted: window.__chosung.muted, ac: window.__acCount, bgm: window.__chosung.bgm})")
+            except Exception as e:
+                failures.append("CHOSUNG mute guard: could not observe (%s)" % short_err(str(e)))
+                cs_ok = False
+            if cs_mute.get("beforeGesture") != 0:
+                failures.append("CHOSUNG audio: AudioContext was created before a user gesture (%s)" % cs_mute.get("beforeGesture"))
+                cs_ok = False
+            csmm = cs_mute.get("muted") or {}
+            if cs_mute.get("mutedBefore") is not True or csmm.get("muted") is not True or csmm.get("ac") != 0 or csmm.get("bgm") is not False:
+                failures.append("CHOSUNG muted: sound guard failed (%s / %s)" % (cs_mute.get("mutedBefore"), csmm))
+                cs_ok = False
+            if cs_mute_errs:
+                failures.append("CHOSUNG mute guard: %d console/page error(s): %s" % (len(cs_mute_errs), short_err(cs_mute_errs[0])))
+                cs_ok = False
+            cs["mute"] = cs_mute
+            cs["en"] = cs_en
+            cs["rm"] = cs_rm
             page.close()
             ctx.close()
 

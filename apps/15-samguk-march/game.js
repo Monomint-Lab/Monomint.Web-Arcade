@@ -649,6 +649,7 @@
     if (name === 'camp') reflectUp();
     if (name === 'camp' || name === 'sub') reflectCoins();
     if (name !== 'play' && name !== 'result' && name !== prev) sfx('tap');
+    if (A) A.music(name === 'play' ? 'battle' : 'lobby', name === 'result' ? 2.2 : 0);
     window.scrollTo(0, 0);
     histSync();
   }
@@ -688,7 +689,7 @@
     soundBtn.setAttribute('aria-label', t(rec.muted ? 'a11y.soundOn' : 'a11y.soundOff'));
     $('pSoundBtn').setAttribute('aria-pressed', rec.muted ? 'false' : 'true');
   }
-  soundBtn.addEventListener('click', function () { rec.muted = !rec.muted; saveRec(); reflectSound(); if (A && !rec.muted) A.unlock(); });
+  soundBtn.addEventListener('click', function () { rec.muted = !rec.muted; saveRec(); reflectSound(); if (A && !rec.muted) { A.unlock(); sfx('tap'); } });
   /* v1.11.0: vibration has its own switch, so a quiet phone can still feel the hits */
   var vibeBtn = $('vibeBtn'), CAN_BUZZ = typeof navigator.vibrate === 'function';
   function reflectVibe() {
@@ -3150,6 +3151,7 @@
     if (!battle || battle.over) return;
     rec.spd = rec.spd === 2 ? 1 : 2;
     saveRec();
+    sfx('tap');
     reflectRun();
     say(t('a11y.spd', { n: rec.spd }));
     press($('spdBtn'));
@@ -3159,6 +3161,7 @@
     if (!autoOpen()) { sfx('no'); showBanner(t(ch1Done() ? 'autoLocked' : 'autoLockedCh1')); return; }
     var on = !battle.isAuto(0);
     battle.setAuto(0, on);
+    sfx('tap');
     rec.auto = on;
     saveRec();
     reflectRun();
@@ -5916,5 +5919,10 @@
   show('start');
   reflectScenes();
   /* v1.32.0: the opening plays the first time the game opens (not in admin mode, nor for the page checks, which drive a test browser) */
-  if (!rec.opSeen && !ADMIN && !navigator.webdriver) showScenes('opening');
+  function firstScreen() { if (!rec.opSeen && !ADMIN) showScenes('opening'); }
+  /* v1.35.0: the MonoMint logo plays first (a tap or Enter skips it), then the first screen; test browsers skip both */
+  if (!navigator.webdriver) {
+    if (window.MonoMint) window.MonoMint.play({ sound: !rec.muted && !document.hidden }).then(firstScreen);
+    else firstScreen();
+  }
 })();

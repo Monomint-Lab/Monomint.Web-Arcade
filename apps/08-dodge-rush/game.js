@@ -1,6 +1,10 @@
-/* MonoMint · NO.08 닷지 러시 — Game logic (v1.3.0)
+/* MonoMint · NO.08 닷지 러시 — Game logic (v1.5.0)
    100% vanilla JS, 0 dependencies, localStorage only.
    Loop: idle → countdown → run → (paused) → over.
+
+   v1.5.0 — 첫 진입 오프닝(opening.js)과 드라이빙 BGM(audio.js), 디자인 고도화.
+   규칙·속도·스폰·히트박스·판정·점수·저장 키(monomint.dodgerush.v1)는 v1.4.0 그대로입니다.
+   오프닝이 걷히며 'dodgerush:opening-closed'를 보내면 「시작하기」였을 때 바로 첫 판을 시작합니다.
 
    v1.3.0 — feel pass (lanes, speeds, spawn rule, shield and the 20s stages are
    the v1.2.1 numbers):
@@ -1054,7 +1058,7 @@
     resetWorld();
     S.plays += 1;
     save();
-    if (Sfx) Sfx.unlock();
+    if (Sfx) { Sfx.unlock(); if (Sfx.bgm) Sfx.bgm(true); }
     beginCountdown();
     track('game_start', { app: '08-dodge-rush' });
   }
@@ -1197,11 +1201,20 @@
   if (soundBtn) {
     soundBtn.addEventListener('click', function () {
       S.muted = !S.muted;
-      if (Sfx) { Sfx.unlock(); Sfx.setMuted(S.muted); }
+      if (Sfx) {
+        Sfx.setMuted(S.muted);
+        if (!S.muted) { Sfx.unlock(); if (Sfx.bgm) Sfx.bgm(true); }
+      }
       save();
       renderHud();
     });
   }
+
+  /* v1.5.0: 오프닝이 걷힐 때 — 「시작하기」였으면 바로 첫 판을 시작한다(대기 중일 때만). */
+  document.addEventListener('dodgerush:opening-closed', function (e) {
+    var d = e && e.detail;
+    if (d && d.reason === 'start' && S.state === 'idle') startRun();
+  });
 
   /* ---------- result actions ---------- */
   function shareUrl() {
@@ -1265,6 +1278,8 @@
     get grade() { return gradeFor(S.score); },
     get best() { return S.best; },
     get beatShown() { return S.beatShown; },
+    get bgm() { return !!(Sfx && Sfx.isBgm && Sfx.isBgm()); },
+    get muted() { return S.muted; },
     /* spawn(lane, dy): a barrier in one lane, dy px above the player (0 = on
        the player). spawn() with no arguments fires a natural spawn and returns
        the lanes it blocks, so the 1~2-lane rule can be checked. */

@@ -92,8 +92,8 @@
 | 13 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `opening.js?v=` · `opening.css?v=` | `1.4.0` | 13 앱 버전 |
 | 14 앱·14 가이드 pill | `v1.3.0` | 14 앱 버전 |
 | 14 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `opening.js?v=` · `opening.css?v=` | `1.3.0` | 14 앱 버전 |
-| 15 앱·15 가이드 pill | `v1.34.2` | 15 앱 버전 |
-| 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` · `toon.js?v=` | `1.34.2` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
+| 15 앱·15 가이드 pill | `v1.35.0` | 15 앱 버전 |
+| 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` · `toon.js?v=` · `monomint-opening.js?v=` | `1.35.0` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
 | 16 앱·16 가이드 pill | `v2.16.0` | 16 앱 버전 |
 | 16 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `art.js?v=` · `cards-data.js?v=` · `cards.js?v=` · `battle.js?v=` | `2.2.0` | 16 앱 버전(`cards.js`·`game.js`의 `VERSION`과 같게) |
 | 17 앱·17 가이드 pill | `v2.1.0` | 17 앱 버전 |

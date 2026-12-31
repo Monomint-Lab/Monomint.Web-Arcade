@@ -387,4 +387,10 @@ test('v1.34.2: the 전설 cards are back to the v1.33.4 look (대표님 "당초�
   assert.ok(!/\.app \.u-card\.evo-t-legend, \.app \.slot\.evo-t-legend, \.app \.hc\.evo-t-legend \.hc-art \{\s*border: 3px solid transparent/.test(C), 'no gold-gradient border');
   assert.ok(/repeating-linear-gradient\(45deg, rgba\(255, 255, 255, \.22\)/.test(C) && /inset 0 0 0 6px #FFF6D2/.test(C), 'the v1.33.4 lattice and double gold frame');
   assert.ok(/\.aw-card\.aw-t-legend/.test(C) && /function tLegendCrown/.test(T), 'the window and crown stay');
+  // 이름표 everywhere (대표님 "편성에서나 강화에서도, 국가별 색상과 함께"), and the hero card's level in its nation's colour, Lv over ★
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  assert.ok(/function nameTag\(id, have\)/.test(G) && (G.match(/appendChild\(nameTag\(/g) || []).length >= 4, 'slots, prep slots, codex/강화 and bench use the name tag');
+  assert.ok(!/className = 'slot-lv'/.test(G) && !/el\('i', 'slot-lv'/.test(G), 'no level badge on the slot picture');
+  assert.ok(/\.nat-shu \.nm-tag \{ background: #2F6B3A; \}/.test(C) && /\.nat-wu \.hc-lv \{ background: #9A2F25; \}/.test(C), 'nation colours');
+  assert.ok(/el\('em', 'hc-lv', 'Lv' \+ lv\)/.test(G) && /\.hc-lv i \{ display: block;/.test(C), 'Lv over the stars');
 });

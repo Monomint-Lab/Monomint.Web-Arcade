@@ -1,4 +1,4 @@
-/* MonoMint · NO.17 달빛 슬래시 (Moonlit Slash) — game logic v2.0.0
+/* MonoMint · NO.17 달빛 슬래시 (Moonlit Slash) — game logic v2.1.0
    ---------------------------------------------------------------------------
    Pull-back slingshot slash action against the moonlit guardian 은록.
 
@@ -359,7 +359,10 @@
     resetRun();
     spawnWave(0);
     state = 'run'; mode = 'aim';
-    if (Snd) Snd.unlock();
+    if (Snd) {
+      Snd.unlock();
+      if (typeof Snd.bgmStart === 'function') Snd.bgmStart();
+    }
     sfx('start');
     showOverlay(null);
     hidePop();

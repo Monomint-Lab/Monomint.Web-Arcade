@@ -285,7 +285,7 @@ p { margin: 0; }
 }
 .share-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 42px; padding: 0 18px; margin-top: 2px;
+  min-height: 44px; padding: 0 18px; margin-top: 2px;
   border: 1.5px dashed #c9915a; border-radius: 999px;
   background: rgba(255, 255, 255, .72); color: var(--caramel-deep);
   font-size: 13px; font-weight: 800;
@@ -590,7 +590,10 @@ p { margin: 0; }
 }
 @media (max-height: 640px) {
   .op-dock .tip-line { display: none; }
-  .op-dock { padding-top: 10px; gap: 3px; }
+  /* 2027-01-02 — v0.4.1: gap 3px 이면 「시작하기」의 아래쪽 입체 그림자(5px)가
+     바로 아래 「모은 별」 글자 윗부분을 덮어 잘린 것처럼 보였다(320×568·320×640).
+     입체 그림자 두께(5px)만큼 간격을 주고 그만큼 도크가 위로 자란다. */
+  .op-dock { padding-top: 10px; gap: 6px; }
   .op-dock .primary { min-height: 48px; }
 }
 @media (max-width: 359px) {

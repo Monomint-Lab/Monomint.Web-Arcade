@@ -17,7 +17,8 @@ const i18n = read('i18n.js');
 const guide = read('guide.html');
 const openingJs = read('opening.js');
 const openingCss = read('opening.css');
-const VER = '1.4.0';
+const VER = '1.4.1'; // 2027-01-02: 오프닝 건너뛰기·다시 안 보기 44px 수리로 v1.4.1
+
 
 test('versions agree: pill, ?v=, snapshot, qa.py, QA.md, guide, CHANGELOG', () => {
   assert.ok(html.includes('<span class="st-ver mm-pill">v' + VER + '</span>'), 'index pill');

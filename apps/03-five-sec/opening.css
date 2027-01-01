@@ -201,10 +201,13 @@ html.fs-open-lock, html.fs-open-lock body { overflow: hidden; }
   .fs-open-dial { width: 112px; }
   .fs-open-title { font-size: clamp(26px, 8vh, 38px); }
   .fs-open-start { min-height: 48px; margin-top: 4px; }
-  .fs-open-never, .fs-open-skip { min-height: 38px; }
+  /* 2027-01-02 — v1.4.1: 38px 로 줄이던 「다시 안 보기」·「건너뛰기」가 320×568
+     같은 낮은 화면에서 44px 터치 기준(QA.md §6.3)을 어겼다. 두 버튼은 44px 을
+     지키고, 높이가 남지 않는 가로 폰(≤560px)에서는 문자판만 줄여 맞춘다. */
+  .fs-open-never, .fs-open-skip { min-height: 44px; }
 }
 @media (max-height: 560px) {
-  .fs-open-dial { width: 86px; }
+  .fs-open-dial { width: 70px; }
   .fs-open-sub { font-size: 13px; }
 }
 

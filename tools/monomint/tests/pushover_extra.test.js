@@ -221,7 +221,7 @@ test('v1.17.0: pick/skill/heart/perfect sounds exist and muting never creates an
   for (const k of ['tap', 'heart', 'heartUp', 'shove', 'guard', 'turn', 'perfect']) {
     assert.match(js, new RegExp('\\n    ' + k + ': \\['), k);
   }
-  const play = js.match(/function play\(kind\) \{[\s\S]*?\n  \}/)[0];
+  const play = js.match(/function play\(kind(?:, dir)?\) \{[\s\S]*?\n  \}/)[0];
   assert.ok(play.indexOf('if (!sndOn) { return; }') < play.indexOf('new (window.AudioContext'), 'mute guard comes before AudioContext');
   assert.ok(play.indexOf('if (!sndOn) { return; }') < play.indexOf('CrushAudio.sting'), 'mute guard comes before BGM sting');
   assert.match(js, /play\('tap'\)/);

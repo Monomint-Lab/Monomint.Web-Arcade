@@ -46,7 +46,7 @@ GAMES = {
     "19": {
         "dir": "19-queenraged", "zip": "queenraged-itch.zip",
         "app": ["index.html", "guide.html", "style.css", "fx.css", "habit.css", "collection.css", "jigsaw.css", "journey.css", "share.css", "comfort.css", "growth.css",
-                "engine.js", "ui.js", "fx.js", "habit.js", "collection.js", "jigsaw.js", "journey.js", "share.js", "comfort.js", "growth.js", "game.js",
+                "engine.js", "audio.js", "ui.js", "fx.js", "habit.js", "collection.js", "jigsaw.js", "journey.js", "share.js", "comfort.js", "growth.js", "game.js",
                 "i18n.js", "guide-i18n.js", "puzzles.json", "manifest.webmanifest",
                 "img/mochi-queen-avatar.webp",
                 "img/jigsaw/01-picnic.webp", "img/jigsaw/02-dessert.webp", "img/jigsaw/03-pajama.webp", "img/jigsaw/04-rainy.webp",
@@ -55,7 +55,7 @@ GAMES = {
     },
     "20": {
         "dir": "20-pushover", "zip": "pushover-itch.zip",
-        "app": ["index.html", "guide.html", "style.css", "extra.css", "chars.js", "engine.js", "game.js", "fx.js", "album.js", "share.js",
+        "app": ["index.html", "guide.html", "style.css", "extra.css", "chars.js", "engine.js", "audio.js", "game.js", "fx.js", "album.js", "share.js",
                 "i18n.js", "guide-i18n.js", "puzzles.json", "boards.json", "manifest.webmanifest"],
         "assets": ["brand.css", "i18n.js", "portal.js", "mm-kit.js", "mm-adgate.js", "mm-grid.js", "feel.js"] + ICONS,
     },

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff3dc">
 <meta name="description" content="너만 다름 — 똑같은 그림들 사이에서 색·모양·기울기·꾸밈이 딱 하나 다른 칸을 60초 동안 몇 번이나 찾는지 겨루는 색감 테스트 게임. 5번 연속 맞히면 FEVER 보너스 시간, 칸은 2×2에서 7×7까지 늘고 색 차이는 점점 줄어듭니다. 틀리면 −3초, 결과는 색감 등급 카드로. 설치·회원가입 없음.">
+<meta name="robots" content="noindex,follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
@@ -60,9 +61,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=2.2.1">
-<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
-<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<link rel="stylesheet" href="style.css?v=2.3.1">
 </head>
 <body>
 <div class="app">
@@ -79,7 +78,7 @@
     </a>
 
     <div class="hud-right">
-      <span class="mm-pill hud-pill">v2.2.1</span>
+      <span class="mm-pill hud-pill">v2.3.1</span>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
@@ -156,6 +155,12 @@
           <i><svg viewBox="0 0 100 100"><g transform="rotate(0 50 50)" stroke="#111" stroke-width="4" stroke-linejoin="round"><path fill="#e8433f" d="M50 34C30 20 10 34 14 58S36 94 50 84C64 94 82 82 86 58S70 20 50 34Z"/><path fill="#7a4b25" d="M47 34 50 12 57 13 53 34Z"/><path fill="#3fae5a" d="M56 22Q68 4 86 12Q76 30 56 22Z"/></g></svg></i><i><svg viewBox="0 0 100 100"><g transform="rotate(0 50 50)" stroke="#111" stroke-width="4" stroke-linejoin="round"><path fill="#e8433f" d="M50 34C30 20 10 34 14 58S36 94 50 84C64 94 82 82 86 58S70 20 50 34Z"/><path fill="#7a4b25" d="M47 34 50 12 57 13 53 34Z"/><path fill="#3fae5a" d="M56 22Q68 4 86 12Q76 30 56 22Z"/></g></svg></i><i><svg viewBox="0 0 100 100"><g transform="rotate(0 50 50)" stroke="#111" stroke-width="4" stroke-linejoin="round"><path fill="#e8433f" d="M50 34C30 20 10 34 14 58S36 94 50 84C64 94 82 82 86 58S70 20 50 34Z"/><path fill="#7a4b25" d="M47 34 50 12 57 13 53 34Z"/><path fill="#3fae5a" d="M56 22Q68 4 86 12Q76 30 56 22Z"/></g></svg></i><i class="is-odd"><svg viewBox="0 0 100 100"><g transform="rotate(20 50 50)" stroke="#111" stroke-width="4" stroke-linejoin="round"><path fill="#e8433f" d="M50 34C30 20 10 34 14 58S36 94 50 84C64 94 82 82 86 58S70 20 50 34Z"/><path fill="#7a4b25" d="M47 34 50 12 57 13 53 34Z"/><path fill="#3fae5a" d="M56 22Q68 4 86 12Q76 30 56 22Z"/></g></svg></i>
         </div>
         <h2 class="ov-game">ODD<br><em>ONE!</em></h2>
+        <p class="ov-lead" data-i18n="ov.lead">같은 그림 사이, 딱 하나만 달라요</p>
+        <ul class="ov-tips" aria-hidden="true">
+          <li data-i18n="ov.tip1">2×2 → 7×7</li>
+          <li data-i18n="ov.tip2">틀리면 −3초</li>
+          <li data-i18n="ov.tip3">5연속 FEVER</li>
+        </ul>
         <button class="pop-btn pop-btn--primary" id="startBtn" type="button" data-i18n="start">시작하기</button>
       </div>
 
@@ -225,10 +230,10 @@
   </footer>
 
 </div>
-<script src="i18n.js?v=2.2.1"></script>
+<script src="i18n.js?v=2.3.1"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=2.2.1"></script>
-<script src="game.js?v=2.2.1"></script>
+<script src="audio.js?v=2.3.1"></script>
+<script src="game.js?v=2.3.1"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

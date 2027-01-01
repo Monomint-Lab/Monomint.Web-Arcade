@@ -3,6 +3,17 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## 포털 v1.9.24 — 12 너만 다름·14 딱 맞는 순간 카드 제외, 3종 숨김 마무리 (2027-01-01)
+
+- Carpe.diem 님 승인(2027-01-01 「숨겨」, 서비스 가치 점검 13종 정리)에 따라 `apps/12-odd-color`·`apps/14-perfect-moment`·`apps/04-quick-decision` 3종을 아케이드 목록에서 숨겼습니다. 파일과 주소는 그대로 두어 옛 링크로 계속 열립니다.
+- 포털(`index.html`)에서 12·14 카드 2장과 카드 통계 스크립트(`renderOddColor`·`renderMoment`)를 빼고 포털 pill을 1.9.24로 올렸습니다(`portal.css`는 그대로). `sitemap.xml`에서 12·14 주소 4개를 뺐습니다(04는 2026-12-21 v1.5.3에서 이미 빠짐).
+- 3종 페이지의 AdSense 코드(소유 확인 메타 `google-adsense-account`, 가이드의 `adsbygoogle.js`)를 모두 뺐습니다. 12·14는 `index.html`·`guide.html`에 `<meta name="robots" content="noindex,follow">`를 넣습니다(04·프리셋 랜딩 3장은 2026-12-21에 이미 적용).
+- 앱 버전: 04 `v1.5.4`(`apps/04-quick-decision/CHANGELOG.md` 새 파일, 프리셋 랜딩 3장 재생성) · 12 `v2.3.1` · 14 `v1.3.1`. `QA.md` §4·`tools/qa.py` `PAGES` pill도 함께 올렸습니다. 게임 규칙·저장 키·주소 변경 없음.
+
+## 수박이 — 올라마 코드 제거 (2026-12-31)
+
+- 대표님이 올라마를 지우셔서 `tools/monomint`의 로컬 Ollama 워커·launchd 설정·시험과 router·cli·tg_bot의 올라마 분기를 제거했습니다. `sitecheck`가 워커에서 빌려 쓰던 링크·사이트맵·HTML 확인 함수는 `sitecheck.py`로 옮겼습니다. 워커가 만들던 퀴즈·감수·홍보 초안과 20:30 점검 요약도 함께 없어집니다. 앱 화면 변경 없음.
+
 ## 23 모찌 배달 v0.1.1 · 포털 v1.9.23 (2026-12-30)
 
 - 공용 포털(`index.html`)에 **NO.23 모찌 배달** 카드를 더했습니다. 카드 아트는 앱 폴더의 기존 WebP 두 장(딸기 모찌·냠냠 고양이)과 CSS(황금 고리·실·반짝이), kicker에 `NEW` 배지, 카드 기록 줄은 이 기기 저장값(`mm.kit.23-mochi-drop.v1`)에서 모은 별(0~15)과 연 스킨(1~4)을 읽습니다. 포털 pill·`portal.css?v=` `1.9.23`.

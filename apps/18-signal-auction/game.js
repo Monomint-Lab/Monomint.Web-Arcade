@@ -1,8 +1,10 @@
-/* MonoMint · NO.18 시그널 경매전 — screens (v1.0.1)
+/* MonoMint · NO.18 시그널 경매전 — screens (v1.1.0)
    Rules live in engine.js (MMSignal). This file only draws the five screens
    (start · bid · pass · reveal · result), keeps the record in localStorage
    (monomint.signal.v1) and answers keys: ←/→ ±1, ↑/↓ ±5, 1–4 mark a card,
-   Enter confirm, Esc pause, M mute. */
+   Enter confirm, Esc pause, M mute. v1.1.0 adds only the opening/audio
+   hooks (BGM start/stop, signal/best/lose/round-end effects) — no rule,
+   score, seed or save-key change. */
 (function () {
   'use strict';
 
@@ -108,7 +110,7 @@
 
   function startGame() {
     A.unlock();
-    sfx('lock');
+    if (A.bgmStart) A.bgmStart();
     g = E.newGame({ seed: mode === 'daily' ? todayKey() : newSeed(), humans: mode === 'duo' ? 2 : 1 });
     beginRound();
   }
@@ -120,6 +122,7 @@
     turn = 0;
     bids = g.seats.map(function () { return null; });
     wishes = {};
+    sfx('signal');
     beginTurn();
   }
 
@@ -268,23 +271,26 @@
       var a = E.score(h, 0), b = E.score(h.slice(0, -1), 0);
       return a.color > b.color || a.run > b.run;
     });
-    if (combo) sfx('combo'); else if (humanWon) sfx('win');
+    var humanBid = e.bids.some(function (b, i) { return g.seats[i].kind === 'human' && b > 0; });
+    if (combo) sfx('combo'); else if (humanWon) sfx('win'); else if (humanBid) sfx('lose');
   }
 
   function next() {
     if (revealing) { finishReveal(lastEntry); return; }
-    sfx('tap');
-    if (g.done) { renderResult(true); return; }
+    if (g.done) { sfx('tap'); renderResult(true); return; }
+    sfx('roundEnd');
     beginRound();
   }
 
   /* ---- result ---- */
   var lastResult = null;
   var resultBest = false;
+  var newBestNow = false;
   function renderResult(commit) {
     var st = E.standings(g);
     var focus;
     var title, sub;
+    if (commit) newBestNow = false;
     if (g.humans === 2) {
       var hs = st.filter(function (x) { return x.kind === 'human'; });
       focus = hs[0];
@@ -314,6 +320,7 @@
       }
       save();
       resultBest = isBest;
+      newBestNow = !!isBest;
       }
       if (isBest) sub += ' · ' + t('newBest');
     }
@@ -347,7 +354,7 @@
     lastResult = { place: st.indexOf(focus) + 1, s: sc.total, set: sc.color ? t('copySet', { color: t('color.' + sc.colorOf), k: sc.colorCount }) : '' };
     show('resultPanel');
     if (!commit) return;
-    sfx('end', st.indexOf(focus) === 0);
+    if (newBestNow) sfx('best'); else sfx('end', st.indexOf(focus) === 0);
     try { if (window.gtag) window.gtag('event', 'game_end', { game: 'signal_auction', mode: mode, score: sc.total }); } catch (e) { /* no analytics */ }
   }
 
@@ -394,6 +401,7 @@
   function goHome() {
     pause(false);
     clearTimeout(revealing); revealing = null;
+    if (A.bgmStop) A.bgmStop();
     g = null;
     renderStart();
     show('startScreen');
@@ -431,6 +439,7 @@
   $('quitBtn').addEventListener('click', goHome);
 
   doc.addEventListener('keydown', function (ev) {
+    if (window.__auctionOpening && window.__auctionOpening.visible) return;
     if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
     var k = ev.key;
     if (k === 'm' || k === 'M') { toggleSound(); return; }

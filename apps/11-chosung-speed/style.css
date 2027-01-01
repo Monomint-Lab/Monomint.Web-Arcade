@@ -743,3 +743,279 @@ button, input { font: inherit; }
   .clock-delta.is-show { opacity: 1; }
   .fx i { display: none; }
 }
+
+/* ==========================================================================
+   v1.2.0 — 에나멜 자모 타일 · 광택 타이머 링 · 유리 HUD/입력 카드 · 결과 메달 카드
+   규칙·판정·타이머·점수·저장 키는 v1.1.0 그대로. 색·광택·재질만 올립니다.
+   ========================================================================== */
+
+/* 1) 무대 바탕 — 민트·골드 오로라가 도는 스튜디오 */
+body {
+  background:
+    radial-gradient(80% 42% at 16% -6%, rgba(255, 204, 41, .22), transparent 62%),
+    radial-gradient(70% 46% at 88% 6%, rgba(82, 242, 163, .15), transparent 66%),
+    radial-gradient(90% 58% at 50% 110%, rgba(61, 224, 255, .12), transparent 70%),
+    repeating-conic-gradient(from 0deg at 50% -20%, rgba(255, 255, 255, .03) 0 6deg, transparent 6deg 12deg),
+    var(--bg);
+}
+
+/* 2) 유리 HUD — 상단 바·점수 칩·아이콘 버튼 */
+.hud {
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, .15);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .035));
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 10px 24px rgba(0, 0, 0, .32);
+}
+.icon-btn,
+.app .mm-lang-btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05));
+  border-color: rgba(255, 255, 255, .24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 3px 8px rgba(0, 0, 0, .3);
+}
+.chip {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .17);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .035));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 -1px 0 rgba(0, 0, 0, .28), 0 5px 14px rgba(0, 0, 0, .28);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.chip::before {
+  content: "";
+  position: absolute; left: 8%; right: 8%; top: 0; height: 44%;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.chip--best {
+  border-color: rgba(255, 204, 41, .64);
+  background: linear-gradient(180deg, rgba(255, 217, 102, .24), rgba(255, 204, 41, .06));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), 0 0 18px rgba(255, 204, 41, .24), 0 5px 14px rgba(0, 0, 0, .28);
+}
+
+/* 3) 스튜디오 보드 — 유리 테두리와 안쪽 하이라이트 */
+.stage {
+  background:
+    radial-gradient(90% 55% at 50% 0%, rgba(82, 242, 163, .13), transparent 68%),
+    radial-gradient(60% 45% at 100% 100%, rgba(255, 204, 41, .11), transparent 70%),
+    linear-gradient(180deg, #2a2492 0%, #1c1770 46%, #151148 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(255, 255, 255, .07),
+    0 0 0 4px #3a2fa8, 0 0 0 8px var(--shadow), 0 22px 46px rgba(0, 0, 0, .5);
+}
+
+/* 4) 광택 타이머 링 — 남은 시간이 원형 링으로 줄어든다(renderClock이 --p를 갱신) */
+.clock {
+  --ring: var(--cyan);
+  --p: 100;
+  width: 68px; height: 68px; min-width: 68px;
+  flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 24%, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 46%),
+    rgba(6, 4, 30, .58);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .55), 0 5px 14px rgba(0, 0, 0, .38);
+}
+.clock::before {
+  content: "";
+  position: absolute; inset: -1px; border-radius: 50%;
+  background: conic-gradient(from -90deg, var(--ring) calc(var(--p) * 1%), rgba(255, 246, 220, .13) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent 73%, #000 74%);
+  mask: radial-gradient(closest-side, transparent 73%, #000 74%);
+  filter: drop-shadow(0 0 5px rgba(61, 224, 255, .6));
+  pointer-events: none;
+}
+.clock::after {
+  content: "";
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 32% 20%, rgba(255, 255, 255, .5) 0, rgba(255, 255, 255, 0) 30%);
+  mix-blend-mode: screen;
+}
+.clock-num { font-size: 29px; line-height: 1; }
+.clock-unit { font-size: 10px; margin-top: -1px; }
+.stage.is-hurry .clock { --ring: var(--red); }
+.stage.is-hurry .clock::before { filter: drop-shadow(0 0 6px rgba(255, 75, 62, .8)); }
+.stage.is-fever .clock { --ring: var(--gold); }
+.stage.is-fever .clock::before { filter: drop-shadow(0 0 7px rgba(255, 204, 41, .85)); }
+.clock-delta { z-index: 2; text-shadow: 0 1px 0 rgba(0, 0, 0, .5); }
+
+/* 5) 에나멜 자모 타일 — 유리 광택 하이라이트 + 사선 광택 + 두툼한 에나멜 테두리 */
+.tiles { min-height: 82px; }
+.tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, .58);
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, 0) 54%),
+    linear-gradient(180deg, #fff0b0 0%, #ffd447 40%, #ffbe1a 76%, #eda500 100%);
+  color: var(--gold-ink);
+  box-shadow: 0 5px 0 #a86d12, 0 9px 0 var(--shadow), inset 0 -4px 0 rgba(150, 84, 0, .32),
+    inset 0 1px 0 rgba(255, 255, 255, .82), 0 12px 20px rgba(0, 0, 0, .35);
+}
+.tile::before {
+  content: "";
+  position: absolute; left: 8%; right: 8%; top: 4px; height: 38%;
+  border-radius: 10px 10px 60% 60% / 10px 10px 100% 100%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.tile::after {
+  content: "";
+  position: absolute; left: -44%; top: -70%; width: 64%; height: 240%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .34), rgba(255, 255, 255, 0));
+  transform: rotate(24deg);
+  pointer-events: none;
+}
+.tile.is-hit {
+  border-color: rgba(214, 255, 240, .88);
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(255, 255, 255, .78) 0%, rgba(255, 255, 255, 0) 54%),
+    linear-gradient(180deg, #d8fff0 0%, #7df8cf 38%, #3fe3a4 76%, #24c48c 100%);
+  color: #053b22;
+  box-shadow: 0 5px 0 #157a52, 0 9px 0 var(--shadow), inset 0 -4px 0 rgba(8, 96, 62, .34),
+    inset 0 1px 0 rgba(255, 255, 255, .85), 0 0 20px rgba(82, 242, 163, .6), 0 12px 20px rgba(0, 0, 0, .35);
+  transform: translateY(-3px);
+}
+.tile.is-miss {
+  border-color: rgba(255, 214, 208, .8);
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(255, 255, 255, .66) 0%, rgba(255, 255, 255, 0) 54%),
+    linear-gradient(180deg, #ffd0cc 0%, #ff8a80 42%, #ff6a5c 78%, #e54335 100%);
+  color: #3b0a05;
+  box-shadow: 0 5px 0 #8a140c, 0 9px 0 var(--shadow), inset 0 -4px 0 rgba(110, 12, 6, .34), 0 12px 20px rgba(0, 0, 0, .35);
+}
+.tile.is-hint {
+  border-color: rgba(226, 250, 255, .85);
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(255, 255, 255, .8) 0%, rgba(255, 255, 255, 0) 54%),
+    linear-gradient(180deg, #eefcff 0%, #b6f3ff 42%, #7fe4f8 82%, #4fc6e0 100%);
+  color: #063a47;
+  box-shadow: 0 5px 0 #2aa4bd, 0 9px 0 var(--shadow), inset 0 -4px 0 rgba(10, 100, 120, .3), 0 12px 20px rgba(0, 0, 0, .35);
+}
+.tile.is-hint.is-miss {
+  border-color: rgba(255, 214, 208, .8);
+  background: linear-gradient(180deg, #ffd0cc 0%, #ff8a80 42%, #ff6a5c 78%, #e54335 100%);
+  color: #3b0a05;
+  box-shadow: 0 5px 0 #8a140c, 0 9px 0 var(--shadow);
+}
+
+/* 6) 유리 입력 카드 — 정답 입력칸과 패스 버튼을 감싸는 반투명 카드 */
+.answer {
+  padding: 8px;
+  gap: 8px;
+  border: 1px solid rgba(255, 255, 255, .17);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .05));
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 3px 0 rgba(0, 0, 0, .26), 0 12px 26px rgba(0, 0, 0, .35);
+}
+.answer-in {
+  height: 52px;
+  border: 1px solid rgba(255, 204, 41, .9);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #fff8e4 100%);
+  box-shadow: inset 0 2px 4px rgba(120, 90, 0, .18), 0 0 0 1px rgba(255, 255, 255, .6);
+  transition: border-color .12s, box-shadow .12s;
+}
+.answer-in:focus {
+  border-color: var(--cyan);
+  box-shadow: inset 0 2px 4px rgba(0, 90, 110, .14), 0 0 0 3px rgba(61, 224, 255, .35), 0 0 18px rgba(61, 224, 255, .35);
+}
+.answer-in.is-over {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(255, 75, 62, .35), 0 0 16px rgba(255, 75, 62, .3);
+}
+.qs-btn--pass { min-height: 52px; border-radius: 16px; }
+
+/* 7) 결과 메달 카드 — 금메달 원판 + 깃발 리본 + NEW BEST 배지 */
+.result {
+  position: relative;
+  padding: 20px 16px 18px;
+  border-radius: 24px;
+  background:
+    radial-gradient(90% 58% at 50% 0%, rgba(255, 204, 41, .18), transparent 62%),
+    radial-gradient(70% 44% at 100% 100%, rgba(82, 242, 163, .1), transparent 70%),
+    linear-gradient(180deg, #2c2596 0%, #1c1768 60%, #16124a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 0 0 1.5px rgba(255, 204, 41, .5),
+    0 10px 0 rgba(0, 0, 0, .35), 0 22px 38px rgba(0, 0, 0, .4);
+  overflow: hidden;
+}
+.result::before {
+  content: "";
+  position: absolute; left: -30%; top: -60%; width: 60%; height: 200%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .07), rgba(255, 255, 255, 0));
+  transform: rotate(22deg);
+  pointer-events: none;
+}
+.result-top {
+  position: relative; isolation: isolate;
+  width: 156px; height: 156px;
+  margin: 12px auto 0;
+  flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 24%, rgba(255, 255, 255, .85) 0%, rgba(255, 255, 255, 0) 32%),
+    radial-gradient(circle at 50% 44%, #ffef9e 0%, #ffd84d 34%, #f3b200 64%, #c07c00 100%);
+  box-shadow: inset 0 -6px 10px rgba(120, 68, 0, .45), inset 0 4px 8px rgba(255, 248, 200, .7),
+    0 6px 0 #8a5a08, 0 14px 24px rgba(0, 0, 0, .45), 0 0 34px rgba(255, 204, 41, .4);
+}
+.result-top::before,
+.result-top::after {
+  content: "";
+  position: absolute; z-index: -1; top: 78%;
+  width: 30px; height: 58px;
+  background: linear-gradient(180deg, #c4221a, #8f130c);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .35);
+}
+.result-top::before { left: 22%; transform: rotate(16deg); }
+.result-top::after { right: 22%; transform: rotate(-16deg); }
+.result-score {
+  font-size: 40px;
+  line-height: 1;
+  white-space: nowrap;
+  color: #3a2600;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .6), 0 2px 0 rgba(140, 80, 0, .35);
+}
+.result-top .badge {
+  position: absolute; right: -8px; top: 6px;
+  transform: rotate(-8deg);
+  box-shadow: 0 3px 0 #8a120b, 0 0 12px rgba(255, 75, 62, .55);
+}
+.result-label { margin-top: 28px; color: var(--ink-2); }
+.result-grade { color: #fff6dc; text-shadow: 0 0 18px rgba(255, 204, 41, .3); }
+.result-stats { color: var(--ink-2); }
+.result-best { color: #b9b3e0; }
+.missed-list li {
+  border: 1px solid rgba(255, 246, 220, .14);
+  background: linear-gradient(180deg, rgba(255, 246, 220, .14), rgba(255, 246, 220, .05));
+}
+
+/* 8) 함께 하는 게임 카드 — 옅은 유리 */
+.more-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .025));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+
+/* ---------- 작은 화면(v1.2.0 보정) ---------- */
+@media (max-width: 360px) {
+  .clock { width: 60px; height: 60px; min-width: 60px; }
+  .clock-num { font-size: 25px; }
+  .clock-unit { font-size: 9px; }
+  .answer { padding: 7px; border-radius: 18px; }
+  .answer-in { height: 48px; font-size: 20px; }
+  .qs-btn--pass { min-height: 48px; }
+  .result-top { width: 132px; height: 132px; }
+  .result-score { font-size: 34px; }
+  .result-label { margin-top: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clock::before, .clock::after { transition: none; }
+  .answer-in { transition: none; }
+}

@@ -84,7 +84,7 @@ def _auto_report() -> dict:
                    "fails": ["apps/01-orbit-merge 콘솔 에러"], "warns": []},
             "trends": {"summary": "트렌드 수집: Show HN 8건"},
             "idea": "연봉 비교 화면", "cmd": "/improve 02-salary-2027 비교 토글",
-            "provider": "ollama:qwen2.5", "elapsed": 78.2}
+            "provider": "gemini_cli:x", "elapsed": 78.2}
 
 
 def _muse_entries():

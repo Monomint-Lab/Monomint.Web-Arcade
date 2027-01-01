@@ -61,7 +61,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=2.0.0">
+<link rel="stylesheet" href="style.css?v=2.1.0">
+<link rel="stylesheet" href="opening.css?v=2.1.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 </head>
@@ -80,7 +81,7 @@
     </a>
 
     <div class="hud-right">
-      <span class="mm-pill hud-pill">v2.0.0</span>
+      <span class="mm-pill hud-pill">v2.1.0</span>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
@@ -157,6 +158,7 @@
 
       <div class="board-ov">
         <div class="ov ov--start" id="ovStart">
+          <div class="ov-card ov-card--start">
           <p class="eyebrow">NO.17</p>
           <h2 class="ov-game" data-i18n-html="ov.gameHtml">달빛 <em>슬래시</em></h2>
           <p class="ov-en" data-i18n="ov.en">MOONLIT SLASH</p>
@@ -169,21 +171,27 @@
             <li data-i18n="ov.tipSynergy">웨이브마다 3지선다 시너지</li>
           </ul>
           <p class="ov-hint" data-i18n="ov.hint">하트 3개 · 잡몹을 먼저 쓸어버리고 은록을 몰아붙이세요</p>
+          </div>
         </div>
 
         <div class="ov ov--pause hidden" id="ovPause">
+          <div class="ov-card ov-card--pause">
           <p class="ov-title" data-i18n="pause">일시정지</p>
           <button class="btn btn--primary ov-btn" id="resumeBtn" type="button" data-i18n="resume">계속하기</button>
           <button class="btn ov-btn ov-btn--ghost" id="quitBtn" type="button" data-i18n="quit">그만하기</button>
+          </div>
         </div>
 
         <div class="ov ov--synergy hidden" id="ovSynergy" aria-label="시너지 선택지 3개. 하나를 골라 강화하세요" data-i18n-aria-label="a11y.syn">
+          <div class="ov-card ov-card--syn">
           <p class="ov-title syn-title" id="synTitle" data-i18n="syn.title">시너지 선택</p>
           <p class="syn-sub" data-i18n="syn.sub">하나를 골라 이번 판의 빌드를 깎으세요</p>
           <div class="syn-cards" id="synCards"></div>
+          </div>
         </div>
 
         <div class="ov ov--result hidden" id="ovResult">
+          <div class="ov-card ov-card--result">
           <p class="eyebrow" data-i18n="result.eyebrow">RESULT</p>
           <p class="result-title" id="resultTitle"></p>
           <p class="result-score" id="resultScore"></p>
@@ -197,6 +205,7 @@
           <div class="over-row">
             <button class="btn" id="copyBtn" type="button" data-i18n="copy">결과 복사</button>
             <a class="btn" href="guide.html" data-i18n="guide">가이드</a>
+          </div>
           </div>
         </div>
       </div>
@@ -233,17 +242,46 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v2.0.0</span>
+      <span class="mm-pill">v2.1.0</span>
     </p>
     <p class="mm-foot-note" data-i18n="disclaimer">재미로 하는 게임입니다</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=2.0.0"></script>
+
+<!-- 첫 진입 세션 1회 무한 루프 오프닝 (v2.1.0) — 보름달 · 은빛 검광 · 벚꽃잎/별가루 · 달빛 안개 -->
+<div class="opening" id="opening" role="dialog" aria-modal="true" aria-labelledby="opTitle" hidden>
+  <div class="op-sky" aria-hidden="true"></div>
+  <canvas class="op-canvas" id="opFx" aria-hidden="true"></canvas>
+  <div class="op-shade" aria-hidden="true"></div>
+  <div class="op-inner">
+    <div class="op-top">
+      <p class="op-eyebrow" data-i18n="open.eyebrow">MONOMINT · NO.17</p>
+    </div>
+    <div class="op-hero">
+      <h2 class="op-title" id="opTitle" data-i18n="open.title">달빛 슬래시</h2>
+      <p class="op-sub" data-i18n="open.sub">MOONLIT SLASH</p>
+      <p class="op-lead" data-i18n="open.lead">보름달 아래, 은빛 검광이 흐르는 밤</p>
+    </div>
+    <div class="op-flex" aria-hidden="true"></div>
+    <div class="op-dock">
+      <button class="op-start" id="opStart" type="button" data-i18n="open.start">시작하기</button>
+      <button class="op-skip" id="opSkip" type="button" data-i18n="open.skip">건너뛰기</button>
+      <label class="op-never" for="opNever">
+        <input type="checkbox" id="opNever">
+        <span data-i18n="open.never">다시 안 보기</span>
+      </label>
+      <p class="op-foot" data-i18n="open.foot">PC는 Esc로 건너뛸 수 있어요</p>
+    </div>
+  </div>
+</div>
+
+<script src="i18n.js?v=2.1.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="art.js?v=2.0.0"></script>
-<script src="audio.js?v=2.0.0"></script>
-<script src="game.js?v=2.0.0"></script>
+<script src="art.js?v=2.1.0"></script>
+<script src="audio.js?v=2.1.0"></script>
+<script src="game.js?v=2.1.0"></script>
+<script src="opening.js?v=2.1.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

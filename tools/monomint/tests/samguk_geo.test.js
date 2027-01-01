@@ -20,7 +20,10 @@ global.window = global.window || {};
 require(path.join(APP, 'i18n.js'));
 const D = global.window.MM_I18N;
 const MAPS = { 1: 'MAP1', 2: 'MAP2', 3: 'MAP3', 4: 'MAP4', 5: 'MAP5', evwei: 'MAPEW', evwu: 'MAPEU' };
-const listOf = (id) => id.startsWith('ev') ? EV.filter((st) => 'ev' + st.ev === id) : STAGES.filter((st) => st.ch === Number(id));
+const ROUTES = Function('"use strict"; return ' + G.match(/var ROUTES = (\{[\s\S]*?\} \});/)[1])();
+// v1.36.0: each 촉 chapter and each 위·오 chapter is one map view; a 위·오 chapter names the map it uses
+const GROUPS = [1, 2, 3, 4, 5].map((c) => ({ id: String(c), map: String(c), list: STAGES.filter((st) => st.ch === c) }))
+  .concat(['wei', 'wu'].reduce((a, f) => a.concat(ROUTES[f].chapters.map((c) => ({ id: f + c.n, map: c.map, list: EV.filter((st) => st.ev === f && st.ch === c.n) }))), []));
 const spot = (m, st) => { const g = GEO[st.castle], p = m.proj; return [180 + (g[1] - p.lon) * p.k * Math.cos(p.lat * Math.PI / 180), 190 - (g[0] - p.lat) * p.k]; };
 const seg = (p, a, b) => {
   const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
@@ -73,10 +76,10 @@ test('map: every place has a real spot, a KO/EN name for today, and each map has
   }
   assert.ok(D.ko.mapReal.includes('{p}') && D.en.mapReal.includes('{p}'));
   assert.ok(/var MAPS = \{ 1: MAP1, 2: MAP2, 3: MAP3, 4: MAP4, 5: MAP5, evwei: MAPEW, evwu: MAPEU \};/.test(G), 'both 세력 사건 roads have their own map');
-  for (const id of Object.keys(MAPS)) {
-    const m = mapVar(MAPS[id]);
-    assert.ok(m.proj && m.proj.k > 10 && m.proj.k < 200, id + ' projection');
-    for (const st of listOf(id)) {
+  for (const id of Object.keys(MAPS)) { const m = mapVar(MAPS[id]); assert.ok(m.proj && m.proj.k > 10 && m.proj.k < 200, id + ' projection'); }
+  for (const G0 of GROUPS) {
+    const id = G0.id, m = mapVar(MAPS[G0.map]);
+    for (const st of G0.list) {
       const p = spot(m, st);
       assert.ok(p[0] >= 8 && p[0] <= 352 && p[1] >= 8 && p[1] <= 372, id + ' ' + st.n + ' castle on the map');
     }
@@ -85,8 +88,8 @@ test('map: every place has a real spot, a KO/EN name for today, and each map has
 });
 
 test('map: buttons sit near their own castle on a short pin, off the road, off other castles and off each other', () => {
-  for (const id of Object.keys(MAPS)) {
-    const m = mapVar(MAPS[id]), list = listOf(id), R = list.map((st) => spot(m, st));
+  for (const G0 of GROUPS) {
+    const id = G0.id, m = mapVar(MAPS[G0.map]), list = G0.list, R = list.map((st) => spot(m, st));
     list.forEach((st, i) => {
       const pin = Math.hypot(st.at[0] - R[i][0], st.at[1] - R[i][1]);
       assert.ok(pin >= 26 && pin <= 100, id + ' ' + st.n + ' pin ' + pin.toFixed(0) + ' (the castle shows beside the button)');
@@ -102,7 +105,7 @@ test('map: buttons sit near their own castle on a short pin, off the road, off o
 });
 
 test('map: drawn with castles on the real spots, pins and today\'s name under the map; the share card uses the real road', () => {
-  assert.ok(/var m = MAPS\[ch\] \|\| MAP1;/.test(G));
+  assert.ok(/var m = MAPS\[mapKey \|\| ch\] \|\| MAP1;/.test(G));
   assert.ok(/var real = on\.map\(function \(st\) \{ return spot\(m, st\); \}\);/.test(G), 'the road joins the real castles');
   assert.ok(/function castleIcon\(p, done, on\)/.test(G) && /castleIcon\(real\[j\]/.test(G), 'a small castle on each spot');
   assert.ok(/x2: st\.at\[0\], y2: st\.at\[1\]/.test(G), 'a pin from the castle to the button');

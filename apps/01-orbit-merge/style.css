@@ -136,8 +136,10 @@ body {
    cancel the HUD pulses and every transition along with the canvas effects. */
 body.a11y-reduce .chain.is-pop { animation: none; }
 
+.fever-wrap { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.fever-label { font-size: 8.5px; font-weight: 800; letter-spacing: .14em; color: #ffd76a; opacity: .85; }
 .fever {
-  margin-top: 6px;
+  flex: 1;
   height: 4px;
   border-radius: 999px;
   background: rgba(255, 255, 255, .08);

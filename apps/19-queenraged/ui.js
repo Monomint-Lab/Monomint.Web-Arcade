@@ -504,6 +504,7 @@
   function play(kind, nth) {
     if (!on) { return; }
     try {
+      if (window.QueenAudio) { QueenAudio.sting(kind, nth); } /* 궁정 미뉴에트 위 스팅·덕킹 (audio.js) */
       audio();
       if (kind === 'mark') { tone(2600, 1700, 0, 0.018, 'square', 0.016); tone(520, 360, 0.004, 0.045, 'triangle', 0.045); }
       else if (kind === 'erase') { tone(300, 460, 0, 0.07, 'triangle', 0.045); tone(1400, 2100, 0.012, 0.03, 'square', 0.01); }

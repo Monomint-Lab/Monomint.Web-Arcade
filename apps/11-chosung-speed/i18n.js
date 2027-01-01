@@ -1,4 +1,4 @@
-/* MonoMint · NO.11 초성 스피드 60초 — KO/EN dictionary (v1.1.0)
+/* MonoMint · NO.11 초성 스피드 60초 — KO/EN dictionary (v1.2.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file.
    The answers themselves are always Korean words; English only changes the
@@ -23,6 +23,14 @@ window.MM_I18N = {
     'a11y.record': '신기록! 지금 {n}개',
     'a11y.hint': '힌트, 첫 글자 {ch}',
     'a11y.over': '끝. {n}개 맞혔습니다',
+
+    'open.label': '초성 스피드 60초 오프닝',
+    'open.title': '초성 스피드 60초',
+    'open.sub': '주제와 초성만 보고, 60초 동안 단어를 맞혀요.',
+    'open.note': '13개 주제 400여 단어 · 5연속 정답 +3초 · FEVER 보너스',
+    'open.start': '시작하기',
+    'open.never': '다시 안 보기',
+    'open.skip': '건너뛰기',
 
     'h1': '초성 스피드 60초',
     'tagline': '주제와 초성만 보고 60초 동안 몇 개나 맞힐까',
@@ -126,6 +134,14 @@ window.MM_I18N = {
     'a11y.record': 'New best! {n} so far',
     'a11y.hint': 'Hint, first letter {ch}',
     'a11y.over': 'Time. {n} correct',
+
+    'open.label': 'Chosung Speed 60 opening',
+    'open.title': 'Chosung Speed 60',
+    'open.sub': 'See the topic and the initials. Type the Korean word in 60 seconds.',
+    'open.note': '13 topics · 400+ words · +3 s for every 5 in a row · FEVER bonus',
+    'open.start': 'Start',
+    'open.never': "Don't show again",
+    'open.skip': 'Skip',
 
     'h1': 'Chosung Speed 60',
     'tagline': 'Korean initials only. How many words in 60 seconds?',

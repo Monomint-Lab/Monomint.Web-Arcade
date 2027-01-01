@@ -1,6 +1,13 @@
-/* MonoMint · NO.03 5초 감각 챌린지 — Game Logic (v1.3.0)
+/* MonoMint · NO.03 5초 감각 챌린지 — Game Logic (v1.4.0)
    100% Vanilla JS, 0 dependencies, local storage only.
    Strictly adheres to DESIGN.md, LEGAL.md & QA.md standards.
+
+   v1.4.0 — 디자인 고도화 · 오프닝 · BGM (측정·규칙·점수·저장 키는 v1.3.0 그대로):
+   · 크로노그래프 문자판: 타이머 링 안쪽에 눈금 60칸(5칸마다 굵게)을 그리고 5.000초 자리에
+     금빛 표식을 두었습니다(시각 전용, 측정에는 손대지 않음).
+   · 오프닝(opening.js)이 걷힐 때 fivesec:opening-closed를 받아 reason==='start'면 한 판 시작.
+   · 판이 시작되면 절제된 긴장감 BGM(Sfx.bgmStart)이 돌고 멈출 때 멈춥니다(Sfx.bgmStop).
+     0.000초 EXACT면 Sfx.exact, MISS(오차)면 Sfx.errorCue로 방향을 들려줍니다.
 
    v1.3.0 — feel & tension polish:
    · 정지 임팩트: PERFECT/GREAT/GOOD마다 황금·민트 파동, 스파크, 화면 플래시,
@@ -457,6 +464,27 @@
     }
   }
 
+  /* ---- v1.4.0 — 크로노그래프 문자판 눈금 60칸(시각 전용, 측정과 무관) ----
+     .timer-svg가 rotate(-90deg)라서 12시 방향(φ=0)은 회전 전 좌표의 오른쪽(160+r, 160)입니다. */
+  function buildDialTicks() {
+    var box = document.getElementById('dialTicks');
+    if (!box || box.childNodes.length) return;
+    var ns = 'http://www.w3.org/2000/svg';
+    for (var i = 0; i < 60; i++) {
+      var a = (i * 6) * Math.PI / 180;
+      var major = (i % 5 === 0);
+      var r1 = major ? 121 : 127;
+      var r2 = 134;
+      var ln = document.createElementNS(ns, 'line');
+      ln.setAttribute('x1', (160 + r1 * Math.cos(a)).toFixed(2));
+      ln.setAttribute('y1', (160 + r1 * Math.sin(a)).toFixed(2));
+      ln.setAttribute('x2', (160 + r2 * Math.cos(a)).toFixed(2));
+      ln.setAttribute('y2', (160 + r2 * Math.sin(a)).toFixed(2));
+      ln.setAttribute('class', major ? 'dial-tick dial-tick--major' : 'dial-tick');
+      box.appendChild(ln);
+    }
+  }
+
   function applyStopImpact() {
     var name = S.tier.name.toLowerCase();
     if (timerWrapEl) {
@@ -559,6 +587,7 @@
   // Start & Stop Run
   function startRun(isDaily) {
     if (Sfx) Sfx.unlock();
+    if (Sfx) Sfx.bgmStart();
     if (S.animFrame) cancelAnimationFrame(S.animFrame);
     clearLater();
     if (S.overlayTimer) { clearTimeout(S.overlayTimer); S.overlayTimer = null; }
@@ -654,6 +683,7 @@
 
   function stopRun(forcedElapsed) {
     if (S.state !== 'running') return;
+    if (Sfx) Sfx.bgmStop();
     if (S.animFrame) cancelAnimationFrame(S.animFrame);
     clearCountdown();
     actionBtn.classList.remove('is-counting');
@@ -728,6 +758,12 @@
         Sfx.dailyClear();
       } else {
         Sfx.stopResult(S.tier.name);
+      }
+      // v1.4.0 — 정확(0ms)/오차(MISS) 큐를 등급음 위에 얹습니다
+      if (S.diffMs === 0) {
+        Sfx.exact();
+      } else if (S.errorMs > GOOD_MAX_ERR) {
+        Sfx.errorCue(S.diffMs);
       }
       if (S.fever) {
         later(function () { if (Sfx) Sfx.fever(); }, 300);
@@ -1000,6 +1036,7 @@
     // Action button & Stage tap
     function handleAction() {
       if (S.overlayPending) return;   // the stop impact is still landing
+      if (window.FiveSecOpening && window.FiveSecOpening.isOpen()) return;  // 오프닝이 떠 있으면 판을 건드리지 않습니다
       if (S.state === 'running') {
         stopRun();
       } else if (S.state === 'countdown') {
@@ -1109,6 +1146,16 @@
         startRun(false);
       });
     }
+
+    // v1.4.0 — 오프닝이 걷힌 뒤: 「시작하기」로 닫혔으면 바로 한 판, 아니면 시작 버튼으로 초점
+    document.addEventListener('fivesec:opening-closed', function (e) {
+      var d = e && e.detail;
+      if (d && d.reason === 'start') {
+        startRun(false);
+      } else if (startBtn && !startOverlay.classList.contains('hidden')) {
+        try { startBtn.focus({ preventScroll: true }); } catch (_) {}
+      }
+    });
   }
 
   /* A language switch re-paints only what is on screen: the start dock, a
@@ -1147,6 +1194,7 @@
 
   // Boot
   function boot() {
+    buildDialTicks();
     loadA11y();
     updateBestUI();
     updateAvgDiff();
@@ -1191,7 +1239,7 @@
   window.fivesecSnapshot = function () {
     var st = readStats();
     return {
-      version: '1.3.0',
+      version: '1.4.0',
       mode: S.mode,
       state: S.state,
       countdown: countDownNumEl ? countDownNumEl.textContent : null,

@@ -2,7 +2,7 @@
 
 - presets.js is the one config: the generated landings are up to date with it
   and with the tool page (tools/build_qd_landings.py --check).
-- every landing is reachable: sitemap, guide link, qa.py PAGES.
+- every landing is reachable: guide link, qa.py PAGES, and hidden from sitemap (2027-01-01 숨김).
 - every landing page points at its own URL and starts its own preset.
 - the tool's chip labels match the config labels; versions agree (QA.md §4).
 """
@@ -67,7 +67,7 @@ class PresetConfigTest(unittest.TestCase):
                 self.assertIn('<link rel="canonical" href="%s">' % url, html)
                 self.assertIn('<body data-qd-landing="%s">' % L["slug"], html)
                 self.assertIn(B.MARK, html)
-                self.assertIn("<loc>%s</loc>" % url, sitemap)
+                self.assertNotIn("<loc>%s</loc>" % url, sitemap)  # 2027-01-01 숨김: 사이트맵에서 뺐다
                 self.assertIn('href="%s/"' % L["slug"], guide)
                 self.assertIn('"path": "apps/04-quick-decision/%s/"' % L["slug"], qa)
                 for ref in re.findall(r'(?:href|src)="(\.\./[^"#?]*)', html):

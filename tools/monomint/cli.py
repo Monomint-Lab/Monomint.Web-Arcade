@@ -34,7 +34,6 @@ def status():
     print("사용량: " + (", ".join(f"{pid} {counts.get(pid, 0)}" for pid, _, _ in router.ALL_PROVIDERS) or "-"))
     for pid, _, label in router.PROVIDERS:
         print(f"- {label}: {'등록됨' if keys.get(pid) else '미등록'}")
-    print(f"- {router.OLLAMA_LABEL}: {router.ollama_summary()}")
     print(f"- {router.GEMINI_CLI_LABEL}: {router.gemini_cli_summary()}")
     cool = router.active_cooldowns()
     print("서킷 브레이커: " + (", ".join(f"{k} {v}s" for k, v in cool.items()) if cool else "없음"))
@@ -60,18 +59,11 @@ def test_ai():
     for pid, _, label in router.PROVIDERS:
         try: print(f"- {label}: OK -> {router.call_provider(pid, 'Reply with only: OK', 128, 0.0)[:30]}", flush=True)
         except Exception as e: print(f"- {label}: 실패 ({e})", flush=True)
-    o = router.ollama_status(force=True)
     if not router.gemini_cli_bin():
         print(f"- {router.GEMINI_CLI_LABEL}: 건너뜀 (gemini 미설치 · GEMINI_CLI_BIN으로 경로 지정 가능)", flush=True)
     else:
         try: print(f"- {router.GEMINI_CLI_LABEL}: OK -> {router.call_provider(router.GEMINI_CLI_ID, 'Reply with only: OK', 64, 0.0)[:30]} ({router.gemini_cli_model() or 'CLI 기본'})", flush=True)
         except Exception as e: print(f"- {router.GEMINI_CLI_LABEL}: 실패 ({e})", flush=True)
-    if not o["up"]:
-        print(f"- {router.OLLAMA_LABEL}: 건너뜀 (서버 없음 · {o['base']})", flush=True); return
-    if not o["model"]:
-        print(f"- {router.OLLAMA_LABEL}: 건너뜀 (모델 없음 · `ollama pull <모델>`)", flush=True); return
-    try: print(f"- {router.OLLAMA_LABEL}: OK -> {router.call_provider(router.OLLAMA_ID, 'Reply with only: OK', 64, 0.0)[:30]} ({o['model']})", flush=True)
-    except Exception as e: print(f"- {router.OLLAMA_LABEL}: 실패 ({e})", flush=True)
 
 @app.command()
 def verify():
@@ -161,7 +153,7 @@ def auto_loop(status: bool = typer.Option(False, "--status", help="스케줄·�
               target: str = typer.Option("", "--target", help="회전 타겟 키(예: app:02-salary-2027)"),
               instr: str = typer.Option("", "--instr", help="지시를 직접 넣어 회전 1회"),
               local: bool = typer.Option(False, "--local", help="라이브 대신 로컬 서버로 검증"),
-              allow_local: bool = typer.Option(False, "--allow-local", help="모델을 로컬 올라마·Gemini CLI까지 허용(기본은 클라우드 무료 API 전담)"),
+              allow_local: bool = typer.Option(False, "--allow-local", help="모델을 로컬 Gemini CLI까지 허용(기본은 클라우드 무료 API 전담)"),
               force: bool = typer.Option(False, "--force", help="인박스·락 확인을 무시(중복 실행 주의)"),
               notify: bool = typer.Option(False, "--notify", help="같은 내용을 텔레그램으로도 보낸다")):
     """자율 점검 — 정기 회차(품질·트렌드·아이디어)와 상시 회전(타겟 1개 개선)."""

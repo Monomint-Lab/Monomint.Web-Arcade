@@ -1,4 +1,4 @@
-/* MonoMint · NO.03 5초 감각 — KO/EN dictionary (v1.3.0)
+/* MonoMint · NO.03 5초 감각 — KO/EN dictionary (v1.4.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page this app had before. */
 window.MM_I18N = {
@@ -22,6 +22,13 @@ window.MM_I18N = {
     'a11y.actionRetry': '다시 도전하기',
     'a11y.challengeGo': '도전장 기록 깨기에 도전하기',
     'a11y.settings': '환경 설정',
+
+    'open.label': '5초 감각 챌린지 오프닝',
+    'open.kicker': 'MONOMINT · NO.03 · 크로노그래프',
+    'open.sub': '2초 뒤 숫자가 사라진다.<br>오직 감각으로 5.000초에 멈춰라.',
+    'open.start': '시작하기',
+    'open.never': '다시 안 보기',
+    'open.skip': '건너뛰기',
 
     'h1': '5초 감각 <span>챌린지</span>',
     'tagline': '2초 뒤 숫자가 사라진다.<br>오직 감각으로 5.000초에 멈춰라.',
@@ -161,6 +168,13 @@ window.MM_I18N = {
     'a11y.actionRetry': 'Try again',
     'a11y.challengeGo': 'Take on the challenge record',
     'a11y.settings': 'Settings',
+
+    'open.label': '5-Second Sense opening',
+    'open.kicker': 'MONOMINT · NO.03 · CHRONOGRAPH',
+    'open.sub': 'At two seconds the number disappears.<br>Stop at 5.000 by feel alone.',
+    'open.start': 'Start',
+    'open.never': "Don't show again",
+    'open.skip': 'Skip',
 
     'h1': '5-SECOND <span>SENSE</span>',
     'tagline': 'At two seconds the number disappears.<br>Stop at 5.000 by feel alone.',

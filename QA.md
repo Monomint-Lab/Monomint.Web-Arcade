@@ -62,7 +62,7 @@
 
 | 위치 | 지금 값 | 무엇을 따르나 |
 | --- | --- | --- |
-| 포털 pill `.mm-pill` | `v1.9.23` | 사이트 버전(1.9.23: 23 모찌 배달 카드가 더해짐 · 1.9.22: 16 카드에 카드 대결 · 1.9.21: 16 카드가 세계 신화 카드로 · 1.9.20: 22 도장 쾅! 카드가 더해짐 · 1.9.19: 19·20 카드 그림이 종이·분홍으로 · 1.9.18: 20 카드가 썸 밀당으로 · 1.9.17: 19 킹받는 퀸 카드 문구 · 1.9.16: 20 밀당 카드가 더해짐 · 1.9.15: 19 킹받는 퀸 카드가 더해짐 · 1.9.14: 04 1초 결정기 카드가 빠짐 · 1.9.13: 18 시그널 경매전 카드가 더해짐) |
+| 포털 pill `.mm-pill` | `v1.9.24` | 사이트 버전(1.9.24: 12 너만 다름·14 딱 맞는 순간 카드가 빠짐 · 1.9.23: 23 모찌 배달 카드가 더해짐 · 1.9.22: 16 카드에 카드 대결 · 1.9.21: 16 카드가 세계 신화 카드로 · 1.9.20: 22 도장 쾅! 카드가 더해짐 · 1.9.19: 19·20 카드 그림이 종이·분홍으로 · 1.9.18: 20 카드가 썸 밀당으로 · 1.9.17: 19 킹받는 퀸 카드 문구 · 1.9.16: 20 밀당 카드가 더해짐 · 1.9.15: 19 킹받는 퀸 카드가 더해짐 · 1.9.14: 04 1초 결정기 카드가 빠짐 · 1.9.13: 18 시그널 경매전 카드가 더해짐) |
 | `assets/portal.css?v=` (포털) | `1.9.23` | 사이트 버전(1.9.23에서 23 모찌 배달 카드 아트가 더해짐 · 1.9.21에서 16 카드 아트를 어두운 금테 카드로 다시 그림 · 1.9.20에서 22 카드 아트가 더해짐 · 1.9.19에서 19·20 카드 아트를 새로 그림 · 1.9.16에서 20 카드 아트가 더해짐 · 1.9.15에서 19 카드 아트가 더해짐 · 1.9.4에서 09, 1.9.5에서 10, 1.9.6에서 11, 1.9.7에서 12, 1.9.8에서 13, 1.9.9에서 14, 1.9.10에서 15, 1.9.11에서 16, 1.9.13에서 18 카드 아트가 더해짐) |
 | `assets/brand.css?v=` (모든 페이지 공통) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
 | `assets/legal.css?v=` (법적 문서 두 장) | `1.9.2` | 사이트 버전(이 파일이 마지막으로 바뀐 값) |
@@ -72,31 +72,32 @@
 | `assets/mm-adgate.js?v=` (01 보상형 광고 훅, 킹받는 퀸·밀당에서 재사용 예정) | `1.0.1` | 이 파일의 머리 주석·`VERSION`(바꾸면 둘을 함께) |
 | 01 게임·01 가이드 pill | `v1.20.1` | 01 앱 버전 |
 | 01 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `rules.js?v=` | `1.20.1` | 01 앱 버전 |
-| 03 앱·03 가이드 pill | `v1.3.0` | 03 앱 버전 |
-| 03 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.3.0` | 03 앱 버전 |
-| 04 도구·04 가이드·04 프리셋 랜딩 3장 pill | `v1.5.3` | 04 앱 버전 |
-| 04 `style.css?v=` · `presets.js?v=` · `app.js?v=` (랜딩 3장 포함) | `1.5.3` | 04 앱 버전 |
-| 07 앱·07 가이드 pill | `v1.4.0` | 07 앱 버전 |
-| 07 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.4.0` | 07 앱 버전 |
-| 08 앱·08 가이드 pill | `v1.4.0` | 08 앱 버전 |
-| 08 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.4.0` | 08 앱 버전 |
-| 09 앱·09 가이드 pill | `v1.1.0` | 09 앱 버전 |
-| 09 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.1.0` | 09 앱 버전 |
+| 03 앱·03 가이드 pill | `v1.4.0` | 03 앱 버전 |
+| 03 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `opening.css?v=` · `opening.js?v=` | `1.4.0` | 03 앱 버전 |
+| 04 도구·04 가이드·04 프리셋 랜딩 3장 pill | `v1.5.4` | 04 앱 버전 |
+| 04 `style.css?v=` · `presets.js?v=` · `app.js?v=` (랜딩 3장 포함) | `1.5.4` | 04 앱 버전 |
+| 07 앱·07 가이드 pill | `v1.5.0` | 07 앱 버전 |
+| 07 `style.css?v=` · `opening.css?v=` · `game.js?v=` · `audio.js?v=` · `opening.js?v=` · `i18n.js?v=` | `1.5.0` | 07 앱 버전 |
+| 08 앱·08 가이드 pill | `v1.5.0` | 08 앱 버전 |
+| 08 `style.css?v=` · `opening.css?v=` · `game.js?v=` · `audio.js?v=` · `opening.js?v=` · `i18n.js?v=` | `1.5.0` | 08 앱 버전 |
+| 09 앱·09 가이드 pill | `v1.2.0` | 09 앱 버전 |
+| 09 `style.css?v=` · `opening.css?v=` · `game.js?v=` · `audio.js?v=` · `opening.js?v=` · `i18n.js?v=` | `1.2.0` | 09 앱 버전 |
 | 10 앱·10 가이드 pill | `v1.2.1` | 10 앱 버전 |
 | 10 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.1` | 10 앱 버전 |
-| 11 앱·11 가이드 pill | `v1.1.0` | 11 앱 버전 |
-| 11 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `words.js?v=` | `1.1.0` | 11 앱 버전 |
-| 12 앱·12 가이드 pill | `v2.2.1` | 12 앱 버전 |
-| 12 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `2.2.1` | 12 앱 버전 |
-| 13 앱·13 가이드 pill | `v1.3.0` | 13 앱 버전 |
-| 13 `game.js?v=` · `i18n.js?v=` | `1.3.0` | 13 앱 버전 |
-| 13 `style.css?v=` · `audio.js?v=` | `1.2.1` | 13 앱 버전(v1.3.0에서 손대지 않은 파일) |
-| 14 앱·14 가이드 pill | `v1.2.0` | 14 앱 버전 |
-| 14 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `1.2.0` | 14 앱 버전 |
-| 15 앱·15 가이드 pill | `v1.34.1` | 15 앱 버전 |
-| 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` · `toon.js?v=` | `1.34.1` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
+| 11 앱·11 가이드 pill | `v1.2.0` | 11 앱 버전 |
+| 11 `style.css?v=` · `opening.css?v=` · `game.js?v=` · `audio.js?v=` · `opening.js?v=` · `i18n.js?v=` · `words.js?v=` | `1.2.0` | 11 앱 버전 |
+| 12 앱·12 가이드 pill | `v2.3.1` | 12 앱 버전 |
+| 12 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` | `2.3.1` | 12 앱 버전 |
+| 13 앱·13 가이드 pill | `v1.4.0` | 13 앱 버전 |
+| 13 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `opening.js?v=` · `opening.css?v=` | `1.4.0` | 13 앱 버전 |
+| 14 앱·14 가이드 pill | `v1.3.1` | 14 앱 버전 |
+| 14 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `opening.js?v=` · `opening.css?v=` | `1.3.1` | 14 앱 버전 |
+| 15 앱·15 가이드 pill | `v1.38.0` | 15 앱 버전 |
+| 15 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `units.js?v=` · `engine.js?v=` · `toon.js?v=` · `monomint-opening.js?v=` | `1.38.0` | 15 앱 버전(`units.js`·`engine.js`의 `VERSION`과 같게) |
 | 16 앱·16 가이드 pill | `v2.16.0` | 16 앱 버전 |
 | 16 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `art.js?v=` · `cards-data.js?v=` · `cards.js?v=` · `battle.js?v=` | `2.2.0` | 16 앱 버전(`cards.js`·`game.js`의 `VERSION`과 같게) |
+| 17 앱·17 가이드 pill | `v2.1.0` | 17 앱 버전 |
+| 17 `style.css?v=` · `i18n.js?v=` · `art.js?v=` · `audio.js?v=` · `game.js?v=` · `opening.js?v=` · `opening.css?v=` | `2.1.0` | 17 앱 버전 |
 | 19 앱·19 가이드 pill | `v2.2.0` | 19 앱 버전 |
 | 19 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `ui.js?v=` · `fx`·`habit`·`collection`·`jigsaw`·`journey`·`share`·`comfort`·`growth`(`.js`·`.css`)`?v=` | `2.2.0` | 19 앱 버전 |
 | 19 `engine.js?v=` | `1.1.0` | 이 파일의 `VERSION` |
@@ -107,11 +108,11 @@
 | 21 앱·21 가이드 pill | `v1.3.1` | 21 앱 버전 |
 | 21 `style.css?v=` | `1.3.1` | 21 앱 버전 |
 | 21 `i18n.js?v=` · `engine.js?v=` · `chars.js?v=` · `game.js?v=` | `1.3.0` | 파일이 바뀐 마지막 21 앱 버전 |
-| 18 앱·18 가이드 pill | `v1.0.1` | 18 앱 버전 |
-| 18 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `engine.js?v=` | `1.0.1` | 18 앱 버전(`engine.js`의 `VERSION`과 같게) |
+| 18 앱·18 가이드 pill | `v1.1.0` | 18 앱 버전 |
+| 18 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `engine.js?v=` · `opening.js?v=` · `opening.css?v=` | `1.1.0` | 18 앱 버전(`engine.js`의 `VERSION`과 같게) |
 | 22 앱·22 가이드 pill, 22 `style.css?v=` · `engine.js?v=` · `art.js?v=` · `game.js?v=` | `v2.0.0` · `2.0.0` | 22 앱 버전 |
-| 23 모찌 배달 앱·가이드 pill | `v0.3.0` | 23 앱 버전 |
-| 23 모찌 배달 `style.css?v=` · `i18n.js?v=` · `audio.js?v=` · `opening.js?v=` · `physics.js?v=` · `levels.js?v=` · `game.js?v=` | `0.3.0` | 23 앱 버전 |
+| 23 모찌 배달 앱·가이드 pill | `v0.4.0` | 23 앱 버전 |
+| 23 모찌 배달 `style.css?v=` · `i18n.js?v=` · `audio.js?v=` · `opening.js?v=` · `physics.js?v=` · `levels.js?v=` · `game.js?v=` | `0.4.0` | 23 앱 버전 |
 
 - **포털 pill = 사이트 버전, 앱·가이드 pill = 그 앱의 버전, 공용 `assets/*.css`·`assets/i18n.js`의 `?v=` = 그 파일을 마지막으로 바꾼 버전.**
 - 앱을 고치면 그 앱 버전과 `apps/<폴더>/CHANGELOG.md` 절 제목을 함께 올리고, 사이트 공통(포털·`brand.css`)을 고치면 사이트 버전을 올린다. 루트 `CHANGELOG.md`는 사이트 공통 변경만 쓴다.
@@ -336,6 +337,9 @@ done
 # ⑦ 판 확장: difficultyAt(1·4·5·9·10·23·40) → 판 3·3·4·4·5·5·5,
 #    순서 길이 3·6·7·11·12·25·25, 점등 460→300ms 바닥
 # ⑧ setGrid(4)·setGrid(5) 뒤 390·320에서 타일 최소 44px·판/문서 가로 넘침 0
+# ⑨ v1.5.0 오프닝: 첫 진입에 #opening 표시(타일 25·빛가루 22·스크롤 잠금) → #openSkip으로 닫으면
+#    같은 세션 새로고침에 다시 뜨지 않음, ?lang=en · reduced-motion에서도 수납·모션 정지
+# ⑩ v1.5.0 소리 가드: 손대기 전 AudioContext 0회, 저장된 음소거(muted=true)면 시작·탭을 해도 AudioContext 0회
 ```
 
 `python3 tools/qa.py`의 `SEQMEM sequence` 줄이 이 검사다. 게임이 스크립트 없이도 화면만 떠 있는 상태로 통과하지 않도록, 레벨 진행·재시도·종료·저장·영어·모션·판 확장을 한 번에 잰다. 훅 `window.__seqmem`(phase·level·sequence·best·tap·setSequence·grid·tileCount·difficultyAt·setGrid)은 화면에 노출하지 않는다.
@@ -353,9 +357,41 @@ done
 # ⑦ localStorage['monomint.dodgerush.v1']에 best가 쓰이고, 새로고침 후 HUD 최고 유지
 # ⑧ 화면: 별 24개 이상·선체 SVG·원근 그리드 레이어가 있고, 콤보 칩은 시작 전 꺼져 있다
 # ⑨ drop('orb') 두 번 → combo 1→2, #comboChip 표시·'×2', drop('shield') → 보유
+# ⑩ v1.5.0 오프닝: 첫 진입에 #opening 표시(별빛 28·스크롤 잠금·Tab 가둠) → #openSkip으로 닫으면
+#    같은 세션 새로고침에 다시 뜨지 않음, ?lang=en · reduced-motion에서도 수납·모션 정지
+# ⑪ v1.5.0 소리 가드: 손대기 전 AudioContext 0회, 저장된 음소거(muted=true)면 시작·탭을 해도 AudioContext 0회
 ```
 
 `python3 tools/qa.py`의 `DODGE rush` 줄이 이 검사다. 타이밍 게임이라 실제 10초를 기다리지 않고 `tick(ms)`으로 시간만 앞으로 돌린다(충돌 판정은 건너뛰므로 점수·속도·스폰만 잰다). 일시정지는 `dt` 상한 50ms와 함께 "경과 시간이 튀지 않는가"로 확인한다. 훅 `window.__dodgerush`에 `drop(kind, lane, dy)`·`combo`·`orbs`·`shield`를 더해 아이템 획득과 콤보 표시를 실제로 잰다.
+
+### 6.12 민트 러너 오프닝·소리 가드 (2026-12-31 v1.2.0 신설)
+
+```python
+# 09 페이지를 390×844 · ko-KR 로 열고 window.RunnerOpening · window.__runner 훅으로 읽는다.
+# ① 첫 진입: #opening 전체 화면(390×844) 표시 · 별 64·반딧불 22·구름 6·나무 9 · 루프 진행(t 증가)
+#    · html.rn-open-lock 스크롤 잠금 · .app inert · 버튼 시작하기/건너뛰기 44px 이상
+# ② 건너뛰기 → 오프닝 닫힘·잠금 해제·inert 해제 → 게임은 idle 유지(기존 RUNNER 스모크 진행)
+# ③ 새 방문 + 다시 안 보기 + 시작하기 → 바로 첫 판(run) · BGM on · AudioContext 정확히 1회(클릭 안)
+#    · localStorage monomint.runner.open = '0' · 새로고침 뒤 오프닝 숨김
+# ④ 손대기 전 AudioContext 0회 · 저장된 음소거(muted:true)면 시작·점프·코인·충돌을 거쳐도 0회, bgm false
+# ⑤ reduced-motion: 오프닝은 뜨되 루프(alive) 꺼짐 · ?lang=en: 제목 'Mint Runner'·Start·Skip, 한글 0
+# ⑥ 실제 키보드: Tab/Shift+Tab이 오프닝 버튼 안에서만 돕니다. Esc는 건너뛰기. (도구 검증 스크립트에서 확인)
+```
+
+`python3 tools/qa.py`의 `RUNNER mint`(① ② + 기존 규칙 스모크)와 `RUNNER opening`(③④⑤) 줄이 이 검사다. 오프닝 전용 키 `monomint.runner.open`·`monomint.runner.opSess`는 게임 저장소 `monomint.runner.v1`(best·dist·plays·muted 4필드)와 따로 둔다.
+
+### 6.13 초성 스피드가 실제로 도는가 · 오프닝·소리 가드 (2026-12-31 신설, 11 v1.2.0)
+
+```python
+# 11 페이지를 390×844 · ko-KR 로 열고 window.__chosung 훅으로 상태를 읽는다.
+# ① 첫 진입에 #opening 표시(자모 카드 8·빛가루 20·스크롤 잠금·.app inert·버튼 44px)
+#    → #openSkip으로 닫으면 잠금 해제, 같은 세션 새로고침에는 다시 뜨지 않음
+# ② 시작하기 → 3·2·1 카운트 → 60초 판, 정답·오답·패스(−3초)·저장·한 판 더는 v1.1.0과 같다
+# ③ 소리: 손대기 전 AudioContext 0회, 저장된 음소거(muted=true)면 시작·정답을 해도 AudioContext 0회
+# ④ ?lang=en 오프닝은 영어(Chosung Speed 60 / Start / Skip), reduced-motion에서는 오프닝 모션 정지
+```
+
+`python3 tools/qa.py`의 `CHOSUNG speed` 줄이 이 검사다. 오프닝 뒤에 판이 실제로 시작되는지(건너뛰기·시작하기 두 길), 소리 가드(제스처 전·음소거 시 `AudioContext` 0회)를 함께 잰다. 훅 `window.__chosung`(state·left·score·combo·bgm·muted·setSeed·start·type·answer·pass·tick·reset)은 화면에 노출하지 않는다.
 
 ## 7. 배포 전 체크리스트
 
@@ -390,6 +426,8 @@ done
 | 2026-12-18 | 14 딱 맞는 순간 합류 · `MOMENT perfect` 검사 신설 | 새 게임 14가 화면만 뜨고 판정이 죽어도 통과하지 않도록, 실제 클릭 한 번 판정·칸 가장자리(안쪽 포함) 판정·콤보 배수 점수·일시정지 중 시간 정지·MISS 3번 종료와 저장·60초 종료·다시 하기를 390px에서 잰다 |
 | 2026-12-18 | 15 삼국 대행진 합류 · `SAMGUK march` 검사 신설 | 새 게임 15가 화면만 뜨고 전투가 죽어도 통과하지 않도록, 도트 장수 23종이 그려지는지·편성 5칸·실제 출전 버튼 클릭으로 군량이 줄고 부대가 나가는지·일시정지 중 시간 정지·승리 시 별 저장·폭 390/320에서 버튼 44px·가로 넘침 0을 본다 |
 | 2026-12-24 | `SAMGUK march`에 필살기 버튼 검사 추가(15 v1.4.0) | 대표 장수 필살기가 생겨, 게이지를 채운 뒤 「필살기」 버튼을 실제로 눌렀을 때 한 번 쓰이고 게이지가 비는지 본다 |
+| 2026-12-31 | §6.13 초성 스피드 검사 신설(오프닝·소리 가드) · §4 11을 v1.2.0으로 | 11 v1.2.0이 첫 진입 오프닝과 Web Audio BGM을 더해, 건너뛰기·시작하기 두 길과 제스처 전·음소거 `AudioContext` 0회를 판정 기준으로 넣었다 |
+| 2026-12-31 | 18 시그널 경매전 합류 · `AUCTION signal` 검사 신설(18 v1.1.0) | 첫 진입 전체 화면 오프닝(레이더·시그널 파동·글래스 카드·티커·스크롤 잠금·Tab 가둠·건너뛰기·다시 안 보기·reduced-motion 정지)과 오디오 가드(제스처 전·음소거 시 `AudioContext` 0개, 경매 시작과 함께 스윙 라운지 BGM 스케줄러 진행), 실제 버튼으로 입찰 확정→4장 공개→다음 라운드→결과 화면까지 390px에서 잰다 |
 
 ---
 

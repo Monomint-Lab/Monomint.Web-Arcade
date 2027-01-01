@@ -1239,7 +1239,7 @@
   window.fivesecSnapshot = function () {
     var st = readStats();
     return {
-      version: '1.4.0',
+      version: '1.4.1',
       mode: S.mode,
       state: S.state,
       countdown: countDownNumEl ? countDownNumEl.textContent : null,

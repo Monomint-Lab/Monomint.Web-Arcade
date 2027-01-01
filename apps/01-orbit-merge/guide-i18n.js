@@ -153,10 +153,10 @@ window.MM_I18N = {
     "g.145": "한 번 열어 본 뒤에는 브라우저 캐시로 열릴 수 있지만, 오프라인 실행을 보장하는 설치형 앱은 아닙니다(서비스 워커를 사용하지 않습니다). 네트워크가 있을 때 접속해 주세요.",
     "g.146": "6등급보다 위가 있나요?",
     "g.147": "6등급이 최고입니다. 6 두 개를 맞대면 더 높은 코어가 아니라 <b>폭발</b>이 일어나 둘이 사라지고 600점이 들어옵니다.",
-    "g.148": "이 가이드는 <b>별수없다 v1.20.1</b> 기준입니다. 게임이 업데이트되면 이 페이지도 함께 갱신됩니다.",
+    "g.148": "이 가이드는 <b>별수없다 v1.20.2</b> 기준입니다. 게임이 업데이트되면 이 페이지도 함께 갱신됩니다.",
     "g.149": "<a class=\"mm-btn\" href=\"./\">▶ 지금 플레이</a>",
     "g.150": "<b>MonoMint</b> — 100% 오리지널 코드 · 서버 없음 · 개인정보 수집 없음",
-    "g.151": "STARSTUCK GUIDE v1.20.1 · 외부 라이브러리 0 · 이 페이지는 기기에 아무것도 저장하지 않습니다.",
+    "g.151": "STARSTUCK GUIDE v1.20.2 · 외부 라이브러리 0 · 이 페이지는 기기에 아무것도 저장하지 않습니다.",
     "g.152": "<a href=\"../../privacy.html\">개인정보처리방침</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">이용약관</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/LEGAL.md\" target=\"_blank\" rel=\"noopener\">LEGAL</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/CHANGELOG.md\" target=\"_blank\" rel=\"noopener\">CHANGELOG</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade\" target=\"_blank\" rel=\"noopener\">GitHub</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">포털</a>"
   },
   en: {
@@ -312,10 +312,10 @@ window.MM_I18N = {
     "g.145": "After one visit it may open from the browser cache, but it isn't an installed app that guarantees offline play (no service worker is used). Please play while connected.",
     "g.146": "Is there anything above tier 6?",
     "g.147": "Tier 6 is the top. Two 6s touching don't make a higher core; they <b>explode</b>, both vanish and you get 600 points.",
-    "g.148": "This guide matches <b>STARSTUCK v1.20.1</b>. It's updated along with the game.",
+    "g.148": "This guide matches <b>STARSTUCK v1.20.2</b>. It's updated along with the game.",
     "g.149": "<a class=\"mm-btn\" href=\"./\">▶ Play now</a>",
     "g.150": "<b>MonoMint</b> — 100% original code · no server · no personal data collected",
-    "g.151": "STARSTUCK GUIDE v1.20.1 · zero external libraries · this page stores nothing on your device.",
+    "g.151": "STARSTUCK GUIDE v1.20.2 · zero external libraries · this page stores nothing on your device.",
     "g.152": "<a href=\"../../privacy.html\">Privacy Policy</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../terms.html\">Terms of Use</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/LEGAL.md\" target=\"_blank\" rel=\"noopener\">LEGAL</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade/blob/main/CHANGELOG.md\" target=\"_blank\" rel=\"noopener\">CHANGELOG</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"https://github.com/Monomint-Lab/Monomint.Web-Arcade\" target=\"_blank\" rel=\"noopener\">GitHub</a>\n    <span aria-hidden=\"true\">·</span>\n    <a href=\"../../\">Portal</a>"
   },
 };

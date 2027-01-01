@@ -460,10 +460,10 @@ html[data-boot="daily"] #oscr { display: none; }
 .btn--daily.is-clear .daily-sub { color: var(--mint); }
 
 .daily-result {
-  margin: 12px 0 0;
-  font-size: 13px;
-  line-height: 1.5;
-  letter-spacing: .03em;
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  letter-spacing: 0;
   color: #98a3a0;
 }
 .daily-result.is-clear { color: var(--mint); }
@@ -1740,4 +1740,38 @@ body.a11y-contrast .eyebrow { color: #ffe6a0; text-shadow: none; }
       game.js의 stillFx()가 OS 설정을 읽어 정지한다). 전환만 최소화한다. */
 @media (prefers-reduced-motion: reduce) {
   .btn, .icon-btn, .hold, .restart, .over-copy { transition-duration: .01ms; }
+}
+
+/* ======================================================================
+   2027-01-02 — v1.20.2 짧은 화면 결과 패널: 안쪽 스크롤 0
+   mm-cross(무료 도구 배너)와 「다음 판」 링크가 더해진 뒤로 320×640(127px)·
+   375×667(147px)·1280×720(77px) 창에서 결과 패널 내용이 넘쳐 「다음 판」과
+   배너가 패널 아래에서 잘리고 스크롤해야만 보였다(QA.md §6.7 은 390·320 에서
+   결과 패널 안쪽 스크롤 0을 요구한다). 높이가 800px 이하일 때만 여백·글자를
+   줄이고, 합성표(≤600px 에서 이미 숨김)·「게임 끝」 눈썹줄·배너 머리말을 접는다.
+   터치 타깃은 모두 44px 이상 그대로다.
+   ====================================================================== */
+@media (max-height: 800px) {
+  #oscrOver.overlay { padding-top: 8px; padding-bottom: 8px; }
+  #oscrOver .eyebrow { display: none; }
+  #oscrOver #finalScore { font-size: 44px; }
+  #oscrOver .final-meta { margin-top: 2px; }
+  #oscrOver .over-stats { margin-top: 4px; gap: 4px; }
+  #oscrOver .over-stat { padding: 4px 3px 4px; gap: 1px; }
+  #oscrOver .over-k { font-size: 11px; }
+  #oscrOver .over-v { font-size: 14px; }
+  #oscrOver .over-tools { margin-top: 4px; padding: 0; border: 0; background: none; }
+  #oscrOver .over-merge { display: none; }
+  #oscrOver .over-row > .btn { margin-top: 2px; }
+  #oscrOver .over-primary > .btn { margin-top: 2px; }
+  #oscrOver #againBtn { min-height: 44px !important; font-size: 16px; padding: 8px 12px; }
+  #oscrOver #queenLink { margin-top: 4px; padding: 6px 10px; }
+  #oscrOver .mm-cross { margin-top: 4px; }
+  #oscrOver .mm-cross-k { display: none; }
+  #oscrOver .mm-cross ul { gap: 2px; }
+}
+/* 320×568처럼 아주 낮은 세로 화면: 남는 두 줄(무료 도구 배너)은 접고 점수·요약·
+   다시 하기·다음 판·공유·복사·일일 결과를 스크롤 없이 모두 보여 준다. */
+@media (max-height: 620px) and (max-width: 459px) {
+  #oscrOver .mm-cross { display: none; }
 }

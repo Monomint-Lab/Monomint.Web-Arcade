@@ -38,10 +38,10 @@ LIB_DIRS = (
 
 PAGES = (
     {"path": "", "label": "/", "pill": "v1.9.24"},
-    {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.20.1"},
-    {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.20.1"},
-    {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.4.0"},
-    {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.4.0"},
+    {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.20.2"},
+    {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.20.2"},
+    {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.4.1"},
+    {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.4.1"},
     {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.5.4"},
     {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.5.4"},
     {"path": "apps/04-quick-decision/lunch-roulette/", "label": "/apps/04-quick-decision/lunch-roulette/", "pill": "v1.5.4"},
@@ -77,8 +77,8 @@ PAGES = (
     {"path": "apps/20-pushover/guide.html", "label": "/apps/20-pushover/guide.html", "pill": "v1.17.0"},
     {"path": "apps/21-cat-box/", "label": "/apps/21-cat-box/", "pill": "v1.3.0"},
     {"path": "apps/21-cat-box/guide.html", "label": "/apps/21-cat-box/guide.html", "pill": "v1.3.0"},
-    {"path": "apps/23-mochi-drop/", "label": "/apps/23-mochi-drop/", "pill": "v0.4.0"},
-    {"path": "apps/23-mochi-drop/guide.html", "label": "/apps/23-mochi-drop/guide.html", "pill": "v0.4.0"},
+    {"path": "apps/23-mochi-drop/", "label": "/apps/23-mochi-drop/", "pill": "v0.4.1"},
+    {"path": "apps/23-mochi-drop/guide.html", "label": "/apps/23-mochi-drop/guide.html", "pill": "v0.4.1"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -340,7 +340,8 @@ JS_RESULT_CARD = r"""
   over.classList.remove('hidden');
   const s = stage.getBoundingClientRect();
   const c = card.getBoundingClientRect();
-  const p = document.querySelector('#oscrOver .panel').getBoundingClientRect();
+  const panelEl = document.querySelector('#oscrOver .panel');
+  const p = panelEl.getBoundingClientRect();
   const b = btn.getBoundingClientRect();
   const cells = ladder ? [...ladder.querySelectorAll('li')] : [];
   const inside = r => r.top >= s.top - 0.5 && r.bottom <= s.bottom + 0.5
@@ -350,6 +351,9 @@ JS_RESULT_CARD = r"""
     card_inside_stage: inside(c),
     panel_inside_stage: inside(p),
     overlay_scroll: over.scrollHeight - over.clientHeight,
+    /* 2027-01-02 — the panel itself is the box that scrolls (max-height:100%),
+       so measuring only the overlay missed a 127px inner scroll at 320x640. */
+    panel_scroll: Math.max(0, panelEl.scrollHeight - panelEl.clientHeight),
     btn_w: Math.round(b.width), btn_h: Math.round(b.height),
     btn_text: (btn.textContent || '').trim(),
     card_btn: (() => { const cb = document.getElementById('cardBtn'); if (!cb) return null;
@@ -1265,9 +1269,9 @@ def run(live=False):
                     if not rc.get("card_inside_stage") or not rc.get("panel_inside_stage"):
                         failures.append("RESULTCARD %dpx: result card or panel is clipped outside the stage" % width)
                         rc_detail["ok"] = False
-                    if rc.get("overlay_scroll"):
+                    if rc.get("overlay_scroll") or rc.get("panel_scroll"):
                         failures.append("RESULTCARD %dpx: result panel needs %spx of inner scroll"
-                                        % (width, rc.get("overlay_scroll")))
+                                        % (width, rc.get("overlay_scroll") or rc.get("panel_scroll")))
                         rc_detail["ok"] = False
                     if (rc.get("btn_w") or 0) < 44 or (rc.get("btn_h") or 0) < 44:
                         warnings.append("RESULTCARD %dpx: copy button %sx%s is under 44px"

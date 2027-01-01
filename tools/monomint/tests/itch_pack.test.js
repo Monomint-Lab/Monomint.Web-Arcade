@@ -1,5 +1,5 @@
 'use strict';
-/* 포털 zip(01·19·20) 패키징 검증 — node --test tools/monomint/tests/itch_pack.test.js
+/* 포털 zip(01·19·20·21) 패키징 검증 — node --test tools/monomint/tests/itch_pack.test.js
    앞부분은 실제 빌드 결과, 뒷부분은 일부러 망가뜨린 묶음을 검사기가 잡는지 확인한다. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,7 +17,8 @@ const run = (...args) => spawnSync('python3', args, { encoding: 'utf8' });
 const GAMES = [
   ['01-orbit-merge', 'orbit-merge-itch.zip'],
   ['19-queenraged', 'queenraged-itch.zip'],
-  ['20-pushover', 'pushover-itch.zip']
+  ['20-pushover', 'pushover-itch.zip'],
+  ['21-cat-box', 'cat-box-itch.zip']
 ];
 const READ = 'import json,sys,zipfile\nz=zipfile.ZipFile(sys.argv[1])\n' +
   'print(json.dumps({n:z.read(n).decode("utf-8","replace") for n in z.namelist()}))';
@@ -26,12 +27,14 @@ function unzip(file) {
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout);
 }
-/* zip 사본은 GA만 뺀다: 주석, gtag 줄, 그 자리에 남는 빈 try를 빼면 원본 코드와 같아야 한다 */
-const codeWithoutGa = text => text.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map(l => l.trim())
+/* zip 사본은 GA만 뺀다: 주석, gtag 줄, 그 자리에 남는 빈 try를 빼면 원본 코드와 같아야 한다.
+   21처럼 한 줄 안에 든 `if (window.gtag) { window.gtag(...); }`는 그 조각만 빼고 견준다. */
+const codeWithoutGa = text => text.replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/if \(window\.gtag\) \{\s*window\.gtag\([^;]*\);\s*\}/g, '').split('\n').map(l => l.trim())
   .filter(l => l && !/gtag/.test(l) && !/^try \{\s*\} catch \(\w+\) \{\s*\}$/.test(l));
 const built = run(tool, '--out-dir', tmp);
 
-test('인자 없이 돌리면 3종 zip이 모두 나온다', () => {
+test('인자 없이 돌리면 4종 zip이 모두 나온다', () => {
   assert.equal(built.status, 0, built.stderr);
   assert.deepEqual(fs.readdirSync(tmp).filter(n => n.endsWith('.zip')).sort(), GAMES.map(g => g[1]).sort());
 });

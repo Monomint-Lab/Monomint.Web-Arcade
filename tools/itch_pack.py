@@ -120,8 +120,10 @@ MORE_GAMES_RE = re.compile(
 # Links that leave the game: the hub, the legal pages, GitHub.
 EXTERNAL_HREF_RE = re.compile(r'\bhref="(?:https?:)?//', re.I)
 ANCHOR_RE = re.compile(r'<a\b([^>]*)>(.*?)</a>', re.S)
+# data-offsite sits on a lone link/span, or on the whole "more games" <p> (21).
 DATA_OFFSITE_RE = re.compile(
-    r'[ \t]*<(?:a|span)\b[^>]*\bdata-offsite\b[^>]*>.*?</(?:a|span)>[ \t]*\n?', re.S)
+    r'[ \t]*(?:<p\b[^>]*\bdata-offsite\b[^>]*>.*?</p>'
+    r'|<(?:a|span)\b[^>]*\bdata-offsite\b[^>]*>.*?</(?:a|span)>)[ \t]*\n?', re.S)
 FOOTER_LINKS_RE = re.compile(
     r'[ \t]*<p\b[^>]*\bclass="[^"]*\bmm-foot-links\b[^"]*"[^>]*>.*?</p>[ \t]*\n?', re.S)
 # "<- MonoMint ." at the head of a footer row that also has in-game links

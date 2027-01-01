@@ -80,8 +80,8 @@ window.MM_I18N = {
     'guide': '가이드',
 
     'more.title': '함께 하는 게임',
-    'more.odd': '다른 색 찾기',
-    'more.oddSub': '딱 하나 다른 색 찾기',
+    'more.seq': '순서 기억',
+    'more.seqSub': '타일 순서 기억 게임',
     'more.circle': '완벽한 원 그리기',
     'more.circleSub': '한 번에 원 그리기 채점',
     'more.guideSub': '규칙 · 속도 표 · 요령 · FAQ',
@@ -167,8 +167,8 @@ window.MM_I18N = {
     'guide': 'Guide',
 
     'more.title': 'More games',
-    'more.odd': 'Odd Color',
-    'more.oddSub': 'Find the one odd tile',
+    'more.seq': 'Sequence Memory',
+    'more.seqSub': 'Tile order memory game',
     'more.circle': 'Perfect Circle',
     'more.circleSub': 'Draw one circle, get a score',
     'more.guideSub': 'Rules · speed table · tips · FAQ',

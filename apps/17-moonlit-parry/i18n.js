@@ -132,8 +132,8 @@ window.MM_I18N = {
     'guide': '가이드',
 
     'more.title': '함께 하는 게임',
-    'more.moment': '딱 맞는 순간',
-    'more.momentSub': '원터치 타이밍',
+    'more.chosung': '초성 스피드 60초',
+    'more.chosungSub': '초성 보고 단어 맞히기',
     'more.dodge': '닷지 러시',
     'more.dodgeSub': '차선 피하기',
     'more.guideSub': '규칙 · 콤보 · 시너지 · FAQ',
@@ -272,8 +272,8 @@ window.MM_I18N = {
     'guide': 'Guide',
 
     'more.title': 'More games',
-    'more.moment': 'Perfect Moment',
-    'more.momentSub': 'One-tap timing',
+    'more.chosung': 'Chosung Speed 60',
+    'more.chosungSub': 'Korean initials word quiz',
     'more.dodge': 'Dodge Rush',
     'more.dodgeSub': 'Lane dodging',
     'more.guideSub': 'Rules · combos · synergy · FAQ',

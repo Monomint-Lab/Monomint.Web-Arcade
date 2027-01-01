@@ -3,6 +3,13 @@
 이 프로젝트의 모든 주요 변경 사항을 기록합니다. 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르고,
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 사용합니다.
 
+## 교차 배너 404·숨긴 게임 잔여 링크 정리 (2027-01-01)
+
+- `assets/mm-cross.js`의 추천 목록을 루트 허브 카드 19종과 같게 맞췄습니다. 2026-12-26 저장소 이름 변경으로 404가 나던 `/Monomint.ReviewReply/` → `/Monomint.Tools-1/`, `/Monomint.ClipBrief/` → `/Monomint.Services/apps/meeting-cost/`, 2027-01-01 숨긴 `/Monomint.Web-Arcade/apps/04-quick-decision/`는 빼고 대신 허브에 있는 게임 8종·도구 3종을 채웠습니다(목록 12 → 19). 게임 결과 화면 배너가 하루씩 돌아가며 8일 중 4일은 404나 숨긴 도구를 권했던 문제입니다. `VERSION`은 1.0.0 그대로—열린 PR이 같은 페이지의 `?v=`를 건드리지 않도록 올리지 않았습니다.
+- 숨긴 게임을 권하던 정적 「함께 하는 게임」 카드 6장을 보이는 게임으로 바꿨습니다: 13 퍼펙트 타워 12 너만 다름 → 07 순서 기억, 15 삼국 대행진 14 딱 맞는 순간 → 03 5초 감각 챌린지, 17 달빛 슬래시 14 딱 맞는 순간 → 11 초성 스피드 60초(각 `index.html`·`guide.html`·`i18n.js`의 `more.*` 키 함께).
+- `sitemap.xml`에서 본문이 얇은 `apps/21-cat-box/guide.html`을 뺐습니다(루트 sitemap·가이드 모음은 #118에서 이미 빠짐). 남은 숨김 게임 링크(19·20`guide`/`guide-i18n`, 21`index`)는 열린 PR #266/#247/#268과 겹쳐 이번에 건드리지 않았습니다.
+- 검증: `node --test tools/monomint/tests/mm_cross.test.js` 6/6 PASS, `python3 -m unittest tools.monomint.tests.test_cross_banner` 6/6 PASS, 새 목록 19경로 라이브 200 확인.
+
 ## 포털 v1.9.24 — 12 너만 다름·14 딱 맞는 순간 카드 제외, 3종 숨김 마무리 (2027-01-01)
 
 - Carpe.diem 님 승인(2027-01-01 「숨겨」, 서비스 가치 점검 13종 정리)에 따라 `apps/12-odd-color`·`apps/14-perfect-moment`·`apps/04-quick-decision` 3종을 아케이드 목록에서 숨겼습니다. 파일과 주소는 그대로 두어 옛 링크로 계속 열립니다.

@@ -52,10 +52,10 @@ test('the pair rotates by day', () => {
 });
 
 test('every entry has both names and a hub path', () => {
-  assert.strictEqual(X.LIST.length, 12);
+  assert.strictEqual(X.LIST.length, 19);
   for (const it of X.LIST) {
     assert.ok(it.ko && it.en, it.path);
-    assert.match(it.path, /^\/[A-Za-z.-]+\/(apps\/[0-9a-z-]+\/)?$/);
+    assert.match(it.path, /^\/[A-Za-z0-9.-]+\/(apps\/[0-9a-z-]+\/)?$/);
     assert.ok(['game', 'tool'].includes(it.kind));
   }
   assert.match(X.HUB, /^https:\/\/monomint-lab\.github\.io$/);

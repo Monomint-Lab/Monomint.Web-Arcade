@@ -66,18 +66,7 @@
 .result--journey .again, .result--journey .card, .result--journey .grade, .result--journey .result-why { display: none; }
 
 @media (max-width: 359px) { .jy-node { width: 54px; height: 56px; } .jy-face { width: 48px; height: 48px; } .jy-entry { padding: 4px 10px; gap: 6px; } }
-/* 낮은 세로 화면: 여정 버튼이 늘어난 만큼 탭 순서 줄을 접고 판을 조금 줄인다 */
-@media (max-height: 760px) and (max-aspect-ratio: 5/4) {
-  .main .chips { display: none; }
-  .main .frame { width: min(100%, max(248px, calc(100svh - 408px))); }
-  /* 첫 판 전에는 여정 버튼이 없으니 그만큼 판을 키운다 */
-  .q-ribbon[data-state="first"] { display: none; }
-  .main:has(#ribbon:not([data-state="full"])) .frame { width: min(100%, max(248px, calc(100svh - 356px))); }
-}
-@media (max-height: 600px) and (max-aspect-ratio: 5/4) {
-  .main .frame { width: min(100%, max(232px, calc(100svh - 356px))); }
-  .main:has(#ribbon:not([data-state="full"])) .frame { width: min(100%, max(240px, calc(100svh - 304px))); }
-}
-@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) {
+/* 낮은 세로 화면의 판 크기·탭 순서 줄 접기는 2.1.0부터 style.css 한 곳에서 정한다 (여기서 덮지 않음) */
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 960px) {
   .result--journey .jy-result { grid-column: 1 / -1; }
 }

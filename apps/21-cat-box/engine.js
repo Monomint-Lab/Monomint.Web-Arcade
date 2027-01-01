@@ -109,6 +109,24 @@
     }
     return out;
   }
+  /* 이 자리에 누르면(다른 칸 정렬 포함) 이 모양이 들어가는 칸 목록 — [x, y] 배열 */
+  function fits(W, H, placed, shape) {
+    var out = [];
+    for (var y = 0; y < H; y++) {
+      for (var x = 0; x < W; x++) {
+        if (fitAt(W, H, placed, shape, x, y, null)) { out.push([x, y]); }
+      }
+    }
+    return out;
+  }
+
+  /* 완성 도장: 힌트도 꺼내기도 없이 한 번에 → perfect, 힌트만 없이 → clean, 그 밖엔 '' */
+  function badge(hints, tookBack) {
+    if (!(hints > 0) && !(tookBack > 0)) { return 'perfect'; }
+    if (!(hints > 0)) { return 'clean'; }
+    return '';
+  }
+
   /* 지금 놓인 상태에서 끝까지 채우는 답 하나. 없으면 null */
   function solve(stage, pieces, placed) {
     var st = STAGES[stage - 1], W = st.W, H = st.H, out = placed.slice(), nodes = 0;
@@ -197,8 +215,8 @@
   function practice(stage, n) { return { stage: stage, seed: hash('catbox:p' + stage + ':' + n) }; }
 
   var api = {
-    STAGES: STAGES, make: make, rot: rot, norm: norm, occupancy: occupancy, fitAt: fitAt,
-    solve: solve, wrong: wrong, kind: kind, moods: moods, daily: daily, practice: practice
+    STAGES: STAGES, make: make, rot: rot, norm: norm, occupancy: occupancy, fitAt: fitAt, fits: fits,
+    solve: solve, wrong: wrong, kind: kind, moods: moods, daily: daily, practice: practice, badge: badge
   };
   if (typeof module === 'object' && module.exports) { module.exports = api; }
   else { root.CatBox = api; }

@@ -1,4 +1,4 @@
-/* MonoMint · NO.07 순서 기억 — KO/EN dictionary (v1.4.0)
+/* MonoMint · NO.07 순서 기억 — KO/EN dictionary (v1.5.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -20,6 +20,14 @@ window.MM_I18N = {
     'a11y.actionGiveUp': '판 그만두기',
     'a11y.tile': '{n}번 칸',
     'a11y.grade': '등급 {g}',
+
+    'open.label': '순서 기억 오프닝',
+    'open.title': '순서 기억',
+    'open.sub': '켜진 순서를, 그대로.',
+    'open.note': '3×3 → 4×4 → 5×5 · 한 칸씩 길어지는 순서 · 두 번 틀리면 끝',
+    'open.start': '시작하기',
+    'open.never': '다시 안 보기',
+    'open.skip': '건너뛰기',
 
     'h1': '켜진 순서를, 그대로.',
     'tagline': '3×3 → 4×4 → 5×5 · 한 칸씩 길어지는 순서 · 두 번 틀리면 끝',
@@ -97,6 +105,14 @@ window.MM_I18N = {
     'a11y.actionGiveUp': 'Quit this run',
     'a11y.tile': 'Tile {n}',
     'a11y.grade': 'Grade {g}',
+
+    'open.label': 'Sequence Memory opening',
+    'open.title': 'Sequence Memory',
+    'open.sub': 'Watch the order. Tap it back.',
+    'open.note': '3×3 → 4×4 → 5×5 · one more each level · two misses and it\'s over',
+    'open.start': 'Start',
+    'open.never': "Don't show again",
+    'open.skip': 'Skip',
 
     'h1': 'Remember the order.',
     'tagline': '3×3 → 4×4 → 5×5 · one more each level · two misses and it\'s over',

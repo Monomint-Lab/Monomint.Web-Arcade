@@ -43,7 +43,7 @@ test('map: 12 places per chapter, numbered in order, years inside the chapter, n
     });
     assert.strictEqual(spots.size, 12);
   }
-  STAGES.filter((st) => st.ch === 1).forEach((st) => assert.ok([1, 2, 3].includes(st.lv), st.n + ' chapter 1 stays Lv1-3'));
+  STAGES.filter((st) => st.ch === 1).forEach((st) => assert.ok(st.lv >= 1 && st.lv <= 5, st.n + ' chapter 1 stays Lv1-5'));   // v1.28.0: the curve climbs faster
   for (let i = 1; i < STAGES.length; i++) assert.ok(STAGES[i].lv >= STAGES[i - 1].lv, 'enemy level never drops along the route');
   for (let i = 1; i < CHAPTERS.length; i++) assert.ok(CHAPTERS[i].from >= CHAPTERS[i - 1].to, 'chapters run on in time');
 });
@@ -70,7 +70,7 @@ test('map: every place has a KO/EN name, foe line, one-line history and castle n
 test('map: the start screen draws an SVG history map with one 44px button per place, no picture files', () => {
   const H = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
   const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
-  for (const id of ['mapCh', 'histMap', 'mapSvg', 'stageList', 'mapNote', 'mapScene']) assert.ok(H.includes('id="' + id + '"'), id);
+  for (const id of ['mapCh', 'histMap', 'mapSvg', 'stageList', 'mapNote']) assert.ok(H.includes('id="' + id + '"'), id);
   assert.ok(/<svg class="hmap-svg"[^>]*viewBox="0 0 360 380"/.test(H));
   assert.ok(G.includes('function drawHistMap(') && G.includes("createElementNS(SVGNS"), 'map drawn in code');
   assert.ok(/\.stage-btn \{[^}]*width: 44px;[^}]*height: 44px;/.test(C), '44px round buttons');

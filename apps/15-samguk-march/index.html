@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2B2118">
-<meta name="description" content="삼국 대행진 — 촉·위·오 장수 90명과 병사 20종 가운데 최대 6명 편성해 세로 전장에서 적의 성을 무너뜨리는 도트 디펜스 게임. 군량을 모아 장수를 내보내고, 둔전으로 군량을 늘리고, 화포로 막으세요. 역사 지도 1장 12곳 · 전장 5종 · 별 3개. 설치·회원가입 없음.">
+<meta name="description" content="삼국 대행진 — 촉·위·오 장수 90명과 병사 20종 가운데 최대 6명 편성해 세로 전장에서 적의 성을 무너뜨리는 도트 디펜스 게임. 군량을 모아 장수를 내보내고, 군량창고로 군량을 늘리고, 화포로 막으세요. 역사 지도 1장 12곳 · 전장 5종 · 별 3개. 설치·회원가입 없음.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
@@ -27,7 +27,7 @@
    "@id": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/15-samguk-march/#game",
    "name": "삼국 대행진",
    "url": "https://monomint-lab.github.io/Monomint.Web-Arcade/apps/15-samguk-march/",
-   "description": "촉·위·오 도트 장수 90명과 병사 20종 가운데 최대 6명 편성해 세로 전장에서 적의 성을 무너뜨리는 디펜스 게임. 군량·둔전·화포, 역사 지도 1장 12곳과 별, 전장 5종.",
+   "description": "촉·위·오 도트 장수 90명과 병사 20종 가운데 최대 6명 편성해 세로 전장에서 적의 성을 무너뜨리는 디펜스 게임. 군량·군량창고·화포, 역사 지도 1장 12곳과 별, 전장 5종.",
    "applicationCategory": "GameApplication",
    "genre": "Strategy",
    "gamePlatform": "Web browser",
@@ -60,10 +60,9 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.24.0-ui">
+<link rel="stylesheet" href="style.css?v=1.38.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
 </head>
 <body>
 <div class="app is-start" id="app">
@@ -71,7 +70,6 @@
   <!-- start: 예상 이미지(390px) 그대로 — 제목 / 스테이지 지도 카드 / 내 편성 5칸 / 출진 -->
   <section class="screen screen--start" id="startScreen">
     <div class="bar">
-      <span data-lang-slot="bar"></span>
       <div class="brand">
       <svg class="emblem" viewBox="0 0 240 104" aria-hidden="true">
       <defs>
@@ -87,37 +85,17 @@
     </svg>
       <h1 class="title" data-i18n="h1">삼국 대행진</h1>
       </div>
-      <button class="chip-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
-        <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
-          <path d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8M18.2 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-        </svg>
-        <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
-          <path d="M16 9.6l4.4 4.8M20.4 9.6L16 14.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-        </svg>
-      </button>
-      <!-- v1.11.0: vibration has its own switch (shown only on phones that can buzz) -->
-      <button class="chip-btn" id="vibeBtn" type="button" aria-pressed="true" aria-label="진동 끄기" data-i18n-aria-label="a11y.vibeOff" hidden>
-        <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="8" y="4" width="8" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
-          <path d="M5 8.5v7M19 8.5v7M2.5 10.5v3M21.5 10.5v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-        </svg>
-        <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="8" y="4" width="8" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
-          <path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
-      </button>
     </div>
 
     <div class="admin-bar" id="adminBar" hidden></div>
     <p class="sub"><span data-i18n="sub">장수를 편성해 적의 성을 무너뜨려라</span></p>
 
     <div class="map-card">
-      <!-- v1.18.0 세력 사건: 본편(촉) 지도와 위·오 사건 지도를 고르는 탭 -->
-      <div class="ev-tabs" role="tablist" aria-label="지도 고르기" data-i18n-aria-label="a11y.evTabs">
-        <button class="ev-tab is-on" id="tabMain" type="button" role="tab" aria-selected="true"><b data-i18n="ev.tabMain">본편</b><span id="tabMainSub">촉 · 1장</span></button>
-        <button class="ev-tab" id="tabEv" type="button" role="tab" aria-selected="false"><b data-i18n="ev.tabEv">세력 사건</b><span id="tabEvSub">합비를 깨면 열림</span></button>
+      <!-- v1.38.0 (대표님 12-31 "촉, 위, 오로만 구분해서 메인 메뉴판에"): 촉·위·오 이야기를 고르는 탭 세 개 -->
+      <div class="ev-tabs ev-tabs--3" role="tablist" aria-label="이야기 고르기" data-i18n-aria-label="a11y.evTabs">
+        <button class="ev-tab ev-tab--shu is-on" id="tabMain" type="button" role="tab" aria-selected="true"><b data-i18n="ev.tabMain">촉 이야기</b><span id="tabMainSub">1장</span></button>
+        <button class="ev-tab ev-tab--wei" id="tabWei" type="button" role="tab" aria-selected="false"><b data-i18n="ev.tabWei">위 이야기</b><span id="tabWeiSub">합비를 깨면 열림</span></button>
+        <button class="ev-tab ev-tab--wu" id="tabWu" type="button" role="tab" aria-selected="false"><b data-i18n="ev.tabWu">오 이야기</b><span id="tabWuSub">합비를 깨면 열림</span></button>
       </div>
       <!-- v1.16.0 역사 지도: SVG 지도 위에 스테이지 버튼을 그 땅의 자리에 놓는다 -->
       <div class="ch-row">
@@ -128,14 +106,13 @@
         <button class="ch-btn ch-btn--next" id="chNext" type="button"></button>
       </div>
       </div>
-      <div class="fac-pick" id="facPick" hidden>
-        <p class="fac-q" data-i18n="ev.pickQ">어느 쪽 이야기를 따라갈까요? 언제든 바꿀 수 있어요.</p>
-        <button class="fac-card fac-card--wei" id="fac-wei" type="button"><span class="fac-face" id="fac-wei-f" aria-hidden="true"></span><span class="fac-txt"><b id="fac-wei-t">위의 길</b><span id="fac-wei-d"></span><span class="fac-prog" id="fac-wei-p"></span></span></button>
-        <button class="fac-card fac-card--wu" id="fac-wu" type="button"><span class="fac-face" id="fac-wu-f" aria-hidden="true"></span><span class="fac-txt"><b id="fac-wu-t">오의 길</b><span id="fac-wu-d"></span><span class="fac-prog" id="fac-wu-p"></span></span></button>
-      </div>
       <div class="hmap" id="histMap">
         <svg class="hmap-svg" id="mapSvg" viewBox="0 0 360 380" aria-hidden="true" focusable="false"></svg>
         <div class="stages" id="stageList" role="group" aria-label="스테이지 고르기" data-i18n-aria-label="a11y.stages"></div>
+        <p class="map-toast" id="mapToast" role="status" hidden></p>
+        <!-- v1.25.0 지역 설명: 깃발을 꾹 누르는 동안만 보이는 자세한 카드 -->
+        <div class="map-peek" id="mapPeek" role="tooltip" hidden></div>
+        <p class="ch-prog" id="chProg" aria-live="polite"></p>
       </div>
       <p class="map-note" id="mapNote"></p>
       <div class="sel-chips" id="selChips">
@@ -143,49 +120,29 @@
         <p class="map-wx" id="wxLine"></p>
         <p class="map-wx" id="fieldLine"></p>
       </div>
-      <details class="preview" id="previewBox">
-        <summary data-i18n="previewMap">전장 미리보기</summary>
-        <canvas class="map-scene" id="mapScene" width="358" height="150" aria-hidden="true"></canvas>
-        <p class="map-next" id="mapNext"></p>
-        <p class="map-desc" id="mapDesc"></p>
-      </details>
-      <button class="link-btn fac-swap" id="facSwap" type="button" hidden data-i18n="ev.swap">세력 바꾸기 ›</button>
     </div>
 
+    <!-- v1.25.0 한 화면 로비: 지도 아래 네 칸(장수 모집 · 출전 편성 · 계략 · 성채). 성채 그림은 작게, 자세한 줄은 말풍선(title)으로 -->
     <div class="lobby-side">
     <div id="teamHome"></div>
+    <!-- v1.33.0 아래 고정 메뉴: 모집 · 편성 · [출진] · 강화 · 설정 -->
     <div class="cta-bar">
+      <p class="cta-pick" id="ctaPick"></p>
+      <!-- v1.27.0 처음 3판: 처음 이긴 뒤 다음에 눌러 볼 메뉴를 한 번 알려 줌 -->
+      <div class="nav-tip" id="navTip" role="status" hidden><p id="navTipText"></p><button class="nav-tip-ok" id="navTipOk" type="button" data-i18n="navTip.ok">알겠어요</button></div>
+      <nav class="bnav" aria-label="메뉴" data-i18n-aria-label="a11y.nav">
+      <button class="hub-tile bnav-item" id="gachaBtn" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="hiG1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".55" stop-color="#F7C531"/><stop offset="1" stop-color="#D98E10"/></linearGradient><linearGradient id="hiR1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7A66"/><stop offset="1" stop-color="#C8321F"/></linearGradient></defs><path d="M24 4c3 3 6 3 8 8-3-1-5 0-8 3-3-3-5-4-8-3 2-5 5-5 8-8z" fill="url(#hiR1)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M9 33c0-10 6.5-17 15-17s15 7 15 17z" fill="url(#hiG1)" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 16v17" stroke="#B8761A" stroke-width="2.2"/><path d="M14 22c2-3 5-4.5 8-5" fill="none" stroke="#FFFBE0" stroke-width="2.4" stroke-linecap="round"/><path d="M5 33h38l-3 7H8z" fill="url(#hiG1)" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="36.5" r="2.6" fill="#E2321F" stroke="#0E2350" stroke-width="1.4"/><path d="M41 8l1.4 3.2 3.2 1.4-3.2 1.4L41 17.2l-1.4-3.2-3.2-1.4 3.2-1.4z" fill="#FFFFFF" stroke="#0E2350" stroke-width="1.2" stroke-linejoin="round"/><path d="M7 9l1 2.2 2.2 1-2.2 1L7 15.4l-1-2.2-2.2-1 2.2-1z" fill="#FFF3B0" stroke="#0E2350" stroke-width="1.1" stroke-linejoin="round"/></svg></span><b data-i18n="hub.recruit">장수 모집</b><span class="hub-sub" id="coinLine">엽전 1,000</span><em class="hub-badge" id="coinDaily" hidden></em></button>
+      <button class="hub-tile bnav-item" id="hubTeam" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="hiS1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9BF07A"/><stop offset=".5" stop-color="#4FC14A"/><stop offset="1" stop-color="#2E8F35"/></linearGradient><linearGradient id="hiS2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset="1" stop-color="#D98E10"/></linearGradient></defs><path d="M6 42L40 8M42 42L8 8" stroke="#0E2350" stroke-width="5.5" stroke-linecap="round"/><path d="M6 42L40 8M42 42L8 8" stroke="#C98A4A" stroke-width="2.6" stroke-linecap="round"/><path d="M40 8l2-5 1 6-6 1zM8 8L6 3 5 9l6 1z" fill="#E8EEF6" stroke="#0E2350" stroke-width="1.6" stroke-linejoin="round"/><path d="M24 10l13 4.5v9.5c0 8.5-5.6 14-13 17.5-7.4-3.5-13-9-13-17.5v-9.5z" fill="url(#hiS1)" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 14l9.5 3.3v6.8c0 6-3.8 10.2-9.5 13-5.7-2.8-9.5-7-9.5-13v-6.8z" fill="none" stroke="url(#hiS2)" stroke-width="2"/><text x="24" y="31" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF" stroke="#0E2350" stroke-width="2.6" paint-order="stroke">蜀</text><path d="M15.5 18.5c1.8-1.4 4-2.3 6.5-2.8" fill="none" stroke="#E6FFD8" stroke-width="2" stroke-linecap="round"/></svg></span><b data-i18n="hub.team">출전 편성</b><span class="hub-sub" id="hubTeamSub"></span></button>
       <button class="btn-main" id="startBtn" type="button" data-i18n="start">출진!</button>
+      <button class="hub-tile bnav-item" id="keepTile" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="hiK1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#E0A23A"/></linearGradient><linearGradient id="hiK2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FA3F0"/><stop offset="1" stop-color="#2F5AA8"/></linearGradient></defs><path d="M6 20h6v-5h5v5h4v-5h6v5h4v-5h5v5h6v22H6z" fill="url(#hiK1)" stroke="#1B2840" stroke-width="2.5" stroke-linejoin="round"/><path d="M14 20 24 9l10 11z" fill="url(#hiK2)" stroke="#1B2840" stroke-width="2.5" stroke-linejoin="round"/><path d="M19 42v-9a5 5 0 0 1 10 0v9z" fill="#5A3A1C" stroke="#1B2840" stroke-width="2.2"/><path d="M24 4v6" stroke="#1B2840" stroke-width="2.2"/><path d="M24 4l7 2.5-7 2.5z" fill="#E0463A" stroke="#1B2840" stroke-width="1.6" stroke-linejoin="round"/></svg></span><b data-i18n="nav.camp">군영</b><span class="hub-sub" id="keepShort">성채 Lv1</span></button>
+      <button class="hub-tile bnav-item" id="setBtn" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="hiC1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8EEF6"/><stop offset="1" stop-color="#8FA3C2"/></linearGradient></defs><path d="M21 4h6l1.2 5.2a15 15 0 0 1 4 2.3l5-1.8 3 5.2-4 3.6a15 15 0 0 1 0 4.6l4 3.6-3 5.2-5-1.8a15 15 0 0 1-4 2.3L27 44h-6l-1.2-5.2a15 15 0 0 1-4-2.3l-5 1.8-3-5.2 4-3.6a15 15 0 0 1 0-4.6l-4-3.6 3-5.2 5 1.8a15 15 0 0 1 4-2.3z" transform="translate(0 0)" fill="url(#hiC1)" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="24" r="6.5" fill="#F7C531" stroke="#0E2350" stroke-width="2.4"/></svg></span><b data-i18n="nav.set">설정</b><span class="hub-sub" data-i18n="nav.setSub">소리 · 언어</span></button>
+      </nav>
     </div>
     <div class="lobby-tabs" role="tablist" aria-label="로비 메뉴" data-i18n-aria-label="a11y.lobbyTabs">
-      <button class="lobby-tab is-on" id="lbPrepTab" type="button" role="tab" aria-selected="true" aria-controls="lbPrep" data-i18n="tab.prep">출진 준비</button>
-      <button class="lobby-tab" id="lbDmTab" type="button" role="tab" aria-selected="false" aria-controls="lbDm"><span data-i18n="dm.title">오늘의 임무</span><em class="tab-badge" id="dmBadge" hidden></em></button>
+      <button class="lobby-tab is-on" id="lbDmTab" type="button" role="tab" aria-selected="true" aria-controls="lbDm"><span data-i18n="dm.title">오늘의 임무</span><em class="tab-badge" id="dmBadge" hidden></em></button>
       <button class="lobby-tab" id="lbTeamTab" type="button" role="tab" aria-selected="false" aria-controls="lbTeam"><span id="lbTeamLabel">출전 편성</span></button>
     </div>
-    <div class="lobby-panel" id="lbPrep" role="tabpanel" aria-labelledby="lbPrepTab">
-    <!-- v1.7.0 출진 준비: 엽전·성채·계략을 아이콘 줄 하나씩으로 묶은 카드 -->
-    <div class="prep" role="group" aria-label="출진 준비" data-i18n-aria-label="a11y.prep">
-      <div class="coin-row p-row">
-        <span class="p-ico p-ico--coin" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#E0A52C" stroke="#2B2118" stroke-width="2"/><rect x="9.5" y="9.5" width="5" height="5" fill="#FFF8E6" stroke="#2B2118" stroke-width="1.6"/></svg></span>
-        <b class="coin-line" id="coinLine">엽전 1,000</b>
-        <button class="link-btn p-btn" id="gachaBtn" type="button" data-i18n="gachaBtn">장수 모집 ›</button>
-      </div>
-      <div class="keep-row p-row">
-        <span class="p-ico p-ico--keep" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V9h3V6h2v3h2V6h2v3h2V6h2v3h3v11z" fill="#C9B27C" stroke="#2B2118" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20v-5a2 2 0 0 1 4 0v5" fill="#2B2118"/></svg></span>
-        <span class="keep-line" id="keepLine">성채 Lv1 목책 · 성 체력 3,000</span>
-        <button class="link-btn p-btn" id="keepBtn" type="button">토성 짓기 · 엽전 100</button>
-      </div>
-      <!-- v1.13.0: 성채 10단계, 지금 내 성 모양 (전투와 같은 그림) -->
-      <img class="keep-pic" id="keepPic" alt="" width="390" height="106">
-      <p class="d-note p-note" id="keepNote" aria-live="polite"></p>
-      <div class="keep-row scheme-row p-row">
-        <span class="p-ico p-ico--scheme" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2" fill="#FFF1D2" stroke="#2B2118" stroke-width="1.8"/><path d="M8 9h8M8 12.5h8M8 16h5" stroke="#B3261E" stroke-width="2" stroke-linecap="round"/></svg></span>
-        <span class="keep-line" id="schemeLine">계략 군량보급 · 빈칸</span>
-        <button class="link-btn p-btn" id="schemeBtn" type="button" data-i18n="schemeBtn">계략 상점 ›</button>
-      </div>
-    </div>
-    </div>
-    <div class="lobby-panel" id="lbDm" role="tabpanel" aria-labelledby="lbDmTab" hidden>
+    <div class="lobby-panel" id="lbDm" role="tabpanel" aria-labelledby="lbDmTab">
       <!-- v1.17.0 오늘의 임무: 날마다 셋, 해내면 엽전 -->
       <div class="dm-box" id="dmBox">
         <span class="p-ico p-ico--dm" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="#FFF1D2" stroke="#2B2118" stroke-width="1.8"/><path d="M8 8l1.5 1.5L12 7M8 13l1.5 1.5L12 12M14 8.5h3M14 13.5h3M8 18h9" fill="none" stroke="#2E7D4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -220,6 +177,111 @@
     </div>
   </section>
 
+  <!-- v1.33.0 강화: 성채 · 보물 · 군영 강화 · 계략을 한 화면에 (아래 메뉴 '강화') -->
+  <!-- v1.33.2 강화 (대표님 "메뉴 정리를 한번 하자, 열리는 페이지 정리랑"): 강화는 다섯 칸 메뉴만, 칸을 누르면 같은 틀의 페이지가 열림 -->
+  <section class="screen screen--camp" id="campScreen" hidden>
+    <div class="bar">
+      <button class="chip-btn" id="campBack" type="button" aria-label="뒤로" data-i18n-aria-label="a11y.back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 class="bar-title" data-i18n="campTitle">강화</h2>
+      <span class="bar-count bar-coins" id="campCoins"></span>
+    </div>
+    <div class="camp-menu">
+      <button class="camp-tile camp-tile--up" id="upBtn" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="hiU1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".55" stop-color="#F7C531"/><stop offset="1" stop-color="#D98E10"/></linearGradient></defs><path d="M24 4 40 20H31v12H17V20H8z" fill="url(#hiU1)" stroke="#0E2350" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 37h20v6H14z" fill="#E0463A" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><path d="M19 22v6" stroke="#FFFBE0" stroke-width="2.4" stroke-linecap="round"/><path d="M40 6l1.3 3 3 1.3-3 1.3L40 14.6l-1.3-3-3-1.3 3-1.3z" fill="#FFFFFF" stroke="#0E2350" stroke-width="1.1" stroke-linejoin="round"/></svg></span><b data-i18n="upTitle">장수 강화</b><span class="camp-tile-sub" id="upLine"></span><span class="camp-go" aria-hidden="true">›</span></button>
+      <button class="camp-tile" id="keepTile2" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="hiK3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#E0A23A"/></linearGradient><linearGradient id="hiK4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FA3F0"/><stop offset="1" stop-color="#2F5AA8"/></linearGradient></defs><path d="M6 20h6v-5h5v5h4v-5h6v5h4v-5h5v5h6v22H6z" fill="url(#hiK3)" stroke="#1B2840" stroke-width="2.5" stroke-linejoin="round"/><path d="M14 20 24 9l10 11z" fill="url(#hiK4)" stroke="#1B2840" stroke-width="2.5" stroke-linejoin="round"/><path d="M19 42v-9a5 5 0 0 1 10 0v9z" fill="#5A3A1C" stroke="#1B2840" stroke-width="2.2"/><path d="M24 4v6" stroke="#1B2840" stroke-width="2.2"/><path d="M24 4l7 2.5-7 2.5z" fill="#E0463A" stroke="#1B2840" stroke-width="1.6" stroke-linejoin="round"/></svg></span><b data-i18n="keep.title">성채</b><span class="camp-tile-sub" id="keepTileLine"></span><span class="camp-go" aria-hidden="true">›</span></button>
+      <button class="camp-tile" id="campTile" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M10 42V12" stroke="#0E2350" stroke-width="3" stroke-linecap="round"/><path d="M11 12h22l-5 7 5 7H11z" fill="#E0463A" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 30h24l4 12H10z" fill="#F7C531" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><text x="26" y="40" text-anchor="middle" font-size="10" font-weight="900" fill="#0E2350">營</text></svg></span><b data-i18n="camp.title">군영 강화</b><span class="camp-tile-sub" id="campTileLine"></span><span class="camp-go" aria-hidden="true">›</span></button>
+      <button class="camp-tile" id="tresTile" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M7 20h34v20H7z" fill="#C98A4A" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><path d="M7 20c0-8 7-12 17-12s17 4 17 12z" fill="#E0A23A" stroke="#0E2350" stroke-width="2.4" stroke-linejoin="round"/><path d="M7 26h34" stroke="#0E2350" stroke-width="2.2"/><rect x="20" y="22" width="8" height="9" rx="2" fill="#F7C531" stroke="#0E2350" stroke-width="2"/><path d="M38 6l1.3 3 3 1.3-3 1.3L38 14.6l-1.3-3-3-1.3 3-1.3z" fill="#FFF3B0" stroke="#0E2350" stroke-width="1.1" stroke-linejoin="round"/></svg></span><b data-i18n="tres.title">보물</b><span class="camp-tile-sub" id="tresSum"></span><span class="camp-go" aria-hidden="true">›</span></button>
+      <button class="camp-tile" id="schemeBtn" type="button"><span class="hub-ico" aria-hidden="true"><svg viewBox="0 0 48 48"><defs><linearGradient id="hiF1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9E2F2"/></linearGradient><linearGradient id="hiF3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3E8FF"/><stop offset="1" stop-color="#B99AF0"/></linearGradient></defs><g transform="rotate(-56 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF1)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><g transform="rotate(-28 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF3)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><g transform="rotate(0 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF1)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><g transform="rotate(28 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF3)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><g transform="rotate(56 24 34)"><path d="M24 34 C17 26 17 12 24 5 C31 12 31 26 24 34Z" fill="url(#hiF1)" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M24 31V9" stroke="#9AA9C6" stroke-width="1.3" stroke-linecap="round"/></g><circle cx="24" cy="34" r="4" fill="#F7C531" stroke="#0E2350" stroke-width="2"/><path d="M22 37.5l-1.6 8h7.2l-1.6-8z" fill="#C98A4A" stroke="#0E2350" stroke-width="2" stroke-linejoin="round"/><path d="M40 6l1.3 3 3 1.3-3 1.3L40 14.6l-1.3-3-3-1.3 3-1.3z" fill="#FFF3B0" stroke="#0E2350" stroke-width="1.1" stroke-linejoin="round"/></svg></span><b data-i18n="schemeTitle">계략 · 인연</b><span class="camp-tile-sub" id="schemeLine"></span><span class="camp-go" aria-hidden="true">›</span></button>
+    </div>
+  </section>
+
+  <!-- v1.33.2 강화의 페이지: 성채 · 군영 강화 · 보물이 같은 틀(뒤로 · 제목 · 엽전, 한 줄 설명, 카드)로 -->
+  <section class="screen screen--sub" id="subScreen" hidden>
+    <div class="bar">
+      <button class="chip-btn" id="subBack" type="button" aria-label="뒤로" data-i18n-aria-label="a11y.back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 class="bar-title" id="subTitle"></h2>
+      <span class="bar-count bar-coins" id="subCoins"></span>
+    </div>
+    <div class="sub-pan" id="panKeep" hidden>
+      <p class="sub-lead" data-i18n="keep.d">성채를 높이면 내 성 체력이 커지고, 높은 단계에서는 성에서 화살이 날아가요.</p>
+      <div class="sub-card keep-card">
+        <img class="keep-pic" id="keepPic" alt="" width="390" height="106">
+        <p class="keep-line" id="keepLine"></p>
+        <button class="lv-btn keep-up" id="keepBtn" type="button">토성 짓기 · 엽전 100</button>
+        <p class="d-note p-note hub-note" id="keepNote" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="sub-pan" id="panCamp" hidden>
+      <p class="sub-lead" data-i18n="camp.lead">엽전으로 올리면 다음 전투부터 계속 적용돼요.</p>
+      <div class="sub-card camp-box" id="campBox">
+        <div class="camp-list" id="campList"></div>
+        <p class="d-note camp-note" id="campNote" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="sub-pan" id="panTres" hidden>
+      <p class="sub-lead" data-i18n="tres.note">장마다 별을 12 · 24 · 36개 모으면 그 장의 보물이 한 단계씩 깨어나고, 깨어난 보물은 엽전으로 Lv5까지 강화해요.</p>
+      <div class="sub-card"><div class="tres-list" id="tresList"></div><p class="d-note camp-note" id="tresNote" aria-live="polite"></p></div>
+    </div>
+  </section>
+
+  <!-- v1.33.0 설정: 위 메뉴에 있던 언어 · 소리 · 진동 · 전체화면, 오프닝·엔딩 다시 보기 -->
+  <section class="screen screen--set" id="setScreen" hidden>
+    <div class="bar">
+      <button class="chip-btn" id="setBack" type="button" aria-label="뒤로" data-i18n-aria-label="a11y.back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 class="bar-title" data-i18n="setTitle">설정</h2>
+      <span class="bar-count"></span>
+    </div>
+    <div class="set-list">
+      <div class="set-row"><span class="set-label" data-i18n="set.lang">언어</span>
+        <span data-lang-slot="bar"></span>
+      </div>
+      <div class="set-row"><span class="set-label" data-i18n="set.sound">소리</span>
+      <button class="chip-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
+        <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
+          <path d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8M18.2 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
+          <path d="M16 9.6l4.4 4.8M20.4 9.6L16 14.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
+      </div>
+      <div class="set-row" id="vibeRow"><span class="set-label" data-i18n="set.vibe">진동</span>
+      <button class="chip-btn" id="vibeBtn" type="button" aria-pressed="true" aria-label="진동 끄기" data-i18n-aria-label="a11y.vibeOff" hidden>
+        <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="8" y="4" width="8" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M5 8.5v7M19 8.5v7M2.5 10.5v3M21.5 10.5v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="8" y="4" width="8" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+      </div>
+      <div class="set-row" id="fsRow"><span class="set-label" data-i18n="set.fs">전체화면</span>
+      <button class="chip-btn" id="fsBtn" type="button" aria-pressed="false" aria-label="전체화면" data-i18n-aria-label="a11y.fsOn" hidden>
+        <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      </div>
+    </div>
+    <!-- v1.32.0 오프닝·엔딩 다시 보기 -->
+    <div class="scene-links">
+      <button class="link-btn" id="opAgain" type="button" data-i18n="scene.opAgain">오프닝 다시 보기 ›</button>
+      <button class="link-btn" id="edAgain" type="button" data-i18n="scene.edAgain" hidden>엔딩 다시 보기 ›</button>
+    </div>
+  </section>
+
   <!-- v1.12.0 출전 준비: 장수 칸 6 / 장수 스킬 칸 2 / 계략 칸 1 — 누르면 그 자리에서 넣기·빼기, 끌어서 자리 바꾸기 -->
   <section class="screen screen--prep" id="prepScreen" hidden>
     <div class="bar">
@@ -234,6 +296,7 @@
     <h3 class="pk-title"><span data-i18n="prepHeroes">장수 칸</span><small data-i18n="prepHeroesSub">1~6명 · 왼쪽부터 출전 버튼 순서</small></h3>
     <div class="slots slots--prep" id="prepSlots"></div>
     <p class="bond-line" id="prepBond" aria-live="polite"></p>
+    <button class="link-btn prep-up" id="prepUp" type="button" data-i18n="prepUp">장수 강화 ›</button>
     <p class="pk-sub" data-i18n="prepBenchTitle">내 장수 (끌어서 칸에 넣기)</p>
     <div class="codex codex--bench" id="prepBench"></div>
     <h3 class="pk-title"><span data-i18n="prepSkills">장수 스킬 칸</span><small data-i18n="prepSkillsSub">2칸 · 출전 장수 중에서 골라요</small></h3>
@@ -252,11 +315,12 @@
       <button class="chip-btn" id="rosterBack" type="button" aria-label="뒤로" data-i18n-aria-label="a11y.back">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <h2 class="bar-title" data-i18n="rosterTitle">장수 도감</h2>
+      <h2 class="bar-title" id="rosterTitle">장수 도감</h2>
       <span class="bar-count" id="slotCount">6/27</span>
     </div>
-    <p class="hint" id="rosterHint" data-i18n="rosterHint">카드를 눌러 살펴보고, 조각과 엽전으로 레벨을 올려요.</p>
-    <div class="collect">
+    <p class="hint" id="rosterHint">카드를 눌러 살펴보고, 조각과 엽전으로 레벨을 올려요.</p>
+    <div class="collect" id="rosterCollect">
+      <p class="cx-total" id="rosterTotal"></p>
       <i class="cx-track" aria-hidden="true"><i id="rosterFill"></i></i>
       <p id="rosterBonus"></p>
     </div>
@@ -307,12 +371,13 @@
     <div class="s-detail" id="sDetail" aria-live="polite"></div>
     <p class="d-note" id="sNote" aria-live="polite"></p>
     <h3 class="row-title" data-i18n="bondTitle">인연 · 함께 편성하면 힘이 나요</h3>
+    <p class="b-rule" data-i18n="bondRule">한 장수가 인연 여러 개에 걸리면 가장 센 하나만 켜져요.</p>
     <div class="b-list" id="bondList"></div>
     <p class="fine tip-hint" data-i18n="tipHint">마우스를 올리거나 길게 누르면 설명이 나와요</p>
     <p class="fine" data-i18n="schemeFine">돈을 내는 상점과 광고는 없어요 · 엽전은 전투로만 모아요</p>
   </section>
 
-  <!-- play: 예상 이미지(390px) 그대로 — 위 적 성 체력 / 세로 전장(위 적 성, 아래 내 성) / 내 성 체력 / 군량 / 장수 버튼 5개 / 둔전·화포 -->
+  <!-- play: 예상 이미지(390px) 그대로 — 위 적 성 체력 / 세로 전장(위 적 성, 아래 내 성) / 내 성 체력 / 군량 / 장수 버튼 5개 / 군량창고·화포 -->
   <section class="screen screen--play" id="playScreen" hidden>
     <div class="bar">
       <button class="chip-btn" id="pauseBtn" type="button" aria-label="일시정지" data-i18n-aria-label="a11y.pause">
@@ -325,6 +390,9 @@
     <div class="field-wrap">
       <canvas class="field" id="field" width="390" height="470" role="img" aria-label="세로 전장. 위가 적의 성, 아래가 내 성입니다." data-i18n-aria-label="a11y.field"></canvas>
       <span class="adm-fps" id="admFps" hidden></span>
+      <!-- v1.27.0 대장전: 대장 체력 막대와 등장 장면 -->
+      <div class="boss-bar" id="bossBar" hidden><span id="bossName"></span><i class="hp-bar"><i id="bossFill"></i></i></div>
+      <div class="boss-cut" id="bossCut" aria-hidden="true" hidden><span class="bc-face" id="bossFace"></span><p><small data-i18n="bossCutTag">대장전</small><b id="bossCutName"></b></p></div>
     </div>
     <div class="hp-line hp-line--mine"><span id="myHp">내 성 3,000</span><i class="hp-bar"><i id="myFill"></i></i></div>
     <div class="field-ctrl-row">
@@ -342,9 +410,9 @@
     </div>
     <div class="food-line"><span class="food" id="foodLine">군량 50 / 450</span><i class="food-bar"><i id="foodFill"></i></i><span class="field-n" id="outLine">출전 0/10</span></div>
     <div class="deploy" id="deployRow"></div>
-    <!-- v1.12.0: 그림 타일 한 줄을 세 구역으로(둔전·화포 | 장수 스킬 2 | 대표 계략 1). 이름과 값만 보이고, 설명은 마우스를 올리거나 길게 누르면 나와요 -->
+    <!-- v1.12.0: 그림 타일 한 줄을 세 구역으로(군량창고·화포 | 장수 스킬 2 | 대표 계략 1). 이름과 값만 보이고, 설명은 마우스를 올리거나 길게 누르면 나와요 -->
     <div class="tools" id="toolsRow">
-      <button class="tool-btn tool-btn--farm" id="farmBtn" type="button"><span class="t-ring" id="farmRing"><svg class="t-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 40l19-6 19 6-19 6z" fill="#8FBF5A" stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 40l12-4M36 40l-12-4M24 34v12" stroke="#5E8F3E" stroke-width="1.6"/><path d="M24 38V12" stroke="#6B4A1E" stroke-width="3" stroke-linecap="round"/><path d="M24 30c-5-2-10-8-11-14 6 1 10 6 11 14zM24 30c5-2 10-8 11-14-6 1-10 6-11 14z" fill="#6FBF4A" stroke="#2B2118" stroke-width="1.8" stroke-linejoin="round"/><g fill="#F2C23A" stroke="#2B2118" stroke-width="1.8"><ellipse cx="24" cy="9" rx="4" ry="6"/><ellipse cx="17" cy="16" rx="3.4" ry="5.2" transform="rotate(-35 17 16)"/><ellipse cx="31" cy="16" rx="3.4" ry="5.2" transform="rotate(35 31 16)"/><ellipse cx="18.5" cy="24" rx="3" ry="4.6" transform="rotate(-35 18.5 24)"/><ellipse cx="29.5" cy="24" rx="3" ry="4.6" transform="rotate(35 29.5 24)"/></g><path d="M22.5 6.5l1 4M15.6 13.8l2 3M30.4 13.8l-2 3" stroke="#FFF1A8" stroke-width="1.4" stroke-linecap="round"/></svg></span><b class="t-name" id="farmLabel">둔전 Lv1</b><span class="t-cost" id="farmCost">40</span></button>
+      <button class="tool-btn tool-btn--farm" id="farmBtn" type="button"><span class="t-ring" id="farmRing"><svg class="t-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 40l19-6 19 6-19 6z" fill="#8FBF5A" stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 40l12-4M36 40l-12-4M24 34v12" stroke="#5E8F3E" stroke-width="1.6"/><path d="M24 38V12" stroke="#6B4A1E" stroke-width="3" stroke-linecap="round"/><path d="M24 30c-5-2-10-8-11-14 6 1 10 6 11 14zM24 30c5-2 10-8 11-14-6 1-10 6-11 14z" fill="#6FBF4A" stroke="#2B2118" stroke-width="1.8" stroke-linejoin="round"/><g fill="#F2C23A" stroke="#2B2118" stroke-width="1.8"><ellipse cx="24" cy="9" rx="4" ry="6"/><ellipse cx="17" cy="16" rx="3.4" ry="5.2" transform="rotate(-35 17 16)"/><ellipse cx="31" cy="16" rx="3.4" ry="5.2" transform="rotate(35 31 16)"/><ellipse cx="18.5" cy="24" rx="3" ry="4.6" transform="rotate(-35 18.5 24)"/><ellipse cx="29.5" cy="24" rx="3" ry="4.6" transform="rotate(35 29.5 24)"/></g><path d="M22.5 6.5l1 4M15.6 13.8l2 3M30.4 13.8l-2 3" stroke="#FFF1A8" stroke-width="1.4" stroke-linecap="round"/></svg></span><b class="t-name" id="farmLabel">군량창고 Lv1</b><span class="t-cost" id="farmCost">40</span></button>
       <button class="tool-btn tool-btn--cannon" id="cannonBtn" type="button"><span class="t-ring" id="cannonRing"><svg class="t-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 30l27-14 6 10-27 13z" fill="#4A4F57" stroke="#2B2118" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 29l25-13" stroke="#8A93A3" stroke-width="2.2" stroke-linecap="round"/><path d="M17 25l4 8M27 20l4 8" stroke="#C98A12" stroke-width="3.2"/><path d="M33 16l6 10 3-1-6-11z" fill="#2B2118"/><circle cx="16" cy="36" r="7.5" fill="#A3683A" stroke="#2B2118" stroke-width="2.4"/><circle cx="16" cy="36" r="2.4" fill="#C98A12" stroke="#2B2118" stroke-width="1.4"/><path d="M16 29v14M9 36h14M11 31l10 10M21 31L11 41" stroke="#6B4A1E" stroke-width="1.4"/><circle cx="16" cy="36" r="2.4" fill="#C98A12" stroke="#2B2118" stroke-width="1.4"/><path d="M41 12c2-3 5-3 5-6M43 18h4M37 9l1-5" stroke="#E06A12" stroke-width="2.6" stroke-linecap="round"/><circle cx="44" cy="10" r="2.4" fill="#FFD24A"/></svg></span><b class="t-name" data-i18n="cannon">화포</b><em class="t-now" data-i18n="tapNowShort">지금!</em></button>
       <div class="t-zone t-zone--sp" id="spZone" role="group" aria-label="장수 스킬" data-i18n-aria-label="zoneSp" hidden></div>
       <div class="t-zone t-zone--scheme" id="schemeZone" role="group" aria-label="대표 계략" data-i18n-aria-label="zoneScheme" hidden></div>
@@ -358,6 +426,8 @@
         <div class="pause-toggles">
           <button class="pause-toggle" id="pSoundBtn" type="button" aria-pressed="true" data-i18n="soundLabel">소리</button>
           <button class="pause-toggle" id="pVibeBtn" type="button" aria-pressed="true" data-i18n="vibeLabel" hidden>진동</button>
+          <button class="pause-toggle" id="pCalmBtn" type="button" aria-pressed="false" data-i18n="calmLabel">움직임 줄이기</button>
+          <button class="pause-toggle" id="pFsBtn" type="button" aria-pressed="false" data-i18n="fsLabel" hidden>전체화면</button>
         </div>
         <button class="btn-ghost" id="quitBtn" type="button" data-i18n="quit">퇴각하고 나가기</button>
       </div>
@@ -368,7 +438,7 @@
         <p class="coach-title" id="coachTitle" data-i18n="coach.title">처음이라면 이렇게!</p>
         <ol class="coach-list">
           <li data-i18n="coach.1">아래 장수 카드를 누르면 군량을 쓰고 출전해요. 카드 아래 숫자가 필요한 군량이에요.</li>
-          <li data-i18n="coach.2">둔전을 올리면 군량이 더 빨리 차요.</li>
+          <li data-i18n="coach.2">군량창고를 올리면 군량이 더 빨리 차요.</li>
           <li data-i18n="coach.3">화포·필살기·계략 버튼이 다 차면 '지금!'이 떠요.</li>
           <li data-i18n="coach.4">위쪽 적의 성을 먼저 무너뜨리면 이겨요. 초록 체력바가 내 편, 빨강 체력바가 적이에요.</li>
         </ol>
@@ -389,6 +459,7 @@
       <p class="result-coins" id="resultCoins" hidden></p>
       <p class="result-daily" id="resultDaily" hidden></p>
       <p class="result-daily" id="resultGift" hidden></p>
+      <p class="result-tres" id="resultTres" role="status" hidden></p>
       <p class="result-daily result-dm" id="resultDm" hidden></p>
       <p class="result-tip" id="resultTip"></p>
     </div>
@@ -396,7 +467,7 @@
     <button class="btn-ghost result-perk" id="doubleBtn" type="button" hidden></button>
     <button class="btn-main" id="nextBtn" type="button"></button>
     <div class="result-acts">
-      <button class="btn-ghost" id="strengthenBtn" type="button" data-i18n="strengthen" hidden>장수 강화하기</button>
+      <button class="btn-ghost btn-ico btn-ico--up" id="strengthenBtn" type="button" hidden>장수 강화하기</button>
       <button class="btn-ghost btn-ico btn-ico--recruit" id="recruitBtn" type="button" hidden></button>
       <button class="btn-ghost btn-ico btn-ico--share" id="shareBtn" type="button" data-i18n="share">결과 공유</button>
       <button class="btn-ghost btn-ico btn-ico--home" id="homeBtn" type="button" data-i18n="home">처음으로</button>
@@ -405,6 +476,38 @@
   </section>
 
   <!-- v1.9.0: 다른 게임은 한곳에. 공용 추천 2개(결과 화면에서만) + 같은 장르 2개, 가이드는 작은 글 링크 -->
+  <!-- v1.29.0 출진 전 이야기 -->
+  <!-- v1.32.0 오프닝·엔딩: 장면 4개씩, 그림은 코드로 -->
+  <!-- v1.37.0 오프닝 영상 (대표님 12-31 "오프닝 교체야"): 24초 세로 영상, 건너뛰기·소리 단추 -->
+  <div class="opv-ov" id="opVideoOv" role="dialog" aria-modal="true" aria-label="오프닝" data-i18n-aria-label="opv.label" hidden>
+    <video class="opv-video" id="opVideo" playsinline webkit-playsinline preload="none" disablepictureinpicture></video>
+    <div class="opv-btns">
+      <button class="btn-ghost opv-sound" id="opvSound" type="button" data-i18n="opv.soundOn" hidden>소리 켜기</button>
+      <button class="btn-ghost opv-skip" id="opvSkip" type="button" data-i18n="scene.skip">건너뛰기</button>
+    </div>
+  </div>
+  <div class="scene-ov" id="sceneOv" role="dialog" aria-modal="true" aria-labelledby="sceneTitle" hidden>
+    <div class="scene-card">
+      <div class="scene-art" id="sceneArt" aria-hidden="true"></div>
+      <p class="scene-kicker" id="sceneKicker"></p>
+      <p class="scene-title" id="sceneTitle"></p>
+      <p class="scene-text" id="sceneText"></p>
+      <div class="scene-dots" id="sceneDots" aria-hidden="true"></div>
+      <div class="scene-btns">
+        <button class="btn-ghost" id="sceneSkip" type="button" data-i18n="scene.skip">건너뛰기</button>
+        <button class="btn-main" id="sceneNext" type="button" data-i18n="scene.next">다음</button>
+      </div>
+    </div>
+  </div>
+  <div class="story-ov" id="storyOv" role="dialog" aria-modal="true" aria-labelledby="storyTitle" hidden>
+    <div class="story-card">
+      <p class="story-kicker" data-i18n="story.head">이야기</p>
+      <p class="story-title" id="storyTitle"></p>
+      <div class="story-lines" id="storyLines"></div>
+      <button class="btn-main" id="storyBtn" type="button" data-i18n="story.go">싸우러 가기</button>
+    </div>
+  </div>
+
   <section class="more" aria-labelledby="moreTitle">
     <h2 class="more-title" id="moreTitle" data-i18n="more.title">다른 무료 게임</h2>
     <div class="more-grid">
@@ -429,19 +532,20 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.24.0</span>
+      <span class="mm-pill">v1.38.0</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.24.0-ui"></script>
+<script src="i18n.js?v=1.38.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="units.js?v=1.24.0"></script>
-<script src="engine.js?v=1.24.0"></script>
-<script src="audio.js?v=1.24.0"></script>
-<script src="toon.js?v=1.24.0"></script>
-<script src="game.js?v=1.24.0-ui"></script>
+<script src="units.js?v=1.38.0"></script>
+<script src="engine.js?v=1.38.0"></script>
+<script src="monomint-opening.js?v=1.38.0"></script>
+<script src="audio.js?v=1.38.0"></script>
+<script src="toon.js?v=1.38.0"></script>
+<script src="game.js?v=1.38.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

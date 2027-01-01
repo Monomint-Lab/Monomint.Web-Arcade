@@ -1,4 +1,4 @@
-/* MonoMint · NO.10 완벽한 원 그리기 — Game logic (v1.2.0)
+/* MonoMint · NO.10 완벽한 원 그리기 — Game logic (v1.2.1)
    100% vanilla JS + one <canvas>, 0 dependencies, localStorage only.
    Loop: idle → ready → draw → over (→ draw again straight from the board).
 
@@ -57,6 +57,7 @@
   var TAP_LEN = 40;            // a "stroke" shorter than this is a tap, not a try
   var STROKE = 14;             // drawn line width in logical units
   var AGAIN_MS = 350;          // a board tap starts a new try only this long after the result
+  var AGAIN_BTN_MS = 250;      // the 다시 그리기 button ignores double taps for this long
   var PERFECT_Q = 0.86;        // local closeness that earns the golden glow (~3% of R)
   var COMBO_MIN = 850;         // 85%+ keeps the combo alive
   var ZONE_COUNT = 8;          // 8 compass sectors for the after-round analysis
@@ -949,6 +950,7 @@
     track('game_start', { app: APP, vs: S.vs ? 1 : 0 });
   });
   againBtn.addEventListener('click', function () {
+    if (S.state === 'over' && Date.now() - S.overAt < AGAIN_BTN_MS) return;
     goReady();
     track('game_start', { app: APP, vs: S.vs ? 1 : 0, again: 1 });
   });

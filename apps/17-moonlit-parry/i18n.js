@@ -1,4 +1,4 @@
-/* MonoMint · NO.17 달빛 슬래시 (Moonlit Slash) — KO/EN dictionary (v2.0.0)
+/* MonoMint · NO.17 달빛 슬래시 (Moonlit Slash) — KO/EN dictionary (v2.1.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -49,6 +49,16 @@ window.MM_I18N = {
 
     'start': '시작하기',
     'again': '한 번 더',
+
+    'open.eyebrow': 'MONOMINT · NO.17',
+    'open.title': '달빛 슬래시',
+    'open.sub': 'MOONLIT SLASH',
+    'open.lead': '보름달 아래, 은빛 검광이 흐르는 밤',
+    'open.start': '시작하기',
+    'open.skip': '건너뛰기',
+    'open.never': '다시 안 보기',
+    'open.foot': 'PC는 Esc로 건너뛸 수 있어요',
+
     'pause': '일시정지',
     'resume': '계속하기',
     'quit': '그만하기',
@@ -179,6 +189,16 @@ window.MM_I18N = {
 
     'start': 'Start',
     'again': 'Play again',
+
+    'open.eyebrow': 'MONOMINT · NO.17',
+    'open.title': 'Moonlit Slash',
+    'open.sub': 'A SLINGSHOT SLASHER',
+    'open.lead': 'Under the full moon, silver sword-light drifts through the night',
+    'open.start': 'Start',
+    'open.skip': 'Skip',
+    'open.never': "Don't show again",
+    'open.foot': 'On a computer, Esc skips',
+
     'pause': 'Paused',
     'resume': 'Resume',
     'quit': 'Quit',

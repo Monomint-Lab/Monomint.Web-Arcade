@@ -1,4 +1,4 @@
-/* MonoMint · NO.14 딱 맞는 순간 — KO/EN dictionary (v1.1.0)
+/* MonoMint · NO.14 딱 맞는 순간 — KO/EN dictionary (v1.3.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -18,6 +18,15 @@ window.MM_I18N = {
     'a11y.judge': '{j}, {s}점',
     'a11y.judgeHint': '{j} {h}, {s}점',
     'a11y.over': '끝. {s}점',
+
+    'open.eyebrow': 'MONOMINT · NO.14',
+    'open.title': '딱 맞는 순간',
+    'open.sub': 'PERFECT MOMENT',
+    'open.lead': '황금빛 점이 민트 칸에 닿는 그 순간, 탭!',
+    'open.start': '시작하기',
+    'open.skip': '건너뛰기',
+    'open.never': '다시 안 보기',
+    'open.foot': 'PC는 Esc로 건너뛸 수 있어요',
 
     'h1': '딱 맞는 순간',
     'sub1': '빛나는 점이 초록 칸에 들어온 순간',
@@ -49,8 +58,7 @@ window.MM_I18N = {
 
     'result.label': '이번 판 점수',
     'result.newBest': 'NEW BEST',
-    'result.best': '최고 {best}점',
-    'result.noBest': '아직 기록이 없어요',
+    'result.toBest': '최고까지 {n}점',
     'result.stats': 'PERFECT {p}번 · GOOD {g}번 · 최고 콤보 {c}',
     'result.precision': '정밀도 평균 오차 {ms}ms ({px}px) · 최고 {best}ms',
     'result.precisionDir': '빠름 {f} · 늦음 {s}',
@@ -103,6 +111,15 @@ window.MM_I18N = {
     'a11y.judgeHint': '{j} {h}, {s} points',
     'a11y.over': 'Over. {s} points',
 
+    'open.eyebrow': 'MONOMINT · NO.14',
+    'open.title': 'Perfect Moment',
+    'open.sub': 'ONE TAP · ON TIME',
+    'open.lead': 'Tap the moment the golden dot meets the mint zone',
+    'open.start': 'Start',
+    'open.skip': 'Skip',
+    'open.never': "Don't show again",
+    'open.foot': 'On a computer, Esc skips',
+
     'h1': 'Perfect Moment',
     'sub1': 'The moment the glowing dot enters the green,',
     'sub2': 'tap anywhere on the screen',
@@ -133,8 +150,7 @@ window.MM_I18N = {
 
     'result.label': 'score this round',
     'result.newBest': 'NEW BEST',
-    'result.best': 'Best {best}',
-    'result.noBest': 'No record yet',
+    'result.toBest': '{n} pts to best',
     'result.stats': '{p} perfect · {g} good · best combo {c}',
     'result.precision': 'Precision: avg error {ms}ms ({px}px) · best {best}ms',
     'result.precisionDir': 'fast {f} · slow {s}',

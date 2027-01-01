@@ -11,28 +11,28 @@
       'cf.cb': '색약 모드',
       'cf.cbNote': '구역마다 다른 무늬와 큰 기호, 굵은 경계선',
       'cf.safe': '안전 탭',
-      'cf.safeNote': '빠르게 두 번 누르면 왕관이 놓이지 않아요. ×를 찍고 잠깐 뒤에 눌러야 해요',
-      'cf.tooFast': '안전 탭: 잠깐 뒤에 한 번 더 누르면 왕관이에요',
+      'cf.safeNote': '빠르게 두 번 누르면 왕관 안 놓여! × 찍고 잠깐 뒤에 눌러야 해.',
+      'cf.tooFast': '안전 탭: 잠깐 뒤에 한 번 더 누르면 왕관!',
       'cf.backup': '기록 백업',
-      'cf.backupNote': '아래 코드를 보관했다가 다른 기기나 브라우저에 붙여 넣으세요',
+      'cf.backupNote': '아래 코드 보관해 두고 다른 기기나 브라우저에 붙여 넣어!',
       'cf.make': '백업 코드 만들기',
       'cf.copy': '코드 복사',
-      'cf.copied': '백업 코드를 복사했어요',
-      'cf.manual': '코드를 길게 눌러 직접 복사하세요',
+      'cf.copied': '백업 코드 복사 완료!',
+      'cf.manual': '코드를 길게 눌러서 직접 복사해!',
       'cf.restore': '기록 불러오기',
       'cf.paste': '백업 코드 붙여 넣기',
       'cf.check': '불러오기',
-      'cf.bad': '올바른 백업 코드가 아니에요. 전체를 빠짐없이 붙여 넣었는지 확인하세요',
-      'cf.confirm': '이 기기의 퀸 기록을 지우고 코드의 기록으로 덮어써요. 되돌릴 수 없어요',
+      'cf.bad': '백업 코드가 올바르지 않아! 빠뜨린 곳 없이 전체를 붙여 넣었는지 확인해 봐.',
+      'cf.confirm': '이 기기의 퀸 기록을 지우고 코드의 기록으로 덮어쓸 거야. 되돌릴 순 없어!',
       'cf.overwrite': '덮어쓰기',
-      'cf.fail': '저장에 실패해서 원래 기록을 그대로 두었어요',
+      'cf.fail': '저장에 실패했어! 원래 기록은 그대로 뒀어.',
       'cx.btn': '실수 취소 (판마다 1번)',
-      'cx.done': '실수를 취소했어요. 이 판은 S 등급까지예요',
+      'cx.done': '실수 취소 완료! 이 판은 S 등급까지야.',
       'cx.used': '실수 취소 1번 씀',
-      'cx.cap': '실수 취소를 쓴 판은 S 등급까지예요',
+      'cx.cap': '실수 취소 쓴 판은 S 등급까지야!',
       'trust.badge': '✓ 추측 필요 없음 · 유일해',
-      'trust.note': '모든 판은 정답이 하나뿐이고, 힌트와 같은 논리만으로 끝까지 풀려요. 찍지 않아도 돼요.',
-      'first.stuck': '×로 안 되는 칸부터 지워 보세요. 막히면 힌트(첫 번은 무료)!',
+      'trust.note': '모든 판은 정답이 하나뿐이고, 힌트와 같은 논리만으로 끝까지 풀려. 찍을 필요 없어 ㅋ',
+      'first.stuck': '×로 안 되는 칸부터 지워 봐! 막히면 힌트(첫 번째는 무료) ㅋ',
       'btn.easyFirst': '쉬운 5×5부터'
     },
     en: {
@@ -41,28 +41,28 @@
       'cf.cb': 'Color-blind mode',
       'cf.cbNote': 'A different pattern and a big symbol per region, with thick borders',
       'cf.safe': 'Safe tap',
-      'cf.safeNote': 'A quick double tap won\'t place a crown. Mark ×, pause, then tap again',
-      'cf.tooFast': 'Safe tap: pause a moment, then tap again for a crown',
+      'cf.safeNote': 'A quick double tap won\'t drop a crown. Mark ×, pause, then tap again!',
+      'cf.tooFast': 'Safe tap: pause a sec, then tap again for the crown!',
       'cf.backup': 'Back up progress',
-      'cf.backupNote': 'Keep this code and paste it on another device or browser',
+      'cf.backupNote': 'Keep this code and paste it on another device or browser!',
       'cf.make': 'Make backup code',
       'cf.copy': 'Copy code',
-      'cf.copied': 'Backup code copied',
-      'cf.manual': 'Press and hold the code to copy it',
+      'cf.copied': 'Backup code copied!',
+      'cf.manual': 'Press and hold the code to copy it!',
       'cf.restore': 'Restore progress',
       'cf.paste': 'Paste a backup code',
       'cf.check': 'Restore',
-      'cf.bad': 'That is not a valid backup code. Check that you pasted all of it',
-      'cf.confirm': 'This replaces the Queenraged records on this device with the ones in the code. It can\'t be undone',
+      'cf.bad': 'That backup code isn\'t valid! Check you pasted the whole thing.',
+      'cf.confirm': 'This wipes the Queenraged records on this device and replaces them with the code\'s. Can\'t undo it!',
       'cf.overwrite': 'Overwrite',
-      'cf.fail': 'Couldn\'t save, so your old records were kept',
+      'cf.fail': 'Couldn\'t save, so your old records are safe.',
       'cx.btn': 'Cancel mistake (1 per board)',
-      'cx.done': 'Mistake canceled. This board tops out at S rank',
+      'cx.done': 'Mistake canceled! This board tops out at S rank.',
       'cx.used': 'used 1 mistake cancel',
-      'cx.cap': 'A board with a canceled mistake tops out at S rank',
+      'cx.cap': 'A board with a canceled mistake tops out at S rank!',
       'trust.badge': '✓ No guessing · one solution',
-      'trust.note': 'Every board has exactly one answer and can be finished with the same logic the hints use. No guessing needed.',
-      'first.stuck': 'Start by marking × where a crown can\'t go. Stuck? Hint (first one free)!',
+      'trust.note': 'Every board has exactly one answer, and the hint logic alone gets you to the end. No guessing needed!',
+      'first.stuck': 'Start by marking × where a crown can\'t go! Stuck? Hint (first one\'s free)!',
       'btn.easyFirst': 'Start with easy 5×5'
     }
   };
@@ -178,7 +178,9 @@
     row.className = 'q-trust';
     row.innerHTML = '<button type="button" id="trustBtn" aria-expanded="false" data-i18n="trust.badge">' + t('trust.badge') + '</button>' +
       '<p id="trustNote" hidden data-i18n="trust.note">' + t('trust.note') + '</p>';
-    el('tools').parentNode.insertBefore(row, el('result'));
+    /* 2.1.0: 한 화면 수납을 위해 추측 없음 배지를 꼬리말 링크 줄에 나란히 — 줄 높이는 그대로 */
+    var links = doc.querySelector('.foot .mm-foot-links');
+    if (links) { links.appendChild(row); } else { el('tools').parentNode.insertBefore(row, el('result')); }
     el('trustBtn').addEventListener('click', function () {
       var p = el('trustNote');
       p.hidden = !p.hidden;

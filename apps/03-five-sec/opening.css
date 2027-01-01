@@ -1,0 +1,218 @@
+/* MonoMint · NO.03 5초 감각 챌린지 — opening.css v1.4.0 크로노그래프 오프닝
+   첫 진입 때 한 번 뜨는 다크 민트 크로노그래프 오프닝. 새 이미지 파일 0개(CSS·SVG·Canvas 코드만).
+   5초에 한 바퀴 도는 아날로그 링·바늘, 느린 후광 회전, 떠오르는 민트·금빛 입자가 무한 루프로 돌고,
+   prefers-reduced-motion: reduce면 모두 정지한다. 오프닝이 떠 있는 동안 배경 스크롤을 잠근다. */
+
+html.fs-open-lock, html.fs-open-lock body { overflow: hidden; }
+
+.fs-open {
+  position: fixed; inset: 0; z-index: 70;
+  display: grid; place-items: center;
+  padding: calc(14px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom));
+  overflow: hidden; isolation: isolate;
+  color: var(--ink, #f1f5f9);
+  background:
+    radial-gradient(ellipse 72% 46% at 50% 30%, rgba(56, 242, 199, .16), rgba(56, 242, 199, 0) 70%),
+    radial-gradient(ellipse 120% 105% at 50% 50%, rgba(0, 0, 0, 0) 44%, rgba(2, 5, 4, .82) 100%),
+    radial-gradient(circle at 50% 30%, #10201d 0%, #0a1513 46%, #050807 100%);
+  -webkit-tap-highlight-color: transparent;
+}
+.fs-open[hidden] { display: none !important; }
+.fs-open.is-in { animation: fs-open-veil .55s ease-out both; }
+.fs-open.is-out { animation: fs-open-out .34s ease-in both; pointer-events: none; }
+
+/* ---------- 하늘: 회전 빛살 · 민트 번짐 · 입자 · 비네팅 ---------- */
+.fs-open-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.fs-open-rays {
+  position: absolute; left: 50%; top: 30%; width: min(150vmax, 1040px); aspect-ratio: 1;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(56, 242, 199, .10) 0deg 2.5deg, rgba(56, 242, 199, 0) 2.5deg 30deg);
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, .95) 0%, rgba(0, 0, 0, .32) 34%, transparent 66%);
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, .95) 0%, rgba(0, 0, 0, .32) 34%, transparent 66%);
+  animation: fs-open-spin 60s linear infinite;
+}
+.fs-open-glow {
+  position: absolute; left: 50%; top: 30%; width: min(124vw, 760px); aspect-ratio: 1;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 242, 199, .24) 0%, rgba(56, 242, 199, .08) 36%, rgba(56, 242, 199, 0) 66%);
+  animation: fs-open-glowpulse 5s ease-in-out infinite;
+}
+.fs-open-dust { position: absolute; inset: 0; }
+.fs-open-mote {
+  position: absolute; left: var(--x); top: var(--y); width: var(--s, 5px); height: var(--s, 5px);
+  border-radius: 50%; opacity: .72;
+  animation: fs-open-drift var(--d, 9s) linear var(--t, 0s) infinite;
+}
+.fs-open-mote--mint {
+  background: radial-gradient(circle at 35% 35%, #eafff9 0%, #38f2c7 55%, rgba(56, 242, 199, 0) 100%);
+  box-shadow: 0 0 8px rgba(56, 242, 199, .8);
+}
+.fs-open-mote--gold {
+  background: radial-gradient(circle at 35% 35%, #fff8d8 0%, #ffd76a 55%, rgba(255, 215, 106, 0) 100%);
+  box-shadow: 0 0 8px rgba(255, 215, 106, .75);
+}
+.fs-open-vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 118% 100% at 50% 44%, rgba(0, 0, 0, 0) 48%, rgba(1, 4, 3, .82) 100%);
+}
+
+/* ---------- 카드 ---------- */
+.fs-open-card {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: clamp(5px, 1.3vh, 11px);
+  width: min(100%, 420px);
+  max-height: 100%;
+}
+.fs-open.is-in .fs-open-card { animation: fs-open-rise .8s cubic-bezier(.2, .9, .25, 1.12) both; }
+
+/* ---------- 아날로그 크로노그래프 링 ---------- */
+.fs-open-dial {
+  position: relative; width: clamp(150px, 42vw, 196px); aspect-ratio: 1;
+  margin-bottom: clamp(0px, .6vh, 6px);
+}
+.fs-open-halo {
+  position: absolute; left: 50%; top: 50%; width: 128%; aspect-ratio: 1;
+  transform: translate(-50%, -50%); border-radius: 50%; opacity: .85;
+  background: conic-gradient(from 0deg, rgba(56, 242, 199, 0) 0deg, rgba(56, 242, 199, .5) 34deg, rgba(56, 242, 199, 0) 78deg, rgba(56, 242, 199, 0) 180deg, rgba(255, 215, 106, .34) 222deg, rgba(255, 215, 106, 0) 262deg, rgba(56, 242, 199, 0) 360deg);
+  filter: blur(8px);
+  -webkit-mask-image: radial-gradient(circle, transparent 40%, #000 56%, transparent 82%);
+  mask-image: radial-gradient(circle, transparent 40%, #000 56%, transparent 82%);
+  animation: fs-open-turn 15s linear infinite;
+}
+.fs-open-face { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fs-open-bezel { fill: none; stroke: rgba(56, 242, 199, .34); stroke-width: 1.6; filter: drop-shadow(0 0 8px rgba(56, 242, 199, .35)); }
+.fs-open-groove { fill: rgba(6, 14, 12, .55); stroke: rgba(255, 255, 255, .08); stroke-width: 1; }
+.fs-open-tick { stroke: rgba(255, 255, 255, .26); stroke-width: 1.1; stroke-linecap: round; }
+.fs-open-tick--major { stroke: rgba(56, 242, 199, .78); stroke-width: 1.9; }
+.fs-open-tick--gold { stroke: #ffd76a; stroke-width: 2.3; filter: drop-shadow(0 0 4px rgba(255, 215, 106, .85)); }
+.fs-open-arc-track { fill: none; stroke: rgba(255, 255, 255, .08); stroke-width: 3; stroke-linecap: round; }
+.fs-open-arc {
+  fill: none; stroke: #38f2c7; stroke-width: 3.4; stroke-linecap: round;
+  stroke-dasharray: 653.45; stroke-dashoffset: 653.45;
+  filter: drop-shadow(0 0 6px rgba(56, 242, 199, .75));
+  animation: fs-open-arc 5s linear infinite;
+}
+.fs-open-hand { transform-box: view-box; transform-origin: 50% 50%; animation: fs-open-sweep 5s linear infinite; }
+.fs-open-hand line { stroke: #eafff9; stroke-width: 2.2; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(56, 242, 199, .9)); }
+.fs-open-hand circle { fill: #ffd76a; filter: drop-shadow(0 0 7px rgba(255, 215, 106, .95)); }
+.fs-open-cap { fill: #0b1513; stroke: #38f2c7; stroke-width: 2.2; }
+.fs-open-num {
+  fill: rgba(56, 242, 199, .8); font-size: 12.5px; font-weight: 800; letter-spacing: .14em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.fs-open-spark {
+  position: absolute; width: 12px; height: 12px; z-index: 3; background: #ffd76a;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  filter: drop-shadow(0 0 6px rgba(255, 215, 106, .9));
+  animation: fs-open-twinkle 2.6s ease-in-out infinite;
+}
+.fs-open-spark--1 { left: 0; top: 34%; animation-delay: -.4s; }
+.fs-open-spark--2 { right: -2%; top: 22%; width: 9px; height: 9px; animation-delay: -1.3s; }
+.fs-open-spark--3 { right: 6%; bottom: 14%; width: 10px; height: 10px; background: #6ff8dd; animation-delay: -2.1s; }
+.fs-open-spark--4 { left: 10%; bottom: 6%; width: 7px; height: 7px; background: #6ff8dd; animation-delay: -1.7s; }
+
+.fs-open-kicker {
+  margin: 0; font-size: clamp(10.5px, 2.9vw, 12px); font-weight: 800; letter-spacing: .26em;
+  text-indent: .26em; color: #38f2c7; text-transform: uppercase;
+}
+.fs-open-title {
+  margin: 0; font-weight: 900; letter-spacing: -.03em; line-height: 1.06;
+  font-size: clamp(36px, 11.5vw, 54px); color: var(--ink, #f1f5f9);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .5), 0 0 24px rgba(56, 242, 199, .28);
+  animation: fs-open-titleshine 5.6s ease-in-out infinite;
+}
+.fs-open-title span { color: #38f2c7; }
+.fs-open-rule { display: flex; align-items: center; gap: 8px; width: min(78%, 240px); color: #38f2c7; }
+.fs-open-rule::before, .fs-open-rule::after {
+  content: ''; flex: 1; height: 1px;
+  background: linear-gradient(90deg, rgba(56, 242, 199, 0), rgba(56, 242, 199, .7), rgba(56, 242, 199, 0));
+}
+.fs-open-rule i {
+  width: 8px; height: 8px; background: #ffd76a; transform: rotate(45deg);
+  box-shadow: 0 0 8px rgba(255, 215, 106, .85);
+}
+.fs-open-sub {
+  margin: 0; font-size: clamp(13.5px, 3.7vw, 16px); line-height: 1.5; font-weight: 700;
+  color: #cfe9e2; max-width: 24em; opacity: .95; word-break: keep-all;
+}
+.fs-open-start {
+  margin-top: clamp(6px, 1.6vh, 14px);
+  min-height: 56px; padding: 0 clamp(30px, 9.5vw, 50px);
+  border: 0; border-radius: 16px;
+  font-family: inherit; font-size: clamp(18px, 5vw, 21px); font-weight: 900; letter-spacing: .01em;
+  color: #04231d; cursor: pointer; touch-action: manipulation;
+  background: linear-gradient(180deg, #6ff8dd 0%, #38f2c7 46%, #17c3a0 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -3px 0 rgba(8, 110, 88, .45), 0 5px 0 #0e7f68, 0 0 0 1.5px rgba(111, 248, 221, .7), 0 12px 26px -8px rgba(56, 242, 199, .6);
+  animation: fs-open-breathe 2.8s ease-in-out infinite;
+}
+.fs-open-start:hover { filter: brightness(1.05); }
+.fs-open-start:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 3px 5px rgba(4, 60, 48, .35), 0 2px 0 #0e7f68, 0 0 0 1.5px rgba(111, 248, 221, .7);
+}
+.fs-open-start:focus-visible, .fs-open-skip:focus-visible, .fs-open-never input:focus-visible {
+  outline: 3px solid #eafff9; outline-offset: 3px;
+}
+.fs-open-foot { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.fs-open-never {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px;
+  font-size: 13.5px; font-weight: 700; color: #a9c9c1; cursor: pointer; touch-action: manipulation;
+}
+.fs-open-never input { width: 18px; height: 18px; margin: 0; accent-color: #38f2c7; }
+.fs-open-skip {
+  min-height: 44px; padding: 0 16px; border: 0; background: none; cursor: pointer; touch-action: manipulation;
+  font-family: inherit; color: #a9c9c1; font-size: 14px; font-weight: 700;
+  text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 4px;
+}
+
+/* ---------- 무한 루프 키프레임 ---------- */
+@keyframes fs-open-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes fs-open-turn { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes fs-open-glowpulse { 0%, 100% { opacity: .7; transform: translate(-50%, -50%) scale(.96); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } }
+@keyframes fs-open-sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes fs-open-arc { from { stroke-dashoffset: 653.45; } to { stroke-dashoffset: 0; } }
+@keyframes fs-open-twinkle {
+  0%, 100% { opacity: .25; transform: scale(.6) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(45deg); }
+}
+@keyframes fs-open-titleshine {
+  0%, 100% { text-shadow: 0 2px 0 rgba(0, 0, 0, .5), 0 0 16px rgba(56, 242, 199, .16); }
+  50% { text-shadow: 0 2px 0 rgba(0, 0, 0, .5), 0 0 28px rgba(56, 242, 199, .5); }
+}
+@keyframes fs-open-breathe {
+  0%, 100% { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -3px 0 rgba(8, 110, 88, .45), 0 5px 0 #0e7f68, 0 0 0 1.5px rgba(111, 248, 221, .7), 0 12px 26px -8px rgba(56, 242, 199, .5); }
+  50% { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -3px 0 rgba(8, 110, 88, .45), 0 6px 0 #0e7f68, 0 0 0 1.5px #9ffce8, 0 16px 34px -6px rgba(56, 242, 199, .82); }
+}
+@keyframes fs-open-drift {
+  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(.6); }
+  18% { opacity: .9; }
+  72% { opacity: .66; }
+  100% { opacity: 0; transform: translate3d(var(--dx, 12px), -96px, 0) scale(1.15); }
+}
+@keyframes fs-open-veil { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fs-open-rise { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes fs-open-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.035); } }
+
+/* 아주 낮은 가로 화면(가로 폰 등): 문양을 줄여 잘림 없이 */
+@media (max-height: 620px) {
+  .fs-open { padding-top: 8px; padding-bottom: 8px; }
+  .fs-open-card { gap: 2px; }
+  .fs-open-dial { width: 112px; }
+  .fs-open-title { font-size: clamp(26px, 8vh, 38px); }
+  .fs-open-start { min-height: 48px; margin-top: 4px; }
+  .fs-open-never, .fs-open-skip { min-height: 38px; }
+}
+@media (max-height: 560px) {
+  .fs-open-dial { width: 86px; }
+  .fs-open-sub { font-size: 13px; }
+}
+
+/* 움직임 줄이기: 무한 루프·등장 모션 모두 정지(입자는 제자리에 옅게 남는다) */
+@media (prefers-reduced-motion: reduce) {
+  .fs-open, .fs-open *, .fs-open *::before, .fs-open *::after {
+    animation: none !important; transition: none !important;
+  }
+  .fs-open-arc { stroke-dashoffset: 380; }
+  .fs-open.is-out { display: none; }
+}

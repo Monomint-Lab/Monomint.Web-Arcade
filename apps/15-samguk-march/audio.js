@@ -1,4 +1,4 @@
-/* MonoMint · NO.15 삼국 대행진 — Audio engine (v1.23.0)
+/* MonoMint · NO.15 삼국 대행진 — Audio engine (v1.35.0)
    Web Audio API runtime synthesis only. No external WAV/MP3 files, 0 dependencies.
    The mute flag lives in the game's own record (monomint.samguk.v1); this
    module only follows whatever value game.js hands it. Battle sounds are
@@ -16,6 +16,8 @@
   var master = null;
   var muted = false;
   var last = {};
+  var away = false;            // the page is in the background: nothing sounds
+  var LEVEL = 0.45;            // v1.35.0: louder than 0.28 for phone speakers, with a limiter after it
 
   function getContext() {
     if (!ctx) {
@@ -23,19 +25,26 @@
       if (!AudioCtx) return null;
       ctx = new AudioCtx();
       master = ctx.createGain();
-      master.gain.setValueAtTime(muted ? 0 : 0.28, ctx.currentTime);
-      master.connect(ctx.destination);
+      master.gain.setValueAtTime(muted ? 0 : LEVEL, ctx.currentTime);
+      var limit = ctx.createDynamicsCompressor();
+      limit.threshold.value = -10; limit.ratio.value = 12; limit.attack.value = 0.003;
+      master.connect(limit);
+      limit.connect(ctx.destination);
+      ctx.onstatechange = sync;
     }
     return ctx;
   }
 
   function unlock() {
+    if (away) return;
     var c = getContext();
-    if (c && c.state === 'suspended') c.resume();
+    if (!c) return;
+    if (c.state !== 'running' && c.state !== 'closed') { var p = c.resume(); if (p && p.then) p.then(sync, function () {}); }
+    else sync();
   }
 
   function tone(freq, duration, type, gain, rampTo, delay) {
-    if (muted) return;
+    if (muted || away) return;
     var c = getContext();
     if (!c || !master) return;
     var at = c.currentTime + (delay || 0);
@@ -55,7 +64,7 @@
   /* a short burst of filtered noise: the thud under a blow */
   var noiseBuf = null;
   function noise(duration, gain, cutoff, delay) {
-    if (muted) return;
+    if (muted || away) return;
     var c = getContext();
     if (!c || !master) return;
     if (!noiseBuf) {
@@ -86,12 +95,132 @@
     return true;
   }
 
+  /* ---------- v1.35.0 background music: two synthesized loops, no audio files ----------
+     Notes are MIDI numbers, one per eighth note, eight bars each; 0 is a rest. */
+  var SONGS = {
+    lobby: {
+      bpm: 84, lead: 'triangle', leadGain: 0.11, hold: 2.4, bassType: 'sine', bassGain: 0.13,
+      melody: [
+        74, 0, 76, 79, 0, 76, 74, 0,   71, 0, 74, 0, 69, 0, 0, 0,
+        67, 0, 69, 71, 0, 74, 71, 0,   69, 0, 0, 0, 0, 0, 64, 67,
+        74, 0, 76, 79, 0, 81, 79, 0,   76, 0, 74, 0, 71, 0, 0, 0,
+        69, 0, 71, 74, 0, 71, 69, 0,   67, 0, 0, 0, 0, 0, 0, 0
+      ],
+      bass: [43, 50, 40, 47, 36, 43, 38, 45]       // two per bar pair, on beats 1 and 3
+    },
+    battle: {
+      bpm: 132, lead: 'square', leadGain: 0.05, hold: 1.5, bassType: 'sawtooth', bassGain: 0.07, drums: true,
+      melody: [
+        69, 0, 69, 72, 74, 0, 72, 69,   76, 0, 74, 72, 74, 0, 0, 0,
+        69, 0, 69, 72, 74, 0, 76, 79,   81, 0, 79, 76, 74, 0, 0, 0,
+        81, 81, 0, 79, 76, 0, 74, 76,   79, 0, 76, 74, 72, 0, 0, 0,
+        74, 0, 72, 69, 72, 0, 74, 76,   69, 0, 0, 67, 69, 0, 0, 0
+      ],
+      bass: [45, 45, 41, 43, 45, 48, 43, 45]       // one per bar, pulsing
+    }
+  };
+  var want = null, playing = null, bus = null, timer = null, step = 0, nextAt = 0, wait = 0;
+
+  function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  function voice(freq, at, duration, type, gain, rampTo) {
+    var osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, at);
+    if (rampTo) osc.frequency.exponentialRampToValueAtTime(rampTo, at + duration);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(gain, at + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+    osc.connect(g); g.connect(bus);
+    osc.start(at);
+    osc.stop(at + duration + 0.02);
+  }
+
+  function playStep(song, i, at, len) {
+    var bar = Math.floor(i / 8), beat = i % 8, note = song.melody[i];
+    if (note) voice(hz(note), at, len * song.hold, song.lead, song.leadGain);
+    if (song.drums) {
+      voice(hz(song.bass[bar]) * (beat % 4 === 3 ? 2 : 1), at, len * 0.8, song.bassType, song.bassGain);
+      if (beat === 0 || beat === 4) voice(120, at, 0.16, 'sine', 0.3, 45);     // war drum
+      if (beat === 2 || beat === 6 || (bar === 7 && beat > 3)) voice(330, at, 0.07, 'triangle', 0.09, 160);
+    } else if (beat === 0 || beat === 4) {
+      var root = song.bass[bar];
+      voice(hz(beat ? root + 7 : root), at, len * 4, song.bassType, song.bassGain);
+    }
+  }
+
+  function schedule() {
+    if (!playing) return;
+    var song = SONGS[playing], len = 30 / song.bpm;
+    if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.05;   // a slow timer never piles notes up
+    while (nextAt < ctx.currentTime + 0.35) {
+      playStep(song, step, nextAt, len);
+      step = (step + 1) % song.melody.length;
+      nextAt += len;
+    }
+  }
+
+  function stopSong() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (bus) {
+      var old = bus;
+      old.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
+      setTimeout(function () { old.disconnect(); }, 500);
+      bus = null;
+    }
+    playing = null;
+  }
+
+  /* what should be heard now: nothing while muted, hidden or before the first touch */
+  function sync() {
+    var should = (!muted && !away && ctx && ctx.state === 'running') ? want : null;
+    if (should === playing) return;
+    stopSong();
+    if (!should) return;
+    playing = should;
+    bus = ctx.createGain();
+    bus.gain.setValueAtTime(0.7, ctx.currentTime);
+    bus.connect(master);
+    step = 0;
+    nextAt = ctx.currentTime + 0.05 + wait;
+    wait = 0;
+    schedule();
+    timer = setInterval(schedule, 100);
+  }
+
+  function setAway(val) {
+    away = !!val;
+    sync();
+    if (!ctx) return;
+    if (away) { var s = ctx.suspend(); if (s && s.catch) s.catch(function () {}); }
+    else if (!muted) unlock();
+  }
+
+  if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+    away = document.hidden;
+    document.addEventListener('visibilitychange', function () { setAway(document.hidden); });
+    window.addEventListener('pagehide', function () { setAway(true); });
+    window.addEventListener('pageshow', function () { setAway(document.hidden); });
+    /* browsers only allow sound after a touch or a key */
+    ['pointerup', 'click', 'keydown'].forEach(function (type) {
+      document.addEventListener(type, function () { if (!muted) unlock(); }, true);
+    });
+  }
+
   return {
     unlock: unlock,
+    /* 'lobby' | 'battle' | null; `delay` seconds leaves room for the win or lose jingle */
+    music: function (name, delay) {
+      if (name === want) return;
+      want = name; wait = delay || 0;
+      sync();
+    },
+    info: function () { return { state: ctx ? ctx.state : 'none', want: want, playing: playing, muted: muted, away: away }; },
     isMuted: function () { return muted; },
     setMuted: function (val) {
       muted = !!val;
-      if (master && ctx) master.gain.setValueAtTime(muted ? 0 : 0.28, ctx.currentTime);
+      if (master && ctx) master.gain.setValueAtTime(muted ? 0 : LEVEL, ctx.currentTime);
+      sync();
       return muted;
     },
 

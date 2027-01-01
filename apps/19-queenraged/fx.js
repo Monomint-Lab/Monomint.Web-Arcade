@@ -57,38 +57,38 @@
 
   var LINES = {
     ko: {
-      miss: ['풉, 거길요?', '어머, 손이 미끄러졌나 봐~', '저는 거기 안 살아요.', '괜찮아요, 귀여웠어요. 풉.', '그 칸이 뭘 잘못했길래?', '하트 하나 잘 먹을게요.'],
-      out: ['다 드셨네~ 처음부터 모실게요.', '하트 리필은 셀프랍니다.'],
-      combo: ['어? 잠깐, 왜 잘해?', '흥, 운이 좋으시네.', '누가 답 알려줬죠?', '그만 맞혀요, 킹받게.'],
-      last: ['설마… 설마 다 푸는 거예요?', '마지막 칸, 손 떨리죠?', '거기 말고 딴 데 둬요. 제발.'],
-      hint: ['어머, 도와 드려요~?', '혼자서는 좀 힘드셨구나.'],
-      perfect: ['완벽하다니… 분해!', '실수도 힌트도 없어? 말도 안 돼.'],
-      clean: ['실수는 없었네… 힌트 덕이겠죠!', '흥, 힌트 값은 하셨네.'],
-      done: ['풀긴 풀었네요. 겨우.', '이번만 왕관 드릴게요.'],
-      idle: ['오늘 판, 쉬울 것 같죠? 착각이에요.', '어디 한번 둬 보시죠.', '저는 구경만 할게요. 진짜로요.'],
-      hesitate: ['…주무세요?', '고민이 길면 왕관이 녹아요.', '시계는 안 멈춰요~'],
-      mark: ['× 치는 건 쉽죠.', '지우개 준비해 둘게요.', '흠, 조심스럽네.'],
-      place: ['어머, 거기?', '…운이 좋았네요.', '왕관이 어울리긴 하네.'],
-      danger: ['하트 하나 남았어요. 두근두근~', '한 번만 더 틀려 봐요. 제발.', '마지막 하트, 맛있겠다.'],
-      tip: ['팁: 줄·열·색마다 왕관은 딱 하나.', '팁: 왕관끼리는 대각선으로도 붙으면 안 돼요.', '팁: 칸이 적은 색 구역부터 보세요.', '팁: 빈 칸에서 끌면 ×가 한 번에 칠해져요.', '팁: 한 색이 한 줄 안에만 있으면, 그 줄 나머지는 ×.'],
-      head: { perfect: '퍼펙트 대관식!', clean: '무실수 클리어!', done: '왕관 획득!' },
+      miss: ['풉, 거길? ㅋㅋ', '어이, 손이 미끄러졌나 봐~', '난 거기 안 살거든?', '귀엽긴 한데... 틀렸어 ㅋ', '그 칸이 뭘 잘못했길래?', '하트 하나 냠냠 ㅋ'],
+      out: ['하트 다 먹었네~ 처음부터 어때?', '하트 리필은 셀프야 ㅋㅋ'],
+      combo: ['어? 잠깐, 왜 잘해?', '흥, 운 좋은 거지 뭐.', '누가 답 알려줬어?!', '그만 맞혀, 킹받게 ㅋㅋ'],
+      last: ['설마… 진짜 다 푸는 거야?', '마지막 칸, 손 떨리지?', '거기 말고 딴 데 둬. 제발 ㅋ'],
+      hint: ['어머, 도와 달라고~? ㅋ', '혼자선 좀 힘들었나 봐?'],
+      perfect: ['완벽하다니… 진짜 분해!', '실수도 힌트도 없어? 말도 안 돼 ㅋ'],
+      clean: ['실수는 없었네… 힌트 덕이지!', '흥, 힌트는 좀 썼네 ㅋ'],
+      done: ['풀긴 풀었네. 겨우 ㅋ', '이번만 왕관 줄게.'],
+      idle: ['오늘 판 쉽다고? 응~ 착각이야.', '한번 둬 봐 ㅋ', '나? 그냥 구경만 할 건데? 진짜로.'],
+      hesitate: ['…자고 있어?', '고민 길면 왕관 녹아 ㅋ', '시계는 안 멈춘다구~'],
+      mark: ['× 치는 건 쉽지 ㅋ', '지우개 준비해 둘게.', '흠, 조심스러운데?'],
+      place: ['어머, 거기? ㅋ', '…운 좋았네.', '왕관은 좀 어울리네.'],
+      danger: ['하트 하나 남았다? 두근두근~', '한 번만 더 틀려 봐 ㅋ', '마지막 하트, 냠냠할까?'],
+      tip: ['팁: 줄·열·색마다 왕관은 딱 하나!', '팁: 왕관끼리 대각선으로 붙어도 안 돼!', '팁: 칸 적은 색 구역부터 보면 편해.', '팁: 빈칸 끌면 ×가 한 번에 그어져!', '팁: 한 색이 한 줄에만 있으면 그 줄 나머지는 ×!'],
+      head: { perfect: '퍼펙트 대관식!', clean: '무실수 클리어!', done: '왕관 겟!' },
       combo_word: ['', '', '좋아!', '미쳤다!']
     },
     en: {
-      miss: ['Pfft. There?', 'Oops, slippery finger~', 'I do not live there.', 'Aww, that was cute.', 'What did that square do to you?', 'Thanks for the heart.'],
-      out: ['All hearts eaten~ From the top!', 'Heart refills are self-service.'],
-      combo: ['Wait, why are you good?', 'Hmph. Lucky.', 'Who told you the answer?', 'Stop being right. Rude.'],
-      last: ['No way... are you finishing?', 'Last one. Hands shaking?', 'Put it anywhere else. Please.'],
-      hint: ['Oh, need a hand~?', 'Too hard on your own, huh.'],
-      perfect: ['Perfect?! I am SO mad.', 'No mistakes, no hints? Illegal.'],
-      clean: ['No mistakes... thanks to hints!', 'Hmph. Hints well spent.'],
-      done: ['You solved it. Barely.', 'Fine, take the crown. Once.'],
-      idle: ['Think today is easy? Cute.', 'Go on, make a move.', 'I am only watching. Really.'],
-      hesitate: ['...Are you asleep?', 'Think too long and the crown melts.', 'The clock does not stop~'],
-      mark: ['Marking × is the easy part.', 'I will keep the eraser ready.', 'Hmm, so careful.'],
-      place: ['Oh? There?', '...Lucky guess.', 'The crown suits you. Barely.'],
-      danger: ['One heart left. How exciting~', 'Miss once more. Please.', 'That last heart looks tasty.'],
-      tip: ['Tip: one crown per row, column and color.', 'Tip: crowns cannot touch, not even diagonally.', 'Tip: start with the smallest color region.', 'Tip: drag from an empty square to mark × in one go.', 'Tip: if a color sits in one row only, × the rest of that row.'],
+      miss: ['Pfft. There? LOL', 'Oops, slippery finger~', 'Yeah, I don\'t live there.', 'Cute... but wrong.', 'What did that square ever do to you?', 'Snack time — thanks for the heart.'],
+      out: ['All hearts eaten~ Wanna go from the top?', 'Heart refills are self-service, hon.'],
+      combo: ['Wait — why are you good at this?', 'Hmph. Pure luck.', 'Who leaked the answers?!', 'Stop being right. So rude.'],
+      last: ['No way... you\'re actually finishing?', 'Last square. Hands shaking yet?', 'Put it somewhere else. Please.'],
+      hint: ['Oh, need a little help~?', 'Too tough all by yourself, huh.'],
+      perfect: ['PERFECT?! I am SO mad.', 'No mistakes and no hints? That\'s illegal.'],
+      clean: ['No mistakes... must be the hints!', 'Hmph. Good thing you had hints.'],
+      done: ['You finished. Barely.', 'Fine, here\'s your crown. Just this once.'],
+      idle: ['Think today\'s easy? Cute.', 'Go on, make a move.', 'Me? Just watching. Really.'],
+      hesitate: ['...Sleeping on me?', 'Think too long and the crown melts~', 'Tick tock, the clock won\'t stop~'],
+      mark: ['Marking × is the easy part.', 'Eraser\'s at the ready.', 'Hmm, careful little thing, aren\'t you?'],
+      place: ['Oh? There? Pfft.', '...Lucky guess.', 'Okay, the crown kind of suits you.'],
+      danger: ['One heart left. Exciting~', 'Miss once more. Go on.', 'Ooh, that last heart looks tasty.'],
+      tip: ['Tip: one crown per row, column and color!', 'Tip: crowns can\'t touch, not even diagonally!', 'Tip: start with the smallest color region.', 'Tip: drag across empty cells to mark × in one go!', 'Tip: color stuck in one row? × the rest of that row!'],
       head: { perfect: 'PERFECT CORONATION!', clean: 'NO-MISS CLEAR!', done: 'CROWNED!' },
       combo_word: ['', '', 'Nice!', 'Insane!']
     }
@@ -173,12 +173,20 @@
 
   var MOOD = { miss: 'laugh', out: 'laugh', combo: 'shock', last: 'shock', hint: 'smug' };
 
+  /* 2.2.0 모찌 흰냥 여왕(코랄 망토 · 윙크): 말풍선 옆 아바타·축하 카드·도발 말풍선에 쓰는 그림.
+     기존 빨간 얼굴 SVG(face)는 여정 왕국 여왕이 없을 때의 대비용으로만 남긴다 */
+  var MOCHI = 'img/mochi-queen-avatar.webp';
+  function mochi(mood) {
+    return '<img class="fx-face q-face-img" src="' + MOCHI + '" alt="" aria-hidden="true" draggable="false" width="192" height="192"' +
+      (mood ? ' data-mood="' + mood + '"' : '') + '>';
+  }
+
   /* 판 바로 위에 잠깐 튀어나오는 말풍선. 한 번에 하나 */
   function queen(kind, lang) {
     var doc = root.document, board = doc.getElementById('board'), box;
     if (!board || hud.el) { return; }  /* 라이브 HUD가 있으면 HUD가 말한다(1.11.0) */
     if (queenEl && queenEl.parentNode) { queenEl.parentNode.removeChild(queenEl); }
-    queenEl = make(doc.body, 'fx-queen', face(MOOD[kind]) + '<p></p>', 1800);
+    queenEl = make(doc.body, 'fx-queen', mochi(MOOD[kind]) + '<p></p>', 1800);
     queenEl.lastChild.textContent = quip(kind, lang);
     /* 난이도 탭·여정 버튼·상태줄은 가리지 않는다: 탭 위(제목 줄)에서 말한다. 탭을 접은 화면은 상태줄 위 */
     var above = doc.getElementById('levels');
@@ -268,7 +276,7 @@
       }
       make(root.document.body, 'fx-rain', s, 1600);
     }
-    var card = make(root.document.body, 'fx-win fx-win--' + tier, face('pout') + '<b></b><p></p>', 1500);
+    var card = make(root.document.body, 'fx-win fx-win--' + tier, (hud.who && hud.who.face ? hud.who.face('win') : mochi('win')) + '<b></b><p></p>', 1500);
     card.childNodes[1].textContent = L.head[tier];
     card.childNodes[2].textContent = quip(tier, o.lang);
     if (tier === 'perfect') { tones([1047, 1319, 1568, 2093, 1568, 2093], 0.08, 'sine', 0.06, 0.22, 0.55); }
@@ -299,8 +307,12 @@
     if (mood === 'win' && !hud.kind) { kind = 'done'; }
     hud.mood = mood;
     hud.el.setAttribute('data-mood', mood);
-    faceEl.innerHTML = hud.who && hud.who.face ? hud.who.face(mood) : face(FACE[mood]);
-    say.textContent = hud.tip ? (LINES[hud.lang] || LINES.ko).tip[hud.tipN % 5] : hudLine(kind);
+    faceEl.innerHTML = hud.who && hud.who.face ? hud.who.face(mood) : mochi(FACE[mood]);
+    faceEl.classList.toggle('q-face-mochi', !(hud.who && hud.who.face));
+    /* 2.1.0 말풍선 짝대기(꼬리)를 위해 글자는 안쪽 span에. span이 없으면 그대로 버튼에 */
+    var inner = say.querySelector('.q-hud-t');
+    var line = hud.tip ? (LINES[hud.lang] || LINES.ko).tip[hud.tipN % 5] : hudLine(kind);
+    if (inner) { inner.textContent = line; } else { say.textContent = line; }
     say.setAttribute('aria-pressed', hud.tip ? 'true' : 'false');
     if (!calm()) { hud.el.classList.remove('q-hud--bump'); void hud.el.offsetWidth; hud.el.classList.add('q-hud--bump'); }
   }
@@ -322,7 +334,9 @@
     root.clearTimeout(hud.tSettle);
     if (!hud.bound) {
       hud.bound = true;
-      el.querySelector('.q-hud-say').addEventListener('click', hudToggle);
+      var sayBtn = el.querySelector('.q-hud-say');
+      if (sayBtn && !sayBtn.querySelector('.q-hud-t')) { sayBtn.innerHTML = '<span class="q-hud-t"></span>'; }
+      sayBtn.addEventListener('click', hudToggle);
       /* 판을 만지기만 해도 망설임은 풀린다 */
       root.document.addEventListener('pointerdown', function () { if (hud.idle) { hud.idle = 0; hudDraw(); } hudPing(); }, true);
     }
@@ -356,7 +370,7 @@
   }
 
   var FX = {
-    correct: correct, mistake: mistake, win: win, hint: hint, reset: reset, skip: skip, face: face,
+    correct: correct, mistake: mistake, win: win, hint: hint, reset: reset, skip: skip, face: face, mochi: mochi, MOCHI: MOCHI,
     hudMount: hudMount, hud: hudEvent, hudMood: hudMood, HUD_IDLE: HUD_IDLE,
     unitCells: unitCells, comboTier: comboTier, comboNotes: comboNotes, queenMoment: queenMoment, winTier: winTier, quip: quip, lines: LINES
   };

@@ -1,0 +1,273 @@
+/* MonoMint · NO.14 딱 맞는 순간 — Opening (v1.3.0)
+   Full-screen first-entry opening: a night-navy sky with a mint halo, a glass
+   dial with a golden timing dot and a breathing mint target arc (painted on
+   <canvas> in opening.js over this CSS gradient), the mint gradient title and
+   a glass dock with 시작하기 / 건너뛰기 / 다시 안 보기. No image files: 0 extra
+   cost, and prefers-reduced-motion stops the loop on one still frame. */
+
+html.op-lock,
+html.op-lock body { overflow: hidden !important; overscroll-behavior: none; }
+html.op-lock body { position: fixed; inset: 0; width: 100%; }
+
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  background-color: #0a0e1c;
+  color: var(--text);
+  -webkit-user-select: none;
+  user-select: none;
+  isolation: isolate;
+}
+
+.op-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 34% at 50% 44%, rgba(124, 245, 176, .16), rgba(124, 245, 176, 0) 70%),
+    radial-gradient(80% 46% at 50% 4%, rgba(92, 104, 220, .34), rgba(92, 104, 220, 0) 72%),
+    radial-gradient(90% 40% at 50% 104%, rgba(255, 190, 80, .16), rgba(255, 190, 80, 0) 70%),
+    linear-gradient(180deg, #0a0d1e 0%, #0e1530 38%, #111a36 58%, #0d1226 78%, #080b16 100%);
+}
+.op-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.op-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(6, 9, 18, .7) 0%, rgba(6, 9, 18, .12) 20%, rgba(6, 9, 18, 0) 36%, rgba(6, 9, 18, 0) 66%, rgba(6, 9, 18, .68) 86%, rgba(6, 9, 18, .94) 100%),
+    radial-gradient(120% 84% at 50% 50%, rgba(6, 9, 18, 0) 56%, rgba(6, 9, 18, .5) 100%);
+}
+
+.op-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  margin: 0 auto;
+  padding: calc(18px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));
+}
+
+.op-top { display: flex; justify-content: center; width: 100%; }
+.op-eyebrow {
+  margin: 0;
+  padding: 5px 14px;
+  border: 1px solid rgba(124, 245, 176, .5);
+  border-radius: 999px;
+  background-color: rgba(14, 24, 36, .78);
+  background-image: linear-gradient(90deg, rgba(124, 245, 176, .18), rgba(255, 216, 77, .12));
+  color: #c8ffe6;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .2em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 6px 16px rgba(4, 6, 16, .45);
+}
+
+.op-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  margin-top: clamp(12px, 5vh, 46px);
+  text-align: center;
+}
+.op-title {
+  margin: 0;
+  padding-bottom: 4px;
+  font-size: clamp(40px, 12.5vw, 66px);
+  font-weight: 900;
+  letter-spacing: -.03em;
+  line-height: 1.04;
+  background: linear-gradient(180deg, #f4fff9 0%, #b7ffdc 28%, #7cf5b0 54%, #3dd39a 80%, #1e9d74 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(8, 48, 36, .6)) drop-shadow(0 0 26px rgba(124, 245, 176, .5));
+}
+.op-sub {
+  margin: 0;
+  padding-left: .34em;
+  color: #8ff7cb;
+  font-size: clamp(11px, 3vw, 13px);
+  font-weight: 900;
+  letter-spacing: .34em;
+  text-shadow: 0 1px 10px rgba(6, 12, 26, .85);
+}
+.op-lead {
+  margin: 10px 0 0;
+  max-width: 310px;
+  color: #eef2ff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.5;
+  text-shadow: 0 1px 10px rgba(6, 10, 24, .9);
+}
+
+.op-flex { flex: 1 1 auto; min-height: 6px; }
+
+.op-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  max-width: 360px;
+  padding: 13px 14px 10px;
+  border: 1px solid rgba(150, 175, 255, .26);
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(32, 42, 74, .82), rgba(13, 18, 36, .9));
+  box-shadow: 0 18px 44px rgba(2, 4, 12, .6), inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -1px 0 rgba(0, 0, 0, .4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+}
+
+.op-start {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background-color: #7cf5b0;
+  background-image: linear-gradient(180deg, #d6fff0 0%, #86f7bd 42%, #43d695 100%);
+  color: #06231a;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: .01em;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 12px 28px rgba(60, 226, 160, .4), 0 3px 0 #1d7a57, inset 0 1px 0 rgba(255, 255, 255, .82);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.op-start::before {
+  content: "";
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 2px;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.op-start:hover { box-shadow: 0 14px 32px rgba(60, 226, 160, .55), 0 3px 0 #1d7a57, inset 0 1px 0 rgba(255, 255, 255, .82); }
+.op-start:active { transform: translateY(1px) scale(.98); }
+
+.op-skip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(190, 210, 255, .28);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .03));
+  color: #eef2ff;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+  -webkit-tap-highlight-color: transparent;
+}
+.op-skip:hover { background: linear-gradient(180deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .06)); }
+.op-skip:active { transform: scale(.97); }
+
+.op-never {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  color: #dfe7ff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.op-never input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1.5px solid rgba(124, 245, 176, .72);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+  cursor: pointer;
+}
+.op-never input:checked {
+  border-color: #b7ffdc;
+  background: linear-gradient(180deg, #d6fff0, #43d695);
+  box-shadow: 0 0 10px rgba(124, 245, 176, .45), inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+.op-never input:checked::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 2.5px;
+  width: 5px;
+  height: 10px;
+  border: solid #06231a;
+  border-width: 0 2.4px 2.4px 0;
+  transform: rotate(42deg);
+}
+
+.op-foot {
+  margin: 0;
+  color: #b6c2e8;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.opening :is(.op-start, .op-skip, .op-never input):focus-visible {
+  outline: 3px solid #ffe066;
+  outline-offset: 3px;
+}
+/* the opening focuses 시작하기 when it appears; no ring until a key is used */
+.opening.op-no-ring :is(.op-start, .op-skip, .op-never input):focus-visible {
+  outline: none;
+}
+
+@media (max-width: 360px) {
+  .op-inner { padding-left: 12px; padding-right: 12px; }
+  .op-title { font-size: 38px; }
+  .op-lead { font-size: 13px; margin-top: 8px; }
+  .op-dock { padding: 11px 12px 8px; gap: 5px; }
+  .op-start { min-height: 52px; font-size: 18px; }
+  .op-foot { font-size: 11px; }
+}
+
+@media (max-height: 620px) {
+  .op-hero { margin-top: 8px; gap: 1px; }
+  .op-lead { margin-top: 6px; }
+  .op-dock { padding: 8px 12px 4px; gap: 2px; }
+  .op-start { min-height: 48px; }
+}
+
+@media (min-width: 900px) {
+  .op-hero { margin-top: clamp(16px, 4.5vh, 36px); }
+  .op-title { font-size: 64px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .op-start { transition: none; }
+}

@@ -222,14 +222,14 @@
     id: 'lumeng', ko: '여몽', en: 'Lu Meng', nation: 'wu', tier: 'hero', cls: 'inf',
     hp: 950, atk: 46, range: 24, rate: 1.3, speed: 32, cost: 300, cd: 17,
     main: { t: 'stun', s: 0.8 }, sub: { t: 'debuff', atk: 0.2, slow: 0, s: 3 },
-    tagKo: '흰 옷 기습', tagEn: 'White-robe ambush',
+    tagKo: '백의도강 기습', tagEn: 'White-robed crossing',
     look: {hair: 'short', beard: 'mustache', eyes: 'normal', hat: 'hood', hoodM: 'white', chest: 'white', robe: 'white', sleeve: 'white', plate: 'steel', sash: 'A', wpn: {t: 'sword'}, hiltM: 'A'}
   },
   {
     id: 'huanggai', ko: '황개', en: 'Huang Gai', nation: 'wu', tier: 'hero', cls: 'guard',
     hp: 1340, atk: 33, range: 24, rate: 1.4, speed: 18, cost: 330, cd: 21,
     main: { t: 'aoe', r: 30 }, sub: { t: 'burn', dps: 15, s: 4 },
-    tagKo: '쇠채찍 고육계', tagEn: 'Iron-whip gambit',
+    tagKo: '쇠채찍 고육계', tagEn: 'Iron-whip self-torture ruse',
     look: {hair: 'short', hairC: '#9A948C', beard: 'long', beardC: '#B8B2AA', eyes: 'fierce', hat: 'helm', helmM: 'iron', helmT: 'A', crest: 'spike', chest: 'A', plate: 'iron', pauldron: 'iron', tasset: 'iron', sleeve: 'a', wpn: {t: 'whip'}}
   },
   {
@@ -258,7 +258,7 @@
     id: 'pangtong', ko: '방통', en: 'Pang Tong', nation: 'shu', tier: 'hero', cls: 'strat',
     hp: 760, atk: 48, range: 120, rate: 1.6, speed: 22, cost: 320, cd: 21,
     main: { t: 'debuff', atk: 0.2, slow: 0.35, s: 3 }, sub: { t: 'aoe', r: 34 },
-    tagKo: '봉추의 연환 계책', tagEn: 'Phoenix chain plan',
+    tagKo: '봉추의 연환계', tagEn: 'Young Phoenix chain stratagem',
     look: {skin: 'tan', hair: 'spiky', beard: 'bristle', beardC: '#2A2018', eyes: 'normal', grin: true, hat: 'hood', hoodM: 'black', chest: 'black', robe: 'black', long: true, sleeve: 'a', sash: 'A', wpn: {t: 'fan'}, fanC: '#6A5A3A'}
   },
   /* ---------- v1.14.0: 나라마다 30명 (전설 3 · 영웅 5 · 희귀 6 · 일반 16), 여성 장수 9명 ---------- */
@@ -399,7 +399,7 @@
     id: 'maliang', ko: '마량', en: 'Ma Liang', nation: 'shu', tier: 'common', cls: 'strat',
     hp: 420, atk: 43, range: 129, rate: 1.8, speed: 22, cost: 230, cd: 13,
     main: { t: 'debuff', atk: 0.18, slow: 0.3, s: 3 }, sub: { t: 'aoe', r: 30 },
-    tagKo: '흰 눈썹 책략', tagEn: 'White Brows plan',
+    tagKo: '백미 책략', tagEn: 'White Brows plan',
     look: {skin: 'fair', hair: 'topknot', hairC: '#7A746C', beard: 'long', beardC: '#7A746C', eyes: 'calm', grin: true, hat: 'band', bandM: 'A', chest: 'white', robe: 'black', long: true, sleeve: 'A', collar: 'gold', sash: 'a', wpn: {t: 'fan'}, fanC: '#C8473A'}
   },
   {
@@ -490,7 +490,7 @@
     id: 'caozhang', ko: '조창', en: 'Cao Zhang', nation: 'wei', tier: 'common', cls: 'inf',
     hp: 1090, atk: 27, range: 20, rate: 0.6, speed: 28, cost: 220, cd: 12,
     main: { t: 'melee' }, sub: { t: 'kb', px: 10 },
-    tagKo: '누런 수염 맹공', tagEn: 'Yellow-beard assault',
+    tagKo: '황수아 맹공', tagEn: 'Yellow-beard assault',
     look: {skin: 'fair', hair: 'topknot', hairC: '#2A2024', beard: 'short', eyes: 'fierce', grin: true, hat: 'band', bandM: 'red', bandGem: 'jade', chest: 'black', plate: 'steel', pauldron: 'iron', tasset: 'iron', sleeve: 'a', cape: 'a', wpn: {t: 'whip'}}
   },
   {
@@ -1505,7 +1505,7 @@
   }
 
   return {
-    VERSION: '1.34.1',
+    VERSION: '1.38.0',
     PALETTE: PALETTE, NATIONS: NATIONS, TIERS: TIERS, CLASSES: CLASSES, COUNTER: COUNTER,
     NATION_BONUS: NATION_BONUS, EFFECT: EFFECT, UNITS: UNITS, BY_ID: BY_ID,
     classMult: classMult, buildFrames: buildFrames, moves: moves, dps: dps,

@@ -37,46 +37,48 @@ LIB_DIRS = (
 )
 
 PAGES = (
-    {"path": "", "label": "/", "pill": "v1.9.23"},
+    {"path": "", "label": "/", "pill": "v1.9.24"},
     {"path": "apps/01-orbit-merge/", "label": "/apps/01-orbit-merge/", "pill": "v1.21.0"},
     {"path": "apps/01-orbit-merge/guide.html", "label": "/apps/01-orbit-merge/guide.html", "pill": "v1.21.0"},
-    {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.3.0"},
-    {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.3.0"},
-    {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.5.3"},
-    {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.5.3"},
-    {"path": "apps/04-quick-decision/lunch-roulette/", "label": "/apps/04-quick-decision/lunch-roulette/", "pill": "v1.5.3"},
-    {"path": "apps/04-quick-decision/weekend-roulette/", "label": "/apps/04-quick-decision/weekend-roulette/", "pill": "v1.5.3"},
-    {"path": "apps/04-quick-decision/yes-or-no-coin/", "label": "/apps/04-quick-decision/yes-or-no-coin/", "pill": "v1.5.3"},
-    {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.4.0"},
-    {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.4.0"},
-    {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.4.0"},
-    {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.4.0"},
-    {"path": "apps/09-mint-runner/", "label": "/apps/09-mint-runner/", "pill": "v1.1.0"},
-    {"path": "apps/09-mint-runner/guide.html", "label": "/apps/09-mint-runner/guide.html", "pill": "v1.1.0"},
+    {"path": "apps/03-five-sec/", "label": "/apps/03-five-sec/", "pill": "v1.4.0"},
+    {"path": "apps/03-five-sec/guide.html", "label": "/apps/03-five-sec/guide.html", "pill": "v1.4.0"},
+    {"path": "apps/04-quick-decision/", "label": "/apps/04-quick-decision/", "pill": "v1.5.4"},
+    {"path": "apps/04-quick-decision/guide.html", "label": "/apps/04-quick-decision/guide.html", "pill": "v1.5.4"},
+    {"path": "apps/04-quick-decision/lunch-roulette/", "label": "/apps/04-quick-decision/lunch-roulette/", "pill": "v1.5.4"},
+    {"path": "apps/04-quick-decision/weekend-roulette/", "label": "/apps/04-quick-decision/weekend-roulette/", "pill": "v1.5.4"},
+    {"path": "apps/04-quick-decision/yes-or-no-coin/", "label": "/apps/04-quick-decision/yes-or-no-coin/", "pill": "v1.5.4"},
+    {"path": "apps/07-sequence-memory/", "label": "/apps/07-sequence-memory/", "pill": "v1.5.0"},
+    {"path": "apps/07-sequence-memory/guide.html", "label": "/apps/07-sequence-memory/guide.html", "pill": "v1.5.0"},
+    {"path": "apps/08-dodge-rush/", "label": "/apps/08-dodge-rush/", "pill": "v1.5.0"},
+    {"path": "apps/08-dodge-rush/guide.html", "label": "/apps/08-dodge-rush/guide.html", "pill": "v1.5.0"},
+    {"path": "apps/09-mint-runner/", "label": "/apps/09-mint-runner/", "pill": "v1.2.0"},
+    {"path": "apps/09-mint-runner/guide.html", "label": "/apps/09-mint-runner/guide.html", "pill": "v1.2.0"},
     {"path": "apps/10-perfect-circle/", "label": "/apps/10-perfect-circle/", "pill": "v1.2.1"},
     {"path": "apps/10-perfect-circle/guide.html", "label": "/apps/10-perfect-circle/guide.html", "pill": "v1.2.1"},
-    {"path": "apps/11-chosung-speed/", "label": "/apps/11-chosung-speed/", "pill": "v1.1.0"},
-    {"path": "apps/11-chosung-speed/guide.html", "label": "/apps/11-chosung-speed/guide.html", "pill": "v1.1.0"},
-    {"path": "apps/12-odd-color/", "label": "/apps/12-odd-color/", "pill": "v2.2.1"},
-    {"path": "apps/12-odd-color/guide.html", "label": "/apps/12-odd-color/guide.html", "pill": "v2.2.1"},
-    {"path": "apps/13-perfect-tower/", "label": "/apps/13-perfect-tower/", "pill": "v1.3.0"},
-    {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.3.0"},
-    {"path": "apps/14-perfect-moment/", "label": "/apps/14-perfect-moment/", "pill": "v1.2.0"},
-    {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.2.0"},
-    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.34.1"},
-    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.34.1"},
+    {"path": "apps/11-chosung-speed/", "label": "/apps/11-chosung-speed/", "pill": "v1.2.0"},
+    {"path": "apps/11-chosung-speed/guide.html", "label": "/apps/11-chosung-speed/guide.html", "pill": "v1.2.0"},
+    {"path": "apps/12-odd-color/", "label": "/apps/12-odd-color/", "pill": "v2.3.1"},
+    {"path": "apps/12-odd-color/guide.html", "label": "/apps/12-odd-color/guide.html", "pill": "v2.3.1"},
+    {"path": "apps/13-perfect-tower/", "label": "/apps/13-perfect-tower/", "pill": "v1.4.0"},
+    {"path": "apps/13-perfect-tower/guide.html", "label": "/apps/13-perfect-tower/guide.html", "pill": "v1.4.0"},
+    {"path": "apps/14-perfect-moment/", "label": "/apps/14-perfect-moment/", "pill": "v1.3.1"},
+    {"path": "apps/14-perfect-moment/guide.html", "label": "/apps/14-perfect-moment/guide.html", "pill": "v1.3.1"},
+    {"path": "apps/15-samguk-march/", "label": "/apps/15-samguk-march/", "pill": "v1.38.0"},
+    {"path": "apps/15-samguk-march/guide.html", "label": "/apps/15-samguk-march/guide.html", "pill": "v1.38.0"},
     {"path": "apps/16-card-album/", "label": "/apps/16-card-album/", "pill": "v2.16.0"},
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.16.0"},
-    {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.0.1"},
-    {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.0.1"},
+    {"path": "apps/17-moonlit-parry/", "label": "/apps/17-moonlit-parry/", "pill": "v2.1.0"},
+    {"path": "apps/17-moonlit-parry/guide.html", "label": "/apps/17-moonlit-parry/guide.html", "pill": "v2.1.0"},
+    {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.1.0"},
+    {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.1.0"},
     {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v2.3.0"},
     {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v2.3.0"},
     {"path": "apps/20-pushover/", "label": "/apps/20-pushover/", "pill": "v1.19.0"},
     {"path": "apps/20-pushover/guide.html", "label": "/apps/20-pushover/guide.html", "pill": "v1.19.0"},
     {"path": "apps/21-cat-box/", "label": "/apps/21-cat-box/", "pill": "v1.3.0"},
     {"path": "apps/21-cat-box/guide.html", "label": "/apps/21-cat-box/guide.html", "pill": "v1.3.0"},
-    {"path": "apps/23-mochi-drop/", "label": "/apps/23-mochi-drop/", "pill": "v0.3.0"},
-    {"path": "apps/23-mochi-drop/guide.html", "label": "/apps/23-mochi-drop/guide.html", "pill": "v0.3.0"},
+    {"path": "apps/23-mochi-drop/", "label": "/apps/23-mochi-drop/", "pill": "v0.4.0"},
+    {"path": "apps/23-mochi-drop/guide.html", "label": "/apps/23-mochi-drop/guide.html", "pill": "v0.4.0"},
 
     {"path": "privacy.html", "label": "/privacy.html", "pill": "v1.9.2"},
     {"path": "terms.html", "label": "/terms.html", "pill": "v1.9.2"},
@@ -408,6 +410,42 @@ JS_RUNNER_SCENE = r"""
 }
 """
 
+# v1.2.0: 09 첫 진입 오프닝(전체 화면 무한 루프) 상태 — 열림·장면 요소·스크롤 잠금·버튼 44px·문구.
+JS_RUNNER_OPENING = r"""
+() => {
+  const o = window.RunnerOpening;
+  const el = document.getElementById('opening');
+  const vis = el ? !el.hidden && getComputedStyle(el).display !== 'none' : false;
+  const box = el ? el.getBoundingClientRect() : {width: 0, height: 0};
+  const rect = id => { const e = document.getElementById(id); if (!e) return [0, 0]; const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
+  const txt = id => { const e = document.getElementById(id); return e ? e.textContent.trim() : null; };
+  return {api: !!o, visible: vis, w: Math.round(box.width), h: Math.round(box.height),
+          reduced: o ? o.reduced : null, alive: o ? o.alive : null, t: o ? Math.round(o.t * 100) / 100 : 0,
+          stars: o ? o.stars : 0, dust: o ? o.dust : 0, clouds: o ? o.clouds : 0, trees: o ? o.trees : 0,
+          start: rect('opStart'), skip: rect('opSkip'),
+          locked: document.documentElement.classList.contains('rn-open-lock'),
+          inert: !!document.querySelector('.app') && document.querySelector('.app').hasAttribute('inert'),
+          sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, vw: innerWidth, vh: innerHeight,
+          title: txt('opTitle'), startText: txt('opStart'), skipText: txt('opSkip'),
+          hangul: ((el && el.innerText) || '').match(/[\uac00-\ud7a3]/g) ? ((el.innerText.match(/[\uac00-\ud7a3]/g)) || []).length : 0,
+          seen: (function(){ try { return localStorage.getItem('monomint.runner.open'); } catch(e){ return null; } })()};
+}
+"""
+
+# v1.2.0 소리 가드: AudioContext 생성 횟수를 센다(손대기 전·음소거 상태에서 0회인지).
+JS_AC_COUNT = r"""
+(() => {
+  window.__acCount = 0;
+  const Orig = window.AudioContext || window.webkitAudioContext;
+  if (Orig) {
+    function Counted() { window.__acCount += 1; return new Orig(); }
+    Counted.prototype = Orig.prototype;
+    window.AudioContext = Counted;
+    window.webkitAudioContext = Counted;
+  }
+})();
+"""
+
 CIRCLE_PATH = "apps/10-perfect-circle/"
 CIRCLE_WAIT_MS = 8000
 
@@ -434,11 +472,46 @@ JS_CHOSUNG = r"""
   const tiles = document.querySelectorAll('#tiles .tile').length;
   return {state: c.state, left: c.left, score: c.score, combo: c.combo, topic: c.topic,
           cho: c.cho, word: c.word, passes: c.passes, missed: c.missed, best: c.best,
-          plays: c.plays, total: c.total, lit: c.lit, tiles: tiles,
+          plays: c.plays, total: c.total, lit: c.lit, tiles: tiles, bgm: c.bgm, muted: c.muted,
           panel: !!rp && !rp.hidden,
           value: document.getElementById('answerIn') ? document.getElementById('answerIn').value : null,
           resultScore: document.getElementById('resultScore') ? document.getElementById('resultScore').textContent.trim() : null};
 }
+"""
+
+# v1.2.0: 11 첫 진입 오프닝(전체 화면 무한 루프) 상태 — 열림·자모 카드 8·빛가루·스크롤 잠금·버튼 44px·문구.
+JS_CHOSUNG_OPENING = r"""
+() => {
+  const o = document.getElementById('opening');
+  const op = window.ChosungOpening;
+  if (!o || !op) return null;
+  const st = document.getElementById('openStart').getBoundingClientRect();
+  const sk = document.getElementById('openSkip').getBoundingClientRect();
+  const app = document.querySelector('.app');
+  return {open: op.isOpen(), hidden: o.hidden, cards: op.cards, dust: op.dust,
+    sw: o.scrollWidth, sh: o.scrollHeight, vw: innerWidth, vh: innerHeight,
+    startH: Math.round(st.height), skipH: Math.round(sk.height), skipW: Math.round(sk.width),
+    locked: document.documentElement.classList.contains('cs-open-lock'),
+    inert: !!app && app.hasAttribute('inert'),
+    title: document.getElementById('openTitle').textContent.trim(),
+    startText: document.getElementById('openStart').textContent.trim(),
+    skipText: document.getElementById('openSkip').textContent.trim(),
+    neverText: document.querySelector('#openNever + span') ? document.querySelector('#openNever + span').textContent.trim() : ''};
+}
+"""
+
+# v1.2.0 소리 가드: AudioContext 생성 횟수를 센다(손대기 전·음소거 상태에서 0회인지).
+JS_AC_COUNT = r"""
+(() => {
+  window.__acCount = 0;
+  const Orig = window.AudioContext || window.webkitAudioContext;
+  if (Orig) {
+    function Counted() { window.__acCount += 1; return new Orig(); }
+    Counted.prototype = Orig.prototype;
+    window.AudioContext = Counted;
+    window.webkitAudioContext = Counted;
+  }
+})();
 """
 
 ODD_PATH = "apps/12-odd-color/"
@@ -463,6 +536,77 @@ JS_ODD = r"""
 
 TOWER_PATH = "apps/13-perfect-tower/"
 
+JS_TOWER_OPENING = r"""
+() => {
+  const o = window.__towerOpening;
+  const el = document.getElementById('opening');
+  const vis = el ? !el.hidden && getComputedStyle(el).display !== 'none' : false;
+  const box = el ? el.getBoundingClientRect() : {width: 0, height: 0};
+  const sb = document.getElementById('opStart');
+  const sbr = sb ? sb.getBoundingClientRect() : {width: 0, height: 0};
+  return {api: !!o, visible: vis, w: Math.round(box.width), h: Math.round(box.height),
+          reduced: o ? o.reduced : null, alive: o ? o.alive : null, slabs: o ? o.slabs : 0,
+          dust: o ? o.dust : 0, clouds: o ? o.clouds : 0, t: o ? o.t : 0,
+          startW: Math.round(sbr.width), startH: Math.round(sbr.height),
+          locked: document.documentElement.classList.contains('op-lock'),
+          seen: (function(){ try { return localStorage.getItem('mm.kit.13-tower.open'); } catch(e){ return null; } })()};
+}
+"""
+
+# NO.17 달빛 슬래시 (v2.1.0): first-entry opening + audio guards.
+MOONLIT_PATH = "apps/17-moonlit-parry/"
+
+JS_MOONLIT_OPENING = r"""
+() => {
+  const o = window.__moonOpening;
+  const el = document.getElementById('opening');
+  const vis = el ? !el.hidden && getComputedStyle(el).display !== 'none' : false;
+  const box = el ? el.getBoundingClientRect() : {width: 0, height: 0};
+  const sb = document.getElementById('opStart');
+  const sbr = sb ? sb.getBoundingClientRect() : {width: 0, height: 0};
+  return {api: !!o, visible: vis, w: Math.round(box.width), h: Math.round(box.height),
+          reduced: o ? o.reduced : null, alive: o ? o.alive : null, t: o ? Math.round(o.t * 10) / 10 : 0,
+          stars: o ? o.stars : 0, dust: o ? o.dust : 0, petals: o ? o.petals : 0, clouds: o ? o.clouds : 0,
+          slashes: o ? o.slashes : 0, ridges: o ? o.ridges : 0, moon: o ? Math.round(o.moon) : 0,
+          startW: Math.round(sbr.width), startH: Math.round(sbr.height),
+          locked: document.documentElement.classList.contains('op-lock'),
+          seen: (function(){ try { return localStorage.getItem('mm.kit.17-moonlit.open'); } catch(e){ return null; } })()};
+}
+"""
+
+JS_MOONLIT_OP_BTNS = r"""
+() => {
+  const r = el => { if (!el) return {w: 0, h: 0}; const b = el.getBoundingClientRect(); return {w: Math.round(b.width), h: Math.round(b.height)}; };
+  const s = r(document.getElementById('opStart')), k = r(document.getElementById('opSkip')), n = r(document.querySelector('.op-never'));
+  return {startW: s.w, startH: s.h, skipW: k.w, skipH: k.h, neverW: n.w, neverH: n.h};
+}
+"""
+
+# NO.18 시그널 경매전 (v1.1.0): first-entry opening + audio guards.
+AUCTION_PATH = "apps/18-signal-auction/"
+AUCTION_OPEN_KEY = "mm.kit.18-signal-auction.open"
+
+JS_AUCTION_OPENING = r"""
+() => {
+  const o = window.__auctionOpening;
+  const el = document.getElementById('opening');
+  const vis = el ? !el.hidden && getComputedStyle(el).display !== 'none' : false;
+  const box = el ? el.getBoundingClientRect() : {width: 0, height: 0};
+  const r = id => { const e = document.getElementById(id); if (!e) return {w: 0, h: 0}; const b = e.getBoundingClientRect(); return {w: Math.round(b.width), h: Math.round(b.height)}; };
+  const st = r('opStart'), sk = r('opSkip'), nv = r('opNever');
+  const au = (window.SignalAudio && window.SignalAudio.getState) ? window.SignalAudio.getState() : null;
+  let seen = null; try { seen = localStorage.getItem('mm.kit.18-signal-auction.open'); } catch (e) {}
+  return {api: !!o, visible: vis, w: Math.round(box.width), h: Math.round(box.height),
+          reduced: o ? o.reduced : null, alive: o ? o.alive : null, t: o ? Math.round(o.t * 10) / 10 : 0,
+          blips: o ? o.blips : 0, dust: o ? o.dust : 0, cards: o ? o.cards : 0, rings: o ? o.rings : 0,
+          radar: o ? Math.round(o.radar) : 0, ticker: o ? Math.round(o.ticker) : 0,
+          startW: st.w, startH: st.h, skipW: sk.w, skipH: sk.h, neverW: nv.w, neverH: nv.h,
+          locked: document.documentElement.classList.contains('op-lock'),
+          screen: document.body.getAttribute('data-screen'), seen: seen, audio: au,
+          focus: document.activeElement ? (document.activeElement.id || document.activeElement.tagName) : ''};
+}
+"""
+
 JS_TOWER = r"""
 () => {
   const t = window.__tower;
@@ -480,6 +624,29 @@ JS_TOWER = r"""
 """
 
 MOMENT_PATH = "apps/14-perfect-moment/"
+
+JS_MOMENT_OPENING = r"""
+() => {
+  const o = window.__momentOpening;
+  const el = document.getElementById('opening');
+  const vis = el ? !el.hidden && getComputedStyle(el).display !== 'none' : false;
+  const box = el ? el.getBoundingClientRect() : {width: 0, height: 0};
+  const sb = document.getElementById('opStart');
+  const sk = document.getElementById('opSkip');
+  const sbr = sb ? sb.getBoundingClientRect() : {width: 0, height: 0};
+  const shr = sk ? sk.getBoundingClientRect() : {width: 0, height: 0};
+  const a = window.MomentAudio && window.MomentAudio.getState ? window.MomentAudio.getState() : null;
+  return {api: !!o, visible: vis, w: Math.round(box.width), h: Math.round(box.height),
+          reduced: o ? o.reduced : null, alive: o ? o.alive : null, t: o ? o.t : 0,
+          ticks: o ? o.ticks : 0, stars: o ? o.stars : 0, dust: o ? o.dust : 0, waves: o ? o.waves : 0,
+          startW: Math.round(sbr.width), startH: Math.round(sbr.height),
+          skipH: Math.round(shr.height),
+          locked: document.documentElement.classList.contains('op-lock'),
+          audio: a,
+          state: window.__moment ? window.__moment.state : null,
+          seen: (function(){ try { return localStorage.getItem('mm.kit.14-moment.open'); } catch(e){ return null; } })()};
+}
+"""
 
 JS_MOMENT = r"""
 () => {
@@ -556,6 +723,41 @@ JS_DODGE = r"""
 }
 """
 
+# v1.5.0: 08 첫 진입 오프닝(전체 화면 무한 루프) 상태 — 열림·별빛·스크롤 잠금·버튼 44px·문구.
+JS_DODGE_OPENING = r"""
+() => {
+  const o = document.getElementById('opening');
+  const op = window.DodgeOpening;
+  if (!o || !op) return null;
+  const st = document.getElementById('openStart').getBoundingClientRect();
+  const sk = document.getElementById('openSkip').getBoundingClientRect();
+  const app = document.querySelector('.app');
+  return {open: op.isOpen(), hidden: o.hidden, stars: op.stars,
+    sw: o.scrollWidth, sh: o.scrollHeight, vw: innerWidth, vh: innerHeight,
+    startH: Math.round(st.height), skipH: Math.round(sk.height), skipW: Math.round(sk.width),
+    locked: document.documentElement.classList.contains('dr-open-lock'),
+    inert: !!app && app.hasAttribute('inert'),
+    title: document.getElementById('openTitle').textContent.trim(),
+    startText: document.getElementById('openStart').textContent.trim(),
+    skipText: document.getElementById('openSkip').textContent.trim(),
+    neverText: document.getElementById('openNever') ? document.getElementById('openNever').parentElement.textContent.trim() : null};
+}
+"""
+
+# v1.5.0 소리 가드: AudioContext 생성 횟수를 센다(손대기 전·음소거 상태에서 0회인지).
+JS_AC_COUNT = r"""
+(() => {
+  window.__acCount = 0;
+  const Orig = window.AudioContext || window.webkitAudioContext;
+  if (Orig) {
+    function Counted() { window.__acCount += 1; return new Orig(); }
+    Counted.prototype = Orig.prototype;
+    window.AudioContext = Counted;
+    window.webkitAudioContext = Counted;
+  }
+})();
+"""
+
 JS_SEQMEM = r"""
 () => {
   const m = window.__seqmem;
@@ -563,6 +765,40 @@ JS_SEQMEM = r"""
   return {phase: m.phase, level: m.level, sequence: m.sequence, best: m.best, chances: m.chances,
           grid: m.grid, tiles: m.tileCount};
 }
+"""
+
+# v1.5.0: 07 첫 진입 오프닝(전체 화면 무한 루프) 상태 — 열림·타일 25·빛가루·스크롤 잠금·버튼 44px·문구.
+JS_SEQMEM_OPENING = r"""
+() => {
+  const o = document.getElementById('opening');
+  const op = window.SeqMemOpening;
+  if (!o || !op) return null;
+  const st = document.getElementById('openStart').getBoundingClientRect();
+  const sk = document.getElementById('openSkip').getBoundingClientRect();
+  const app = document.querySelector('.app');
+  return {open: op.isOpen(), hidden: o.hidden, tiles: op.tiles, dust: op.dust,
+    sw: o.scrollWidth, sh: o.scrollHeight, vw: innerWidth, vh: innerHeight,
+    startH: Math.round(st.height), skipH: Math.round(sk.height), skipW: Math.round(sk.width),
+    locked: document.documentElement.classList.contains('so-open-lock'),
+    inert: !!app && app.hasAttribute('inert'),
+    title: document.getElementById('openTitle').textContent.trim(),
+    startText: document.getElementById('openStart').textContent.trim(),
+    skipText: document.getElementById('openSkip').textContent.trim()};
+}
+"""
+
+# v1.5.0 소리 가드: AudioContext 생성 횟수를 센다(손대기 전·음소거 상태에서 0회인지).
+JS_AC_COUNT = r"""
+(() => {
+  window.__acCount = 0;
+  const Orig = window.AudioContext || window.webkitAudioContext;
+  if (Orig) {
+    function Counted() { window.__acCount += 1; return new Orig(); }
+    Counted.prototype = Orig.prototype;
+    window.AudioContext = Counted;
+    window.webkitAudioContext = Counted;
+  }
+})();
 """
 
 JS_GRID_PROBE = r"""
@@ -1696,6 +1932,11 @@ def run(live=False):
                 sq["idle"] = page.evaluate(JS_SEQMEM)
                 sq["h1"] = page.locator("h1").first.inner_text().strip()
                 sq["startText"] = page.locator("#startBtn").inner_text().strip()
+                # v1.5.0: 첫 진입 오프닝(전체 화면)을 재고, 실사용처럼 건너뛰기로 닫은 뒤 시작한다.
+                sq["opening"] = page.evaluate(JS_SEQMEM_OPENING)
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                sq["openingClosed"] = page.evaluate("() => ({open: window.SeqMemOpening.isOpen(), locked: document.documentElement.classList.contains('so-open-lock'), inert: document.querySelector('.app').hasAttribute('inert')})")
                 page.locator("#startBtn").click()
                 page.wait_for_timeout(120)
                 sq["afterStart"] = page.evaluate(JS_SEQMEM)
@@ -1725,6 +1966,7 @@ def run(live=False):
                 page.wait_for_timeout(400)
                 sq["hudBest"] = page.locator("#bestVal").inner_text().strip()
                 sq["reload"] = page.evaluate(JS_SEQMEM)
+                sq["reloadOpening"] = page.evaluate("() => ({open: !!(window.SeqMemOpening && window.SeqMemOpening.isOpen()), hidden: document.getElementById('opening').hidden})")
                 # the board itself gets harder: 3×3 → 4×4 → 5×5, measured at
                 # 390 and 320 so a wider grid never costs the 44px tap target.
                 sq["difficulty"] = page.evaluate(
@@ -1758,6 +2000,31 @@ def run(live=False):
             over = sq.get("over") or {}
             if sq.get("startText") and sq["startText"] != "시작하기":
                 failures.append("SEQMEM: start button reads %r, expected '시작하기'" % sq["startText"])
+                sq_ok = False
+            sqop = sq.get("opening")
+            if not sqop or not sqop.get("open") or sqop.get("hidden") or sqop.get("tiles") != 25 or (sqop.get("dust") or 0) < 12:
+                failures.append("SEQMEM opening: first visit did not show the opening (%s)" % sqop)
+                sq_ok = False
+            else:
+                if not sqop.get("locked") or not sqop.get("inert"):
+                    failures.append("SEQMEM opening: scroll lock / inert missing (%s)" % sqop)
+                    sq_ok = False
+                if (sqop.get("sw") or 0) > (sqop.get("vw") or 0) + 1 or (sqop.get("sh") or 0) > (sqop.get("vh") or 0) + 1:
+                    failures.append("SEQMEM opening: overflows the viewport (%sx%s in %sx%s)" % (sqop.get("sw"), sqop.get("sh"), sqop.get("vw"), sqop.get("vh")))
+                    sq_ok = False
+                if min(sqop.get("startH") or 0, sqop.get("skipH") or 0, sqop.get("skipW") or 0) < 44:
+                    failures.append("SEQMEM opening: tap target under 44px (start %s / skip %sx%s)" % (sqop.get("startH"), sqop.get("skipW"), sqop.get("skipH")))
+                    sq_ok = False
+                if sqop.get("title") != "순서 기억" or sqop.get("startText") != "시작하기" or sqop.get("skipText") != "건너뛰기":
+                    failures.append("SEQMEM opening: copy reads %r / %r / %r" % (sqop.get("title"), sqop.get("startText"), sqop.get("skipText")))
+                    sq_ok = False
+            sqoc = sq.get("openingClosed") or {}
+            if sqoc.get("open") or sqoc.get("locked") or sqoc.get("inert"):
+                failures.append("SEQMEM opening: skip did not close the opening and release the lock (%s)" % sqoc)
+                sq_ok = False
+            sqro = sq.get("reloadOpening") or {}
+            if sqro.get("open") or not sqro.get("hidden"):
+                failures.append("SEQMEM opening: it showed again in the same session after reload (%s)" % sqro)
                 sq_ok = False
             if sq.get("idle") is not None and idle.get("phase") != "idle":
                 failures.append("SEQMEM: page did not start idle (phase=%s)" % idle.get("phase"))
@@ -1854,8 +2121,11 @@ def run(live=False):
             try:
                 page.goto(base + SEQ_PATH + "?lang=en", wait_until="load", timeout=30000)
                 page.wait_for_timeout(400)
+                sq_en["opening"] = page.evaluate(JS_SEQMEM_OPENING)
                 sq_en["h1"] = page.locator("h1").first.inner_text().strip()
                 sq_en["startText"] = page.locator("#startBtn").inner_text().strip()
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
                 page.locator("#startBtn").click()
                 # v1.2.0: level 1 shows slowly (0.9s lead-in + 3 × (0.65s light + 0.30s gap)).
                 page.wait_for_function("() => window.__seqmem && window.__seqmem.phase === 'input'", timeout=6500)
@@ -1870,6 +2140,9 @@ def run(live=False):
                 failures.append("SEQMEM en: could not observe (%s)" % short_err(str(e)))
             if sq_en.get("h1") != "Remember the order.":
                 failures.append("SEQMEM en: H1 reads %r" % sq_en.get("h1"))
+            eop = sq_en.get("opening") or {}
+            if not eop.get("open") or eop.get("title") != "Sequence Memory" or eop.get("startText") != "Start" or eop.get("skipText") != "Skip":
+                failures.append("SEQMEM en opening: %s" % eop)
             if sq_en.get("startText") != "Start":
                 failures.append("SEQMEM en: start button reads %r" % sq_en.get("startText"))
             if not (sq_en.get("card") or "").startswith("Reached level"):
@@ -1887,17 +2160,67 @@ def run(live=False):
             page = ctx.new_page()
             try:
                 page.goto(base + SEQ_PATH, wait_until="load", timeout=30000)
+                sq_rm["opening"] = page.evaluate(JS_SEQMEM_OPENING)
+                sq_rm["anim"] = page.evaluate("() => ({tile: getComputedStyle(document.querySelector('.so-tile')).animationName, title: getComputedStyle(document.querySelector('.so-open-title')).animationName, mote: getComputedStyle(document.querySelector('.so-mote')).animationName})")
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
                 page.locator("#startBtn").click()
                 page.wait_for_function("() => !!document.querySelector('.tile.is-lit')", timeout=4000)
                 sq_rm["dur"] = page.evaluate("() => getComputedStyle(document.querySelector('.tile.is-lit')).transitionDuration")
                 sq_rm["dot"] = page.evaluate("() => getComputedStyle(document.querySelector('.tile.is-lit .dot')).transitionDuration")
             except Exception as e:
                 failures.append("SEQMEM reduced-motion: could not observe (%s)" % short_err(str(e)))
+            rmop = sq_rm.get("opening") or {}
+            rm_anim = sq_rm.get("anim") or {}
+            if not rmop.get("open") or rm_anim.get("tile") != "none" or rm_anim.get("title") != "none" or rm_anim.get("mote") != "none":
+                failures.append("SEQMEM reduced-motion: opening motion not stopped (%s / %s)" % (rmop, rm_anim))
+                sq_ok = False
             for name, val in (("tile", sq_rm.get("dur")), ("dot", sq_rm.get("dot"))):
                 parts = [p.strip() for p in (val or "").split(",") if p.strip()]
                 if not parts or any(float(p.replace("s", "")) > 0 for p in parts):
                     failures.append("SEQMEM reduced-motion: %s transition is %r" % (name, val))
                     sq_ok = False
+            page.close()
+            ctx.close()
+
+            # 4g-mute. v1.5.0 소리 가드: 손대기 전 AudioContext 0회,
+            #          저장된 음소거(muted=true)면 시작·탭을 해도 AudioContext 0회.
+            sq_mute = {}
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ctx.add_init_script(JS_AC_COUNT)
+            page = ctx.new_page()
+            sq_mute_errs = []
+            page.on("console", lambda m: sq_mute_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: sq_mute_errs.append(str(e)))
+            try:
+                page.goto(base + SEQ_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                sq_mute["beforeGesture"] = page.evaluate("() => window.__acCount")
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                page.evaluate("() => localStorage.setItem('monomint.seqmem.v1', JSON.stringify({best:0, plays:0, clears:0, muted:true}))")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(300)
+                sq_mute["mutedBefore"] = page.evaluate("() => window.__seqmem.muted")
+                page.locator("#startBtn").click()
+                page.wait_for_function("() => window.__seqmem.phase === 'input'", timeout=6500)
+                page.evaluate("() => { const m = window.__seqmem; m.tap((m.sequence[0] + 1) % 9); }")
+                page.wait_for_function("() => window.__seqmem.phase === 'retry'", timeout=3000)
+                sq_mute["muted"] = page.evaluate("() => ({muted: window.__seqmem.muted, ac: window.__acCount, bgm: window.__seqmem.bgm})")
+            except Exception as e:
+                failures.append("SEQMEM mute guard: could not observe (%s)" % short_err(str(e)))
+                sq_ok = False
+            if sq_mute.get("beforeGesture") != 0:
+                failures.append("SEQMEM audio: AudioContext was created before a user gesture (%s)" % sq_mute.get("beforeGesture"))
+                sq_ok = False
+            sqmm = sq_mute.get("muted") or {}
+            if sq_mute.get("mutedBefore") is not True or sqmm.get("muted") is not True or sqmm.get("ac") != 0 or sqmm.get("bgm") is not False:
+                failures.append("SEQMEM muted: sound guard failed (%s / %s)" % (sq_mute.get("mutedBefore"), sqmm))
+                sq_ok = False
+            if sq_mute_errs:
+                failures.append("SEQMEM mute guard: %d console/page error(s): %s" % (len(sq_mute_errs), short_err(sq_mute_errs[0])))
+                sq_ok = False
+            sq["mute"] = sq_mute
             page.close()
             ctx.close()
 
@@ -1924,6 +2247,11 @@ def run(live=False):
                 dg["idle"] = page.evaluate(JS_DODGE)
                 dg["h1"] = page.locator("h1").first.inner_text().strip()
                 dg["startText"] = page.locator("#startBtn").inner_text().strip()
+                # v1.5.0: 첫 진입 오프닝(전체 화면)을 재고, 실사용처럼 건너뛰기로 닫은 뒤 시작한다.
+                dg["opening"] = page.evaluate(JS_DODGE_OPENING)
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                dg["openingClosed"] = page.evaluate("() => ({open: window.DodgeOpening.isOpen(), locked: document.documentElement.classList.contains('dr-open-lock'), inert: document.querySelector('.app').hasAttribute('inert')})")
                 page.locator("#startBtn").click()
                 page.wait_for_timeout(150)
                 dg["afterStart"] = page.evaluate(JS_DODGE)
@@ -1996,6 +2324,7 @@ def run(live=False):
                 dg["hudBest"] = page.locator("#bestVal").inner_text().strip()
                 dg["store"] = page.evaluate("() => localStorage.getItem('monomint.dodgerush.v1')")
                 dg["reload"] = page.evaluate(JS_DODGE)
+                dg["reloadOpening"] = page.evaluate("() => ({open: !!(window.DodgeOpening && window.DodgeOpening.isOpen()), hidden: document.getElementById('opening').hidden})")
                 # spawn rule, 100 natural spawns
                 page.evaluate("() => window.__dodgerush.reset()")
                 dg["spawns"] = page.evaluate(
@@ -2009,6 +2338,31 @@ def run(live=False):
             after_start = dg.get("afterStart") or {}
             if dg.get("startText") and dg["startText"] != "시작하기":
                 failures.append("DODGE: start button reads %r, expected '시작하기'" % dg["startText"])
+                dg_ok = False
+            dgop = dg.get("opening")
+            if not dgop or not dgop.get("open") or dgop.get("hidden") or (dgop.get("stars") or 0) < 20:
+                failures.append("DODGE opening: first visit did not show the opening (%s)" % dgop)
+                dg_ok = False
+            else:
+                if not dgop.get("locked") or not dgop.get("inert"):
+                    failures.append("DODGE opening: scroll lock / inert missing (%s)" % dgop)
+                    dg_ok = False
+                if (dgop.get("sw") or 0) > (dgop.get("vw") or 0) + 1 or (dgop.get("sh") or 0) > (dgop.get("vh") or 0) + 1:
+                    failures.append("DODGE opening: overflows the viewport (%sx%s in %sx%s)" % (dgop.get("sw"), dgop.get("sh"), dgop.get("vw"), dgop.get("vh")))
+                    dg_ok = False
+                if min(dgop.get("startH") or 0, dgop.get("skipH") or 0, dgop.get("skipW") or 0) < 44:
+                    failures.append("DODGE opening: tap target under 44px (start %s / skip %sx%s)" % (dgop.get("startH"), dgop.get("skipW"), dgop.get("skipH")))
+                    dg_ok = False
+                if dgop.get("title") != "닷지 러시" or dgop.get("startText") != "시작하기" or dgop.get("skipText") != "건너뛰기" or dgop.get("neverText") != "다시 안 보기":
+                    failures.append("DODGE opening: copy reads %r / %r / %r / %r" % (dgop.get("title"), dgop.get("startText"), dgop.get("skipText"), dgop.get("neverText")))
+                    dg_ok = False
+            dgoc = dg.get("openingClosed") or {}
+            if dgoc.get("open") or dgoc.get("locked") or dgoc.get("inert"):
+                failures.append("DODGE opening: skip did not close the opening and release the lock (%s)" % dgoc)
+                dg_ok = False
+            dgro = dg.get("reloadOpening") or {}
+            if dgro.get("open") or not dgro.get("hidden"):
+                failures.append("DODGE opening: it showed again in the same session after reload (%s)" % dgro)
                 dg_ok = False
             if dg.get("idle") is not None and (dg["idle"] or {}).get("state") != "idle":
                 failures.append("DODGE: page did not start idle (state=%s)" % (dg["idle"] or {}).get("state"))
@@ -2168,6 +2522,107 @@ def run(live=False):
 
             detail["dodge"] = {"ok": dg_ok, **dg, "errors": [short_err(e) for e in dg_errs]}
 
+            # 4h-en. v1.5.0 08 오프닝 영어: ?lang=en 이면 오프닝 문구도 영어로.
+            dg_en = {}
+            dg_en_errs = []
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="en-US")
+            page = ctx.new_page()
+            page.on("console", lambda m: dg_en_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: dg_en_errs.append(str(e)))
+            try:
+                page.goto(base + DODGE_PATH + "?lang=en", wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                dg_en["opening"] = page.evaluate(JS_DODGE_OPENING)
+                dg_en["hangul"] = page.evaluate(JS_HANGUL)
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                dg_en["startText"] = page.locator("#startBtn").inner_text().strip()
+            except Exception as e:
+                failures.append("DODGE en: could not observe (%s)" % short_err(str(e)))
+                dg_ok = False
+            eop = dg_en.get("opening") or {}
+            if not eop.get("open") or eop.get("title") != "Dodge Rush" or eop.get("startText") != "Start" or eop.get("skipText") != "Skip":
+                failures.append("DODGE en opening: %s" % eop)
+                dg_ok = False
+            if dg_en.get("startText") != "Start":
+                failures.append("DODGE en: start button reads %r" % dg_en.get("startText"))
+                dg_ok = False
+            if (dg_en.get("hangul") or {}).get("left"):
+                failures.append("DODGE en opening: %d Hangul character(s) left on screen - %r" % (dg_en["hangul"]["left"], dg_en["hangul"]["snippet"]))
+                dg_ok = False
+            if dg_en_errs:
+                failures.append("DODGE en opening: %d console/page error(s): %s" % (len(dg_en_errs), short_err(dg_en_errs[0])))
+                dg_ok = False
+            dg["en"] = dg_en
+            page.close()
+            ctx.close()
+
+            # 4h-rm. v1.5.0 08 reduced motion: 오프닝 모션 정지.
+            dg_rm = {}
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            try:
+                page.goto(base + DODGE_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(300)
+                dg_rm["opening"] = page.evaluate(JS_DODGE_OPENING)
+                dg_rm["anim"] = page.evaluate("() => ({glider: getComputedStyle(document.querySelector('.dr-glider')).animationName, title: getComputedStyle(document.querySelector('.dr-open-title')).animationName, lane: getComputedStyle(document.querySelector('.dr-lane'), '::before').animationName, haz: getComputedStyle(document.querySelector('.dr-haz')).animationName})")
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+            except Exception as e:
+                failures.append("DODGE reduced-motion: could not observe (%s)" % short_err(str(e)))
+                dg_ok = False
+            rmop = dg_rm.get("opening") or {}
+            rm_anim = dg_rm.get("anim") or {}
+            if not rmop.get("open") or any(rm_anim.get(k) != "none" for k in ("glider", "title", "lane", "haz")):
+                failures.append("DODGE reduced-motion: opening motion not stopped (%s / %s)" % (rmop, rm_anim))
+                dg_ok = False
+            dg["rm"] = dg_rm
+            page.close()
+            ctx.close()
+
+            # 4h-mute. v1.5.0 소리 가드: 손대기 전 AudioContext 0회,
+            #          저장된 음소거(muted=true)면 시작·탭을 해도 AudioContext 0회.
+            dg_mute = {}
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ctx.add_init_script(JS_AC_COUNT)
+            page = ctx.new_page()
+            dg_mute_errs = []
+            page.on("console", lambda m: dg_mute_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: dg_mute_errs.append(str(e)))
+            try:
+                page.goto(base + DODGE_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                dg_mute["beforeGesture"] = page.evaluate("() => window.__acCount")
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                page.evaluate("() => localStorage.setItem('monomint.dodgerush.v1', JSON.stringify({best:0, stage:1, plays:0, muted:true}))")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(300)
+                dg_mute["mutedBefore"] = page.evaluate("() => window.__dodgerush.muted")
+                page.locator("#startBtn").click()
+                page.wait_for_function("() => window.__dodgerush && window.__dodgerush.state === 'run'", timeout=8000)
+                box = page.locator("#board").bounding_box()
+                page.mouse.click(box["x"] + box["width"] / 6, box["y"] + box["height"] / 2)
+                page.wait_for_timeout(150)
+                dg_mute["muted"] = page.evaluate("() => ({muted: window.__dodgerush.muted, ac: window.__acCount, bgm: window.__dodgerush.bgm})")
+            except Exception as e:
+                failures.append("DODGE mute guard: could not observe (%s)" % short_err(str(e)))
+                dg_ok = False
+            if dg_mute.get("beforeGesture") != 0:
+                failures.append("DODGE audio: AudioContext was created before a user gesture (%s)" % dg_mute.get("beforeGesture"))
+                dg_ok = False
+            dgmm = dg_mute.get("muted") or {}
+            if dg_mute.get("mutedBefore") is not True or dgmm.get("muted") is not True or dgmm.get("ac") != 0 or dgmm.get("bgm") is not False:
+                failures.append("DODGE muted: sound guard failed (%s / %s)" % (dg_mute.get("mutedBefore"), dgmm))
+                dg_ok = False
+            if dg_mute_errs:
+                failures.append("DODGE mute guard: %d console/page error(s): %s" % (len(dg_mute_errs), short_err(dg_mute_errs[0])))
+                dg_ok = False
+            dg["mute"] = dg_mute
+            page.close()
+            ctx.close()
+            detail["dodge"] = {"ok": dg_ok, **dg, "errors": [short_err(e) for e in dg_errs]}
+
             # 4i. 09 민트 러너 smoke: start → countdown → run, a tap on the board
             #     jumps, holding the slide button slides, and the four obstacles
             #     behave as the guide says (one jump clears a spike and a pit,
@@ -2185,6 +2640,12 @@ def run(live=False):
             try:
                 page.goto(base + RUNNER_PATH, wait_until="load", timeout=30000)
                 page.wait_for_timeout(400)
+                # v1.2.0: 첫 진입 오프닝을 재고, 실사용처럼 건너뛰기로 닫은 뒤 시작한다.
+                rn["opening"] = page.evaluate(JS_RUNNER_OPENING)
+                page.locator("#opSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                rn["openingClosed"] = page.evaluate("() => ({visible: window.RunnerOpening.isOpen(), locked: document.documentElement.classList.contains('rn-open-lock'), inert: document.querySelector('.app').hasAttribute('inert')})")
+                page.wait_for_timeout(120)
                 rn["idle"] = page.evaluate(JS_RUNNER)
                 rn["startText"] = page.locator("#startBtn").inner_text().strip()
                 page.locator("#startBtn").click()
@@ -2239,6 +2700,23 @@ def run(live=False):
                 rn_fail("page did not start idle (state=%s)" % idle.get("state")); rn_ok = False
             if rn.get("startText") is not None and rn.get("startText") != "시작하기":
                 rn_fail("start button reads %r, expected '시작하기'" % rn.get("startText")); rn_ok = False
+            rop = rn.get("opening") or {}
+            if rn and not (rop.get("api") and rop.get("visible") and rop.get("w") == 390 and rop.get("h") == 844):
+                rn_fail("first entry did not show the full-screen opening (%s)" % rop); rn_ok = False
+            elif rn and rop:
+                if not (rop.get("stars", 0) >= 40 and rop.get("dust", 0) >= 12 and rop.get("clouds", 0) >= 4 and rop.get("trees", 0) >= 4):
+                    rn_fail("opening scene is sparse (%s)" % rop); rn_ok = False
+                if not (rop.get("locked") and rop.get("inert")):
+                    rn_fail("opening scroll lock / inert missing (%s)" % rop); rn_ok = False
+                if rop.get("sw", 0) > rop.get("vw", 0) + 1 or rop.get("sh", 0) > rop.get("vh", 0) + 1:
+                    rn_fail("opening overflows the viewport (%sx%s in %sx%s)" % (rop.get("sw"), rop.get("sh"), rop.get("vw"), rop.get("vh"))); rn_ok = False
+                if min(rop.get("start", [0, 0])[1], rop.get("skip", [0, 0])[0], rop.get("skip", [0, 0])[1]) < 44:
+                    rn_fail("opening tap target under 44px (%s / %s)" % (rop.get("start"), rop.get("skip"))); rn_ok = False
+                if rop.get("title") != "민트 러너" or rop.get("startText") != "시작하기" or rop.get("skipText") != "건너뛰기":
+                    rn_fail("opening copy reads %r / %r / %r" % (rop.get("title"), rop.get("startText"), rop.get("skipText"))); rn_ok = False
+            roc = rn.get("openingClosed") or {}
+            if rn and (roc.get("visible") or roc.get("locked") or roc.get("inert")):
+                rn_fail("opening skip did not close it and release the lock (%s)" % roc); rn_ok = False
             tapped = rn.get("tapped")
             if tapped is not None and not (tapped.get("jumps", 0) >= 1 and tapped.get("y", 999) < tapped.get("ground", 0) - 20):
                 rn_fail("a tap on the board did not jump (jumps %s, y %s)" % (tapped.get("jumps"), tapped.get("y"))); rn_ok = False
@@ -2280,6 +2758,126 @@ def run(live=False):
             ctx.close()
 
             detail["runner"] = {"ok": rn_ok, **rn, "errors": [short_err(e) for e in rn_errs]}
+
+            # 4i2. v1.2.0 09 첫 진입 오프닝 + 소리 가드: 「다시 안 보기」+「시작하기」는 바로 첫 판을
+            #      시작하고 새 키(monomint.runner.open)에 기억, 다시 열면 오프닝을 건너뛴다.
+            #      reduced-motion이면 루프를 돌리지 않고, 손대기 전·저장된 음소거에서는 AudioContext 0회.
+            ro = {}
+            ro_errs = []
+            ro_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ctx.add_init_script(JS_AC_COUNT)
+            page = ctx.new_page()
+            page.on("console", lambda m: ro_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: ro_errs.append(str(e)))
+            try:
+                page.goto(base + RUNNER_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(450)
+                ro["open"] = page.evaluate(JS_RUNNER_OPENING)
+                ro["acBeforeGesture"] = page.evaluate("() => window.__acCount")
+                page.wait_for_timeout(250)
+                ro["openLater"] = page.evaluate(JS_RUNNER_OPENING)
+                page.locator("#opNever").check()
+                page.locator("#opStart").click()
+                page.wait_for_timeout(140)
+                ro["acAfterStart"] = page.evaluate("() => window.__acCount")
+                page.wait_for_function("() => document.getElementById('opening').hidden", timeout=2000)
+                page.wait_for_function("() => window.__runner.state === 'run'", timeout=RUNNER_WAIT_MS)
+                ro["started"] = page.evaluate(JS_RUNNER_OPENING)
+                ro["afterStart"] = page.evaluate("() => ({state: window.__runner.state, bgm: window.__runner.bgm, ac: window.__acCount})")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(400)
+                ro["reload"] = page.evaluate(JS_RUNNER_OPENING)
+            except Exception as e:
+                failures.append("RUNNER opening: could not observe (%s)" % short_err(str(e)))
+                ro_ok = False
+            opn = ro.get("open") or {}
+            opl = ro.get("openLater") or {}
+            if ro and not (opn.get("visible") and opn.get("seen") is None and opn.get("alive") and opn.get("reduced") is False):
+                ro_ok = False; failures.append("RUNNER opening: not shown as a running loop on a fresh visit (%s)" % opn)
+            if ro and not (opl.get("t", 0) > opn.get("t", 0) + 0.1):
+                ro_ok = False; failures.append("RUNNER opening: the loop did not advance (%s -> %s)" % (opn.get("t"), opl.get("t")))
+            if ro.get("acBeforeGesture") != 0:
+                ro_ok = False; failures.append("RUNNER audio: AudioContext was created before a user gesture (%s)" % ro.get("acBeforeGesture"))
+            if ro and not (ro.get("acAfterStart") == 1):
+                ro_ok = False; failures.append("RUNNER audio: 시작하기 did not create exactly one AudioContext inside the click (%s)" % ro.get("acAfterStart"))
+            stt = ro.get("started") or {}
+            if ro and not (stt.get("visible") is False and stt.get("locked") is False and stt.get("inert") is False and stt.get("seen") == "0"):
+                ro_ok = False; failures.append("RUNNER opening: 시작하기 did not close/remember 다시 안 보기 (%s)" % stt)
+            aft = ro.get("afterStart") or {}
+            if ro and not (aft.get("state") == "run" and aft.get("bgm") is True and aft.get("ac") == 1):
+                ro_ok = False; failures.append("RUNNER opening: 시작하기 did not begin a run with the BGM on (%s)" % aft)
+            rl = ro.get("reload") or {}
+            if ro and rl.get("visible"):
+                ro_ok = False; failures.append("RUNNER opening: 다시 안 보기 did not hide the opening after reload (%s)" % rl)
+            if ro_errs:
+                ro_ok = False; failures.append("RUNNER opening: %d console/page error(s): %s" % (len(ro_errs), short_err(ro_errs[0])))
+            page.close()
+            ctx.close()
+
+            # saved muted: 시작하기·점프·코인·충돌을 거쳐도 AudioContext 0회, BGM 꺼짐
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ctx.add_init_script(JS_AC_COUNT)
+            page = ctx.new_page()
+            page.on("console", lambda m: ro_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: ro_errs.append(str(e)))
+            try:
+                page.goto(base + RUNNER_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(300)
+                page.evaluate("() => { localStorage.setItem('monomint.runner.v1', JSON.stringify({best: 0, dist: 0, plays: 0, muted: true})); localStorage.setItem('monomint.runner.open', '0'); }")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(350)
+                ro["mutedLoad"] = page.evaluate("() => ({muted: window.__runner.muted, ac: window.__acCount, visible: window.RunnerOpening.isOpen()})")
+                page.locator("#startBtn").click()
+                page.wait_for_function("() => window.__runner.state === 'run'", timeout=RUNNER_WAIT_MS)
+                page.evaluate("() => { const r = window.__runner; r.setSeed(3); r.clear(); r.spawn('coins', 40); r.spawn('spike', 150); r.jump(); r.tick(320, true); r.jump(); r.tick(500, true); r.spawn('spike', 30); r.tick(900, true); }")
+                page.wait_for_timeout(500)
+                ro["mutedRun"] = page.evaluate("() => ({muted: window.__runner.muted, bgm: window.__runner.bgm, ac: window.__acCount, state: window.__runner.state})")
+            except Exception as e:
+                failures.append("RUNNER opening muted: could not observe (%s)" % short_err(str(e)))
+                ro_ok = False
+            ml = ro.get("mutedLoad") or {}
+            mr = ro.get("mutedRun") or {}
+            if ro and not (ml.get("muted") is True and ml.get("ac") == 0 and ml.get("visible") is False):
+                ro_ok = False; failures.append("RUNNER muted: saved mute or opening key not applied (%s)" % ml)
+            if ro and not (mr.get("muted") is True and mr.get("bgm") is False and mr.get("ac") == 0):
+                ro_ok = False; failures.append("RUNNER muted: sound guard failed through a run (%s)" % mr)
+            if ro_errs:
+                ro_ok = False; failures.append("RUNNER muted: %d console/page error(s): %s" % (len(ro_errs), short_err(ro_errs[0])))
+            page.close()
+            ctx.close()
+
+            # reduced-motion: 오프닝은 뜨되 루프를 돌리지 않는다
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            try:
+                page.goto(base + RUNNER_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(350)
+                ro["reduced"] = page.evaluate(JS_RUNNER_OPENING)
+            except Exception as e:
+                ro_ok = False; failures.append("RUNNER opening reduced: could not observe (%s)" % short_err(str(e)))
+            rd = ro.get("reduced") or {}
+            if ro and not (rd.get("visible") and rd.get("reduced") is True and rd.get("alive") is False):
+                ro_ok = False; failures.append("RUNNER opening: reduced-motion still animates the opening (%s)" % rd)
+            page.close()
+            ctx.close()
+
+            # ?lang=en: 오프닝 문구도 영어(한글 0)
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="en-US")
+            page = ctx.new_page()
+            try:
+                page.goto(base + RUNNER_PATH + "?lang=en", wait_until="load", timeout=30000)
+                page.wait_for_timeout(350)
+                ro["en"] = page.evaluate(JS_RUNNER_OPENING)
+                ro["enStart"] = page.locator("#startBtn").inner_text().strip()
+            except Exception as e:
+                ro_ok = False; failures.append("RUNNER opening en: could not observe (%s)" % short_err(str(e)))
+            eno = ro.get("en") or {}
+            if ro and not (eno.get("visible") and eno.get("title") == "Mint Runner" and eno.get("startText") == "Start" and eno.get("skipText") == "Skip" and eno.get("hangul") == 0 and ro.get("enStart") == "Start"):
+                ro_ok = False; failures.append("RUNNER opening en: %s / start=%r" % (eno, ro.get("enStart")))
+            page.close()
+            ctx.close()
+            detail["runner_opening"] = {"ok": ro_ok, **ro, "errors": [short_err(e) for e in ro_errs]}
 
             # 4j. 10 완벽한 원 그리기 smoke: start → ready, a machine circle
             #     scores ≥ 99 %, a 1.2 ellipse scores lower, a small circle
@@ -2402,6 +3000,11 @@ def run(live=False):
                 page.wait_for_timeout(400)
                 cs["idle"] = page.evaluate(JS_CHOSUNG)
                 cs["startText"] = page.locator("#startBtn").inner_text().strip()
+                # v1.2.0: 첫 진입 오프닝(전체 화면)을 재고, 실사용처럼 건너뛰기로 닫은 뒤 시작한다.
+                cs["opening"] = page.evaluate(JS_CHOSUNG_OPENING)
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                cs["openingClosed"] = page.evaluate("() => ({open: window.ChosungOpening.isOpen(), locked: document.documentElement.classList.contains('cs-open-lock'), inert: document.querySelector('.app').hasAttribute('inert'), state: window.__chosung.state})")
                 page.evaluate("() => window.__chosung.setSeed(7)")
                 page.locator("#startBtn").click()
                 cs["count"] = page.evaluate(JS_CHOSUNG)
@@ -2428,6 +3031,10 @@ def run(live=False):
                 page.wait_for_timeout(500)
                 page.locator("#againBtn").click()
                 cs["again"] = page.evaluate(JS_CHOSUNG)
+                # 같은 세션에서 새로고침해도 오프닝은 다시 뜨지 않는다(진행 중인 판은 초기화).
+                page.reload(wait_until="load")
+                page.wait_for_timeout(300)
+                cs["reloadOpening"] = page.evaluate("() => ({open: window.ChosungOpening.isOpen(), hidden: document.getElementById('opening').hidden, locked: document.documentElement.classList.contains('cs-open-lock')})")
                 page.evaluate("() => window.__chosung.reset()")
             except Exception as e:
                 failures.append("CHOSUNG: could not observe (%s)" % short_err(str(e)))
@@ -2441,10 +3048,37 @@ def run(live=False):
                 cs_fail("page did not start idle (state=%s)" % idle.get("state")); cs_ok = False
             if cs.get("startText") is not None and cs.get("startText") != "시작하기":
                 cs_fail("start button reads %r, expected '시작하기'" % cs.get("startText")); cs_ok = False
+            csop = cs.get("opening")
+            if not csop or not csop.get("open") or csop.get("hidden") or csop.get("cards") != 8 or (csop.get("dust") or 0) < 12:
+                cs_fail("opening: first visit did not show the opening (%s)" % csop)
+                cs_ok = False
+            else:
+                if not csop.get("locked") or not csop.get("inert"):
+                    cs_fail("opening: scroll lock / inert missing (%s)" % csop)
+                    cs_ok = False
+                if (csop.get("sw") or 0) > (csop.get("vw") or 0) + 1 or (csop.get("sh") or 0) > (csop.get("vh") or 0) + 1:
+                    cs_fail("opening: overflows the viewport (%sx%s in %sx%s)" % (csop.get("sw"), csop.get("sh"), csop.get("vw"), csop.get("vh")))
+                    cs_ok = False
+                if min(csop.get("startH") or 0, csop.get("skipH") or 0, csop.get("skipW") or 0) < 44:
+                    cs_fail("opening: tap target under 44px (start %s / skip %sx%s)" % (csop.get("startH"), csop.get("skipW"), csop.get("skipH")))
+                    cs_ok = False
+                if csop.get("title") != "초성 스피드 60초" or csop.get("startText") != "시작하기" or csop.get("skipText") != "건너뛰기" or csop.get("neverText") != "다시 안 보기":
+                    cs_fail("opening: copy reads %r / %r / %r / %r" % (csop.get("title"), csop.get("startText"), csop.get("skipText"), csop.get("neverText")))
+                    cs_ok = False
+            csoc = cs.get("openingClosed") or {}
+            if csoc.get("open") or csoc.get("locked") or csoc.get("inert"):
+                cs_fail("opening: skip did not close the opening and release the lock (%s)" % csoc)
+                cs_ok = False
+            csro = cs.get("reloadOpening") or {}
+            if csro.get("open") or not csro.get("hidden"):
+                cs_fail("opening: it showed again in the same session after reload (%s)" % csro)
+                cs_ok = False
             co = cs.get("count")
             if co is not None and co.get("state") != "count":
                 cs_fail("시작하기 did not begin the 3-2-1 count (%s)" % co.get("state")); cs_ok = False
             pl = cs.get("play")
+            if pl is not None and pl.get("bgm") is not True:
+                cs_fail("bgm did not start with the round (%s)" % pl); cs_ok = False
             if pl is not None and not (pl.get("state") == "play" and pl.get("score") == 0 and pl.get("cho") and pl.get("tiles", 0) >= 2):
                 cs_fail("play did not show a topic and 초성 tiles (%s)" % pl); cs_ok = False
             hk = cs.get("hook")
@@ -2474,6 +3108,107 @@ def run(live=False):
                 cs_fail("한 판 더 did not start a new round (%s)" % ag); cs_ok = False
             if cs_errs:
                 cs_fail("%d console/page error(s): %s" % (len(cs_errs), short_err(cs_errs[0]))); cs_ok = False
+            page.close()
+            ctx.close()
+
+            # 4k-en. v1.2.0 오프닝 영문: ?lang=en 첫 진입 오프닝은 영어 문구로 뜬다.
+            cs_en = {}
+            cs_en_errs = []
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="en-US")
+            page = ctx.new_page()
+            page.on("console", lambda m: cs_en_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: cs_en_errs.append(str(e)))
+            try:
+                page.goto(base + CHOSUNG_PATH + "?lang=en", wait_until="load", timeout=30000)
+                page.wait_for_timeout(500)
+                cs_en["opening"] = page.evaluate(JS_CHOSUNG_OPENING)
+                cs_en["startText"] = page.locator("#startBtn").inner_text().strip()
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+            except Exception as e:
+                failures.append("CHOSUNG en opening: could not observe (%s)" % short_err(str(e)))
+                cs_ok = False
+            eop = cs_en.get("opening") or {}
+            if not eop.get("open") or eop.get("title") != "Chosung Speed 60" or eop.get("startText") != "Start" or eop.get("skipText") != "Skip":
+                failures.append("CHOSUNG en opening: %s" % eop)
+                cs_ok = False
+            if cs_en.get("startText") != "Start":
+                failures.append("CHOSUNG en: start button reads %r" % cs_en.get("startText"))
+                cs_ok = False
+            if cs_en_errs:
+                failures.append("CHOSUNG en opening: %d console/page error(s): %s" % (len(cs_en_errs), short_err(cs_en_errs[0])))
+                cs_ok = False
+            page.close()
+            ctx.close()
+
+            # 4k-rm. v1.2.0 움직임 줄이기: 오프닝 자모 카드·빛살·빛가루 모션이 모두 멈춘다.
+            cs_rm = {}
+            cs_rm_errs = []
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            page.on("console", lambda m: cs_rm_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: cs_rm_errs.append(str(e)))
+            try:
+                page.goto(base + CHOSUNG_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                cs_rm["opening"] = page.evaluate(JS_CHOSUNG_OPENING)
+                cs_rm["anim"] = page.evaluate("() => ({card: getComputedStyle(document.querySelector('.cs-card')).animationName, aurora: getComputedStyle(document.querySelector('.cs-open-aurora')).animationName, mote: getComputedStyle(document.querySelector('.cs-mote')).animationName})")
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+            except Exception as e:
+                failures.append("CHOSUNG reduced-motion: could not observe (%s)" % short_err(str(e)))
+                cs_ok = False
+            rmop = cs_rm.get("opening") or {}
+            rman = cs_rm.get("anim") or {}
+            if not rmop.get("open") or rman.get("card") != "none" or rman.get("aurora") != "none" or rman.get("mote") != "none":
+                failures.append("CHOSUNG reduced-motion: opening motion not stopped (%s / %s)" % (rmop, rman))
+                cs_ok = False
+            if cs_rm_errs:
+                failures.append("CHOSUNG reduced-motion: %d console/page error(s): %s" % (len(cs_rm_errs), short_err(cs_rm_errs[0])))
+                cs_ok = False
+            page.close()
+            ctx.close()
+
+            # 4k-mute. v1.2.0 소리 가드: 손대기 전 AudioContext 0회,
+            #          저장된 음소거(muted=true)면 시작·정답을 해도 AudioContext 0회.
+            cs_mute = {}
+            cs_mute_errs = []
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ctx.add_init_script(JS_AC_COUNT)
+            page = ctx.new_page()
+            page.on("console", lambda m: cs_mute_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: cs_mute_errs.append(str(e)))
+            try:
+                page.goto(base + CHOSUNG_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                cs_mute["beforeGesture"] = page.evaluate("() => window.__acCount")
+                page.locator("#openSkip").click()
+                page.wait_for_function("() => { const o = document.getElementById('opening'); return !!o && o.hidden; }", timeout=4000)
+                page.evaluate("() => localStorage.setItem('monomint.chosung.v1', JSON.stringify({best:0, plays:0, total:0, muted:true}))")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(300)
+                cs_mute["mutedBefore"] = page.evaluate("() => window.__chosung.muted")
+                page.locator("#startBtn").click()
+                page.wait_for_function("() => window.__chosung.state === 'play'", timeout=CHOSUNG_WAIT_MS)
+                page.evaluate("() => window.__chosung.answer()")
+                page.wait_for_timeout(150)
+                cs_mute["muted"] = page.evaluate("() => ({muted: window.__chosung.muted, ac: window.__acCount, bgm: window.__chosung.bgm})")
+            except Exception as e:
+                failures.append("CHOSUNG mute guard: could not observe (%s)" % short_err(str(e)))
+                cs_ok = False
+            if cs_mute.get("beforeGesture") != 0:
+                failures.append("CHOSUNG audio: AudioContext was created before a user gesture (%s)" % cs_mute.get("beforeGesture"))
+                cs_ok = False
+            csmm = cs_mute.get("muted") or {}
+            if cs_mute.get("mutedBefore") is not True or csmm.get("muted") is not True or csmm.get("ac") != 0 or csmm.get("bgm") is not False:
+                failures.append("CHOSUNG muted: sound guard failed (%s / %s)" % (cs_mute.get("mutedBefore"), csmm))
+                cs_ok = False
+            if cs_mute_errs:
+                failures.append("CHOSUNG mute guard: %d console/page error(s): %s" % (len(cs_mute_errs), short_err(cs_mute_errs[0])))
+                cs_ok = False
+            cs["mute"] = cs_mute
+            cs["en"] = cs_en
+            cs["rm"] = cs_rm
             page.close()
             ctx.close()
 
@@ -2584,6 +3319,11 @@ def run(live=False):
             try:
                 page.goto(base + TOWER_PATH, wait_until="load", timeout=30000)
                 page.wait_for_timeout(400)
+                pt["opening"] = page.evaluate(JS_TOWER_OPENING)
+                if page.locator("#opSkip").is_visible():
+                    page.locator("#opSkip").click()
+                    page.wait_for_timeout(250)
+                pt["openingSkipped"] = page.evaluate(JS_TOWER_OPENING)
                 pt["idle"] = page.evaluate(JS_TOWER)
                 pt["startText"] = page.locator("#startBtn").inner_text().strip()
                 page.evaluate("() => window.__tower.setSeed(13)")
@@ -2613,6 +3353,14 @@ def run(live=False):
                 failures.append("TOWER: " + msg)
 
             idle = pt.get("idle") or {}
+            op = pt.get("opening") or {}
+            if pt and not (op.get("api") and op.get("visible") and op.get("w") == 390 and op.get("h") == 844):
+                pt_fail("first entry did not show the full-screen opening (%s)" % op); pt_ok = False
+            if pt and op and not (op.get("slabs", 0) >= 8 and op.get("dust", 0) > 0 and op.get("clouds", 0) > 0 and op.get("startH", 0) >= 44 and op.get("locked")):
+                pt_fail("opening scene or scroll lock missing (%s)" % op); pt_ok = False
+            ops = pt.get("openingSkipped") or {}
+            if pt and ops and (ops.get("visible") or ops.get("locked")):
+                pt_fail("skip did not close the opening and unlock scroll (%s)" % ops); pt_ok = False
             if pt and idle.get("state") != "idle":
                 pt_fail("page did not start idle (state=%s)" % idle.get("state")); pt_ok = False
             if pt and not (idle.get("canvasW", 0) > 200 and abs(idle.get("canvasW", 0) * 4 - idle.get("canvasH", 0) * 3) <= 12 and idle.get("backing", 0) >= idle.get("canvasW", 0)):
@@ -2649,6 +3397,59 @@ def run(live=False):
             page.close()
             ctx.close()
 
+            # 4m2. NO.13 첫 진입 오프닝: 「다시 안 보기」+「시작하기」는 바로 판을 열고 새 키에
+            #      기억, 다시 열면 오프닝을 건너뛴다. reduced-motion이면 루프를 돌리지 않는다.
+            pt2 = {}
+            pt2_errs = []
+            pt2_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: pt2_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: pt2_errs.append(str(e)))
+            try:
+                page.goto(base + TOWER_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(350)
+                pt2["open"] = page.evaluate(JS_TOWER_OPENING)
+                page.locator("#opNever").check()
+                page.locator("#opStart").click()
+                page.wait_for_timeout(300)
+                pt2["started"] = page.evaluate(JS_TOWER_OPENING)
+                pt2["state"] = page.evaluate("() => window.__tower.state")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(350)
+                pt2["reload"] = page.evaluate(JS_TOWER_OPENING)
+            except Exception as e:
+                failures.append("TOWER opening: could not observe (%s)" % short_err(str(e)))
+                pt2_ok = False
+            opn = pt2.get("open") or {}
+            if pt2 and not (opn.get("visible") and opn.get("seen") is None):
+                pt2_ok = False; failures.append("TOWER opening: not shown on a fresh visit (%s)" % opn)
+            st = pt2.get("started") or {}
+            if pt2 and not (st.get("visible") is False and st.get("locked") is False and st.get("seen") == "0" and pt2.get("state") == "play"):
+                pt2_ok = False; failures.append("TOWER opening: 시작하기 did not start the round or remember 다시 안 보기 (%s, state=%s)" % (st, pt2.get("state")))
+            rl = pt2.get("reload") or {}
+            if pt2 and rl.get("visible"):
+                pt2_ok = False; failures.append("TOWER opening: 다시 안 보기 did not hide the opening after reload (%s)" % rl)
+            if pt2_errs:
+                pt2_ok = False; failures.append("TOWER opening: %d console/page error(s): %s" % (len(pt2_errs), short_err(pt2_errs[0])))
+            page.close()
+            ctx.close()
+
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            try:
+                page.goto(base + TOWER_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(350)
+                pt2["reduced"] = page.evaluate(JS_TOWER_OPENING)
+            except Exception as e:
+                pt2_ok = False; failures.append("TOWER opening reduced: could not observe (%s)" % short_err(str(e)))
+            rd = pt2.get("reduced") or {}
+            if pt2 and rd and not (rd.get("visible") and rd.get("reduced") and rd.get("alive") is False):
+                pt2_ok = False; failures.append("TOWER opening: reduced-motion still animates the opening (%s)" % rd)
+            page.close()
+            ctx.close()
+            detail["tower_opening"] = {"ok": pt2_ok, **pt2, "errors": [short_err(e) for e in pt2_errs]}
+
             detail["tower"] = {"ok": pt_ok, **pt, "errors": [short_err(e) for e in pt_errs]}
 
             # --- 4n. NO.14 딱 맞는 순간: 시작 opens the play screen with a
@@ -2667,6 +3468,11 @@ def run(live=False):
             try:
                 page.goto(base + MOMENT_PATH, wait_until="load", timeout=30000)
                 page.wait_for_timeout(400)
+                mo["opening"] = page.evaluate(JS_MOMENT_OPENING)
+                if page.locator("#opSkip").is_visible():
+                    page.locator("#opSkip").click()
+                    page.wait_for_timeout(250)
+                mo["openingSkipped"] = page.evaluate(JS_MOMENT_OPENING)
                 mo["idle"] = page.evaluate(JS_MOMENT)
                 mo["startText"] = page.locator("#startBtn").inner_text().strip()
                 page.evaluate("() => window.__moment.setSeed(14)")
@@ -2712,6 +3518,14 @@ def run(live=False):
                 failures.append("MOMENT: " + msg)
 
             idle = mo.get("idle") or {}
+            op = mo.get("opening") or {}
+            if mo and not (op.get("api") and op.get("visible") and op.get("w") == 390 and op.get("h") == 844 and op.get("alive")):
+                mo_fail("first entry did not show the full-screen opening (%s)" % op); mo_ok = False
+            if mo and op and not (op.get("ticks", 0) >= 60 and op.get("dust", 0) > 0 and op.get("stars", 0) > 0 and op.get("startH", 0) >= 44 and op.get("skipH", 0) >= 44 and op.get("locked")):
+                mo_fail("opening dial, tap targets or scroll lock missing (%s)" % op); mo_ok = False
+            ops = mo.get("openingSkipped") or {}
+            if mo and ops and (ops.get("visible") or ops.get("locked")):
+                mo_fail("skip did not close the opening and unlock scroll (%s)" % ops); mo_ok = False
             if mo and not (idle.get("state") == "idle" and idle.get("start") and not idle.get("play")):
                 mo_fail("page did not start idle on the start screen (%s)" % idle); mo_ok = False
             if mo.get("startText") is not None and mo.get("startText") != "시작":
@@ -2763,6 +3577,137 @@ def run(live=False):
             ctx.close()
 
             detail["moment"] = {"ok": mo_ok, **mo, "errors": [short_err(e) for e in mo_errs]}
+
+            # --- 4n2. NO.14 첫 진입 오프닝 기억 + 오디오 가드·BGM: 「다시 안 보기」+「시작하기」는
+            #     바로 판을 열고 새 키에 기억한다. 사용자 제스처 전과 음소거 상태에선
+            #     AudioContext를 만들지 않고, 판이 도는 동안 BGM 루프가 돌며 일시정지·결과에서
+            #     멈춘다. reduced-motion이면 루프를 돌리지 않는다.
+            mo2 = {}
+            mo2_errs = []
+            mo2_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: mo2_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: mo2_errs.append(str(e)))
+            try:
+                page.goto(base + MOMENT_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(450)
+                mo2["open"] = page.evaluate(JS_MOMENT_OPENING)
+                mo2["gesture0"] = page.evaluate("() => window.MomentAudio.getState()")
+                page.locator("#opNever").check()
+                page.locator("#opStart").click()
+                page.wait_for_timeout(400)
+                mo2["started"] = page.evaluate(JS_MOMENT_OPENING)
+                page.evaluate("() => window.__moment.setSeed(14)")
+                for _ in range(3):
+                    page.evaluate("() => window.__moment.perfectTap()")
+                page.wait_for_timeout(150)
+                mo2["fever"] = page.evaluate("() => ({a: window.MomentAudio.getState(), fever: window.__moment.fever})")
+                page.locator("#pauseBtn").click()
+                page.wait_for_timeout(150)
+                mo2["paused"] = page.evaluate("() => ({a: window.MomentAudio.getState(), s: window.__moment.state})")
+                page.locator("#resumeBtn").click()
+                page.wait_for_timeout(250)
+                mo2["resumed"] = page.evaluate("() => ({a: window.MomentAudio.getState(), s: window.__moment.state})")
+                for _ in range(3):
+                    page.evaluate("() => window.__moment.tapAt(90)")
+                page.wait_for_timeout(250)
+                mo2["over"] = page.evaluate("() => ({a: window.MomentAudio.getState(), s: window.__moment.state})")
+                page.wait_for_timeout(500)
+                page.locator("#againBtn").click()
+                page.wait_for_timeout(300)
+                mo2["again"] = page.evaluate("() => ({a: window.MomentAudio.getState(), s: window.__moment.state})")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(350)
+                mo2["reload"] = page.evaluate(JS_MOMENT_OPENING)
+            except Exception as e:
+                failures.append("MOMENT opening: could not observe (%s)" % short_err(str(e)))
+                mo2_ok = False
+            op2 = mo2.get("open") or {}
+            if mo2 and not (op2.get("visible") and op2.get("seen") is None):
+                mo2_ok = False; failures.append("MOMENT opening: not shown on a fresh visit (%s)" % op2)
+            g0 = mo2.get("gesture0") or {}
+            if mo2 and not (g0.get("hasCtx") is False and g0.get("bgm") is False):
+                mo2_ok = False; failures.append("MOMENT audio: an AudioContext existed before any user gesture (%s)" % g0)
+            stt = mo2.get("started") or {}
+            sa = stt.get("audio") or {}
+            if mo2 and not (stt.get("visible") is False and stt.get("locked") is False and stt.get("seen") == "0" and stt.get("state") == "play"):
+                mo2_ok = False; failures.append("MOMENT opening: 시작하기 did not start the round or remember 다시 안 보기 (%s)" % stt)
+            if mo2 and not (sa.get("hasCtx") and sa.get("bgm") and sa.get("timer") and sa.get("ctxState") == "running"):
+                mo2_ok = False; failures.append("MOMENT audio: the 시작하기 click did not start the BGM loop (%s)" % sa)
+            fv2 = mo2.get("fever") or {}
+            if mo2 and not (fv2.get("fever") is True and (fv2.get("a") or {}).get("fever") is True):
+                mo2_ok = False; failures.append("MOMENT audio: three PERFECTs did not lift the BGM into FEVER (%s)" % fv2)
+            pz2 = mo2.get("paused") or {}
+            if mo2 and not (pz2.get("s") == "paused" and (pz2.get("a") or {}).get("bgm") is False and (pz2.get("a") or {}).get("timer") is False):
+                mo2_ok = False; failures.append("MOMENT audio: pause did not stop the BGM loop (%s)" % pz2)
+            rs2 = mo2.get("resumed") or {}
+            if mo2 and not (rs2.get("s") == "play" and (rs2.get("a") or {}).get("bgm") is True and (rs2.get("a") or {}).get("timer") is True):
+                mo2_ok = False; failures.append("MOMENT audio: 계속하기 did not resume the BGM loop (%s)" % rs2)
+            ov2 = mo2.get("over") or {}
+            if mo2 and not (ov2.get("s") == "over" and (ov2.get("a") or {}).get("bgm") is False):
+                mo2_ok = False; failures.append("MOMENT audio: the BGM loop kept playing on the result (%s)" % ov2)
+            ag2 = mo2.get("again") or {}
+            if mo2 and not (ag2.get("s") == "play" and (ag2.get("a") or {}).get("bgm") is True and (ag2.get("a") or {}).get("timer") is True):
+                mo2_ok = False; failures.append("MOMENT audio: 다시 하기 did not restart the BGM loop (%s)" % ag2)
+            rl2 = mo2.get("reload") or {}
+            if mo2 and rl2.get("visible"):
+                mo2_ok = False; failures.append("MOMENT opening: 다시 안 보기 did not hide the opening after reload (%s)" % rl2)
+            if mo2_errs:
+                mo2_ok = False; failures.append("MOMENT opening: %d console/page error(s): %s" % (len(mo2_errs), short_err(mo2_errs[0])))
+            page.close()
+            ctx.close()
+
+            # reduced motion: one still frame of the opening
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            try:
+                page.goto(base + MOMENT_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                mo2["reduced"] = page.evaluate(JS_MOMENT_OPENING)
+            except Exception as e:
+                mo2_ok = False; failures.append("MOMENT opening reduced: could not observe (%s)" % short_err(str(e)))
+            rd2 = mo2.get("reduced") or {}
+            if mo2 and rd2 and not (rd2.get("visible") and rd2.get("reduced") and rd2.get("alive") is False):
+                mo2_ok = False; failures.append("MOMENT opening: reduced-motion still animates the opening (%s)" % rd2)
+            page.close()
+            ctx.close()
+
+            # muted from the start: no AudioContext until the sound button is pressed
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ctx.add_init_script("try { localStorage.setItem('monomint.moment.v1', JSON.stringify({best: 0, plays: 0, perfects: 0, muted: true})); } catch (e) {}")
+            page = ctx.new_page()
+            mo2_ms_errs = []
+            page.on("console", lambda m: mo2_ms_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: mo2_ms_errs.append(str(e)))
+            try:
+                page.goto(base + MOMENT_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                page.locator("#opStart").click()
+                page.wait_for_timeout(350)
+                mo2["mutedStart"] = page.evaluate("() => ({a: window.MomentAudio.getState(), s: window.__moment.state})")
+                page.locator("#pauseBtn").click()
+                page.wait_for_timeout(80)
+                page.locator("#quitBtn").click()
+                page.wait_for_timeout(250)
+                page.reload(wait_until="load")
+                page.wait_for_timeout(400)
+                page.locator("#soundBtn").click()
+                page.wait_for_timeout(250)
+                mo2["unmuted"] = page.evaluate("() => window.MomentAudio.getState()")
+            except Exception as e:
+                mo2_ok = False; failures.append("MOMENT audio muted: could not observe (%s)" % short_err(str(e)))
+            ms = mo2.get("mutedStart") or {}
+            if mo2 and not (ms.get("s") == "play" and (ms.get("a") or {}).get("muted") is True and (ms.get("a") or {}).get("hasCtx") is False):
+                mo2_ok = False; failures.append("MOMENT audio: a muted start built an AudioContext (%s)" % ms)
+            um = mo2.get("unmuted") or {}
+            if mo2 and not (um.get("muted") is False and um.get("hasCtx") is True and um.get("ctxState") == "running"):
+                mo2_ok = False; failures.append("MOMENT audio: the sound button did not build a running context (%s)" % um)
+            if mo2_ms_errs:
+                mo2_ok = False; failures.append("MOMENT audio muted: %d console/page error(s): %s" % (len(mo2_ms_errs), short_err(mo2_ms_errs[0])))
+            page.close()
+            ctx.close()
+            detail["moment_opening"] = {"ok": mo2_ok, **mo2, "errors": [short_err(e) for e in mo2_errs]}
 
             # --- 4o. NO.15 삼국 대행진: the start screen shows the 110-unit
             #     roster and a 5-slot team; 출진! opens a battle with five
@@ -3171,6 +4116,281 @@ def run(live=False):
             ctx.close()
 
             detail["album"] = {"ok": al_ok, **al, "errors": [short_err(e) for e in al_errs]}
+
+            # --- 4z. NO.17 달빛 슬래시 (v2.1.0): first-entry opening (session once,
+            #     다시 안 보기, skip/Esc) and audio guards (no AudioContext before a
+            #     gesture or while muted; the BGM timer starts with the run).
+            ml = {}
+            ml_errs = []
+            ml_ok = True
+            def ml_fail(msg):
+                failures.append("MOONLIT: " + msg)
+
+            ml_ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            ml_page = ml_ctx.new_page()
+            ml_page.on("console", lambda m: ml_errs.append(m.text) if m.type == "error" else None)
+            ml_page.on("pageerror", lambda e: ml_errs.append(str(e)))
+            try:
+                ml_page.goto(base + MOONLIT_PATH, wait_until="load", timeout=30000)
+                ml_page.wait_for_timeout(450)
+                ml["opening"] = ml_page.evaluate(JS_MOONLIT_OPENING)
+                ml["audio0"] = ml_page.evaluate("() => window.MoonParryAudio && window.MoonParryAudio.getState()")
+                ml["opSizes"] = ml_page.evaluate(JS_MOONLIT_OP_BTNS)
+                ml_page.locator("#opSkip").click()
+                ml_page.wait_for_timeout(250)
+                ml["afterSkip"] = ml_page.evaluate(JS_MOONLIT_OPENING)
+                ml_page.locator("#startBtn").click()
+                ml_page.wait_for_timeout(300)
+                ml["state"] = ml_page.evaluate("() => window.__moonparry.snap().state")
+                ml_page.wait_for_timeout(450)
+                ml["audioRun"] = ml_page.evaluate("() => window.MoonParryAudio && window.MoonParryAudio.getState()")
+            except Exception as e:
+                ml_fail("could not observe (%s)" % short_err(str(e)))
+                ml_ok = False
+            op = ml.get("opening") or {}
+            if ml and not (op.get("api") and op.get("visible") and op.get("w") == 390 and op.get("h") == 844):
+                ml_fail("first entry did not show the full-screen opening (%s)" % op); ml_ok = False
+            if ml and op and not (op.get("stars", 0) >= 40 and op.get("dust", 0) > 0 and op.get("petals", 0) > 0
+                                  and op.get("clouds", 0) > 0 and op.get("slashes", 0) > 0
+                                  and op.get("ridges", 0) >= 2 and op.get("moon", 0) >= 30
+                                  and op.get("startH", 0) >= 44 and op.get("locked")):
+                ml_fail("opening scene or scroll lock missing (%s)" % op); ml_ok = False
+            sz = ml.get("opSizes") or {}
+            if ml and sz and not (sz.get("startW", 0) >= 120 and sz.get("startH", 0) >= 52
+                                  and sz.get("skipH", 0) >= 44 and sz.get("neverH", 0) >= 44):
+                ml_fail("opening buttons are under the 44px tap target (%s)" % sz); ml_ok = False
+            a0 = ml.get("audio0") or {}
+            if ml and a0 and not (a0.get("hasCtx") is False and a0.get("gesture") is False and a0.get("timer") is False):
+                ml_fail("an AudioContext was built before any user gesture (%s)" % a0); ml_ok = False
+            sk = ml.get("afterSkip") or {}
+            if ml and sk and (sk.get("visible") or sk.get("locked")):
+                ml_fail("skip did not close the opening and unlock scroll (%s)" % sk); ml_ok = False
+            if ml and ml.get("state") != "run":
+                ml_fail("시작하기 did not open a run (state=%s)" % ml.get("state")); ml_ok = False
+            ar = ml.get("audioRun") or {}
+            if ml and ar and not (ar.get("hasCtx") and ar.get("ctxState") == "running" and ar.get("timer") and ar.get("bgm")):
+                ml_fail("BGM did not start with the run (%s)" % ar); ml_ok = False
+            if ml and ar and ar.get("step", 0) < 4:
+                ml_fail("BGM scheduler did not advance (%s steps)" % ar.get("step")); ml_ok = False
+            if ml_errs:
+                ml_fail("%d console/page error(s): %s" % (len(ml_errs), short_err(ml_errs[0]))); ml_ok = False
+            ml_page.close()
+            ml_ctx.close()
+
+            ml2 = {}
+            ml2_errs = []
+            ml2_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: ml2_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: ml2_errs.append(str(e)))
+            try:
+                page.goto(base + MOONLIT_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                ml2["open"] = page.evaluate(JS_MOONLIT_OPENING)
+                page.locator("#opNever").check()
+                page.locator("#opStart").click()
+                page.wait_for_timeout(300)
+                ml2["started"] = page.evaluate(JS_MOONLIT_OPENING)
+                ml2["state"] = page.evaluate("() => window.__moonslash.snap().state")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(400)
+                ml2["reload"] = page.evaluate(JS_MOONLIT_OPENING)
+                page.evaluate("() => { try { localStorage.setItem('monomint.moonlitslash.v2', JSON.stringify({best:0,bestGrade:'',bestWave:0,clears:0,plays:0,muted:true})); } catch(e){} }")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(350)
+                page.locator("#startBtn").click()
+                page.wait_for_timeout(300)
+                ml2["muted"] = page.evaluate("() => window.MoonParryAudio && window.MoonParryAudio.getState()")
+            except Exception as e:
+                ml2_ok = False; failures.append("MOONLIT: could not observe again (%s)" % short_err(str(e)))
+            o1 = ml2.get("open") or {}
+            if ml2 and not (o1.get("visible") and o1.get("seen") is None):
+                ml2_ok = False; failures.append("MOONLIT: not shown on a fresh visit (%s)" % o1)
+            st2 = ml2.get("started") or {}
+            if ml2 and not (st2.get("visible") is False and st2.get("locked") is False and st2.get("seen") == "0" and ml2.get("state") == "run"):
+                ml2_ok = False; failures.append("MOONLIT: 시작하기 did not start the run or remember 다시 안 보기 (%s, state=%s)" % (st2, ml2.get("state")))
+            rl = ml2.get("reload") or {}
+            if ml2 and rl.get("visible"):
+                ml2_ok = False; failures.append("MOONLIT: 다시 안 보기 did not hide the opening after reload (%s)" % rl)
+            mu = ml2.get("muted") or {}
+            if ml2 and mu and not (mu.get("muted") and mu.get("hasCtx") is False and mu.get("timer") is False):
+                ml2_ok = False; failures.append("MOONLIT: a muted visit still built an AudioContext (%s)" % mu)
+            if ml2_errs:
+                ml2_ok = False; failures.append("MOONLIT: %d console/page error(s): %s" % (len(ml2_errs), short_err(ml2_errs[0])))
+            page.close()
+            ctx.close()
+
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            try:
+                page.goto(base + MOONLIT_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(350)
+                ml2["reduced"] = page.evaluate(JS_MOONLIT_OPENING)
+            except Exception as e:
+                ml2_ok = False; failures.append("MOONLIT opening reduced: could not observe (%s)" % short_err(str(e)))
+            rd = ml2.get("reduced") or {}
+            if ml2 and rd and not (rd.get("visible") and rd.get("reduced") and rd.get("alive") is False):
+                ml2_ok = False; failures.append("MOONLIT opening: reduced-motion still animates the opening (%s)" % rd)
+            page.close()
+            ctx.close()
+            detail["moonlit"] = {"ok": ml_ok and ml2_ok, **ml, **ml2, "errors": [short_err(e) for e in ml_errs + ml2_errs]}
+
+            # --- 4za. NO.18 시그널 경매전 (v1.1.0): first-entry opening (session once,
+            #     다시 안 보기, skip/Esc, Tab trap) and audio guards (no AudioContext
+            #     before a gesture or while muted; the BGM loop starts with the run).
+            au = {}
+            au_errs = []
+            au_ok = True
+            def au_fail(msg):
+                failures.append("AUCTION: " + msg)
+
+            au_ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            au_page = au_ctx.new_page()
+            au_page.on("console", lambda m: au_errs.append(m.text) if m.type == "error" else None)
+            au_page.on("pageerror", lambda e: au_errs.append(str(e)))
+            try:
+                au_page.goto(base + AUCTION_PATH, wait_until="load", timeout=30000)
+                au_page.wait_for_timeout(450)
+                au["opening"] = au_page.evaluate(JS_AUCTION_OPENING)
+                au_page.wait_for_timeout(900)
+                au["opening2"] = au_page.evaluate(JS_AUCTION_OPENING)
+                foc = []
+                for _ in range(3):
+                    au_page.keyboard.press("Tab")
+                    au_page.wait_for_timeout(60)
+                    foc.append(au_page.evaluate("() => document.activeElement ? document.activeElement.id : ''"))
+                au["tab"] = foc
+                au_page.locator("#opSkip").click()
+                au_page.wait_for_timeout(250)
+                au["afterSkip"] = au_page.evaluate(JS_AUCTION_OPENING)
+                au_page.locator("#startBtn").click()
+                au_page.wait_for_timeout(400)
+                au["play"] = au_page.evaluate(JS_AUCTION_OPENING)
+                au_page.wait_for_timeout(900)
+                au["run"] = au_page.evaluate(JS_AUCTION_OPENING)
+                au_page.locator("#cards .card").first.click()
+                au_page.wait_for_timeout(120)
+                au_page.locator("#plusBtn").click()
+                au_page.wait_for_timeout(120)
+                au_page.locator("#confirmBtn").click()
+                au_page.wait_for_timeout(2500)
+                au["reveal"] = au_page.evaluate("() => ({screen: document.body.getAttribute('data-screen'), open: document.querySelectorAll('#revealList .is-open').length, won: document.getElementById('wonList').children.length})")
+                au_page.locator("#nextBtn").click()
+                au_page.wait_for_timeout(350)
+                au["round2"] = au_page.evaluate("() => ({screen: document.body.getAttribute('data-screen'), label: document.getElementById('roundLabel').textContent})")
+                au["result"] = au_page.evaluate("() => window.__signalQA.autoplay('bots')")
+            except Exception as e:
+                au_fail("could not observe (%s)" % short_err(str(e)))
+                au_ok = False
+            op = au.get("opening") or {}
+            if au and not (op.get("api") and op.get("visible") and op.get("w") == 390 and op.get("h") == 844):
+                au_fail("first entry did not show the full-screen opening (%s)" % op); au_ok = False
+            if au and op and not (op.get("blips", 0) >= 5 and op.get("dust", 0) >= 20 and op.get("cards", 0) >= 4
+                                  and op.get("radar", 0) >= 60 and op.get("ticker", 0) > 0
+                                  and op.get("startH", 0) >= 52 and op.get("skipH", 0) >= 44
+                                  and op.get("neverW", 0) >= 44 and op.get("neverH", 0) >= 44
+                                  and op.get("locked") and op.get("screen") == "startScreen"):
+                au_fail("opening scene, tap targets or scroll lock missing (%s)" % op); au_ok = False
+            a0 = op.get("audio") or {}
+            if au and a0 and not (a0.get("hasCtx") is False and a0.get("gesture") is False and a0.get("timer") is False):
+                au_fail("an AudioContext was built before any user gesture (%s)" % a0); au_ok = False
+            op2 = au.get("opening2") or {}
+            if au and op2 and not (op2.get("alive") is True and op2.get("t", 0) > op.get("t", 0)
+                                   and op2.get("rings", 0) >= 1 and op2.get("rings", 0) >= op.get("rings", 0)):
+                au_fail("the opening loop did not advance or emit a signal pulse (%s)" % op2); au_ok = False
+            tb = au.get("tab") or []
+            if au and not (len(tb) == 3 and all(x in ("opStart", "opSkip", "opNever") for x in tb) and len(set(tb)) >= 2):
+                au_fail("Tab did not stay trapped inside the opening controls (%s)" % tb); au_ok = False
+            sk = au.get("afterSkip") or {}
+            if au and sk and (sk.get("visible") or sk.get("locked") or sk.get("screen") != "startScreen"):
+                au_fail("skip did not close the opening and unlock scroll (%s)" % sk); au_ok = False
+            pl = au.get("play") or {}
+            pa = pl.get("audio") or {}
+            if au and not (pl.get("visible") is False and pl.get("screen") == "bidScreen"):
+                au_fail("경매 시작 did not open the bid screen (%s)" % pl); au_ok = False
+            if au and pa and not (pa.get("hasCtx") and pa.get("gesture") and pa.get("ctxState") == "running"
+                                  and pa.get("bgm") and pa.get("timer")):
+                au_fail("the lounge-jazz BGM did not start with the run (%s)" % pa); au_ok = False
+            ra = (au.get("run") or {}).get("audio") or {}
+            if au and ra and not (ra.get("timer") and ra.get("step", 0) >= 3):
+                au_fail("BGM scheduler did not advance (%s steps)" % ra.get("step")); au_ok = False
+            rv = au.get("reveal") or {}
+            if au and not (rv.get("screen") == "revealScreen" and rv.get("open") == 4 and rv.get("won", 0) >= 1):
+                au_fail("confirm did not reveal all four bids and a winner (%s)" % rv); au_ok = False
+            r2 = au.get("round2") or {}
+            if au and not (r2.get("screen") == "bidScreen" and "2" in (r2.get("label") or "")):
+                au_fail("다음 라운드 did not open round 2 (%s)" % r2); au_ok = False
+            rs = au.get("result") or {}
+            if au and not (rs.get("screen") == "resultPanel" and rs.get("ranks") == 4):
+                au_fail("autoplay did not reach the result screen (%s)" % rs); au_ok = False
+            if au_errs:
+                au_fail("%d console/page error(s): %s" % (len(au_errs), short_err(au_errs[0]))); au_ok = False
+            au_page.close()
+            au_ctx.close()
+
+            au2 = {}
+            au2_errs = []
+            au2_ok = True
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE)
+            page = ctx.new_page()
+            page.on("console", lambda m: au2_errs.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: au2_errs.append(str(e)))
+            try:
+                page.goto(base + AUCTION_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(400)
+                au2["open"] = page.evaluate(JS_AUCTION_OPENING)
+                page.locator("#opNever").check()
+                page.locator("#opStart").click()
+                page.wait_for_timeout(350)
+                au2["started"] = page.evaluate(JS_AUCTION_OPENING)
+                page.reload(wait_until="load")
+                page.wait_for_timeout(400)
+                au2["reload"] = page.evaluate(JS_AUCTION_OPENING)
+                page.evaluate("() => { try { localStorage.setItem('monomint.signal.v1', JSON.stringify({best: 0, plays: 0, muted: true})); } catch (e) {} }")
+                page.reload(wait_until="load")
+                page.wait_for_timeout(400)
+                au2["muted0"] = page.evaluate(JS_AUCTION_OPENING)
+                page.locator("#startBtn").click()
+                page.wait_for_timeout(400)
+                au2["muted"] = page.evaluate(JS_AUCTION_OPENING)
+            except Exception as e:
+                au2_ok = False; failures.append("AUCTION: could not observe again (%s)" % short_err(str(e)))
+            o1 = au2.get("open") or {}
+            if au2 and not (o1.get("visible") and o1.get("seen") is None):
+                au2_ok = False; failures.append("AUCTION: not shown on a fresh visit (%s)" % o1)
+            st2 = au2.get("started") or {}
+            if au2 and not (st2.get("visible") is False and st2.get("locked") is False and st2.get("seen") == "0" and st2.get("screen") == "bidScreen"):
+                au2_ok = False; failures.append("AUCTION: 시작하기 did not start the auction or remember 다시 안 보기 (%s)" % st2)
+            rl = au2.get("reload") or {}
+            if au2 and rl.get("visible"):
+                au2_ok = False; failures.append("AUCTION: 다시 안 보기 did not hide the opening after reload (%s)" % rl)
+            m0 = au2.get("muted0") or {}
+            if au2 and (m0.get("visible") or ((m0.get("audio") or {}).get("muted") is not True)):
+                au2_ok = False; failures.append("AUCTION: muted visit did not stay closed/silent before the start (%s)" % m0)
+            mu = au2.get("muted") or {}
+            mua = mu.get("audio") or {}
+            if au2 and not (mua.get("muted") is True and mua.get("hasCtx") is False and mua.get("timer") is False):
+                au2_ok = False; failures.append("AUCTION: a muted visit still built an AudioContext (%s)" % mua)
+            if au2_errs:
+                au2_ok = False; failures.append("AUCTION: %d console/page error(s): %s" % (len(au2_errs), short_err(au2_errs[0])))
+            page.close()
+            ctx.close()
+
+            ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=KO_LOCALE, reduced_motion="reduce")
+            page = ctx.new_page()
+            try:
+                page.goto(base + AUCTION_PATH, wait_until="load", timeout=30000)
+                page.wait_for_timeout(350)
+                au2["reduced"] = page.evaluate(JS_AUCTION_OPENING)
+            except Exception as e:
+                au2_ok = False; failures.append("AUCTION opening reduced: could not observe (%s)" % short_err(str(e)))
+            rd = au2.get("reduced") or {}
+            if au2 and rd and not (rd.get("visible") and rd.get("reduced") and rd.get("alive") is False):
+                au2_ok = False; failures.append("AUCTION opening: reduced-motion still animates the opening (%s)" % rd)
+            page.close()
+            ctx.close()
+            detail["auction"] = {"ok": au_ok and au2_ok, **au, **au2, "errors": [short_err(e) for e in au_errs + au2_errs]}
         finally:
             browser.close()
             pw.stop()
@@ -3193,13 +4413,18 @@ def run(live=False):
         "seqmem": detail.get("seqmem", {}),
         "dodge": detail.get("dodge", {}),
         "runner": detail.get("runner", {}),
+        "runner_opening": detail.get("runner_opening", {}),
         "circle": detail.get("circle", {}),
         "chosung": detail.get("chosung", {}),
         "odd": detail.get("odd", {}),
         "tower": detail.get("tower", {}),
+        "tower_opening": detail.get("tower_opening", {}),
         "moment": detail.get("moment", {}),
+        "moment_opening": detail.get("moment_opening", {}),
         "samguk": detail.get("samguk", {}),
         "album": detail.get("album", {}),
+        "moonlit": detail.get("moonlit", {}),
+        "auction": detail.get("auction", {}),
         "en": detail.get("en", {}),
         "trio": detail.get("trio", {}),
         "queen": detail.get("queen", {}),
@@ -3240,6 +4465,8 @@ def print_table(rep):
     lines.append("DODGE rush           %s" % ("ok" if dg.get("ok") else "FAIL"))
     rr = rep.get("runner", {})
     lines.append("RUNNER mint          %s" % ("ok" if rr.get("ok") else "FAIL"))
+    rro = rep.get("runner_opening", {})
+    lines.append("RUNNER opening       %s" % ("ok" if rro.get("ok") else "FAIL"))
     pcr = rep.get("circle", {})
     lines.append("CIRCLE perfect       %s" % ("ok" if pcr.get("ok") else "FAIL"))
     csr = rep.get("chosung", {})
@@ -3248,12 +4475,22 @@ def print_table(rep):
     lines.append("ODD color            %s" % ("ok" if ocr.get("ok") else "FAIL"))
     ptr = rep.get("tower", {})
     lines.append("TOWER perfect        %s" % ("ok" if ptr.get("ok") else "FAIL"))
+    pto = rep.get("tower_opening", {})
+    lines.append("TOWER opening        %s" % ("ok" if pto.get("ok") else "FAIL"))
     mor = rep.get("moment", {})
     lines.append("MOMENT perfect       %s" % ("ok" if mor.get("ok") else "FAIL"))
+    mop = rep.get("moment_opening", {})
+    lines.append("MOMENT opening       %s" % ("ok" if mop.get("ok") else "FAIL"))
     sgr = rep.get("samguk", {})
     lines.append("SAMGUK march         %s" % ("ok" if sgr.get("ok") else "FAIL"))
     alr = rep.get("album", {})
     lines.append("ALBUM card pack      %s" % ("ok" if alr.get("ok") else "FAIL"))
+    mlr = rep.get("moonlit", {})
+    if mlr:
+        lines.append("MOONLIT slash        %s" % ("ok" if mlr.get("ok") else "FAIL"))
+    aur = rep.get("auction", {})
+    if aur:
+        lines.append("AUCTION signal       %s" % ("ok" if aur.get("ok") else "FAIL"))
     en = rep.get("en", {})
     if en.get("pages"):
         bad = [p for p in en["pages"] if p["lang"] != "en" or p["text"] is None

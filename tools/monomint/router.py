@@ -29,27 +29,23 @@ PROVIDERS = [
     # `freellm/auto:<프로필>`을 넣은 티어에서만 호출한다(빼면 즉시 예전 동작).
     ("freellm", "FREELLM_API_KEY", "FreeLLMAPI (로컬)"),
     # Z.ai GLM — 무료 Flash 모델(카드 없이 이메일 가입만). 클라우드의 마지막 줄이고
-    # 로컬(Ollama·Gemini CLI)보다 앞이다. 아래 MODEL_CANDIDATES의 glm-* 이름만 호출한다.
+    # 로컬(Gemini CLI)보다 앞이다. 아래 MODEL_CANDIDATES의 glm-* 이름만 호출한다.
     #   ZAI_API_KEY   https://z.ai → API Keys → Standard key (Coding Plan 키 아님)
     ("zai", "ZAI_API_KEY", "Z.ai GLM"),
 ]
 
-# 로컬 추론(맥미니 Ollama)과 맥미니 Gemini CLI. API 키가 없고, 그 기기에
-# 설치된 경우에만 쓰인다. 상태·사용량 출력은 PROVIDERS + LOCAL_PROVIDERS를 함께 본다.
+# 맥미니 Gemini CLI. API 키가 없고, 그 기기에 설치된 경우에만 쓰인다.
+# 상태·사용량 출력은 PROVIDERS + LOCAL_PROVIDERS를 함께 본다.
 #
-# 클라우드 전담 모드: 수박이(autoloop)처럼 로컬 소형 모델의 JSON 깨짐·반복 루프를
-# 피해야 하는 일은 이 두 제공자를 체인에서 아예 뺀다. 기본은 꺼짐(예전 동작 그대로)이고,
-# ask(cloud_only=True) 또는 MONOMINT_CLOUD_ONLY=1로 켠다. 로컬 작업은 ollama_worker.py가
-# 따로 맡는다(수박이의 클라우드 무료 한도를 나눠 쓰지 않는다).
+# 클라우드 전담 모드: 수박이(autoloop)처럼 로컬 제공자를 쓰지 않아야 하는 일은
+# 체인에서 아예 뺀다. 기본은 꺼짐이고, ask(cloud_only=True) 또는 MONOMINT_CLOUD_ONLY=1로 켠다.
 CLOUD_ONLY_ENV = "MONOMINT_CLOUD_ONLY"
 
-OLLAMA_ID = "ollama"
-OLLAMA_LABEL = "Ollama (로컬)"
 GEMINI_CLI_ID = "gemini_cli"
 GEMINI_CLI_LABEL = "Gemini CLI (로컬)"
-LOCAL_PROVIDERS = [(OLLAMA_ID, "", OLLAMA_LABEL), (GEMINI_CLI_ID, "", GEMINI_CLI_LABEL)]
+LOCAL_PROVIDERS = [(GEMINI_CLI_ID, "", GEMINI_CLI_LABEL)]
 ALL_PROVIDERS = PROVIDERS + LOCAL_PROVIDERS
-LOCAL_IDS = (OLLAMA_ID, GEMINI_CLI_ID)
+LOCAL_IDS = (GEMINI_CLI_ID,)
 
 # --- 무료 모델 함대 -----------------------------------------------------------
 # 여기 있는 이름만 남긴다. 한 번도 응답을 못 받은 이름을 넣으면 호출마다 404가
@@ -283,121 +279,6 @@ def cloud_only_default() -> bool:
     return (_env(CLOUD_ONLY_ENV) or "").strip().lower() in ("1", "true", "on", "yes", "y")
 
 
-# --- 로컬 Ollama (맥미니) -----------------------------------------------------
-# .env에서 읽는 값:
-#   OLLAMA_BASE_URL   서버 주소(기본 http://127.0.0.1:11434)
-#   OLLAMA_MODEL      쓸 모델 이름(비우면 설치된 모델에서 자동 선택)
-#   OLLAMA_PRIORITY   first = 로컬 최우선 / fallback(기본) = 클라우드 다음 마지막 줄
-#   OLLAMA_TIMEOUT    한 번 생성에 기다릴 초(기본 180) · OLLAMA_NUM_CTX 기본 8192
-#   OLLAMA_MAX_TOKENS 로컬이 낼 최대 토큰(기본 2048, 요청값보다 크면 요청값)
-OLLAMA_DEFAULT_URL = "http://127.0.0.1:11434"
-OLLAMA_TAGS_TIMEOUT = 1.0   # 생존 확인은 짧게. 꺼져 있으면 즉시 실패해야 클라우드가 안 늦는다.
-OLLAMA_PROBE_TTL = 60       # 서버·모델 목록을 다시 물어보기까지(초)
-# 자동 선택 순서: 16GB에서 돌아가면서 코드·한국어에 강한 작은 모델부터.
-OLLAMA_MODEL_PREFER = ("qwen2.5-coder", "qwen2.5", "qwen3", "qwen", "deepseek-coder", "codellama", "llama3", "gemma")
-
-
-def ollama_base_url() -> str:
-    return (_env("OLLAMA_BASE_URL") or OLLAMA_DEFAULT_URL).strip().rstrip("/")
-
-
-def ollama_priority() -> str:
-    """'first'면 로컬 최우선, 그 밖에는 클라우드 무료 API 다음 마지막 줄(fallback)."""
-    return "first" if (_env("OLLAMA_PRIORITY") or "").strip().lower() == "first" else "fallback"
-
-
-def _ollama_num(name: str, default: int) -> int:
-    try:
-        val = int(str(_env(name) or "").strip())
-    except (TypeError, ValueError):
-        return default
-    return val if val > 0 else default
-
-
-def _ollama_float(name: str, default: float) -> float:
-    try:
-        val = float(str(_env(name) or "").strip())
-    except (TypeError, ValueError):
-        return default
-    return val if val > 0 else default
-
-
-_ollama_cache = {"at": 0.0, "up": False, "models": [], "base": ""}
-
-
-def _ollama_probe(force: bool = False) -> dict:
-    """`/api/tags`로 서버 생존과 설치된 모델을 본다. 결과는 OLLAMA_PROBE_TTL초 캐시.
-
-    꺼져 있는 기기(Codespaces·클라우드)에서는 연결이 즉시 거부되므로 클라우드
-    호출 경로에 지연을 더하지 않는다. 결과가 없으면 조용히 빈 목록을 돌려준다.
-    """
-    base = ollama_base_url()
-    now = time.time()
-    c = _ollama_cache
-    if not force and c["base"] == base and (now - c["at"]) < OLLAMA_PROBE_TTL:
-        return c
-    up, models = False, []
-    try:
-        req = urllib.request.Request(f"{base}/api/tags", headers={"User-Agent": "monomint-cli/1.0"})
-        with urllib.request.urlopen(req, timeout=OLLAMA_TAGS_TIMEOUT) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        for m in (data.get("models") if isinstance(data, dict) else None) or []:
-            name = ""
-            if isinstance(m, dict):
-                name = str(m.get("name") or m.get("model") or "").strip()
-            if name and name not in models:
-                models.append(name)
-        up = True
-    except Exception:
-        up, models = False, []
-    c.update({"at": now, "up": up, "models": models, "base": base})
-    return c
-
-
-def _pick_ollama_model(models: list[str]) -> str:
-    """임베딩 모델은 대화에 못 쓰니 빼고, OLLAMA_MODEL_PREFER 순서로 고른다."""
-    chat = [m for m in models if "embed" not in m.lower()]
-    for want in OLLAMA_MODEL_PREFER:
-        for m in chat:
-            if want in m.lower():
-                return m
-    return chat[0] if chat else ""
-
-
-def ollama_model(force: bool = False) -> str:
-    """OLLAMA_MODEL이 있으면 그 이름, 없으면 설치된 모델에서 자동 선택. 없으면 ''."""
-    want = (_env("OLLAMA_MODEL") or "").strip()
-    if want:
-        return want
-    probe = _ollama_probe(force)
-    return _pick_ollama_model(probe["models"]) if probe["up"] else ""
-
-
-def ollama_status(force: bool = False) -> dict:
-    """status·test-ai 출력용: 서버 생존, 고를 모델, 설치 목록, 우선순위."""
-    probe = _ollama_probe(force)
-    want = (_env("OLLAMA_MODEL") or "").strip()
-    return {
-        "up": bool(probe["up"]),
-        "base": probe["base"],
-        "model": want or (_pick_ollama_model(probe["models"]) if probe["up"] else ""),
-        "models": list(probe["models"]),
-        "priority": ollama_priority(),
-        "explicit": bool(want),
-    }
-
-
-def ollama_summary(force: bool = False) -> str:
-    """한 줄 요약. 서버가 없으면 클라우드만 쓴다는 것까지 같이 말한다."""
-    o = ollama_status(force)
-    if not o["up"]:
-        return f"서버 없음 ({o['base']}) → 클라우드만 사용"
-    if not o["model"]:
-        return f"서버 있음·모델 없음 ({o['base']}) → ollama pull <모델> 필요"
-    how = "지정" if o["explicit"] else "자동"
-    return f"{o['model']} ({how}) · 모델 {len(o['models'])}개 · 우선순위 {o['priority']}"
-
-
 # --- Gemini CLI (맥미니) ------------------------------------------------------
 # 맥미니에 설치·로그인된 Google Gemini CLI(`gemini`)의 계정 무료 할당량을 쓴다.
 # API 키가 필요 없고, `gemini` 실행 파일이 없는 기기(CI·클라우드 서버)에서는
@@ -405,8 +286,8 @@ def ollama_summary(force: bool = False) -> str:
 #   GEMINI_CLI_ENABLE   0 = 끔 (기본 켜짐)
 #   GEMINI_CLI_BIN      실행 파일 경로·이름 오버라이드 (기본 shutil.which("gemini"))
 #   GEMINI_CLI_MODEL    모델 이름 (비우면 CLI 기본값 · 설정했을 때만 -m <model>)
-#   GEMINI_CLI_PRIORITY first = 최우선 / fallback(기본) = 클라우드 다음·Ollama 앞 /
-#                       last = 맨 끝(Ollama 뒤)
+#   GEMINI_CLI_PRIORITY first = 최우선 / fallback(기본) = 클라우드 다음 /
+#                       last = 맨 끝
 #   GEMINI_CLI_TIMEOUT  한 번 생성에 기다릴 초 (기본 120)
 GEMINI_CLI_DEFAULT_MODEL = "default"   # 모델 미지정 시 서킷 브레이커 키·표시용 이름
 GEMINI_CLI_JSON_HINT = "\n\n반드시 다른 설명 없이 JSON 하나만 출력해. 코드펜스(```)와 머리말·꼬리말은 붙이지 마."
@@ -436,7 +317,7 @@ def gemini_cli_model() -> str:
 
 
 def gemini_cli_priority() -> str:
-    """'first' = 최우선 / 'last' = 맨 끝 / 그 밖에는 클라우드 다음·Ollama 앞(fallback)."""
+    """'first' = 최우선 / 'last' = 맨 끝 / 그 밖에는 클라우드 다음(fallback)."""
     p = (_env("GEMINI_CLI_PRIORITY") or "").strip().lower()
     return p if p in ("first", "last") else "fallback"
 
@@ -518,9 +399,6 @@ def _call_gemini_cli(prompt: str, want_json: bool = False) -> str:
 
 def provider_ready(pid: str, token: str = "") -> bool:
     """토큰 말고도 필요한 값이 있는 제공자(Cloudflare 계정 ID)까지 확인한다."""
-    if pid == OLLAMA_ID:
-        # 키가 없다. 서버·모델 확인은 실제로 부를 때(체인에서 닿을 때) 한다.
-        return True
     if pid == GEMINI_CLI_ID:
         # 키가 없다. `gemini` 실행 파일이 있는 기기에서만 참(클라우드·CI는 거짓).
         return bool(gemini_cli_bin())
@@ -535,35 +413,6 @@ def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens
     if provider == GEMINI_CLI_ID:
         # CLI는 max_tokens·temperature 플래그를 받지 않는다. 시간 한도는 GEMINI_CLI_TIMEOUT.
         return _call_gemini_cli(prompt, want_json=want_json)
-    if provider == OLLAMA_ID:
-        data = _post_json(
-            f"{ollama_base_url()}/api/chat",
-            {
-                "model": model.removeprefix("ollama/"),
-                "messages": [{"role": "user", "content": prompt}],
-                "stream": False,
-                "options": {
-                    "temperature": temperature,
-                    "num_predict": min(max_tokens, _ollama_num("OLLAMA_MAX_TOKENS", 2048)),
-                    "num_ctx": _ollama_num("OLLAMA_NUM_CTX", 8192),
-                    # 반복 루프 기본 방어. 1.0이 페널티 없음, 1.15는 되풀이를 눌러 준다.
-                    "repeat_penalty": _ollama_float("OLLAMA_REPEAT_PENALTY", 1.15),
-                    "repeat_last_n": _ollama_num("OLLAMA_REPEAT_LAST_N", 256),
-                },
-            },
-            {"Content-Type": "application/json", "User-Agent": "monomint-cli/1.0"},
-            timeout=_ollama_num("OLLAMA_TIMEOUT", 180),
-        )
-        if isinstance(data, dict) and data.get("error"):
-            raise RuntimeError(f"Ollama 오류: {str(data.get('error'))[:200]}")
-        msg = data.get("message") if isinstance(data, dict) else None
-        text = str((msg or {}).get("content") or "").strip() if isinstance(msg, dict) else ""
-        if not text and isinstance(msg, dict):
-            # qwen3 계열은 생각(thinking)만 내놓고 끝날 때가 있다.
-            text = str(msg.get("thinking") or "").strip()
-        if not text and isinstance(data, dict):
-            text = str(data.get("response") or "").strip()
-        return text
     if provider == "cloudflare":
         account = _env("CLOUDFLARE_ACCOUNT_ID")
         if not account:
@@ -634,7 +483,7 @@ def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens
         data = _post_json(
             "https://api.groq.com/openai/v1/chat/completions",
             {
-                "model": model.removeprefix("ollama/"),
+                "model": model,
                 "messages": [{"role": "user", "content": prompt}],
                 "max_tokens": max_tokens,
                 "temperature": temperature, "reasoning_effort": "low",
@@ -665,7 +514,7 @@ def _call_model(provider: str, model: str, api_key: str, prompt: str, max_tokens
         data = _post_json(
             "https://openrouter.ai/api/v1/chat/completions",
             {
-                "model": model.removeprefix("ollama/"),
+                "model": model,
                 "messages": [{"role": "user", "content": prompt}],
                 "max_tokens": max_tokens,
                 "temperature": temperature,
@@ -707,17 +556,6 @@ def call_provider(provider: str, prompt: str, max_tokens: int = 1024, temperatur
             raise RuntimeError("Gemini CLI 빈 응답")
         _bump_count(GEMINI_CLI_ID)
         return text
-    if provider == OLLAMA_ID:
-        model = ollama_model(force=True)
-        if not model:
-            raise RuntimeError(f"Ollama 서버·모델 없음 ({ollama_base_url()})")
-        text = _call_model(OLLAMA_ID, model, "", prompt, max_tokens, temperature)
-        if not text:
-            raise RuntimeError("Ollama 빈 응답")
-        if _has_repetition_loop(text):
-            raise RuntimeError("Ollama 반복 루프 응답")
-        _bump_count(OLLAMA_ID)
-        return text
     env = load_env()
     key_map = {pid: env.get(env_name) or os.environ.get(env_name, "") for pid, env_name, _ in PROVIDERS}
     api_key = key_map.get(provider, "")
@@ -757,7 +595,7 @@ DEFAULT_TIERS = {
     "hard": [OSS_LARGE, GEMINI_LITE, OSS_SMALL],
     # 앞의 두 제공자가 모두 죽었을 때만 닿는 마지막 줄. Cloudflare는 계정 ID가
     # 있어야 하고 Z.ai는 키가 있어야 하므로, 없으면 아래 ask()가 조용히 건너뛴다.
-    # Z.ai(무료 Flash)는 클라우드의 마지막 줄이자 로컬(Ollama·Gemini CLI) 바로 앞이다.
+    # Z.ai(무료 Flash)는 클라우드의 마지막 줄이자 로컬(Gemini CLI) 바로 앞이다.
     "fallback": [ROUTER_FREE, CF_LLAMA, ZAI_FLASH],
 }
 
@@ -818,30 +656,20 @@ def _tier_chain(tier: str, prompt: str, max_tokens: int, cloud_only: bool = Fals
         # 클라우드 전담 — 로컬 추론은 한 줄도 넣지 않는다. 수박이가 소형 모델에서
         # JSON을 깨거나 같은 문장을 반복하는 일을 원천적으로 막는다.
         return [c for c in chain if c[0] not in LOCAL_IDS]
-    # 로컬 제공자(gemini_cli, ollama)는 모델 이름을 여기서 정하지 않는다(빈 이름 = 닿을 때 확인).
-    # gemini_cli 기본 자리는 클라우드 다음·Ollama 앞: API 키가 없거나 모두 소진·쿨다운이어도
-    # 계정 한도로 이어서 답한다. GEMINI_CLI_PRIORITY로 맨 앞(first)·맨 끝(last)으로 옮긴다.
-    # 클라우드가 멀쩡할 때 /api/tags·subprocess를 부르지 않아 지연이 0이다.
-    gprio = gemini_cli_priority()
-    head: list[tuple[str, str]] = []
-    if gprio == "first":
-        head.append((GEMINI_CLI_ID, ""))
-    if ollama_priority() == "first":
-        head.append((OLLAMA_ID, ""))
-    chain = head + chain
-    if gprio != "first":
+    # gemini_cli는 모델 이름을 여기서 정하지 않는다(빈 이름 = 닿을 때 확인).
+    # 기본 자리는 클라우드 다음: API 키가 없거나 모두 소진·쿨다운이어도 계정 한도로 이어서 답한다.
+    # GEMINI_CLI_PRIORITY=first면 맨 앞. 클라우드가 멀쩡할 때 subprocess를 부르지 않아 지연이 0이다.
+    if gemini_cli_priority() == "first":
+        chain.insert(0, (GEMINI_CLI_ID, ""))
+    else:
         chain.append((GEMINI_CLI_ID, ""))
-    if ollama_priority() != "first":
-        chain.append((OLLAMA_ID, ""))
-    if gprio == "last":
-        chain = [c for c in chain if c != (GEMINI_CLI_ID, "")] + [(GEMINI_CLI_ID, "")]
     return chain
 
 
 def ask(prompt: str, max_tokens: int = 2048, temperature: float = 0.3, use_cache: bool = True, tier: str = "auto", thinking_level: str = "MEDIUM", want_json: bool = False, cloud_only: bool | None = None) -> tuple[str, str]:
     """무료 모델 체인에 한 번 묻는다 → ("제공자:모델", 본문).
 
-    cloud_only=True면 클라우드 무료 제공자만 쓴다(Ollama·Gemini CLI 제외).
+    cloud_only=True면 클라우드 무료 제공자만 쓴다(Gemini CLI 제외).
     None이면 MONOMINT_CLOUD_ONLY 환경변수를 따른다(기본 꺼짐 = 예전 동작).
     """
     if cloud_only is None:
@@ -855,7 +683,6 @@ def ask(prompt: str, max_tokens: int = 2048, temperature: float = 0.3, use_cache
         return "cache", json.loads(cf.read_text(encoding="utf-8"))["text"]
     env = load_env()
     keys = {pid: env.get(en) or os.environ.get(en, "") for pid, en, _ in PROVIDERS}
-    keys.setdefault(OLLAMA_ID, "")
     keys.setdefault(GEMINI_CLI_ID, "")
     errs = []
     for pid, model in _tier_chain(tier, prompt, max_tokens, cloud_only=cloud_only):
@@ -863,11 +690,6 @@ def ask(prompt: str, max_tokens: int = 2048, temperature: float = 0.3, use_cache
             model = gemini_cli_model() or GEMINI_CLI_DEFAULT_MODEL
             if not gemini_cli_bin():
                 continue  # 미설치(클라우드·CI) — 조용히 건너뛴다
-        if pid == OLLAMA_ID and not model:
-            model = ollama_model()
-            if not model:
-                errs.append(f"{OLLAMA_ID} 서버·모델 없음({ollama_base_url()})")
-                continue
         if not provider_ready(pid, keys.get(pid, "")):
             continue
         left = cooling_until(load_state(), pid, model) - int(time.time())

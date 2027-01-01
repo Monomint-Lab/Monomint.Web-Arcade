@@ -1,0 +1,290 @@
+/* MonoMint · NO.18 시그널 경매전 — Opening (v1.1.0)
+   Full-screen first-entry opening: a neon mint/gold auction radar that
+   breathes signal pulses, four glass signal cards in orbit, a live ticker and
+   stardust over a midnight auction hall. No image files: the scene is painted
+   on <canvas> (opening.js) over a CSS night gradient, so it costs nothing
+   extra and holds still for prefers-reduced-motion. */
+
+html.op-lock,
+html.op-lock body { overflow: hidden !important; overscroll-behavior: none; }
+html.op-lock body { position: fixed; inset: 0; width: 100%; }
+
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  background-color: #070b1a;
+  color: #eef7ff;
+  -webkit-user-select: none;
+  user-select: none;
+  isolation: isolate;
+}
+.opening[hidden] { display: none; }
+
+.op-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(46% 30% at 50% 40%, rgba(63, 217, 181, .22), rgba(63, 217, 181, 0) 72%),
+    radial-gradient(70% 34% at 84% 96%, rgba(255, 194, 75, .16), rgba(255, 194, 75, 0) 70%),
+    radial-gradient(60% 30% at 10% 6%, rgba(120, 150, 255, .14), rgba(120, 150, 255, 0) 72%),
+    linear-gradient(180deg, #05081a 0%, #0a1130 36%, #101c48 62%, #0b1330 84%, #060918 100%);
+}
+.op-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.op-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(4, 7, 18, .62) 0%, rgba(4, 7, 18, .10) 24%, rgba(4, 7, 18, 0) 46%, rgba(4, 7, 18, .34) 72%, rgba(4, 7, 18, .92) 100%),
+    radial-gradient(120% 80% at 50% 50%, rgba(4, 7, 18, 0) 56%, rgba(4, 7, 18, .46) 100%);
+}
+
+.op-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  margin: 0 auto;
+  padding: calc(18px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));
+}
+
+.op-top { display: flex; justify-content: center; width: 100%; }
+.op-eyebrow {
+  margin: 0;
+  padding: 4px 14px;
+  border: 1px solid rgba(63, 217, 181, .55);
+  border-radius: 999px;
+  background-color: rgba(6, 14, 32, .8);
+  background-image: linear-gradient(90deg, rgba(63, 217, 181, .22), rgba(255, 194, 75, .16));
+  color: #d6f7ee;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .2em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 6px 16px rgba(2, 5, 14, .5);
+}
+
+.op-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  margin-top: clamp(12px, 4.5vh, 44px);
+  text-align: center;
+}
+.op-title {
+  margin: 0;
+  padding-bottom: 4px;
+  font-size: clamp(38px, 11.6vw, 64px);
+  font-weight: 900;
+  letter-spacing: -.035em;
+  line-height: 1.05;
+  background: linear-gradient(180deg, #ffffff 0%, #eafff8 24%, #8df0d5 52%, #3fd9b5 78%, #1fb894 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(4, 16, 30, .7)) drop-shadow(0 0 24px rgba(63, 217, 181, .5));
+}
+.op-sub {
+  margin: 0;
+  padding-left: .36em;
+  color: #ffe0a0;
+  font-size: clamp(11px, 3vw, 13px);
+  font-weight: 900;
+  letter-spacing: .36em;
+  text-shadow: 0 1px 10px rgba(4, 8, 20, .85);
+}
+.op-lead {
+  margin: 10px 0 0;
+  max-width: 320px;
+  color: #eef5ff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.5;
+  text-shadow: 0 1px 10px rgba(4, 8, 20, .9);
+}
+
+.op-flex { flex: 1 1 auto; min-height: 6px; }
+
+.op-dock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  max-width: 360px;
+  padding: 13px 14px 10px;
+  border: 1px solid rgba(63, 217, 181, .36);
+  border-radius: 24px;
+  background-color: rgba(8, 14, 32, .88);
+  background-image: linear-gradient(180deg, rgba(28, 48, 86, .82), rgba(7, 12, 28, .9));
+  box-shadow: 0 18px 44px rgba(2, 4, 12, .6), inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -1px 0 rgba(0, 0, 0, .4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+  overflow: hidden;
+}
+.op-dock::before {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 1px;
+  height: 34%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.op-start {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background-color: #ffc24b;
+  background-image: linear-gradient(180deg, #fff4d2 0%, #ffd982 30%, #ffc24b 72%, #e09a1c 100%);
+  color: #1a1300;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: .01em;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 12px 28px rgba(255, 190, 70, .4), 0 2px 0 rgba(120, 76, 6, .55), inset 0 1px 0 rgba(255, 255, 255, .8);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.op-start::before {
+  content: "";
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 2px;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .68), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.op-start:hover { box-shadow: 0 14px 32px rgba(255, 190, 70, .55), 0 2px 0 rgba(120, 76, 6, .55), inset 0 1px 0 rgba(255, 255, 255, .8); }
+.op-start:active { transform: translateY(1px) scale(.98); }
+
+.op-skip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(63, 217, 181, .36);
+  border-radius: 999px;
+  background: rgba(63, 217, 181, .08);
+  color: #eaf7ff;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .12s ease;
+}
+.op-skip:hover { background: rgba(63, 217, 181, .18); }
+.op-skip:active { transform: scale(.97); }
+
+.op-never {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px 0 2px;
+  color: #d9ecff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* the real checkbox is a 44x44 tap target; the 20px box is painted by ::before */
+.op-never input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.op-never input::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid rgba(63, 217, 181, .75);
+  border-radius: 6px;
+  background: rgba(63, 217, 181, .1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+  box-sizing: border-box;
+}
+.op-never input:checked::before {
+  border-color: #8df0d5;
+  background: linear-gradient(180deg, #d9fff5, #3fd9b5);
+  box-shadow: 0 0 10px rgba(63, 217, 181, .55), inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+.op-never input:checked::after {
+  content: "";
+  position: absolute;
+  left: 19px;
+  top: 15px;
+  width: 5px;
+  height: 10px;
+  border: solid #05221f;
+  border-width: 0 2.4px 2.4px 0;
+  transform: rotate(42deg);
+}
+
+.op-foot {
+  margin: 0;
+  color: #cfe4f7;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.opening :is(.op-start, .op-skip, .op-never input):focus-visible {
+  outline: 3px solid #8df0d5;
+  outline-offset: 3px;
+}
+
+@media (max-width: 360px) {
+  .op-inner { padding-left: 12px; padding-right: 12px; }
+  .op-title { font-size: 36px; }
+  .op-lead { font-size: 13px; margin-top: 8px; }
+  .op-dock { padding: 11px 12px 8px; gap: 5px; }
+  .op-start { min-height: 52px; font-size: 17px; }
+  .op-foot { font-size: 11px; }
+}
+
+@media (min-width: 900px) {
+  .op-hero { margin-top: clamp(16px, 4vh, 36px); }
+  .op-title { font-size: 62px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .op-start, .op-skip { transition: none; }
+}

@@ -1,7 +1,9 @@
-/* 23 모찌 배달 (Mochi Drop) v0.2.0 — 화면·입력·연출·저장
+/* 23 모찌 배달 (Mochi Drop) v0.4.0 — 화면·입력·연출·저장
  * 물리는 physics.js(MochiPhysics), 판은 levels.js(MochiLevels). 이 파일은 그림과 손맛만 담당한다.
  * v0.1.1: 고양이 입 벌리기 기대감(cat-anticipate) · 절단 히트스톱/스파크 · 별 획득 금빛 파동 ·
  * 15/15 전관왕 색종이·하트 축포 + 결과 복사 버튼.
+ * v0.4.0: 인게임 배경을 오프닝과 이어지는 해변 베이커리 창가로(하늘 워시·구름·커튼·도일리·파도),
+ *   황동·원목 핀, 금빛 후광 고리·별. 물리·판·저장 규칙은 그대로.
  */
 (function () {
   'use strict';
@@ -130,15 +132,95 @@
   // ───────────────────────── 정적 배경 (한 번만 그림) ─────────────────────────
   const bgCanvas = document.createElement('canvas');
   bgCanvas.width = W; bgCanvas.height = H;
-  (function paintBackground() {
+  const bgTint = { img: null, ready: false };
+
+  // 원화의 한 부분을 아주 작게 줄였다가 다시 키워 그리는 소프트 워시(흐림) — ctx.filter 없이 모든 브라우저에서 동작
+  function blurredCrop(im, sx, sy, sw, sh, dw, dh, blurScale) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(2, Math.round(dw / blurScale));
+    c.height = Math.max(2, Math.round(dh / blurScale));
+    const x = c.getContext('2d');
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    const sAsp = sw / sh, dAsp = dw / dh;
+    let cx = sx, cy = sy, cw = sw, ch = sh;
+    if (sAsp > dAsp) { cw = sh * dAsp; cx = sx + (sw - cw) / 2; }
+    else { ch = sw / dAsp; cy = sy + (sh - ch) / 2; }
+    x.drawImage(im, cx, cy, cw, ch, 0, 0, c.width, c.height);
+    return c;
+  }
+
+  function paintBackground() {
     const b = bgCanvas.getContext('2d');
+    b.clearRect(0, 0, W, H);
     // 따뜻한 크림 종이
     const g = b.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#fff8ea'); g.addColorStop(0.55, '#fdeed4'); g.addColorStop(1, '#f7e2bd');
     b.fillStyle = g; b.fillRect(0, 0, W, H);
+
+    // ── 창 너머 해변 하늘 워시 — 오프닝 원화(opening-bg.webp)의 하늘·바다·창가 부분을 흐리게 ──
+    if (bgTint.ready) {
+      const wash = document.createElement('canvas'); wash.width = W; wash.height = 690;
+      const wx = wash.getContext('2d');
+      wx.imageSmoothingEnabled = true; wx.imageSmoothingQuality = 'high';
+      const sky = blurredCrop(bgTint.img, 110, 16, 646, 640, W, 690, 34);
+      wx.globalAlpha = 0.58;
+      wx.drawImage(sky, 0, 0, W, 690);
+      wx.globalAlpha = 1;
+      // 하늘빛이 아래로 잦아들며 크림빛 벽으로 (투명도 페이드 — 이음새 없음)
+      wx.globalCompositeOperation = 'destination-out';
+      const fade = wx.createLinearGradient(0, 24, 0, 684);
+      fade.addColorStop(0, 'rgba(0,0,0,0)');
+      fade.addColorStop(0.4, 'rgba(0,0,0,.30)');
+      fade.addColorStop(0.78, 'rgba(0,0,0,.84)');
+      fade.addColorStop(1, 'rgba(0,0,0,1)');
+      wx.fillStyle = fade; wx.fillRect(0, 0, W, 690);
+      b.drawImage(wash, 0, 0);
+    }
+
+    // ── 은은한 수채화 구름 (창 너머) ──
+    function puffCloud(cx, cy, s, a) {
+      const cg = b.createRadialGradient(cx, cy, 6, cx, cy, 140 * s);
+      cg.addColorStop(0, 'rgba(255,255,255,' + a + ')');
+      cg.addColorStop(0.5, 'rgba(255,252,244,' + (a * 0.55) + ')');
+      cg.addColorStop(1, 'rgba(255,250,236,0)');
+      b.fillStyle = cg;
+      b.beginPath(); b.ellipse(cx, cy, 172 * s, 84 * s, 0, 0, Math.PI * 2); b.fill();
+    }
+    puffCloud(140, 200, 1.05, 0.42); puffCloud(250, 244, 0.78, 0.32); puffCloud(46, 268, 0.74, 0.3);
+    puffCloud(770, 168, 1.1, 0.4); puffCloud(672, 212, 0.74, 0.3); puffCloud(850, 250, 0.66, 0.28);
+    puffCloud(468, 300, 0.82, 0.24); puffCloud(560, 368, 0.62, 0.2);
+
+    // ── 창가의 시어 커튼 (위 양 모서리 — 플레이 영역은 비워 둔다) ──
+    function curtain(flip) {
+      b.save();
+      if (flip) { b.translate(W, 0); b.scale(-1, 1); }
+      b.beginPath();
+      b.moveTo(-4, 42);
+      b.lineTo(104, 42);
+      b.bezierCurveTo(100, 128, 72, 214, 40, 306);
+      b.bezierCurveTo(28, 326, 8, 332, -4, 322);
+      b.closePath();
+      const cg = b.createLinearGradient(0, 42, 96, 310);
+      cg.addColorStop(0, 'rgba(255,251,240,.95)');
+      cg.addColorStop(0.5, 'rgba(255,244,224,.84)');
+      cg.addColorStop(1, 'rgba(248,226,192,.66)');
+      b.fillStyle = cg; b.fill();
+      // 주름
+      b.strokeStyle = 'rgba(198,150,96,.28)'; b.lineWidth = 3; b.lineCap = 'round';
+      b.beginPath(); b.moveTo(24, 46); b.bezierCurveTo(26, 130, 16, 232, 2, 302); b.stroke();
+      b.beginPath(); b.moveTo(56, 46); b.bezierCurveTo(56, 130, 40, 218, 14, 292); b.stroke();
+      b.beginPath(); b.moveTo(86, 46); b.bezierCurveTo(84, 120, 64, 202, 34, 288); b.stroke();
+      // 레이스 가장자리
+      b.strokeStyle = 'rgba(255,255,255,.88)'; b.lineWidth = 4; b.setLineDash([5, 7]);
+      b.beginPath(); b.moveTo(104, 42); b.bezierCurveTo(100, 128, 72, 214, 40, 306); b.stroke();
+      b.setLineDash([]);
+      b.restore();
+    }
+    curtain(false); curtain(true);
+
     // 은은한 중앙 스포트라이트
     const rg = b.createRadialGradient(W / 2, H * 0.36, 40, W / 2, H * 0.42, H * 0.72);
-    rg.addColorStop(0, 'rgba(255,255,255,.75)'); rg.addColorStop(0.55, 'rgba(255,250,235,.18)'); rg.addColorStop(1, 'rgba(240,205,150,.10)');
+    rg.addColorStop(0, 'rgba(255,255,255,.62)'); rg.addColorStop(0.55, 'rgba(255,250,235,.14)'); rg.addColorStop(1, 'rgba(240,205,150,.10)');
     b.fillStyle = rg; b.fillRect(0, 0, W, H);
     // 대각선 햇살 광선 (왼쪽 위 창가에서 비치는 은은한 warm sunbeam)
     b.save();
@@ -161,8 +243,8 @@
       b.fillRect(bm.x, -260, bm.w, H * 2.2);
     });
     b.restore();
-    // 도트 패턴 (도자기 접시 무늬)
-    const cols = ['rgba(232,170,95,.16)', 'rgba(240,150,120,.13)', 'rgba(120,190,150,.12)', 'rgba(240,200,110,.18)'];
+    // 도트 패턴 (도자기 접시 무늬) — 배경이 살아났으니 한 톤 낮춰 가시성 확보
+    const cols = ['rgba(232,170,95,.12)', 'rgba(240,150,120,.10)', 'rgba(120,190,150,.09)', 'rgba(240,200,110,.13)'];
     let seed = 20261230;
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     for (let y = 112; y < H - 120; y += 62) {
@@ -176,26 +258,26 @@
     const bandH = 42, scR = 46;
     // 스캘럽 아래 부드러운 그림자
     const scSh = b.createLinearGradient(0, bandH + scR * 0.4, 0, bandH + scR + 88);
-    scSh.addColorStop(0, 'rgba(140, 88, 36, .16)'); scSh.addColorStop(1, 'rgba(140, 88, 36, 0)');
+    scSh.addColorStop(0, 'rgba(140, 88, 36, .18)'); scSh.addColorStop(1, 'rgba(140, 88, 36, 0)');
     b.fillStyle = scSh; b.fillRect(0, bandH + scR * 0.4, W, scR + 88);
     // 스트라이프 어닝 밴드
     b.save();
     b.beginPath(); b.rect(0, 0, W, bandH); b.clip();
-    b.fillStyle = '#fff6e4'; b.fillRect(0, 0, W, bandH);
-    b.fillStyle = 'rgba(228, 178, 112, .32)';
+    b.fillStyle = '#fff7e8'; b.fillRect(0, 0, W, bandH);
+    b.fillStyle = 'rgba(232, 170, 104, .34)';
     for (let x = -20; x < W; x += 92) b.fillRect(x, 0, 46, bandH);
     const bandG = b.createLinearGradient(0, 0, 0, bandH);
-    bandG.addColorStop(0, 'rgba(255,255,255,.7)'); bandG.addColorStop(1, 'rgba(206,150,86,.22)');
+    bandG.addColorStop(0, 'rgba(255,255,255,.75)'); bandG.addColorStop(1, 'rgba(206,150,86,.24)');
     b.fillStyle = bandG; b.fillRect(0, 0, W, bandH);
     b.restore();
-    b.strokeStyle = 'rgba(178, 116, 52, .48)'; b.lineWidth = 3;
+    b.strokeStyle = 'rgba(178, 116, 52, .5)'; b.lineWidth = 3;
     b.beginPath(); b.moveTo(0, bandH); b.lineTo(W, bandH); b.stroke();
     // 스캘럽 한 줄 (레이스 점선 + 진주 방울)
     const scN = Math.ceil(W / (scR * 2)) + 1;
     for (let i = 0; i < scN; i++) {
       const cx = i * scR * 2 + scR;
       const sg = b.createLinearGradient(0, bandH, 0, bandH + scR);
-      sg.addColorStop(0, '#fff9ec'); sg.addColorStop(0.62, '#fbe9cb'); sg.addColorStop(1, '#f1d3a6');
+      sg.addColorStop(0, '#fffaef'); sg.addColorStop(0.62, '#fbe9cb'); sg.addColorStop(1, '#f1d3a6');
       b.fillStyle = sg;
       b.beginPath(); b.arc(cx, bandH, scR, 0, Math.PI); b.closePath(); b.fill();
       b.strokeStyle = 'rgba(170, 108, 46, .42)'; b.lineWidth = 2.6;
@@ -211,16 +293,22 @@
       b.beginPath(); b.arc(cx, py, 2.4, 0, Math.PI * 2); b.fill();
       b.restore();
     }
-    // ── 바닥: 나무 선반 결 ──
+    // ── 바닥: 나무 선반 결 (꿀빛 바니시 카운터) ──
     const fy = 1192;
     const fg = b.createLinearGradient(0, fy, 0, H);
-    fg.addColorStop(0, '#eed1a1'); fg.addColorStop(0.16, '#e8c48f'); fg.addColorStop(0.66, '#dcb27a'); fg.addColorStop(1, '#cfa066');
+    fg.addColorStop(0, '#f4d5a4'); fg.addColorStop(0.16, '#eec48d'); fg.addColorStop(0.62, '#e0b277'); fg.addColorStop(1, '#cf9a5c');
     b.fillStyle = fg; b.fillRect(0, fy, W, H - fy);
+    // 창가 햇살이 닿은 카운터의 밝은 결
+    const sunPool = b.createRadialGradient(W * 0.36, fy + 34, 10, W * 0.36, fy + 34, 420);
+    sunPool.addColorStop(0, 'rgba(255,246,220,.5)'); sunPool.addColorStop(0.55, 'rgba(255,240,208,.16)'); sunPool.addColorStop(1, 'rgba(255,238,200,0)');
+    b.save(); b.beginPath(); b.rect(0, fy, W, H - fy); b.clip();
+    b.fillStyle = sunPool; b.fillRect(0, fy, W, H - fy);
+    b.restore();
     // 앞 모서리 하이라이트 + 상단 선
     const bev = b.createLinearGradient(0, fy, 0, fy + 16);
-    bev.addColorStop(0, 'rgba(255,250,235,.8)'); bev.addColorStop(1, 'rgba(255,250,235,0)');
+    bev.addColorStop(0, 'rgba(255,250,235,.86)'); bev.addColorStop(1, 'rgba(255,250,235,0)');
     b.fillStyle = bev; b.fillRect(0, fy, W, 16);
-    b.fillStyle = 'rgba(120, 72, 28, .4)'; b.fillRect(0, fy, W, 3.5);
+    b.fillStyle = 'rgba(120, 72, 28, .42)'; b.fillRect(0, fy, W, 3.5);
     // 널빤지 이음새
     b.strokeStyle = 'rgba(138, 88, 40, .22)'; b.lineWidth = 2.5;
     for (let x = 225; x < W; x += 225) { b.beginPath(); b.moveTo(x, fy + 8); b.lineTo(x + 3, H); b.stroke(); }
@@ -242,19 +330,72 @@
     // 나무 옹이 3개
     [[178, 1268, 24], [632, 1310, 19], [826, 1248, 14]].forEach(function (k) {
       const kg = b.createRadialGradient(k[0], k[1], 1, k[0], k[1], k[2]);
-      kg.addColorStop(0, 'rgba(124, 72, 28, .34)'); kg.addColorStop(0.55, 'rgba(124, 72, 28, .12)'); kg.addColorStop(1, 'rgba(124, 72, 28, 0)');
+      kg.addColorStop(0, 'rgba(124, 72, 28, .32)'); kg.addColorStop(0.55, 'rgba(124, 72, 28, .11)'); kg.addColorStop(1, 'rgba(124, 72, 28, 0)');
       b.save(); b.translate(k[0], k[1]); b.scale(1.7, 0.72);
       b.fillStyle = kg; b.beginPath(); b.arc(0, 0, k[2], 0, Math.PI * 2); b.fill();
-      b.strokeStyle = 'rgba(118, 68, 26, .24)'; b.lineWidth = 2;
+      b.strokeStyle = 'rgba(118, 68, 26, .22)'; b.lineWidth = 2;
       b.beginPath(); b.arc(0, 0, k[2] * 0.56, 0, Math.PI * 2); b.stroke();
       b.beginPath(); b.arc(0, 0, k[2] * 0.28, 0, Math.PI * 2); b.stroke();
       b.restore();
     });
     // 아래 모서리 비네트
     const vg = b.createRadialGradient(W / 2, H * 0.45, H * 0.32, W / 2, H * 0.45, H * 0.78);
-    vg.addColorStop(0, 'rgba(120,70,20,0)'); vg.addColorStop(1, 'rgba(120,70,20,.16)');
+    vg.addColorStop(0, 'rgba(120,70,20,0)'); vg.addColorStop(1, 'rgba(120,70,20,.14)');
     b.fillStyle = vg; b.fillRect(0, 0, W, H);
+  }
+  paintBackground();
+  // 오프닝 원화를 불러오면 하늘 워시를 한 번 더 그려 넣는다 (실패해도 크림 배경 그대로)
+  (function loadBgTint() {
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = function () { bgTint.img = im; bgTint.ready = true; paintBackground(); };
+    im.onerror = function () {};
+    im.src = 'assets/opening-bg.webp';
   })();
+
+  // ───────────────────────── 천천히 흐르는 창가 구름 (앰비언트) ─────────────────────────
+  const cloudSprites = [];
+  (function makeCloudSprites() {
+    function make(w, h) {
+      const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2;
+      const x = c.getContext('2d');
+      let s = w * 7919 + 17;
+      function r() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+      const n = 7;
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1);
+        const bx = (0.16 + 0.68 * t) * w * 2 + (r() - 0.5) * w * 0.16;
+        const by = (0.64 - Math.sin(t * Math.PI) * 0.28 + (r() - 0.5) * 0.1) * h * 2;
+        const br = (0.15 + r() * 0.15) * w * 2;
+        const g = x.createRadialGradient(bx, by, br * 0.12, bx, by, br);
+        g.addColorStop(0, 'rgba(255,255,255,.92)');
+        g.addColorStop(0.55, 'rgba(255,255,255,.44)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        x.fillStyle = g; x.beginPath(); x.arc(bx, by, br, 0, Math.PI * 2); x.fill();
+      }
+      return c;
+    }
+    cloudSprites.push(make(230, 88), make(170, 64), make(120, 48));
+  })();
+  const driftClouds = [
+    { sp: 0, x: 40, y: 96, w: 320, spd: 5.0, a: 0.38, ph: 0.0 },
+    { sp: 1, x: 520, y: 70, w: 240, spd: 3.2, a: 0.32, ph: 1.7 },
+    { sp: 2, x: 250, y: 232, w: 200, spd: 4.1, a: 0.24, ph: 3.1 },
+    { sp: 1, x: 700, y: 316, w: 180, spd: 2.2, a: 0.2, ph: 4.4 }
+  ];
+  function drawDriftClouds(c) {
+    for (let i = 0; i < driftClouds.length; i++) {
+      const cl = driftClouds[i];
+      const spr = cloudSprites[cl.sp];
+      const range = W + cl.w * 2;
+      const xx = REDUCED ? cl.x : ((cl.x + clock * cl.spd) % range) - cl.w * 0.5;
+      const yy = cl.y + (REDUCED ? 0 : Math.sin(clock * 0.24 + cl.ph) * 5);
+      c.save();
+      c.globalAlpha = cl.a;
+      c.drawImage(spr, xx, yy, cl.w, cl.w * (spr.height / spr.width));
+      c.restore();
+    }
+  }
 
   // ───────────────────────── 부유 빵가루·반짝이 (앰비언트) ─────────────────────────
   const ambient = [];
@@ -967,17 +1108,31 @@
   function drawPin(c, x, y) {
     c.save();
     // 그림자
-    c.fillStyle = 'rgba(90,50,20,.22)';
-    c.beginPath(); c.ellipse(x + 4, y + 8, 20, 9, 0, 0, Math.PI * 2); c.fill();
-    // 나무 못
-    const g = c.createRadialGradient(x - 7, y - 7, 2, x, y, 18);
-    g.addColorStop(0, '#e2b07a'); g.addColorStop(0.55, '#b87a44'); g.addColorStop(1, '#7a4a22');
-    c.fillStyle = g;
-    c.beginPath(); c.arc(x, y, 16, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = '#5f3516'; c.lineWidth = 2.5; c.stroke();
+    c.fillStyle = 'rgba(80,44,16,.26)';
+    c.beginPath(); c.ellipse(x + 4, y + 9, 21, 9, 0, 0, Math.PI * 2); c.fill();
+    // 바깥 황동 테 (브러시드 브라스)
+    const bg = c.createLinearGradient(x - 17, y - 17, x + 17, y + 17);
+    bg.addColorStop(0, '#fff1bf'); bg.addColorStop(0.32, '#e8ba5c'); bg.addColorStop(0.7, '#b9802c'); bg.addColorStop(1, '#8a5a18');
+    c.fillStyle = bg;
+    c.beginPath(); c.arc(x, y, 17, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#6a4314'; c.lineWidth = 2.6; c.stroke();
+    // 안쪽 나무 단추 (결이 살아 있는 자단빛 원목)
+    const wg = c.createRadialGradient(x - 4, y - 5, 1, x, y, 11);
+    wg.addColorStop(0, '#e8b680'); wg.addColorStop(0.58, '#b97c46'); wg.addColorStop(1, '#7a4a22');
+    c.fillStyle = wg;
+    c.beginPath(); c.arc(x, y, 10.5, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(95,53,22,.72)'; c.lineWidth = 1.8; c.stroke();
+    // 나뭇결 호
+    c.strokeStyle = 'rgba(126,72,28,.38)'; c.lineWidth = 1.4;
+    c.beginPath(); c.arc(x, y + 1, 6.4, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
     // 실 구멍
-    c.fillStyle = '#4d2a10'; c.beginPath(); c.arc(x, y, 4.2, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(x - 6, y - 6, 3.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#4a280e'; c.beginPath(); c.arc(x, y, 3.6, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(x - 1.3, y - 1.3, 1.1, 0, Math.PI * 2); c.fill();
+    // 황동 광택
+    c.strokeStyle = 'rgba(255,252,230,.92)'; c.lineWidth = 2.4; c.lineCap = 'round';
+    c.beginPath(); c.arc(x, y, 13.4, Math.PI * 1.12, Math.PI * 1.48); c.stroke();
+    c.fillStyle = 'rgba(255,240,190,.6)';
+    c.beginPath(); c.arc(x + 8.8, y + 9, 2.2, 0, Math.PI * 2); c.fill();
     c.restore();
   }
 
@@ -1055,6 +1210,13 @@
       c.beginPath(); c.arc(0, 0, 27, 0.5, Math.PI * 1.55); c.stroke();
       c.restore(); return;
     }
+    // 부드러운 금빛 후광 (디저트 크림 위에 번지는 따뜻한 빛)
+    const haloR = 92 + pulse * 14;
+    const hg = c.createRadialGradient(0, 0, 8, 0, 0, haloR);
+    hg.addColorStop(0, 'rgba(255,216,104,' + (active ? 0.52 : 0.34) + ')');
+    hg.addColorStop(0.45, 'rgba(255,198,74,' + (active ? 0.24 : 0.14) + ')');
+    hg.addColorStop(1, 'rgba(255,190,60,0)');
+    c.fillStyle = hg; c.beginPath(); c.arc(0, 0, haloR, 0, Math.PI * 2); c.fill();
     // 바깥 숨결
     if (active) {
       const rp = (clock * 1.4) % 1;
@@ -1071,8 +1233,13 @@
     c.strokeStyle = g; c.lineWidth = 10 + pulse * 1.6;
     c.beginPath(); c.arc(0, 0, 27 + pulse * 1.2, 0, Math.PI * 2); c.stroke();
     c.shadowBlur = 0;
+    // 바깥 얇은 금테 + 안쪽 그림자 테두리
+    c.strokeStyle = 'rgba(255,244,190,.85)'; c.lineWidth = 1.8;
+    c.beginPath(); c.arc(0, 0, 34.5, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = 'rgba(150,92,16,.55)'; c.lineWidth = 1.8;
+    c.beginPath(); c.arc(0, 0, 21.5, 0, Math.PI * 2); c.stroke();
     // 안쪽 하이라이트
-    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2.6;
+    c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2.8;
     c.beginPath(); c.arc(0, 0, 31, Math.PI * 1.15, Math.PI * 1.55); c.stroke();
     // 궤도 반짝이
     for (let i = 0; i < 3; i++) {
@@ -1173,6 +1340,13 @@
       c.beginPath(); c.arc(0, 0, R + 16 + 12 * st.pop, 0, Math.PI * 2); c.stroke();
       c.globalAlpha = 1;
     }
+    // 부드러운 후광 — 별 뒤로 번지는 꿀빛 동그라미
+    const haloR = R * 2.5 + pulse * 6;
+    const halo = c.createRadialGradient(0, 0, R * 0.5, 0, 0, haloR);
+    halo.addColorStop(0, 'rgba(255,222,120,' + (0.34 + 0.1 * pulse + st.pop * 0.2) + ')');
+    halo.addColorStop(0.5, 'rgba(255,208,96,.12)');
+    halo.addColorStop(1, 'rgba(255,200,80,0)');
+    c.fillStyle = halo; c.beginPath(); c.arc(0, 0, haloR, 0, Math.PI * 2); c.fill();
     c.shadowColor = 'rgba(255,190,30,' + (0.65 + 0.3 * pulse) + ')';
     c.shadowBlur = 16 + pulse * 10 + st.pop * 14;
     const g = c.createLinearGradient(-R, -R, R, R);
@@ -1241,8 +1415,36 @@
     rg.addColorStop(1, 'rgba(255,' + gg + ',' + gb + ',0)');
     c.fillStyle = rg;
     c.beginPath(); c.arc(w.goal.x, w.goal.y, glowR, 0, Math.PI * 2); c.fill();
+    // 디저트 접시 도일리 — 고양이 발밑 크림 레이스
+    drawDoily(c, cat.x, baseY + 5, hgt * 0.44, hgt * 0.086);
     drawCatSprite(c, img, cat.x, baseY, hgt, { sc: sc, bob: bob, rot: rot });
     if (mode === 'play' && ant > 0.05) drawCatAnticipation(c, w, ant);
+  }
+
+  // 고양이 발밑 디저트 도일리(레이스 페이퍼) — 베이커리 쇼케이스 접시 느낌
+  function drawDoily(c, x, y, rx, ry) {
+    c.save();
+    c.translate(x, y);
+    c.fillStyle = 'rgba(96,56,20,.16)';
+    c.beginPath(); c.ellipse(0, ry * 0.34, rx * 1.02, ry * 0.9, 0, 0, Math.PI * 2); c.fill();
+    // 스캘럽 레이스 테두리
+    c.fillStyle = 'rgba(255,250,238,.88)';
+    c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); c.fill();
+    const n = 18;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      c.beginPath(); c.ellipse(Math.cos(a) * rx * 0.98, Math.sin(a) * ry * 0.98, rx * 0.085, ry * 0.2, a, 0, Math.PI * 2); c.fill();
+    }
+    // 안쪽 접시 테두리
+    c.strokeStyle = 'rgba(214,168,112,.55)'; c.lineWidth = 2.6;
+    c.beginPath(); c.ellipse(0, 0, rx * 0.82, ry * 0.76, 0, 0, Math.PI * 2); c.stroke();
+    // 레이스 구멍 점
+    c.fillStyle = 'rgba(206,158,104,.42)';
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + 0.2;
+      c.beginPath(); c.ellipse(Math.cos(a) * rx * 0.68, Math.sin(a) * ry * 0.64, 3.2, 1.6, 0, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
   }
 
   // v0.1.1 cat-anticipate — 입 벌리기 기대감: 입가 숨결 고리 · 애타는 침 방울 · 와쿠와쿠 선
@@ -1487,6 +1689,7 @@
     c.save();
     if (shake > 0.2) c.translate(rand(-1, 1) * shake, rand(-1, 1) * shake);
     c.drawImage(bgCanvas, 0, 0, W, H);
+    drawDriftClouds(c);
     drawAmbient(c);
     if (!world) { c.restore(); return; }
     if (mode === 'menu') { drawMenuScene(c); c.restore(); return; }

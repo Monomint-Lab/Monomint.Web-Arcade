@@ -990,7 +990,44 @@
     for (k = 0; k < 5; k++) { var bx = r() < .5 ? 8 + r() * 30 : 352 + r() * 30, by = 40 + r() * (H - 80); o += ball(bx, by, 5 + r() * 3, '#C98B52', 2.2) + ball(bx + 7, by + 3, 3.5, '#B97A43', 2); }
     return o;
   }
-  function ground(field, W, H) {
+  /* v1.36.0 나라마다 다른 전장 분위기 (대표님 12-31 "위촉오 다 각각 분위기가 조금씩 다르게 역사에 맞춰서").
+     촉: 촉 땅의 대숲과 산 안개, 초록·흙빛. 위: 북쪽의 찬 하늘과 푸른 군기, 청회색. 오: 장강의 노을과 갈대, 붉은 저녁빛.
+     The props stand at the far edges (x 0~16, 374~390), outside the road and the old trees; the tint is one soft
+     gradient laid over the whole field. Nothing here moves. */
+  function bamboo(x, y, h) {
+    var o = '<path d="M' + x + ' ' + y + ' V' + (y - h) + '" stroke="' + O + '" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M' + x + ' ' + y + ' V' + (y - h) + '" stroke="#6FA848" stroke-width="3.4" stroke-linecap="round"/>', k;
+    for (k = 12; k < h; k += 14) o += '<path d="M' + (x - 3) + ' ' + (y - k) + ' H' + (x + 3) + '" stroke="#3E6E2A" stroke-width="1.8"/>';
+    for (k = 18; k < h; k += 26) { var d = (k / 26) % 2 ? 1 : -1;
+      o += '<path d="M' + x + ' ' + (y - k) + ' q' + (9 * d) + ' -3 ' + (15 * d) + ' 2 q' + (-7 * d) + ' 2 ' + (-15 * d) + ' -2Z" fill="#7FBF55" stroke="' + O + '" stroke-width="1.4"/>'; }
+    return o;
+  }
+  function banner(x, y, flip) {
+    var d = flip ? -1 : 1;
+    return '<path d="M' + x + ' ' + (y + 30) + ' V' + (y - 18) + '" stroke="' + O + '" stroke-width="4.4" stroke-linecap="round"/><path d="M' + x + ' ' + (y + 30) + ' V' + (y - 18) + '" stroke="#8A6A3A" stroke-width="2.2"/>' +
+      shp('M' + x + ' ' + (y - 16) + ' h' + (13 * d) + ' l' + (-3 * d) + ' 9 l' + (3 * d) + ' 9 h' + (-13 * d) + 'Z', '#2D4A7A', 2) +
+      '<path d="M' + (x + 2 * d) + ' ' + (y - 14) + ' h' + (8 * d) + '" stroke="#F0C040" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<circle cx="' + (x + 5 * d) + '" cy="' + (y - 7) + '" r="2.4" fill="#F0C040"/>';
+  }
+  function reeds(x, y) {
+    return '<path d="M' + x + ' ' + y + ' q-2 -14 -6 -22 M' + (x + 3) + ' ' + y + ' q0 -16 1 -26 M' + (x + 6) + ' ' + y + ' q3 -12 8 -19" fill="none" stroke="#7A6A2C" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<rect x="' + (x + 2.6) + '" y="' + (y - 34) + '" width="3" height="10" rx="1.5" fill="#8A4E26"/><rect x="' + (x - 6.4) + '" y="' + (y - 28) + '" width="2.6" height="8" rx="1.3" fill="#8A4E26"/>';
+  }
+  var REALM = {
+    shu: { wash: '#B8D890', washO: .12, top: '#E9F2C8', topO: .36, bot: '#6E9A3A', botO: .14 },
+    wei: { wash: '#7E96BC', washO: .20, top: '#B8CBE4', topO: .40, bot: '#3A4E6E', botO: .20 },
+    wu:  { wash: '#FF9A5C', washO: .16, top: '#FFB27A', topO: .44, bot: '#C9563A', botO: .18 }
+  };
+  function realmMood(realm, W, H) {
+    var R = REALM[realm]; if (!R) return '';
+    var o = '<linearGradient id="realm-' + realm + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + R.top + '" stop-opacity="' + R.topO + '"/>' +
+      '<stop offset=".45" stop-color="' + R.top + '" stop-opacity="0"/><stop offset=".7" stop-color="' + R.bot + '" stop-opacity="0"/><stop offset="1" stop-color="' + R.bot + '" stop-opacity="' + R.botO + '"/></linearGradient>', k;
+    if (realm === 'shu') for (k = 0; k < H + 40; k += 58) o += bamboo(7, k + 40, 44 + (k % 3) * 8) + bamboo(383, k + 70, 40 + (k % 4) * 6);
+    if (realm === 'wei') for (k = 0; k < H; k += 108) o += banner(8, k + 60, false) + banner(382, k + 114, true);
+    if (realm === 'wu') for (k = 0; k < H + 30; k += 64) o += reeds(4, k + 44) + reeds(376, k + 76);
+    return o + '<rect width="' + W + '" height="' + H + '" fill="' + R.wash + '" opacity="' + R.washO + '"/><rect width="' + W + '" height="' + H + '" fill="url(#realm-' + realm + ')"/>';
+  }
+  function ground(field, W, H, realm) {
     var o = '', k, y, pl;
     var P = { gate: ['#8CCB5E', '#E3C48A'], canyon: ['#B97A43', '#C98B52'], night: ['#2A3558', '#3E4A70'], snow: ['#E8F1F7', '#CBDCE8'],
       plain: ['#A8DA6C', '#E8D49A'], forest: ['#4E8C43', '#C7A46A'], marsh: ['#6F8A4C', '#8C8058'] }[field] || ['#8CCB5E', '#E3C48A'];
@@ -1042,6 +1079,7 @@
         }
       }
     }
+    o += realmMood(realm, W, H);
     o += '<rect width="' + W + '" height="' + H + '" filter="url(#clay)" opacity=".7"/>';
     return o;
   }
@@ -1069,7 +1107,7 @@
     return svgDoc(B.x + ' ' + B.y + ' ' + B.w + ' ' + B.h, B.w * 4, B.h * 4, toonUnit(defOf(id, nat), nat, look || 1, id, tierOf(id)));
   }
   function castleSvg(lv, nat, dmg) { return svgDoc('0 0 390 106', 390 * 3, 106 * 3, castle(lv, nat, dmg || 0)); }
-  function groundSvg(field, W, H) { return svgDoc('0 0 ' + W + ' ' + H, W * 2, H * 2, ground(field, W, H)); }
+  function groundSvg(field, W, H, realm) { return svgDoc('0 0 ' + W + ' ' + H, W * 2, H * 2, ground(field, W, H, realm)); }
 
   var imgs = {}, waiting = 0, listeners = [];
   function done() { waiting--; if (waiting <= 0) { waiting = 0; var l = listeners.slice(); for (var i = 0; i < l.length; i++) l[i](); } }
@@ -1091,14 +1129,14 @@
 
   function nz(n) { return NAT[n] ? n : 'shu'; }
   var T = {
-    VERSION: '1.34.1',
+    VERSION: '1.38.0',
     UNIT_BOX: UNIT_BOX,
     HEROES: HEROES,
     EVO: EVO,
     unitSvg: unitSvg, castleSvg: castleSvg, groundSvg: groundSvg,
     unit: function (id, nat, look) { look = look || 1; nat = nz(nat); return image('u|' + id + '|' + nat + '|' + look, function () { return unitSvg(id, nat, look); }); },
     castle: function (lv, nat, dmg) { nat = nz(nat); return image('c|' + lv + '|' + nat + '|' + dmg, function () { return castleSvg(lv, nat, dmg); }); },
-    ground: function (field, W, H) { return image('g|' + field + '|' + W + '|' + H, function () { return groundSvg(field, W, H); }); },
+    ground: function (field, W, H, realm) { return image('g|' + field + '|' + W + '|' + H + '|' + (realm || ''), function () { return groundSvg(field, W, H, realm); }); },
     ready: ready,
     /* called each time everything asked for so far has loaded */
     onLoad: function (fn) { listeners.push(fn); },

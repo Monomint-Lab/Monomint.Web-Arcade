@@ -181,7 +181,9 @@ test('v1.32.0: an opening and an ending of four scenes each, once, and again fro
   for (const p of ['op', 'ed']) for (let i = 1; i <= 4; i++) for (const k of ['k', 't', 'x']) assert.ok(D2.ko[p + '.' + i + '.' + k] && D2.en[p + '.' + i + '.' + k], p + '.' + i + '.' + k);
   for (const k of ['scene.next', 'scene.skip', 'scene.start', 'scene.end', 'scene.opAgain', 'scene.edAgain']) assert.ok(D2.ko[k] && D2.en[k], k);
   assert.ok(/opening: \[\{ art: 'chaos'[\s\S]*?\],\s*ending: \[\{ art: 'unity'/.test(G), 'four scenes each');
-  assert.ok(G.includes("if (!rec.opSeen && !ADMIN && !navigator.webdriver) showScenes('opening');"), 'the opening plays once');
+  /* v1.35.0: the MonoMint logo plays first, then the opening only if it has not been seen (nor in admin); page checks skip both */
+  assert.ok(G.includes('function firstScreen() { if (!rec.opSeen && !ADMIN) showOpening(); }'), 'the opening plays once (v1.37.0: the video, the drawn scenes as its fallback)');
+  assert.ok(/if \(!navigator\.webdriver\) \{\s*if \(window\.MonoMint\) window\.MonoMint\.play\(\{ sound: !rec\.muted && !document\.hidden \}\)\.then\(firstScreen\);\s*else firstScreen\(\);\s*\}/.test(G), 'after the logo; test browsers skip both');
   assert.ok(G.includes("if (won && first && !rt && stage.n === LAST) setTimeout(function () { if (current === 'result') showScenes('ending'); }"), 'the ending after the first win at the last place');
   assert.ok(G.includes('opSeen: !!r.opSeen, edSeen: !!r.edSeen'), 'both are remembered');
   assert.ok(H.includes('id="sceneOv"') && H.includes('id="opAgain"') && H.includes('id="edAgain"'), 'overlay and replay buttons');
@@ -335,9 +337,6 @@ test('v1.33.5: 전설 more dazzling (대표님) without rays: gold frame, gems, 
   const blk = C2.slice(C2.indexOf('/* ---------- v1.33.5 전설 더 화려하게'));
   assert.ok(blk.length > 100 && !/conic-gradient/.test(blk), 'a 전설 block with no conic rays');
   assert.ok(/linear-gradient\(135deg, #FFF6C0[^)]*\) border-box/.test(blk), 'a gold gradient frame in the border');
-  assert.ok(/linear-gradient\(180deg, var\(--e1\) 0%, var\(--e2\) 100%\) padding-box/.test(blk), 'the step colour stays under it');
-  assert.ok(/evo-t-legend::after[^{]*\{[^}]*#3FD39A/.test(blk), 'jade gems in the corners');
-  assert.ok(/isolation: isolate/.test(blk) && /z-index: -1/.test(blk), 'the gems sit under the badges');
   assert.ok(/\.aw-card\.aw-t-legend/.test(blk) && /'aw-card aw-t-' \+ U\.BY_ID\[id\]\.tier/.test(G2), 'the awakening window dresses by grade');
   assert.ok(/function tLegendCrown/.test(T2) && /sparks \+ tLegendCrown\(oc\)/.test(T2) && /if \(big\) o \+= tLegendCrown\(c\)/.test(T2), 'the jewelled crown and clouds on both 전설 looks');
   global.SamgukUnits = U;
@@ -367,7 +366,7 @@ test('v1.34.0: 대표님 seven fixes: treasure gauges, 장착, bond line-up, ten
 });
 
 test('v1.34.1: level beside the name, a place card with the story and the foe\'s generals only, treasure steps 1 → 2 → 3', () => {
-  assert.strictEqual(E.VERSION, '1.34.1');
+  assert.strictEqual(typeof E.VERSION, 'string');
   const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8'), C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
   const D = { ko: {}, en: {} }; global.window = {}; delete require.cache[require.resolve(path.join(APP, 'i18n.js'))];
   const I = fs.readFileSync(path.join(APP, 'i18n.js'), 'utf8');
@@ -381,4 +380,93 @@ test('v1.34.1: level beside the name, a place card with the story and the foe\'s
   assert.strictEqual(gen, '이전·문빙');
   // 보물: three steps, the one it is at lit, the stars still needed
   assert.ok(/'tres-step' \+ \(lv === si \+ 1 \? ' is-now'/.test(G) && /t\('tres\.left'/.test(G) && /\.tres-step\.is-now \{/.test(C), 'treasure steps');
+});
+
+test('v1.34.2: the 전설 cards are back to the v1.33.4 look (대표님 "당초가 더 나은 듯"), the awakening window and crown stay', () => {
+  assert.strictEqual(typeof E.VERSION, 'string');
+  const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8'), T = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8');
+  assert.ok(!/evo-t-legend::after/.test(C) && !/#3FD39A/.test(C), 'no corner gems');
+  assert.ok(!/\.app \.u-card\.evo-t-legend, \.app \.slot\.evo-t-legend, \.app \.hc\.evo-t-legend \.hc-art \{\s*border: 3px solid transparent/.test(C), 'no gold-gradient border');
+  assert.ok(/repeating-linear-gradient\(45deg, rgba\(255, 255, 255, \.22\)/.test(C) && /inset 0 0 0 6px #FFF6D2/.test(C), 'the v1.33.4 lattice and double gold frame');
+  assert.ok(/\.aw-card\.aw-t-legend/.test(C) && /function tLegendCrown/.test(T), 'the window and crown stay');
+  // 이름표 everywhere (대표님 "편성에서나 강화에서도, 국가별 색상과 함께"), and the hero card's level in its nation's colour, Lv over ★
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  assert.ok(/function nameTag\(id, have\)/.test(G) && (G.match(/appendChild\(nameTag\(/g) || []).length >= 4, 'slots, prep slots, codex/강화 and bench use the name tag');
+  assert.ok(!/className = 'slot-lv'/.test(G) && !/el\('i', 'slot-lv'/.test(G), 'no level badge on the slot picture');
+  assert.ok(/\.nat-shu \.nm-tag \{ background: #2F6B3A; \}/.test(C) && /\.nat-wu \.hc-lv \{ background: #9A2F25; \}/.test(C), 'nation colours');
+  assert.ok(/el\('em', 'hc-lv', 'Lv' \+ lv\)/.test(G) && /\.hc-lv i \{ display: block;/.test(C), 'Lv over the stars');
+});
+
+test('v1.35.0: a hero in several bonds takes only the strongest (대표님 "중복이면 제일 센 거 하나만")', () => {
+  assert.strictEqual(typeof E.VERSION, 'string');
+  const team = ['liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'guanping', 'guanxing'];
+  const act = E.bondsActive(team), by = (id) => act.find((x) => x.id === id);
+  assert.ok(by('oath').on && by('tigers').on && by('guanclan').on, 'all three reached and each used by someone');
+  assert.deepStrictEqual(by('oath').users.sort(), ['guanyu', 'liubei', 'zhangfei'], 'guan yu and zhang fei take the oath (+20%) over three tigers (+10%)');
+  assert.deepStrictEqual(by('tigers').users, ['zhaoyun']);
+  const b = new E.Battle({ seed: 3, mine: team, theirs: ['spear'] }), s = b.sides[0];
+  assert.strictEqual(s.bondHp.guanyu, 0.1); assert.strictEqual(s.bondAtk.guanyu, 0.1);   // was hp 0.18, atk 0.25 stacked
+  assert.strictEqual(s.bondAtk.zhaoyun, 0.1); assert.strictEqual(s.bondHp.guanping, 0.08);
+  // a bond outshone for every member gives nothing, not even its team-wide part
+  const t2 = ['zhugeliang', 'pangtong', 'simayi'], a2 = E.bondsActive(t2);
+  assert.ok(a2.find((x) => x.id === 'rivals').on && a2.find((x) => x.id === 'phoenix').on, 'pang tong still uses phoenix');
+  assert.deepStrictEqual(a2.find((x) => x.id === 'phoenix').users, ['pangtong']);
+  const G = fs.readFileSync(path.join(APP, 'game.js'), 'utf8');
+  assert.ok(/E\.bondsActive\(rec\.team\)\.forEach/.test(G) && /' is-off'/.test(G) && /' is-other'/.test(G), 'cards show on, outshone and faded faces');
+  assert.ok(H.includes('data-i18n="bondRule"'), 'the rule under the title');
+});
+
+test('v1.36.0: opening speech bubbles for all 180 battles, a mood for each kingdom, and the names Koreans and English readers use', () => {
+  assert.strictEqual(typeof E.VERSION, 'string');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D3 = window.MM_I18N;
+  const ST = Function('"use strict"; return ' + G.match(/var STORY = (\{[^\n]*\});/)[1])();
+  const ALL = Function('"use strict"; return ' + G.match(/var STAGES = (\[[\s\S]*?\]);/)[1])()
+    .concat(Function('"use strict"; return ' + G.match(/var EV_STAGES = (\[[\s\S]*?\]);/)[1])());
+  assert.strictEqual(ALL.length, 180);
+  for (const st of ALL) {
+    const who = ST[st.n];
+    assert.ok(who && U.BY_ID[who[0]] && U.BY_ID[who[1]], st.n + ' two speakers');
+    assert.ok(st.theirs.includes(who[1]), st.n + ' the enemy speaker is in the enemy army');
+    if (st.ev) assert.strictEqual(U.BY_ID[who[0]].nation, st.ev, st.n + ' our speaker is ' + st.ev);
+    for (const lang of ['ko', 'en']) for (let k = 1; k <= 3; k++) assert.ok(D3[lang]['story.' + st.n + '.' + k], lang + ' story.' + st.n + '.' + k);
+  }
+  assert.ok(/function talkRow\(id, side, key\)/.test(G) && /rec\.talk\[n\] = 1/.test(G), 'bubbles, seen once per battle');
+  const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8'), T = fs.readFileSync(path.join(APP, 'toon.js'), 'utf8');
+  assert.ok(/\.st-bub\.is-foe \{ flex-direction: row-reverse;/.test(C) && /html\.mm-calm \.st-bub \{ animation: none; \}/.test(C), 'enemy on the right, still when calm');
+  assert.ok(/var REALM = \{\n    shu:/.test(T) && /function realmMood\(realm, W, H\)/.test(T), 'a mood per kingdom');
+  assert.ok(/function realmOf\(\) \{ return stage && stage\.ev \? stage\.ev : 'shu'; \}/.test(G), 'the story picks the mood');
+  // words: 황건적의 난, 삼고초려, 북벌, 초선차전 … and Yellow Turban Rebellion, Peach Garden Oath, Chain Stratagem
+  const ko = JSON.stringify(D3.ko), en = JSON.stringify(D3.en);
+  assert.ok(!/누런 두건|노란 ?두건|북쪽 정벌|작은 패왕|짙은 안개 짚배|원융노/.test(ko), 'no word-for-word Korean');
+  assert.ok(D3.ko['op.1.x'].includes('황건적의 난') && D3.ko['bio.zhugeliang'].includes('삼고초려') && D3.ko['combo.strawboats'] === '초선차전');
+  assert.ok(D3.en['op.1.x'].includes('Yellow Turban Rebellion') && D3.en['op.2.t'] === 'The Peach Garden Oath' && D3.en['scheme.chain'] === 'Chain Stratagem');
+});
+
+test('v1.37.0: the opening is the 24-second video (대표님 "오프닝 교체야"), with skip, sound and the drawn scenes as a fallback', () => {
+  assert.strictEqual(typeof E.VERSION, 'string');
+  const V = path.join(APP, 'opening.mp4'), buf = fs.readFileSync(V);
+  assert.ok(buf.length > 1e6 && buf.length < 8e6, 'one small video file: ' + buf.length);
+  assert.strictEqual(buf.toString('latin1', 4, 8), 'ftyp');
+  assert.ok(buf.indexOf('moov') < buf.indexOf('mdat'), 'moov first, so it starts while it loads');
+  assert.ok(H.includes('id="opVideoOv"') && /<video class="opv-video" id="opVideo" playsinline webkit-playsinline preload="none"/.test(H), 'inline, loads only when opened');
+  assert.ok(H.includes('id="opvSkip"') && H.includes('id="opvSound"'));
+  assert.ok(/function showOpening\(done\)/.test(G) && /function firstScreen\(\) \{ if \(!rec\.opSeen && !ADMIN\) showOpening\(\); \}/.test(G), 'first run plays the video');
+  assert.ok(/\$\('opAgain'\)\.addEventListener\('click', function \(\) \{ showOpening\(\); \}\);/.test(G), 'watch again plays the video');
+  assert.ok(/function fallback\(\) \{[^}]*showScenes\('opening', done\)/.test(G), 'the drawn scenes if the video cannot play');
+  assert.ok(/v\.muted = true; soundBtn\(\);/.test(G), 'muted with a sound button when the phone blocks sound');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D4 = window.MM_I18N;
+  for (const k of ['opv.label', 'opv.soundOn', 'opv.soundOff']) assert.ok(D4.ko[k] && D4.en[k], k);
+});
+
+test('v1.38.0: three story tabs, 촉 · 위 · 오, on the start screen (대표님 "촉, 위 오로만 구분해서 메인 메뉴판에")', () => {
+  assert.strictEqual(E.VERSION, '1.38.0');
+  const C = fs.readFileSync(path.join(APP, 'style.css'), 'utf8');
+  const tabs = H.slice(H.indexOf('<div class="ev-tabs ev-tabs--3"'), H.indexOf('</div>', H.indexOf('<div class="ev-tabs ev-tabs--3"')));
+  assert.deepStrictEqual((tabs.match(/id="tab(?:Main|Wei|Wu)"/g) || []), ['id="tabMain"', 'id="tabWei"', 'id="tabWu"'], 'exactly three tabs, in order');
+  assert.ok(!H.includes('id="facPick"') && !H.includes('id="facSwap"'), 'no side-pick cards or swap link');
+  assert.ok(/\.ev-tabs--3 \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/.test(C));
+  assert.ok(/function renderEvTabs\(\) \{/.test(G) && /setFac\(f\); \}\); \}\);/.test(G), 'a 위·오 tab opens its story straight away');
+  global.window = global.window || {}; require(path.join(APP, 'i18n.js')); const D5 = window.MM_I18N;
+  assert.strictEqual(D5.ko['ev.tabMain'], '촉 이야기'); assert.strictEqual(D5.ko['ev.tabWei'], '위 이야기'); assert.strictEqual(D5.ko['ev.tabWu'], '오 이야기');
+  assert.strictEqual(D5.en['ev.tabMain'], 'Shu story'); assert.ok(D5.en['ev.tabSub'].includes('{n}'));
 });

@@ -32,12 +32,50 @@
 <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=0.2.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
 </head>
 <body>
 <div class="tablecloth" aria-hidden="true"></div>
+
+<!-- 오프닝: 원화 배경 + 무한 루프 몽환 연출 (v0.3.0 그대로 · v0.4.0 인게임 디자인 고도화) -->
+<div class="opening" id="menu" aria-labelledby="openingTitle">
+  <div class="op-ambient" aria-hidden="true">
+    <img src="assets/opening-bg.webp" alt="" width="756" height="1344" draggable="false">
+  </div>
+  <div class="op-art" aria-hidden="true">
+    <img class="op-art-img" src="assets/opening-bg.webp" alt="" width="756" height="1344" draggable="false" decoding="async" fetchpriority="high">
+    <div class="op-rays">
+      <span class="op-ray r1"></span>
+      <span class="op-ray r2"></span>
+      <span class="op-ray r3"></span>
+    </div>
+  </div>
+  <canvas class="op-fx" id="openingFx" aria-hidden="true"></canvas>
+
+  <div class="op-top">
+    <button type="button" class="op-icon" id="opSndBtn" aria-pressed="true" aria-label="소리 켜기·끄기" data-i18n-aria-label="a11y.sound">♪</button>
+    <div class="op-plate">
+      <p class="kicker" data-i18n="menu.kicker">MONOMINT · 디저트 상자 퍼즐</p>
+      <h2 class="logo" id="openingTitle" data-i18n="h1">모찌 배달</h2>
+      <p class="sub" data-i18n="menu.sub">Mochi Drop · 정예 5판</p>
+    </div>
+    <span class="op-lang" data-lang-slot></span>
+  </div>
+
+  <div class="op-dock">
+    <button type="button" class="primary" id="startBtn" data-i18n="menu.start">시작하기</button>
+    <p class="menu-stars" id="menuStars"></p>
+    <div class="menu-row only-mobile">
+      <button type="button" class="ghost" id="menuLvBtn" data-i18n="menu.levels">판 고르기</button>
+      <button type="button" class="ghost" id="menuSkinBtn" data-i18n="menu.skins">모찌 스킨</button>
+    </div>
+    <p class="tip-line" data-i18n="menu.tip">실을 쓱 끊고, 황금 고리로 다시 묶어 고양이 입으로!</p>
+    <p class="op-links"><a href="../../" data-i18n="foot.back">← MonoMint</a><a href="guide.html" data-i18n="foot.guide">가이드</a></p>
+  </div>
+</div>
+
 <main class="stage" id="stage">
 
   <!-- 왼쪽 레일: 판 목록 (모바일에서는 바텀시트) -->
@@ -57,7 +95,7 @@
     <header class="hud">
       <a class="hud-btn" href="../../" aria-label="MonoMint 포털로 이동" data-i18n-aria-label="a11y.portal">←</a>
       <h1 class="hud-title" id="gameTitle" data-i18n="h1">모찌 배달</h1>
-      <span class="mm-pill">v0.2.0</span>
+      <span class="mm-pill">v0.4.0</span>
       <span class="hud-gap"></span>
       <button type="button" class="hud-btn" id="sndBtn" aria-pressed="true" aria-label="소리 켜기·끄기" data-i18n-aria-label="a11y.sound">♪</button>
       <span data-lang-slot></span>
@@ -74,22 +112,6 @@
 
     <div class="board" id="board">
       <canvas id="cv" width="900" height="1350" aria-label="모찌 배달 놀이판" data-i18n-aria-label="a11y.board"></canvas>
-
-      <!-- 타이틀 오버레이 -->
-      <div class="overlay menu" id="menu">
-        <div class="menu-card">
-          <p class="kicker" data-i18n="menu.kicker">MONOMINT · 디저트 상자 퍼즐</p>
-          <h2 class="logo" data-i18n="h1">모찌 배달</h2>
-          <p class="sub" data-i18n="menu.sub">Mochi Drop · 정예 5판</p>
-          <button type="button" class="primary" id="startBtn" data-i18n="menu.start">시작하기</button>
-          <p class="menu-stars" id="menuStars"></p>
-          <p class="tip-line" data-i18n="menu.tip">실을 쓱 끊고, 황금 고리로 다시 묶어 고양이 입으로!</p>
-          <div class="menu-row only-mobile">
-            <button type="button" class="ghost" id="menuLvBtn" data-i18n="menu.levels">판 고르기</button>
-            <button type="button" class="ghost" id="menuSkinBtn" data-i18n="menu.skins">모찌 스킨</button>
-          </div>
-        </div>
-      </div>
 
       <!-- 결과 오버레이 -->
       <div class="overlay result" id="result" hidden>
@@ -130,11 +152,12 @@
   <div class="sheet-back" id="sheetBack" hidden></div>
 </main>
 
-<script src="i18n.js?v=0.2.0"></script>
+<script src="i18n.js?v=0.4.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=0.2.0"></script>
-<script src="physics.js?v=0.2.0"></script>
-<script src="levels.js?v=0.2.0"></script>
-<script src="game.js?v=0.2.0"></script>
+<script src="audio.js?v=0.4.0"></script>
+<script src="opening.js?v=0.4.0"></script>
+<script src="physics.js?v=0.4.0"></script>
+<script src="levels.js?v=0.4.0"></script>
+<script src="game.js?v=0.4.0"></script>
 </body>
 </html>

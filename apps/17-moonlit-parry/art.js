@@ -1,6 +1,11 @@
-/* MonoMint · NO.17 달빛 슬래시 (Moonlit Slash) — hi-bit pixel art renderer v2.0.0 (plush-chibi characters)
+/* MonoMint · NO.17 달빛 슬래시 (Moonlit Slash) — hi-bit pixel art renderer v2.1.0 (plush-chibi characters)
    ---------------------------------------------------------------------------
    Everything on screen is drawn by code into small canvases — no image files.
+   v2.1.0 keeps every sprite, layer and rule from v2.0.0 untouched and adds
+   the moonlight atmosphere layers: two drifting silver moon-mist veils (one
+   across the moon, one above the arena), a breathing glint on the moon's rim,
+   a glossy white-gold gleam on every slash crescent and a mint glow along the
+   star-bullet trail. Geometry, sprites, phases and palette values are unchanged.
    v2.0.0 keeps the 달토끼 별빛 검사 (48×64) · 은록 (84×92) sprites and the
    8-layer moonlight-forest parallax, and adds the forest minis (슬라임 ·
    도깨비불 · 버섯), the slingshot aim guide (arrow + dotted wall-bounce
@@ -852,6 +857,26 @@
     return o.c;
   }
 
+  /* moon-mist band: a low, wide silver veil that drifts across the night */
+  function buildMist(pal) {
+    var MH = 44, o = mk(W, MH), img = o.g.createImageData(W, MH), d = img.data;
+    var hex = (pal.key === 'aurora') ? pal.moon.halo[2] : (pal.key === 'eclipse' ? pal.moon.halo[1] : pal.moon.halo[2]);
+    var c = rgb(hex);
+    for (var y = 0; y < MH; y++) {
+      var shape = Math.pow(Math.sin(Math.PI * y / MH), 1.35);
+      for (var x = 0; x < W; x++) {
+        var n = 0.5 + 0.28 * Math.sin(2 * Math.PI * (x / W) * 1.5 + 0.7) + 0.22 * Math.sin(2 * Math.PI * (x / W) * 3.5 + y * 0.16);
+        var a = shape * n * 0.5;
+        if (bayer(x, y) < a) {
+          var i = (y * W + x) * 4;
+          d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 104;
+        }
+      }
+    }
+    o.g.putImageData(img, 0, 0);
+    return o.c;
+  }
+
   /* ordered-dither radial glow sprite */
   function buildGlow(size, color) {
     var o = mk(size, size), img = o.g.createImageData(size, size), d = img.data, c = rgb(color), R = size / 2;
@@ -1509,7 +1534,8 @@
         ground: buildGround(p),
         fg: buildFg(p),
         shafts: buildShafts(p),
-        fog: buildFog(p)
+        fog: buildFog(p),
+        mist: buildMist(p)
       };
       cache.bg.push(bg);
       cache.boss.push({});
@@ -1663,6 +1689,17 @@
     var m = GEO.moon;
     additive(ctx, cache.glow[i === 2 ? 'red' : (i === 1 ? 'mint' : 'cyan')], m.x - 48, m.y - 48, 0.2 + 0.04 * Math.sin(t * 1.3));
     ctx.drawImage(bg.moon, m.x - 34, m.y - 34);
+    /* moon sheen: a small silver glint that breathes on the rim */
+    var mgl = 0.35 + 0.35 * Math.sin(t * 1.6);
+    if (mgl > 0.18) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = mgl * 0.8;
+      ctx.fillStyle = i === 2 ? '#ffe8c2' : '#ffffff';
+      ctx.fillRect(m.x - 12, m.y - 13, 7, 1);
+      ctx.fillRect(m.x - 9, m.y - 16, 1, 7);
+      ctx.restore();
+    }
 
     /* clouds */
     var cf = bg.cloudsFar, cn = bg.cloudsNear;
@@ -1671,6 +1708,18 @@
     ctx.drawImage(cf[2], Math.round(((t * 1.4 + 40) % (W + 40)) - 40), 58);
     ctx.drawImage(cn[0], Math.round(((t * 2.6 + 30) % (W + 68)) - 68), 86);
     ctx.drawImage(cn[1], Math.round(((t * 2.1 + 130) % (W + 82)) - 82), 70);
+
+    /* moon-mist: silver veils drifting across the moon and the upper glade */
+    var mist = bg.mist;
+    var mx1 = Math.round((t * 2.4) % W);
+    ctx.globalAlpha = 0.3 + 0.06 * Math.sin(t * 0.7);
+    ctx.drawImage(mist, mx1 - W, 26);
+    ctx.drawImage(mist, mx1, 26);
+    var mx2 = W - Math.round((t * 3.6) % W);
+    ctx.globalAlpha = 0.22;
+    ctx.drawImage(mist, mx2 - W, 108);
+    ctx.drawImage(mist, mx2, 108);
+    ctx.globalAlpha = 1;
 
     /* light shafts (behind the shrine) */
     ctx.drawImage(bg.shafts, 0, 0);
@@ -2055,6 +2104,7 @@
         ctx.globalAlpha = a * 0.9;
         ctx.fillStyle = a > 0.65 ? '#ffffff' : (a > 0.35 ? '#8ff8e2' : '#30e1b9');
         ctx.fillRect(Math.round(p.x - sz / 2), Math.round(p.y - sz / 2), sz, sz);
+        if (i % 3 === 0) additive(ctx, cache.glow.mint, Math.round(p.x) - 24, Math.round(p.y) - 24, a * 0.26);
       }
     }
     ctx.globalAlpha = 1;
@@ -2071,6 +2121,7 @@
       var c1 = s.gold ? '#fff8d0' : '#ffffff';
       var c2 = s.gold ? '#f9c22b' : '#8ff8e2';
       var c3 = s.gold ? '#f79617' : '#30e1b9';
+      additive(ctx, cache.glow[s.gold ? 'gold' : 'white'], Math.round(s.x) - 24, Math.round(s.y) - 24, (s.gold ? 0.26 : 0.22) * u);
       ctx.globalAlpha = u;
       for (var a = -1.05; a <= 1.05; a += 0.05) {
         var ang = s.ang + a;
@@ -2086,6 +2137,21 @@
           ctx.fillRect(Math.round(s.x + Math.cos(ang) * (r + 1.3)), Math.round(s.y + Math.sin(ang) * (r + 1.3)), 1, 1);
         }
       }
+      /* sword-light gleam: a 4-point specular glint at the crescent's heart */
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = s.gold ? '#fff8d0' : '#ffffff';
+      var gl = 4 + (1 - u) * 4;
+      var pxA = Math.cos(s.ang), pyA = Math.sin(s.ang);
+      var pxB = -pyA, pyB = pxA;
+      for (var q = -gl; q <= gl; q++) {
+        var al = 1 - Math.abs(q) / (gl + 1);
+        ctx.globalAlpha = u * 0.85 * al;
+        ctx.fillRect(Math.round(s.x + pxB * q), Math.round(s.y + pyB * q), 1, 1);
+        ctx.globalAlpha = u * 0.6 * al;
+        ctx.fillRect(Math.round(s.x + pxA * q), Math.round(s.y + pyA * q), 1, 1);
+      }
+      ctx.restore();
       ctx.globalAlpha = 1;
     }
   }

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#10131F">
 <meta name="description" content="딱 맞는 순간 — 원을 도는 노란 점이 초록 칸에 들어온 순간 화면을 탭하는 60초 원터치 타이밍 게임. 가운데 흰 칸이면 PERFECT, 초록 칸이면 GOOD, 밖이면 하트가 하나 줄어요. 3연속 PERFECT면 FEVER·황금빛 궤적, 빗나가면 FAST!/SLOW! 힌트, 결과엔 평균 오차(ms·px) 리포트. 오늘의 챌린지와 연속 기록. 설치·회원가입 없음.">
+<meta name="robots" content="noindex,follow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MonoMint">
 <meta property="og:locale" content="ko_KR">
@@ -60,9 +61,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.2.0">
-<!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
-<meta name="google-adsense-account" content="ca-pub-4329093663684341">
+<link rel="stylesheet" href="style.css?v=1.3.1">
+<link rel="stylesheet" href="opening.css?v=1.3.1">
 </head>
 <body>
 <div id="bgWash" aria-hidden="true"></div>
@@ -92,10 +92,37 @@
     <p class="vs-banner" id="vsBanner" hidden></p>
 
     <svg class="demo" viewBox="0 0 240 240" aria-hidden="true">
+      <defs>
+        <radialGradient id="dmFace" cx=".5" cy=".34" r=".78">
+          <stop offset="0" stop-color="#9fb3ff" stop-opacity=".18"/>
+          <stop offset=".6" stop-color="#5a6ab0" stop-opacity=".05"/>
+          <stop offset="1" stop-color="#0a0e1c" stop-opacity=".32"/>
+        </radialGradient>
+        <linearGradient id="dmShine" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".26"/>
+          <stop offset=".45" stop-color="#ffffff" stop-opacity=".02"/>
+          <stop offset="1" stop-color="#000000" stop-opacity=".34"/>
+        </linearGradient>
+        <linearGradient id="dmZone" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#c8ffe6"/>
+          <stop offset=".5" stop-color="#7cf5b0"/>
+          <stop offset="1" stop-color="#35cc8e"/>
+        </linearGradient>
+        <radialGradient id="dmDot" cx=".35" cy=".3" r=".8">
+          <stop offset="0" stop-color="#fffce6"/>
+          <stop offset=".38" stop-color="#ffe875"/>
+          <stop offset=".78" stop-color="#ffc933"/>
+          <stop offset="1" stop-color="#e79a0c"/>
+        </radialGradient>
+      </defs>
+      <circle cx="120" cy="120" r="82" fill="url(#dmFace)"/>
+      <circle class="demo-ticks" cx="120" cy="120" r="110" pathLength="120" stroke-dasharray="0.5 2.5" fill="none"/>
       <circle cx="120" cy="120" r="96" stroke="#2C3350" stroke-width="18" fill="none"/>
-      <path d="M120 24 A96 96 0 0 1 188 52" stroke="#7CF5B0" stroke-width="18" fill="none"/>
-      <g class="demo-spin"><circle cx="120" cy="24" r="13" fill="#FFD84D"/></g>
-      <text class="demo-tap" x="120" y="128" text-anchor="middle" data-i18n="demoTap">탭!</text>
+      <circle cx="120" cy="120" r="96" stroke="url(#dmShine)" stroke-width="18" fill="none"/>
+      <path class="demo-zone" d="M120 24 A96 96 0 0 1 188 52" stroke="url(#dmZone)" stroke-width="18" fill="none"/>
+      <path d="M144.85 27.27 A96 96 0 0 1 168 36.87" stroke="#ffffff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".92"/>
+      <g class="demo-spin"><circle cx="120" cy="24" r="13" fill="url(#dmDot)"/></g>
+      <text class="demo-tap" x="120" y="130" text-anchor="middle" data-i18n="demoTap">탭!</text>
     </svg>
 
     <div class="card">
@@ -125,7 +152,57 @@
     <p class="combo" id="comboVal" aria-hidden="true">&nbsp;</p>
 
     <svg class="ring" id="ring" viewBox="0 0 320 320" role="img" aria-label="원을 도는 점과 목표 칸. 화면 아무 곳이나 탭하거나 스페이스 키를 누르세요" data-i18n-aria-label="a11y.ring">
+      <defs>
+        <radialGradient id="mDialFace" cx=".5" cy=".32" r=".82">
+          <stop offset="0" stop-color="#9fb3ff" stop-opacity=".17"/>
+          <stop offset=".55" stop-color="#5a6ab0" stop-opacity=".05"/>
+          <stop offset="1" stop-color="#0a0e1c" stop-opacity=".34"/>
+        </radialGradient>
+        <linearGradient id="mTrackShine" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".24"/>
+          <stop offset=".42" stop-color="#ffffff" stop-opacity=".02"/>
+          <stop offset=".6" stop-color="#000000" stop-opacity=".06"/>
+          <stop offset="1" stop-color="#000000" stop-opacity=".34"/>
+        </linearGradient>
+        <linearGradient id="mBezel" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#d6e0ff" stop-opacity=".7"/>
+          <stop offset=".35" stop-color="#8fa2ff" stop-opacity=".16"/>
+          <stop offset="1" stop-color="#070a14" stop-opacity=".66"/>
+        </linearGradient>
+        <linearGradient id="mZoneGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#c8ffe6"/>
+          <stop offset=".48" stop-color="#7cf5b0"/>
+          <stop offset="1" stop-color="#33c98c"/>
+        </linearGradient>
+        <linearGradient id="mZoneFever" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fffbd6"/>
+          <stop offset=".5" stop-color="#ffe066"/>
+          <stop offset="1" stop-color="#ffb81f"/>
+        </linearGradient>
+        <linearGradient id="mPerfectGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffffff"/>
+          <stop offset="1" stop-color="#d9fff0"/>
+        </linearGradient>
+        <linearGradient id="mPerfectFever" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffffff"/>
+          <stop offset="1" stop-color="#fff3b8"/>
+        </linearGradient>
+        <radialGradient id="mDot" cx=".35" cy=".3" r=".8">
+          <stop offset="0" stop-color="#fffce6"/>
+          <stop offset=".36" stop-color="#ffe875"/>
+          <stop offset=".76" stop-color="#ffc933"/>
+          <stop offset="1" stop-color="#e79a0c"/>
+        </radialGradient>
+      </defs>
+      <circle class="dial-face" cx="160" cy="160" r="113" fill="url(#mDialFace)" aria-hidden="true"/>
+      <circle class="dial-ticks" cx="160" cy="160" r="148" pathLength="180" stroke-dasharray="0.55 2.45" fill="none" aria-hidden="true"/>
+      <circle class="dial-ticks-major" cx="160" cy="160" r="148" pathLength="180" stroke-dasharray="1.3 43.7" transform="rotate(-90 160 160)" fill="none" aria-hidden="true"/>
       <circle class="track" cx="160" cy="160" r="128" stroke="#2C3350" stroke-width="22" fill="none"/>
+      <circle class="track-shine" cx="160" cy="160" r="128" fill="none" stroke="url(#mTrackShine)" stroke-width="22" pointer-events="none" aria-hidden="true"/>
+      <circle class="bezel" cx="160" cy="160" r="139.5" fill="none" stroke="url(#mBezel)" stroke-width="3" aria-hidden="true"/>
+      <circle class="track-inner" cx="160" cy="160" r="116.5" fill="none" stroke="rgba(4,6,14,.55)" stroke-width="2" aria-hidden="true"/>
+      <circle class="bezel-spec" cx="160" cy="160" r="128" pathLength="100" stroke-dasharray="26 74" stroke-dashoffset="-55" fill="none" aria-hidden="true"/>
+      <circle class="dial-center" cx="160" cy="160" r="98" fill="none" stroke="rgba(190,205,255,.07)" stroke-width="1.2" aria-hidden="true"/>
       <path id="zoneGlow" d="" stroke="#7CF5B0" stroke-width="30" fill="none" aria-hidden="true"/>
       <path id="zoneGood" d="" stroke="#7CF5B0" stroke-width="22" fill="none"/>
       <path id="zonePerfect" d="" stroke="#FFFFFF" stroke-width="10" fill="none"/>
@@ -196,16 +273,45 @@
       <span aria-hidden="true">·</span>
       <a href="guide.html" data-i18n="guide">가이드</a>
       <span aria-hidden="true">·</span>
-      <span class="mm-pill">v1.2.0</span>
+      <span class="mm-pill">v1.3.1</span>
     </p>
     <p class="fine" data-i18n="fine">서버 없음 · 기록은 이 브라우저에만</p>
   </footer>
 
 </div>
-<script src="i18n.js?v=1.2.0"></script>
+
+<!-- 첫 진입 세션 1회 무한 루프 오프닝 (v1.3.0) — 유리 다이얼 · 황금 타이밍 링 · 민트빛 파동 -->
+<div class="opening" id="opening" role="dialog" aria-modal="true" aria-labelledby="opTitle" hidden>
+  <div class="op-sky" aria-hidden="true"></div>
+  <canvas class="op-canvas" id="opFx" aria-hidden="true"></canvas>
+  <div class="op-shade" aria-hidden="true"></div>
+  <div class="op-inner">
+    <div class="op-top">
+      <p class="op-eyebrow" data-i18n="open.eyebrow">MONOMINT · NO.14</p>
+    </div>
+    <div class="op-hero">
+      <h2 class="op-title" id="opTitle" data-i18n="open.title">딱 맞는 순간</h2>
+      <p class="op-sub" data-i18n="open.sub">PERFECT MOMENT</p>
+      <p class="op-lead" data-i18n="open.lead">황금빛 점이 민트 칸에 닿는 그 순간, 탭!</p>
+    </div>
+    <div class="op-flex" aria-hidden="true"></div>
+    <div class="op-dock">
+      <button class="op-start" id="opStart" type="button" data-i18n="open.start">시작하기</button>
+      <button class="op-skip" id="opSkip" type="button" data-i18n="open.skip">건너뛰기</button>
+      <label class="op-never" for="opNever">
+        <input type="checkbox" id="opNever">
+        <span data-i18n="open.never">다시 안 보기</span>
+      </label>
+      <p class="op-foot" data-i18n="open.foot">PC는 Esc로 건너뛸 수 있어요</p>
+    </div>
+  </div>
+</div>
+
+<script src="i18n.js?v=1.3.1"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.2.0"></script>
-<script src="game.js?v=1.2.0"></script>
+<script src="audio.js?v=1.3.1"></script>
+<script src="game.js?v=1.3.1"></script>
+<script src="opening.js?v=1.3.1"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

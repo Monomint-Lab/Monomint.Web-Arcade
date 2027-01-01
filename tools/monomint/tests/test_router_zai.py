@@ -32,8 +32,6 @@ ENV_KEYS = (
     "CLOUDFLARE_API_TOKEN",
     "CLOUDFLARE_ACCOUNT_ID",
     "GEMINI_CLI_BIN",
-    "OLLAMA_PRIORITY",
-    "OLLAMA_MODEL",
 )
 
 ZAI_URL = "https://api.z.ai/api/paas/v4/chat/completions"
@@ -55,7 +53,7 @@ class Base(unittest.TestCase):
         self._env = {k: os.environ.pop(k, None) for k in ENV_KEYS}
         self._old_load_env = router.load_env
         router.load_env = lambda: {}          # ~/.config/monomint/.env를 읽지 않는다
-        # 다른 테스트의 부작용(설치된 gemini) 없이: CLI 없음, Ollama 서버 없음
+        # 다른 테스트의 부작용(설치된 gemini) 없이: CLI 없음, 로컬 서버 없음
         self._which = mock.patch("tools.monomint.router.shutil.which", return_value=None)
         self._which.start()
         self.addCleanup(self._which.stop)
@@ -64,6 +62,7 @@ class Base(unittest.TestCase):
         router.STATE_FILE, router.CACHE_DIR = self._old_state, self._old_cache
         router.load_env = self._old_load_env
         for k, v in self._env.items():
+            os.environ.pop(k, None)          # 테스트가 남긴 키가 다른 테스트로 새지 않게
             if v is not None:
                 os.environ[k] = v
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -98,12 +97,12 @@ class RegistryTest(Base):
     def ids(self, tier="light"):
         return [pid for pid, _ in router._tier_chain(tier, "질문", 200)]
 
-    def test_chain_sits_after_cloud_before_ollama(self):
+    def test_chain_sits_after_cloud_before_local(self):
         ids = self.ids()
         self.assertIn("zai", ids)
         self.assertGreater(ids.index("zai"), ids.index("cloudflare"))
-        self.assertEqual(ids[-1], router.OLLAMA_ID)
-        self.assertLess(ids.index("zai"), ids.index(router.OLLAMA_ID))
+        self.assertEqual(ids[-1], router.GEMINI_CLI_ID)
+        self.assertLess(ids.index("zai"), ids.index(router.GEMINI_CLI_ID))
 
     def test_chain_hard_tier_too(self):
         self.assertIn("zai", self.ids("hard"))
@@ -181,8 +180,7 @@ class AskTest(Base):
             calls.append(pid)
             return "클라우드 답"
 
-        with mock.patch("tools.monomint.router._call_model", side_effect=fake), \
-                mock.patch("tools.monomint.router.ollama_model", return_value=""):
+        with mock.patch("tools.monomint.router._call_model", side_effect=fake):
             prov, text = router.ask("질문", use_cache=False, tier="light")
         self.assertEqual(prov, f"groq:{router.OSS_SMALL}")
         self.assertEqual(text, "클라우드 답")
@@ -196,14 +194,13 @@ class AskTest(Base):
             calls.append(pid)
             return "GLM 답"
 
-        with mock.patch("tools.monomint.router._call_model", side_effect=fake), \
-                mock.patch("tools.monomint.router.ollama_model", return_value=""):
+        with mock.patch("tools.monomint.router._call_model", side_effect=fake):
             prov, text = router.ask("질문", use_cache=False, tier="light")
         self.assertEqual(prov, f"zai:{router.ZAI_FLASH}")
         self.assertEqual(text, "GLM 답")
         self.assertEqual(calls, ["zai"])
 
-    def test_429_falls_back_to_ollama_and_cools_down(self):
+    def test_429_falls_back_to_local_and_cools_down(self):
         os.environ["ZAI_API_KEY"] = "zai-test-key"
 
         def fake(pid, model, *a, **kw):
@@ -212,9 +209,9 @@ class AskTest(Base):
             return "로컬 답"
 
         with mock.patch("tools.monomint.router._call_model", side_effect=fake), \
-                mock.patch("tools.monomint.router.ollama_model", return_value="qwen2.5:7b"):
+                mock.patch("tools.monomint.router.gemini_cli_bin", return_value="/bin/gemini"):
             prov, text = router.ask("질문", use_cache=False, tier="light")
-        self.assertEqual(prov, "ollama:qwen2.5:7b")
+        self.assertEqual(prov, f"{router.GEMINI_CLI_ID}:{router.GEMINI_CLI_DEFAULT_MODEL}")
         self.assertEqual(text, "로컬 답")
         self.assertTrue(router.is_cooling("zai", router.ZAI_FLASH))
 

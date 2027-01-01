@@ -1,9 +1,12 @@
-/* 닷지 러시 — v1.3.0
+/* 닷지 러시 — v1.5.0
    MonoMint chrome: deep charcoal, one mint accent, coral for a barrier/miss.
    The board is drawn entirely with CSS, SVG and DOM — no image files, no CDN.
    Colour, type and shell tokens come from ../../assets/brand.css.
    v1.3.0: stage neon moods (data-stage), graze gold pops and sparks, FEVER
-   gold ship + banner + chain pips, grade badge on the result card. */
+   gold ship + banner + chain pips, grade badge on the result card.
+   v1.5.0 — 깊이감 있는 레인/속도선/유리 HUD/버튼 베벨 디자인 고도화:
+   glass score panel, in-board speedlines, flowing lane dashes, runway light,
+   beveled buttons and a glass rim on the board. Rules and metrics unchanged. */
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -106,15 +109,17 @@ body {
   height: 44px;
   border-radius: 12px;
   border: 1px solid var(--line-2);
-  background: rgba(255, 255, 255, .03);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02));
   color: var(--ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -2px 0 rgba(0, 0, 0, .25);
   transition: border-color .15s, background .15s;
 }
+.icon-btn:focus-visible { outline: 2px solid rgba(56, 242, 199, .62); outline-offset: 2px; }
 .icon-btn:hover { border-color: var(--mint); background: rgba(56, 242, 199, .08); }
 .icon-btn svg { width: 20px; height: 20px; }
 .icon-btn .icon-off { display: none; }
@@ -149,17 +154,35 @@ body {
   color: var(--soft);
 }
 
-/* ---------- Score line ---------- */
+/* ---------- Score line — 유리 HUD (v1.5.0) ---------- */
 .scoreline {
+  position: relative;
   display: flex;
   align-items: stretch;
   gap: 12px;
   width: 100%;
   padding: 8px 13px;
   border-radius: 16px;
-  border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(56, 242, 199, .05), rgba(255, 255, 255, .012));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+  border: 1px solid rgba(56, 242, 199, .16);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, .015) 46%, rgba(56, 242, 199, .04) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .14),
+    inset 0 -1px 0 rgba(0, 0, 0, .35),
+    0 14px 28px -22px rgba(0, 0, 0, .9);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+.scoreline::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .38), rgba(255, 255, 255, 0));
+  pointer-events: none;
 }
 
 .score { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
@@ -277,6 +300,19 @@ body {
   isolation: isolate;
   touch-action: none;
 }
+/* v1.5.0 — 유리 테두리: 보드 안쪽에 한 겹의 빛나는 림 */
+.board::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .06),
+    inset 0 18px 26px -18px rgba(255, 255, 255, .10),
+    inset 0 -24px 34px -24px rgba(var(--stage-rgb), .30);
+  pointer-events: none;
+}
 .board[data-stage="2"] {
   --stage-rgb: 124, 168, 255;
   --sky-1: #040711;
@@ -392,6 +428,24 @@ body {
     linear-gradient(180deg, rgba(0, 0, 0, .38) 0%, rgba(0, 0, 0, 0) 16%);
 }
 
+/* v1.5.0 — 좌우 가장자리를 스쳐 올라가는 속도선 */
+.speedlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(180deg, rgba(159, 247, 227, 0) 0 44px, rgba(159, 247, 227, .20) 44px 46px, rgba(159, 247, 227, 0) 46px 96px),
+    repeating-linear-gradient(180deg, rgba(var(--stage-rgb), 0) 0 22px, rgba(var(--stage-rgb), .16) 22px 23px, rgba(var(--stage-rgb), 0) 23px 70px);
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, .25) 14%, transparent 30%, transparent 70%, rgba(0, 0, 0, .25) 86%, #000 100%);
+  mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, .25) 14%, transparent 30%, transparent 70%, rgba(0, 0, 0, .25) 86%, #000 100%);
+  opacity: calc(.35 + var(--rush, 0) * .45);
+  animation: speedRun calc((1.6s - var(--rush, 0) * 1.1s) * var(--pace, 1)) linear infinite;
+}
+@keyframes speedRun {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 96px, 0 70px; }
+}
+
 /* a stage change widens the board: one mint sweep so the new lanes read as a
    deliberate change, not a glitch */
 .board.is-stageup { animation: stageUp .66s ease-out; }
@@ -406,6 +460,27 @@ body {
 
 /* ---------- Lanes ---------- */
 .lanes { position: absolute; inset: 0; pointer-events: none; }
+/* v1.5.0 — 무대 깊이: 위쪽 어둠과 아래쪽 활주로 빛 풀 */
+.lanes::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 40%;
+  background: radial-gradient(72% 100% at 50% 100%, rgba(var(--stage-rgb), .17), rgba(var(--stage-rgb), 0) 72%);
+  pointer-events: none;
+}
+.lanes::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 22%;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .36), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
 
 .lane-focus {
   position: absolute;
@@ -418,8 +493,9 @@ body {
   transform: translateX(calc(var(--focus, 1) * 100%));
   transition: transform 110ms cubic-bezier(.2, .8, .3, 1);
   background:
-    linear-gradient(180deg, rgba(var(--stage-rgb), 0), rgba(var(--stage-rgb), .075) 52%, rgba(var(--stage-rgb), .035) 100%);
-  box-shadow: inset 1px 0 0 rgba(var(--stage-rgb), .07), inset -1px 0 0 rgba(var(--stage-rgb), .07);
+    radial-gradient(92% 26% at 50% 85%, rgba(var(--stage-rgb), .18), rgba(var(--stage-rgb), 0) 70%),
+    linear-gradient(180deg, rgba(var(--stage-rgb), 0), rgba(var(--stage-rgb), .085) 52%, rgba(var(--stage-rgb), .045) 100%);
+  box-shadow: inset 1px 0 0 rgba(var(--stage-rgb), .10), inset -1px 0 0 rgba(var(--stage-rgb), .10);
 }
 
 .lane-line {
@@ -429,11 +505,17 @@ body {
   width: 1px;
   background-image: repeating-linear-gradient(
     180deg,
-    rgba(var(--stage-rgb), .26) 0 9px,
+    rgba(var(--stage-rgb), .32) 0 9px,
     rgba(var(--stage-rgb), 0) 9px 21px
   );
+  filter: drop-shadow(0 0 3px rgba(var(--stage-rgb), .45));
+  animation: laneRun calc((1.1s - var(--rush, 0) * .6s) * var(--pace, 1)) linear infinite;
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 90%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 90%, transparent 100%);
+}
+@keyframes laneRun {
+  from { background-position: 0 0; }
+  to { background-position: 0 21px; }
 }
 /* left is written inline by game.js (one divider fewer than the lane count) */
 
@@ -467,6 +549,23 @@ body {
   background: radial-gradient(circle, rgba(56, 242, 199, .24), rgba(56, 242, 199, 0) 68%);
   filter: blur(1px);
   pointer-events: none;
+}
+/* v1.5.0 — 배 아래 활주로에 깔리는 빛 풀 */
+.player::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  width: 58px;
+  height: 14px;
+  margin-left: -29px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(56, 242, 199, .36), rgba(56, 242, 199, 0) 70%);
+  filter: blur(1px);
+  pointer-events: none;
+}
+.board.is-fever .player::after {
+  background: radial-gradient(ellipse at center, rgba(255, 215, 106, .42), rgba(255, 215, 106, 0) 70%);
 }
 
 .player-shield {
@@ -1065,14 +1164,14 @@ body {
   letter-spacing: .08em;
 }
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons — 베벨 (v1.5.0) ---------- */
 .btn {
   width: 100%;
   min-height: 48px;
   padding: 12px 16px;
   border-radius: 13px;
   border: 1px solid var(--line-2);
-  background: rgba(255, 255, 255, .04);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .025));
   color: var(--ink);
   font-family: inherit;
   font-size: 14px;
@@ -1083,19 +1182,22 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: border-color .15s, background .15s;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -2px 0 rgba(0, 0, 0, .28), 0 10px 20px -14px rgba(0, 0, 0, .9);
+  transition: border-color .15s, background .15s, transform .08s, filter .15s;
 }
-.btn:hover { border-color: rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .08); }
+.btn:hover { border-color: rgba(255, 255, 255, .3); background: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .05)); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid rgba(56, 242, 199, .62); outline-offset: 2px; }
 .btn:disabled { opacity: .55; cursor: default; }
 
 .btn--primary {
   border: none;
-  background: linear-gradient(180deg, var(--mint), var(--mint-deep));
+  background: linear-gradient(180deg, #86fbdf 0%, var(--mint) 44%, var(--mint-deep) 100%);
   color: var(--mint-ink);
   font-weight: 800;
-  box-shadow: 0 14px 32px -18px rgba(56, 242, 199, .9);
+  box-shadow: 0 16px 32px -16px rgba(56, 242, 199, .9), inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -2px 0 rgba(4, 18, 14, .24);
 }
-.btn--primary:hover { filter: brightness(1.04); background: linear-gradient(180deg, var(--mint), var(--mint-deep)); }
+.btn--primary:hover { filter: brightness(1.04); background: linear-gradient(180deg, #8ffce2 0%, #45f4cc 44%, #2be4b6 100%); }
 
 .over-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 
@@ -1185,7 +1287,7 @@ body {
   .player, .player-inner, .lane-focus { transition: none; }
   .board.is-shake { animation: none; }
   .grid, .star, .ship-flame, .player-shield, .player-shield::after,
-  .pickup--orb::after, .count-num { animation: none; }
+  .pickup--orb::after, .count-num, .speedlines, .lane-line { animation: none; }
   .frag, .spark, .ring, .ghost::before, .ghost--gold::before, .flash--mint, .flash--danger, .flash--gold { animation-duration: .01s; }
   .score-v.is-bump { animation: none; }
   .btn { transition: none; }

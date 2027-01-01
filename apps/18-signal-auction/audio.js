@@ -1,4 +1,4 @@
-/* MonoMint · NO.18 시그널 경매전 — Audio (v1.1.0)
+/* MonoMint · NO.18 시그널 경매전 — Audio (v1.1.1)
    Web Audio API runtime synthesis only: oscillators and one tiny noise buffer.
    No sound files, 0 dependencies. The mute flag lives in the game's own record
    (monomint.signal.v1); this module only follows the value game.js hands it.

@@ -1,4 +1,4 @@
-/* MonoMint · NO.18 시그널 경매전 — KO/EN dictionary (v1.1.0)
+/* MonoMint · NO.18 시그널 경매전 — KO/EN dictionary (v1.1.1)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -103,9 +103,9 @@ window.MM_I18N = {
     'tagBonus': '보너스 +{n}',
     'tagCoins': '남은 코인 {n}점',
     'tagNone': '카드 없음',
-    'momentWin': '결정적 순간: 라운드 {r}, {rival}이(가) {rb}코인을 걸었지만 {card}을(를) {bid}에 가져옴',
-    'momentWinSolo': '결정적 순간: 라운드 {r}, {card}을(를) {bid}코인에 가져옴 (+{v}점)',
-    'momentLose': '결정적 순간: 라운드 {r}, {who}이(가) {bid}코인으로 {card}을(를) 가져감',
+    'momentWin': '결정적 순간: 라운드 {r}, {rival}{rivalJ} {rb}코인을 걸었지만 {card}{cardJ} {pay}코인에 가져옴',
+    'momentWinSolo': '결정적 순간: 라운드 {r}, {card}{cardJ} {pay}코인에 가져옴 (+{v}점)',
+    'momentLose': '결정적 순간: 라운드 {r}, {who}{whoJ} {bid}코인으로 {card}{cardJ} 가져감',
     'copy': '결과 복사',
     'copied': '복사했어요',
     'copyFail': '복사가 막혀 있어요 · 길게 눌러 직접 복사해 주세요',
@@ -229,8 +229,8 @@ window.MM_I18N = {
     'tagBonus': 'Bonus +{n}',
     'tagCoins': 'Coins left {n} pts',
     'tagNone': 'No cards',
-    'momentWin': 'Key moment: round {r}, {rival} bid {rb} but you took {card} for {bid}',
-    'momentWinSolo': 'Key moment: round {r}, you took {card} for {bid} coins (+{v} pts)',
+    'momentWin': 'Key moment: round {r}, {rival} bid {rb} but you took {card} for {pay}',
+    'momentWinSolo': 'Key moment: round {r}, you took {card} for {pay} coins (+{v} pts)',
     'momentLose': 'Key moment: round {r}, {who} took {card} for {bid} coins',
     'copy': 'Copy Result',
     'copied': 'Copied',

@@ -1,4 +1,4 @@
-/* MonoMint · NO.18 시그널 경매전 — KO/EN dictionary (v1.0.0)
+/* MonoMint · NO.18 시그널 경매전 — KO/EN dictionary (v1.1.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -29,6 +29,16 @@ window.MM_I18N = {
     'rivalsDuo': '함께 들어오는 봇 2명',
     'rules': '규칙 3줄 ▸ 숨겨서 입찰 → 1등이 먼저, 2등이 다음 카드 고름 → 조합으로 점수',
     'start': '경매 시작',
+
+    'open.eyebrow': 'MONOMINT · NO.18',
+    'open.title': '시그널 경매전',
+    'open.sub': 'SIGNAL AUCTION',
+    'open.lead': '숨겨서 입찰하고, 한 장씩 뒤집어 공개 — 자정 경매장에 울리는 시그널',
+    'open.start': '시작하기',
+    'open.skip': '건너뛰기',
+    'open.never': '다시 안 보기',
+    'open.foot': 'PC는 Esc로 건너뛸 수 있어요',
+
     'best': '최고 점수 {n}',
     'bestNone': '최고 점수 – · 첫 판을 해 보세요',
     'bestDaily': '오늘 최고 점수 {n} · 연속 {d}일',
@@ -145,6 +155,16 @@ window.MM_I18N = {
     'rivalsDuo': 'Two bots join you',
     'rules': 'Rules ▸ bid in secret → top bid picks first, second picks next → score combos',
     'start': 'Start',
+
+    'open.eyebrow': 'MONOMINT · NO.18',
+    'open.title': 'Signal Auction',
+    'open.sub': 'A 3-MINUTE AUCTION MIND GAME',
+    'open.lead': 'Bid in secret, flip the cards one by one — signals ringing through the midnight auction hall',
+    'open.start': 'Start',
+    'open.skip': 'Skip',
+    'open.never': "Don't show again",
+    'open.foot': 'On a computer, Esc skips',
+
     'best': 'Best score {n}',
     'bestNone': 'Best score – · play your first game',
     'bestDaily': "Today's best {n} · {d}-day streak",

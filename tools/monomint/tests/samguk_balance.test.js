@@ -78,7 +78,7 @@ test('balance with specials and weather shift: every hero 38-62%, stages clear, 
   for (const st of STAGES) {
     let wins = 0;
     for (let i = 0; i < 40; i++) {
-      const lv = st.lv > 1 ? 3 : 1, myLevels = {};
+      const lv = st.lv, myLevels = {};   // v1.28.0: stages need levels now, so the side is levelled to the stage
       t5.forEach((id) => { myLevels[id] = lv; });
       const bt = run(Object.assign({ seed: 9000 + st.n * 100 + i, mine: t5, theirs: st.theirs, enemyNation: st.nation,
         enemyFoodMul: st.foodMul, enemyCastle: st.enemyCastle, enemyLevel: st.lv, myLevels: myLevels }, FUN));

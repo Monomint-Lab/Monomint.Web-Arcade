@@ -177,37 +177,37 @@
 
   var TXT = {
     ko: {
-      open: '내 기록', title: '내 기록', close: '닫기', streak: '연속 {n}일', best: '최고 {n}일', noTitle: '칭호 없음 · 3일 연속이면 첫 칭호',
+      open: '내 기록', title: '내 기록', close: '닫기', streak: '연속 {n}일', best: '최고 {n}일', noTitle: '칭호 없음 · 3일 연속하면 첫 칭호!',
       prev: '이전 달', next: '다음 달', ym: '{y}년 {m}월', dows: '일,월,화,수,목,금,토',
       legend: '꽉 찬 도장 = 그날 푼 판 · 점선 도장 = 나중에 다시 푼 판', onDay: '{d}일 도장', lateDay: '{d}일 다시 푼 도장', today: '오늘',
       s0: '눈꽃', s1: '벚꽃', s2: '햇님', s3: '단풍', stamp: '{m}월의 {s} 도장 {n}개',
       titles: '연속 기록 칭호', t3: '작심삼일 파괴자', t7: '일주일 근위병', t14: '보름 재상', t30: '한 달 폐하', t100: '백일 황제',
       need: '{d}일 연속 · 힌트 {r}개', got: '획득',
-      quests: '오늘의 3가지 임무', questsTom: '내일의 임무', questReward: '셋 다 하면 힌트 {r}개',
+      quests: '오늘의 3가지 임무', questsTom: '내일의 임무', questReward: '셋 다 하면 힌트 {r}개!',
       daily: '오늘 판 풀기', nohint: '힌트 없이 한 판', clean: '실수 없이 한 판', practice: '난이도 판 한 판', fast: '목표 시간 안에 한 판', two: '두 판 풀기', arch: '지난 판 한 판',
       done: '완료', todo: '아직',
-      stats: '내 통계', played: '푼 판 {n}', nh: '힌트 없이 {n}', size: '판', cnt: '횟수', bestT: '최고', avgT: '평균', noStats: '한 판 풀면 여기에 쌓여요',
+      stats: '내 통계', played: '푼 판 {n}', nh: '힌트 없이 {n}', size: '판', cnt: '횟수', bestT: '최고', avgT: '평균', noStats: '한 판 풀면 여기에 쌓여!',
       weekly: '최근 7일', weekly2: '최근 7일 {a}판 · 그 전 7일 {b}판',
       tomorrow: '내일 오면 …', tomBoard: '{n}×{n} 새 판 · 목표 {g}', tomPlain: '새 퍼즐 한 판', tomStamp: '{s} 도장 하나 더',
       tomTitle: '연속 {d}일 → 「{t}」 + 힌트 {r}개', tomFar: '「{t}」까지 {n}일',
-      newTitle: '새 칭호 「{t}」! 힌트 {r}개 받았어요', newQuests: '임무 3개 완료! 힌트 {r}개 받았어요', owed: '힌트 {n}개는 저금통에 자리가 나면 들어가요', bank: '힌트 저금 {n}/3', stampNow: '오늘 도장 쾅!',
+      newTitle: '새 칭호 「{t}」! 힌트 {r}개 받았어 ㅋ', newQuests: '임무 3개 완료! 힌트 {r}개 받았어 ㅋ', owed: '힌트 {n}개는 저금통에 자리 나면 들어갈게!', bank: '힌트 저금 {n}/3', stampNow: '오늘 도장 쾅!',
       sec: '{n}초', min: '{n}분'
     },
     en: {
-      open: 'My record', title: 'My record', close: 'Close', streak: '{n}-day streak', best: 'best {n}', noTitle: 'No title yet · first one at 3 days',
+      open: 'My record', title: 'My record', close: 'Close', streak: '{n}-day streak', best: 'best {n}', noTitle: 'No title yet · your first comes at a 3-day streak!',
       prev: 'Previous month', next: 'Next month', ym: '{mon} {y}', dows: 'Su,Mo,Tu,We,Th,Fr,Sa',
       legend: 'Solid stamp = solved that day · dashed = solved later', onDay: 'Day {d}, stamped', lateDay: 'Day {d}, solved later', today: 'today',
       s0: 'snow', s1: 'blossom', s2: 'sun', s3: 'leaf', stamp: '{n} {s} stamps in {mon}',
       titles: 'Streak titles', t3: 'Three-Day Breaker', t7: 'Week Guard', t14: 'Fortnight Chancellor', t30: 'Monthly Majesty', t100: 'Hundred-Day Emperor',
       need: '{d} days · {r} hint(s)', got: 'Earned',
-      quests: "Today's 3 quests", questsTom: "Tomorrow's quests", questReward: 'All three: {r} hint',
+      quests: "Today's 3 quests", questsTom: "Tomorrow's quests", questReward: 'All three: {r} hint!',
       daily: "Solve today's puzzle", nohint: 'One game, no hints', clean: 'One game, no mistakes', practice: 'One level game', fast: 'One game within goal time', two: 'Solve two games', arch: 'One past puzzle',
       done: 'Done', todo: 'Not yet',
-      stats: 'My stats', played: 'Solved {n}', nh: 'No hints {n}', size: 'Size', cnt: 'Games', bestT: 'Best', avgT: 'Avg', noStats: 'Solve a game and it shows up here',
+      stats: 'My stats', played: 'Solved {n}', nh: 'No hints {n}', size: 'Size', cnt: 'Games', bestT: 'Best', avgT: 'Avg', noStats: 'Solve one and it piles up here!',
       weekly: 'Last 7 days', weekly2: 'Last 7 days: {a} · week before: {b}',
       tomorrow: 'Come back tomorrow …', tomBoard: 'New {n}×{n} board · goal {g}', tomPlain: 'A new puzzle', tomStamp: 'One more {s} stamp',
       tomTitle: '{d}-day streak → “{t}” + {r} hint(s)', tomFar: '{n} days to “{t}”',
-      newTitle: 'New title “{t}”! +{r} hint(s)', newQuests: 'All 3 quests done! +{r} hint', owed: '{n} hint(s) will drop in when your bank has room', bank: 'Hint bank {n}/3', stampNow: 'Stamped today!',
+      newTitle: 'New title “{t}”! +{r} hint(s) for you!', newQuests: 'All 3 quests done! +{r} hint!', owed: '{n} hint(s) will drop into your bank once there\'s room!', bank: 'Hint bank {n}/3', stampNow: 'Stamped today!',
       sec: '{n}s', min: '{n}m'
     }
   };

@@ -7,4 +7,4 @@
 .result .dex-reward .gw-brag { min-height: 48px; padding: 0 16px; }
 .gw-msg { margin: 0; font-size: 16px; line-height: 1.4; color: var(--mm-soft); word-break: keep-all; }
 .gw-msg:empty { display: none; }
-@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 880px) { .result > .gw-nudge { grid-column: 1 / -1; } }
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) and (max-height: 960px) { .result > .gw-nudge { grid-column: 1 / -1; } }

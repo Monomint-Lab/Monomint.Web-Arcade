@@ -519,7 +519,7 @@ Monomint.Web-Arcade/
 
 1. `apps/03-my-app/` 폴더 생성 → `index.html`, `style.css`, `app.js`를 새로 작성(게임이면 01의 세 파일을 복사해 수정).
 2. 포털 `index.html`의 `.grid` 안에 `card--soon` 카드 한 장을 라이브 카드(`card--live`)로 바꿔 채웁니다(`href` 변경, NO.03 표기). 남은 `card--soon` 카드는 번호·신작 이름·공개 예정일을 갱신합니다.
-3. `sitemap.xml`에 앱·가이드 URL을 추가하고, `CHANGELOG.md`·`README.md`·로드맵 노트를 갱신 → `git commit` → `push`.
+3. `sitemap.xml`에 앱·가이드 URL을 추가하고, 앱 폴더에 `CHANGELOG.md` 첫 절을 쓰고, `README.md`·로드맵 노트를 갱신 → `git commit` → `push`.
 
 ---
 

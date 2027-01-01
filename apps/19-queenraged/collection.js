@@ -343,16 +343,16 @@
   var TEXT = {
     ko: {
       btn: '여왕 도감', title: '성깔 여왕 도감', progress: '{a} / {b}명 모심', shards: '왕관 조각 {n}/{g}', ready: '왕관 조각 {n}개 · 다음 판은 새 여왕 확정',
-      how: '판을 풀 때마다 여왕 한 명이 와요. 오늘의 판은 새 여왕 확정! 힌트·실수 없이 풀면 귀한 여왕이 잘 와요.',
-      dup: '이미 모신 여왕이 또 오면 왕관 조각을 줘요. {g}개가 모이면 다음 판은 새 여왕이에요.',
-      odds: '등급 확률: 힌트·실수 0 · 하나만 0 · 둘 다 있음', lock: '아직 못 만남', fresh: '새 여왕 등장!', again: '또 오셨네! 왕관 조각 +{n}', had: '이 판에서 모신 여왕이에요',
+      how: '판을 풀 때마다 여왕 한 명이 와! 오늘의 판은 새 여왕 확정! 힌트·실수 없이 풀면 귀한 여왕이 잘 와 ㅋ',
+      dup: '이미 모신 여왕이 또 오면 왕관 조각을 줘! {g}개 모이면 다음 판은 새 여왕 확정!',
+      odds: '등급 확률: 힌트·실수 0 · 하나만 0 · 둘 다 있음', lock: '아직 못 만남', fresh: '새 여왕 등장!', again: '또 왔네 ㅋ! 왕관 조각 +{n}', had: '이 판에서 모신 여왕이야',
       perfect: '힌트·실수 0 — 귀한 여왕 확률 업!', open: '도감 보기', close: '닫기', back: '목록으로', times: '{n}번 만남', cell: '{name}, {tier}'
     },
     en: {
       btn: 'Queen book', title: 'Sassy Queen Book', progress: '{a} / {b} collected', shards: 'Crown shards {n}/{g}', ready: '{n} crown shards · next solve is a new queen',
-      how: 'Every solve brings a queen. The daily board always brings a new one. No hints and no mistakes raise the rare odds.',
-      dup: 'A queen you already have leaves crown shards. {g} shards make your next solve a new queen.',
-      odds: 'Tier odds: clean · one slip · hint and mistake', lock: 'Not met yet', fresh: 'A new queen!', again: 'Her again! Crown shards +{n}', had: 'Your queen for this board',
+      how: 'Every solve brings a queen! Daily boards always bring a new one. No hints and no mistakes boost your rare odds.',
+      dup: 'A queen you already have leaves crown shards! {g} shards make your next solve a brand new queen.',
+      odds: 'Tier odds: clean · one slip · hint and mistake', lock: 'Not met yet', fresh: 'A new queen!', again: 'Her again! LOL — crown shards +{n}', had: 'Your queen for this board',
       perfect: 'No hints, no mistakes: better rare odds!', open: 'Open book', close: 'Close', back: 'Back', times: 'Met {n} times', cell: '{name}, {tier}'
     }
   };

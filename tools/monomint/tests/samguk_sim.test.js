@@ -157,7 +157,7 @@ test('stages: the default team clears chapter 1 (Lv1 stages at Lv1, Lv2-3 stages
   for (const st of STAGES) {
     let wins = 0;
     for (let i = 0; i < 40; i++) {
-      const lv = st.lv > 1 ? 3 : 1, myLevels = {};
+      const lv = st.lv, myLevels = {};   // v1.28.0: stages need levels now, so the side is levelled to the stage
       team.forEach((id) => { myLevels[id] = lv; });
       const bt = run({ seed: 9000 + st.n * 100 + i, mine: team, theirs: st.theirs, enemyNation: st.nation,
         enemyFoodMul: st.foodMul, enemyCastle: st.enemyCastle, enemyLevel: st.lv, myLevels: myLevels });
@@ -235,11 +235,12 @@ test('events: first at 25 s, then every 30 s for 12 s, good ones to the side beh
   assert.strictEqual(off.eventCount, 0);
 });
 
-test('levels: +8% hp and attack per level, capped at 10', () => {
+test('levels: +10% hp and attack per level (v1.28.0, was 8%), capped at 10', () => {
   const b = new E.Battle({ seed: 1, mine: ['guanyu'], theirs: ['guanyu'], myLevels: { guanyu: 5 }, enemyLevel: 99 });
   b.sides[0].food = b.sides[1].food = 9999;
   const a = b.deploy(0, 0), c = b.deploy(1, 0);
-  assert.strictEqual(a.maxHp, Math.round(U.BY_ID.guanyu.hp * 1.32));
+  assert.strictEqual(E.LV_STEP, 0.1);
+  assert.strictEqual(a.maxHp, Math.round(U.BY_ID.guanyu.hp * 1.4));
   assert.strictEqual(c.lv, 10);
   assert.deepStrictEqual(E.levelCost(1), { coins: 40, shards: 0 });
   assert.deepStrictEqual(E.levelCost(6), { coins: 240, shards: 3 });
@@ -552,7 +553,7 @@ test('v1.6.0 thunderstorm: rain meeting lightning bolts every 5 s and seals fire
   assert.strictEqual(s.comboId, 'tempest'); assert.ok(Math.abs(s.arrowMiss() - 0.2) < 1e-9, 'storm at sea: arrows miss 20%');
 });
 
-test('v1.6.0 canyon single file and night sight', () => {
+test('v1.6.0 canyon files (three since v1.25.0) and night sight', () => {
   const b = new E.Battle({ aiMine: true, seed: 4, mine: T5, theirs: FOE, weather: 'clear', field: 'canyon' });
   let waits = 0, cut = 0;
   const F = E.TERRAIN.canyon.file;
@@ -560,7 +561,7 @@ test('v1.6.0 canyon single file and night sight', () => {
     const before = new Map(b.units.filter((u) => !u.dead).map((u) => [u, { x: u.x, kb: u.kb, stun: u.stun }]));
     b.step(1 / 20);
     for (const [u, p] of before) {
-      assert.strictEqual(u.lane, 2, 'one file on the canyon road');
+      assert.ok(u.lane >= 1 && u.lane <= 3, 'the canyon road keeps to its three middle files (v1.25.0)');
       if (u.dead) continue;
       const d = u.side === 0 ? -1 : 1, fwd = (u.x - p.x) * d;
       if (fwd <= 0) { if (p.kb <= 0 && p.stun <= 0 && b.queued(u)) waits++; continue; }
@@ -573,6 +574,7 @@ test('v1.6.0 canyon single file and night sight', () => {
         if (po && (o.x - po.x) * d < 0) continue;
         /* v1.23.0: a shooter standing to shoot steps aside for a sword behind it */
         if (o.def.range >= 60 && u.def.range < 60) continue;
+        if (Math.abs(o.lane - u.lane) > 0.5) continue;   /* v1.25.0: each file queues on its own */
         if (gap > 0 && gap < F - 3) cut++;
       }
     }
@@ -605,7 +607,7 @@ test('stages on their fields: the default team clears all twelve with specials o
   for (const st of STAGES) {
     let wins = 0;
     for (let i = 0; i < 40; i++) {
-      const lv = st.lv > 1 ? 3 : 1, myLevels = {};
+      const lv = st.lv, myLevels = {};   // v1.28.0: stages need levels now, so the side is levelled to the stage
       T5.forEach((id) => { myLevels[id] = lv; });
       const bt = run(Object.assign({ seed: 9000 + st.n * 100 + i, mine: T5, theirs: st.theirs, enemyNation: st.nation, field: st.field,
         enemyFoodMul: st.foodMul, enemyCastle: st.enemyCastle, enemyLevel: st.lv, myLevels: myLevels }, FUN));
@@ -702,7 +704,8 @@ test('bonds: the right line-ups make them, members get the bonus, every bond has
   b.sides[0].food = 9999;
   const gy = b.deploy(0, 1);
   const base = U.BY_ID.guanyu.hp;
-  assert.strictEqual(gy.maxHp, Math.round(base * (1 + U.NATION_BONUS.shu.hp) * 1.15), 'oath +15% HP on top of the Shu bonus');
+  assert.strictEqual(gy.maxHp, Math.round(base * (1 + U.NATION_BONUS.shu.hp) * (1 + E.BONDS.find((x) => x.id === 'oath').hp)), 'oath HP on top of the Shu bonus');
+  assert.strictEqual(E.BONDS.find((x) => x.id === 'oath').hp, 0.1, 'v1.28.0: bonds give 70% of what they did');
   const I18N = fs.readFileSync(path.join(APP, 'i18n.js'), 'utf8');
   const guide = fs.readFileSync(path.join(APP, 'guide.html'), 'utf8');
   for (const bd of E.BONDS) {
@@ -745,7 +748,7 @@ test('v1.10.0 bonds grow with members; every stage names its castle; admin mode 
   const castles = [...G.matchAll(/\{ n: \d+, ch: \d+, year: \d+, at: \[\d+, \d+\], castle: '([a-z]+)'/g)].map((m) => m[1]);
   assert.ok(castles.length >= 12, 'stages carry a castle name');
   for (const c of castles) assert.strictEqual((I18N.match(new RegExp("'castle\\." + c + "':", 'g')) || []).length, 2, c + ' KO and EN');
-  assert.ok(/function saveRec\(\) \{\s*if \(ADMIN\) return;/.test(G), 'saveRec stops in admin mode');
+  assert.ok(G.includes("localStorage.setItem(ADMIN ? ADMIN_STORE : STORE,"), 'admin mode never writes the real record (v1.31.0: it keeps its own)');
   assert.ok(G.includes("admin=mintgm"), 'hidden admin door');
   for (const k of ['admin.badge', 'admin.note', 'admin.leave']) assert.strictEqual((I18N.match(new RegExp("'" + k.replace('.', '\\.') + "':", 'g')) || []).length, 2, k);
 });
@@ -799,8 +802,7 @@ test('v1.11.0 gacha film: lever, roll, grade steps, pop, entrance; capsule sound
   assert.ok(G.includes("$('gGrid').addEventListener('click'"), 'a tap on the grid skips the drops too');
   assert.ok(/if \(REDUCED\) \{ reveal\(\); return; \}/.test(G), 'reduced motion goes straight to the result');
   for (const k of ['@keyframes gm-roll', '@keyframes gm-ring', '@keyframes g-pillar', '@keyframes gc-drop']) assert.ok(C.includes(k), k);
-  const tail = C.slice(C.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
-  assert.ok(tail.includes('.gm-roll') && tail.includes('.gc-cap'), 'reduced motion stops the film');
+  assert.ok(C.includes('html.mm-calm .gm-roll') && C.includes('html.mm-calm .gc-cap'), 'the in-game 움직임 줄이기 switch stops the film (v1.29.0: the phone setting alone no longer does)');
   for (const u of U.UNITS.filter((x) => x.tier === 'legend')) assert.ok(u.lineKo && u.lineEn, u.id + ' has a line in both languages');
 });
 

@@ -1,6 +1,11 @@
-/* MonoMint · NO.11 초성 스피드 60초 — Game logic (v1.1.0)
+/* MonoMint · NO.11 초성 스피드 60초 — Game logic (v1.2.0)
    100% vanilla JS, 0 dependencies, localStorage only.
    Loop: idle → count (3·2·1) → play (60 s) → over.
+
+   v1.2.0: 첫 진입 오프닝(opening.js)이 「시작하기」로 걷히면 'chosung:opening-closed'를
+   받아 바로 카운트다운 판을 시작하고, 판이 시작될 때 퀴즈쇼 BGM(audio.js)을 켭니다.
+   광택 타이머 링은 renderClock()이 --p(남은 시간 %)만 갱신합니다.
+   규칙·판정·타이머·점수·저장 키(monomint.chosung.v1)는 v1.1.0 그대로입니다.
 
    A question is one word from words.js shown as its initial consonants (초성)
    with its topic as the hint. ANY word of that topic with the same 초성 is
@@ -253,6 +258,8 @@
 
   /* ---------- flow ---------- */
   function startRound(skipCount) {
+    /* 사용자 동작(시작하기·한 판 더·오프닝 시작하기) 안에서만 불린다 — 음소거면 audio.js가 컨텍스트를 만들지 않는다 */
+    if (Sfx) { Sfx.unlock(); if (Sfx.bgm) Sfx.bgm(true); }
     if (!S.seed) S.seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0;
     buildDeck();
     S.left = LIMIT;
@@ -524,9 +531,25 @@
   if (soundBtn) {
     soundBtn.addEventListener('click', function () {
       S.muted = !S.muted;
-      if (Sfx) { Sfx.unlock(); Sfx.setMuted(S.muted); }
+      if (Sfx) {
+        Sfx.setMuted(S.muted);                    /* 끌 때는 먼저 — 음소거면 컨텍스트를 만들지 않는다 */
+        if (!S.muted) { Sfx.unlock(); if (Sfx.bgm) Sfx.bgm(true); }
+      }
       save();
       renderHud();
+    });
+  }
+
+  /* v1.2.0: 오프닝이 걷힐 때 — 「시작하기」였으면 같은 클릭 안에서 바로 카운트다운 판을 시작한다 */
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('chosung:opening-closed', function (e) {
+      var d = e && e.detail;
+      if (d && d.reason === 'start' && S.state === 'idle') {
+        try { input.focus(); } catch (err) { /* no keyboard */ }
+        startRound(false);
+      } else if (d && d.reason === 'skip' && S.state === 'idle') {
+        try { startBtn.focus({ preventScroll: true }); } catch (err) { /* old browser */ }
+      }
     });
   }
 
@@ -563,8 +586,10 @@
 
   function renderClock() {
     var ms = Math.max(0, S.left);
+    var pct = Math.min(100, ms / LIMIT * 100);
     timeVal.textContent = String(Math.ceil(ms / 1000));
-    timeBar.style.width = Math.min(100, ms / LIMIT * 100).toFixed(1) + '%';
+    timeBar.style.width = pct.toFixed(1) + '%';
+    if (clockEl && clockEl.style && clockEl.style.setProperty) clockEl.style.setProperty('--p', pct.toFixed(1));
     stage.classList.toggle('is-hurry', S.state === 'play' && ms <= HURRY_MS);
     scoreNow.textContent = String(S.score);
     var fever = S.combo >= FEVER_AT;
@@ -802,6 +827,8 @@
     get passedBest() { return S.passedBest; },
     get missAt() { return S.missAt; },
     get lit() { return renderTiles(); },
+    get bgm() { return !!(Sfx && Sfx.isBgm && Sfx.isBgm()); },
+    get muted() { return S.muted; },
     FEVER_AT: FEVER_AT,
     FEVER_BONUS: FEVER_BONUS,
     setSeed: function (n) { S.seed = n | 0; return S.seed; },

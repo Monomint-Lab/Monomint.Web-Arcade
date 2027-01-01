@@ -1,4 +1,4 @@
-/* MonoMint · NO.13 퍼펙트 타워 — KO/EN dictionary (v1.2.0)
+/* MonoMint · NO.13 퍼펙트 타워 — KO/EN dictionary (v1.4.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -28,6 +28,15 @@ window.MM_I18N = {
     'ov.tip3': 'PERFECT 3연속이면 블록이 넓어지고 FEVER!',
     'ov.hint': 'PC는 스페이스 키로도 돼요',
 
+    'open.eyebrow': 'MONOMINT · NO.13',
+    'open.title': '퍼펙트 타워',
+    'open.sub': 'PERFECT TOWER',
+    'open.lead': '탭 한 번, 딱 맞게. 노을 위로 탑을 쌓아 올려요',
+    'open.start': '시작하기',
+    'open.skip': '건너뛰기',
+    'open.never': '다시 안 보기',
+    'open.foot': 'PC는 Esc로 건너뛸 수 있어요',
+
     'floor': '층',
     'perfect': 'PERFECT',
     'perfectN': 'PERFECT ×{n}',
@@ -51,6 +60,7 @@ window.MM_I18N = {
     'result.count': '{n}층',
     'result.label': '이번 판에 쌓은 높이',
     'result.best': '최고 {best}층',
+    'result.bestGap': '최고까지 {gap}층 남음',
     'result.noBest': '아직 기록이 없어요',
     'result.newBest': 'NEW BEST',
     'result.stats': 'PERFECT {p}번 · 최대 연속 {c}',
@@ -74,7 +84,7 @@ window.MM_I18N = {
     'more.oddSub': '딱 하나 다른 색 찾기',
     'more.circle': '완벽한 원 그리기',
     'more.circleSub': '한 번에 원 그리기 채점',
-    'more.guideSub': '규칙 · 속도 표 · 잘 쌓는 법 · FAQ',
+    'more.guideSub': '규칙 · 속도 표 · 요령 · FAQ',
 
     'fine': '서버 없음 · 기록은 이 브라우저에만'
   },
@@ -105,6 +115,15 @@ window.MM_I18N = {
     'ov.tip3': 'Three PERFECTs in a row widen it and spark FEVER',
     'ov.hint': 'On a computer, Space works too',
 
+    'open.eyebrow': 'MONOMINT · NO.13',
+    'open.title': 'Perfect Tower',
+    'open.sub': 'ONE TAP · STACK',
+    'open.lead': 'One tap, dead on. Stack your way above the sunset',
+    'open.start': 'Start',
+    'open.skip': 'Skip',
+    'open.never': "Don't show again",
+    'open.foot': 'On a computer, Esc skips',
+
     'floor': 'floors',
     'perfect': 'PERFECT',
     'perfectN': 'PERFECT ×{n}',
@@ -128,6 +147,7 @@ window.MM_I18N = {
     'result.count': '{n}',
     'result.label': 'floors stacked this round',
     'result.best': 'Best {best}',
+    'result.bestGap': '{gap} floors to beat your best',
     'result.noBest': 'No record yet',
     'result.newBest': 'NEW BEST',
     'result.stats': '{p} perfects · best streak {c}',

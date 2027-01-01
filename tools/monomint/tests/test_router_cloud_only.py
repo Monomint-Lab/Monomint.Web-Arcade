@@ -1,9 +1,9 @@
-"""수박이 클라우드 전담(cloud_only) 테스트 — 실제 키·네트워크·올라마 없이 판정만 본다.
+"""수박이 클라우드 전담(cloud_only) 테스트 — 실제 키·네트워크·로컬 CLI 없이 판정만 본다.
 
     python3 -m unittest tools.monomint.tests.test_router_cloud_only -v
 
 - `ask(cloud_only=True)`와 `MONOMINT_CLOUD_ONLY=1`은 클라우드 무료 제공자만 쓴다
-  (Ollama·Gemini CLI가 체인에 한 줄도 없다).
+  (Gemini CLI가 체인에 한 줄도 없다).
 - `autoloop`은 기본이 클라우드 전담이고 `AUTOLOOP_ALLOW_LOCAL=1`일 때만 로컬까지 허용한다.
 """
 
@@ -27,8 +27,6 @@ ENV_KEYS = (
     "GEMINI_CLI_BIN",
     "GEMINI_CLI_ENABLE",
     "GEMINI_CLI_PRIORITY",
-    "OLLAMA_PRIORITY",
-    "OLLAMA_MODEL",
 )
 
 
@@ -57,7 +55,6 @@ class DefaultTest(Base):
     def test_default_is_off_and_chain_keeps_local(self):
         self.assertFalse(router.cloud_only_default())
         ids = [pid for pid, _ in router._tier_chain("light", "질문", 200)]
-        self.assertIn(router.OLLAMA_ID, ids)
         self.assertIn(router.GEMINI_CLI_ID, ids)
 
     def test_env_turns_it_on(self):
@@ -72,17 +69,14 @@ class DefaultTest(Base):
 class ChainTest(Base):
     def test_cloud_only_chain_has_no_local_provider(self):
         ids = [pid for pid, _ in router._tier_chain("light", "질문", 200, cloud_only=True)]
-        self.assertNotIn(router.OLLAMA_ID, ids)
         self.assertNotIn(router.GEMINI_CLI_ID, ids)
         self.assertIn("groq", ids)
         self.assertIn("zai", ids)
 
     def test_cloud_only_ignores_priority_first(self):
-        os.environ["OLLAMA_PRIORITY"] = "first"
         os.environ["GEMINI_CLI_PRIORITY"] = "first"
         ids = [pid for pid, _ in router._tier_chain("hard", "질문", 2000, cloud_only=True)]
         self.assertEqual(ids[0], "groq")
-        self.assertNotIn(router.OLLAMA_ID, ids)
         self.assertNotIn(router.GEMINI_CLI_ID, ids)
 
 
@@ -95,12 +89,10 @@ class AskTest(Base):
             seen.append(pid)
             return "클라우드 답"
 
-        with mock.patch.object(router, "ollama_model", return_value="qwen2.5:7b"), \
-                mock.patch.object(router, "_call_model", side_effect=fake):
+        with mock.patch.object(router, "_call_model", side_effect=fake):
             prov, text = router.ask("질문", use_cache=False, tier="light", cloud_only=True)
         self.assertTrue(prov.startswith("groq:"), prov)
         self.assertEqual(text, "클라우드 답")
-        self.assertNotIn(router.OLLAMA_ID, seen)
         self.assertNotIn(router.GEMINI_CLI_ID, seen)
 
     def test_env_cloud_only_applies_when_argument_omitted(self):
@@ -112,18 +104,16 @@ class AskTest(Base):
             seen.append(pid)
             return "클라우드 답"
 
-        with mock.patch.object(router, "ollama_model", return_value="qwen2.5:7b"), \
-                mock.patch.object(router, "_call_model", side_effect=fake):
+        with mock.patch.object(router, "_call_model", side_effect=fake):
             prov, _ = router.ask("질문", use_cache=False, tier="light")
         self.assertTrue(prov.startswith("groq:"), prov)
-        self.assertNotIn(router.OLLAMA_ID, seen)
 
     def test_explicit_false_still_reaches_local(self):
         os.environ[router.CLOUD_ONLY_ENV] = "1"          # 환경변수보다 인자가 이긴다
-        with mock.patch.object(router, "ollama_model", return_value="qwen2.5:7b"), \
+        with mock.patch.object(router, "gemini_cli_bin", return_value="/bin/gemini"), \
                 mock.patch.object(router, "_call_model", return_value="로컬 답"):
             prov, text = router.ask("질문", use_cache=False, tier="light", cloud_only=False)
-        self.assertEqual(prov, "ollama:qwen2.5:7b")
+        self.assertEqual(prov, f"{router.GEMINI_CLI_ID}:{router.GEMINI_CLI_DEFAULT_MODEL}")
         self.assertEqual(text, "로컬 답")
 
     def test_cache_is_not_shared_between_modes(self):
@@ -172,7 +162,7 @@ class AutoloopTest(Base):
 
     def test_ask_cloud_allows_local_when_env_set(self):
         os.environ[autoloop.ALLOW_LOCAL_ENV] = "1"
-        with mock.patch.object(router, "ask", return_value=("ollama:q", "답")) as ask:
+        with mock.patch.object(router, "ask", return_value=("gemini_cli:x", "답")) as ask:
             autoloop.ask_cloud("질문", 200, 0.6, False)
         self.assertIs(ask.call_args[1]["cloud_only"], False)
 

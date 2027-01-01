@@ -52,6 +52,7 @@
      only the two opening places get the full rush; elsewhere one soldier is free and the enemy opens as before */
   function paceFor(st) {
     if (st.n <= 2) return { vanguard: 4, foeVanguard: 2, sally: 0.35 };
+    if (st.n === 3) return { vanguard: 3, foeVanguard: 1, sally: 0.6 };   /* v1.27.0 처음 3판: a step between the two, so stage 3 is not a wall */
     return { vanguard: 1, foeVanguard: 0, sally: 1 };
   }
   var SEP_GAP = 0.8, SEP_SPEED = 1.6, LANE_W = 64, CROWD = 40, STICK = 10;   /* sideways spread: lanes, lanes/s, px */
@@ -94,7 +95,7 @@
   var KEEP_MAX = 10;
   function keepCost(lv) { return lv >= KEEP_MAX || !KEEP[lv] ? 0 : KEEP[lv].cost; }
   function keepFromOld(lv) { lv = +lv || 1; return lv >= 3 ? 7 : lv === 2 ? 4 : 1; }
-  var LV_STEP = 0.08;                     // +8% hp and atk per level
+  var LV_STEP = 0.1;                      // +10% hp and atk per level (v1.28.0: was 8%, so a level is felt)
   var EVENT_FIRST = 25, EVENT_EVERY = 30, EVENT_S = 12;
   /* v1.4.0 fun loop (both off unless the page asks, so older seeds replay the same):
      cfg.specials — the first hero of a line-up is its lead; a gauge fills with time and
@@ -103,6 +104,48 @@
      cfg.wxShift — one seeded change of weather somewhere between 80 and 100 s. */
   var SPECIAL_FILL = 1 / 55;              // gauge per second (full in 55 s without kills)
   var SPECIAL_KILL = 0.06;                // extra gauge for each kill
+  /* v1.25.0 군영 강화: three lasting upgrades bought with coins on the start screen (your side only) */
+  var CAMP = { start: { per: 15, max: 10 }, rate: { per: 0.03, max: 10 }, cannon: { per: 0.04, max: 10 } };
+  function campCost(lv) { return 60 * (lv + 1); }
+  function campOf(c) { c = c || {}; var o = {}; for (var k in CAMP) o[k] = Math.max(0, Math.min(CAMP[k].max, Math.floor(+c[k] || 0))); return o; }
+  /* v1.25.0 보물: one treasure per chapter. Its stars (out of 36) open three steps at 12 · 24 · 36, each a lasting bonus for
+     your side only. The record keeps nothing new: the steps come from the stars you already have. */
+  var TREASURE = [
+    { ch: 1, id: 'qinggang', stat: 'atk', steps: [0.02, 0.04, 0.06] },
+    { ch: 2, id: 'bazhen', stat: 'hp', steps: [0.03, 0.06, 0.09] },
+    { ch: 3, id: 'muniu', stat: 'rate', steps: [0.03, 0.06, 0.10] },
+    { ch: 4, id: 'liannu', stat: 'castle', steps: [0.05, 0.10, 0.15] },
+    { ch: 5, id: 'yuxi', stat: 'food', steps: [10, 20, 30] }
+  ];
+  var TREASURE_AT = [12, 24, 36];
+  function treasureLevel(stars) { var n = 0; for (var i = 0; i < TREASURE_AT.length; i++) if ((stars || 0) >= TREASURE_AT[i]) n = i + 1; return n; }
+  /* v1.33.2 보물 강화 (대표님 "보물도 레벨업하게"): an awakened treasure can also be strengthened with coins, Lv0-5,
+     each level adding a fifth of what its awakened step gives (Lv5 doubles it). Stars still decide the step. */
+  var TRES_UP_MAX = 5, TRES_UP_STEP = 0.2;
+  function tresUpCost(lv) { return 300 * (lv + 1); }
+  function tresUpOf(u) { u = u || {}; var o = {}; TREASURE.forEach(function (tr) { o[tr.ch] = Math.max(0, Math.min(TRES_UP_MAX, Math.floor(+u[tr.ch] || 0))); }); return o; }
+  function tresValue(tr, step, up) {
+    if (!step) return 0;
+    var v = tr.steps[step - 1] * (1 + TRES_UP_STEP * (up || 0));
+    return tr.stat === 'food' ? Math.round(v) : Math.round(v * 1000) / 1000;
+  }
+  /* levels: { ch: step 0-3 }, ups (optional): { ch: Lv 0-5 } → { atk, hp, rate, castle, food } */
+  function treasureFx(levels, ups) {
+    var o = { atk: 0, hp: 0, rate: 0, castle: 0, food: 0 };
+    levels = levels || {}; ups = tresUpOf(ups);
+    TREASURE.forEach(function (tr) { var lv = Math.max(0, Math.min(3, Math.floor(+levels[tr.ch] || 0))); if (lv) o[tr.stat] += tresValue(tr, lv, ups[tr.ch]); });
+    return o;
+  }
+  /* v1.27.0 대장전: on the last place of a chapter or road the enemy commander is a boss: half again as tough, and every
+     few seconds a roar that shoves back the soldiers in front of it. Only a battle given cfg.boss (the page, on those
+     places) has one; the AI-versus-AI balance runs never do. */
+  /* v1.27.0 장수 진화: a hero or legend at Lv10 can be raised to ★1·★2·★3 with shards and coins; each star adds
+     STAR_STEP to its health and attack, on your side only (cfg.myStars). */
+  var STAR_MAX = 3, STAR_STEP = 0.05;
+  function starCost(n) { return { shards: 10 * (n + 1), coins: 600 * Math.pow(2, n) }; }
+  var BOSS_HP = 1.5, BOSS_ROAR = 9, BOSS_ROAR_FIRST = 4, BOSS_ROAR_R = 70, BOSS_KB = 26;
+  var KILL_BOUNTY = 0.25;                 // v1.25.0 노획: a fallen foe feeds the side that felled it (a quarter of its food cost)
+  var KILL_CAP = 12;                      // ...but never more than this, so felling a costly legend is no windfall
   var SPECIAL_WX_MUL = 2;
   var WX_SHIFT_FROM = 80, WX_SHIFT_SPAN = 20;
   /* kind: strike (n nearest foes), roar (stun n nearest), charge (all foes pushed back),
@@ -191,9 +234,13 @@
     canyon: { cav: 0.8, bowRange: 1.15, rockEvery: 30, rockDmg: 70, rockR: 26, file: 16 }, // a narrow road in single file, archers on the cliffs, falling rocks
     night: { ambush: 1.5, arrowMiss: 0.1, sight: 0.7 },               // each unit's first blow is a surprise; arrows fly blind; shooters see 30% less far
     snowfield: { speed: 0.8, fire: 0.7, chillEvery: 10, chill: 0.03 },// deep snow, smothered fire, cold bites the soldiers
-    sea: { cav: 0.75, fire: 1.5, naval: 1.2 }                         // horses stand on boats, fire jumps ship to ship, Wu admirals at home
+    sea: { cav: 0.75, fire: 1.5, naval: 1.2 },                        // horses stand on boats, fire jumps ship to ship, Wu admirals at home
+    /* v1.29.0 three more battlefields */
+    plain: { cav: 1.1, bowRange: 1.1 },                               // open fields: horses charge freely, shooters see far
+    forest: { ambush: 1.3, bowRange: 0.85, fire: 1.3 },               // trees hide the first blow, block arrows, and catch fire
+    marsh: { speed: 0.85, cav: 0.75, fire: 0.8 }                      // mud slows everyone, horses sink, wet reeds damp fire
   };
-  var FIELD_IDS = ['gate', 'canyon', 'night', 'snowfield', 'sea'];
+  var FIELD_IDS = ['gate', 'canyon', 'night', 'snowfield', 'sea', 'plain', 'forest', 'marsh'];
   var NAVAL = { zhouyu: 1, ganning: 1, huanggai: 1, luxun: 1 };
   /* weather on a field: six named mixes, each one makes one thing stronger */
   var COMBOS = {
@@ -224,12 +271,13 @@
      events stop: what used to happen by luck (supply, morale) is now the player's own call.
      cost: coins in the shop · s: how long it lasts */
   var SCHEMES = {
-    supply:  { cost: 0,   cd: 60, food: 35, rate: 0.2, s: 10 },   // 군량보급: +35 food now, food +20% for 10 s
-    morale:  { cost: 200, cd: 30, atk: 0.3, s: 12 },               // 사기진작: own attack +30% for 12 s
-    feint:   { cost: 300, cd: 30, back: 40, amb: 0.35, s: 8 },     // 거짓퇴각: own units step back, foes take +35% for 8 s
-    chain:   { cost: 400, cd: 30, slow: 0.45, weak: 0.25, fire: 0.6, s: 10 }, // 연환계: foes chained (slow 45%, hit 25% softer), fire on them +60%
+    /* v1.28.0 계략 조정: each one worth about what it costs (simulated: free supply the least, 공성계 the most) */
+    supply:  { cost: 0,   cd: 60, food: 30, rate: 0.15, s: 10 },  // 군량보급: +30 food now, food +15% for 10 s
+    morale:  { cost: 200, cd: 30, atk: 0.35, s: 12 },              // 사기진작: own attack +35% for 12 s
+    feint:   { cost: 300, cd: 30, back: 40, amb: 0.45, s: 8 },     // 거짓퇴각: own units step back, foes take +45% for 8 s
+    chain:   { cost: 400, cd: 30, slow: 0.55, weak: 0.35, fire: 0.6, s: 12 }, // 연환계: foes chained (slow 55%, hit 35% softer), fire on them +60%
     discord: { cost: 500, cd: 55, stun: 4, weak: 0.3, s: 10 },     // 이간계: the strongest foe stops 4 s, then hits 30% softer
-    empty:   { cost: 600, cd: 35, stun: 3.5 }                      // 공성계: every foe on the field stops 3.5 s
+    empty:   { cost: 600, cd: 40, stun: 5 }                        // 공성계: every foe on the field stops 5 s
   };
   var SCHEME_IDS = ['supply', 'morale', 'feint', 'chain', 'discord', 'empty'];
   var SCHEME_SLOTS = 1, SCHEME_READY = 8;
@@ -239,34 +287,35 @@
   /* v1.10.0: the more heroes a bond needs, the bigger it gets. Two-hero bonds stay small and narrow;
      the big ones grow by `steps` (3 → 4 → 5 members), so 오호대장 with all five tops every pair. */
   /* v1.14.0: every nation has its own bonds (Shu 5, Wei 5, Wu 5) and two cross the lines. */
+  /* v1.28.0: hp and atk from bonds are 70% of what they were, so friends help without carrying an unlevelled team. */
   var BONDS = [
     /* 촉 */
-    { id: 'oath',    ids: ['liubei', 'guanyu', 'zhangfei'], hp: 0.15, atk: 0.15 },          // 도원결의
+    { id: 'oath',    ids: ['liubei', 'guanyu', 'zhangfei'], hp: 0.1, atk: 0.1 },          // 도원결의
     { id: 'tigers',  ids: ['guanyu', 'zhangfei', 'zhaoyun', 'machao', 'huangzhong'], need: 3,   // 오호대장
-      steps: [{ n: 3, atk: 0.15 }, { n: 4, atk: 0.22, hp: 0.08 }, { n: 5, atk: 0.3, hp: 0.15 }] },
+      steps: [{ n: 3, atk: 0.1 }, { n: 4, atk: 0.15, hp: 0.05 }, { n: 5, atk: 0.21, hp: 0.1 }] },
     { id: 'fishwater', ids: ['liubei', 'zhugeliang'], food: 0.12 },                        // 수어지교
-    { id: 'phoenix', ids: ['zhugeliang', 'pangtong'], atk: 0.08, sp: 0.1 },                // 와룡봉추
+    { id: 'phoenix', ids: ['zhugeliang', 'pangtong'], atk: 0.05, sp: 0.1 },                // 와룡봉추
     { id: 'guanclan', ids: ['guanyu', 'guanping', 'guanxing', 'guanyinping'], need: 2,      // 관씨 일가
-      steps: [{ n: 2, hp: 0.08 }, { n: 3, hp: 0.12, atk: 0.08 }, { n: 4, hp: 0.16, atk: 0.14 }] },
+      steps: [{ n: 2, hp: 0.05 }, { n: 3, hp: 0.08, atk: 0.05 }, { n: 4, hp: 0.11, atk: 0.09 }] },
     /* 위 */
     { id: 'clan',    ids: ['caocao', 'xiahoudun', 'xiahouyuan', 'caoren', 'caohong', 'caochun', 'caoxiu', 'caozhang'], need: 2,  // 조씨·하후씨 일가
-      steps: [{ n: 2, hp: 0.08, atk: 0.08 }, { n: 3, hp: 0.16, atk: 0.16 }, { n: 4, hp: 0.2, atk: 0.2 }] },
-    { id: 'guards',  ids: ['xuchu', 'dianwei'], hp: 0.15 },                               // 호위 쌍벽
+      steps: [{ n: 2, hp: 0.05, atk: 0.05 }, { n: 3, hp: 0.11, atk: 0.11 }, { n: 4, hp: 0.14, atk: 0.14 }] },
+    { id: 'guards',  ids: ['xuchu', 'dianwei'], hp: 0.1 },                               // 호위 쌍벽
     { id: 'fivegen', ids: ['zhangliao', 'yujin', 'yuejin', 'zhanghe', 'xuhuang'], need: 3,  // 오자양장
-      steps: [{ n: 3, atk: 0.12, hp: 0.05 }, { n: 4, atk: 0.2, hp: 0.08 }, { n: 5, atk: 0.28, hp: 0.12 }] },
+      steps: [{ n: 3, atk: 0.08, hp: 0.03 }, { n: 4, atk: 0.14, hp: 0.05 }, { n: 5, atk: 0.19, hp: 0.08 }] },
     { id: 'advisors', ids: ['guojia', 'xunyu', 'jiaxu'], need: 2,                          // 위의 모사
       steps: [{ n: 2, sp: 0.12 }, { n: 3, sp: 0.2, food: 0.06 }] },
     { id: 'jianan',  ids: ['caopi', 'caiwenji', 'zhenji'], need: 2, food: 0.1 },           // 건안 문인
     /* 오 */
     { id: 'ruse',    ids: ['zhouyu', 'huanggai'], fire: 0.2 },                             // 고육지계
     { id: 'jiangdong', ids: ['sunquan', 'ganning', 'taishici', 'lumeng', 'luxun'], need: 3,  // 강동의 호걸
-      steps: [{ n: 3, atk: 0.12, food: 0.06 }, { n: 4, atk: 0.2, food: 0.1 }, { n: 5, atk: 0.28, hp: 0.12, food: 0.12 }] },
+      steps: [{ n: 3, atk: 0.08, food: 0.06 }, { n: 4, atk: 0.14, food: 0.1 }, { n: 5, atk: 0.19, hp: 0.08, food: 0.12 }] },
     { id: 'sunclan', ids: ['sunjian', 'sunce', 'sunquan', 'sunshangxiang', 'sunhuan', 'sunshao'], need: 2,  // 손씨 일가
-      steps: [{ n: 2, hp: 0.06, atk: 0.06 }, { n: 3, hp: 0.12, atk: 0.12 }, { n: 4, hp: 0.16, atk: 0.18 }] },
+      steps: [{ n: 2, hp: 0.04, atk: 0.04 }, { n: 3, hp: 0.08, atk: 0.08 }, { n: 4, hp: 0.11, atk: 0.12 }] },
     { id: 'qiao',    ids: ['sunce', 'daqiao', 'zhouyu', 'xiaoqiao'], need: 2,               // 강동이교
-      steps: [{ n: 2, atk: 0.06, sp: 0.06 }, { n: 4, atk: 0.12, sp: 0.15 }] },
+      steps: [{ n: 2, atk: 0.04, sp: 0.06 }, { n: 4, atk: 0.08, sp: 0.15 }] },
     { id: 'oldguard', ids: ['sunjian', 'chengpu', 'huanggai', 'handang'], need: 3,         // 손견의 숙장
-      steps: [{ n: 3, hp: 0.12 }, { n: 4, hp: 0.18, atk: 0.08 }] },
+      steps: [{ n: 3, hp: 0.08 }, { n: 4, hp: 0.12, atk: 0.05 }] },
     /* 나라를 넘어 */
     { id: 'rivals',  ids: ['zhugeliang', 'simayi'], sp: 0.2 },                             // 필생의 맞수
     { id: 'redcliff', ids: ['zhugeliang', 'zhouyu', 'lusu'], need: 2, fire: 0.15 }         // 적벽 연합
@@ -290,6 +339,24 @@
       if (fx) out.push({ id: bd.id, bond: fx, def: bd, members: have });
     }
     return out;
+  }
+
+  /* v1.35.0 (대표님 "중복이면 그중 제일 센 거 하나만"): a hero in several bonds takes only the strongest of them
+     (hp + atk + food + fire + sp, ties to the bigger bond, then the first listed). A bond is on when it is the
+     strongest for at least one of its members; its team-wide part (food, fire, special charge) counts once then, and
+     its hp and atk go only to the members that took it. Each reached bond comes back with on and users. */
+  function bondPower(fx) { var p = 0; for (var i = 0; i < BOND_FX.length; i++) p += fx[BOND_FX[i]] || 0; return p; }
+  function bondsActive(ids) {
+    var all = bondsOf(ids), best = {};
+    for (var b = 0; b < all.length; b++) {
+      all[b].users = []; all[b].on = false;
+      for (var m = 0; m < all[b].members.length; m++) {
+        var id = all[b].members[m], cur = best[id];
+        if (!cur || bondPower(all[b].bond) > bondPower(cur.bond) + 1e-9 || (Math.abs(bondPower(all[b].bond) - bondPower(cur.bond)) < 1e-9 && all[b].members.length > cur.members.length)) best[id] = all[b];
+      }
+    }
+    for (var h in best) { best[h].users.push(h); best[h].on = true; }
+    return all;
   }
 
   var REVIVE_AT = 0.3, REVIVE_S = 60;
@@ -345,11 +412,11 @@
       slots.push({ id: d.id, def: d, nation: nation, cd: d.cd * cdMul, ready: 0 });
     }
     opts.keep = KEEP[opts.keep] ? opts.keep : 1;
-    var bonds = bondsOf(ids), bHp = {}, bAtk = {}, food = 0, fire = 0, spB = 0;
+    var bonds = bondsActive(ids).filter(function (x) { return x.on; }), bHp = {}, bAtk = {}, food = 0, fire = 0, spB = 0;
     for (var b = 0; b < bonds.length; b++) {
       var bd = bonds[b].bond;
-      for (var m = 0; m < bonds[b].members.length; m++) {
-        var id = bonds[b].members[m];
+      for (var m = 0; m < bonds[b].users.length; m++) {   /* v1.35.0: only the members that took this bond */
+        var id = bonds[b].users[m];
         bHp[id] = (bHp[id] || 0) + (bd.hp || 0); bAtk[id] = (bAtk[id] || 0) + (bd.atk || 0);
       }
       food += bd.food || 0; fire += bd.fire || 0; spB += bd.sp || 0;
@@ -364,8 +431,12 @@
       bonds: bonds, bondHp: bHp, bondAtk: bAtk, bondFood: food, bondFire: fire, bondSp: spB,
       schemes: schemes, supT: 0, morT: 0, schemesUsed: 0,
       idx: idx, slots: slots, bonus: bn,
-      food: FOOD_START, farm: 1, foodMul: opts.foodMul || 1,
-      castle: Math.round((opts.castleHp || CASTLE_HP) * KEEP[opts.keep].hp), castleMax: Math.round((opts.castleHp || CASTLE_HP) * KEEP[opts.keep].hp),
+      food: FOOD_START + CAMP.start.per * (opts.camp ? opts.camp.start : 0) + (opts.treasure ? opts.treasure.food : 0), farm: 1,
+      foodMul: (opts.foodMul || 1) * (1 + CAMP.rate.per * (opts.camp ? opts.camp.rate : 0)) * (1 + (opts.treasure ? opts.treasure.rate : 0)),
+      tres: opts.treasure || null,
+      cannonS: CANNON_S * (1 - CAMP.cannon.per * (opts.camp ? opts.camp.cannon : 0)),
+      castle: Math.round((opts.castleHp || CASTLE_HP) * KEEP[opts.keep].hp * (1 + (opts.treasure ? opts.treasure.castle : 0))),
+      castleMax: Math.round((opts.castleHp || CASTLE_HP) * KEEP[opts.keep].hp * (1 + (opts.treasure ? opts.treasure.castle : 0))),
       keep: opts.keep, keepT: KEEP[opts.keep].every,
       cannon: 0, deployed: 0, kills: 0, cannons: 0,   // v1.17.0: cannons fired, for the daily missions
       leads: leads, gauges: leads.map(function () { return 0; }), fillMul: leads.length > 1 ? SKILL2_FILL : 1,
@@ -389,7 +460,7 @@
     this.rand = rng(cfg.seed || 1);
     this.enemyStyle = STYLES[cfg.enemyStyle] ? cfg.enemyStyle : pickStyle(cfg.seed);
     this.sides = [
-      makeSide(0, cfg.mine || [], { nation: cfg.myNation || 'shu', castleHp: cfg.myCastle, keep: cfg.myKeep, schemes: cfg.schemes, leads: cfg.leads }),
+      makeSide(0, cfg.mine || [], { nation: cfg.myNation || 'shu', castleHp: cfg.myCastle, keep: cfg.myKeep, camp: cfg.myCamp ? campOf(cfg.myCamp) : null, treasure: cfg.myTreasure ? treasureFx(cfg.myTreasure, cfg.myTresUp) : null, schemes: cfg.schemes, leads: cfg.leads }),
       makeSide(1, cfg.theirs || [], { nation: cfg.enemyNation || 'wei', foodMul: cfg.enemyFoodMul, castleHp: cfg.enemyCastle, keep: cfg.enemyKeep, schemes: cfg.enemySchemes, leads: cfg.enemyLeads })
     ];
     this.sides[1].foodMul *= STYLES[this.enemyStyle].eco;   /* each temperament's food is set so they all win about as often */
@@ -560,48 +631,50 @@
     if (!this.canSpecial(side, k)) return false;
     var s = this.sides[side], sid = s.leads[k], sp = SPECIALS[sid], boost = sp.wx === this.weather;
     var m = boost ? SPECIAL_WX_MUL : 1, foes = this.foesByThreat(side), i, u, own = [];
+    /* v1.28.0: a special hits and heals as hard as its hero's level (the enemy's at the stage level), so levelling is felt here too */
+    var lm = 1 + LV_STEP * (this.levelOf(side, U.BY_ID[sid] || { id: sid }) - 1);
     s.gauges[k] = 0;
     s.specials++;
     for (i = 0; i < this.units.length; i++) if (!this.units[i].dead && this.units[i].side === side) own.push(this.units[i]);
     this.emit({ k: 'special', side: side, id: sid, slot: k, kind: sp.kind, boost: boost });
     switch (sp.kind) {
       case 'strike':
-        for (i = 0; i < Math.min(sp.n, foes.length); i++) this.damage(null, foes[i], sp.dmg * m, side, true);
+        for (i = 0; i < Math.min(sp.n, foes.length); i++) this.damage(null, foes[i], sp.dmg * m * lm, side, true);
         break;
       case 'roar':
         for (i = 0; i < Math.min(sp.n, foes.length); i++) {
-          u = foes[i]; this.damage(null, u, sp.dmg * m, side, true);
+          u = foes[i]; this.damage(null, u, sp.dmg * m * lm, side, true);
           if (!u.dead) { u.stun = Math.max(u.stun, sp.stun * m); this.emit({ k: 'stun', x: u.x, lane: u.lane, uid: u.uid }); }
         }
         break;
       case 'charge':
-        for (i = 0; i < foes.length; i++) { this.damage(null, foes[i], sp.dmg * m, side, true); this.knock(foes[i], sp.kb * m); }
+        for (i = 0; i < foes.length; i++) { this.damage(null, foes[i], sp.dmg * m * lm, side, true); this.knock(foes[i], sp.kb * m); }
         break;
       case 'fire':
         var fm = m * this.fireMul(side), seal = this.sealed();
         if (seal) fm *= 0.5;   /* thunderstorm: fire is sealed, the special lands at half and lights nothing */
         for (i = 0; i < foes.length; i++) {
-          u = foes[i]; this.damage(null, u, sp.dmg * fm, side, true);
-          if (!u.dead && !seal) { u.burn = Math.max(u.burn, sp.dps * fm); u.burnT = Math.max(u.burnT, sp.s); }
+          u = foes[i]; this.damage(null, u, sp.dmg * fm * lm, side, true);
+          if (!u.dead && !seal) { u.burn = Math.max(u.burn, sp.dps * fm * lm); u.burnT = Math.max(u.burnT, sp.s); }
         }
         break;
       case 'volley':
-        for (i = 0; i < foes.length; i++) this.damage(null, foes[i], sp.dmg * m, side, true);
+        for (i = 0; i < foes.length; i++) this.damage(null, foes[i], sp.dmg * m * lm, side, true);
         break;
       case 'rally':
         s.rallyT = sp.s * m; s.rallyAtk = sp.atk;
         /* falls through: a rallying cry also patches your units up */
       case 'guard':
         for (i = 0; i < own.length; i++) {
-          u = own[i]; var hp = Math.min(u.maxHp - u.hp, Math.round(sp.hp * m));
+          u = own[i]; var hp = Math.min(u.maxHp - u.hp, Math.round(sp.hp * m * lm));
           if (hp > 0) { u.hp += hp; this.emit({ k: 'heal', x: u.x, lane: u.lane, uid: u.uid, n: hp, side: side }); }
         }
-        var mend = Math.min(s.castleMax - s.castle, Math.round((sp.castle || 0) * m));
+        var mend = Math.min(s.castleMax - s.castle, Math.round((sp.castle || 0) * m * lm));
         if (mend > 0) { s.castle += mend; this.emit({ k: 'mend', side: side, n: mend }); }
         break;
       case 'slow':
         for (i = 0; i < foes.length; i++) {
-          u = foes[i]; if (sp.dmg) this.damage(null, u, sp.dmg * m, side, true);
+          u = foes[i]; if (sp.dmg) this.damage(null, u, sp.dmg * m * lm, side, true);
           if (u.dead) continue;
           u.slow = Math.max(u.slow, sp.slow); u.weak = Math.max(u.weak, sp.weak); u.debT = Math.max(u.debT, sp.s * m);
         }
@@ -788,6 +861,9 @@
     hpMul *= 1 + (s.bondHp[d.id] || 0); atkMul *= 1 + (s.bondAtk[d.id] || 0);   /* v1.7.0 인연 */
     var own = side === 0 ? Math.max(0, Math.min(COLLECT_MAX, this.cfg.myBonus || 0)) : 0;   /* 도감 모음 보너스 */
     hpMul *= 1 + own; atkMul *= 1 + own;
+    if (s.tres) { hpMul *= 1 + s.tres.hp; atkMul *= 1 + s.tres.atk; }   /* v1.25.0 보물 */
+    var star = side === 0 && this.cfg.myStars ? Math.max(0, Math.min(STAR_MAX, Math.floor(+this.cfg.myStars[d.id] || 0))) : 0;
+    if (star) { hpMul *= 1 + STAR_STEP * star; atkMul *= 1 + STAR_STEP * star; }   /* v1.27.0 장수 진화 */
     var u = {
       uid: this.nextId++, side: side, def: d, nation: sl.nation, lv: lv,
       x: side === 0 ? RIGHT_FRONT - SPAWN_GAP : LEFT_FRONT + SPAWN_GAP,
@@ -799,7 +875,13 @@
     /* v1.23.1: the die above is only kept so later rolls do not move; the column comes from the muster order.
        Swords fill from the middle, shooters from the wings. The canyon road keeps to its middle band. */
     var rear = d.range >= RANGED ? 1 : 0, nth = (s.mustered || (s.mustered = [0, 0]))[rear]++;
-    u.lane = this.terr.file ? 2 : (rear ? [0, 4, 1, 3, 2] : [2, 1, 3, 0, 4])[nth % 5];
+    /* v1.25.0: the canyon road takes three files (lanes 1·2·3), each one queued on its own, instead of a single line */
+    u.lane = this.terr.file ? (rear ? [1, 3, 2] : [2, 1, 3])[nth % 3] : (rear ? [0, 4, 1, 3, 2] : [2, 1, 3, 0, 4])[nth % 5];
+    if (side === 1 && this.cfg.boss && d.id === this.cfg.boss && !this.bossUid) {   /* v1.27.0 대장전 */
+      u.boss = true; u.hp = u.maxHp = Math.round(u.maxHp * BOSS_HP); u.roarT = BOSS_ROAR_FIRST; this.bossUid = u.uid;
+      this.emit({ k: 'bossIn', uid: u.uid, id: d.id, x: u.x, lane: u.lane });
+    }
+    u.star = star;
     this.units.push(u);
     s.deployed++;
     (s.byCls || (s.byCls = {}))[d.cls] = (s.byCls[d.cls] || 0) + 1;   // for the defeat tip
@@ -878,7 +960,7 @@
 
   /* v1.23.1 sideways only: friends at the same depth push apart. Depth (x) is never touched, so march times stay. */
   Battle.prototype.separate = function (dt) {
-    if (this.terr.file) return;   /* v1.6.0: the canyon road takes one file */
+    if (this.terr.file) return;   /* v1.6.0: the canyon files keep their lanes (v1.25.0: three files) */
     var lo = 0, hi = 4, list = this.units, step = SEP_SPEED * dt;
     for (var i = 0; i < list.length; i++) {
       var a = list[i];
@@ -930,6 +1012,7 @@
       if (o === u || o.dead || o.side !== u.side) continue;
       /* v1.23.0: a shooter standing to shoot steps aside for a sword behind it; before, the sword waited behind it */
       if (o.def.range >= RANGED && u.def.range < RANGED) continue;
+      if (Math.abs(o.lane - u.lane) > 0.5) continue;   /* v1.25.0: only the friend ahead in the same file */
       var gap = (o.x - u.x) * d;
       if (gap > 0 && gap < gapMax) return true;
       if (gap === 0 && o.uid < u.uid) return true;
@@ -937,6 +1020,23 @@
     return false;
   };
 
+  /* v1.27.0 the boss's roar: the soldiers close in front of it are shoved back toward their own castle */
+  Battle.prototype.stepBoss = function (dt) {
+    var b = null;
+    for (var i = 0; i < this.units.length; i++) if (this.units[i].uid === this.bossUid) { b = this.units[i]; break; }
+    if (!b || b.dead) return;
+    if (b.stun > 0) return;
+    b.roarT -= dt;
+    if (b.roarT > 0) return;
+    b.roarT = BOSS_ROAR;
+    var hit = 0;
+    for (var j = 0; j < this.units.length; j++) {
+      var u = this.units[j];
+      if (u.dead || u.side === b.side || Math.abs(u.x - b.x) > BOSS_ROAR_R) continue;
+      this.knock(u, BOSS_KB); hit++;
+    }
+    this.emit({ k: 'bossRoar', uid: b.uid, id: b.def.id, x: b.x, lane: b.lane, n: hit });
+  };
   Battle.prototype.knock = function (u, px) {
     if (!px || u.dead) return;
     u.kb = Math.max(u.kb, px);
@@ -952,6 +1052,7 @@
     var ev = { k: 'hit', side: to.side, x: to.x, lane: to.lane, n: dmg, uid: to.uid, cls: to.def.cls };
     if (counter) ev.counter = true;
     if (sp) ev.sp = true;
+    if (this.burning) ev.burn = true;   // v1.32.0: a burn tick, so the page draws it as a quiet flame, not a blow
     this.emit(ev);
     if (dmg >= to.maxHp * 0.15) this.knock(to, 6);   // the plan's small knockback when hit hard
     if (to.hp <= 0) {
@@ -959,6 +1060,12 @@
       to.deadT = 0;
       this.sides[bySide].kills++;
       this.emit({ k: 'down', side: to.side, x: to.x, lane: to.lane, uid: to.uid });
+      if (to.boss) this.emit({ k: 'bossDown', uid: to.uid, id: to.def.id, x: to.x, lane: to.lane });
+      var bs = this.sides[bySide], loot = Math.min(KILL_CAP, Math.round((to.def.cost || 0) * KILL_BOUNTY));
+      if (this.cfg.bounty && bySide === 0 && bs && loot > 0 && to.side === 1) {   // only the player's side, like a war chest; AI-vs-AI checks run without it
+        var room = foodCap(bs.farm) - bs.food, got = Math.max(0, Math.min(loot, Math.floor(room)));
+        if (got > 0) { bs.food += got; this.emit({ k: 'bounty', side: bySide, n: got, x: to.x, lane: to.lane }); }
+      }
     } else if (to.def.tier !== 'soldier') this.brace(to);
     return dmg;
   };
@@ -1089,7 +1196,7 @@
       if (u.burnT > 0) {
         u.burnT -= dt;
         u.burnAcc = (u.burnAcc || 0) + u.burn * this.burnMul() * dt;
-        if (u.burnAcc >= 1) { var bd = Math.floor(u.burnAcc); u.burnAcc -= bd; this.damage(null, u, bd, 1 - u.side); }
+        if (u.burnAcc >= 1) { var bd = Math.floor(u.burnAcc); u.burnAcc -= bd; this.burning = true; this.damage(null, u, bd, 1 - u.side); this.burning = false; }
         if (u.burnT <= 0) u.burn = 0;
         if (u.dead) continue;
       }
@@ -1200,7 +1307,7 @@
       if (s.morT > 0) s.morT = Math.max(0, s.morT - dt);
       if (this.schemesOn && this.ai[k]) this.thinkScheme(k);   /* v1.12.0: a bot playing my side uses my stratagem too */
       s.food = Math.min(foodCap(s.farm), s.food + farmRate(s.farm) * this.foodMulNow(k) * dt);
-      s.cannon = Math.min(1, s.cannon + dt / CANNON_S);
+      s.cannon = Math.min(1, s.cannon + dt / (s.cannonS || CANNON_S));
       for (var i = 0; i < s.slots.length; i++) if (s.slots[i].ready > 0) s.slots[i].ready = Math.max(0, s.slots[i].ready - dt);
       if (this.ai[k]) this.ai[k].think(dt);
     }
@@ -1211,6 +1318,7 @@
     this.stepUnits(dt);
     this.lastStand();
     if (this.cfg.sally) this.stepSally();
+    if (this.bossUid) this.stepBoss(dt);
 
     var mine = this.sides[0], theirs = this.sides[1];
     if (theirs.castle <= 0) this.finish(0, 'castle');
@@ -1497,7 +1605,7 @@
   }
 
   return {
-    VERSION: '1.24.0',
+    VERSION: '1.38.0',
     REVIVE_AT: REVIVE_AT, REVIVE_S: REVIVE_S,
     MISSIONS: MISSIONS, MISSION_BY: MISSION_BY, MISSION_COIN: MISSION_COIN, MISSION_ALL: MISSION_ALL, MISSION_N: MISSION_N,
     missionsFor: missionsFor, missionStep: missionStep,
@@ -1506,7 +1614,7 @@
     SHARDS: SHARDS, RECRUIT: RECRUIT, LV_MAX: LV_MAX,
     collectBonus: collectBonus, COLLECT_EVERY: COLLECT_EVERY, COLLECT_STEP: COLLECT_STEP, COLLECT_MAX: COLLECT_MAX,
     Battle: Battle,
-    SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
+    SPECIALS: SPECIALS, SPECIAL_FILL: SPECIAL_FILL, SPECIAL_KILL: SPECIAL_KILL, KILL_BOUNTY: KILL_BOUNTY, CAMP: CAMP, campCost: campCost, campOf: campOf, TREASURE: TREASURE, STAR_MAX: STAR_MAX, STAR_STEP: STAR_STEP, starCost: starCost, BOSS_HP: BOSS_HP, BOSS_ROAR: BOSS_ROAR, TREASURE_AT: TREASURE_AT, treasureLevel: treasureLevel, treasureFx: treasureFx, TRES_UP_MAX: TRES_UP_MAX, TRES_UP_STEP: TRES_UP_STEP, tresUpCost: tresUpCost, tresUpOf: tresUpOf, tresValue: tresValue, SPECIAL_WX_MUL: SPECIAL_WX_MUL, leadOf: leadOf,
     leadsOf: leadsOf, paceFor: paceFor, STYLES: STYLES, STYLE_IDS: STYLE_IDS, pickStyle: pickStyle, SKILL_SLOTS: SKILL_SLOTS, SKILL2_FILL: SKILL2_FILL, TEAM_MAX: TEAM_MAX,
     WX_SHIFT_FROM: WX_SHIFT_FROM, WX_SHIFT_SPAN: WX_SHIFT_SPAN,
     TERRAIN: TERRAIN, FIELD_IDS: FIELD_IDS, COMBOS: COMBOS, COMBO_IDS: COMBO_IDS, NAVAL: NAVAL,
@@ -1520,6 +1628,6 @@
     ROUND_S: ROUND_S, CANNON_S: CANNON_S, CANNON_FLY: CANNON_FLY, FARM_MAX: FARM_MAX, CASTLE_HP: CASTLE_HP,
     KEEP: KEEP, KEEP_MAX: KEEP_MAX, keepCost: keepCost, keepFromOld: keepFromOld, FIELD_CAP: FIELD_CAP,
     SCHEMES: SCHEMES, SCHEME_IDS: SCHEME_IDS, SCHEME_SLOTS: SCHEME_SLOTS, SCHEME_READY: SCHEME_READY,
-    BONDS: BONDS, bondsOf: bondsOf, bondAt: bondAt
+    BONDS: BONDS, bondsOf: bondsOf, bondsActive: bondsActive, bondPower: bondPower, bondAt: bondAt
   };
 });

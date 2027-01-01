@@ -36,15 +36,23 @@ test('인자 없이 돌리면 3종 zip이 모두 나온다', () => {
   assert.deepEqual(fs.readdirSync(tmp).filter(n => n.endsWith('.zip')).sort(), GAMES.map(g => g[1]).sort());
 });
 
+/* 앱 폴더의 모든 파일(하위 폴더 포함 — v2.2.0부터 19의 img/ 그림 자산)을 zip 안 상대경로로 */
+const appFiles = (dir, base = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
+  if (e.name.startsWith('.') || ['BRIEF.md', 'CHANGELOG.md', 'HANDOFF.md'].includes(e.name)) return [];   // notes, never packed
+  const rel = base ? base + '/' + e.name : e.name;
+  return e.isDirectory() ? appFiles(path.join(dir, e.name), rel) : [rel];
+});
+
 for (const [dir, zip] of GAMES) {
   test(dir + ': 앱 파일 누락 0, 스크립트 순서와 데이터가 원본과 같다', () => {
     const files = unzip(path.join(tmp, zip));
     const app = path.join(root, 'apps', dir);
-    for (const n of fs.readdirSync(app).filter(n => !n.startsWith('.') && n !== 'BRIEF.md')) {
+    for (const n of appFiles(app)) {
       assert.ok(n in files, n + ' 없음');
+      if (!/\.(js|css|json)$/.test(n)) { assert.ok(files[n].length > 200, n + ' 빈 파일'); continue; }   /* html·webmanifest는 zip 사본에서 고치고, 그림(webp)은 들어 있는지만 본다 */
       const source = fs.readFileSync(path.join(app, n), 'utf8');
       if (/\.js$/.test(n) && /gtag|G-[A-Z0-9]{8,}/.test(source)) assert.deepEqual(codeWithoutGa(files[n]), codeWithoutGa(source), n);
-      else if (/\.(js|css|json)$/.test(n)) assert.equal(files[n], source, n);
+      else assert.equal(files[n], source, n);
     }
     const scripts = html => [...html.matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].map(m => m[1].replace('../../', ''))
       .filter(s => !/^https:|mm-cross/.test(s));

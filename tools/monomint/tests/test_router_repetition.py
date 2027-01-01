@@ -4,7 +4,7 @@
     python3 -m unittest tools.monomint.tests.test_router_repetition -q
 
 무한루프 응답(같은 줄·구절이 4번 이상 연속)은 캐시에 남기지 않고 다음 제공자로
-넘어간다. Ollama 호출에는 repeat_penalty가 기본으로 실린다.
+넘어간다.
 """
 
 from __future__ import annotations
@@ -81,23 +81,6 @@ class AskFallbackTest(unittest.TestCase):
         self.assertTrue(router.is_cooling("groq", router.OSS_LARGE))
         cached = list((router.CACHE_DIR).glob("*.json"))
         self.assertTrue(all("정상 응답" in p.read_text(encoding="utf-8") for p in cached))
-
-
-class OllamaOptionsTest(unittest.TestCase):
-    def test_ollama_call_sends_repeat_penalty(self):
-        captured = {}
-
-        def fake_post(url, payload, headers, timeout=60):
-            captured.update(payload)
-            return {"message": {"content": "확인했습니다."}}
-
-        with mock.patch.object(router, "_post_json", side_effect=fake_post), \
-                mock.patch.object(router, "_env", return_value=""):
-            text = router._call_model(router.OLLAMA_ID, "qwen2.5:7b", "", "안녕", 256, 0.3)
-
-        self.assertEqual(text, "확인했습니다.")
-        self.assertEqual(captured["options"]["repeat_penalty"], 1.15)
-        self.assertEqual(captured["options"]["repeat_last_n"], 256)
 
 
 if __name__ == "__main__":

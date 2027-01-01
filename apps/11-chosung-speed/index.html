@@ -60,12 +60,38 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.1.0">
+<link rel="stylesheet" href="style.css?v=1.2.0">
+<link rel="stylesheet" href="opening.css?v=1.2.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
 </head>
 <body>
+<!-- 오프닝 v1.2.0 — 첫 진입(탭 세션 1회)에 한 번 뜨는 몽환 초성 자모 카드 무한 루프(추가 비용 0원) -->
+<section class="cs-open" id="opening" role="dialog" aria-modal="true" aria-labelledby="openTitle" aria-label="초성 스피드 60초 오프닝" data-i18n-aria-label="open.label" hidden>
+  <div class="cs-open-sky" aria-hidden="true">
+    <span class="cs-open-aurora"></span>
+    <span class="cs-open-beam"></span>
+    <span class="cs-open-glow"></span>
+    <span class="cs-open-ring"></span>
+    <span class="cs-open-ring cs-open-ring--2"></span>
+    <span class="cs-open-dust" id="openDust"></span>
+    <span class="cs-open-vignette"></span>
+  </div>
+  <div class="cs-open-card">
+    <span class="cs-open-cards" id="openCards" aria-hidden="true"></span>
+    <p class="cs-open-kicker">MONOMINT · NO.11</p>
+    <h2 class="cs-open-title" id="openTitle" data-i18n="open.title">초성 스피드 60초</h2>
+    <span class="cs-open-rule" aria-hidden="true"></span>
+    <p class="cs-open-sub" data-i18n="open.sub">주제와 초성만 보고, 60초 동안 단어를 맞혀요.</p>
+    <p class="cs-open-note" data-i18n="open.note">13개 주제 400여 단어 · 5연속 정답 +3초 · FEVER 보너스</p>
+    <button class="cs-open-start" id="openStart" type="button" data-i18n="open.start">시작하기</button>
+    <div class="cs-open-foot">
+      <label class="cs-open-never"><input type="checkbox" id="openNever"><span data-i18n="open.never">다시 안 보기</span></label>
+      <button class="cs-open-skip" id="openSkip" type="button" data-i18n="open.skip">건너뛰기</button>
+    </div>
+  </div>
+</section>
+
 <div class="app">
 
   <header class="hud">
@@ -80,7 +106,7 @@
     </a>
 
     <div class="hud-right">
-      <span class="mm-pill hud-pill">v1.1.0</span>
+      <span class="mm-pill hud-pill">v1.2.0</span>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
@@ -229,11 +255,12 @@
   </footer>
 
 </div>
-<script src="i18n.js?v=1.1.0"></script>
+<script src="i18n.js?v=1.2.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="words.js?v=1.1.0"></script>
-<script src="audio.js?v=1.1.0"></script>
-<script src="game.js?v=1.1.0"></script>
+<script src="words.js?v=1.2.0"></script>
+<script src="audio.js?v=1.2.0"></script>
+<script src="opening.js?v=1.2.0"></script>
+<script src="game.js?v=1.2.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

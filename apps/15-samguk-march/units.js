@@ -87,7 +87,7 @@
   var UNITS = [
   {
     id: 'guanyu', ko: '관우', en: 'Guan Yu', nation: 'shu', tier: 'legend', cls: 'inf',
-    hp: 2030, atk: 145, range: 30, rate: 1.6, speed: 24, cost: 500, cd: 34,
+    hp: 1650, atk: 116, range: 30, rate: 1.6, speed: 24, cost: 500, cd: 34,
     main: { t: 'aoe', r: 40 }, sub: { t: 'kb', px: 26 },
     tagKo: '청룡언월도 휩쓸기', tagEn: 'Dragon blade sweep',
     lineKo: '내 청룡도 앞에서 길을 비켜라!', lineEn: 'Clear the road before my blade!',
@@ -119,7 +119,7 @@
   },
   {
     id: 'zhouyu', ko: '주유', en: 'Zhou Yu', nation: 'wu', tier: 'legend', cls: 'strat',
-    hp: 730, atk: 97, range: 120, rate: 1.8, speed: 24, cost: 400, cd: 38,
+    hp: 820, atk: 109, range: 120, rate: 1.8, speed: 24, cost: 400, cd: 38,
     main: { t: 'aoe', r: 65 }, sub: { t: 'burn', dps: 12, s: 4 },
     tagKo: '적벽 화공', tagEn: 'Red Cliffs fire',
     lineKo: '장강의 불길로 길을 열겠다!', lineEn: 'I will open the way with fire on the river!',
@@ -134,14 +134,14 @@
   },
   {
     id: 'zhangfei', ko: '장비', en: 'Zhang Fei', nation: 'shu', tier: 'hero', cls: 'guard',
-    hp: 1500, atk: 53, range: 24, rate: 1.5, speed: 20, cost: 320, cd: 20,
+    hp: 1320, atk: 47, range: 24, rate: 1.5, speed: 20, cost: 320, cd: 20,
     main: { t: 'stun', s: 1 }, sub: { t: 'kb', px: 18 },
     tagKo: '장판교 호통', tagEn: 'Bridge roar',
     look: {skin: 'tan', hair: 'spiky', beard: 'bristle', beardC: '#1E1818', eyes: 'fierce', grin: true, chest: 'black', plate: 'iron', pauldron: 'iron', tasset: 'iron', sleeve: 'a', wide: 1, wpn: {t: 'polearm', kind: 'snake'}, shaftM: 'black'}
   },
   {
     id: 'zhaoyun', ko: '조운', en: 'Zhao Yun', nation: 'shu', tier: 'legend', cls: 'cav',
-    hp: 1150, atk: 46, range: 22, rate: 0.7, speed: 48, cost: 430, cd: 30,
+    hp: 1200, atk: 48, range: 22, rate: 0.7, speed: 48, cost: 430, cd: 30,
     main: { t: 'multi', n: 2 }, sub: { t: 'kb', px: 12 },
     tagKo: '백마 창 연격', tagEn: 'White spear flurry',
     lineKo: '이 창이 닿는 곳까지 주군을 지킨다!', lineEn: 'My spear guards my lord as far as it reaches!',
@@ -163,14 +163,14 @@
   },
   {
     id: 'xiahoudun', ko: '하후돈', en: 'Xiahou Dun', nation: 'wei', tier: 'hero', cls: 'inf',
-    hp: 1020, atk: 57, range: 24, rate: 1.2, speed: 28, cost: 300, cd: 17,
+    hp: 1080, atk: 61, range: 24, rate: 1.2, speed: 28, cost: 300, cd: 17,
     main: { t: 'melee' }, sub: { t: 'leech', pct: 0.25 },
     tagKo: '외눈 대도', tagEn: 'One-eyed broadsword',
     look: {hair: 'short', beard: 'short', eyes: 'patch', hat: 'helm', helmM: 'iron', crest: 'spike', chest: 'A', plate: 'iron', pauldron: 'iron', tasset: 'a', sleeve: 'a', cape: 'a', wpn: {t: 'saber'}}
   },
   {
     id: 'zhangliao', ko: '장료', en: 'Zhang Liao', nation: 'wei', tier: 'legend', cls: 'cav',
-    hp: 1110, atk: 80, range: 24, rate: 1.1, speed: 50, cost: 440, cd: 32,
+    hp: 1150, atk: 83, range: 24, rate: 1.1, speed: 50, cost: 440, cd: 32,
     main: { t: 'aoe', r: 40 }, sub: { t: 'debuff', atk: 0.25, slow: 0, s: 3 },
     tagKo: '월아극 기습', tagEn: 'Crescent raid',
     lineKo: '장료가 왔다, 물러서라!', lineEn: 'Zhang Liao is here. Fall back!',
@@ -178,7 +178,7 @@
   },
   {
     id: 'xuchu', ko: '허저', en: 'Xu Chu', nation: 'wei', tier: 'hero', cls: 'guard',
-    hp: 1740, atk: 57, range: 22, rate: 1.6, speed: 18, cost: 340, cd: 22,
+    hp: 1490, atk: 48, range: 22, rate: 1.6, speed: 18, cost: 340, cd: 22,
     main: { t: 'kb', px: 30 }, sub: { t: 'aoe', r: 26 },
     tagKo: '철퇴 호위', tagEn: 'Iron-mace guard',
     look: {skin: 'tan', hair: 'topknot', beard: 'short', eyes: 'normal', grin: true, chest: 'fur', plate: 'iron', pauldron: 'fur', sleeve: 'skin', wide: 2, tasset: 'iron', wpn: {t: 'mace'}}
@@ -192,7 +192,7 @@
   },
   {
     id: 'xiahouyuan', ko: '하후연', en: 'Xiahou Yuan', nation: 'wei', tier: 'hero', cls: 'bow',
-    hp: 430, atk: 26, range: 120, rate: 0.9, speed: 30, cost: 280, cd: 15,
+    hp: 620, atk: 37, range: 120, rate: 0.9, speed: 30, cost: 280, cd: 15,
     main: { t: 'multi', n: 2 }, sub: { t: 'debuff', atk: 0, slow: 0.2, s: 2 },
     tagKo: '속사 화살', tagEn: 'Rapid arrows',
     look: {hair: 'short', beard: 'mustache', eyes: 'normal', hat: 'helm', helmM: 'A', crest: 'plume', plumeM: 'red', chest: 'A', plate: 'steel', pauldron: 'steel', sleeve: 'a', quiver: true, wpn: {t: 'bow'}}
@@ -206,14 +206,14 @@
   },
   {
     id: 'ganning', ko: '감녕', en: 'Gan Ning', nation: 'wu', tier: 'hero', cls: 'cav',
-    hp: 630, atk: 14, range: 20, rate: 0.5, speed: 54, cost: 290, cd: 15,
+    hp: 910, atk: 21, range: 20, rate: 0.5, speed: 54, cost: 290, cd: 15,
     main: { t: 'multi', n: 3 }, sub: { t: 'debuff', atk: 0.15, slow: 0, s: 3 },
     tagKo: '방울 습격', tagEn: 'Bell raider',
     look: {horse: '#A0582E', mane: '#4A2A18', skin: 'tan', hair: 'spiky', hairC: '#5A3424', eyes: 'fierce', grin: true, hat: 'feather', bandM: 'A', chest: 'A', sash: 'gold', sleeve: 'skin', tasset: 'leather', wpn: {t: 'saber'}, bells: true}
   },
   {
     id: 'taishici', ko: '태사자', en: 'Taishi Ci', nation: 'wu', tier: 'hero', cls: 'bow',
-    hp: 680, atk: 56, range: 140, rate: 1.6, speed: 24, cost: 310, cd: 18,
+    hp: 650, atk: 53, range: 140, rate: 1.6, speed: 24, cost: 310, cd: 18,
     main: { t: 'kb', px: 14 }, sub: { t: 'aoe', r: 20 },
     tagKo: '붉은 띠 강궁', tagEn: 'Red-band strong bow',
     look: {hair: 'long', hairBack: 'tail', eyes: 'fierce', hat: 'band', bandM: 'red', chest: 'a', plate: 'steel', pauldron: 'steel', sleeve: 'A', quiver: true, wpn: {t: 'bow'}, bowM: 'black'}
@@ -222,14 +222,14 @@
     id: 'lumeng', ko: '여몽', en: 'Lu Meng', nation: 'wu', tier: 'hero', cls: 'inf',
     hp: 950, atk: 46, range: 24, rate: 1.3, speed: 32, cost: 300, cd: 17,
     main: { t: 'stun', s: 0.8 }, sub: { t: 'debuff', atk: 0.2, slow: 0, s: 3 },
-    tagKo: '흰 옷 기습', tagEn: 'White-robe ambush',
+    tagKo: '백의도강 기습', tagEn: 'White-robed crossing',
     look: {hair: 'short', beard: 'mustache', eyes: 'normal', hat: 'hood', hoodM: 'white', chest: 'white', robe: 'white', sleeve: 'white', plate: 'steel', sash: 'A', wpn: {t: 'sword'}, hiltM: 'A'}
   },
   {
     id: 'huanggai', ko: '황개', en: 'Huang Gai', nation: 'wu', tier: 'hero', cls: 'guard',
-    hp: 1410, atk: 35, range: 24, rate: 1.4, speed: 18, cost: 330, cd: 21,
+    hp: 1340, atk: 33, range: 24, rate: 1.4, speed: 18, cost: 330, cd: 21,
     main: { t: 'aoe', r: 30 }, sub: { t: 'burn', dps: 15, s: 4 },
-    tagKo: '쇠채찍 고육계', tagEn: 'Iron-whip gambit',
+    tagKo: '쇠채찍 고육계', tagEn: 'Iron-whip self-torture ruse',
     look: {hair: 'short', hairC: '#9A948C', beard: 'long', beardC: '#B8B2AA', eyes: 'fierce', hat: 'helm', helmM: 'iron', helmT: 'A', crest: 'spike', chest: 'A', plate: 'iron', pauldron: 'iron', tasset: 'iron', sleeve: 'a', wpn: {t: 'whip'}}
   },
   {
@@ -249,16 +249,16 @@
   },
   {
     id: 'xuhuang', ko: '서황', en: 'Xu Huang', nation: 'wei', tier: 'hero', cls: 'inf',
-    hp: 940, atk: 63, range: 26, rate: 1.5, speed: 24, cost: 320, cd: 19,
+    hp: 990, atk: 66, range: 26, rate: 1.5, speed: 24, cost: 320, cd: 19,
     main: { t: 'aoe', r: 30 }, sub: { t: 'debuff', atk: 0.15, slow: 0, s: 3 },
     tagKo: '큰 도끼 포위 돌파', tagEn: 'Great-axe siege breaker',
     look: {hair: 'short', beard: 'goatee', eyes: 'normal', hat: 'helm', helmM: 'steel', helmT: 'A', crest: 'plume', plumeM: 'gold', chest: 'A', plate: 'steel', pauldron: 'a', tasset: 'steel', sleeve: 'a', cape: 'a', wpn: {t: 'polearm', kind: 'halberd'}, shaftM: 'black'}
   },
   {
     id: 'pangtong', ko: '방통', en: 'Pang Tong', nation: 'shu', tier: 'hero', cls: 'strat',
-    hp: 810, atk: 51, range: 120, rate: 1.6, speed: 22, cost: 320, cd: 21,
+    hp: 760, atk: 48, range: 120, rate: 1.6, speed: 22, cost: 320, cd: 21,
     main: { t: 'debuff', atk: 0.2, slow: 0.35, s: 3 }, sub: { t: 'aoe', r: 34 },
-    tagKo: '봉추의 연환 계책', tagEn: 'Phoenix chain plan',
+    tagKo: '봉추의 연환계', tagEn: 'Young Phoenix chain stratagem',
     look: {skin: 'tan', hair: 'spiky', beard: 'bristle', beardC: '#2A2018', eyes: 'normal', grin: true, hat: 'hood', hoodM: 'black', chest: 'black', robe: 'black', long: true, sleeve: 'a', sash: 'A', wpn: {t: 'fan'}, fanC: '#6A5A3A'}
   },
   /* ---------- v1.14.0: 나라마다 30명 (전설 3 · 영웅 5 · 희귀 6 · 일반 16), 여성 장수 9명 ---------- */
@@ -271,7 +271,7 @@
   },
   {
     id: 'jiangwei', ko: '강유', en: 'Jiang Wei', nation: 'shu', tier: 'rare', cls: 'cav',
-    hp: 610, atk: 15, range: 22, rate: 0.51, speed: 52, cost: 245, cd: 12,
+    hp: 760, atk: 19, range: 22, rate: 0.51, speed: 52, cost: 245, cd: 12,
     main: { t: 'multi', n: 2 }, sub: { t: 'kb', px: 10 },
     tagKo: '기린아 돌격', tagEn: 'Young qilin charge',
     look: {skin: 'tan', hair: 'spiky', hairC: '#4A3024', beard: 'goatee', eyes: 'normal', hat: 'band', bandM: 'gold', chest: 'steel', plate: 'gold', pauldron: 'black', tasset: 'steel', sleeve: 'A', cape: 'red', wpn: {t: 'polearm', kind: 'ji'}, horse: '#EEEAE2', mane: '#BDB6A8'}
@@ -292,35 +292,35 @@
   },
   {
     id: 'huangyueying', ko: '황월영', en: 'Huang Yueying', nation: 'shu', tier: 'rare', cls: 'strat', female: true,
-    hp: 400, atk: 42, range: 128, rate: 1.8, speed: 26, cost: 290, cd: 18,
+    hp: 560, atk: 58, range: 128, rate: 1.8, speed: 26, cost: 290, cd: 18,
     main: { t: 'multi', n: 3 }, sub: { t: 'debuff', atk: 0, slow: 0.25, s: 2 },
     tagKo: '연노 장치', tagEn: 'Repeating crossbow device',
     look: {hair: 'long', hairBack: 'long', hairC: '#4A3024', hat: 'pin', pinM: 'gold', gem: 'jade', eyes: 'calm', chest: 'A', robe: 'white', long: true, sleeve: 'white', collar: 'gold', sash: 'A', wpn: {t: 'fan'}, fanC: '#C9962E'}
   },
   {
     id: 'wangping', ko: '왕평', en: 'Wang Ping', nation: 'shu', tier: 'common', cls: 'guard',
-    hp: 820, atk: 26, range: 24, rate: 1.15, speed: 23, cost: 220, cd: 11,
+    hp: 730, atk: 23, range: 24, rate: 1.15, speed: 23, cost: 220, cd: 11,
     main: { t: 'kb', px: 24 }, sub: { t: 'aoe', r: 22 },
     tagKo: '가정의 진지', tagEn: 'Jieting camp',
     look: {skin: 'fair', hair: 'short', hairC: '#1E1818', eyes: 'fierce', hat: 'helm', helmM: 'a', helmT: 'a', chest: 'fur', plate: 'leather', pauldron: 'A', tasset: 'leather', sleeve: 'skin', cape: 'A', wide: 2, wpn: {t: 'mace'}}
   },
   {
     id: 'liyan', ko: '이엄', en: 'Li Yan', nation: 'shu', tier: 'common', cls: 'guard',
-    hp: 1160, atk: 24, range: 25, rate: 1.34, speed: 18, cost: 225, cd: 14,
+    hp: 950, atk: 20, range: 25, rate: 1.34, speed: 18, cost: 225, cd: 14,
     main: { t: 'aoe', r: 26 }, sub: { t: 'debuff', atk: 0.15, slow: 0, s: 3 },
     tagKo: '군량 호위', tagEn: 'Supply guard',
     look: {skin: 'tan', hair: 'topknot', hairC: '#7A746C', beard: 'mustache', beardC: '#7A746C', eyes: 'fierce', hat: 'helm', helmM: 'a', helmT: 'a', crest: 'horn', chest: 'fur', plate: 'steel', pauldron: 'A', sleeve: 'skin', cape: 'a', wide: 1, wpn: {t: 'saber'}}
   },
   {
     id: 'wuyi', ko: '오의', en: 'Wu Yi', nation: 'shu', tier: 'common', cls: 'guard',
-    hp: 750, atk: 32, range: 21, rate: 1.06, speed: 24, cost: 205, cd: 12,
+    hp: 660, atk: 28, range: 21, rate: 1.06, speed: 24, cost: 205, cd: 12,
     main: { t: 'stun', s: 0.8 }, sub: { t: 'kb', px: 14 },
     tagKo: '성도 수비', tagEn: 'Chengdu guard',
     look: {skin: 'dark', hair: 'short', hairC: '#B8B2AA', beard: 'short', beardC: '#B8B2AA', eyes: 'normal', hat: 'helm', helmM: 'steel', helmT: 'steel', crest: 'plume', plumeM: 'red', chest: 'A', plate: 'iron', pauldron: 'black', sleeve: 'A', cape: 'a', wide: 2, wpn: {t: 'sword'}}
   },
   {
     id: 'guanyinping', ko: '관은병', en: 'Guan Yinping', nation: 'shu', tier: 'common', cls: 'inf', female: true,
-    hp: 760, atk: 47, range: 24, rate: 1.5, speed: 26, cost: 220, cd: 12,
+    hp: 700, atk: 44, range: 24, rate: 1.5, speed: 26, cost: 220, cd: 12,
     main: { t: 'stun', s: 0.6 }, sub: { t: 'debuff', atk: 0.15, slow: 0, s: 3 },
     tagKo: '호랑이 딸의 쌍검', tagEn: 'Tiger daughter twin swords',
     look: {hair: 'long', hairBack: 'tail', hairC: '#2A2024', hat: 'twin', tie: 'A', eyes: 'fierce', chest: 'A', plate: 'steel', pauldron: 'steel', tasset: 'steel', sleeve: 'A', robe: 'A', long: true, cape: 'a', wpn: {t: 'sword', twin: 'sword'}, hiltM: 'gold'}
@@ -334,14 +334,14 @@
   },
   {
     id: 'liaohua', ko: '요화', en: 'Liao Hua', nation: 'shu', tier: 'common', cls: 'inf',
-    hp: 710, atk: 36, range: 22, rate: 1.35, speed: 32, cost: 210, cd: 12,
+    hp: 760, atk: 38, range: 22, rate: 1.35, speed: 32, cost: 210, cd: 12,
     main: { t: 'stun', s: 0.6 }, sub: { t: 'debuff', atk: 0.15, slow: 0, s: 3 },
     tagKo: '선봉 칼날', tagEn: 'Vanguard blade',
     look: {skin: 'fair', hair: 'long', hairBack: 'long', hairC: '#3A2C28', beard: 'long', eyes: 'fierce', grin: true, hat: 'band', bandM: 'a', bandGem: 'jade', chest: 'fur', plate: 'leather', pauldron: 'iron', sleeve: 'a', wpn: {t: 'whip'}}
   },
   {
     id: 'fuqian', ko: '부첨', en: 'Fu Qian', nation: 'shu', tier: 'common', cls: 'inf',
-    hp: 710, atk: 20, range: 23, rate: 0.62, speed: 28, cost: 220, cd: 12,
+    hp: 740, atk: 21, range: 23, rate: 0.62, speed: 28, cost: 220, cd: 12,
     main: { t: 'aoe', r: 28 }, sub: { t: 'debuff', atk: 0.12, slow: 0, s: 3 },
     tagKo: '최후의 분전', tagEn: 'Last stand',
     look: {skin: 'dark', hair: 'short', hairC: '#5A3A2A', beard: 'bristle', eyes: 'calm', hat: 'helm', helmM: 'iron', helmT: 'A', crest: 'horn', chest: 'steel', plate: 'iron', pauldron: 'steel', tasset: 'a', sleeve: 'black', cape: 'A', wpn: {t: 'polearm', kind: 'guandao'}}
@@ -355,63 +355,63 @@
   },
   {
     id: 'guanxing', ko: '관흥', en: 'Guan Xing', nation: 'shu', tier: 'common', cls: 'cav',
-    hp: 440, atk: 17, range: 22, rate: 0.67, speed: 46, cost: 205, cd: 9,
+    hp: 550, atk: 21, range: 22, rate: 0.67, speed: 46, cost: 205, cd: 9,
     main: { t: 'multi', n: 3 }, sub: { t: 'debuff', atk: 0.12, slow: 0, s: 3 },
     tagKo: '아버지의 언월도', tagEn: 'Father’s crescent blade',
     look: {skin: 'fair', hair: 'topknot', hairC: '#2A2024', eyes: 'fierce', hat: 'scarf', hatM: 'a', hatT: 'A', chest: 'a', plate: 'black', pauldron: 'A', tasset: 'leather', sleeve: 'skin', cape: 'red', wpn: {t: 'polearm', kind: 'snake'}, horse: '#45404A', mane: '#1E1A1C', shaftM: 'a'}
   },
   {
     id: 'zhangbao', ko: '장포', en: 'Zhang Bao', nation: 'shu', tier: 'common', cls: 'cav',
-    hp: 570, atk: 51, range: 23, rate: 1.43, speed: 52, cost: 230, cd: 13,
+    hp: 700, atk: 63, range: 23, rate: 1.43, speed: 52, cost: 230, cd: 13,
     main: { t: 'aoe', r: 30 }, sub: { t: 'debuff', atk: 0.15, slow: 0, s: 3 },
     tagKo: '장팔사모 돌파', tagEn: 'Serpent spear dash',
     look: {skin: 'tan', hair: 'short', hairC: '#4A3024', beard: 'bristle', eyes: 'calm', hat: 'band', bandM: 'gold', chest: 'steel', plate: 'gold', pauldron: 'black', sleeve: 'black', cape: 'a', wpn: {t: 'polearm', kind: 'ji'}, horse: '#A0582E', mane: '#4A2A18'}
   },
   {
     id: 'huangquan', ko: '황권', en: 'Huang Quan', nation: 'shu', tier: 'common', cls: 'bow',
-    hp: 360, atk: 20, range: 119, rate: 0.9, speed: 30, cost: 190, cd: 10,
+    hp: 330, atk: 18, range: 119, rate: 0.9, speed: 30, cost: 190, cd: 10,
     main: { t: 'ranged' }, sub: { t: 'stun', s: 0.35 },
     tagKo: '산길 궁수', tagEn: 'Mountain archers',
     look: {skin: 'tan', hair: 'spiky', hairC: '#B8B2AA', beard: 'short', beardC: '#B8B2AA', eyes: 'normal', hat: 'band', bandM: 'a', chest: 'A', plate: 'leather', pauldron: 'black', sleeve: 'A', cape: 'a', quiver: true, wpn: {t: 'bow'}, bowM: 'wood'}
   },
   {
     id: 'chendao', ko: '진도', en: 'Chen Dao', nation: 'shu', tier: 'common', cls: 'bow',
-    hp: 480, atk: 38, range: 141, rate: 1.57, speed: 26, cost: 210, cd: 12,
+    hp: 390, atk: 42, range: 141, rate: 1.57, speed: 26, cost: 210, cd: 12,
     main: { t: 'ranged' }, sub: { t: 'stun', s: 0.35 },
     tagKo: '백이병 사격', tagEn: 'White Ear volley',
     look: {skin: 'fair', hair: 'short', hairC: '#5A3A2A', beard: 'short', eyes: 'normal', hat: 'band', bandM: 'a', chest: 'A', plate: 'leather', pauldron: 'a', tasset: 'steel', sleeve: 'A', cape: 'a', quiver: true, wpn: {t: 'bow'}, bowM: 'wood'}
   },
   {
     id: 'wuban', ko: '오반', en: 'Wu Ban', nation: 'shu', tier: 'common', cls: 'bow',
-    hp: 430, atk: 20, range: 119, rate: 0.85, speed: 28, cost: 190, cd: 10,
+    hp: 450, atk: 21, range: 119, rate: 0.85, speed: 28, cost: 190, cd: 10,
     main: { t: 'ranged' }, sub: { t: 'debuff', atk: 0.12, slow: 0, s: 2 },
     tagKo: '매복 화살', tagEn: 'Ambush arrows',
     look: {skin: 'fair', hair: 'long', hairBack: 'long', hairC: '#3A2C28', eyes: 'fierce', hat: 'band', bandM: 'red', bandGem: 'jade', chest: 'black', plate: 'leather', tasset: 'leather', sleeve: 'skin', quiver: true, wpn: {t: 'bow'}, bowM: 'A'}
   },
   {
     id: 'masu', ko: '마속', en: 'Ma Su', nation: 'shu', tier: 'common', cls: 'strat',
-    hp: 550, atk: 39, range: 118, rate: 1.66, speed: 21, cost: 220, cd: 14,
+    hp: 500, atk: 34, range: 118, rate: 1.66, speed: 21, cost: 220, cd: 14,
     main: { t: 'aoe', r: 34 }, sub: { t: 'debuff', atk: 0, slow: 0.25, s: 3 },
     tagKo: '산 위의 진', tagEn: 'Hilltop camp',
     look: {skin: 'dark', hair: 'short', hairC: '#5A3A2A', beard: 'goatee', eyes: 'calm', hat: 'scholar', hatT: 'a', gem: 'purple', chest: 'A', robe: 'L', long: true, sleeve: 'white', collar: 'a', belt: 'gold', wpn: {t: 'sword'}, hiltM: 'gold'}
   },
   {
     id: 'maliang', ko: '마량', en: 'Ma Liang', nation: 'shu', tier: 'common', cls: 'strat',
-    hp: 440, atk: 46, range: 129, rate: 1.8, speed: 22, cost: 230, cd: 13,
+    hp: 420, atk: 43, range: 129, rate: 1.8, speed: 22, cost: 230, cd: 13,
     main: { t: 'debuff', atk: 0.18, slow: 0.3, s: 3 }, sub: { t: 'aoe', r: 30 },
-    tagKo: '흰 눈썹 책략', tagEn: 'White Brows plan',
+    tagKo: '백미 책략', tagEn: 'White Brows plan',
     look: {skin: 'fair', hair: 'topknot', hairC: '#7A746C', beard: 'long', beardC: '#7A746C', eyes: 'calm', grin: true, hat: 'band', bandM: 'A', chest: 'white', robe: 'black', long: true, sleeve: 'A', collar: 'gold', sash: 'a', wpn: {t: 'fan'}, fanC: '#C8473A'}
   },
   {
     id: 'jiangwan', ko: '장완', en: 'Jiang Wan', nation: 'shu', tier: 'common', cls: 'strat',
-    hp: 470, atk: 56, range: 129, rate: 1.91, speed: 22, cost: 230, cd: 14,
+    hp: 440, atk: 53, range: 129, rate: 1.91, speed: 22, cost: 230, cd: 14,
     main: { t: 'aoe', r: 36 }, sub: { t: 'debuff', atk: 0, slow: 0.3, s: 3 },
     tagKo: '후방 정비', tagEn: 'Rear supply',
     look: {skin: 'fair', hair: 'short', hairC: '#1E1818', eyes: 'calm', hat: 'scholar', hatT: 'a', gem: 'red', chest: 'a', robe: 'white', long: true, sleeve: 'black', collar: 'gold', sash: 'gold', wpn: {t: 'fan'}, fanC: '#C9962E'}
   },
   {
     id: 'guojia', ko: '곽가', en: 'Guo Jia', nation: 'wei', tier: 'rare', cls: 'strat',
-    hp: 570, atk: 60, range: 132, rate: 1.8, speed: 25, cost: 290, cd: 18,
+    hp: 540, atk: 57, range: 132, rate: 1.8, speed: 25, cost: 290, cd: 18,
     main: { t: 'debuff', atk: 0.2, slow: 0.3, s: 3 }, sub: { t: 'aoe', r: 34 },
     tagKo: '십승십패', tagEn: 'Ten wins, ten losses',
     look: {skin: 'tan', hair: 'short', hairC: '#1E1818', beard: 'mustache', eyes: 'calm', hat: 'scholar', hatT: 'black', gem: 'jade', chest: 'a', robe: 'white', long: true, sleeve: 'black', collar: 'gold', sash: 'A', wpn: {t: 'fan'}, fanC: '#C9962E'}
@@ -425,14 +425,14 @@
   },
   {
     id: 'caoren', ko: '조인', en: 'Cao Ren', nation: 'wei', tier: 'rare', cls: 'guard',
-    hp: 1380, atk: 41, range: 23, rate: 1.54, speed: 20, cost: 290, cd: 18,
+    hp: 1190, atk: 35, range: 23, rate: 1.54, speed: 20, cost: 290, cd: 18,
     main: { t: 'kb', px: 22 }, sub: { t: 'aoe', r: 24 },
     tagKo: '번성 철벽', tagEn: 'Fancheng wall',
     look: {skin: 'tan', hair: 'short', hairC: '#5A3A2A', beard: 'short', eyes: 'normal', hat: 'scarf', hatM: 'a', hatT: 'A', chest: 'steel', plate: 'iron', pauldron: 'a', sleeve: 'A', cape: 'black', wide: 2, wpn: {t: 'saber'}}
   },
   {
     id: 'zhanghe', ko: '장합', en: 'Zhang He', nation: 'wei', tier: 'rare', cls: 'cav',
-    hp: 470, atk: 20, range: 24, rate: 0.7, speed: 47, cost: 255, cd: 13,
+    hp: 590, atk: 25, range: 24, rate: 0.7, speed: 47, cost: 255, cd: 13,
     main: { t: 'multi', n: 3 }, sub: { t: 'debuff', atk: 0.12, slow: 0, s: 3 },
     tagKo: '교묘한 기습', tagEn: 'Clever raid',
     look: {skin: 'fair', hair: 'short', hairC: '#1E1818', eyes: 'fierce', hat: 'scarf', hatM: 'a', hatT: 'white', chest: 'a', plate: 'steel', pauldron: 'fur', tasset: 'leather', sleeve: 'skin', cape: 'A', wpn: {t: 'polearm', kind: 'spear'}, horse: '#3A2C22', mane: '#1E1712', shaftM: 'a'}
@@ -446,126 +446,126 @@
   },
   {
     id: 'wangyi', ko: '왕이', en: 'Wang Yi', nation: 'wei', tier: 'rare', cls: 'bow', female: true,
-    hp: 490, atk: 37, range: 142, rate: 1.57, speed: 25, cost: 265, cd: 15,
+    hp: 620, atk: 47, range: 142, rate: 1.57, speed: 25, cost: 265, cd: 15,
     main: { t: 'multi', n: 2 }, sub: { t: 'debuff', atk: 0, slow: 0.2, s: 2 },
     tagKo: '기성 수비 화살', tagEn: 'Jicheng defence arrows',
     look: {hair: 'long', hairBack: 'tail', hairC: '#3A2C28', hat: 'pin', pinM: 'steel', gem: 'red', eyes: 'fierce', chest: 'a', plate: 'leather', pauldron: 'a', sleeve: 'A', robe: 'A', long: true, quiver: true, wpn: {t: 'bow'}, bowM: 'black'}
   },
   {
     id: 'caohong', ko: '조홍', en: 'Cao Hong', nation: 'wei', tier: 'common', cls: 'guard',
-    hp: 880, atk: 34, range: 20, rate: 1.25, speed: 24, cost: 220, cd: 12,
+    hp: 750, atk: 29, range: 20, rate: 1.25, speed: 24, cost: 220, cd: 12,
     main: { t: 'stun', s: 0.8 }, sub: { t: 'kb', px: 14 },
     tagKo: '주군을 업고', tagEn: 'Carrying his lord',
     look: {skin: 'tan', hair: 'topknot', hairC: '#3A2C28', beard: 'short', eyes: 'fierce', grin: true, hat: 'scarf', hatM: 'A', hatT: 'gold', chest: 'a', plate: 'leather', pauldron: 'fur', tasset: 'iron', sleeve: 'a', cape: 'a', wide: 2, wpn: {t: 'saber'}}
   },
   {
     id: 'lidian', ko: '이전', en: 'Li Dian', nation: 'wei', tier: 'common', cls: 'guard',
-    hp: 880, atk: 33, range: 26, rate: 1.5, speed: 21, cost: 220, cd: 13,
+    hp: 710, atk: 27, range: 26, rate: 1.5, speed: 21, cost: 220, cd: 13,
     main: { t: 'heal', r: 100, hp: 30, every: 3 }, sub: { t: 'buff', r: 100, atk: 0.1 },
     tagKo: '합비 방진', tagEn: 'Hefei square',
     look: {skin: 'tan', hair: 'short', hairC: '#2A2024', beard: 'mustache', eyes: 'fierce', hat: 'helm', helmM: 'a', helmT: 'a', crest: 'lion', chest: 'fur', plate: 'leather', pauldron: 'iron', tasset: 'leather', sleeve: 'skin', cape: 'red', wide: 1, wpn: {t: 'mace'}}
   },
   {
     id: 'manchong', ko: '만총', en: 'Man Chong', nation: 'wei', tier: 'common', cls: 'guard',
-    hp: 870, atk: 26, range: 24, rate: 1.13, speed: 23, cost: 220, cd: 12,
+    hp: 790, atk: 24, range: 24, rate: 1.13, speed: 23, cost: 220, cd: 12,
     main: { t: 'heal', r: 100, hp: 30, every: 3 }, sub: { t: 'buff', r: 100, atk: 0.1 },
     tagKo: '굳은 수성', tagEn: 'Firm siege defence',
     look: {skin: 'tan', hair: 'topknot', hairC: '#2A2024', beard: 'mustache', eyes: 'fierce', hat: 'helm', helmM: 'black', helmT: 'a', crest: 'tassel', plumeM: 'gold', chest: 'fur', plate: 'steel', pauldron: 'A', sleeve: 'skin', cape: 'A', wide: 1, wpn: {t: 'mace'}}
   },
   {
     id: 'yujin', ko: '우금', en: 'Yu Jin', nation: 'wei', tier: 'common', cls: 'inf',
-    hp: 670, atk: 37, range: 25, rate: 1.35, speed: 32, cost: 205, cd: 11,
+    hp: 750, atk: 42, range: 25, rate: 1.35, speed: 32, cost: 205, cd: 11,
     main: { t: 'stun', s: 0.6 }, sub: { t: 'debuff', atk: 0.15, slow: 0, s: 3 },
     tagKo: '엄한 군율', tagEn: 'Strict discipline',
     look: {skin: 'tan', hair: 'short', hairC: '#2A2024', beard: 'short', eyes: 'fierce', grin: true, hat: 'band', bandM: 'red', bandGem: 'jade', chest: 'a', plate: 'steel', pauldron: 'fur', tasset: 'iron', sleeve: 'a', cape: 'red', wpn: {t: 'sword', twin: 'sword'}}
   },
   {
     id: 'yuejin', ko: '악진', en: 'Yue Jin', nation: 'wei', tier: 'common', cls: 'inf',
-    hp: 600, atk: 35, range: 25, rate: 1.38, speed: 34, cost: 205, cd: 11,
+    hp: 740, atk: 43, range: 25, rate: 1.38, speed: 34, cost: 205, cd: 11,
     main: { t: 'multi', n: 2 }, sub: { t: 'debuff', atk: 0, slow: 0.2, s: 2 },
     tagKo: '먼저 오르는 자', tagEn: 'First up the wall',
     look: {skin: 'tan', hair: 'spiky', hairC: '#4A3024', beard: 'goatee', eyes: 'normal', hat: 'helm', helmM: 'steel', helmT: 'steel', crest: 'lion', chest: 'A', plate: 'steel', pauldron: 'a', sleeve: 'A', cape: 'white', wpn: {t: 'saber'}}
   },
   {
     id: 'caozhang', ko: '조창', en: 'Cao Zhang', nation: 'wei', tier: 'common', cls: 'inf',
-    hp: 930, atk: 23, range: 20, rate: 0.6, speed: 28, cost: 220, cd: 12,
+    hp: 1090, atk: 27, range: 20, rate: 0.6, speed: 28, cost: 220, cd: 12,
     main: { t: 'melee' }, sub: { t: 'kb', px: 10 },
-    tagKo: '누런 수염 맹공', tagEn: 'Yellow-beard assault',
+    tagKo: '황수아 맹공', tagEn: 'Yellow-beard assault',
     look: {skin: 'fair', hair: 'topknot', hairC: '#2A2024', beard: 'short', eyes: 'fierce', grin: true, hat: 'band', bandM: 'red', bandGem: 'jade', chest: 'black', plate: 'steel', pauldron: 'iron', tasset: 'iron', sleeve: 'a', cape: 'a', wpn: {t: 'whip'}}
   },
   {
     id: 'wenpin', ko: '문빙', en: 'Wen Pin', nation: 'wei', tier: 'common', cls: 'inf',
-    hp: 750, atk: 29, range: 25, rate: 1.22, speed: 30, cost: 210, cd: 12,
+    hp: 740, atk: 36, range: 25, rate: 1.22, speed: 30, cost: 210, cd: 12,
     main: { t: 'aoe', r: 26 }, sub: { t: 'kb', px: 12 },
     tagKo: '강하 수비', tagEn: 'Jiangxia guard',
     look: {skin: 'fair', hair: 'short', hairC: '#1E1818', beard: 'long', eyes: 'fierce', grin: true, hat: 'helm', helmM: 'steel', helmT: 'gold', chest: 'black', plate: 'leather', pauldron: 'A', sleeve: 'a', wpn: {t: 'mace'}}
   },
   {
     id: 'caochun', ko: '조순', en: 'Cao Chun', nation: 'wei', tier: 'common', cls: 'cav',
-    hp: 390, atk: 19, range: 20, rate: 0.74, speed: 48, cost: 205, cd: 10,
+    hp: 460, atk: 22, range: 20, rate: 0.74, speed: 48, cost: 205, cd: 10,
     main: { t: 'multi', n: 3 }, sub: { t: 'debuff', atk: 0.12, slow: 0, s: 3 },
     tagKo: '호표기', tagEn: 'Tiger-leopard riders',
     look: {skin: 'fair', hair: 'topknot', hairC: '#3A2C28', beard: 'mustache', eyes: 'fierce', hat: 'helm', helmM: 'steel', helmT: 'a', crest: 'plume', plumeM: 'gold', chest: 'fur', plate: 'black', pauldron: 'iron', tasset: 'leather', sleeve: 'skin', cape: 'a', wpn: {t: 'polearm', kind: 'ji'}, horse: '#45404A', mane: '#1E1A1C', shaftM: 'a'}
   },
   {
     id: 'xiahouba', ko: '하후패', en: 'Xiahou Ba', nation: 'wei', tier: 'common', cls: 'cav',
-    hp: 420, atk: 18, range: 21, rate: 0.71, speed: 44, cost: 205, cd: 10,
+    hp: 490, atk: 22, range: 21, rate: 0.71, speed: 44, cost: 205, cd: 10,
     main: { t: 'multi', n: 3 }, sub: { t: 'debuff', atk: 0.12, slow: 0, s: 3 },
     tagKo: '질풍 창', tagEn: 'Gale spear',
     look: {skin: 'fair', hair: 'short', hairC: '#1E1818', beard: 'mustache', eyes: 'fierce', hat: 'helm', helmM: 'iron', helmT: 'a', chest: 'black', plate: 'leather', pauldron: 'iron', tasset: 'leather', sleeve: 'skin', cape: 'A', wpn: {t: 'polearm', kind: 'spear'}, horse: '#C9A27A', mane: '#6B4A2A', shaftM: 'black'}
   },
   {
     id: 'caoxiu', ko: '조휴', en: 'Cao Xiu', nation: 'wei', tier: 'common', cls: 'cav',
-    hp: 580, atk: 35, range: 22, rate: 1.03, speed: 52, cost: 225, cd: 12,
+    hp: 640, atk: 39, range: 22, rate: 1.03, speed: 52, cost: 225, cd: 12,
     main: { t: 'kb', px: 28 }, sub: { t: 'aoe', r: 24 },
     tagKo: '천리구', tagEn: 'Thousand-li colt',
     look: {skin: 'tan', hair: 'topknot', hairC: '#2A2024', beard: 'short', eyes: 'fierce', grin: true, hat: 'scarf', hatM: 'A', hatT: 'white', chest: 'black', plate: 'steel', pauldron: 'iron', sleeve: 'a', wpn: {t: 'saber'}, horse: '#6A4E3C', mane: '#2E2220'}
   },
   {
     id: 'haozhao', ko: '학소', en: 'Hao Zhao', nation: 'wei', tier: 'common', cls: 'bow',
-    hp: 440, atk: 36, range: 140, rate: 1.6, speed: 25, cost: 210, cd: 11,
+    hp: 360, atk: 30, range: 140, rate: 1.6, speed: 25, cost: 210, cd: 11,
     main: { t: 'kb', px: 12 }, sub: { t: 'aoe', r: 18 },
     tagKo: '진창 수비', tagEn: 'Chencang defence',
     look: {skin: 'dark', hair: 'short', hairC: '#5A3A2A', beard: 'goatee', eyes: 'calm', hat: 'hood', hoodM: 'a', chest: 'A', plate: 'steel', pauldron: 'steel', tasset: 'a', sleeve: 'black', quiver: true, wpn: {t: 'bow'}, bowM: 'gold'}
   },
   {
     id: 'caopi', ko: '조비', en: 'Cao Pi', nation: 'wei', tier: 'common', cls: 'bow',
-    hp: 290, atk: 19, range: 120, rate: 0.88, speed: 31, cost: 190, cd: 10,
+    hp: 240, atk: 16, range: 120, rate: 0.88, speed: 31, cost: 190, cd: 10,
     main: { t: 'kb', px: 12 }, sub: { t: 'aoe', r: 18 },
     tagKo: '시인의 활', tagEn: 'Poet’s bow',
     look: {skin: 'dark', hair: 'short', hairC: '#4A3024', beard: 'bristle', eyes: 'calm', hat: 'hood', hoodM: 'a', chest: 'A', plate: 'steel', pauldron: 'steel', tasset: 'a', sleeve: 'black', cape: 'a', quiver: true, wpn: {t: 'bow'}, bowM: 'gold'}
   },
   {
     id: 'chentai', ko: '진태', en: 'Chen Tai', nation: 'wei', tier: 'common', cls: 'bow',
-    hp: 400, atk: 36, range: 142, rate: 1.66, speed: 22, cost: 210, cd: 12,
+    hp: 330, atk: 30, range: 142, rate: 1.66, speed: 22, cost: 210, cd: 12,
     main: { t: 'kb', px: 12 }, sub: { t: 'aoe', r: 18 },
     tagKo: '변방 궁기', tagEn: 'Frontier archers',
     look: {skin: 'fair', hair: 'short', hairC: '#5A3A2A', beard: 'bristle', eyes: 'calm', hat: 'hood', hoodM: 'a', chest: 'A', plate: 'steel', pauldron: 'a', tasset: 'a', sleeve: 'black', cape: 'black', quiver: true, wpn: {t: 'bow'}, bowM: 'gold'}
   },
   {
     id: 'zhenji', ko: '견희', en: 'Zhen Ji', nation: 'wei', tier: 'common', cls: 'strat', female: true,
-    hp: 500, atk: 33, range: 122, rate: 1.63, speed: 20, cost: 220, cd: 13,
+    hp: 400, atk: 27, range: 122, rate: 1.63, speed: 20, cost: 220, cd: 13,
     main: { t: 'debuff', atk: 0.18, slow: 0.3, s: 3 }, sub: { t: 'aoe', r: 30 },
     tagKo: '낙신의 노래', tagEn: 'Song of the Luo goddess',
     look: {hair: 'long', hairBack: 'long', hairC: '#2A2024', hat: 'pin', pinM: 'gold', gem: 'purple', eyes: 'calm', chest: 'white', robe: 'purple', long: true, sleeve: 'white', collar: 'gold', sash: 'gold', wpn: {t: 'fan'}, fanC: '#E8DCC0'}
   },
   {
     id: 'caiwenji', ko: '채문희', en: 'Cai Wenji', nation: 'wei', tier: 'common', cls: 'strat', female: true,
-    hp: 540, atk: 36, range: 120, rate: 1.6, speed: 23, cost: 220, cd: 14,
+    hp: 440, atk: 29, range: 120, rate: 1.6, speed: 23, cost: 220, cd: 14,
     main: { t: 'heal', r: 110, hp: 26, every: 3 }, sub: { t: 'buff', r: 110, atk: 0.08 },
     tagKo: '호가 십팔박', tagEn: 'Eighteen songs',
     look: {hair: 'long', hairBack: 'long', hairC: '#3A2C28', hat: 'twin', tie: 'gold', eyes: 'calm', chest: 'A', robe: 'cream', long: true, sleeve: 'A', collar: 'a', belt: 'gold', wpn: {t: 'fan'}, fanC: '#6A5A3A'}
   },
   {
     id: 'jiaxu', ko: '가후', en: 'Jia Xu', nation: 'wei', tier: 'common', cls: 'strat',
-    hp: 480, atk: 44, range: 131, rate: 1.73, speed: 24, cost: 230, cd: 14,
+    hp: 500, atk: 46, range: 131, rate: 1.73, speed: 24, cost: 230, cd: 14,
     main: { t: 'debuff', atk: 0.25, slow: 0.2, s: 3 }, sub: { t: 'burn', dps: 8, s: 4 },
     tagKo: '독한 계책', tagEn: 'Poison plan',
     look: {skin: 'tan', hair: 'short', hairC: '#2A2024', beard: 'short', eyes: 'normal', grin: true, hat: 'band', bandM: 'gold', chest: 'white', robe: 'black', long: true, sleeve: 'A', collar: 'gold', sash: 'a', wpn: {t: 'fan'}, fanC: '#C9962E'}
   },
   {
     id: 'sunce', ko: '손책', en: 'Sun Ce', nation: 'wu', tier: 'legend', cls: 'cav',
-    hp: 1110, atk: 59, range: 24, rate: 1, speed: 52, cost: 450, cd: 32,
+    hp: 1000, atk: 53, range: 24, rate: 1, speed: 52, cost: 450, cd: 32,
     main: { t: 'aoe', r: 36 }, sub: { t: 'stun', s: 0.6 },
     tagKo: '소패왕 돌격', tagEn: 'Little Conqueror charge',
     lineKo: '강동은 내 창 끝에서 시작된다!', lineEn: 'Jiangdong begins at the tip of my spear!',
@@ -594,14 +594,14 @@
   },
   {
     id: 'chengpu', ko: '정보', en: 'Cheng Pu', nation: 'wu', tier: 'rare', cls: 'cav',
-    hp: 740, atk: 64, range: 24, rate: 1.4, speed: 53, cost: 290, cd: 16,
+    hp: 800, atk: 69, range: 24, rate: 1.4, speed: 53, cost: 290, cd: 16,
     main: { t: 'aoe', r: 30 }, sub: { t: 'debuff', atk: 0.15, slow: 0, s: 3 },
     tagKo: '철척사모 돌진', tagEn: 'Iron spine spear',
     look: {skin: 'dark', hair: 'short', hairC: '#B8B2AA', beard: 'bristle', beardC: '#B8B2AA', eyes: 'calm', hat: 'helm', helmM: 'A', helmT: 'A', crest: 'plume', plumeM: 'white', chest: 'steel', plate: 'gold', pauldron: 'steel', sleeve: 'black', wpn: {t: 'polearm', kind: 'ji'}, horse: '#C9A27A', mane: '#6B4A2A'}
   },
   {
     id: 'sunshangxiang', ko: '손상향', en: 'Sun Shangxiang', nation: 'wu', tier: 'rare', cls: 'bow', female: true,
-    hp: 610, atk: 55, range: 140, rate: 1.66, speed: 25, cost: 265, cd: 15,
+    hp: 620, atk: 56, range: 140, rate: 1.66, speed: 25, cost: 265, cd: 15,
     main: { t: 'ranged' }, sub: { t: 'stun', s: 0.35 },
     tagKo: '궁요희의 활', tagEn: 'Bow princess',
     look: {hair: 'long', hairBack: 'tail', hairC: '#4A3024', hat: 'band', bandM: 'red', bandGem: 'jade', eyes: 'fierce', chest: 'A', plate: 'steel', pauldron: 'steel', sleeve: 'A', robe: 'A', long: true, cape: 'red', quiver: true, wpn: {t: 'bow'}, bowM: 'gold'}
@@ -615,7 +615,7 @@
   },
   {
     id: 'handang', ko: '한당', en: 'Han Dang', nation: 'wu', tier: 'common', cls: 'guard',
-    hp: 690, atk: 36, range: 20, rate: 1.17, speed: 26, cost: 205, cd: 12,
+    hp: 720, atk: 38, range: 20, rate: 1.17, speed: 26, cost: 205, cd: 12,
     main: { t: 'stun', s: 0.8 }, sub: { t: 'kb', px: 14 },
     tagKo: '노장의 방패', tagEn: 'Old shield',
     look: {skin: 'fair', hair: 'topknot', hairC: '#B8B2AA', beard: 'short', beardC: '#B8B2AA', eyes: 'fierce', grin: true, hat: 'helm', helmM: 'iron', helmT: 'gold', crest: 'spike', chest: 'a', plate: 'black', pauldron: 'A', tasset: 'iron', sleeve: 'a', cape: 'white', wide: 1, wpn: {t: 'saber'}}
@@ -629,63 +629,63 @@
   },
   {
     id: 'zhuran', ko: '주연', en: 'Zhu Ran', nation: 'wu', tier: 'common', cls: 'guard',
-    hp: 1060, atk: 25, range: 25, rate: 1.4, speed: 20, cost: 225, cd: 14,
+    hp: 860, atk: 20, range: 25, rate: 1.4, speed: 20, cost: 225, cd: 14,
     main: { t: 'heal', r: 100, hp: 30, every: 3 }, sub: { t: 'buff', r: 100, atk: 0.1 },
     tagKo: '강릉 고수', tagEn: 'Jiangling hold',
     look: {skin: 'tan', hair: 'short', hairC: '#3A2C28', beard: 'short', eyes: 'normal', hat: 'helm', helmM: 'iron', helmT: 'steel', crest: 'plume', plumeM: 'red', chest: 'A', plate: 'iron', pauldron: 'a', sleeve: 'A', cape: 'A', wide: 1, wpn: {t: 'polearm', kind: 'halberd'}}
   },
   {
     id: 'lingtong', ko: '능통', en: 'Ling Tong', nation: 'wu', tier: 'common', cls: 'inf',
-    hp: 710, atk: 17, range: 21, rate: 0.59, speed: 26, cost: 220, cd: 12,
+    hp: 790, atk: 19, range: 21, rate: 0.59, speed: 26, cost: 220, cd: 12,
     main: { t: 'multi', n: 2 }, sub: { t: 'debuff', atk: 0, slow: 0.2, s: 2 },
     tagKo: '삼절곤 연타', tagEn: 'Three-section staff',
     look: {skin: 'dark', hair: 'spiky', hairC: '#4A3024', beard: 'short', eyes: 'normal', hat: 'helm', helmM: 'black', helmT: 'steel', crest: 'spike', chest: 'steel', plate: 'gold', pauldron: 'steel', tasset: 'steel', sleeve: 'A', cape: 'black', wpn: {t: 'polearm', kind: 'guandao'}}
   },
   {
     id: 'dingfeng', ko: '정봉', en: 'Ding Feng', nation: 'wu', tier: 'common', cls: 'inf',
-    hp: 640, atk: 36, range: 22, rate: 1.35, speed: 31, cost: 205, cd: 10,
+    hp: 730, atk: 41, range: 22, rate: 1.35, speed: 31, cost: 205, cd: 10,
     main: { t: 'aoe', r: 28 }, sub: { t: 'debuff', atk: 0.12, slow: 0, s: 3 },
     tagKo: '눈 속 단병', tagEn: 'Short blades in the snow',
     look: {skin: 'tan', hair: 'spiky', hairC: '#3A2C28', beard: 'short', eyes: 'normal', hat: 'helm', helmM: 'A', helmT: 'steel', chest: 'A', plate: 'gold', pauldron: 'a', tasset: 'steel', sleeve: 'A', cape: 'white', wpn: {t: 'polearm', kind: 'ji'}}
   },
   {
     id: 'panzhang', ko: '반장', en: 'Pan Zhang', nation: 'wu', tier: 'common', cls: 'inf',
-    hp: 740, atk: 48, range: 28, rate: 1.47, speed: 25, cost: 220, cd: 12,
+    hp: 630, atk: 42, range: 28, rate: 1.47, speed: 25, cost: 220, cd: 12,
     main: { t: 'stun', s: 0.6 }, sub: { t: 'debuff', atk: 0.15, slow: 0, s: 3 },
     tagKo: '매복 기습', tagEn: 'Ambush strike',
     look: {skin: 'fair', hair: 'short', hairC: '#2A2024', eyes: 'fierce', hat: 'band', bandM: 'black', bandGem: 'jade', chest: 'fur', plate: 'leather', pauldron: 'A', tasset: 'leather', sleeve: 'skin', cape: 'a', wpn: {t: 'whip'}}
   },
   {
     id: 'sunhuan', ko: '손환', en: 'Sun Huan', nation: 'wu', tier: 'common', cls: 'inf',
-    hp: 630, atk: 19, range: 23, rate: 0.64, speed: 28, cost: 220, cd: 11,
+    hp: 780, atk: 24, range: 23, rate: 0.64, speed: 28, cost: 220, cd: 11,
     main: { t: 'multi', n: 2 }, sub: { t: 'debuff', atk: 0, slow: 0.2, s: 2 },
     tagKo: '종실 선봉', tagEn: 'Clan vanguard',
     look: {skin: 'dark', hair: 'short', hairC: '#4A3024', beard: 'bristle', eyes: 'calm', hat: 'band', bandM: 'gold', chest: 'A', plate: 'gold', pauldron: 'steel', tasset: 'a', sleeve: 'black', cape: 'white', wpn: {t: 'mace'}}
   },
   {
     id: 'zhuhuan', ko: '주환', en: 'Zhu Huan', nation: 'wu', tier: 'common', cls: 'cav',
-    hp: 440, atk: 17, range: 22, rate: 0.66, speed: 45, cost: 205, cd: 10,
+    hp: 490, atk: 19, range: 22, rate: 0.66, speed: 45, cost: 205, cd: 10,
     main: { t: 'multi', n: 3 }, sub: { t: 'debuff', atk: 0.12, slow: 0, s: 3 },
     tagKo: '유수구 돌파', tagEn: 'Ruxu breakout',
     look: {skin: 'tan', hair: 'long', hairBack: 'long', hairC: '#3A2C28', beard: 'mustache', eyes: 'fierce', hat: 'helm', helmM: 'steel', helmT: 'a', crest: 'spike', chest: 'black', plate: 'leather', pauldron: 'A', sleeve: 'skin', cape: 'black', wpn: {t: 'polearm', kind: 'snake'}, horse: '#45404A', mane: '#1E1A1C', shaftM: 'wood'}
   },
   {
     id: 'chenwu', ko: '진무', en: 'Chen Wu', nation: 'wu', tier: 'common', cls: 'cav',
-    hp: 590, atk: 50, range: 22, rate: 1.4, speed: 51, cost: 230, cd: 13,
+    hp: 780, atk: 66, range: 22, rate: 1.4, speed: 51, cost: 230, cd: 13,
     main: { t: 'aoe', r: 30 }, sub: { t: 'debuff', atk: 0.15, slow: 0, s: 3 },
     tagKo: '여강 기병', tagEn: 'Lujiang riders',
     look: {skin: 'tan', hair: 'short', hairC: '#5A3A2A', beard: 'goatee', eyes: 'calm', hat: 'band', bandM: 'red', chest: 'A', plate: 'iron', pauldron: 'a', sleeve: 'black', cape: 'white', wpn: {t: 'polearm', kind: 'spear'}, horse: '#45404A', mane: '#1E1A1C', tassel: 'red'}
   },
   {
     id: 'sunshao', ko: '손소', en: 'Sun Shao', nation: 'wu', tier: 'common', cls: 'cav',
-    hp: 460, atk: 16, range: 22, rate: 0.66, speed: 45, cost: 205, cd: 10,
+    hp: 520, atk: 18, range: 22, rate: 0.66, speed: 45, cost: 205, cd: 10,
     main: { t: 'multi', n: 3 }, sub: { t: 'debuff', atk: 0.12, slow: 0, s: 3 },
     tagKo: '강변 순찰', tagEn: 'River patrol',
     look: {skin: 'fair', hair: 'short', hairC: '#1E1818', eyes: 'fierce', hat: 'scarf', hatM: 'a', hatT: 'white', chest: 'a', plate: 'steel', pauldron: 'fur', tasset: 'leather', sleeve: 'skin', cape: 'A', wpn: {t: 'polearm', kind: 'spear'}, horse: '#6A4E3C', mane: '#2E2220', shaftM: 'black'}
   },
   {
     id: 'jiangqin', ko: '장흠', en: 'Jiang Qin', nation: 'wu', tier: 'common', cls: 'bow',
-    hp: 300, atk: 43, range: 158, rate: 1.98, speed: 22, cost: 220, cd: 13,
+    hp: 340, atk: 48, range: 158, rate: 1.98, speed: 22, cost: 220, cd: 13,
     main: { t: 'multi', n: 2 }, sub: { t: 'debuff', atk: 0, slow: 0.2, s: 2 },
     tagKo: '수군 궁수', tagEn: 'Navy archers',
     look: {skin: 'fair', hair: 'topknot', hairC: '#2A2024', beard: 'long', eyes: 'fierce', grin: true, hat: 'helm', helmM: 'steel', helmT: 'gold', crest: 'plume', plumeM: 'A', chest: 'a', plate: 'iron', tasset: 'iron', sleeve: 'a', cape: 'black', quiver: true, wpn: {t: 'bow'}, bowM: 'black'}
@@ -706,14 +706,14 @@
   },
   {
     id: 'xiaoqiao', ko: '소교', en: 'Xiao Qiao', nation: 'wu', tier: 'common', cls: 'strat', female: true,
-    hp: 420, atk: 51, range: 132, rate: 1.87, speed: 25, cost: 230, cd: 14,
+    hp: 390, atk: 47, range: 132, rate: 1.87, speed: 25, cost: 230, cd: 14,
     main: { t: 'aoe', r: 36 }, sub: { t: 'burn', dps: 8, s: 4 },
     tagKo: '연꽃 거문고', tagEn: 'Lotus zither',
     look: {hair: 'long', hairBack: 'long', hairC: '#3A2C28', hat: 'twin', tie: 'red', eyes: 'normal', chest: 'white', robe: 'A', long: true, sleeve: 'white', collar: 'gold', sash: 'A', wpn: {t: 'fan'}, fanC: '#C8473A'}
   },
   {
     id: 'bulianshi', ko: '보련사', en: 'Lady Bu', nation: 'wu', tier: 'common', cls: 'strat', female: true,
-    hp: 520, atk: 55, range: 130, rate: 1.8, speed: 23, cost: 230, cd: 14,
+    hp: 470, atk: 50, range: 130, rate: 1.8, speed: 23, cost: 230, cd: 14,
     main: { t: 'heal', r: 100, hp: 24, every: 3 }, sub: { t: 'debuff', atk: 0, slow: 0.2, s: 2 },
     tagKo: '후궁의 덕', tagEn: 'Gentle care',
     look: {hair: 'long', hairBack: 'long', hairC: '#4A3024', hat: 'pin', pinM: 'gold', gem: 'jade', eyes: 'calm', chest: 'a', robe: 'cream', long: true, sleeve: 'a', collar: 'gold', belt: 'A', wpn: {t: 'fan'}, fanC: '#56B98A'}
@@ -1505,7 +1505,7 @@
   }
 
   return {
-    VERSION: '1.24.0',
+    VERSION: '1.38.0',
     PALETTE: PALETTE, NATIONS: NATIONS, TIERS: TIERS, CLASSES: CLASSES, COUNTER: COUNTER,
     NATION_BONUS: NATION_BONUS, EFFECT: EFFECT, UNITS: UNITS, BY_ID: BY_ID,
     classMult: classMult, buildFrames: buildFrames, moves: moves, dps: dps,

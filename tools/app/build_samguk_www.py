@@ -333,7 +333,7 @@ def verify_entries(entries):
         if not raw:
             bad.append("%s: empty file" % name)
             continue
-        if name.endswith((".png", ".jpg", ".jpeg", ".webp", ".ico", ".woff", ".woff2")):
+        if name.endswith((".png", ".jpg", ".jpeg", ".webp", ".ico", ".woff", ".woff2", ".mp4")):
             continue
         try:
             text = raw.decode("utf-8")

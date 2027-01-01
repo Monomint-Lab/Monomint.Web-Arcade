@@ -1,10 +1,11 @@
-/* MonoMint · NO.18 시그널 경매전 — screens (v1.1.0)
+/* MonoMint · NO.18 시그널 경매전 — screens (v1.1.1)
    Rules live in engine.js (MMSignal). This file only draws the five screens
    (start · bid · pass · reveal · result), keeps the record in localStorage
    (monomint.signal.v1) and answers keys: ←/→ ±1, ↑/↓ ±5, 1–4 mark a card,
    Enter confirm, Esc pause, M mute. v1.1.0 adds only the opening/audio
    hooks (BGM start/stop, signal/best/lose/round-end effects) — no rule,
-   score, seed or save-key change. */
+   score, seed or save-key change. v1.1.1 fixes the Korean particles in the
+   result 「결정적 순간」 line (이(가)/을(를) → 받침에 맞는 이/가·을/를) only. */
 (function () {
   'use strict';
 
@@ -68,6 +69,22 @@
     return s.kind === 'human' ? seatName(s) : t('bot.' + s.kind) + ' · ' + t('botType.' + s.kind);
   }
   function cardName(c) { return t('color.' + c.color) + ' ' + c.n; }
+
+  /* 한국어 조사 — 앞말의 받침에 따라 이/가, 을/를을 고른다.
+     숫자는 읽는 소리 기준(0 영·1 일·3 삼·6 육·7 칠·8 팔은 받침 있음,
+     2 이·4 사·5 오·9 구는 없음). 영문 이름은 받침이 없다고 본다. */
+  function josa(word, pair) {
+    var s = String(word || '').replace(/\s+$/, '');
+    if (!s) return pair === '이' ? '가' : '를';
+    var ch = s.charAt(s.length - 1);
+    var code = ch.charCodeAt(0);
+    var hasFinal;
+    if (code >= 0xAC00 && code <= 0xD7A3) hasFinal = (code - 0xAC00) % 28 !== 0;
+    else if (ch >= '0' && ch <= '9') hasFinal = '013678'.indexOf(ch) >= 0;
+    else hasFinal = false;
+    if (pair === '이') return hasFinal ? '이' : '가';
+    return hasFinal ? '을' : '를';
+  }
 
   function show(id) {
     ['startScreen', 'bidScreen', 'passScreen', 'revealScreen', 'resultPanel'].forEach(function (s) {
@@ -343,11 +360,16 @@
     $('combo').innerHTML = tags.join('');
     var m = E.keyMoment(g, focus.seat), line = '';
     if (m && m.mine) {
-      line = m.rival !== null && m.rivalBid > m.win.bid
-        ? t('momentWin', { r: m.entry.round + 1, rival: seatName(g.seats[m.rival]), rb: m.rivalBid, card: cardName(m.win.card), bid: m.win.bid })
-        : t('momentWinSolo', { r: m.entry.round + 1, card: cardName(m.win.card), bid: m.win.bid, v: m.win.gain });
+      var myCard = cardName(m.win.card), myCardJ = josa(myCard, '을');
+      if (m.rival !== null && m.rivalBid > m.win.bid) {
+        var rvName = seatName(g.seats[m.rival]);
+        line = t('momentWin', { r: m.entry.round + 1, rival: rvName, rivalJ: josa(rvName, '이'), rb: m.rivalBid, card: myCard, cardJ: myCardJ, pay: m.win.pay });
+      } else {
+        line = t('momentWinSolo', { r: m.entry.round + 1, card: myCard, cardJ: myCardJ, pay: m.win.pay, v: m.win.gain });
+      }
     } else if (m) {
-      line = t('momentLose', { r: m.entry.round + 1, who: seatName(g.seats[m.win.seat]), bid: m.win.bid, card: cardName(m.win.card) });
+      var winName = seatName(g.seats[m.win.seat]), winCard = cardName(m.win.card);
+      line = t('momentLose', { r: m.entry.round + 1, who: winName, whoJ: josa(winName, '이'), bid: m.win.bid, card: winCard, cardJ: josa(winCard, '을') });
     }
     $('moment').textContent = line;
     $('copied').textContent = '';
@@ -493,7 +515,7 @@
         if (!g.done) next();
       }
       next();
-      return { screen: doc.body.getAttribute('data-screen'), title: $('resultTitle').textContent, ranks: $('ranks').children.length };
+      return { screen: doc.body.getAttribute('data-screen'), title: $('resultTitle').textContent, ranks: $('ranks').children.length, moment: $('moment').textContent };
     }
   };
 })();

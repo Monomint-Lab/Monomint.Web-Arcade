@@ -1,4 +1,4 @@
-/* MonoMint · NO.18 시그널 경매전 (v1.1.0) — 첫 진입 무한 루프 오프닝
+/* MonoMint · NO.18 시그널 경매전 (v1.1.1) — 첫 진입 무한 루프 오프닝
    Full-screen opening shown once per session on first entry: a neon mint/gold
    auction radar sweeps out signal pulses, four glass signal cards orbit the
    dial, a live ticker scrolls the card market and stardust breathes over a

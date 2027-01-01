@@ -69,8 +69,8 @@ PAGES = (
     {"path": "apps/16-card-album/guide.html", "label": "/apps/16-card-album/guide.html", "pill": "v2.16.0"},
     {"path": "apps/17-moonlit-parry/", "label": "/apps/17-moonlit-parry/", "pill": "v2.1.0"},
     {"path": "apps/17-moonlit-parry/guide.html", "label": "/apps/17-moonlit-parry/guide.html", "pill": "v2.1.0"},
-    {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.1.0"},
-    {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.1.0"},
+    {"path": "apps/18-signal-auction/", "label": "/apps/18-signal-auction/", "pill": "v1.1.1"},
+    {"path": "apps/18-signal-auction/guide.html", "label": "/apps/18-signal-auction/guide.html", "pill": "v1.1.1"},
     {"path": "apps/19-queenraged/", "label": "/apps/19-queenraged/", "pill": "v2.2.0"},
     {"path": "apps/19-queenraged/guide.html", "label": "/apps/19-queenraged/guide.html", "pill": "v2.2.0"},
     {"path": "apps/20-pushover/", "label": "/apps/20-pushover/", "pill": "v1.17.0"},
@@ -4324,6 +4324,8 @@ def run(live=False):
             rs = au.get("result") or {}
             if au and not (rs.get("screen") == "resultPanel" and rs.get("ranks") == 4):
                 au_fail("autoplay did not reach the result screen (%s)" % rs); au_ok = False
+            if au and (rs.get("moment") or "") and any(x in rs.get("moment") for x in ("이(가)", "을(를)", "{", "}")):
+                au_fail("result key-moment line still shows an unresolved Korean particle (%s)" % rs.get("moment")); au_ok = False
             if au_errs:
                 au_fail("%d console/page error(s): %s" % (len(au_errs), short_err(au_errs[0]))); au_ok = False
             au_page.close()

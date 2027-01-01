@@ -107,8 +107,8 @@
 | 20 `style.css?v=` · `game.js?v=` · `i18n.js?v=` · `engine.js?v=` · `chars.js?v=` · `extra.css?v=` · `fx.js?v=` · `album.js?v=` · `share.js?v=` · 가이드 `guide-i18n.js?v=` | `1.17.0` | 20 앱 버전(`game.js`의 `VER`와 같게, `mm-grid.js?v=`는 19와 같은 값) |
 | 21 앱·21 가이드 pill | `v1.3.0` | 21 앱 버전 |
 | 21 `style.css?v=` · `i18n.js?v=` · `engine.js?v=` · `chars.js?v=` · `game.js?v=` | `1.3.0` | 21 앱 버전 |
-| 18 앱·18 가이드 pill | `v1.1.0` | 18 앱 버전 |
-| 18 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `engine.js?v=` · `opening.js?v=` · `opening.css?v=` | `1.1.0` | 18 앱 버전(`engine.js`의 `VERSION`과 같게) |
+| 18 앱·18 가이드 pill | `v1.1.1` | 18 앱 버전 |
+| 18 `style.css?v=` · `game.js?v=` · `audio.js?v=` · `i18n.js?v=` · `engine.js?v=` · `opening.js?v=` · `opening.css?v=` | `1.1.1` | 18 앱 버전(`engine.js`의 `VERSION`과 같게) |
 | 22 앱·22 가이드 pill, 22 `style.css?v=` · `engine.js?v=` · `art.js?v=` · `game.js?v=` | `v2.0.0` · `2.0.0` | 22 앱 버전 |
 | 23 모찌 배달 앱·가이드 pill | `v0.4.0` | 23 앱 버전 |
 | 23 모찌 배달 `style.css?v=` · `i18n.js?v=` · `audio.js?v=` · `opening.js?v=` · `physics.js?v=` · `levels.js?v=` · `game.js?v=` | `0.4.0` | 23 앱 버전 |

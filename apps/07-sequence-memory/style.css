@@ -1,7 +1,8 @@
-/* 순서 기억 — v1.4.0
+/* 순서 기억 — v1.5.0
    MonoMint chrome: deep charcoal, one mint accent, coral for a miss.
    Gold is the in-game FEVER / NEW BEST colour only (see DESIGN.md).
-   Colour, type and shell tokens come from ../../assets/brand.css. */
+   Colour, type and shell tokens come from ../../assets/brand.css.
+   v1.5.0: 글래스 프리즘 디자인 고도화(파일 끝 절). 규칙·판정·점등 시간은 v1.4.0 그대로. */
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -897,3 +898,226 @@ html.reduce-motion .board.is-clear .tile { animation: none; }
 html.reduce-motion .fx-ring,
 html.reduce-motion .fx-spark { display: none; }
 html.reduce-motion .newbest-pop.is-show { animation: none; }
+
+/* ============================================================
+   v1.5.0 — 글래스 프리즘 디자인 고도화
+   규칙·판정·점등 시간·판 크기는 그대로. 표면·빛·깊이만 더합니다.
+   ============================================================ */
+
+/* 1) 바탕: 위쪽 민트 오로라 + 아래쪽 옅은 광택 (마지막 색은 기존과 같은 --bg) */
+body {
+  background:
+    radial-gradient(120% 62% at 50% -12%, rgba(56, 242, 199, .10), rgba(56, 242, 199, 0) 60%),
+    radial-gradient(90% 44% at 50% 110%, rgba(56, 242, 199, .05), rgba(56, 242, 199, 0) 70%),
+    radial-gradient(120% 76% at 50% -10%, #0e1a18 0%, #080c0b 46%, var(--bg) 100%);
+}
+body.is-fever {
+  background:
+    radial-gradient(120% 62% at 50% -12%, rgba(255, 215, 106, .13), rgba(255, 215, 106, 0) 60%),
+    radial-gradient(90% 44% at 50% 110%, rgba(255, 215, 106, .06), rgba(255, 215, 106, 0) 70%),
+    radial-gradient(120% 76% at 50% -10%, #2c2109 0%, #120e07 46%, var(--bg) 100%);
+  --wave-c: var(--gold);
+}
+
+/* 2) HUD 버튼: 안쪽 하이라이트가 있는 유리 버튼 */
+.icon-btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .065), rgba(255, 255, 255, .02));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.icon-btn:active { transform: scale(.95); }
+
+/* 3) 제목 줄: 작은 영문 눈썹줄 + 은은한 민트→화이트 제목 */
+.kicker {
+  margin: 0 0 7px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .22em;
+  text-indent: .22em;
+  color: var(--mint);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.title { color: var(--ink); text-shadow: 0 0 28px rgba(56, 242, 199, .18); }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .title {
+    background: linear-gradient(180deg, #ffffff 16%, #d9f7f0 60%, #9fe9d9 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0 18px rgba(56, 242, 199, .22));
+  }
+  body.is-fever .title {
+    background: linear-gradient(180deg, #fff7dc 16%, #ffe9a6 60%, #ffd76a 100%);
+    filter: drop-shadow(0 0 18px rgba(255, 215, 106, .26));
+  }
+}
+
+/* 4) 점수 줄: 민트 광택이 스민 유리 카드 */
+.scoreline {
+  border: 1px solid var(--line-2);
+  background:
+    radial-gradient(120% 130% at 50% 0%, rgba(56, 242, 199, .08), rgba(56, 242, 199, 0) 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .018));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 20px 40px -32px rgba(0, 0, 0, .95);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+body.is-fever .scoreline {
+  border-color: rgba(255, 215, 106, .3);
+  background:
+    radial-gradient(120% 130% at 50% 0%, rgba(255, 215, 106, .12), rgba(255, 215, 106, 0) 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .015));
+}
+.score--level .score-v { text-shadow: 0 0 22px rgba(56, 242, 199, .3); }
+
+/* 5) 판: 안쪽 하이라이트가 있는 글래스 프레임 */
+.board {
+  border: 1px solid var(--line-2);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(56, 242, 199, .09), rgba(56, 242, 199, 0) 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .012));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .09),
+    inset 0 0 0 1px rgba(0, 0, 0, .32),
+    0 34px 60px -46px rgba(0, 0, 0, .95);
+}
+body.is-fever .board {
+  border-color: rgba(255, 215, 106, .55);
+  box-shadow: 0 0 0 1px rgba(255, 215, 106, .18), 0 0 38px -14px rgba(255, 215, 106, .6),
+    inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 0 0 1px rgba(0, 0, 0, .32);
+}
+
+/* 6) 타일: 프리즘 유리 면 — 위끝 하이라이트, 사선 광택, 켜지면 안쪽 빛 */
+.tile {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background:
+    radial-gradient(125% 120% at 16% 0%, rgba(255, 255, 255, .11), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(155deg, rgba(255, 255, 255, .055) 0%, rgba(255, 255, 255, .018) 48%, rgba(56, 242, 199, .05) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -1px 0 rgba(0, 0, 0, .34);
+}
+.tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(118deg, rgba(255, 255, 255, .15) 0%, rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0) 68%, rgba(56, 242, 199, .10) 100%);
+  opacity: .85;
+}
+@media (hover: hover) {
+  .tile:hover { border-color: rgba(56, 242, 199, .5); }
+}
+.tile.is-lit {
+  background: radial-gradient(120% 120% at 50% 18%, #c6fdf1 0%, #38f2c7 46%, #2ee6b8 100%);
+  border-color: #9ff7e3;
+  box-shadow: 0 0 30px -2px rgba(56, 242, 199, .95), inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 22px rgba(255, 255, 255, .3);
+}
+.tile.is-lit::before { opacity: .3; }
+body.is-fever .tile {
+  border-color: rgba(255, 215, 106, .26);
+  background:
+    radial-gradient(125% 120% at 16% 0%, rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(155deg, rgba(255, 215, 106, .07) 0%, rgba(255, 215, 106, .02) 52%, rgba(255, 215, 106, .04) 100%);
+}
+body.is-fever .tile::before {
+  background: linear-gradient(118deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0) 68%, rgba(255, 215, 106, .12) 100%);
+}
+body.is-fever .tile.is-lit {
+  background: radial-gradient(120% 120% at 50% 18%, #fff6cf 0%, #ffd76a 46%, #ffb938 100%);
+  border-color: #ffe38a;
+  box-shadow: 0 0 32px -2px rgba(255, 215, 106, .95), inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 0 22px rgba(255, 255, 255, .32);
+}
+body.is-fever .tile.is-answer {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(255, 215, 106, .4), 0 0 24px -6px rgba(255, 215, 106, .8);
+}
+body.is-fever .tile.is-answer.is-lit {
+  background: radial-gradient(120% 120% at 50% 18%, #fff6cf 0%, #ffd76a 46%, #ffb938 100%);
+  border-color: var(--gold);
+}
+body.is-fever .tile.is-wrong {
+  background: rgba(255, 122, 107, .92);
+  border-color: var(--coral);
+  box-shadow: 0 0 24px -4px rgba(255, 122, 107, .65);
+}
+
+/* 7) 안내 줄: 작은 점이 붙은 알약 (차례·오답·FEVER 색을 그대로 따라감) */
+.phase {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 5px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+  line-height: 1.4;
+}
+.phase::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .75;
+  box-shadow: 0 0 8px currentColor;
+}
+.phase.is-turn {
+  border-color: rgba(56, 242, 199, .35);
+  background: linear-gradient(180deg, rgba(56, 242, 199, .10), rgba(56, 242, 199, .03));
+}
+.phase.is-miss {
+  border-color: rgba(255, 122, 107, .35);
+  background: linear-gradient(180deg, rgba(255, 122, 107, .10), rgba(255, 122, 107, .03));
+}
+body.is-fever .phase.is-turn {
+  border-color: rgba(255, 215, 106, .4);
+  background: linear-gradient(180deg, rgba(255, 215, 106, .12), rgba(255, 215, 106, .03));
+}
+
+/* 8) 주 버튼: 윗끝 하이라이트가 있는 민트 광택 */
+.action-btn {
+  background: linear-gradient(180deg, #7df8df 0%, var(--mint) 42%, var(--mint-deep) 100%);
+  box-shadow: 0 14px 32px -18px rgba(56, 242, 199, .95), inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -2px 0 rgba(4, 18, 14, .2);
+}
+.action-btn:hover { filter: brightness(1.03); }
+.action-btn.is-ghost {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .02));
+  border: 1px solid var(--line-2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+  filter: none;
+}
+.action-btn.is-ghost:hover { filter: none; }
+
+/* 9) 함께 하는 게임 카드 · 결과/설정 패널: 같은 유리 결 */
+.more-card {
+  border: 1px solid var(--line-2);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .014));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.panel, .sheet-panel {
+  border: 1px solid var(--line-2);
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(56, 242, 199, .09), rgba(56, 242, 199, 0) 60%),
+    linear-gradient(180deg, #0d1514, var(--bg-2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 34px 80px -44px rgba(0, 0, 0, .95);
+}
+.grade-badge[data-grade="S"] { box-shadow: 0 0 22px -8px rgba(255, 215, 106, .85); }
+.grade-badge[data-grade="A"] { box-shadow: 0 0 22px -8px rgba(56, 242, 199, .85); }
+
+/* 10) 움직임 줄이기: 새로 더한 빛·전환도 멈춘다 */
+@media (prefers-reduced-motion: reduce) {
+  .icon-btn, .action-btn, .tile, .phase { transition: none; }
+  .icon-btn:active, .action-btn:active { transform: none; }
+}
+html.reduce-motion .icon-btn,
+html.reduce-motion .action-btn { transition: none; }
+html.reduce-motion .icon-btn:active,
+html.reduce-motion .action-btn:active { transform: none; }

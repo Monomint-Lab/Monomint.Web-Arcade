@@ -1,4 +1,4 @@
-/* MonoMint · NO.13 퍼펙트 타워 — Game logic (v1.2.0)
+/* MonoMint · NO.13 퍼펙트 타워 — Game logic (v1.4.0)
    100% vanilla JS + one <canvas>, 0 dependencies, localStorage only.
    Loop: idle → play → over.
 
@@ -20,6 +20,14 @@
      stratosphere (20F, moon), aurora (35F), outer space (50F, ringed planet)
    · dashed alignment guides light up gold while the slab is inside the
      perfect window, and a speed trail follows the slab
+
+   v1.4.0 — design polish only (no rule, number, save key or input change):
+   · the sky gets a sun halo, layered hills and a golden horizon line; the
+     slabs become bevelled glass-like blocks with gloss, edge shine and
+     windows, and the base sits on a gold-trimmed plinth
+   · the landing pad glows while the slab is inside the PERFECT window, and
+     a soft vignette frames the stage
+   · the start / again buttons start the light dusk BGM (audio.js v1.4.0)
 
    The world is 300 × 400 units (3:4); the canvas maps it to its CSS size.
    KO/EN: every dynamic string goes through the shared switch
@@ -603,26 +611,68 @@
 
   function sy(y) { return WH - (y - S.cam); }
 
+  /* radial gradient with a tiny stub fallback for the headless rule tests */
+  function radialGrad(x0, y0, r0, x1, y1, r1) {
+    if (typeof ctx.createRadialGradient === 'function') {
+      var g = ctx.createRadialGradient(x0, y0, r0, x1, y1, r1);
+      if (g && typeof g.addColorStop === 'function') return g;
+    }
+    return { addColorStop: function () {} };
+  }
+
+  /* rounded-rectangle path (ctx.roundRect when the browser has it) */
+  function rrPath(x, y, w, h, r) {
+    if (w < 0) { x += w; w = -w; }
+    if (h < 0) { y += h; h = -h; }
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') { ctx.roundRect(x, y, w, h, r); return; }
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
   function slab(x, y, w, hue, alpha, opt) {
     opt = opt || {};
     var sq = opt.sq === undefined ? 1 : opt.sq;
     var yTop = sy(y + BH) + (1 - sq) * BH;
     var h = BH * sq;
+    var rad = Math.min(5, h * 0.28, w * 0.2);
     ctx.globalAlpha = alpha === undefined ? 1 : alpha;
-    ctx.fillStyle = 'hsl(' + hue + ', 72%, 66%)';
-    ctx.fillRect(x, yTop, w, h);
-    ctx.fillStyle = 'hsl(' + hue + ', 85%, 80%)';
-    ctx.fillRect(x, yTop, w, Math.max(2, 4 * sq));
-    ctx.fillStyle = 'hsla(' + hue + ', 60%, 38%, .35)';
-    ctx.fillRect(x, yTop + h - Math.max(2, 4 * sq), w, Math.max(2, 4 * sq));
+    /* body: light top → colour → darker foot, like a bevelled glass tile */
+    var g = ctx.createLinearGradient(0, yTop, 0, yTop + h);
+    g.addColorStop(0, 'hsl(' + hue + ', 82%, 74%)');
+    g.addColorStop(0.45, 'hsl(' + hue + ', 72%, 64%)');
+    g.addColorStop(1, 'hsl(' + hue + ', 64%, 48%)');
+    ctx.fillStyle = g;
+    rrPath(x, yTop, w, h, rad);
+    ctx.fill();
+    /* top gloss line */
+    ctx.fillStyle = 'hsla(' + hue + ', 100%, 91%, .78)';
+    rrPath(x + 1.6, yTop + 1.2, Math.max(0, w - 3.2), Math.max(1.6, 3.2 * sq), Math.max(0.8, rad * 0.55));
+    ctx.fill();
+    /* bottom shade */
+    ctx.fillStyle = 'hsla(' + hue + ', 56%, 26%, .4)';
+    ctx.fillRect(x + 2, yTop + h - Math.max(2, 4 * sq), Math.max(0, w - 4), Math.max(2, 4 * sq));
+    /* left edge highlight */
+    ctx.fillStyle = 'rgba(255, 255, 255, .14)';
+    ctx.fillRect(x + 1.6, yTop + 3, Math.max(1.4, 2.1), Math.max(0, h - 6));
     if (sq > 0.75 && w > 24) {
       ctx.fillStyle = 'rgba(255,255,255,.18)';
       for (var wx = x + 10; wx < x + w - 6; wx += 16) ctx.fillRect(wx, yTop + 8 * sq, 6, 7 * sq);
     }
     if (opt.outline) {
       ctx.strokeStyle = 'rgba(255, 227, 143, .95)';
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(x + 0.8, yTop + 0.8, w - 1.6, h - 1.6);
+      ctx.lineWidth = 1.8;
+      rrPath(x + 1, yTop + 1, w - 2, h - 2, Math.max(0.8, rad - 1));
+      ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }
@@ -632,7 +682,12 @@
     if (yy < -40 || yy > WH + 40) return;
     var cx = c.x + Math.sin(S.time * 0.25 + c.y * 0.13) * 8;
     var s = c.s;
-    ctx.fillStyle = 'rgba(255, 240, 232, ' + c.a + ')';
+    /* soft lit top → fading underside */
+    var cg = ctx.createLinearGradient(0, yy - 14 * s, 0, yy + 10 * s);
+    cg.addColorStop(0, 'rgba(255, 250, 244, ' + Math.min(1, c.a * 1.25) + ')');
+    cg.addColorStop(0.6, 'rgba(255, 232, 226, ' + c.a + ')');
+    cg.addColorStop(1, 'rgba(255, 208, 214, ' + (c.a * 0.45) + ')');
+    ctx.fillStyle = cg;
     ctx.beginPath();
     ctx.ellipse(cx, yy, 26 * s, 9 * s, 0, 0, Math.PI * 2);
     ctx.ellipse(cx - 14 * s, yy - 4 * s, 14 * s, 8 * s, 0, 0, Math.PI * 2);
@@ -742,23 +797,51 @@
     drawMoon(floor, sky);
     drawPlanet(floor);
 
-    /* a low sun and soft hills near the ground */
+    /* a low sun, its warm halo, and layered soft hills near the ground */
     var groundY = sy(0);
     if (groundY < WH + 140) {
-      ctx.fillStyle = 'rgba(255, 236, 200, .85)';
+      var sunX = WW * 0.74, sunY = groundY - 70;
+      var sg = radialGrad(sunX, sunY, 6, sunX, sunY, 132);
+      sg.addColorStop(0, 'rgba(255, 246, 214, .72)');
+      sg.addColorStop(0.32, 'rgba(255, 214, 170, .34)');
+      sg.addColorStop(1, 'rgba(255, 190, 150, 0)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(sunX - 140, sunY - 140, 280, 280);
+      ctx.fillStyle = 'rgba(255, 240, 204, .95)';
       ctx.beginPath();
-      ctx.arc(WW * 0.74, groundY - 70, 34, 0, Math.PI * 2);
+      ctx.arc(sunX, sunY, 34, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#e98aa8';
+      ctx.fillStyle = 'rgba(255, 255, 255, .38)';
+      ctx.beginPath();
+      ctx.arc(sunX - 8, sunY - 9, 12, 0, Math.PI * 2);
+      ctx.fill();
+      /* far hill range */
+      ctx.fillStyle = '#d47aa2';
       ctx.beginPath();
       ctx.moveTo(0, groundY);
-      ctx.quadraticCurveTo(60, groundY - 46, 130, groundY - 18);
-      ctx.quadraticCurveTo(210, groundY - 58, WW, groundY - 22);
+      ctx.quadraticCurveTo(46, groundY - 58, 114, groundY - 26);
+      ctx.quadraticCurveTo(182, groundY - 66, 250, groundY - 30);
+      ctx.quadraticCurveTo(282, groundY - 40, WW, groundY - 18);
       ctx.lineTo(WW, WH + 200);
       ctx.lineTo(0, WH + 200);
       ctx.fill();
+      /* near hill range */
       ctx.fillStyle = '#b8679a';
+      ctx.beginPath();
+      ctx.moveTo(0, groundY + 2);
+      ctx.quadraticCurveTo(84, groundY - 28, 168, groundY - 2);
+      ctx.quadraticCurveTo(244, groundY - 22, WW, groundY - 4);
+      ctx.lineTo(WW, WH + 200);
+      ctx.lineTo(0, WH + 200);
+      ctx.fill();
+      /* golden horizon band + darker ground */
+      var gg = ctx.createLinearGradient(0, groundY, 0, groundY + 120);
+      gg.addColorStop(0, '#9d5792');
+      gg.addColorStop(1, '#4a2a70');
+      ctx.fillStyle = gg;
       ctx.fillRect(0, groundY, WW, WH + 200);
+      ctx.fillStyle = 'rgba(255, 226, 170, .5)';
+      ctx.fillRect(0, groundY - 1, WW, 1.6);
     }
 
     /* clouds you climb through (world-anchored, 6F..21F) */
@@ -807,10 +890,19 @@
       var yb = b * BH;
       if (sy(yb + BH) > WH + BH) continue;
       if (b === 0) {
-        ctx.fillStyle = '#6f3e7a';
-        ctx.fillRect(bl.x, sy(BH), bl.w, BH);
-        ctx.fillStyle = 'rgba(255,255,255,.22)';
-        ctx.fillRect(bl.x, sy(BH), bl.w, 3);
+        /* the base sits on a gold-trimmed plinth */
+        var baseG = ctx.createLinearGradient(0, sy(BH), 0, sy(0));
+        baseG.addColorStop(0, '#7d4a8c');
+        baseG.addColorStop(1, '#3c2058');
+        ctx.fillStyle = baseG;
+        rrPath(bl.x, sy(BH), bl.w, BH, 4);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 227, 143, .62)';
+        ctx.fillRect(bl.x + 3, sy(BH) + 0.8, bl.w - 6, 2.4);
+        ctx.fillStyle = 'rgba(255,255,255,.18)';
+        ctx.fillRect(bl.x + 3, sy(BH) + 3.4, bl.w - 6, 2);
+        ctx.fillStyle = 'rgba(255, 227, 143, .28)';
+        ctx.fillRect(bl.x - 8, sy(0) - 2, bl.w + 16, 2);
       } else {
         var sq = 1;
         if (!reduceMotion && bl.at !== undefined) {
@@ -841,7 +933,18 @@
       ctx.stroke();
       ctx.restore();
 
-      ctx.fillStyle = 'rgba(40, 20, 70, .16)';
+      /* the landing pad glows warm while the slab is over the PERFECT line */
+      if (inZone) {
+        var padA = 0.2 + 0.12 * Math.sin(S.time * 13);
+        var pg = ctx.createLinearGradient(0, sy(my + BH), 0, sy(my));
+        pg.addColorStop(0, 'rgba(255, 233, 168, ' + (padA + 0.28) + ')');
+        pg.addColorStop(1, 'rgba(255, 233, 168, ' + padA + ')');
+        ctx.fillStyle = pg;
+        rrPath(tp.x - 3, sy(my + BH) - 3, tp.w + 6, BH + 6, 6);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = 'rgba(40, 20, 70, .22)';
       ctx.fillRect(m.x, sy(my), m.w, 3);
 
       var v = speedFor(S.blocks.length);
@@ -951,6 +1054,15 @@
     }
 
     ctx.restore();
+
+    /* a soft vignette frames the stage */
+    var vg = ctx.createLinearGradient(0, 0, 0, WH);
+    vg.addColorStop(0, 'rgba(20, 10, 44, .2)');
+    vg.addColorStop(0.16, 'rgba(20, 10, 44, 0)');
+    vg.addColorStop(0.84, 'rgba(20, 10, 44, 0)');
+    vg.addColorStop(1, 'rgba(20, 10, 44, .26)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, WW, WH);
   }
 
   function makeStars() {
@@ -1004,12 +1116,12 @@
   }
 
   startBtn.addEventListener('click', function () {
-    if (Sfx) Sfx.unlock();
+    if (Sfx) { Sfx.unlock(); if (Sfx.bgmStart) Sfx.bgmStart(); }
     startRound();
   });
   againBtn.addEventListener('click', function () {
     if (S.state === 'over' && Date.now() - S.overAt < AGAIN_MS) return;
-    if (Sfx) Sfx.unlock();
+    if (Sfx) { Sfx.unlock(); if (Sfx.bgmStart) Sfx.bgmStart(); }
     startRound();
     track('again', { app: APP });
   });
@@ -1017,7 +1129,8 @@
   if (soundBtn) {
     soundBtn.addEventListener('click', function () {
       S.muted = !S.muted;
-      if (Sfx) { Sfx.unlock(); Sfx.setMuted(S.muted); }
+      /* muted: never build an AudioContext; unmuted: this click is the gesture */
+      if (Sfx) { Sfx.setMuted(S.muted); if (!S.muted) Sfx.unlock(); }
       save();
       renderHud();
     });
@@ -1060,7 +1173,12 @@
     resultPanel.hidden = false;
     resultScore.textContent = t('result.count', { n: S.score });
     resultGrade.textContent = t(gradeKey(S.score));
-    resultBest.textContent = S.best > 0 ? t('result.best', { best: S.best }) : t('result.noBest');
+    // 최고까지 남은 층수: 신기록(S.best가 이번 판 점수와 같음)·기록 없음·동률(0층)이면 숨김
+    var gapToBest = S.best - S.score;
+    var showGap = !S.newBest && S.best > 0 && gapToBest > 0;
+    resultBest.textContent = S.best > 0
+      ? t('result.best', { best: S.best }) + (showGap ? ' · ' + t('result.bestGap', { gap: gapToBest }) : '')
+      : t('result.noBest');
     resultStats.textContent = t('result.stats', { p: S.perfects, c: S.bestCombo });
     newBestBadge.hidden = !(S.newBest && S.score > 0);
     if (S.vs) {

@@ -58,3 +58,25 @@ test('itch 패키징 목록에 rules.js가 있다', () => {
   const list = packer.match(/"dir": "01-orbit-merge"[\s\S]*?"app": \[([^\]]*)\]/);
   assert.ok(list && list[1].includes('"rules.js"'), 'itch_pack.py GAMES 01에 rules.js 없음');
 });
+
+test('1223-33 연속 기록: 같은 날·다음 날·하루 건너뜀', () => {
+  assert.deepStrictEqual(R.streakAfter(null, '2026-12-23'), { last: '2026-12-23', count: 1 });
+  assert.deepStrictEqual(R.streakAfter({ last: '2026-12-23', count: 3 }, '2026-12-23'), { last: '2026-12-23', count: 3 });
+  assert.deepStrictEqual(R.streakAfter({ last: '2026-12-22', count: 3 }, '2026-12-23'), { last: '2026-12-23', count: 4 });
+  assert.deepStrictEqual(R.streakAfter({ last: '2026-12-21', count: 3 }, '2026-12-23'), { last: '2026-12-23', count: 1 });
+});
+
+test('1223-33 연속 기록: 달·해가 바뀌어도 이어지고, 판 날짜 기준이라 자정을 넘겨 끝낸 판도 이어진다', () => {
+  assert.strictEqual(R.dayBefore('2027-01-01'), '2026-12-31');
+  assert.strictEqual(R.dayBefore('2027-03-01'), '2027-02-28');
+  assert.strictEqual(R.dayBefore('2028-03-01'), '2028-02-29');
+  // 12-23 23:59에 시작해 12-24 00:01에 깬 판: 판 날짜는 12-23, 어제(12-22) 기록이 이어져야 한다.
+  assert.deepStrictEqual(R.streakAfter({ last: '2026-12-22', count: 5 }, '2026-12-23'), { last: '2026-12-23', count: 6 });
+});
+
+test('1223-33 사흘 연속 깨고 하루 쉬면 다시 1부터', () => {
+  let st = null;
+  for (const d of ['2026-12-30', '2026-12-31', '2027-01-01']) st = R.streakAfter(st, d);
+  assert.deepStrictEqual(st, { last: '2027-01-01', count: 3 });
+  assert.deepStrictEqual(R.streakAfter(st, '2027-01-03'), { last: '2027-01-03', count: 1 });
+});

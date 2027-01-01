@@ -1,19 +1,13 @@
-/* MonoMint · NO.12 다른 색 찾기 — Game logic (v1.1.0)
+/* MonoMint · NO.12 너만 다름 — Game logic (v2.2.0)
    100% vanilla JS, 0 dependencies, localStorage only.
    Loop: idle → count (3·2·1) → play (60 s) → over.
 
-   Each board is an n×n grid of one colour with exactly one tile a little
-   lighter or darker. Tap it and the next board is bigger and closer in
-   colour (2×2 up to 8×8; the lightness gap shrinks from 22 % toward 2 %).
-   A wrong tile costs 3 seconds, every 10 found give 3 back, and after
-   10 seconds on one board the odd tile starts to pulse. Score = tiles found.
-
-   v1.1.0 polish: finds within 1.5 s of the board keep a SPEED COMBO; from
-   the 5th in a row the stage goes FEVER (gold border, wave + sparks, +0.5 s
-   per find), a wrong tap breaks the combo and flashes the stage, passing the
-   old best mid-round shows a live NEW BEST burst, the last odd tile gets a
-   gold outline with a tag, and the result card carries a colour grade and
-   top level / best combo / smallest gap. Web Audio effects in audio.js.
+   Each board is an n×n grid (2×2 up to 7×7) of little pictures with exactly one
+   that differs. Every level takes the next wave kind: colour, shape, tilt,
+   detail, so a board differs on exactly one axis. A wrong tile costs
+   3 seconds, every 10 found give 3 back, and after 10 seconds on one board
+   the odd tile starts to pulse. 5 correct in a row turns on FEVER
+   (+0.5 s per find) until a wrong tap. Score = tiles found.
 
    KO/EN: every dynamic string goes through the shared switch
    (../../assets/i18n.js). */
@@ -50,12 +44,11 @@
   var HURRY_MS = 5000;         // the last seconds tick
   var GUARD_MS = 140;          // taps this soon after a new board are a carried-over double tap
   var AGAIN_MS = 450;          // the result card ignores presses this soon after time up
-  var MAX_N = 8;               // the biggest grid
+  var MAX_N = 7;               // the biggest grid
   var GAP0 = 22;               // lightness gap (percentage points) on level 1
   var GAP_DECAY = 0.88;        // each level keeps this share of the gap
   var GAP_MIN = 2;             // the gap never gets smaller than this
-  var SPEED_MS = 1500;         // a find this soon after the board appears is a speed find
-  var FEVER_AT = 5;            // this many speed finds in a row turns on FEVER
+  var FEVER_AT = 5;            // this many correct taps in a row turns on FEVER
   var FEVER_BONUS = 500;       // every find while FEVER lasts gives this much time back
   var WRONG_MS = 380;          // the red stage flash after a wrong tile
   var BURST_MS = 1000;         // the live NEW BEST stamp stays this long
@@ -123,11 +116,14 @@
     base: null,             // {h, s, l}
     oddL: 0,                // the odd tile's lightness
     gap: GAP0,
+    kind: 'color',          // this wave's difference
+    look: null,
+    oddLook: null,
     finest: 0,              // smallest gap found this round
     biggest: 0,             // biggest grid found this round
     boardElapsed: 0,
     hintShown: false,
-    combo: 0,               // consecutive speed finds (board solved within SPEED_MS)
+    combo: 0,               // consecutive correct taps
     maxCombo: 0,            // best combo this round
     bestCombo: 0,           // best combo ever (saved)
     fever: false,           // true while combo >= FEVER_AT
@@ -242,6 +238,100 @@
     return String(v);
   }
 
+  /* ---------- wave variants ---------- */
+  /* each level takes the next kind, so colour is only one wave in four */
+  var KINDS = ['color', 'shape', 'rotate', 'detail'];
+  function kindFor(level) { return KINDS[(level - 1) % KINDS.length]; }
+
+  /* non-face picture themes, drawn here (no image files). Each item is
+     [body, detail]; a 'detail' board drops the detail from the odd tile.
+     No item is rotationally symmetric, so a tilt always shows. */
+  function P(fill, d) { return '<path fill="' + fill + '" d="' + d + '"/>'; }
+  function C(fill, x, y, r) { return '<circle fill="' + fill + '" cx="' + x + '" cy="' + y + '" r="' + r + '"/>'; }
+  var LEAF = '#3fae5a', STEM = '#7a4b25', CREAM = '#fff4d6', PINK = '#ff7fa8', GOLD = '#ffd23f', RED = '#e8433f';
+  var THEMES = [
+    [ /* fruit */
+      [P(RED, 'M50 34C30 20 10 34 14 58S36 94 50 84C64 94 82 82 86 58S70 20 50 34Z') + P(STEM, 'M47 34 50 12 57 13 53 34Z'), P(LEAF, 'M56 22Q68 4 86 12Q76 30 56 22Z')],
+      [P(GOLD, 'M22 18Q28 66 84 62Q92 66 86 76Q40 100 16 66Q8 42 14 20Z'), P(STEM, 'M13 8 25 7 23 20 13 21Z')],
+      [C(RED, 30, 68, 20) + C(RED, 72, 70, 18) + P('none', 'M30 48Q38 22 60 12M72 52Q70 30 60 12'), P(LEAF, 'M60 12Q78 0 92 16Q74 28 60 12Z')],
+      [P(RED, 'M14 36Q50 16 86 36Q80 74 50 94Q20 74 14 36Z') + P(LEAF, 'M26 28 40 24 36 8 52 20 68 10 62 26 78 30 50 40Z'), C(CREAM, 36, 52, 5) + C(CREAM, 62, 50, 5) + C(CREAM, 50, 70, 5)]
+    ],
+    [ /* dessert */
+      [P('#c98a4b', 'M24 56H76L68 92H32Z') + P(PINK, 'M18 58Q14 40 34 38Q34 16 52 18Q70 18 68 38Q88 42 82 58Z'), C(RED, 56, 14, 10)],
+      [P('#d99a52', 'M28 48H72L50 96Z') + C(PINK, 50, 34, 26), P(STEM, 'M60 4 74 10 62 34 50 26Z')],
+      [P(CREAM, 'M12 62 78 24 90 44V80H12Z') + P('none', 'M12 62H90'), C(RED, 70, 22, 11)],
+      [P('#d99a52', 'M24 8H72Q84 8 84 20V60H24Z') + P(STEM, 'M46 60H62V94H46Z'), P(CREAM, 'M36 8 62 8 24 48 24 22Z')]
+    ],
+    [ /* flower */
+      [P(LEAF, 'M46 52H54V96H46Z') + P(PINK, 'M24 16 38 32 50 10 62 32 76 16Q84 62 50 62Q16 62 24 16Z'), P(LEAF, 'M50 90Q72 90 82 66Q56 68 50 90Z')],
+      [P(LEAF, 'M46 56H54V96H46Z') + P('#fff', 'M50 40 34 8 62 10ZM50 40 78 14 90 40ZM50 40 88 56 66 72ZM50 40 40 74 16 60ZM50 40 10 40 20 16Z'), C(GOLD, 50, 40, 14)],
+      [P(LEAF, 'M46 56H54V96H46Z') + C(RED, 50, 36, 28) + P('none', 'M34 34Q50 16 64 32Q64 52 46 48Q40 34 54 34'), P(LEAF, 'M48 80Q26 84 16 62Q40 58 48 80Z')],
+      [P(LEAF, 'M46 56H54V96H46Z') + P(GOLD, 'M50 4 60 20 80 14 76 34 94 42 76 52 78 72 60 64 50 78 40 64 22 72 24 52 6 42 24 34 20 14 40 20Z') + C(STEM, 50, 42, 15), P(LEAF, 'M50 92Q74 96 86 76Q60 72 50 92Z')]
+    ],
+    [ /* plant */
+      [P(LEAF, 'M46 94V54Q14 62 8 24Q44 18 50 50Q52 20 92 12Q94 52 54 56V94Z'), P(STEM, 'M22 88H78V98H22Z')],
+      [P(LEAF, 'M38 94V24Q50 4 62 24V46H72V32Q82 22 88 32V60H62V94Z'), C(PINK, 38, 20, 11)],
+      [P(CREAM, 'M36 52H64L68 92H32Z') + P(RED, 'M8 56Q12 12 52 12Q92 14 92 56Z'), C(CREAM, 32, 36, 8) + C(CREAM, 62, 28, 7) + C(CREAM, 76, 46, 6)],
+      [P('none', 'M50 50Q50 80 70 94') + P(LEAF, 'M50 48Q20 46 24 26Q28 12 44 20Q44 4 58 8Q76 14 50 48ZM50 48Q52 18 72 24Q86 28 78 42Q94 46 90 60Q82 76 50 48ZM50 48Q48 78 28 74Q14 68 22 56Q6 52 10 40Q18 24 50 48Z'), C(GOLD, 50, 48, 9)]
+    ],
+    [ /* props */
+      [P('#4a90e2', 'M8 50Q12 12 50 12Q88 12 92 50Q78 40 64 50Q50 40 36 50Q22 40 8 50Z') + P('none', 'M50 46V84Q50 96 36 88'), C(GOLD, 50, 10, 8)],
+      [C(GOLD, 30, 32, 24) + P(GOLD, 'M40 48 52 40 90 82 82 92 72 82 66 88 58 78 62 72Z'), C('#333', 26, 28, 8)],
+      [P('#4a90e2', 'M18 30H70V74Q70 92 44 92Q18 92 18 74Z') + P('none', 'M70 44Q92 42 90 58Q86 74 68 70'), P('none', 'M32 20Q24 12 34 4M54 20Q46 12 56 4')],
+      [P(GOLD, 'M16 74Q28 66 28 42Q30 18 50 18Q70 18 72 42Q72 66 84 74Z') + C(STEM, 50, 84, 9), P(RED, 'M50 18 30 4V24ZM50 18 70 4V24Z')]
+    ],
+    [ /* gems */
+      [P('#4fc3f7', 'M50 6Q82 48 82 64A32 30 0 0 1 18 64Q18 48 50 6Z'), P('#fff', 'M32 58Q30 78 46 84Q38 72 40 58Z')],
+      [P('#7ee0d0', 'M26 16H74L94 40 50 92 6 40Z'), P('none', 'M6 40H94M26 16 38 40 50 92M74 16 62 40 50 92')],
+      [P('#3fcf7f', 'M32 8H68L82 22V78L68 92H32L18 78V22Z'), P('#fff', 'M32 24H52L32 56Z')],
+      [P('#c77dff', 'M50 90 10 46Q4 18 28 14Q42 14 50 30Q58 14 72 14Q96 18 90 46Z'), P('#fff', 'M22 28Q32 20 40 28L24 46Z')]
+    ],
+    [ /* sea */
+      [P('#ff9f43', 'M10 50Q34 18 66 40L92 24 86 52 92 78 66 62Q34 84 10 50Z'), P('#fff', 'M38 34Q52 50 38 68L48 68Q62 50 48 34Z')],
+      [P(PINK, 'M12 70Q8 20 56 18Q90 20 92 52L70 46 74 68 52 58 50 82 34 68Z'), P('none', 'M56 30 24 66M68 34 56 48M42 26 20 50')],
+      [P('#4fc3f7', 'M8 76Q20 26 58 24Q82 26 80 46Q62 38 56 52Q58 70 92 76Z'), C('#fff', 80, 18, 8) + C('#fff', 92, 34, 5)],
+      [P(RED, 'M24 56Q50 30 78 56Q68 84 50 82Q32 84 24 56Z') + P(RED, 'M26 46Q4 36 16 14L22 30 36 18Q42 36 26 46Z'), P(RED, 'M74 46Q88 40 84 22L78 34 68 28Q64 40 74 46Z')]
+    ],
+    [ /* weather */
+      [P('#dbe9ff', 'M20 70Q2 68 8 52Q12 40 26 44Q28 18 52 22Q70 24 70 44Q92 40 92 58Q92 72 76 70Z'), P('#4a90e2', 'M30 78 22 94H32L40 78ZM58 78 50 94H60L68 78Z')],
+      [P(GOLD, 'M54 4 18 54H44L32 96 84 38H56L74 4Z'), P('#fff', 'M52 14 34 40 44 40Z')],
+      [P('#c77dff', 'M62 8Q18 14 20 54Q26 94 70 92Q42 74 44 50Q44 24 62 8Z'), C(GOLD, 74, 34, 8) + C(GOLD, 84, 62, 5)],
+      [P(RED, 'M8 76Q10 20 50 20Q90 20 92 76H76Q74 36 50 36Q26 36 24 76Z') + P(GOLD, 'M24 76Q26 36 50 36Q74 36 76 76H62Q60 52 50 52Q40 52 38 76Z'), P('#fff', 'M66 80Q60 66 76 68Q86 58 92 72Q100 84 86 86H70Q60 86 66 80Z')]
+    ],
+    [ /* vehicle */
+      [P(RED, 'M6 70V52L22 48 34 28H66L80 48 94 54V70Z') + C('#333', 28, 72, 11) + C('#333', 74, 72, 11), P('#dbe9ff', 'M38 34H52V48H28Z')],
+      [P(CREAM, 'M50 8V62H14Z') + P('#4a90e2', 'M8 70H92L76 90H24Z'), P(RED, 'M50 8 80 18 50 30Z')],
+      [P('#dbe9ff', 'M6 56 90 10 62 92 46 64Z'), P('none', 'M46 64 90 10')],
+      [P(CREAM, 'M50 4Q74 24 68 66H32Q26 24 50 4Z') + P(RED, 'M32 48 14 78 34 70ZM68 48 86 78 66 70Z'), P(GOLD, 'M38 68H62L54 96 50 82 42 92Z')]
+    ],
+    [ /* drinks */
+      [P('#ffb347', 'M24 28H76L66 92H34Z'), P('none', 'M52 58 68 6H84')],
+      [P('#4a90e2', 'M14 38H72V66Q70 90 43 90Q16 90 14 66Z') + P('none', 'M72 46Q94 44 92 58Q88 74 70 70'), P('none', 'M30 28Q22 18 32 8M52 28Q44 18 54 8')],
+      [P('#7ee0d0', 'M40 8H56V26Q70 34 70 48V92H26V48Q26 34 40 26Z'), P(CREAM, 'M26 54H70V74H26Z')],
+      [P(CREAM, 'M22 26H78L68 94H32Z') + P(STEM, 'M27 52H73L70 72H30Z'), P(RED, 'M16 26 20 14H80L84 26Z')]
+    ],
+    [ /* veg */
+      [P('#ff8c2e', 'M62 26Q82 40 66 54L14 92Q8 88 14 78L44 34Q52 20 62 26Z'), P(LEAF, 'M62 28Q58 6 74 6Q74 16 72 18Q90 6 94 22Q82 32 68 34Z')],
+      [P('#9b59d0', 'M64 24Q92 48 70 76Q44 102 18 86Q4 70 30 62Q46 54 46 32Z'), P(LEAF, 'M40 34 48 18 58 20 60 6 70 10 66 22 80 28 70 40 58 30Z')],
+      [P(RED, 'M30 26Q64 16 70 40Q76 78 20 94Q48 70 40 56Q18 36 30 26Z'), P(LEAF, 'M36 28Q42 14 56 18L60 6 70 10 64 22Q72 28 68 36Z')],
+      [P(GOLD, 'M50 10Q76 24 70 66Q64 88 50 94Q36 88 30 66Q24 24 50 10Z') + P('none', 'M50 16V86M38 32 62 40M36 52 64 60'), P(LEAF, 'M48 96Q10 82 16 44Q42 58 48 96Z')]
+    ],
+    [ /* stationery */
+      [P(GOLD, 'M64 8 88 32 38 82 8 92 18 62Z') + P('#333', 'M8 92 12 78 22 88Z'), P(PINK, 'M64 8 74 2Q96 14 94 24L88 32Z')],
+      [P('#4a90e2', 'M18 8H80V92H18Z') + P('none', 'M30 8V92'), P(RED, 'M56 8H70V46L63 38 56 46Z')],
+      [P('none', 'M34 62 76 8M62 62 24 14') + C(RED, 26, 76, 15) + C(RED, 70, 76, 15), C(CREAM, 26, 76, 6) + C(CREAM, 70, 76, 6)],
+      [P(CREAM, 'M8 34H92V66H8Z'), P('none', 'M22 34V52M36 34V46M50 34V52M64 34V46M78 34V52')]
+    ]
+  ];
+
+  /* look = { theme, item, plain, deg }. fade keeps the tile colour readable */
+  function picture(look, fade) {
+    var art = THEMES[look.theme][look.item];
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(' + look.deg + ' 50 50)"' +
+      ' stroke="#111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"' + (fade ? ' opacity=".7"' : '') + '>' +
+      art[0] + (look.plain ? '' : art[1]) + '</g></svg>';
+  }
+
   /* ---------- boards ---------- */
   function newBoard() {
     var n = sizeFor(S.level);
@@ -262,6 +352,21 @@
     S.base = { h: h, s: s, l: l };
     S.oddL = oddL;
     S.odd = Math.floor(rand() * n * n);
+    S.kind = kindFor(S.level);
+    /* the theme moves on every board, from a random start each round */
+    if (S.level === 1) S.themeStart = Math.floor(rand() * THEMES.length);
+    var theme = (S.themeStart + S.level - 1) % THEMES.length;
+    var count = THEMES[theme].length;
+    var item = Math.floor(rand() * count);
+    S.look = { theme: theme, item: item, plain: false, deg: 0 };
+    S.oddLook = { theme: theme, item: item, plain: false, deg: 0 };
+    if (S.kind === 'shape') {
+      S.oddLook.item = (item + 1 + Math.floor(rand() * (count - 1))) % count;
+    } else if (S.kind === 'rotate') {
+      S.oddLook.deg = Math.round(Math.max(20, 90 * Math.pow(0.95, S.level))) * (rand() < 0.5 ? -1 : 1);
+    } else if (S.kind === 'detail') {
+      S.oddLook.plain = true;
+    }
     S.boardElapsed = 0;
     S.hintShown = false;
     S.guardUntil = now() + GUARD_MS;
@@ -339,10 +444,8 @@
 
   function found() {
     var tile = (board.children || [])[S.odd];
-    var fast = S.boardElapsed <= SPEED_MS;
     S.score++;
-    if (fast) S.combo++;
-    else S.combo = 0;
+    S.combo++;
     if (S.combo > S.maxCombo) S.maxCombo = S.combo;
     if (S.combo > S.bestCombo) {
       S.bestCombo = S.combo;
@@ -351,7 +454,7 @@
     var feverNow = S.combo >= FEVER_AT;
     var enteredFever = feverNow && !S.fever;
     S.fever = feverNow;
-    if (!S.finest || S.gap < S.finest) S.finest = S.gap;
+    if (S.kind === 'color' && (!S.finest || S.gap < S.finest)) S.finest = S.gap;
     if (S.n > S.biggest) S.biggest = S.n;
 
     var bonus = S.score % BONUS_EVERY === 0;
@@ -495,11 +598,21 @@
   }
 
   /* ---------- input ---------- */
-  board.addEventListener('click', function (e) {
+  function boardTap(e) {
     var el = e.target;
     while (el && el !== board && !(el.getAttribute && el.getAttribute('data-i') !== null)) el = el.parentNode;
     if (!el || el === board) return;
     tap(parseInt(el.getAttribute('data-i'), 10));
+  }
+  /* answer on touch-down; 'click' is left for the keyboard (detail 0) */
+  var hasPointer = typeof window !== 'undefined' && typeof window.PointerEvent === 'function';
+  if (hasPointer) {
+    board.addEventListener('pointerdown', function (e) {
+      if (e.isPrimary !== false && !e.button) boardTap(e);
+    });
+  }
+  board.addEventListener('click', function (e) {
+    if (!hasPointer || !e.detail) boardTap(e);
   });
 
   startBtn.addEventListener('click', function () {
@@ -574,7 +687,7 @@
     }
     scoreNow.textContent = String(S.score);
     levelVal.textContent = t('level', { n: S.level });
-    diffVal.textContent = t('diff', { d: oneDecimal(S.gap) });
+    diffVal.textContent = t('kind.' + (S.kind || 'color'));
   }
 
   function renderBoard() {
@@ -594,7 +707,9 @@
       tile.className = 'tile';
       tile.setAttribute('data-i', String(i));
       tile.setAttribute('aria-label', t('a11y.tile', { r: Math.floor(i / n) + 1, c: (i % n) + 1 }));
-      tile.style.background = i === S.odd ? oddColor : baseColor;
+      tile.style.background = (i === S.odd && S.kind === 'color') ? oddColor : baseColor;
+      var look = i === S.odd ? S.oddLook : S.look;
+      tile.innerHTML = picture(look, S.kind === 'color');
       board.appendChild(tile);
     }
     board.classList.remove('is-new');
@@ -823,6 +938,7 @@
     get score() { return S.score; },
     get n() { return S.n; },
     get odd() { return S.odd; },
+    get kind() { return S.kind; },
     get gap() { return Math.round(S.gap * 100) / 100; },
     get base() { return S.base ? { h: S.base.h, s: S.base.s, l: S.base.l } : null; },
     get oddL() { return S.oddL; },

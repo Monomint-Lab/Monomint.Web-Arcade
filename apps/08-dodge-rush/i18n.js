@@ -1,4 +1,4 @@
-/* MonoMint · NO.08 닷지 러시 — KO/EN dictionary (v1.3.0)
+/* MonoMint · NO.08 닷지 러시 — KO/EN dictionary (v1.5.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -10,6 +10,13 @@ window.MM_I18N = {
     'meta.appleTitle': '닷지 러시',
 
     'a11y.portal': 'MonoMint 포털로 이동',
+    'open.label': '닷지 러시 오프닝',
+    'open.title': '닷지 러시',
+    'open.sub': '차선은 늘고, 속도는 빨라진다.',
+    'open.note': '3차선 → 4차선 → 5차선 · 스치면 그레이즈 · 8연속 FEVER',
+    'open.start': '시작하기',
+    'open.never': '다시 안 보기',
+    'open.skip': '건너뛰기',
     'a11y.soundOff': '소리 끄기',
     'a11y.soundOn': '소리 켜기',
     'a11y.pause': '일시정지',
@@ -60,6 +67,7 @@ window.MM_I18N = {
     'result.graze': '그레이즈 {n}회',
     'result.newBest': 'NEW BEST',
     'result.best': '최고 {best}',
+    'result.gap': '· 최고까지 {gap}점 남음',
     'grade.s.tag': 'S',
     'grade.s.name': '전설의 조종사',
     'grade.a.tag': 'A',
@@ -95,6 +103,13 @@ window.MM_I18N = {
     'meta.appleTitle': 'Dodge Rush',
 
     'a11y.portal': 'Go to the MonoMint portal',
+    'open.label': 'Dodge Rush opening',
+    'open.title': 'Dodge Rush',
+    'open.sub': 'More lanes, more speed.',
+    'open.note': '3 lanes → 4 → 5 · graze for bonus · 8 grazes → FEVER',
+    'open.start': 'Start',
+    'open.never': "Don't show again",
+    'open.skip': 'Skip',
     'a11y.soundOff': 'Turn sound off',
     'a11y.soundOn': 'Turn sound on',
     'a11y.pause': 'Pause',
@@ -145,6 +160,7 @@ window.MM_I18N = {
     'result.graze': 'Grazes {n}',
     'result.newBest': 'NEW BEST',
     'result.best': 'Best {best}',
+    'result.gap': '· {gap} pts off your best',
     'grade.s.tag': 'S',
     'grade.s.name': 'Legendary pilot',
     'grade.a.tag': 'A',

@@ -9,6 +9,7 @@ import json
 import shutil
 import tempfile
 import unittest
+import urllib.error
 from datetime import datetime
 from pathlib import Path
 from unittest import mock
@@ -318,6 +319,162 @@ class QuietInbox(unittest.TestCase):
         with mock.patch.object(sitecheck, "command", return_value="점검 정상") as cmd:
             self.assertEqual(tg_bot.dispatch("/sitecheck salary"), "점검 정상")
         cmd.assert_called_once_with("salary")
+
+
+# 아래는 sitecheck.py가 직접 갖게 된 확인·추출 함수의 시험(네트워크 없음).
+
+GOOD_HTML = """<!doctype html>
+<html lang="ko">
+<head>
+  <title>닷지 러시 — 세 차선 피하기 게임</title>
+  <meta name="description" content="세 차선에서 장벽을 피하는 한 손 게임입니다. 구슬과 실드를 모아 점수를 올리고 최고 기록에 도전하세요.">
+  <meta property="og:title" content="닷지 러시">
+  <meta property="og:description" content="한 손 회피 게임">
+  <meta property="og:image" content="/og.png">
+  <link rel="canonical" href="https://example.com/game/">
+  <script>var secret = "스크립트는 본문이 아니다";</script>
+  <style>.a{color:red}</style>
+</head>
+<body>
+  <h1>닷지 러시</h1>
+  <p>세 차선을 탭으로 옮겨 장벽을 피합니다. 구슬을 먹으면 점수가 오르고, 실드는 장벽 하나를 부숩니다.</p>
+  <p>오늘 점수를 복사해서 친구와 비교해 보세요. 할수있다는 마음으로 다시 도전하세요.</p>
+  <img src="a.png" alt="게임 화면">
+  <img src="b.png">
+</body>
+</html>"""
+
+
+class FakeResp:
+    def __init__(self, status=200, body=b""):
+        self.status = status
+        self._body = body
+
+    def read(self):
+        return self._body
+
+    def getcode(self):
+        return self.status
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+class CheckUrlTest(unittest.TestCase):
+    def test_ok(self):
+        with mock.patch.object(sitecheck.urllib.request, "urlopen", return_value=FakeResp(200)):
+            self.assertTrue(sitecheck.check_url("https://example.com")["ok"])
+
+    def test_head_405_falls_back_to_get(self):
+        methods = []
+
+        def fake(req, timeout=None):
+            methods.append(req.get_method())
+            if req.get_method() == "HEAD":
+                raise urllib.error.HTTPError(req.full_url, 405, "Method Not Allowed", {}, None)
+            return FakeResp(200)
+
+        with mock.patch.object(sitecheck.urllib.request, "urlopen", side_effect=fake):
+            rep = sitecheck.check_url("https://example.com")
+        self.assertTrue(rep["ok"])
+        self.assertEqual(methods, ["HEAD", "GET"])
+
+    def test_head_error_codes_fall_back_to_get(self):
+        # 1220-136: HEAD만 404·403·5xx로 막는 정상 링크는 GET 200이면 정상
+        for head_code in (404, 403, 500, 503):
+            methods = []
+
+            def fake(req, timeout=None):
+                methods.append(req.get_method())
+                if req.get_method() == "HEAD":
+                    raise urllib.error.HTTPError(req.full_url, head_code, "HEAD blocked", {}, None)
+                return FakeResp(200)
+
+            with mock.patch.object(sitecheck.urllib.request, "urlopen", side_effect=fake):
+                rep = sitecheck.check_url("https://example.com/%d" % head_code)
+            self.assertTrue(rep["ok"], head_code)
+            self.assertEqual((rep["status"], methods), (200, ["HEAD", "GET"]))
+
+    def test_head_and_get_404_is_still_bad(self):
+        def fake(req, timeout=None):
+            raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+
+        with mock.patch.object(sitecheck.urllib.request, "urlopen", side_effect=fake):
+            rep = sitecheck.check_url("https://example.com/gone")
+        self.assertFalse(rep["ok"])
+        self.assertEqual(rep["status"], 404)
+
+    def test_404_and_500_are_bad(self):
+        for code in (404, 500):
+            with mock.patch.object(sitecheck.urllib.request, "urlopen",
+                                   return_value=FakeResp(code)):
+                rep = sitecheck.check_url("https://example.com/%d" % code)
+            self.assertEqual(rep["status"], code)
+            self.assertFalse(rep["ok"])
+
+    def test_connection_error_is_bad_not_raised(self):
+        with mock.patch.object(sitecheck.urllib.request, "urlopen",
+                               side_effect=urllib.error.URLError("connection refused")):
+            rep = sitecheck.check_url("https://example.com")
+        self.assertFalse(rep["ok"])
+        self.assertEqual(rep["status"], 0)
+        self.assertIn("refused", rep["error"])
+
+    def test_empty_url(self):
+        self.assertFalse(sitecheck.check_url("")["ok"])
+
+
+class SitemapTest(unittest.TestCase):
+    def test_urlset(self):
+        body = b'<?xml version="1.0"?><urlset><url><loc>https://a/1</loc></url><url><loc>https://a/2</loc></url></urlset>'
+        with mock.patch.object(sitecheck.urllib.request, "urlopen", return_value=FakeResp(200, body)):
+            self.assertEqual(sitecheck.sitemap_urls("https://a/sitemap.xml"), ["https://a/1", "https://a/2"])
+
+    def test_sitemapindex_is_followed(self):
+        index = b"<sitemapindex><sitemap><loc>https://a/s1.xml</loc></sitemap></sitemapindex>"
+        child = b"<urlset><url><loc>https://a/page</loc></url></urlset>"
+
+        def fake(req, timeout=None):
+            return FakeResp(200, index if req.full_url.endswith("index.xml") else child)
+
+        with mock.patch.object(sitecheck.urllib.request, "urlopen", side_effect=fake):
+            self.assertEqual(sitecheck.sitemap_urls("https://a/index.xml"), ["https://a/page"])
+
+    def test_unreadable_sitemap_raises(self):
+        with mock.patch.object(sitecheck.urllib.request, "urlopen", side_effect=OSError("boom")):
+            with self.assertRaises(sitecheck.SitemapError):
+                sitecheck.sitemap_urls("https://a/sitemap.xml")
+
+
+class HtmlTest(unittest.TestCase):
+    def test_text_drops_script_style_and_tags(self):
+        text = sitecheck.html_text(GOOD_HTML)
+        self.assertIn("장벽을 피합니다", text)
+        self.assertNotIn("스크립트는 본문이 아니다", text)
+        self.assertNotIn("color:red", text)
+        self.assertNotIn("<p>", text)
+
+    def test_text_is_capped(self):
+        self.assertLessEqual(len(sitecheck.html_text("<p>" + "가" * 9000 + "</p>")), sitecheck.MAX_TEXT_CHARS)
+
+    def test_meta_is_collected(self):
+        meta = sitecheck.html_meta(GOOD_HTML)
+        self.assertEqual(meta["title"], "닷지 러시 — 세 차선 피하기 게임")
+        self.assertIn("한 손 게임", meta["description"])
+        self.assertEqual(meta["lang"], "ko")
+        self.assertEqual(meta["h1"], ["닷지 러시"])
+        self.assertEqual(meta["images"], 2)
+        self.assertEqual(meta["img_missing_alt"], 1)
+        self.assertTrue(meta["og"]["og:title"])
+        self.assertTrue(meta["canonical"])
+
+    def test_entities_are_decoded(self):
+        meta = sitecheck.html_meta("<html><head><title>A &amp; B</title></head><body><h1>가 &lt;b&gt;</h1></body></html>")
+        self.assertEqual(meta["title"], "A & B")
+        self.assertEqual(meta["h1"], ["가 <b>"])
 
 
 if __name__ == "__main__":

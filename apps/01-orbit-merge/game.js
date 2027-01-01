@@ -67,7 +67,8 @@
   var FEVER_MS = 7000;
   var FEVER_PER_MERGE = 0.10;
   var CHAIN_SHOW_MS = 1500;
-  var HOLD_CHARGES = 3;         // core holds per run: a bad draw becomes a choice
+  var UNDO_CHARGES = 3;         // one-step undos per run
+  var END_DELAY_MS = 250;       // let the second lamp light before the result (v1.20.1: 700 → 250)
   var DANGER_ROWS = ROWS - 1;   // a column this tall is one drop from full
   var MAX_FULL_COLS = 2;        // this many columns full to the ceiling end the run
 
@@ -193,6 +194,30 @@
     }
   })();
 
+  /* 2026-12-31 — 밤하늘 장식 (순수 시각). 고정 시드 PRNG로 한 번만 만들어 두어
+     매번 같은 밤하늘이 나오고, 일일 챌린지의 S.rng는 건드리지 않는다. 좌표는
+     G.w/G.h에 대한 비율이라 리사이즈에도 그대로 맞는다. 별 구슬(코어) 가시성이
+     최우선이라 별가루는 작고 어둡게, 성운은 아주 옅게만 깐다. */
+  var SKY = (function () {
+    var r = mulberry32(0x0b17a11);
+    var stars = [];
+    var i;
+    for (i = 0; i < 78; i++) {
+      var big = i < 7;
+      stars.push({
+        x: r(),
+        y: r(),
+        s: big ? 0.9 + r() * 0.5 : 0.35 + r() * 0.65,
+        a: big ? 0.5 + r() * 0.28 : 0.16 + r() * 0.32,
+        sp: 0.0006 + r() * 0.0016,
+        ph: r() * Math.PI * 2,
+        big: big,
+        hue: r()
+      });
+    }
+    return { stars: stars };
+  })();
+
   /* level → palette. Original neon set, no brand colours. */
   var LEVELS = [null,
     { a: '#a6f7ff', b: '#0b566e', g: '#39d9ff' },
@@ -217,10 +242,8 @@
   var chainEl = document.getElementById('chain');
   var feverEl = document.getElementById('fever');
   var soundBtn = document.getElementById('sound');
-  var holdBtn = document.getElementById('holdBtn');
-  var holdChip = document.getElementById('holdChip');
-  var holdLvEl = document.getElementById('holdLv');
-  var holdUsesEl = document.getElementById('holdUses');
+  var undoBtn = document.getElementById('undoBtn');
+  var undoTextEl = document.getElementById('undoText');
   var nx1El = document.getElementById('nx1');
   var nx2El = document.getElementById('nx2');
   var nextLv1El = document.getElementById('nextLv1');
@@ -304,9 +327,9 @@
     rng: null,           // seeded PRNG for the daily challenge, null = Math.random
     current: 1,
     queue: [1, 1],       // the next two cores; index 0 drops first
-    hold: null,          // core parked in the hold slot
-    holdLeft: HOLD_CHARGES,
-    holdLocked: false,   // the current core was already swapped once
+    undo: null,          // the board as it was before the last drop
+    undoLeft: UNDO_CHARGES,
+    endAt: 0,            // S.t at which a closed board shows the result
     dangerOn: false,     // ceiling warning already shown on this climb
     aim: 2,
     fall: null,          // { col, lvl, row, t0, dur, slam, p0, slamT0 } while a core is in the air
@@ -587,12 +610,16 @@
     return h >>> 0;
   }
   function mulberry32(a) {
-    return function () {
+    var f = function () {
       a = (a + 0x6D2B79F5) | 0;
       var t = Math.imul(a ^ (a >>> 15), 1 | a);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
+    /* v1.18.0 — undo rewinds the daily draw as well. */
+    f.get = function () { return a; };
+    f.set = function (v) { a = v; };
+    return f;
   }
   function dailyTarget(key) {
     return DAILY_TARGETS[hashSeed(key) % DAILY_TARGETS.length];
@@ -721,25 +748,12 @@
        them. The ladder then takes whatever width is left, stepping its chip
        diameter down instead of letting either end collide with it. */
     var fsR = Math.round(clamp(G.codexH * 0.4, 8, 10));
-    var fsF = Math.round(clamp(G.codexH * 0.42, 8, 10));
     var riseW = Math.round(stripTextWidth(t('canvas.riseWide'), fsR) + fsR * 1.35);
-    var fullLabel = t('canvas.fullLong') + '2/2';
-    var fullW = Math.round(stripTextWidth(fullLabel, fsF) + fsF * 1.45);
+    var lampR = Math.round(clamp(G.codexH * 0.24, 4, 6));
+    var fullW = Math.ceil(lampR * 4.7);
 
     var perD = MAX_LEVEL * 1.62 + 1.04;   // ladder width = d * perD
     var room = G.w - STRIP_PAD * 2 - riseW - fullW - STRIP_GAP * 2;
-
-    /* A very narrow viewport (280-300px with large system text): shorten the
-       full-column label and step its type down a notch before the ladder is
-       allowed to shrink below a readable chip. */
-    var compact = false;
-    if (room / perD < CODEX_MIN_D) {
-      compact = true;
-      fullLabel = t('canvas.fullShort') + '2/2';
-      fsF = Math.max(8, fsF - 1);
-      fullW = Math.round(stripTextWidth(fullLabel, fsF) + fsF * 1.35);
-      room = G.w - STRIP_PAD * 2 - riseW - fullW - STRIP_GAP * 2;
-    }
 
     var d = Math.max(CODEX_MIN_D, Math.min(clamp(G.codexH * 0.6, 12, 17), room / perD));
     var gap = d * 0.62;
@@ -759,7 +773,7 @@
     chips.push({ lvl: MAX_LEVEL, x: left + MAX_LEVEL * (d + gap) + burstD / 2, y: cy, r: burstD / 2, burst: true });
     G.codex = {
       h: G.codexH, y: cy, d: d, w: w, left: left, chips: chips,
-      riseW: riseW, fullW: fullW, fsR: fsR, fsF: fsF, fullCompact: compact
+      riseW: riseW, fullW: fullW, fsR: fsR, lampR: lampR
     };
   }
 
@@ -850,6 +864,8 @@
     S.aim = Math.floor(COLS / 2);
     S.run = { bestChain: 0, bursts: 0 };
     S.drops = 0;
+    S.playSec = 0;
+    S.clearSec = 0;
     S.current = rollLevel();
     S.queue = [rollLevel(), rollLevel()];
     S.fall = null;
@@ -857,9 +873,9 @@
     S.multis = 0;
     S.maxLvl = 1;
     stage.classList.remove('is-fever');
-    S.hold = null;
-    S.holdLeft = HOLD_CHARGES;
-    S.holdLocked = false;
+    S.undo = null;
+    S.undoLeft = UNDO_CHARGES;
+    S.endAt = 0;
     S.dangerOn = false;
     S.fullCols = 0;
     S.riseIn = risePeriod();
@@ -998,7 +1014,7 @@
     if (shareOutEl) { shareOutEl.classList.add('hidden'); shareOutEl.value = ''; }
     /* Guard against the last fast tap landing on "다시 하기" and skipping the score. */
     overScr.style.pointerEvents = 'none';
-    setTimeout(function () { overScr.style.pointerEvents = ''; }, 700);
+    setTimeout(function () { overScr.style.pointerEvents = ''; }, END_DELAY_MS);
     updateHud();
     if (window.Sfx) {
       /* The music leaves the result screen immediately; the game-over jingle
@@ -1056,11 +1072,11 @@
 
     var streak = currentStreak();
     if (cleared) {
-      var st = loadJSON(KEY_STREAK) || { last: '', count: 0 };
-      if (st.last === run.date) { streak = Math.max(1, st.count || 0); }
-      else if (st.last === yesterdayKey()) { streak = (st.count || 0) + 1; }
-      else { streak = 1; }
-      saveJSON(KEY_STREAK, { last: run.date, count: streak });
+      /* 1223-33: the day before the run's own date, so a run that crosses
+         midnight keeps yesterday's streak going. */
+      var next = Rules.streakAfter(loadJSON(KEY_STREAK), run.date);
+      streak = next.count;
+      saveJSON(KEY_STREAK, next);
     }
 
     paintDailyResult();
@@ -1074,15 +1090,15 @@
          clear is legible from the HUD and not only from the number colour. */
       var cleared = !!(S.dailyRun && S.score >= S.dailyRun.target);
       scoreLabelEl.textContent = S.dailyRun
-        ? (cleared ? '\u2713 CLEAR / ' + fmt(S.dailyRun.target)
-                   : 'SCORE / ' + fmt(S.dailyRun.target))
-        : 'SCORE';
+        ? (cleared ? '\u2713 ' + t('hud.clear') + ' / ' + fmt(S.dailyRun.target)
+                   : t('hud.score') + ' / ' + fmt(S.dailyRun.target))
+        : t('hud.score');
       scoreLabelEl.classList.toggle('is-clear', cleared);
       scoreLabelEl.classList.toggle('is-tight', !!S.dailyRun);
     }
     scoreEl.classList.toggle('is-goal', !!(S.dailyRun && S.score >= S.dailyRun.target));
     bestEl.textContent = fmt(Math.max(S.best, S.score));
-    chainEl.textContent = 'COMBO \u00d7' + (S.chain >= 2 ? Math.min(S.chain, 9) : 0);
+    chainEl.textContent = t('hud.combo') + ' \u00d7' + (S.chain >= 2 ? Math.min(S.chain, 9) : 0);
     chainEl.classList.toggle('is-on', S.chain >= 2);
     feverEl.style.width = Math.round(S.feverGauge * 100) + '%';
     feverEl.classList.toggle('is-full', S.feverActive);
@@ -1156,17 +1172,17 @@
     if (nextLv2El) { nextLv2El.textContent = String(q[1]); }
     paintChip(nx1El, q[0], false);
     paintChip(nx2El, q[1], false);
-    if (holdLvEl) { holdLvEl.textContent = S.hold ? String(S.hold) : '\u2013'; }
-    paintChip(holdChip, S.hold, !S.hold);
-    if (holdUsesEl) { holdUsesEl.textContent = t('tray.holdUses', { n: S.holdLeft }); }
-    if (holdBtn) {
+    if (undoTextEl) { undoTextEl.textContent = t('tray.undo', { n: S.undoLeft }); }
+    if (undoBtn) {
       var playing = S.mode === 'playing';
-      var locked = playing && S.holdLocked;
-      var out = S.holdLeft <= 0;
-      var air = !!S.fall;
-      holdBtn.disabled = !playing || out || locked || air;
-      holdBtn.classList.toggle('is-locked', (locked || air) && !out);
-      holdBtn.setAttribute('aria-label', t('a11y.hold', { n: S.holdLeft }));
+      var adUndo = canUndoAd();
+      var none = !S.undo || (S.undoLeft <= 0 && !adUndo);
+      undoBtn.disabled = !playing || none || !!S.fall || !!S.endAt || !!S.reward;
+      undoBtn.setAttribute('aria-label', t('a11y.undo', { n: S.undoLeft }));
+      if (adUndo) {
+        if (undoTextEl) { undoTextEl.textContent = t('tray.undoAd'); }
+        undoBtn.setAttribute('aria-label', t('a11y.undoAd'));
+      }
     }
   }
 
@@ -1176,7 +1192,7 @@
     S.feverGauge = 1;
     feverEl.classList.add('is-full');
     stage.classList.add('is-fever');
-    addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.42, 'FEVER', '#ffe08a', 26, true);
+    addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.42, t('fx.fever'), '#ffe08a', 26, true);
     S.flash = 0.4;
     if (window.Sfx) {
       Sfx.fever();
@@ -1302,7 +1318,7 @@
     addFloat(tx, ty - G.cell * 0.6, '+' + fmt(pts), '#ffffff', 20 + lvl, false, LEVELS[newLvl].g);
     addFloat(
       tx, ty - G.cell * 1.06,
-      kind === 'triple' ? 'TRIPLE MERGE \u00d72' : 'DOUBLE MERGE +50%',
+      kind === 'triple' ? t('fx.triple') : t('fx.double'),
       '#ffe08a', 16, true
     );
     addRing(tx, ty, '#ffe08a', G.cell * (1.15 + n * 0.28), 2.4);
@@ -1337,7 +1353,7 @@
         if (S.lastMerge) { punch(Rules.impact('chain', chain), S.lastMerge.x, S.lastMerge.y); }
         if (chain >= 3 && S.lastMerge) {
           var step = Math.min(chain, 9);
-          addFloat(S.lastMerge.x, S.lastMerge.y - G.cell * 0.64, '\u00d7' + step + ' COMBO', '#ffe6a0', 14 + step * 1.4, true);
+          addFloat(S.lastMerge.x, S.lastMerge.y - G.cell * 0.64, '\u00d7' + step + ' ' + t('hud.combo'), '#ffe6a0', 14 + step * 1.4, true);
           addRing(S.lastMerge.x, S.lastMerge.y, '#ffe6a0', G.cell * (2.0 + step * 0.12), 2.2);
           S.shake = Math.max(S.shake, 2 + step * 0.8);
         }
@@ -1411,10 +1427,10 @@
   function drop() {
     if (S.mode !== 'playing' || S.paused) { return; }
     if (S.fall) { slam(); return; }
+    if (S.endAt) { return; }
     var c = S.aim;
     if (S.cols[c].length >= ROWS) {
       S.shake = Math.max(S.shake, 6);
-      addFloat(colX(c), G.gy + G.cell * 0.7, 'FULL', '#ff6b7a', 15);
       if (window.Sfx) { Sfx.blocked(); }
       return;
     }
@@ -1430,8 +1446,8 @@
       dur = Math.round(clamp(FALL_MIN_MS + (ROWS - row) * FALL_CELL_MS, FALL_MIN_MS, FALL_MAX_MS));
     }
 
+    S.undo = takeSnapshot();
     S.fall = { col: c, lvl: S.current, row: row, t0: S.t, dur: dur, slam: false, p0: 0, slamT0: 0 };
-    S.holdLocked = false;
     if (window.Sfx) { Sfx.drop(); }
 
     /* The launcher and NEXT tray move on right away so the player can line up
@@ -1508,7 +1524,7 @@
     var ph = phaseOf(S.score);
     if (ph > S.phase) {
       S.phase = ph;
-      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.34, 'PHASE ' + (ph + 1), '#ffe6a0', 22, true);
+      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.34, t('fx.phase', { n: ph + 1 }), '#ffe6a0', 22, true);
       S.flash = Math.max(S.flash, 0.3);
       if (window.Sfx) { Sfx.phase(); }
     }
@@ -1522,14 +1538,15 @@
        below the ceiling keeps the run alive. */
     var fullNow = fullCols();
     if (fullNow > S.fullCols) {
-      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.2,
-        t('canvas.full', { n: fullNow, max: MAX_FULL_COLS }), '#ffc0c9', 16, true);
       if (window.Sfx && Sfx.warn) { Sfx.warn(); }
     }
     var fullBefore = S.fullCols;
     S.fullCols = fullNow;
     S.boardRev += 1;
-    if (fullNow >= MAX_FULL_COLS) { if (!offerRevive()) { gameOver(); } return; }
+    if (fullNow >= MAX_FULL_COLS) {
+      if (!offerRevive()) { S.endAt = S.t + END_DELAY_MS; updateTray(); }
+      return;
+    }
     if (fullNow > fullBefore && offerRescue()) { return; }
 
     /* v1.6.2 — the floor pushes up every few drops. The countdown is spent
@@ -1567,7 +1584,7 @@
     pointerDown = false;
     activePointerId = null;
     var revive = kind === 'revive';
-    if (rescueEyebrow) { rescueEyebrow.textContent = revive ? 'CONTINUE?' : 'RESCUE'; }
+    if (rescueEyebrow) { rescueEyebrow.textContent = t(revive ? 'fx.continue' : 'fx.rescue'); }
     setKey(rescueTitleEl, revive ? 'revive.title' : 'rescue.title');
     setKey(rescueSubEl, revive ? 'revive.sub' : 'rescue.sub');
     setKey(rescueSkipBtn, revive ? 'revive.skip' : 'rescue.skip');
@@ -1654,12 +1671,12 @@
       for (var c = 0; c < COLS; c++) {
         if (S.cols[c].length >= ROWS - 2) { clearTop(c, 3); }
       }
-      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.3, 'REVIVE', '#ffe6a0', 22, true);
+      addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.3, t('fx.revive'), '#ffe6a0', 22, true);
     } else if (kind === 'bomb') {
       S.boost.bomb = 0;
       var tc = tallestCol();
       clearTop(tc, 3);
-      addFloat(colX(tc), G.gy + G.gridH * 0.3, 'BOMB', '#ffc0c9', 20, true);
+      addFloat(colX(tc), G.gy + G.gridH * 0.3, t('fx.bomb'), '#ffc0c9', 20, true);
       if (window.Sfx && Sfx.burst) { Sfx.burst(); }
     } else if (kind === 'swap') {
       S.boost.swap = Math.max(0, S.boost.swap - 1);
@@ -1669,7 +1686,7 @@
       var top = S.cols[sc][S.cols[sc].length - 1];
       S.current = top ? top.lvl : rollLevel();
       S.aim = sc;
-      addFloat(colX(sc), G.launchY - G.cell * 0.08, 'SWAP', '#ffe6a0', 16, true);
+      addFloat(colX(sc), G.launchY - G.cell * 0.08, t('fx.swap'), '#ffe6a0', 16, true);
       if (window.Sfx && Sfx.hold) { Sfx.hold(); }
     }
     settleAfterReward();
@@ -1678,6 +1695,7 @@
   /* One sheet at a time: the card steps aside while the ad sheet is open and
      comes back if the ad was not finished, so nothing is lost by a miss. */
   function takeReward(kind) {
+    S.undo = null;
     var h = HOOKS[kind];
     rescueScr.classList.add('hidden');
     MMAdGate.offer({
@@ -1711,29 +1729,78 @@
     });
   }
 
-  /* Park the falling core in the hold slot, or take the parked one back.
-     A run gets HOLD_CHARGES swaps and one core cannot be swapped twice in a
-     row — the same once-per-piece rule Tetris uses, so an unwanted draw is
-     deferred by a decision instead of rerolled for free. */
-  function useHold() {
-    if (S.mode !== 'playing' || S.paused || S.fall) { return; }
-    if (S.holdLeft <= 0 || S.holdLocked) {
-      if (window.Sfx) { Sfx.blocked(); }
-      return;
-    }
-    var outgoing = S.current;
-    if (S.hold == null) {
-      S.hold = outgoing;
-      S.current = S.queue.shift();
-      S.queue.push(rollLevel());
-    } else {
-      S.current = S.hold;
-      S.hold = outgoing;
-    }
-    S.holdLeft -= 1;
-    S.holdLocked = true;
+  /* v1.18.0 — one-step undo. drop() keeps a copy of everything a landing can
+     change (board, score, draw, countdown), and undo puts it back. Restoring
+     the queue and the seeded generator means the same cores come again, so it
+     is a way to re-aim, not to reroll. */
+  var UNDO_KEYS = ['score', 'chain', 'current', 'riseIn', 'drops', 'maxLvl', 'fullCols',
+    'phase', 'multis', 'dangerOn', 'feverGauge', 'feverActive'];
+  function takeSnapshot() {
+    var snap = {
+      cols: S.cols.map(function (col) { return col.map(function (k) { return k.lvl; }); }),
+      queue: S.queue.slice(),
+      run: { bestChain: S.run.bestChain, bursts: S.run.bursts },
+      rng: S.rng ? S.rng.get() : null,
+      chainAge: S.t - S.chainAt,
+      feverLeft: S.feverUntil - S.t
+    };
+    UNDO_KEYS.forEach(function (k) { snap[k] = S[k]; });
+    return snap;
+  }
+
+  /* v1.19.0 — rewarded-ad slot for a spent undo. Only the hook: no SDK, and
+     with no provider in MMAdGate the button stays disabled as before. Normal
+     runs only, once per run. The reward is one more undo of the kept drop. */
+  var UNDO_AD = { placement: 'undo', limit: 1, give: { ko: '되돌리기 1번', en: 'one undo' } };
+  function canUndoAd() {
+    return !!(window.MMAdGate && !S.dailyRun && S.undo && S.undoLeft <= 0 &&
+      MMAdGate.available(APP_ID, UNDO_AD.placement, UNDO_AD.limit));
+  }
+  function offerUndoAd() {
+    S.reward = 'undo';
+    S.paused = true;
+    pointerDown = false;
+    activePointerId = null;
+    MMAdGate.offer({
+      app: APP_ID, placement: UNDO_AD.placement, limit: UNDO_AD.limit, give: UNDO_AD.give,
+      onClose: function (result) {
+        if (S.reward !== 'undo') { return; }    // the run was restarted meanwhile
+        if (result === 'rewarded') { S.undoLeft += 1; }
+        closeReward();
+      }
+    });
+  }
+
+  function useUndo() {
+    var snap = S.undo;
+    if (S.mode !== 'playing' || S.paused || S.fall || S.endAt || S.reward) { return; }
+    if (!snap) { return; }
+    if (S.undoLeft <= 0) { if (canUndoAd()) { offerUndoAd(); } return; }
+    UNDO_KEYS.forEach(function (k) { S[k] = snap[k]; });
+    S.cols = snap.cols.map(function (col) {
+      return col.map(function (lvl) { return { lvl: lvl, t0: -9999, pop: false }; });
+    });
+    S.queue = snap.queue.slice();
+    S.run = { bestChain: snap.run.bestChain, bursts: snap.run.bursts };
+    if (S.rng) { S.rng.set(snap.rng); }
+    S.chainAt = S.t - snap.chainAge;
+    S.feverUntil = S.t + snap.feverLeft;
+    S.undo = null;
+    S.undoLeft -= 1;
+    S.boardRev += 1;
+    S.particles.length = 0;
+    S.floats.length = 0;
+    S.rings.length = 0;
+    S.lastMerge = null;
+    S.lastMulti = null;
+    S.shake = 0;
+    S.hitStop = 0;
+    S.flash = 0;
+    feverEl.style.width = (S.feverGauge * 100) + '%';
+    feverEl.classList.toggle('is-full', S.feverActive);
+    stage.classList.toggle('is-fever', S.feverActive);
+    if (window.Sfx && Sfx.setBgmFever) { Sfx.setBgmFever(S.feverActive); }
     AIM_FB.sig = '';
-    addFloat(colX(S.aim), G.launchY - G.cell * 0.08, 'HOLD', '#ffe6a0', 14, true);
     vibrate(8);
     if (window.Sfx && Sfx.hold) { Sfx.hold(); }
     updateHud();
@@ -1834,20 +1901,6 @@
           ctx.stroke();
           ctx.restore();
         }
-
-        /* The mark inside the cell the next core would fill. */
-        var mark = match ? '!!' : '!';
-        var mfs = Math.round(G.cell * 0.32);
-        ctx.save();
-        ctx.font = '900 ' + mfs + 'px ui-sans-serif, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.lineWidth = Math.max(2, mfs * 0.2);
-        ctx.strokeStyle = 'rgba(26,8,12,.72)';
-        ctx.strokeText(mark, x + G.cell / 2, top + G.cell * 0.54);
-        ctx.fillStyle = match ? 'rgba(255,196,206,.98)' : 'rgba(255,226,186,.98)';
-        ctx.fillText(mark, x + G.cell / 2, top + G.cell * 0.54);
-        ctx.restore();
       }
     }
   }
@@ -2005,7 +2058,7 @@
     var cx = G.gx + G.gridW / 2;
     var cy = G.gy + G.gridH * 0.28;
     bestWrap.classList.add('is-record');
-    addFloat(cx, cy, 'NEW BEST!', '#ffe08a', 24, true);
+    addFloat(cx, cy, t('fx.newBest'), '#ffe08a', 24, true);
     addRing(cx, cy, '#ffe08a', G.cell * 1.9, 2.2);
     burst(cx, cy + G.cell * 0.35, '#ffe08a', 26);
     burst(cx - G.cell * 0.9, cy + G.cell * 0.7, '#fff3c4', 10);
@@ -2023,7 +2076,7 @@
   function onDailyClear(justNewBest) {
     var cx = G.gx + G.gridW / 2;
     var cy = G.gy + G.gridH * (justNewBest ? 0.4 : 0.3);
-    addFloat(cx, cy, 'DAILY CLEAR!', '#ffc93c', 23, true);
+    addFloat(cx, cy, t('fx.dailyClear'), '#ffc93c', 23, true);
     addRing(cx, cy, '#ffc93c', G.cell * 2.1, 2.2);
     burst(cx - G.cell * 0.85, cy + G.cell * 0.55, '#ffc93c', 12);
     burst(cx + G.cell * 0.85, cy + G.cell * 0.55, '#ffe6a0', 12);
@@ -2075,7 +2128,8 @@
       life: rand(0.18, 0.36),
       max: 0.36,
       size: rand(1.35, 3.3),
-      color: Math.random() < 0.34 ? '#ffffff' : L.a
+      color: Math.random() < 0.34 ? '#ffffff' : L.a,
+      star: Math.random() < 0.4
     });
   }
 
@@ -2117,6 +2171,7 @@
    * Update
    * ------------------------------------------------------------------ */
   function update(dt) {
+    if (S.endAt && S.t >= S.endAt) { S.endAt = 0; gameOver(); }
     S.shake = Math.max(0, S.shake - dt * 26);
     S.flash = Math.max(0, S.flash - dt * 2.2);
     updateBoardLabel();
@@ -2130,12 +2185,12 @@
     if (S.mode === 'playing' && S.fall && !calm()) { emitFallSparks(dt); }
 
     if (S.mode === 'playing') {
+      S.playSec += dt;
       aimFeedback();
       var topNow = tallest();
       if (topNow >= DANGER_ROWS) {
         if (!S.dangerOn) {
           S.dangerOn = true;
-          addFloat(G.gx + G.gridW / 2, G.gy + G.gridH * 0.16, t('canvas.danger'), '#ff8b98', 17, true);
           vibrate(18);
           if (window.Sfx && Sfx.warn) { Sfx.warn(); }
         }
@@ -2150,6 +2205,7 @@
       }
       if (S.dailyRun && !S.dailyCleared && S.score >= S.dailyRun.target) {
         S.dailyCleared = true;
+        S.clearSec = S.playSec;
         onDailyClear(justNewBest);
       }
     }
@@ -2201,8 +2257,131 @@
   /* ------------------------------------------------------------------ *
    * Render
    * ------------------------------------------------------------------ */
+  /* 2026-12-31 — 밤하늘 깊이감: 옅은 성운 세 덩어리(왼쪽 위 금빛 · 오른쪽 위
+     청록 · 아래 보랏빛)와 대각선 은하수 띠. 아주 천천히 흔들리고, 모션 줄이기
+     (앱 설정 또는 OS prefers-reduced-motion)면 완전히 멈춘다. 합성 모드는
+     'lighter'라 어두운 바탕에서만 은은하게 빛난다. */
+  function drawNebula(still) {
+    var w = G.w, h = G.h, t = still ? 0 : S.t;
+    var fever = S.feverActive;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    var blobs = fever
+      ? [[0.14, 0.10, 0.78, '255,150,90', 0.12], [0.90, 0.22, 0.72, '255,110,170', 0.09], [0.78, 0.94, 0.86, '167,101,255', 0.11]]
+      : [[0.12, 0.08, 0.82, '255,196,92', 0.10], [0.92, 0.20, 0.74, '64,206,255', 0.07], [0.80, 0.96, 0.88, '150,96,255', 0.09]];
+    for (var i = 0; i < blobs.length; i++) {
+      var b = blobs[i];
+      var dx = still ? 0 : Math.sin(t / (17000 + i * 5000) + i * 2.1) * w * 0.05;
+      var dy = still ? 0 : Math.cos(t / (21000 + i * 4000) + i * 1.3) * h * 0.035;
+      var cx = b[0] * w + dx, cy = b[1] * h + dy;
+      var rad = Math.max(w, h) * b[2] * 0.72;
+      var g = ctx.createRadialGradient(cx, cy, rad * 0.04, cx, cy, rad);
+      g.addColorStop(0, 'rgba(' + b[3] + ',' + b[4] + ')');
+      g.addColorStop(0.55, 'rgba(' + b[3] + ',' + (b[4] * 0.36).toFixed(4) + ')');
+      g.addColorStop(1, 'rgba(' + b[3] + ',0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+    var band = ctx.createLinearGradient(0, h * 0.08, w, h * 0.94);
+    band.addColorStop(0, 'rgba(140,200,255,0)');
+    band.addColorStop(0.44, fever ? 'rgba(255,214,150,.045)' : 'rgba(150,210,255,.032)');
+    band.addColorStop(0.6, fever ? 'rgba(255,180,120,.03)' : 'rgba(190,160,255,.03)');
+    band.addColorStop(1, 'rgba(140,200,255,0)');
+    ctx.fillStyle = band;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
+  /* 별가루: 작고 어두운 점 78개 + 큰 별 7개만 짧은 십자 반짝임. 반짝임은
+     sin 한 번이라 싸고, still이면 밝기를 고정한다. */
+  function drawSkyStars(still) {
+    var t = still ? 0 : S.t;
+    ctx.save();
+    for (var i = 0; i < SKY.stars.length; i++) {
+      var s = SKY.stars[i];
+      var x = s.x * G.w, y = s.y * G.h;
+      var tw = still ? 0.82 : 0.62 + 0.38 * Math.sin(t * s.sp + s.ph);
+      var a = s.a * tw;
+      if (a <= 0.02) { continue; }
+      var col = s.hue < 0.55 ? '255,255,255' : (s.hue < 0.8 ? '255,232,170' : '170,225,255');
+      ctx.fillStyle = 'rgba(' + col + ',' + a.toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(x, y, s.s, 0, Math.PI * 2);
+      ctx.fill();
+      if (s.big) {
+        var arm = s.s * (2.4 + (still ? 0 : 0.6 * Math.sin(t * s.sp * 1.4 + s.ph)));
+        ctx.strokeStyle = 'rgba(' + col + ',' + (a * 0.6).toFixed(3) + ')';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(x - arm, y); ctx.lineTo(x + arm, y);
+        ctx.moveTo(x, y - arm); ctx.lineTo(x, y + arm);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  /* 궤도: 기존 금빛 원호 3겹 위에 기울어진 타원 궤도 두 줄과 그 위를 아주
+     천천히 도는 작은 위성 별. calm/still이면 모두 제자리다. */
+  function drawOrbits(still) {
+    var spin = still ? 0 : S.t / 24000;
+    ctx.save();
+    ctx.translate(G.w / 2, G.gy + G.gridH * 0.5);
+    var arcCol = S.feverActive ? '255,206,120' : '255,201,60';
+    for (var k = 0; k < 3; k++) {
+      var dir = (k % 2) ? -1 : 1;
+      var r = G.cell * (2.3 + k * 1.7);
+      var start = spin * dir + k * 1.1;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, start, start + 1.9);
+      ctx.strokeStyle = 'rgba(' + arcCol + ',' + (0.07 - k * 0.013) + ')';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, r, start + 1.0, start + 1.9);
+      ctx.strokeStyle = 'rgba(' + arcCol + ',' + (0.09 - k * 0.02) + ')';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+    if (!ctx.ellipse) { ctx.restore(); return; }
+    for (var e = 0; e < 2; e++) {
+      var tilt = e ? 0.62 : -0.5;
+      var rx = G.cell * (2.9 + e * 0.9);
+      var ry = G.cell * (1.5 + e * 0.5);
+      var ringCol = e ? '167,160,255' : '110,225,255';
+      ctx.save();
+      ctx.rotate(tilt);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(' + ringCol + ',' + (0.05 + e * 0.012) + ')';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      var sa = spin * 1.6 * (e ? -1 : 1) + e * 2.2 + 0.6;
+      var sx = Math.cos(sa) * rx, sy = Math.sin(sa) * ry;
+      var sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, G.cell * 0.34);
+      sg.addColorStop(0, 'rgba(' + ringCol + ',' + (S.feverActive ? 0.8 : 0.55) + ')');
+      sg.addColorStop(1, 'rgba(' + ringCol + ',0)');
+      var uw = Math.cos(tilt) * sx - Math.sin(tilt) * sy;
+      var uh = Math.sin(tilt) * sx + Math.cos(tilt) * sy;
+      var px = G.w / 2 + uw, py = G.gy + G.gridH * 0.5 + uh;
+      if (px > 10 && px < G.w - 10 && py > 10 && py < G.h - 10) {
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(sx, sy, G.cell * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawBackdrop() {
     var calmMode = calm();
+    var still = stillFx();
     var bg = ctx.createRadialGradient(G.w / 2, G.h * 0.32, 8, G.w / 2, G.h * 0.58, Math.max(G.w, G.h) * 0.9);
     if (S.feverActive) {
       bg.addColorStop(0, '#3a1330');
@@ -2216,21 +2395,9 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, G.w, G.h);
 
-    ctx.save();
-    ctx.translate(G.w / 2, G.gy + G.gridH * 0.5);
-    var spin = calmMode ? 0 : S.t / 24000;
-    var arcCol = S.feverActive ? '255,206,120' : '255,201,60';
-    for (var k = 0; k < 3; k++) {
-      var dir = (k % 2) ? -1 : 1;
-      var r = G.cell * (2.3 + k * 1.7);
-      var start = spin * dir + k * 1.1;
-      ctx.beginPath();
-      ctx.arc(0, 0, r, start, start + 1.9);
-      ctx.strokeStyle = 'rgba(' + arcCol + ',' + (0.055 - k * 0.012) + ')';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-    ctx.restore();
+    drawNebula(still);
+    drawSkyStars(still);
+    drawOrbits(calmMode || still);
 
     if (S.feverActive) { drawFeverAura(); }
   }
@@ -2398,43 +2565,37 @@
     ctx.restore();
   }
 
-  /* v1.6.1 — how close the ceiling is to ending the run: a small pill in the
-     strip above the board that reads `꽉 찬 열 1/2`. It appears only once a
-     column has reached the top (0 full columns keeps the everyday screen
-     clean) and sits beside the merge ladder, never on a grid cell. v1.7.1
-     draws it in the box `layoutCodex` reserved at the right end of the strip,
-     measured against the ladder, so the two can never overlap. */
-  function drawFullColsBadge() {
+  /* v1.18.0 — ceiling state as two signal lamps, no words. 0 full columns:
+     both dark glass. 1: the first lamp glows amber with a soft pulse. 2: the
+     second lamp lights red, then the run ends. */
+  function drawFullLamps() {
     if (S.mode !== 'playing') { return; }
-    var n = fullCols();
-    if (n < 1) { return; }
     var C = G.codex;
     if (!C) { return; }
-
-    var fs = C.fsF;
-    var label = (C.fullCompact ? t('canvas.fullShort') : t('canvas.fullLong')) + n + '/' + MAX_FULL_COLS;
-    ctx.save();
-    ctx.font = '800 ' + fs + 'px ui-sans-serif, system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    var tw = ctx.measureText(label).width;
-    var pw = C.fullW;
-    var ph = Math.round(Math.min(fs * 1.9, Math.max(10, C.h - 4)));
-
-    /* Right end of the strip, clear of the ladder by construction. */
-    var bx = G.w - STRIP_PAD - pw;
-    var by = clamp(C.y - ph / 2, 2, Math.max(2, G.codexH - ph - 1));
-
-    var pulse = calm() ? 0 : 0.5 + 0.5 * Math.sin(S.t / 420);
-    rr(bx, by, pw, ph, ph / 2);
-    ctx.fillStyle = 'rgba(48,10,18,' + (0.72 + pulse * 0.08).toFixed(3) + ')';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,120,142,' + (0.42 + pulse * 0.2).toFixed(3) + ')';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(255,200,208,.92)';
-    ctx.fillText(label, bx + (pw - tw) / 2, by + ph / 2 + 0.5);
-    ctx.restore();
+    var n = fullCols();
+    var r = C.lampR;
+    var cy = clamp(C.y, r + 2, Math.max(r + 2, G.codexH - r - 1));
+    var pulse = calm() ? 0.5 : 0.5 + 0.5 * Math.sin(S.t / 420);
+    var on = ['#ffb02e', '#ff3b55'];
+    for (var i = 0; i < MAX_FULL_COLS; i++) {
+      var x = G.w - STRIP_PAD - r - (MAX_FULL_COLS - 1 - i) * r * 2.7;
+      var lit = n > i;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, cy, r, 0, Math.PI * 2);
+      if (lit) { ctx.shadowColor = on[i]; ctx.shadowBlur = r * (0.8 + pulse); }
+      ctx.fillStyle = lit ? on[i] : 'rgba(148,163,184,.14)';
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = lit ? 'rgba(255,255,255,.7)' : 'rgba(203,213,225,.42)';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x - r * 0.3, cy - r * 0.32, r * 0.22, 0, Math.PI * 2);
+      ctx.fillStyle = lit ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.22)';
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   /* v1.6.2 — a small countdown pill at the left end of the same strip:
@@ -2603,21 +2764,42 @@
 
   function drawGrid() {
     var radius = G.cell * 0.2;
+    /* 2026-12-31 — 칸 채움은 위가 살짝 어둡고 아래로 갈수록 밝아지는 한 줄
+       그라데이션(프레임당 1개)이라 판이 평평하지 않고 바닥에 빛이 고인다. */
+    var cellFill = ctx.createLinearGradient(0, G.gy, 0, G.gy + G.gridH);
+    cellFill.addColorStop(0, 'rgba(255,255,255,.012)');
+    cellFill.addColorStop(0.5, 'rgba(255,255,255,.026)');
+    cellFill.addColorStop(1, 'rgba(255,255,255,.042)');
     for (var row = 0; row < ROWS; row++) {
       for (var c = 0; c < COLS; c++) {
         var x = G.gx + c * G.cell + G.cell * 0.07;
         var y = G.gy + row * G.cell + G.cell * 0.07;
         var s = G.cell * 0.86;
         rr(x, y, s, s, radius);
-        ctx.fillStyle = 'rgba(255,255,255,.022)';
+        ctx.fillStyle = cellFill;
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,.05)';
+        ctx.strokeStyle = 'rgba(255,255,255,.055)';
         ctx.lineWidth = 1;
         ctx.stroke();
       }
     }
+    /* 우물 안쪽 그림자(위)와 금빛 바닥 반사(아래) — 판을 살짝 파인 홈으로. */
+    ctx.save();
     rr(G.gx, G.gy, G.gridW, G.gridH, G.cell * 0.12);
-    ctx.strokeStyle = 'rgba(255,201,60,.16)';
+    ctx.clip();
+    var well = ctx.createLinearGradient(0, G.gy, 0, G.gy + G.cell * 1.15);
+    well.addColorStop(0, 'rgba(0,0,0,.30)');
+    well.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = well;
+    ctx.fillRect(G.gx, G.gy, G.gridW, G.cell * 1.15);
+    var floorGlow = ctx.createLinearGradient(0, G.gy + G.gridH - G.cell * 1.3, 0, G.gy + G.gridH);
+    floorGlow.addColorStop(0, 'rgba(255,201,60,0)');
+    floorGlow.addColorStop(1, 'rgba(255,201,60,.055)');
+    ctx.fillStyle = floorGlow;
+    ctx.fillRect(G.gx, G.gy + G.gridH - G.cell * 1.3, G.gridW, G.cell * 1.3);
+    ctx.restore();
+    rr(G.gx, G.gy, G.gridW, G.gridH, G.cell * 0.12);
+    ctx.strokeStyle = 'rgba(255,201,60,.20)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
   }
@@ -2995,24 +3177,59 @@
     ctx.stroke();
   }
 
+  /* v1.16.1 — round five-point star outline. Each corner is a quadratic curve
+     through edge midpoints, so the tips and valleys are soft. `r` is kept as
+     the old body radius (scaled to the star tip), so layout and hit sizes do
+     not change; rules.js and the physics are untouched. */
+  var starSpin = 0;   // v1.17.0 — draw-only rotation of the falling star
+
+  function starPath(cx, cy, r) {
+    var tip = r * 1.18;
+    var pts = [];
+    var k, rad, a;
+    for (k = 0; k < 10; k++) {
+      rad = k % 2 === 0 ? tip : tip * 0.55;
+      a = -Math.PI / 2 + starSpin + (k * Math.PI) / 5;
+      pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]);
+    }
+    var last = pts[9];
+    ctx.beginPath();
+    ctx.moveTo((last[0] + pts[0][0]) / 2, (last[1] + pts[0][1]) / 2);
+    for (k = 0; k < 10; k++) {
+      var p = pts[k];
+      var q = pts[(k + 1) % 10];
+      ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+    }
+    ctx.closePath();
+  }
+
   function drawCore(cx, cy, r, level, alpha, boost) {
     var L = LEVELS[level] || LEVELS[1];
+    var hi = A11Y.contrast;
     ctx.save();
     ctx.globalAlpha = alpha == null ? 1 : alpha;
+
+    /* 2026-12-31 — 별 둘레의 얇은 궤도 링. 등급 빛깔이 한 겹 더 돌아 별 구슬이
+       바닥·성운과 또렷이 분리돼 보인다. 떨어지는 별(boost)은 링이 더 밝다.
+       링 반지름 1.24r이라 이웃 칸 별과 겹치지 않는다. */
+    if (r >= 8) {
+      var ringA = Math.min(1, (hi ? 0.72 : 0.30) + (boost || 0) * 0.22);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.24, 0, Math.PI * 2);
+      ctx.strokeStyle = hexA(L.g, +(ringA * 0.32).toFixed(3));
+      ctx.lineWidth = Math.max(2, r * 0.16);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.24, 0, Math.PI * 2);
+      ctx.strokeStyle = hexA(L.g, +ringA.toFixed(3));
+      ctx.lineWidth = Math.max(1, r * 0.05);
+      ctx.stroke();
+    }
 
     ctx.shadowColor = L.g;
     ctx.shadowBlur = (9 + level * 2.2) * (1 + (boost || 0));
 
-    var sides = 3 + level;
-    var rot = -Math.PI / 2 + level * 0.2;
-    ctx.beginPath();
-    for (var k = 0; k < sides; k++) {
-      var a = rot + (k * Math.PI * 2) / sides;
-      var px = cx + Math.cos(a) * r;
-      var py = cy + Math.sin(a) * r;
-      if (k === 0) { ctx.moveTo(px, py); } else { ctx.lineTo(px, py); }
-    }
-    ctx.closePath();
+    starPath(cx, cy, r);
 
     var grd = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
     grd.addColorStop(0, L.a);
@@ -3020,13 +3237,56 @@
     ctx.fillStyle = grd;
     ctx.fill();
 
+    /* v1.16.1 — 3D read: a soft top-left shine and a darker lower rim, both
+       clipped to the star so the level colour stays the base. */
+    ctx.shadowBlur = 0;
+    ctx.save();
+    starPath(cx, cy, r);
+    ctx.clip();
+    var shine = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.05, cx, cy, r * 1.3);
+    shine.addColorStop(0, 'rgba(255,255,255,' + (hi ? 0.6 : 0.42) + ')');
+    shine.addColorStop(0.5, 'rgba(255,255,255,0)');
+    shine.addColorStop(1, 'rgba(0,0,0,0.26)');
+    ctx.fillStyle = shine;
+    ctx.fillRect(cx - r * 1.6, cy - r * 1.6, r * 3.2, r * 3.2);
+    /* 2026-12-31 — 유리 돔 광택: 왼쪽 위에 조이고 작은 하이라이트와, 별 아래쪽
+       안쪽을 어둡게 깎는 림 음영. 별 색 위에 얹는 반투명 층이라 등급 색과
+       숫자 가독성은 그대로다(대비 강화 모드에서는 음영을 거의 지운다). */
+    var dome = ctx.createRadialGradient(cx - r * 0.28, cy - r * 0.42, 0, cx - r * 0.28, cy - r * 0.42, r * 0.66);
+    dome.addColorStop(0, 'rgba(255,255,255,' + (hi ? 0.72 : 0.66) + ')');
+    dome.addColorStop(0.42, 'rgba(255,255,255,' + (hi ? 0.16 : 0.16) + ')');
+    dome.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = dome;
+    ctx.fillRect(cx - r * 1.6, cy - r * 1.6, r * 3.2, r * 3.2);
+    var lowRim = ctx.createLinearGradient(0, cy + r * 0.1, 0, cy + r * 1.1);
+    lowRim.addColorStop(0, 'rgba(0,0,0,0)');
+    lowRim.addColorStop(1, 'rgba(0,0,0,' + (hi ? 0.05 : 0.32) + ')');
+    ctx.fillStyle = lowRim;
+    ctx.fillRect(cx - r * 1.6, cy - r * 0.1, r * 3.2, r * 2);
+    ctx.restore();
+
     /* Colour-blind contrast: thicker white outline, white-outlined number and
        a row of dots repeating the level so hue is never the only cue. */
-    var hi = A11Y.contrast;
-    ctx.shadowBlur = 0;
+    starPath(cx, cy, r);
+    ctx.lineJoin = 'round';
     ctx.lineWidth = Math.max(1, r * (hi ? 0.12 : 0.07));
-    ctx.strokeStyle = hi ? 'rgba(255,255,255,.94)' : 'rgba(255,255,255,.6)';
+    ctx.strokeStyle = hi ? 'rgba(255,255,255,.94)' : 'rgba(255,255,255,.68)';
     ctx.stroke();
+
+    /* 2026-12-31 — 별 왼쪽 위 모서리의 작은 십자 글린트(보석 광택). 숫자와
+       겹치지 않는 자리이며, 대비 강화 모드에서는 숫자 쪽을 방해하지 않게 뺀다. */
+    if (!hi && r >= 9) {
+      var gx = cx - r * 0.42, gy = cy - r * 0.46, gr = r * 0.15;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,.88)';
+      ctx.lineWidth = Math.max(1, r * 0.055);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(gx - gr, gy); ctx.lineTo(gx + gr, gy);
+      ctx.moveTo(gx, gy - gr); ctx.lineTo(gx, gy + gr);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     drawLevelEmblem(cx, cy, r, level);
 
@@ -3186,6 +3446,23 @@
       ctx.fillStyle = streak;
       ctx.fillRect(x - G.cell * 0.075, tailY, G.cell * 0.15, Math.max(0, y - tailY));
 
+      /* v1.17.0 — two thin side streaks that sway, like a shooting star. */
+      var sideLen = (y - tailY) * 1.25;
+      for (var side = -1; side <= 1; side += 2) {
+        var sway = Math.sin(S.t / 70 + side * 1.7) * G.cell * 0.05;
+        var sg = ctx.createLinearGradient(0, y - sideLen, 0, y);
+        sg.addColorStop(0, hexA(L.g, 0));
+        sg.addColorStop(1, hexA('#ffe9a8', 0.25 + p * 0.45));
+        ctx.strokeStyle = sg;
+        ctx.lineWidth = Math.max(1, G.cell * 0.028);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x + side * G.cell * 0.2 + sway, y - sideLen);
+        ctx.quadraticCurveTo(x + side * G.cell * 0.34, y - sideLen * 0.35,
+          x + side * G.cell * 0.3, y);
+        ctx.stroke();
+      }
+
       /* Faint after-images right behind the core keep the motion readable. */
       for (var i = TRAIL_STEPS; i >= 1; i--) {
         var pp = p - i * 0.042;
@@ -3201,7 +3478,11 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(1 - st * 0.6, 1 + st);
+    /* v1.17.0 — the falling star turns faster as it drops and comes to rest
+       point-up on contact (four fifth-turns = same outline). */
+    starSpin = calm() ? 0 : (f.col % 2 ? -1 : 1) * p * p * Math.PI * 1.6;
     drawCore(0, 0, G.cell * 0.37, f.lvl, 1, 0.35 + p * 0.75);
+    starSpin = 0;
     ctx.restore();
   }
 
@@ -3216,6 +3497,12 @@
     ctx.arc(x, G.launchY, G.cell * 0.48, 0, Math.PI * 2);
     ctx.fillStyle = full ? 'rgba(255,110,130,.10)' : 'rgba(120,230,255,.07)';
     ctx.fill();
+    /* 2026-12-31 — 발사대 둘레의 얇은 금빛 링(별이 놓일 자리 표시). */
+    ctx.beginPath();
+    ctx.arc(x, G.launchY, G.cell * 0.48, 0, Math.PI * 2);
+    ctx.strokeStyle = full ? 'rgba(255,110,130,.34)' : 'rgba(255,214,122,.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
 
     drawCore(x, G.launchY + bob, G.cell * 0.36, S.current, busy ? 0.55 : 1, S.feverActive ? 0.7 : 0);
   }
@@ -3308,12 +3595,12 @@
     ctx.clearRect(0, 0, G.w, G.h);
     drawBackdrop();
     drawCodex();
-    drawFullColsBadge();
+    drawFullLamps();
     drawRiseBadge();
 
     var calmMode = calm();
     ctx.save();
-    if (S.shake > 0.05 && !calmMode) {
+    if (S.shake > 0.05 && !stillFx()) {
       ctx.translate(rand(-S.shake, S.shake), rand(-S.shake, S.shake));
     }
     drawGrid();
@@ -3384,7 +3671,7 @@
 
   canvas.addEventListener('pointerdown', function (e) {
     if (window.Sfx) { Sfx.unlock(); }
-    if (holdBtn && document.activeElement === holdBtn) { holdBtn.blur(); }
+    if (undoBtn && document.activeElement === undoBtn) { undoBtn.blur(); }
     if (S.mode !== 'playing' || S.paused) { return; }
     if (activePointerId !== null) { e.preventDefault(); return; }
     activePointerId = e.pointerId;
@@ -3419,6 +3706,9 @@
     activePointerId = null;
     pointerDown = false;
   });
+
+  /* v1.17.0 — inside an embed a long press must not raise the browser menu. */
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   document.addEventListener('keydown', function (e) {
     if (e.repeat) { return; }
@@ -3459,8 +3749,8 @@
     } else if (k === 'm' || k === 'M') {
       toggleSound();
       e.preventDefault();
-    } else if (k === 'h' || k === 'H') {
-      useHold();
+    } else if (k === 'h' || k === 'H' || k === 'z' || k === 'Z') {
+      useUndo();
       e.preventDefault();
     } else if (k === 'r' || k === 'R') {
       if (S.mode !== 'idle') { startGame(!!S.dailyRun); }
@@ -3969,11 +4259,11 @@
     });
   }
 
-  if (holdBtn) {
-    holdBtn.addEventListener('click', function (e) {
-      useHold();
+  if (undoBtn) {
+    undoBtn.addEventListener('click', function (e) {
+      useUndo();
       /* Pointer users keep Space for dropping; keyboard users keep the button. */
-      if (e.detail > 0) { holdBtn.blur(); }
+      if (e.detail > 0) { undoBtn.blur(); }
     });
   }
 
@@ -4020,14 +4310,25 @@
     }
   })();
 
-  /* v1.9.1 — the result panel's copy button. One tap puts today's score (this
-     run) and the device's best on the clipboard as a single line, in the
-     visitor's language; the toast says so. It reuses the share flow's
+  /* v1.9.1 — the result panel's copy button. v1.20.0 — one tap puts a
+     spoiler-free card (score, combo, clear or play time, one line of banter,
+     link) on the clipboard in the visitor's language. It reuses the share flow's
      clipboard path, so a browser without the async clipboard API still gets
      the text box it can copy by hand, and the event matches what the privacy
      page already lists for a copy/share (app id, mode, clipboard). */
   function scoreCopyText() {
-    return t('scoreCopy.text', { score: fmt(S.score), best: fmt(S.best) });
+    var daily = S.dailyRun;
+    var cleared = !!(daily && S.dailyCleared);
+    var sec = Math.floor(cleared ? S.clearSec : S.playSec);
+    var time = Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60);
+    return [
+      daily ? t('scoreCopy.daily', { day: daily.date }) : t('share.head'),
+      t('share.score', { score: fmt(S.score) }) + ' \u00b7 ' +
+        t('share.combo', { n: S.run && S.run.bestChain >= 2 ? S.run.bestChain : 0 }) + ' \u00b7 ' +
+        t(cleared ? 'scoreCopy.clearTime' : 'scoreCopy.playTime', { time: time }),
+      t(cleared ? 'scoreCopy.quipClear' : (daily ? 'scoreCopy.quipMiss' : 'scoreCopy.quip')),
+      shareUrl()
+    ].join('\n');
   }
   if (copyScoreBtn) {
     copyScoreBtn.addEventListener('click', function () {
@@ -4241,7 +4542,7 @@
           rise: { x: STRIP_PAD, w: G.codex.riseW, fs: G.codex.fsR },
           ladder: { x: +G.codex.left.toFixed(1), w: +G.codex.w.toFixed(1) },
           full: { x: +(G.w - STRIP_PAD - G.codex.fullW).toFixed(1), w: G.codex.fullW,
-                  fs: G.codex.fsF, compact: !!G.codex.fullCompact },
+                  r: G.codex.lampR },
           gap: STRIP_GAP
         }
       } : null,
@@ -4251,8 +4552,8 @@
       }),
       rings: S.rings.length,
       particles: S.particles.length,
-      holdLeft: S.holdLeft,
-      holdLocked: S.holdLocked,
+      undoLeft: S.undoLeft,
+      canUndo: !!S.undo,
       queue: S.queue.slice(),
       current: S.current
     };

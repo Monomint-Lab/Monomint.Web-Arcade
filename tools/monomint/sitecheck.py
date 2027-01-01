@@ -40,11 +40,158 @@ import re
 import urllib.error
 import urllib.request
 from datetime import datetime
+from html import unescape
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import urljoin, urlsplit
 
-from tools.monomint import ollama_worker as ow
 from tools.monomint import router
+
+HTTP_TIMEOUT = 10        # 링크·사이트맵 확인 기본 대기(초)
+MAX_TEXT_CHARS = 3500    # 본문 발췌 상한
+
+
+class SitemapError(RuntimeError):
+    """사이트맵을 못 읽었다."""
+
+
+LOC_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>", re.I)
+_SCRIPT_RE = re.compile(r"<(script|style|noscript|svg)\b[^>]*>.*?</\1\s*>", re.I | re.S)
+_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
+_TAG_RE = re.compile(r"<[^>]+>")
+_TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title\s*>", re.I | re.S)
+_HEAD_RE = re.compile(r"<h([1-3])\b[^>]*>(.*?)</h\1\s*>", re.I | re.S)
+_META_RE = re.compile(r"<meta\b[^>]*>", re.I)
+_HTML_RE = re.compile(r"<html\b[^>]*>", re.I)
+_IMG_RE = re.compile(r"<img\b[^>]*>", re.I)
+_CANON_RE = re.compile(r"<link\b[^>]*\brel=[\"']?canonical[\"']?[^>]*>", re.I)
+_ATTR_RE = re.compile(r"([\w:.-]+)\s*=\s*(?:\"([^\"]*)\"|'([^']*)')")
+_DATA_EN_RE = re.compile(r"\bdata-en\s*=\s*(?:\"([^\"]*)\"|'([^']*)')", re.I)
+_BLOCK_RE = re.compile(r"</(?:p|div|li|h[1-6]|tr|section|article|header|footer|nav)\s*>|<br\s*/?>", re.I)
+
+
+def check_url(url: str, timeout: Optional[float] = None) -> Dict[str, Any]:
+    """URL 하나의 HTTP 상태. HEAD가 실패하면(오류 코드·연결 문제 모두) GET으로 한 번 더 본다 —
+    HEAD만 404·403·5xx로 막는 정상 사이트(1220-136: support.google.com·cont.insure.or.kr)를 고장으로 잘못 세지 않게."""
+    url = str(url or "").strip()
+    if not url:
+        return {"url": url, "status": 0, "ok": False, "error": "빈 URL"}
+    timeout = float(timeout or HTTP_TIMEOUT)
+    last = ""
+    for method in ("HEAD", "GET"):
+        try:
+            req = urllib.request.Request(url, method=method, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                code = int(getattr(resp, "status", 0) or 0)
+            return {"url": url, "status": code, "ok": 200 <= code < 400, "error": ""}
+        except urllib.error.HTTPError as e:
+            code = int(getattr(e, "code", 0) or 0)
+            if method == "HEAD":
+                continue          # HEAD 오류 코드는 GET 결과로 판정
+            return {"url": url, "status": code, "ok": 200 <= code < 400,
+                    "error": str(e)[:200]}
+        except Exception as e:
+            last = str(e)[:200]
+            if method == "HEAD":
+                continue          # HEAD 거부·연결 문제는 GET으로 한 번 더
+            return {"url": url, "status": 0, "ok": False, "error": last or "응답 없음"}
+    return {"url": url, "status": 0, "ok": False, "error": last or "응답 없음"}
+
+
+def sitemap_urls(sitemap_url: str, timeout: Optional[float] = None,
+                 max_sitemaps: int = 5) -> List[str]:
+    """사이트맵의 <loc>을 모은다. 사이트맵 인덱스면 하위 사이트맵까지 한 단계 더 본다."""
+    timeout = float(timeout or HTTP_TIMEOUT)
+    pending = [str(sitemap_url or "").strip()]
+    seen, urls = set(), []
+    while pending and len(seen) < max_sitemaps:
+        current = pending.pop(0)
+        if not current or current in seen:
+            continue
+        seen.add(current)
+        try:
+            req = urllib.request.Request(current, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                body = resp.read().decode("utf-8", "replace")
+        except Exception as e:
+            raise SitemapError("사이트맵을 못 읽었다: %s (%s)" % (current, e))
+        locs = LOC_RE.findall(body)
+        if "<sitemapindex" in body.lower():
+            pending.extend(x for x in locs if x.lower().split("?")[0].endswith((".xml", ".xml.gz")))
+            continue
+        for loc in locs:
+            if loc not in urls:
+                urls.append(loc)
+    return urls
+
+
+def _attrs(tag: str) -> Dict[str, str]:
+    """HTML 태그 하나의 속성을 dict로(따옴표 두 종류 모두)."""
+    out: Dict[str, str] = {}
+    for m in _ATTR_RE.finditer(str(tag or "")):
+        key = m.group(1).strip().lower()
+        val = m.group(2) if m.group(2) is not None else m.group(3)
+        if key and key not in out:
+            out[key] = unescape(str(val or "")).strip()
+    return out
+
+
+def _plain(html_fragment: str) -> str:
+    """HTML 조각 → 글자만(태그·엔티티 제거)."""
+    text = _TAG_RE.sub(" ", str(html_fragment or ""))
+    return re.sub(r"\s+", " ", unescape(text)).strip()
+
+
+def html_text(html: str, limit: int = MAX_TEXT_CHARS) -> str:
+    """페이지 본문 텍스트 — 스크립트·스타일·주석을 걷어내고 길이를 자른다."""
+    raw = _COMMENT_RE.sub(" ", str(html or ""))
+    raw = _SCRIPT_RE.sub(" ", raw)
+    raw = _BLOCK_RE.sub("\n", raw)
+    text = unescape(_TAG_RE.sub(" ", raw))
+    text = re.sub(r"[ \t\u00a0]+", " ", text)
+    text = re.sub(r"\n\s*\n+", "\n", text).strip()
+    return text[:limit]
+
+
+def html_meta(html: str) -> Dict[str, Any]:
+    """제목·메타 설명·OG·h1·alt·canonical 같은 페이지 머리 정보를 모은다(모델 없이)."""
+    raw = str(html or "")
+    title_m = _TITLE_RE.search(raw)
+    metas: Dict[str, str] = {}
+    for tag in _META_RE.findall(raw):
+        attrs = _attrs(tag)
+        key = (attrs.get("name") or attrs.get("property") or "").lower()
+        if key and key not in metas and attrs.get("content"):
+            metas[key] = attrs["content"]
+    html_tag = _HTML_RE.search(raw)
+    heads = []
+    for level, inner in _HEAD_RE.findall(raw):
+        text = _plain(inner)
+        if text:
+            heads.append((int(level), text))
+    imgs = _IMG_RE.findall(raw)
+    missing_alt = sum(1 for tag in imgs if not _attrs(tag).get("alt"))
+    # 화면의 영어 문구(data-en)도 모아 두면 '어색한 번역'을 볼 수 있다.
+    en: List[str] = []
+    for m in _DATA_EN_RE.finditer(raw):
+        text = unescape(m.group(1) if m.group(1) is not None else m.group(2)).strip()
+        if text and text not in en:
+            en.append(text)
+    body = html_text(raw)
+    return {
+        "title": _plain(title_m.group(1)) if title_m else "",
+        "description": metas.get("description", ""),
+        "lang": (_attrs(html_tag.group(0)).get("lang") if html_tag else "") or "",
+        "og": {k: v for k, v in metas.items() if k.startswith("og:")},
+        "h1": [t for lvl, t in heads if lvl == 1],
+        "headings": [t for _lvl, t in heads],
+        "images": len(imgs),
+        "img_missing_alt": missing_alt,
+        "canonical": bool(_CANON_RE.search(raw)),
+        "jsonld": "application/ld+json" in raw.lower(),
+        "en_strings": en[:40],
+        "text_chars": len(body),
+    }
+
 
 SITE_HOST = "monomint-lab.github.io"
 SITEMAPS: Tuple[str, ...] = (
@@ -140,7 +287,7 @@ def services_from_urls(urls: List[str]) -> List[Dict[str, str]]:
 def load_services(sitemaps: Tuple[str, ...] = SITEMAPS,
                   reader: Optional[Callable[[str], List[str]]] = None) -> Tuple[List[Dict[str, str]], List[str]]:
     """모든 사이트맵을 읽어 서비스 목록을 만든다. 못 읽은 사이트맵은 errors로 돌려준다."""
-    reader = reader or (lambda sm: ow.sitemap_urls(sm, timeout=15))
+    reader = reader or (lambda sm: sitemap_urls(sm, timeout=15))
     urls: List[str] = []
     errors: List[str] = []
     for sm in sitemaps:
@@ -192,10 +339,10 @@ def page_refs(html: str, base: str) -> List[str]:
     """페이지의 <a href>·<img src>를 절대 주소로(중복·건너뛸 것 제외, 순서 유지)."""
     out: List[str] = []
     # 스크립트 속 문자열('<a href="' + x + '">')과 주석은 실제 링크가 아니다.
-    body = ow._SCRIPT_RE.sub(" ", ow._COMMENT_RE.sub(" ", str(html or "")))
+    body = _SCRIPT_RE.sub(" ", _COMMENT_RE.sub(" ", str(html or "")))
     for tag_re, attr in ((_A_RE, "href"), (_IMG_RE, "src")):
         for tag in tag_re.findall(body):
-            raw = (ow._attrs(tag).get(attr) or "").strip()
+            raw = (_attrs(tag).get(attr) or "").strip()
             if not raw or raw.lower().startswith(_SKIP):
                 continue
             url = urljoin(base, raw).split("#", 1)[0]
@@ -219,7 +366,7 @@ def _same_site(url: str) -> bool:
     return urlsplit(url).netloc.lower() == SITE_HOST
 
 
-def check_page(url: str, label: str, fetcher: Callable = fetch, checker: Callable = ow.check_url,
+def check_page(url: str, label: str, fetcher: Callable = fetch, checker: Callable = check_url,
                limit: int = 0) -> Dict[str, Any]:
     """페이지 하나: 열림 + 제목·설명 + 링크·그림."""
     limit = limit or max_links()
@@ -229,7 +376,7 @@ def check_page(url: str, label: str, fetcher: Callable = fetch, checker: Callabl
     if not (200 <= code < 400):
         rep["problems"].append("%s 안 열림(%s)" % (label, _why(code, err)))
         return rep
-    meta = ow.html_meta(html)
+    meta = html_meta(html)
     if not str(meta.get("title") or "").strip():
         rep["problems"].append("%s 검색 제목 없음" % label)
     if not str(meta.get("description") or "").strip():
@@ -250,7 +397,7 @@ def check_page(url: str, label: str, fetcher: Callable = fetch, checker: Callabl
     return rep
 
 
-def check_service(svc: Dict[str, str], fetcher: Callable = fetch, checker: Callable = ow.check_url,
+def check_service(svc: Dict[str, str], fetcher: Callable = fetch, checker: Callable = check_url,
                   limit: int = 0) -> Dict[str, Any]:
     """서비스 하나 전체(본 페이지 + 가이드)."""
     pages = [check_page(svc["url"], "화면", fetcher, checker, limit)]
@@ -294,7 +441,7 @@ def _state() -> Dict[str, Any]:
 
 
 def command(rest: str = "", loader: Callable = load_services, fetcher: Callable = fetch,
-            checker: Callable = ow.check_url) -> str:
+            checker: Callable = check_url) -> str:
     """`/sitecheck [이름]` — 다음 차례(또는 이름이 맞는) 서비스 하나를 점검한다."""
     services, errors = loader()
     if not services:

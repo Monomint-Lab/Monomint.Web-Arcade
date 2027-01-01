@@ -90,7 +90,7 @@ function mildang(now, plays = 1, base = 0) {
     log: { plays: () => plays, daily: () => ({ done: false }), streakInfo: () => ({ state: 'none' }) },
     Date: { now: () => now }, window: { location: { search: '' } }, t: k => k, $: () => ({}), init() {},
     Gate: {}, APP: '', offer() {}, renderStat() {}, hideBanner() {}, showResult() {}, loadWon() {},
-    banner: text => calls.banner.push(text), start: (p, mode) => calls.start.push([p, mode])
+    lang: 'ko', tr: k => () => k, banner: text => calls.banner.push(typeof text === 'function' ? text() : text), start: (p, mode) => calls.start.push([p, mode])
   };
   new Function(...Object.keys(env), fn(mSrc, 'startBase') + '\n' + fn(mSrc, 'route') + '\nroute();')(...Object.values(env));
   return { calls, byId, byDate, tutorial };

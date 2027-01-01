@@ -1,4 +1,4 @@
-/* MonoMint · NO.09 민트 러너 — KO/EN dictionary (v1.1.0)
+/* MonoMint · NO.09 민트 러너 — KO/EN dictionary (v1.2.0)
    Loaded before ../../assets/i18n.js. Korean is also kept in the markup, so a
    failed load shows exactly the Korean page even without this file. */
 window.MM_I18N = {
@@ -19,6 +19,17 @@ window.MM_I18N = {
     'a11y.boardRun': '달리는 중입니다. 탭하거나 스페이스로 점프, 아래로 쓸거나 아래 화살표로 슬라이드',
     'a11y.over': '판이 끝났습니다. 점수 {score}, {m}미터 달렸습니다',
     'a11y.controls': '점프와 슬라이드 버튼',
+
+    'open.label': '민트 러너 오프닝',
+    'open.eyebrow': 'MONOMINT · NO.09',
+    'open.title': '민트 러너',
+    'open.sub': 'MINT RUNNER',
+    'open.lead': '민트빛 새벽 언덕을, 끝없이 달려요',
+    'open.badge': '탭 점프 · 2단 점프 · 꾹 슬라이드',
+    'open.start': '시작하기',
+    'open.skip': '건너뛰기',
+    'open.never': '다시 안 보기',
+    'open.foot': 'PC는 Esc로 건너뛸 수 있어요',
 
     'h1': '뛰고, 한 번 더 뛰고, 미끄러진다.',
     'tagline': '탭 점프 · 2단 점프 · 꾹 슬라이드 · 니어미스 콤보 · FEVER',
@@ -66,10 +77,10 @@ window.MM_I18N = {
 
     'more.title': '함께 하는 게임',
     'more.dodge': '닷지 러시',
-    'more.dodgeSub': '차선 회피 한 손 게임',
+    'more.dodgeSub': '차선 회피',
     'more.seq': '순서 기억',
-    'more.seqSub': '타일 순서 기억 게임',
-    'more.guideSub': '규칙 · 장애물 4종 · 니어미스 · FEVER · FAQ',
+    'more.seqSub': '타일 순서 기억',
+    'more.guideSub': '규칙 · 장애물 · FAQ',
 
     'fine': '서버 없음 · 기록은 이 브라우저에만',
     'disclaimer': '재미로 하는 게임입니다'
@@ -92,6 +103,17 @@ window.MM_I18N = {
     'a11y.boardRun': 'Running. Tap or press Space to jump, swipe down or press Down arrow to slide',
     'a11y.over': 'Run over. Score {score}, ran {m} metres',
     'a11y.controls': 'Jump and slide buttons',
+
+    'open.label': 'Mint Runner opening',
+    'open.eyebrow': 'MONOMINT · NO.09',
+    'open.title': 'Mint Runner',
+    'open.sub': 'MINT RUNNER',
+    'open.lead': 'Run forever across a mint-lit dawn hill',
+    'open.badge': 'Tap: jump · double · hold: slide',
+    'open.start': 'Start',
+    'open.skip': 'Skip',
+    'open.never': "Don't show again",
+    'open.foot': 'On a computer, Esc skips',
 
     'h1': 'Jump, jump again, slide.',
     'tagline': 'Tap: jump · double · hold: slide · near-miss combos · FEVER',
@@ -139,10 +161,10 @@ window.MM_I18N = {
 
     'more.title': 'More games',
     'more.dodge': 'Dodge Rush',
-    'more.dodgeSub': 'One-hand lane dodger',
+    'more.dodgeSub': 'Lane dodger',
     'more.seq': 'Sequence Memory',
-    'more.seqSub': 'Tile order memory game',
-    'more.guideSub': 'Rules · 4 obstacles · near miss · FEVER · FAQ',
+    'more.seqSub': 'Tile order memory',
+    'more.guideSub': 'Rules · obstacles · FAQ',
 
     'fine': 'No server · saved only in this browser',
     'disclaimer': 'Just for fun'

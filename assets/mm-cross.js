@@ -12,6 +12,8 @@
  *   data-mm-cross-watch="ovResult"  show only while #ovResult is visible
  *                                   (not .hidden and not [hidden])
  *   data-mm-cross-count="1"         one link instead of two
+ *   data-mm-cross-kind="game"       suggest other games instead of tools
+                                     (a game's result screen; added 2026-12-24)
  *
  * No network request, no storage, no outside library. Links open in the same
  * tab. A click sends one GA4 event (cross_click) when gtag is on the page.
@@ -43,6 +45,10 @@
     ko: { head: '함께 써 볼 무료 도구', free: '무료' },
     en: { head: 'Try another free tool', free: 'Free' }
   };
+  var WORDS_GAME = {
+    ko: { head: '한 판 더? 다른 무료 게임', free: '바로 하기' },
+    en: { head: 'One more round? Another free game', free: 'Play' }
+  };
 
   /* "/x/apps/01/index.html?a=1#b" -> "/x/apps/01/" */
   function normPath(p) {
@@ -69,7 +75,7 @@
      English, tools first (the banner suggests another free tool; games only
      fill in when there are too few tools), rotating once a day so a repeat
      visitor sees a different pair. */
-  function pick(path, lang, now, n) {
+  function pick(path, lang, now, n, kind) {
     var self = findSelf(path);
     var tools = [];
     var games = [];
@@ -82,7 +88,7 @@
     var pool = tools.concat(games);
     if (!pool.length) return [];
     var count = Math.max(1, Math.min(n || 2, 2, pool.length));
-    var base = tools.length >= count ? tools : pool;
+    var base = kind === 'game' ? (games.length >= count ? games : pool) : (tools.length >= count ? tools : pool);
     var start = dayNumber(now) % base.length;
     var out = [];
     for (var k = 0; k < count; k++) out.push(base[(start + k) % base.length]);
@@ -128,8 +134,9 @@
     var lang = opts.lang || langOf(doc);
     var path = opts.path || (root.location ? root.location.pathname : '/');
     var n = parseInt(el.getAttribute('data-mm-cross-count'), 10) || 2;
-    var items = pick(path, lang, opts.now, n);
-    var w = WORDS[lang];
+    var kind = el.getAttribute('data-mm-cross-kind') === 'game' ? 'game' : 'tool';
+    var items = pick(path, lang, opts.now, n, kind);
+    var w = (kind === 'game' ? WORDS_GAME : WORDS)[lang];
     el.classList.add('mm-cross');
     el.setAttribute('aria-label', w.head);
     el.textContent = '';

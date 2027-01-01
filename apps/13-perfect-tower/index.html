@@ -60,10 +60,10 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="apple-touch-icon" href="../../assets/icon-192.png?v=1.9.2">
 <link rel="stylesheet" href="../../assets/brand.css?v=1.9.2">
-<link rel="stylesheet" href="style.css?v=1.2.0">
+<link rel="stylesheet" href="style.css?v=1.4.0">
+<link rel="stylesheet" href="opening.css?v=1.4.0">
 <!-- AdSense — site ownership + Auto ads. Do not remove: without this tag Google cannot verify the site. -->
 <meta name="google-adsense-account" content="ca-pub-4329093663684341">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4329093663684341" crossorigin="anonymous"></script>
 </head>
 <body>
 <div class="app">
@@ -80,7 +80,7 @@
     </a>
 
     <div class="hud-right">
-      <span class="mm-pill hud-pill">v1.2.0</span>
+      <span class="mm-pill hud-pill">v1.4.0</span>
       <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" data-i18n-aria-label="a11y.soundOff">
         <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
@@ -182,7 +182,7 @@
       </a>
       <a class="more-card more-card--wide" href="guide.html">
         <b data-i18n="guide">가이드</b>
-        <span data-i18n="more.guideSub">규칙 · 속도 표 · 잘 쌓는 법 · FAQ</span>
+        <span data-i18n="more.guideSub">규칙 · 속도 표 · 요령 · FAQ</span>
       </a>
     </div>
   </section>
@@ -196,10 +196,39 @@
   </footer>
 
 </div>
-<script src="i18n.js?v=1.2.0"></script>
+
+<!-- 첫 진입 세션 1회 무한 루프 오프닝 (v1.4.0) — 타워 실루엣 · 빛가루/구름 · 금빛 타이틀 -->
+<div class="opening" id="opening" role="dialog" aria-modal="true" aria-labelledby="opTitle" hidden>
+  <div class="op-sky" aria-hidden="true"></div>
+  <canvas class="op-canvas" id="opFx" aria-hidden="true"></canvas>
+  <div class="op-shade" aria-hidden="true"></div>
+  <div class="op-inner">
+    <div class="op-top">
+      <p class="op-eyebrow" data-i18n="open.eyebrow">MONOMINT · NO.13</p>
+    </div>
+    <div class="op-hero">
+      <h2 class="op-title" id="opTitle" data-i18n="open.title">퍼펙트 타워</h2>
+      <p class="op-sub" data-i18n="open.sub">PERFECT TOWER</p>
+      <p class="op-lead" data-i18n="open.lead">탭 한 번, 딱 맞게. 노을 위로 탑을 쌓아 올려요</p>
+    </div>
+    <div class="op-flex" aria-hidden="true"></div>
+    <div class="op-dock">
+      <button class="op-start" id="opStart" type="button" data-i18n="open.start">시작하기</button>
+      <button class="op-skip" id="opSkip" type="button" data-i18n="open.skip">건너뛰기</button>
+      <label class="op-never" for="opNever">
+        <input type="checkbox" id="opNever">
+        <span data-i18n="open.never">다시 안 보기</span>
+      </label>
+      <p class="op-foot" data-i18n="open.foot">PC는 Esc로 건너뛸 수 있어요</p>
+    </div>
+  </div>
+</div>
+
+<script src="i18n.js?v=1.4.0"></script>
 <script src="../../assets/i18n.js?v=1.9.2"></script>
-<script src="audio.js?v=1.2.0"></script>
-<script src="game.js?v=1.2.0"></script>
+<script src="audio.js?v=1.4.0"></script>
+<script src="game.js?v=1.4.0"></script>
+<script src="opening.js?v=1.4.0"></script>
 <script src="../../assets/mm-cross.js?v=1.0.0" defer></script>
 </body>
 </html>

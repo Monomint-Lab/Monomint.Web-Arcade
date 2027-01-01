@@ -1,15 +1,15 @@
 {
-  "name": "숲속 카드 앨범",
-  "short_name": "숲속 카드 앨범",
-  "description": "미니게임으로 코인을 모아 카드팩을 뜯고 숲속 친구 카드 36장을 앨범에 모으는 수집 게임. 기기 안 기록, 결제 없음.",
+  "name": "세계 신화 카드",
+  "short_name": "세계 신화 카드",
+  "description": "10개 지역 신화와 설화 속 존재 400장을 카드팩으로 뜯어 나라별 모음집에 모으는 수집 게임. 기기 안 기록, 결제 없음.",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F4EFE3",
-  "theme_color": "#F4EFE3",
+  "background_color": "#08090a",
+  "theme_color": "#08090a",
   "categories": [
     "games",
     "entertainment"

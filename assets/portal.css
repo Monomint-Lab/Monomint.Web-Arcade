@@ -405,31 +405,34 @@ body {
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, .4);
 }
 
-/* v1.9.11 — NO.16 card album: three little cards fanned on a cream table,
-   the front one with a holo sheen and a sage leaf. CSS only. */
+/* v1.9.21 — NO.16 세계 신화 카드: three printed cards fanned on a dark
+   table, gold frames, the front one with a foil sheen and a gold mark.
+   CSS only (was the cream forest album, v1.9.11). */
 .card-art--album {
-  background: radial-gradient(120% 90% at 50% 20%, #f4efe3 0%, #e3dac3 100%);
+  background: radial-gradient(120% 90% at 50% 20%, #221d14 0%, #0b0b0c 100%);
 }
 .art-mc {
   position: absolute;
   left: 50%; bottom: 16%;
   width: 46px; height: 64px; margin-left: -23px;
-  border-radius: 7px;
-  border: 4px solid #b9c7a5;
-  background: #fffaf0;
+  border-radius: 5px;
+  border: 3px solid #9d978a;
+  background: linear-gradient(160deg, #2a3550, #0d1426);
+  box-shadow: 0 8px 14px rgba(0, 0, 0, .55);
 }
-.art-mc--a { transform: translateX(-30px) rotate(-14deg); border-color: #8fd3f0; }
-.art-mc--c { transform: translateX(30px) rotate(14deg); border-color: #9b6ce0; }
+.art-mc--a { transform: translateX(-30px) rotate(-14deg); border-color: #c9d6e3; }
+.art-mc--c { transform: translateX(30px) rotate(14deg); border-color: #f0a35e; }
 .art-mc--b {
   transform: translateY(-6px);
-  border-color: #e2b34a;
-  background: linear-gradient(115deg, #fffaf0 30%, #ffe3f0 45%, #fff3c4 55%, #d9f5ec 65%, #fffaf0 80%);
+  border-color: #e2c27a;
+  background: linear-gradient(115deg, #3a2a0c 25%, #ffe3f0 42%, #fff3c4 52%, #d9f5ec 62%, #3a2a0c 80%);
 }
 .art-mc--b i {
   position: absolute; left: 50%; top: 50%;
-  width: 18px; height: 26px; margin: -13px 0 0 -9px;
-  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-  background: #6f9a72;
+  width: 20px; height: 20px; margin: -10px 0 0 -10px;
+  transform: rotate(45deg);
+  border: 2px solid #e2c27a;
+  background: #1b1712;
 }
 
 /* NO.18 시그널 경매전 — three signal cards on a night sky (1.9.13) */
@@ -1035,4 +1038,55 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: .001ms !important; animation-duration: .001ms !important; }
+}
+
+/* v1.9.23 — NO.23 모찌 배달: 크림색 디저트 상자 위에 딸기 모찌와 냠냠 고양이,
+   그 사이로 다시 묶는 황금 고리(Re-tie)와 실 한 줄. 그림은 apps/23-mochi-drop/img의
+   기존 WebP 두 장, 나머지는 CSS. */
+.card-art--mochi {
+  background:
+    radial-gradient(circle at 18% 26%, rgba(255, 255, 255, .7) 0 2px, transparent 2.6px) 0 0 / 48px 48px,
+    radial-gradient(circle at 76% 34%, rgba(255, 255, 255, .55) 0 2px, transparent 2.6px) 0 0 / 64px 64px,
+    linear-gradient(180deg, #f7e2bd 0%, #ffe9c8 58%, #f2cd97 100%);
+}
+.art-mochi-thread {
+  position: absolute;
+  left: 20%; right: 20%; top: 20px;
+  width: 60%; height: 24px;
+}
+.art-mochi-ring {
+  position: absolute;
+  left: 50%; top: 44%;
+  width: 26px; height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  border: 5px solid #f08a1c;
+  background: rgba(255, 248, 234, .28);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .6), 0 0 14px rgba(240, 138, 28, .55);
+}
+.art-mochi-spark {
+  position: absolute;
+  width: 8px; height: 8px;
+  background: #ffb347;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+.art-mochi-spark--a { left: 36%; top: 14px; }
+.art-mochi-spark--b { right: 34%; top: 30px; width: 6px; height: 6px; }
+.art-mochi-mochi, .art-mochi-cat { position: absolute; bottom: -3px; display: block; width: auto; }
+.art-mochi-mochi { left: 15%; height: 84px; }
+.art-mochi-cat { right: 13%; height: 92px; }
+
+/* v1.9.23 — 신규 게임 표시. kicker 줄 높이(11px)를 넘지 않게 두어 카드 높이는 그대로. */
+.kicker-new {
+  display: inline-flex;
+  align-items: center;
+  height: 11px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--mint);
+  color: #04120e;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1;
 }

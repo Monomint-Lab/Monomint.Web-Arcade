@@ -1,4 +1,4 @@
-/* MonoMint 격자 모듈 — mm-grid.js v1.0.0 (1221-54 §1 · 킹받는 퀸이 먼저 쓰고 밀당이 재사용)
+/* MonoMint 격자 모듈 — mm-grid.js v1.0.1 (1221-54 §1 · 킹받는 퀸이 먼저 쓰고 밀당이 재사용)
    외부 라이브러리·외부 요청 0건. 칸마다 <button> 1개(CSS Grid)라 키보드·읽기 도구·대비가 그대로 됩니다.
    판정(충돌·완료)은 격자가 하지 않고 게임이 규칙으로 계산해 flag/done으로 넘깁니다.
 
@@ -17,7 +17,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.0.1';
   var STATES = ['empty', 'mark', 'place'];
 
   /* 구역색 파스텔 8색 + 무늬 4종(없음·점·가로줄·빗금). 색을 못 구별해도 무늬로 갈린다 */
@@ -240,7 +240,7 @@
       if (locked || (e.button != null && e.button > 0)) { return; }
       var hit = cellAt(e.clientX, e.clientY);
       if (!hit) { return; }
-      down = { r: hit.r, c: hit.c, moved: false };
+      down = { r: hit.r, c: hit.c, x: e.clientX, y: e.clientY, moved: false };
       try { el.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
       showMag(e.clientX, e.clientY, hit);
       e.preventDefault();
@@ -249,13 +249,26 @@
       if (!down) { return; }
       var hit = cellAt(e.clientX, e.clientY);
       showMag(e.clientX, e.clientY, hit);
+      /* 빠르게 그으면 이벤트 사이 칸이 빠진다 → 직전 점부터 칸 크기의 1/4 간격으로 따라간다 */
+      var x0 = down.x, y0 = down.y, dx = e.clientX - x0, dy = e.clientY - y0;
+      down.x = e.clientX; down.y = e.clientY;
+      if (!dragState || !cycle || locked) { return; }
+      var step = Math.max(1, el.getBoundingClientRect().width / cols / 4);
+      var n = Math.max(1, Math.ceil(Math.sqrt(dx * dx + dy * dy) / step));
+      for (var k = 1; k <= n; k++) { sweep(cellAt(x0 + dx * k / n, y0 + dy * k / n)); }
+    }
+    /* 빈칸에서 시작한 드래그는 채우고, × 에서 시작한 드래그는 지운다. 왕관은 안 건드림 */
+    function sweep(hit) {
       if (!hit || (hit.r === down.r && hit.c === down.c && !down.moved)) { return; }
-      if (!dragState || !cycle) { return; }
       if (!down.moved) {
         down.moved = true; gesture = [];
-        if (state[down.r][down.c] === 'empty') { set(down.r, down.c, dragState, 'drag'); }
+        down.erase = state[down.r][down.c] === dragState;
+        paintDrag(down.r, down.c);
       }
-      if (state[hit.r][hit.c] === 'empty') { set(hit.r, hit.c, dragState, 'drag'); }   /* 왕관·× 는 안 건드림 */
+      paintDrag(hit.r, hit.c);
+    }
+    function paintDrag(r, c) {
+      if (state[r][c] === (down.erase ? dragState : 'empty')) { set(r, c, down.erase ? 'empty' : dragState, 'drag'); }
     }
     function onUp(e) {
       if (!down) { return; }

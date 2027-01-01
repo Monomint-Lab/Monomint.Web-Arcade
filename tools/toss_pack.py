@@ -45,21 +45,20 @@ REPLACE = {
     ],
     "19": [
         ("game.js", "var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/19-queenraged/';", "var BASE_URL = '';"),
-        ("game.js", "var url = P.onPortal ? (P.pageUrl || '') : BASE_URL + (daily || arch ? '?d=' + date : '?b=' + S.puzzle.id) + '&t=' + Math.round(S.elapsed / 1000);", ""),
-        ("game.js", "emojiGrid() + (url ? '\\n' + url : '')", "emojiGrid()"),
-        ("guide.html", "광고 보상 버튼은 보상형 광고 공급자가 연결된 뒤에만 나타나며, 지금은 연결되어 있지 않습니다.", NO_ADS),
-        ("guide.html", "광고 보상은 아직 연결되어 있지 않습니다.", NO_ADS),
-        ("guide.html", "보상형 광고 버튼은 광고 공급자가 연결된 뒤에만 나타납니다.", ""),
-        ("guide.html", "어제 빠뜨렸다면 다시 하루를 채워 이어 가는 복구가 있지만, 광고 보상이 연결된 뒤에 7일에 1번만 쓸 수 있습니다.", "어제 빠뜨리면 연속 일수는 1부터 다시 셉니다."),
-        ("guide.html", " 저금은 이 기기에만 남고 광고로는 채워지지 않습니다.", " 저금은 이 기기에만 남습니다."),
-        ("guide.html", "플레이 중에는 광고가 나오지 않고, 사이트 공통 광고는 화면 아래쪽에만 보일 수 있습니다.", NO_ADS),
+        ("game.js", "o.url = P.onPortal ? (P.pageUrl || '') : Share.link(BASE_URL, o);", "o.url = '';"),
+        ("guide.html", "광고 보상 버튼은 보상형 광고 공급자가 연결된 뒤에만 나타나고, 지금은 연결돼 있지 않아.", NO_ADS),
+        ("guide.html", "광고 보상은 아직 연결돼 있지 않아.", NO_ADS),
+        ("guide.html", "보상형 광고 버튼은 광고 공급자가 연결된 뒤에만 나타나.", ""),
+        ("guide.html", "어제 빠뜨렸다면 다시 하루를 채워 이어 가는 복구가 있지만, 광고 보상이 연결된 뒤에 7일에 1번만 쓸 수 있어.", "어제 빠뜨리면 연속 일수는 1부터 다시 셉니다."),
+        ("guide.html", " 저금은 이 기기에만 남고 광고로는 안 채워져.", " 저금은 이 기기에만 남아."),
+        ("guide.html", "플레이 중에는 광고가 안 나오고, 사이트 공통 광고는 화면 아래쪽에만 보일 수 있어.", NO_ADS),
     ],
     "20": [
         ("game.js", "var BASE_URL = 'https://monomint-lab.github.io/Monomint.Web-Arcade/apps/20-pushover/';", "var BASE_URL = '';"),
         ("game.js", "var url = P.onPortal ? (P.pageUrl || '') : BASE_URL + (dated ? '?d=' + date + '&t=' + w.turns : '?b=' + S.puzzle.id);", "var url = '';"),
         ("game.js", "statLine() + (streak ? ' · ' + streak : '') + (url ? '\\n' + url : ''), url: url", "statLine() + (streak ? ' · ' + streak : ''), url: url"),
         ("game.js", "Kit.shareBar($('shareBar'), shareParts, { copy: true });", "Kit.shareBar($('shareBar'), shareParts, { copy: false });"),
-        ("guide.html", "사이트 공통 광고가 화면에 보일 수 있습니다. 광고를 보고 보상을 받는 버튼은 보상형 광고가 연결된 뒤에만 나타나며, 지금은 연결되어 있지 않습니다.", NO_ADS),
+        ("guide.html", "사이트 공통 광고가 화면에 보일 수 있어. 광고를 보고 보상을 받는 버튼은 보상형 광고가 연결된 뒤에만 나타나고, 지금은 연결돼 있지 않아.", NO_ADS),
     ],
 }
 # mm-kit falls back to the page address when a game gives no share link
@@ -76,7 +75,7 @@ WEB_META_RES = [
     re.compile(r'[ \t]*<meta (?:property|name)="(?:og:url|og:image|twitter:image)"[^>]*>[ \t]*\n?'),
 ]
 # 01 rescue section describes ads the Toss build does not have
-RESCUE_RE = re.compile(r'[ \t]*<h3 class="mm-h3">위기 구조.*?</p>[ \t]*\n', re.S)
+RESCUE_RE = re.compile(r'[ \t]*<h3\b[^>]*\bclass="mm-h3"[^>]*>위기 구조.*?</p>[ \t]*\n', re.S)
 # short screens: the tagline and the tap legend give their room to the 8x8 board
 TOSS_CSS = {
     "19": "\n@media (max-height: 760px) and (max-aspect-ratio: 5/4) {\n  .tagline, .chips { display: none; }\n"
@@ -93,7 +92,11 @@ def _sub(game, name, text, old, new):
 
 
 def toss_entries(game, entries):
-    files = {n: b for n, b in entries}
+    # the Toss build is Korean only: no guide dictionary (it would restore the web wording)
+    files = {n: b for n, b in entries if n != "guide-i18n.js"}
+    files["guide.html"] = re.sub(r'<script src="guide-i18n\.js[^"]*"></script>\s*<script>.*?</script>', "",
+                                 files["guide.html"].decode("utf-8"), flags=re.S).replace(
+                                     "<span data-lang-slot></span>", "").encode("utf-8")
     text = {n: b.decode("utf-8") for n, b in files.items() if n.endswith((".html", ".js", ".css"))}
     for name, old, new in REPLACE[game]:
         text[name] = _sub(game, name, text[name], old, new)

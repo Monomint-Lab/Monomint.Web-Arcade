@@ -1,4 +1,4 @@
-/* MonoMint · NO.18 시그널 경매전 (Signal Auction) — rules engine v1.0.0
+/* MonoMint · NO.18 시그널 경매전 (Signal Auction) — rules engine v1.1.0
    No DOM here: the page (game.js) and the node tests
    (tools/monomint/tests/signal_auction_sim.test.js) load this same file.
 
@@ -17,7 +17,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var START_COINS = 100;
   var ROUNDS = 5;
   var SHOW = 4;

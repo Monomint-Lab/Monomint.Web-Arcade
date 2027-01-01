@@ -9,13 +9,13 @@ function draw1(cells,S,fur,k,awake){const K=window.CatBox.kind(cells);const has=
  s+=body(D,Math.max(1,S*.035))+body(F,0);
  const[hx,hy]=cells[0],cx=hx*S+S/2,cy=hy*S+S/2,u=S/100;
  const[tx,ty]=cells[cells.length-1],ex=tx*S+S/2,ey=ty*S+S/2;
- s+=`<path d="M${ex-22*u} ${ey+20*u}q${30*u} ${22*u} ${46*u} ${-4*u}q${8*u} ${-20*u} ${-10*u} ${-22*u}" fill="none" stroke="${D}" stroke-width="${11*u}" stroke-linecap="round"/>`;
+ s+=`<path class="cb-tail" style="animation-delay:-${((k%7)*0.43).toFixed(2)}s" d="M${ex-22*u} ${ey+20*u}q${30*u} ${22*u} ${46*u} ${-4*u}q${8*u} ${-20*u} ${-10*u} ${-22*u}" fill="none" stroke="${D}" stroke-width="${11*u}" stroke-linecap="round"/>`;
  for(const[x,y]of cells.slice(1,-1))for(const i of[-1,0,1])s+=`<path d="M${x*S+S/2+i*14*u} ${y*S+S*.2}q${4*u} ${9*u} 0 ${18*u}" stroke="${D}" stroke-width="${6*u}" fill="none" stroke-linecap="round" opacity=".75"/>`;
  const ear=sx=>`<path d="M${cx+sx*36*u} ${cy-4*u}L${cx+sx*33*u} ${cy-43*u}L${cx+sx*6*u} ${cy-27*u}z" fill="${F}" stroke="${D}" stroke-width="${3*u}" stroke-linejoin="round"/><path d="M${cx+sx*29*u} ${cy-20*u}L${cx+sx*29*u} ${cy-34*u}L${cx+sx*17*u} ${cy-27*u}z" fill="#ff9fb0"/>`;
   const ink=F==='#4a4450'?'#ffe58a':'#2b1d18',md=awake===true?'wait':awake||'calm';
  const P_=(d,w,c)=>`<path d="${d}" fill="none" stroke="${c||ink}" stroke-width="${w*u}" stroke-linecap="round" stroke-linejoin="round"/>`;
  const at=(x,y)=>`${cx+x*u} ${cy+y*u}`;
- const dot=(sx,rx,ry)=>`<g class="eye"><ellipse cx="${cx+sx*14*u}" cy="${cy}" rx="${rx*u}" ry="${ry*u}" fill="${ink}"/><circle cx="${cx+(sx*14+2)*u}" cy="${cy-3*u}" r="${2*u}" fill="#fff"/></g>`;
+ const dot=(sx,rx,ry)=>`<g class="eye" style="animation-delay:-${((k*0.61)%3.8).toFixed(2)}s"><ellipse cx="${cx+sx*14*u}" cy="${cy}" rx="${rx*u}" ry="${ry*u}" fill="${ink}"/><circle cx="${cx+(sx*14+2)*u}" cy="${cy-3*u}" r="${2*u}" fill="#fff"/></g>`;
  const arc=(sx,h)=>P_(`M${at(sx*14-8,0)}q${8*u} ${h*u} ${16*u} 0`,4);
  let e='',mo='',ex_='';const w=P_(`M${at(0,16)}q${-5*u} ${7*u} ${-10*u} ${1*u}M${at(0,16)}q${5*u} ${7*u} ${10*u} ${1*u}`,2.2);
  const mark=(t,x,y,cls,size,c)=>`<text class="fx ${cls}" x="${cx+x*u}" y="${cy+y*u}" font-size="${size*u}" text-anchor="middle" fill="${c}" stroke="#fff" stroke-width="${3*u}" paint-order="stroke" font-weight="900">${t}</text>`;
@@ -41,7 +41,7 @@ function draw1(cells,S,fur,k,awake){const K=window.CatBox.kind(cells);const has=
   imp:`<path d="M${at(3,18)}l${8*u} ${1*u}l${-4*u} ${9*u}z" fill="#fff" stroke="${ink}" stroke-width="${1.5*u}"/>`+P_(`M${at(20,-15)}l${10*u} ${10*u}M${at(30,-15)}l${-10*u} ${10*u}`,3,'#c0553a'),
   wavy:[-1,1].map(i=>[0,1,2].map(j=>`<circle cx="${cx+i*(20+j*5)*u}" cy="${cy+(7+(j%2)*5)*u}" r="${1.8*u}" fill="${ink}"/>`).join('')).join('')+P_(`M${at(-2,-22)}q${-10*u} ${-6*u} ${0} ${-10*u}q${10*u} ${-2*u} ${6*u} ${6*u}`,2.5)}[K];
  const paws=md==='love'?[-1,1].map(i=>`<ellipse class="knead k${i>0?2:1}" cx="${cx+i*17*u}" cy="${cy+36*u}" rx="${10*u}" ry="${7*u}" fill="${F}" stroke="${D}" stroke-width="${3*u}"/>`).join(''):'';
- s+=`<g class="head">${ear(-1)}${ear(1)}<ellipse cx="${cx}" cy="${cy+4*u}" rx="${37*u}" ry="${31*u}" fill="${F}"/>${e}<path d="M${at(-4,11)}h${8*u}l${-4*u} ${5*u}z" fill="#e8607a"/>${mo}${whisk}${T}</g>${paws}${ex_}`;
- return `<g class="cat ${md}" style="pointer-events:none">${s}</g>`}
+ s+=`<g class="head"><g class="cb-ears" style="animation-delay:-${((k*0.9)%6).toFixed(2)}s">${ear(-1)}${ear(1)}</g><ellipse cx="${cx}" cy="${cy+4*u}" rx="${37*u}" ry="${31*u}" fill="${F}"/>${e}<path d="M${at(-4,11)}h${8*u}l${-4*u} ${5*u}z" fill="#e8607a"/>${mo}${whisk}${T}</g>${paws}${ex_}`;
+ return `<g class="cat ${md}">${s}</g>`}
 window.CatChars = { draw: draw1, FUR: FUR };
 }());

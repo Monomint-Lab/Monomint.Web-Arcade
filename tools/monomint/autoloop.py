@@ -29,7 +29,7 @@
     AUTONOMOUS_QA_LIVE=1           라이브 QA(1) / 로컬 서버 검증(0)
     AUTONOMOUS_IDEA=1              무료 AI 아이디어·지시 생성(0이면 QA·트렌드만, 토큰 0)
     AUTONOMOUS_GRACE_MIN=720       예정 시각을 놓쳤을 때 따라잡는 한도(분)
-    AUTOLOOP_ALWAYS_ON=1           상시 회전(기본 켜짐)
+    AUTOLOOP_ALWAYS_ON=0           상시 회전(기본 꺼짐 — 이어하기는 릴레이가 맡는다)
     AUTOLOOP_IDLE_MIN=5            큐가 빈 뒤 다음 작업까지 기다리는 분
     AUTOLOOP_FAIL_LIMIT=2          같은 타겟 연속 실패 한도 → 쿨다운
     AUTOLOOP_COOLDOWN_MIN=120      쿨다운 분
@@ -248,12 +248,15 @@ def cooldown_min() -> int:
 
 
 def always_on(state: Optional[Dict[str, Any]] = None) -> bool:
-    """상시 회전이 켜져 있는가. state의 스위치가 있으면 그것, 없으면 AUTOLOOP_ALWAYS_ON(기본 켜짐)."""
+    """상시 회전이 켜져 있는가. state의 스위치가 있으면 그것, 없으면 AUTOLOOP_ALWAYS_ON(기본 꺼짐).
+
+    릴레이(Monomint.Skills/relay)가 같은 저장소에 일을 넣으므로, 서로 모르는 두 일꾼이 한 파일을 고치지 않게 끈다.
+    """
     st = _state() if state is None else state
     override = (st.get("auto_loop") or {}).get("always_on")
     if isinstance(override, bool):
         return override
-    return _truthy(cfg("AUTOLOOP_ALWAYS_ON", "1"), True)
+    return _truthy(cfg("AUTOLOOP_ALWAYS_ON", "0"), False)
 
 
 def set_always_on(on: bool) -> Dict[str, Any]:

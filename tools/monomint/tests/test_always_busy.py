@@ -34,6 +34,7 @@ class TempState(unittest.TestCase):
         autoloop.INBOX_LOCK = self.tmp / ".inbox.lock"
         autoloop.STOP_FILE = self.tmp / "STOP"
         self._env = {k: os.environ.pop(k, None) for k in ENV_KEYS}
+        os.environ["AUTOLOOP_ALWAYS_ON"] = "1"   # 기본은 꺼짐 — 여기서는 켰을 때의 동작을 본다
 
     def tearDown(self):
         router.STATE_FILE = self._old_state
@@ -53,8 +54,9 @@ class TempState(unittest.TestCase):
 
 
 class ConfigTest(TempState):
-    def test_always_on_default_true(self):
-        self.assertTrue(autoloop.always_on())
+    def test_always_on_default_false(self):
+        os.environ.pop("AUTOLOOP_ALWAYS_ON")
+        self.assertFalse(autoloop.always_on())
 
     def test_env_can_turn_it_off(self):
         os.environ["AUTOLOOP_ALWAYS_ON"] = "off"

@@ -87,6 +87,20 @@ class BuildOutputTest(unittest.TestCase):
             self.assertNotIn("mm-cross", name)
         self.assertFalse(any("CHANGELOG" in n or "HANDOFF" in n for n in names))
 
+    def test_binary_mp4_is_shipped_intact_and_not_decoded(self):
+        # v1.37.0 opening.mp4 (4.1MB video) is a binary asset: it must ship with
+        # the exact source bytes and must not trip the UTF-8 check.
+        self.assertIn("opening.mp4", self.files)
+        src = (REPO / "apps" / "15-samguk-march" / "opening.mp4").read_bytes()
+        self.assertEqual(self.files["opening.mp4"], src)
+        self.assertEqual(self.files["opening.mp4"][4:8], b"ftyp")
+        self.assertEqual([b for b in build.verify_entries(self.entries)
+                          if "opening.mp4" in b], [])
+        # the exemption is by extension: another binary file still fails
+        bad = build.verify_entries(list(self.entries)
+                                   + [("assets/mystery.bin", b"\x00\xff\xfe\x80")])
+        self.assertTrue(any(b == "assets/mystery.bin: not UTF-8" for b in bad), bad)
+
     def test_no_ads_or_tracking_strings(self):
         for name, text in self.text_files():
             low = text.lower()

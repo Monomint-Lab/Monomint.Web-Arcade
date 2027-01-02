@@ -63,19 +63,21 @@ test('v1.3.0: first-3-seconds coach, win badge and best line are in the markup',
   assert.match(read('guide.html'), /data-i18n="g\.perfect"/);
 });
 
-test('v1.3.0: every game file is stamped 1.3.0 and QA rows agree', () => {
+test('v1.3.0: v1.3.1 pill and style.css stamp, other files stay 1.3.0, QA rows agree', () => {
   const html = read('index.html'), guide = read('guide.html');
-  for (const f of ['style.css?v=1.3.0', 'i18n.js?v=1.3.0', 'engine.js?v=1.3.0', 'chars.js?v=1.3.0', 'game.js?v=1.3.0']) assert.ok(html.includes(f), f);
-  assert.ok(html.includes('>v1.3.0<'));
-  assert.ok(guide.includes('>v1.3.0<') && guide.includes('style.css?v=1.3.0') && guide.includes('i18n.js?v=1.3.0'));
+  for (const f of ['style.css?v=1.3.1', 'i18n.js?v=1.3.0', 'engine.js?v=1.3.0', 'chars.js?v=1.3.0', 'game.js?v=1.3.0']) assert.ok(html.includes(f), f);
+  assert.ok(html.includes('>v1.3.1<'));
+  assert.ok(guide.includes('>v1.3.1<') && guide.includes('style.css?v=1.3.1') && guide.includes('i18n.js?v=1.3.0'));
   assert.doesNotMatch(html + guide, /(?:style|i18n|engine|chars|game)\.js\?v=1\.[0-2]\./);
   assert.doesNotMatch(html + guide, /style\.css\?v=1\.[0-2]\./);
   const qa = fs.readFileSync(path.join(__dirname, '../../../tools/qa.py'), 'utf8');
   const qmd = fs.readFileSync(path.join(__dirname, '../../../QA.md'), 'utf8');
-  assert.ok(qa.includes('"path": "apps/21-cat-box/", "label": "/apps/21-cat-box/", "pill": "v1.3.0"'));
-  assert.ok(qa.includes('"path": "apps/21-cat-box/guide.html", "label": "/apps/21-cat-box/guide.html", "pill": "v1.3.0"'));
-  assert.ok(qmd.includes('| 21 앱·21 가이드 pill | `v1.3.0` |'));
-  assert.ok(qmd.includes('| 21 `style.css?v=` · `i18n.js?v=` · `engine.js?v=` · `chars.js?v=` · `game.js?v=` | `1.3.0` |'));
+  assert.ok(qa.includes('"path": "apps/21-cat-box/", "label": "/apps/21-cat-box/", "pill": "v1.3.1"'));
+  assert.ok(qa.includes('"path": "apps/21-cat-box/guide.html", "label": "/apps/21-cat-box/guide.html", "pill": "v1.3.1"'));
+  assert.ok(qmd.includes('| 21 앱·21 가이드 pill | `v1.3.1` |'));
+  assert.ok(qmd.includes('| 21 `style.css?v=` | `1.3.1` |'));
+  assert.ok(qmd.includes('| 21 `i18n.js?v=` · `engine.js?v=` · `chars.js?v=` · `game.js?v=` | `1.3.0` |'));
+  assert.match(read('CHANGELOG.md'), /## 21 고양이 상자 v1\.3\.1 — 2026-12-31/);
   assert.match(read('CHANGELOG.md'), /## 21 고양이 상자 v1\.3\.0 — 2026-12-30/);
 });
 

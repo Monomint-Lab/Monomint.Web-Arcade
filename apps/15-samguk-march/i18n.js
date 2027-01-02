@@ -1153,8 +1153,8 @@ window.MM_I18N = {
     'more.title': '다른 무료 게임',
     'more.tower': '퍼펙트 타워',
     'more.towerSub': '원탭 탑 쌓기',
-    'more.moment': '딱 맞는 순간',
-    'more.momentSub': '원터치 타이밍',
+    'more.fivesec': '5초 감각 챌린지',
+    'more.fivesecSub': '5.000초에 멈추기',
     'more.guideSub': '규칙 · 장수 능력치 표 · 상성 · FAQ',
     'fine': '서버 없음 · 기록은 이 브라우저에만',
 
@@ -2487,8 +2487,8 @@ window.MM_I18N = {
     'more.title': 'More free games',
     'more.tower': 'Perfect Tower',
     'more.towerSub': 'One-tap stacking',
-    'more.moment': 'Perfect Moment',
-    'more.momentSub': 'One-touch timing',
+    'more.fivesec': '5-Second Sense Challenge',
+    'more.fivesecSub': 'Stop at 5.000 seconds',
     'more.guideSub': 'Rules · hero stats · counters · FAQ',
     'fine': 'No server · records stay in this browser',
 

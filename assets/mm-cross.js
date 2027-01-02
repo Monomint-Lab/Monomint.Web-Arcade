@@ -24,20 +24,30 @@
   var VERSION = '1.0.0';
   var HUB = 'https://monomint-lab.github.io';
 
-  /* Same order and paths as the hub cards (No.01 … No.12).
-     kind: game | tool · kr: Korea-only tool (hidden for English visitors). */
+  /* Same order and paths as the hub cards (all nineteen, 2027-01-01).
+     kind: game | tool · kr: Korea-only tool (hidden for English visitors).
+     Every path must answer 200 on the live origin — the 2026-12-26 repo renames
+     (ReviewReply -> Tools-1, ClipBrief -> Tools-2/meeting-cost) and the 2027-01-01
+     hiding of 04-quick-decision are mirrored here. */
   var LIST = [
     { path: '/Monomint.Web-Arcade/apps/01-orbit-merge/', kind: 'game', ko: '별수없다', en: 'Starstuck' },
     { path: '/Monomint.Web-Arcade/apps/03-five-sec/', kind: 'game', ko: '5초 감각 챌린지', en: '5-Second Sense Challenge' },
     { path: '/Monomint.Web-Arcade/apps/07-sequence-memory/', kind: 'game', ko: '순서 기억', en: 'Sequence Memory' },
     { path: '/Monomint.Web-Arcade/apps/08-dodge-rush/', kind: 'game', ko: '닷지 러시', en: 'Dodge Rush' },
+    { path: '/Monomint.Web-Arcade/apps/09-mint-runner/', kind: 'game', ko: '민트 러너', en: 'Mint Runner' },
+    { path: '/Monomint.Web-Arcade/apps/10-perfect-circle/', kind: 'game', ko: '완벽한 원 그리기', en: 'Perfect Circle' },
+    { path: '/Monomint.Web-Arcade/apps/11-chosung-speed/', kind: 'game', ko: '초성 스피드 60초', en: 'Initials Speed 60s' },
+    { path: '/Monomint.Web-Arcade/apps/13-perfect-tower/', kind: 'game', ko: '퍼펙트 타워', en: 'Perfect Tower' },
+    { path: '/Monomint.Web-Arcade/apps/15-samguk-march/', kind: 'game', ko: '삼국 대행진', en: 'Three Kingdoms March' },
+    { path: '/Monomint.Web-Arcade/apps/17-moonlit-parry/', kind: 'game', ko: '달빛 슬래시', en: 'Moonlit Slash' },
+    { path: '/Monomint.Web-Arcade/apps/16-card-album/', kind: 'game', ko: '세계 신화 카드', en: 'Mythic Cards' },
+    { path: '/Monomint.Web-Arcade/apps/18-signal-auction/', kind: 'game', ko: '시그널 경매전', en: 'Signal Auction' },
     { path: '/Monomint.Services/apps/02-salary-2027/', kind: 'tool', kr: true, ko: '2026 vs 2027 월급 실수령', en: 'Take-home Pay 2026 vs 2027' },
-    { path: '/Monomint.Web-Arcade/apps/04-quick-decision/', kind: 'tool', ko: '1초 결정기', en: 'One-Second Decider' },
     { path: '/Monomint.Services/apps/05-prompt-builder/', kind: 'tool', ko: 'AI 프롬프트 조립기', en: 'AI Prompt Builder' },
     { path: '/Monomint.Services/apps/06-exam-maker/', kind: 'tool', ko: '빈칸·객관식 시험지', en: 'Fill-in & Quiz Maker' },
     { path: '/Monomint.Tools/', kind: 'tool', ko: '고정비·구독 누수 진단기', en: 'Subscription Leak Checker' },
-    { path: '/Monomint.ReviewReply/', kind: 'tool', kr: true, ko: '계약서 독소조항 체크기', en: 'Contract Red-Flag Checker' },
-    { path: '/Monomint.ClipBrief/', kind: 'tool', ko: '회의 비용 타이머 · 내 진짜 시급', en: 'Meeting Cost Timer' },
+    { path: '/Monomint.Tools-1/', kind: 'tool', kr: true, ko: '계약서 독소조항 체크기', en: 'Contract Red-Flag Checker' },
+    { path: '/Monomint.Services/apps/meeting-cost/', kind: 'tool', kr: true, ko: '이 회의 얼마짜리? · 내 진짜 시급', en: 'Meeting Cost Timer · Real Hourly Wage' },
     { path: '/Monomint.Services/apps/10-severance-leave/', kind: 'tool', kr: true, ko: '퇴직금·연차수당 계산기', en: 'Severance & Leave Pay' }
   ];
 

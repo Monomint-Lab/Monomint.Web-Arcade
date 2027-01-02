@@ -25,14 +25,31 @@ function dict() {
 }
 
 /* ---------- 1. 버전·문서 ---------- */
-test('v1.2.0: pill·?v=·가이드·CHANGELOG가 같은 버전을 말한다', () => {
-  assert.match(HTML, /<span class="mm-pill hud-pill">v1\.2\.0<\/span>/);
+test('v1.2.1: pill·?v=·가이드·CHANGELOG가 같은 버전을 말한다', () => {
+  assert.match(HTML, /<span class="mm-pill hud-pill">v1\.2\.1<\/span>/);
   for (const f of ['style.css', 'opening.css', 'game.js', 'audio.js', 'opening.js', 'i18n.js']) {
-    assert.match(HTML, new RegExp(f.replace('.', '\\.') + '\\?v=1\\.2\\.0'), f);
+    assert.match(HTML, new RegExp(f.replace('.', '\\.') + '\\?v=1\\.2\\.1'), f);
   }
-  assert.match(GUIDE, /<span class="mm-pill">v1\.2\.0<\/span>/);
-  assert.match(GUIDE, /민트 러너 GUIDE v1\.2\.0/);
-  assert.match(read('CHANGELOG.md'), /^# 민트 러너 CHANGELOG\n\n## v1\.2\.0 \(2026-12-31\)/);
+  assert.match(GUIDE, /<span class="mm-pill">v1\.2\.1<\/span>/);
+  assert.match(GUIDE, /민트 러너 GUIDE v1\.2\.1/);
+  assert.match(read('CHANGELOG.md'), /^# 민트 러너 CHANGELOG\n\n## v1\.2\.1 \(2027-01-02\)/);
+});
+
+test('v1.2.1: 카운트다운 중에도 포커스를 잃으면 멈추고 예약된 시작을 지운다', () => {
+  const src = GAME.match(/  function pauseGame\(\) \{[\s\S]*?\n  \}/)[0];
+  for (const [from, to] of [['countdown', 'paused'], ['run', 'paused'], ['idle', 'idle'], ['over', 'over']]) {
+    let cleared = 0;
+    const S = { state: from };
+    const noop = () => {};
+    vm.runInNewContext(src + '\npauseGame();', {
+      S, Sfx: null, boardPtr: null, clearCd: () => { cleared += 1; }, stopLoop: noop,
+      showOnly: noop, renderHud: noop, pauseBtn: { setAttribute: noop },
+    });
+    assert.strictEqual(S.state, to, from);
+    assert.strictEqual(cleared, to === 'paused' ? 1 : 0, from);
+  }
+  assert.match(GAME, /addEventListener\('blur', pauseGame\)/);
+  assert.match(GAME, /if \(document\.hidden\) pauseGame\(\);/);
 });
 
 test('v1.2.0: 오프닝·BGM·디자인 고도화가 가이드와 대응한다', () => {

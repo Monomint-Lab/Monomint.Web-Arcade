@@ -61,6 +61,7 @@ window.MM_I18N = {
     'fail.back': '거꾸로 돌았어요. 한 방향으로만 그려요',
 
     'result.best': '최고 {best}%',
+    'result.gap': '최고까지 {gap}%p 남았어요',
     'result.noBest': '아직 기록이 없어요',
     'result.newBest': 'NEW BEST',
     'result.combo': '{n}연속 콤보',
@@ -159,6 +160,7 @@ window.MM_I18N = {
     'fail.back': 'You turned back. Go one way only',
 
     'result.best': 'Best {best}%',
+    'result.gap': '{gap}%p short of your best',
     'result.noBest': 'No record yet',
     'result.newBest': 'NEW BEST',
     'result.combo': '{n} streak combo',

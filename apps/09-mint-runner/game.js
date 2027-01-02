@@ -1707,7 +1707,8 @@
   }
 
   function pauseGame() {
-    if (S.state !== 'run') return;
+    if (S.state !== 'run' && S.state !== 'countdown') return;
+    clearCd();
     stopLoop();
     S.state = 'paused';
     S.slideHeld = false;
@@ -1813,9 +1814,9 @@
     if (isSlideKey(e.key)) setSlide(false);
   });
 
-  window.addEventListener('blur', function () { if (S.state === 'run') pauseGame(); });
+  window.addEventListener('blur', pauseGame);
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden && S.state === 'run') pauseGame();
+    if (document.hidden) pauseGame();
   });
   window.addEventListener('resize', function () { layout(); });
 
